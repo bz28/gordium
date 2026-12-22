@@ -141,6 +141,8 @@ internal sealed partial class DocPane
             _at[Id(c)] = rows.Count;
             rows.Add(() => ExitRoom(c));
         }
+        if (Str(exits, "stands_on") is { } under)           // the step this one stands on isn't done: why Next is off
+            rows.Add(() => Look.Words(under, Look.Caption, Mark("needs_input").Ink, 1));
         if (Str(exits, "left_out") is { } left)
             rows.Add(() => Look.Muted(left, 8));
     }
@@ -332,6 +334,6 @@ internal sealed partial class DocPane
             right(next);
         }
         if (StepBy(1) is > 0 and var after)
-            right(Look.Button("Next", Step == 6 ? Exits?["done"]?.GetValue<bool>() == true : _answer!["steps"]?[$"{Step}"]?["done"]?.GetValue<bool>() == true, () => GoTo(after)));
+            right(Look.Button("Next", _answer!["steps"]?[$"{Step}"]?["done"]?.GetValue<bool>() == true, () => GoTo(after)));
     }
 }

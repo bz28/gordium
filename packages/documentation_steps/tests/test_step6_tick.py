@@ -208,3 +208,15 @@ def test_random_floors_the_word_is_true_only_by_conditions_written_again_here():
                     no += 1
                     assert got is False
     assert yes > 15 and no > 100 and tried > 3000, (yes, no, tried)
+
+
+def test_step_06_is_done_only_when_step_05_is(monkeypatch):
+    """It stands on Step 05's people: its own verdict is kept in `alone`, and the page says what it waits on."""
+    rd, r = plan()
+    real = stage1.occupant_count.check
+    for settled in (True, False):
+        monkeypatch.setattr(stage1.occupant_count, "check", lambda *a: {**real(*a), "rooms": [stated(x) for x in a[2]], "done": settled})
+        monkeypatch.setattr(stage1, "_step", lambda items: {"done": True})          # steps 01 and 02 settled, so Step 05's own word decides
+        got = stage1.check(rd)
+        assert got["exits"]["alone"] and got["exits"]["done"] is settled and got["steps"]["6"] == {"done": settled}
+        assert got["exits"].get("stands_on") == (None if settled else "Step 05 isn't settled yet: this step stands on it")

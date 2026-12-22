@@ -44,7 +44,7 @@ class R:
     @property
     def area(self):
         a = self.raw.get("area_sf")
-        return a if self.raw["state"] == "placed" and isinstance(a, (int, float)) and math.isfinite(a) and a > 0 else None
+        return a if self.raw["state"] == "placed" and isinstance(a, (int, float)) and not isinstance(a, bool) and math.isfinite(a) and a > 0 else None
 
     @property
     def name(self):
@@ -106,19 +106,37 @@ def check(read: dict) -> dict:
     mixed = mixed_use.check(read, levels, rooms)          # the groups as the architect assigned them
     fire = fire_protection.check(read, levels, rooms, mixed, building)
     occupants = occupant_count.check(read, levels, rooms, mixed)          # step 05: each room's occupant load
+    # a step is done only when the steps it stands on are done: step 04 stands on 01, 02 and 03
+    below = [n for n, ok in (("01", _step(first)["done"]), ("02", _step(second)["done"]), ("03", mixed["done"])) if not ok]
+    fire["alone"] = fire["done"]            # the page's own verdict, before the steps it stands on
+    if below:
+        fire["done"] = False
+        fire["blockers"].append(f"Step {' and '.join(below)} {'is' if len(below) == 1 else 'are'}n't settled yet: this step stands on {'it' if len(below) == 1 else 'them'}")
+    # step 05 stands on 01 and 02 (each room's use and group); from 03 it takes only a story's area, and a count on an
+    # area the walls don't confirm is a person's check there (occupant_count)
+    under = [n for n, ok in (("01", _step(first)["done"]), ("02", _step(second)["done"])) if not ok]
+    occupants["alone"] = occupants["done"]
+    if under:
+        occupants["done"] = False
+        occupants["stands_on"] = f"Step {' and '.join(under)} {'is' if len(under) == 1 else 'are'}n't settled yet: this step stands on {'it' if len(under) == 1 else 'them'}"
     try:
         traced_floors = connect_rooms.floors(read, levels, rooms)
     except Exception:                                  # Step 07 unread never blocks Step 06: the architect's tick stays
         traced_floors = None
     traced = lambda room, level, space, ways, ticked, measured: connect_rooms.tick((traced_floors or {}).get(level), room, space, ways, ticked, measured)
     exits = exit_limits.check(read, levels, rooms, occupants=occupants["rooms"], traced=traced)        # step 06: each room's path to its first choice of two ways, with step 05's people
+    # step 06 stands on 05 (each room's people)
+    exits["alone"] = exits["done"]
+    if not occupants["done"]:
+        exits["done"] = False
+        exits["stands_on"] = "Step 05 isn't settled yet: this step stands on it"
     connect = connect_rooms.check(read, levels, rooms)    # step 07: its rows are its own (connect.items), not the view's
     return {
         "view": view(items),
         "phase": read.get("phase"),
         "levels": _levels(levels, rooms, read),
         "steps": {"1": _step(first), "2": _step(second), "3": {"done": mixed["done"]}, "4": {"done": fire["done"]},
-                  "5": {"done": occupants["done"]}, "6": {"done": exits["done"] and occupants["done"]},      # 6 stands on step 05's counts
+                  "5": {"done": occupants["done"]}, "6": {"done": exits["done"]},
                   "7": {"done": connect["done"] and _step(first)["done"]}},      # 7 is never done before step 01: a space with no room has doors too
         "mixed": mixed,
         "fire": fire,

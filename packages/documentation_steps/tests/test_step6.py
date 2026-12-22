@@ -284,7 +284,7 @@ def test_a_room_on_a_corridor_by_hand():
 def test_the_tick_passes_it_and_holds_only_for_that_decision_point():
     rd, r, _ = on_a_corridor()
     click(rd, room=r["id"], key="confirmed", value=True)
-    assert card(rd, r)["k"] == "pass" and exits(rd)["done"] and stage1.check(rd)["steps"]["6"] == {"done": True}
+    assert card(rd, r)["k"] == "pass" and exits(rd)["alone"]          # its own verdict: done waits on Step 05 too (test_step6_tick.py)
     moved = json.loads(json.dumps(rd))
     moved["floors"][0]["doors"][0]["at"] = [14, 15.25]           # the door moves 4 ft: another decision point
     assert card(moved, r)["k"] == "confirm" and not card(moved, r)["confirmed"]
@@ -686,7 +686,7 @@ def test_rooms_handed_on_dont_hold_the_step_open_and_are_never_passes():
     rd, big, c = on_a_corridor(big)
     rd["floors"][0]["doors"].append(door("d2", (4, 15.25), big, c))
     got = exits(rd)
-    assert got["rooms"][0]["filter"] == "handed" and got["done"] and got["counts"] == {FAIL: 0, NEEDS: 0, PASS: 0, "handed": 1, "all": 1}
+    assert got["rooms"][0]["filter"] == "handed" and got["alone"] and got["counts"] == {FAIL: 0, NEEDS: 0, PASS: 0, "handed": 1, "all": 1}
     assert "1 room is handed on" in got["handed"] and "not passes" in got["handed"]
 
 
@@ -763,7 +763,7 @@ def test_a_door_to_nothing_known_never_turns_a_fail_into_a_hand_off():
     assert card(rd, big)["k"] == "fail"
     rd["floors"][0]["doors"].append(door("closet", (-0.25, 6), big, None))
     got = exits(rd)
-    assert card(rd, big)["k"] == "fail" and card(rd, big)["doors"] == 1 and got["done"] and got["counts"]["handed"] == 0
+    assert card(rd, big)["k"] == "fail" and card(rd, big)["doors"] == 1 and got["alone"] and got["counts"]["handed"] == 0
     click(rd, key="way", door="closet", value=True)            # the architect says that very door leads to an exit: now two doors out
     assert card(rd, big)["k"] == "doors" and card(rd, big)["doors"] == 2
 

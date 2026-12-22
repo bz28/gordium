@@ -60,6 +60,8 @@ internal sealed partial class DocPane
         Total();
         foreach (var f in floors.Values.Where(f => f["rooms"]?.GetValue<int>() == 0 && (_level is null || _level == Str(f, "level"))))
             rows.Add(() => FloorTotal(f));          // a ticked floor with no room, and a space with none: said, never left out
+        if (Str(occ, "stands_on") is { } under)             // the steps this one stands on aren't done: why Next is off
+            rows.Add(() => Look.Words(under, Look.Caption, Mark("needs_input").Ink, 1));
         if (Str(occ, "not_counted") is { } left)          // the floors with rooms whose plans aren't ticked
             rows.Add(() => Look.Words(left, Look.Caption, Mark("architect_review").Ink, 1));
         if (Str(occ, "reading") is { } reading)
