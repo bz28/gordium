@@ -235,6 +235,7 @@ def test_dead_ends_for_every_group_but_i4(ctx, rules):
         two = {"corridor_story_occupant_load": 120, "corridor_story_rooms_exit_directly_outside": False,
                "corridor_story_dwelling_units": 8, "corridor_story_fourth_or_higher": False}
         binds = g not in ("R-3", "R-4", "S-2")
+        given = given | {"r2_sleeping_units": False}     # Group R-2 of dwelling units: Table 1006.3.4(1)'s count holds
         assert _one(rule, "corridor", {"corridor_dead_end_length": past, "corridor_dead_end_least_width": 5} | two,
                     given | NFPA13, ctx) == ("fail" if binds else "needs_review"), g
         assert _one(rule, "corridor", {"corridor_dead_end_length": past, "corridor_dead_end_least_width": 5},

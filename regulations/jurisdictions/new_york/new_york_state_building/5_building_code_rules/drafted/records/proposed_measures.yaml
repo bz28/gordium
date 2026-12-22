@@ -1621,6 +1621,7 @@ r2_sleeping_units:
   unit: yes_no
   needed_by:
   - general.bc_903_2_8_group_r_sprinklers
+  - general.bc_1020_5_dead_end_other_groups
   - general.bc_table_1006_3_4_1__r2_dwelling_units
   - general.bc_table_1006_3_4_2__h_i_r
 emergency_escape_openings_1031:

@@ -109,7 +109,7 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    isn't a sleeping room is the room's own stair: its footprint in the room's 80 in band a fixed obstruction (as a
    wall standing in a room is), the opening in an upper floor the stair comes up through confirmed as a stairwell and
    taken out of the floor, the room's ceilings left out (a flight's underside is no room's ceiling). All three planted
-   mistakes fail with the hand-worked figures (dead end 30.75 ft, 29.5 in, 7.5 in; separation 0.389 and 0.391 of the
+   mistakes fail with the hand-worked figures (dead end 30.75 ft, since found not to be a 1020.5 violation, GOD-156; 29.5 in, 7.5 in; separation 0.389 and 0.391 of the
    diagonal; travel 57.6 ft by Gordium, about 55 by hand), the figures the stand-in (the six floors given by hand)
    gave before. Level 1's travel figure still isn't measured: behind each stair's landing (3 ft 9 in deep, Revit's
    automatic landing) a 3 in slot runs down to the floor, closed in by the landing and the walls, and no walk reaches
@@ -198,7 +198,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    story the exit count, the travel, the exit separation, the common paths and the bedrooms' reach to two exits are
    withheld, and no corridor's dead ends are worked out (an untraced stair's door ends none): 1006.3.4.1, 1007.1.1,
    1017.2, 1020.5, Table 1006.2.1 (all but the 5 stair rooms) and 1031.2 need review. The planted 30.75 ft dead ends
-   need review, never a pass, and fail again once the stairs trace: Stair 1 traces on every level once D22 is marked
+   need review, never a pass, and stay at needs review once the stairs trace (1020.5 binds only where more than one exit
+   is required, and Table 1006.3.4(1) may allow one here: the citation audit, GOD-156): Stair 1 traces on every level once D22 is marked
    Gordium: Exit (or derived: #357 asks the stated ground within 1/2 in of the stair room's floor, and here the ground
    is 6 in lower), which brings Level 1's figures back; Stair 2, and so Levels 2 and 3's, waits on crediting 1028.1
    exception 1 (checked by the merge's review: with D22 marked, only Levels 2 and 3 stay at needs review). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read

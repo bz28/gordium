@@ -37,7 +37,9 @@ the south and west exterior walls; placed on the lot by lot.yaml's `building_ori
     exception 1), so its Level 1 door swings into the corridor.
   - NFPA 13R sprinklers throughout (903.3.1.2), stated on Project Information.
 
-Three known violations are planted, each a mistake a real design could make:
+Three known violations were planted, each a mistake a real design could make (the citation audit, GOD-156, found the
+first isn't one: 1020.5 limits dead ends only where more than one exit is required, and with 4 units a story, this 13R
+system and escape openings Table 1006.3.4(1) permits a single exit; two planted violations remain):
 
   1. Stair 2's door is 30.75 ft in from the corridor's east end (its middle at x 41.75, the end at x 72.5), so on
      Levels 2 and 3 the corridor runs on past it to a dead end (1020.5: 20 ft; 50 ft only with an NFPA 13 system,
