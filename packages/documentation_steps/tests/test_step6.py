@@ -1155,6 +1155,50 @@ def test_two_ways_that_run_together_down_a_hall_have_not_parted(use):
     assert hall(use, far=False)["used_ft"] <= short                                # one way out at each end: they part at the door
 
 
+def island(form, use="lobby", old_tick=None, stem=True):
+    """Review r10: the test room's door opens into a hall marked as a lobby, 40 ft wide, with a planter 12 ft square
+    right in front of the door (a fixed thing, or a hole in the lobby's outline). With `stem`, both exits are at the
+    far end of a stem 4 ft wide and 100 ft long: the two ways go round either side of the planter, about 140 degrees
+    apart at the door, then run on together up the stem; the true common path is about 120 ft."""
+    rd, r, c = on_a_corridor(room("Classroom", use="classroom", area=300.0, group="E"), ways=())   # 15 people, by its own net area
+    next(x for x in rd["rooms"] if x["id"] == c["id"])["use"] = tables.uses()[use].label
+    plan = rd["floors"][0]
+    outer = ([[-10, 15.5], [30, 15.5], [30, 35.5], [12, 35.5], [12, 135.5], [8, 135.5], [8, 35.5], [-10, 35.5]] if stem
+             else [[-10, 15.5], [30, 15.5], [30, 35.5], [-10, 35.5]])
+    planter = rect(4, 18.5, 16, 31)
+    lobby = next(x for x in plan["rooms"] if x["id"] == c["id"])
+    lobby["loops"] = [outer] if form == "planter" else [outer, planter[::-1]]
+    if form == "planter":
+        plan["fixed"] = [{"id": "isl", "name": "Planter", "outline": planter}]
+    ends = [door("A", (7.75, 133), c, None), door("B", (12.25, 133), c, None)] if stem else \
+        [door("A", (-10.25, 20), c, None), door("B", (30.25, 20), c, None)]
+    plan["doors"] = [door("d", (10, 15.25), r, c), *ends]
+    rd["building"]["exit_limits"] = said(plan, "A", "B")
+    if old_tick:                                                                    # a tick saved while the short figure was still shown
+        old_tick.setattr(exit_limits, "_apart", lambda got: True)
+        short = card(rd, r)
+        assert short["k"] == "confirm" and short["used_ft"] < 20, (short["k"], short["used_ft"])
+        for w in actions.writes(rd, {"do": "exit", "room": r["id"], "key": "confirmed", "value": True})["writes"]:
+            rd["building"][w["mark"]] = w["text"]
+        assert card(rd, r)["k"] == "pass"
+        old_tick.undo()
+    return card(rd, r)
+
+
+@pytest.mark.parametrize("form", ["planter", "hole"])
+def test_two_ways_round_an_island_that_run_on_together_have_not_parted(form, monkeypatch):
+    """Review r10, a false pass: the two ways left the room's door over a right angle apart, round either side of a
+    planter, so 18.4 ft was kept and passed after the tick, where the walk to where they really part is about 120 ft.
+    The whole of each way is read now: two that come back toward each other have not parted, and the room needs input,
+    a tick saved earlier or not."""
+    for old_tick in (None, monkeypatch):
+        got = island(form, old_tick=old_tick)
+        assert got["k"] == "input" and got["used_ft"] is None and got["filter"] != "pass", (old_tick, got["k"], got["used_ft"])
+        assert "by hand" in got["why"] and "really separate" in got["why"], got["why"]
+    away = island(form, stem=False)                                                 # an exit at each end of the lobby: the ways only draw apart
+    assert away["used_ft"] is not None and away["used_ft"] <= HAND + OVER + 2, (away["k"], away["used_ft"], away["why"])
+
+
 def test_a_room_through_a_room_with_a_door_to_nowhere_is_no_program_error():
     """N3: rac_basic's Master Bath (207), through Master Bedroom (206), which also has Door 206B to no room: "KeyError: None"."""
     outer, inner = office("Front office", people=2), office("Back office", people=2)
