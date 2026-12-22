@@ -354,6 +354,12 @@ pieces:
     - none
     - none
     - none
+  "202:breakout":
+    piece_sha256: 2348b8f9373850d83f42de78a7dbfda0be4c00ddcea1f1ad1b08d3f402fc20dd
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
   202:brick:
     piece_sha256: ace737611a111800c2bdec0be1bcdb84c474e991b0023a2b20ac660ff1125304
     numbers: []
@@ -24847,6 +24853,572 @@ pieces:
     - not less than one
     second_reading_comparisons:
     - '>='
+  "1010.3":
+    piece_sha256: c2a555f456d41a57de06c25e806c2c2cff8596c89c22bca5235356ad8a91d817
+    numbers:
+    - "1010.3"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1010.3"
+    second_reading_comparisons:
+    - "none"
+  "1010.3.1":
+    piece_sha256: 5e98c7fc440bfdb596b226fab842f2364dee556f4baf47ce9d1de5ed3ca5015b
+    numbers:
+    - "not less than 36 inch"
+    - "914 mm"
+    - "not be located within 10 foot"
+    - "3048 mm"
+    - "within 48 inch"
+    - "1219 mm"
+    - "between 34 inch"
+    - "864 mm"
+    - "and 48 inch"
+    - "1219 mm"
+    - "not less than 1 inch"
+    - "25 mm"
+    - "1010.1 inch"
+    - "within 10 foot"
+    - "3048 mm"
+    - "1009"
+    - "11"
+    second_reading: agrees
+    second_reading_numbers:
+    - "not less than 36 inch"
+    - "914 mm"
+    - "not be located within 10 foot"
+    - "3048 mm"
+    - "within 48 inch"
+    - "1219 mm"
+    - "between 34 inch"
+    - "864 mm"
+    - "and 48 inch"
+    - "1219 mm"
+    - "not less than 1 inch"
+    - "25 mm"
+    - "1010.1 inch"
+    - "within 10 foot"
+    - "3048 mm"
+    - "1009"
+    - "11"
+    second_reading_comparisons:
+    - ">="
+    - "none"
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    - "between"
+    - "none"
+    - "between"
+    - "none"
+    - ">="
+    - "none"
+    - "none"
+    - "<="
+    - "none"
+    - "none"
+    - "none"
+    flags:
+    - "'not be located within 10 foot' (>=; the recorded words: >): 'shall not be located within 10 feet': the door at least 10 ft away (the second reading) or more than 10 ft (the recorded words, the stricter); either way no rule reads it (1010.3.1 is a flag)."
+    - "'and 48 inch' (between; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'1010.1 inch' (none): the section number 1010.1 followed by the next word, which numbers.py reads as a unit in both readings; no length in inches. A flag only, no rule reads it."
+  "Table 1010.3.1(1)":
+    piece_sha256: 59a0d2884c3cf18abe9c68e7b77ea45e9403fc12562a9e4c532d532881e4cb01
+    numbers:
+    - "6"
+    - "12"
+    - "7"
+    - "11"
+    - "8"
+    - "10"
+    - "9"
+    - "9"
+    - "10"
+    - "8"
+    - "1 inch"
+    - "25.4 mm"
+    - "1 foot"
+    - "304.8 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "6"
+    - "12"
+    - "7"
+    - "11"
+    - "8"
+    - "10"
+    - "9"
+    - "9"
+    - "10"
+    - "8"
+    - "1 inch"
+    - "25.4 mm"
+    - "1 foot"
+    - "304.8 mm"
+    second_reading_comparisons:
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+  "Table 1010.3.1(2)":
+    piece_sha256: ca7b0f4916f78ed836c0b64d0da4c4eff73897f5d50077c098c3cc04c72875a3
+    numbers:
+    - "8"
+    - "7.2"
+    - "9"
+    - "6.4"
+    - "10"
+    - "5.7"
+    - "11"
+    - "5.2"
+    - "12"
+    - "4.8"
+    - "12"
+    - "4.6"
+    - "14"
+    - "4.1"
+    - "16"
+    - "3.6"
+    - "17"
+    - "3.4"
+    - "18"
+    - "3.2"
+    - "20"
+    - "2.9"
+    - "24"
+    - "2.4"
+    - "1 inch"
+    - "25.4 mm"
+    - "1 foot"
+    - "304.8 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "8"
+    - "7.2"
+    - "9"
+    - "6.4"
+    - "10"
+    - "5.7"
+    - "11"
+    - "5.2"
+    - "12"
+    - "4.8"
+    - "12"
+    - "4.6"
+    - "14"
+    - "4.1"
+    - "16"
+    - "3.6"
+    - "17"
+    - "3.4"
+    - "18"
+    - "3.2"
+    - "20"
+    - "2.9"
+    - "24"
+    - "2.4"
+    - "1 inch"
+    - "25.4 mm"
+    - "1 foot"
+    - "304.8 mm"
+    second_reading_comparisons:
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+  "1010.3.1.1":
+    piece_sha256: 95ff3a7dcf28ab0b62391a4f5e790e3c555699f16ebe61e726e54c5023bf0dca
+    numbers:
+    - "three"
+    - "not be given credit for more than 50 percent"
+    - "50"
+    - "not more than 130 pound"
+    - "578"
+    second_reading: agrees
+    second_reading_numbers:
+    - "three"
+    - "not be given credit for more than 50 percent"
+    - "50"
+    - "not more than 130 pound"
+    - "578"
+    second_reading_comparisons:
+    - "none"
+    - "<="
+    - "<="
+    - "<="
+    - "none"
+    flags:
+    - "'50' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1010.3.1.2":
+    piece_sha256: bd244874c1a9fb2eaf5ec90a99b092973bb6e649e0e928d68d0f1bea3992d7f4
+    numbers:
+    - "not be more than 180 pound"
+    - "801"
+    - "180 pound"
+    - "801"
+    - "not more than 130 pound"
+    - "578"
+    - "not less than one"
+    - "907"
+    - "within 75 foot"
+    - "22 mm"
+    - "860 mm"
+    - "not more than 130 pound"
+    - "578"
+    second_reading: agrees
+    second_reading_numbers:
+    - "not be more than 180 pound"
+    - "801"
+    - "180 pound"
+    - "801"
+    - "not more than 130 pound"
+    - "578"
+    - "not less than one"
+    - "907"
+    - "within 75 foot"
+    - "22 mm"
+    - "860 mm"
+    - "not more than 130 pound"
+    - "578"
+    second_reading_comparisons:
+    - "<="
+    - "none"
+    - ">"
+    - "none"
+    - "<="
+    - "none"
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    - "none"
+    - "<="
+    - "none"
+    flags:
+    - "'180 pound' (>; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1010.3.2":
+    piece_sha256: 7d62b4701a49cc20349af1bf1fb56a735563784d81b5c2e03cd9b9b1c5c2740f
+    numbers:
+    - "not exceed 50 pound"
+    - "220"
+    - "minimum 32 inch"
+    - "813 mm"
+    - "minimum 32 inch"
+    - "813 mm"
+    - "two"
+    second_reading: agrees
+    second_reading_numbers:
+    - "not exceed 50 pound"
+    - "220"
+    - "minimum 32 inch"
+    - "813 mm"
+    - "minimum 32 inch"
+    - "813 mm"
+    - "two"
+    second_reading_comparisons:
+    - "<="
+    - "none"
+    - ">="
+    - "none"
+    - ">="
+    - "none"
+    - "none"
+  "1010.3.3":
+    piece_sha256: 70b6a158acd6351c97bfa84caab76257c175ac29f6ec77c6952defff62589b0f
+    numbers:
+    - "6"
+    - "not exceed 30 pound"
+    - "133"
+    - "and 15 pound"
+    - "67"
+    - "not to exceed 15 pound"
+    - "67"
+    - "250 pound"
+    - "1100"
+    - "80"
+    - "716"
+    - "within 10"
+    second_reading: agrees
+    second_reading_numbers:
+    - "6"
+    - "not exceed 30 pound"
+    - "133"
+    - "and 15 pound"
+    - "67"
+    - "not to exceed 15 pound"
+    - "67"
+    - "250 pound"
+    - "1100"
+    - "80"
+    - "716"
+    - "within 10"
+    second_reading_comparisons:
+    - "none"
+    - "<="
+    - "none"
+    - "<="
+    - "none"
+    - "<="
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "<="
+    flags:
+    - "'and 15 pound' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1010.3.4":
+    piece_sha256: bcfdd0c178b57d786b158bc0801baa08f5e89c104dcb2b78adb969581e81142f
+    numbers:
+    - "two or more"
+    - "not more than one-half"
+    second_reading: agrees
+    second_reading_numbers:
+    - "two or more"
+    - "not more than one-half"
+    second_reading_comparisons:
+    - ">="
+    - "<="
+  "1010.4":
+    piece_sha256: ebac8de496281d63ff0bf23f897a7e00972608834a3b406dd32bfd4d517c4599
+    numbers:
+    - "1010.4"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1010.4"
+    second_reading_comparisons:
+    - "none"
+  "1010.4.1":
+    piece_sha256: d7890f560c347c33d9d18f10529c469da28c9c68ead4fda910e3e175b4d22d6c
+    numbers:
+    - "3 square foot"
+    - "0.28 m"
+    - "not be located less than 50 foot"
+    - "15 mm"
+    - "240 mm"
+    - "1028.5"
+    second_reading: agrees
+    second_reading_numbers:
+    - "3 square foot"
+    - "0.28 m"
+    - "not be located less than 50 foot"
+    - "15 mm"
+    - "240 mm"
+    - "1028.5"
+    second_reading_comparisons:
+    - ">="
+    - "none"
+    - ">="
+    - "none"
+    - "none"
+    - "none"
+    flags:
+    - "'3 square foot' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1010.5":
+    piece_sha256: 8ff9b6ddb3933ed2ad186ee3de56fcabd7bc9c38e6b3d6e508129d05322b786f
+    numbers:
+    - "1010.5"
+    - "one"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1010.5"
+    - "one"
+    second_reading_comparisons:
+    - "none"
+    - "none"
+  "1010.5.1":
+    piece_sha256: a992f829cf35928feef931d413c83f61146e6a85dc67822f6f07e1a2d6fcb894
+    numbers:
+    - "50"
+    - "not given credit for more than 50 percent"
+    - "not more than 39 inch"
+    - "991 mm"
+    - "not less than 16 1/2 inch"
+    - "419 mm"
+    - "39 inch"
+    - "991 mm"
+    - "not less than 22 inch"
+    - "559 mm"
+    - "39 inch"
+    - "991 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "50"
+    - "not given credit for more than 50 percent"
+    - "not more than 39 inch"
+    - "991 mm"
+    - "not less than 16 1/2 inch"
+    - "419 mm"
+    - "39 inch"
+    - "991 mm"
+    - "not less than 22 inch"
+    - "559 mm"
+    - "39 inch"
+    - "991 mm"
+    second_reading_comparisons:
+    - "<="
+    - "<="
+    - "<="
+    - "none"
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    - ">="
+    - "none"
+    - ">"
+    - "none"
+    flags:
+    - "'50' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'39 inch' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'39 inch' (>; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1010.5.1.1":
+    piece_sha256: 8df7b6fc089f4fea7a669229c0654b3082aacd568921b645df794e9db63068b1
+    numbers:
+    - "not less than 36 inch"
+    - "914 mm"
+    - "34 inch"
+    - "864 mm"
+    - "not less than 32 inch"
+    - "813 mm"
+    - "between 34 inch"
+    - "864 mm"
+    - "and 80 inch"
+    - "2032 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "not less than 36 inch"
+    - "914 mm"
+    - "34 inch"
+    - "864 mm"
+    - "not less than 32 inch"
+    - "813 mm"
+    - "between 34 inch"
+    - "864 mm"
+    - "and 80 inch"
+    - "2032 mm"
+    second_reading_comparisons:
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    - ">="
+    - "none"
+    - "between"
+    - "none"
+    - "between"
+    - "none"
+    flags:
+    - "'34 inch' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'and 80 inch' (between; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1010.5.2":
+    piece_sha256: 66246bb200453d6f521cc13650c6af48ae6e5f1ba9840821c0a472424e557e02
+    numbers:
+    - "22 inch"
+    - "559 mm"
+    - "less than 32 inch"
+    - "810 mm"
+    - "50"
+    - "32 inch or more"
+    - "810 mm or more"
+    - "1005"
+    - "not less than 30"
+    - "one"
+    second_reading: agrees
+    second_reading_numbers:
+    - "22 inch"
+    - "559 mm"
+    - "less than 32 inch"
+    - "810 mm"
+    - "50"
+    - "32 inch or more"
+    - "810 mm or more"
+    - "1005"
+    - "not less than 30"
+    - "one"
+    second_reading_comparisons:
+    - ">="
+    - "none"
+    - "<"
+    - "none"
+    - "<="
+    - ">="
+    - "none"
+    - "none"
+    - ">="
+    - "none"
+    flags:
+    - "'22 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'50' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'810 mm or more' (none; the recorded words: >=): an SI conversion of '32 inches ... or more': 'none', as every SI conversion here (the second reading), is right; the recorded words carry the sentence's 'or more' onto it."
+  "1010.5.3":
+    piece_sha256: b1e72fa430284e6959bd3a98f6d69feaffdd218134947b60069460511d45b532
+    numbers:
+    - "more than 39 inch"
+    - "991 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "more than 39 inch"
+    - "991 mm"
+    second_reading_comparisons:
+    - ">"
+    - "none"
+  "1010.5.4":
+    piece_sha256: b64234a16b43ddb1501b404bbb13a0cacdc74005fa04c3da6e9176e5af8935f2
+    numbers:
+    - "greater than 300"
+    - "1010.1"
+    - "within 50 foot"
+    - "15 mm"
+    - "240 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "greater than 300"
+    - "1010.1"
+    - "within 50 foot"
+    - "15 mm"
+    - "240 mm"
+    second_reading_comparisons:
+    - ">"
+    - "none"
+    - "<="
+    - "none"
+    - "none"
   '1011.1':
     piece_sha256: db3a44848a9872e52f8aeda92906582ce4642b45fcede662068461e3aecc98ea
     numbers:
@@ -24947,6 +25519,27 @@ pieces:
     - '''78 inch'' (>=): ''Spiral stairways complying with Section 1011.10 are permitted a 78-inch (1981 mm) headroom clearance'',
       in place of the 80 in minimum. The recorded words miss it (numbers.py reads comparison words only directly before a
       number or after its unit). The second reading is right.'
+  "1011.4":
+    piece_sha256: 30a248a929b534c080265e6c05b222a6096e29cc14286b4b787928b47094722d
+    numbers:
+    - "1011.4"
+    - "12 inch"
+    - "305 mm"
+    - "12 inch"
+    - "305 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.4"
+    - "12 inch"
+    - "305 mm"
+    - "12 inch"
+    - "305 mm"
+    second_reading_comparisons:
+    - "none"
+    - "none"
+    - "none"
+    - "none"
+    - "none"
   '1011.5':
     piece_sha256: df2e0aba4e13cb9d96a9d92efa58a4bf9c01ba9b5fe4c7a5ebaa082025f1c9cc
     numbers:
@@ -25077,6 +25670,18 @@ pieces:
       (>=): ''a maximum riser height of 8 inches'' and ''a minimum tread depth of 9 inches''. The recorded words miss them
       (numbers.py reads ''maximum'' and ''minimum'' only directly before a number or after its unit, not a phrase away). The
       second reading is right.'
+  "1011.5.3":
+    piece_sha256: f81147f367440242619c334f10f4b627b72b6e7c8a3a132e3eaa9ffc9269c1d2
+    numbers:
+    - "1011.9"
+    - "1011.10"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.9"
+    - "1011.10"
+    second_reading_comparisons:
+    - "none"
+    - "none"
   1011.5.4:
     piece_sha256: 7627c0cbd6be89bfb92e01e991796f3db293844b731b237da89a72585b3d221b
     numbers:
@@ -25098,6 +25703,68 @@ pieces:
     - <=
     - none
     - none
+  "1011.5.5":
+    piece_sha256: 0c9214c956bb0baf6020adb3b85228a84b6feb604404e41bc5a6d93ba65bf687
+    numbers:
+    - "not less than 1/16 inch"
+    - "1.6 mm"
+    - "not more than 9/16 inch"
+    - "14.3 mm"
+    - "not more than 30 degree"
+    - "0.52 rad"
+    second_reading: agrees
+    second_reading_numbers:
+    - "not less than 1/16 inch"
+    - "1.6 mm"
+    - "not more than 9/16 inch"
+    - "14.3 mm"
+    - "not more than 30 degree"
+    - "0.52 rad"
+    second_reading_comparisons:
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    - "<="
+    - "none"
+  "1011.5.5.1":
+    piece_sha256: 40bd21d1b1f58bf15b974d6cc857272ab8d86b416e1dc20e9cb4e7b2d98fb84f
+    numbers:
+    - "not more than 1 1/4 inch"
+    - "32 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "not more than 1 1/4 inch"
+    - "32 mm"
+    second_reading_comparisons:
+    - "<="
+    - "none"
+  "1011.5.5.2":
+    piece_sha256: 721827d14c4a8d988dd691558f3356aae8d2b13ff16d4f96fe2288959fde334d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  "1011.5.5.3":
+    piece_sha256: b7eaabb95b52af31c014f28f564d21b41a50d5024c1a212aac47f0ab1deef15a
+    numbers:
+    - "1009.3"
+    - "4 inch"
+    - "102 mm"
+    - "1011.10"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1009.3"
+    - "4 inch"
+    - "102 mm"
+    - "1011.10"
+    second_reading_comparisons:
+    - "none"
+    - "<"
+    - "none"
+    - "none"
+    flags:
+    - "'4 inch' (<; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
   '1011.6':
     piece_sha256: c00d794b1afc3e6f67992f5c994e26b830828a22506c0a15ff0360366db92f57
     numbers:
@@ -25135,6 +25802,167 @@ pieces:
     - '''48 inch'' (>=): ''Every landing shall have a minimum depth ... equal to the width of the stairway or 48 inches (1219
       mm), whichever is less''. The recorded words miss it (numbers.py reads ''minimum'' only directly before a number). The
       second reading is right.'
+  "1011.7":
+    piece_sha256: 3d2010b87e33102faac2b27166171f3c3bcfd024ad63a2f0f52c7d2fbe3ce40f
+    numbers:
+    - "1011.7"
+    - "510.2"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.7"
+    - "510.2"
+    second_reading_comparisons:
+    - "none"
+    - "none"
+  "1011.7.1":
+    piece_sha256: c4aa9806af574923174403a029d0fc4368e33deaf13fc9a7c400638e0d58e08d
+    numbers:
+    - "not be sloped steeper than one unit vertical"
+    - "48 unit horizontal"
+    - "2 percent"
+    - "1/2 inch"
+    - "12.7 mm"
+    - "1 1/8 inch"
+    - "29 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "not be sloped steeper than one unit vertical"
+    - "48 unit horizontal"
+    - "2 percent"
+    - "1/2 inch"
+    - "12.7 mm"
+    - "1 1/8 inch"
+    - "29 mm"
+    second_reading_comparisons:
+    - "<="
+    - "<="
+    - "<="
+    - "<"
+    - "none"
+    - "<"
+    - "none"
+    flags:
+    - "'48 unit horizontal' (<=; the recorded words: none): the bottom of the slope's ratio ('one unit vertical in 48 units horizontal'): the second reading gives the slope's direction; the number alone limits nothing. No rule reads it (1011.7.1 is a flag)."
+    - "'2 percent' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'1/2 inch' (<; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'1 1/8 inch' (<; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1011.7.2":
+    piece_sha256: e01ebc01c6c636c872fe484308f7428a711298ba9db538c291bacfe011569706
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  "1011.7.3":
+    piece_sha256: 1d6c6fe9b8efcab36be7ba4a443c32fc6905ccd78f719295007e9dc9415f43cb
+    numbers:
+    - "1"
+    - "1/2 inch"
+    - "12.7 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1"
+    - "1/2 inch"
+    - "12.7 mm"
+    second_reading_comparisons:
+    - ">="
+    - ">="
+    - "none"
+    flags:
+    - "'1' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'1/2 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1011.7.4":
+    piece_sha256: d916022e95421cda6e467a30d0146f955322b04476d076a2087ab5edf0a701ad
+    numbers:
+    - "1"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1"
+    second_reading_comparisons:
+    - ">="
+    flags:
+    - "'1' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1011.8":
+    piece_sha256: 7d1f81146948ea02118dd94fa5c57faecf564afced25cc5ad60611d248d07b43
+    numbers:
+    - "1011.8"
+    - "not have a vertical rise greater than 12 foot"
+    - "3658 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.8"
+    - "not have a vertical rise greater than 12 foot"
+    - "3658 mm"
+    second_reading_comparisons:
+    - "none"
+    - "<="
+    - "none"
+  "1011.9":
+    piece_sha256: ea03288fa85ec0671c58f53a6ff89364129c9743175c1dee70e007aea92b6955
+    numbers:
+    - "1011.9"
+    - "1011.5"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.9"
+    - "1011.5"
+    second_reading_comparisons:
+    - "none"
+    - "none"
+  "1011.10":
+    piece_sha256: 4ef5ada414ccf9dbd916c00563306d13b048e6c8122b8df6648031617113d7d5
+    numbers:
+    - "1011.10"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not more than five"
+    - "410.5"
+    - "6 3/4 inch"
+    - "171 mm"
+    - "12 inch"
+    - "305 mm"
+    - "78 inch"
+    - "1981 mm"
+    - "not be more than 9 1/2 inch"
+    - "241 mm"
+    - "26 inch"
+    - "660 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.10"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not more than five"
+    - "410.5"
+    - "6 3/4 inch"
+    - "171 mm"
+    - "12 inch"
+    - "305 mm"
+    - "78 inch"
+    - "1981 mm"
+    - "not be more than 9 1/2 inch"
+    - "241 mm"
+    - "26 inch"
+    - "660 mm"
+    second_reading_comparisons:
+    - "none"
+    - "<="
+    - "none"
+    - "<="
+    - "none"
+    - ">="
+    - "none"
+    - "none"
+    - "none"
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    - ">="
+    - "none"
+    flags:
+    - "'6 3/4 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'78 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'26 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
   '1011.11':
     piece_sha256: 35c3684c160b9620da013cba3900cb889303357c85c279986c1a880bd1166941
     numbers:
@@ -25183,6 +26011,282 @@ pieces:
     - none
     - '>='
     - none
+  "1011.12":
+    piece_sha256: a8a95b283cfa00cd267572cd452d74997dbd20721a8b3ad6769a49afdfce9fae
+    numbers:
+    - "1011.12"
+    - "four or more"
+    - "one"
+    - "steeper than four unit vertical"
+    - "12 unit horizontal"
+    - "33 percent"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.12"
+    - "four or more"
+    - "one"
+    - "steeper than four unit vertical"
+    - "12 unit horizontal"
+    - "33 percent"
+    second_reading_comparisons:
+    - "none"
+    - ">="
+    - ">="
+    - ">"
+    - ">"
+    - ">"
+    flags:
+    - "'one' (>=; the recorded words: none): 'one stairway shall extend to the roof': at least one (the second reading); the recorded words have no comparison. No rule reads it (1011.12 is a flag)."
+    - "'12 unit horizontal' (>; the recorded words: none): the bottom of the slope's ratio ('four units vertical in 12 units horizontal'): the second reading gives the slope's direction; the number alone limits nothing. No rule reads it (1011.12 is a flag)."
+    - "'33 percent' (>; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1011.12.1":
+    piece_sha256: 5186c2ee7522b5e7f74ed53e19699abf2b6aab9d4d8d065db85876c80965516a
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  "1011.12.2":
+    piece_sha256: 455379850ec19730bb6b27a5e9c00fae608baacd1796193154608c18a62f6bc2
+    numbers:
+    - "1511.2"
+    - "not less than 16 square foot"
+    - "1.5 m"
+    - "2 foot"
+    - "610 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1511.2"
+    - "not less than 16 square foot"
+    - "1.5 m"
+    - "2 foot"
+    - "610 mm"
+    second_reading_comparisons:
+    - "none"
+    - ">="
+    - "none"
+    - ">="
+    - "none"
+    flags:
+    - "'2 foot' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1011.13":
+    piece_sha256: 479b7b483864a82d29e9bd16e6544396d6b14b975c42ede4d361e14af5d47b0c
+    numbers:
+    - "1011.13"
+    - "1015"
+    - "1015"
+    - "within 10 foot"
+    - "3049 mm"
+    - "1015"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.13"
+    - "1015"
+    - "1015"
+    - "within 10 foot"
+    - "3049 mm"
+    - "1015"
+    second_reading_comparisons:
+    - "none"
+    - "none"
+    - "none"
+    - "<="
+    - "none"
+    - "none"
+  "1011.14":
+    piece_sha256: ba229d29b62208de87e415a96dee7e43fe1c5092356c19a5f085848e587d48f3
+    numbers:
+    - "1011.14"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not more than five"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not have a rise greater than 20 foot"
+    - "6096 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.14"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not more than five"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not have a rise greater than 20 foot"
+    - "6096 mm"
+    second_reading_comparisons:
+    - "none"
+    - "<="
+    - "none"
+    - "<="
+    - "<="
+    - "none"
+    - "<="
+    - "none"
+  "1011.14.1":
+    piece_sha256: 28caeab0f418d2d176b06b065849b7e7aa30652f04ea11ed9ef7c7e219d1c3d4
+    numbers:
+    - "1014"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1014"
+    second_reading_comparisons:
+    - "none"
+  "1011.14.2":
+    piece_sha256: c8d32e7cb1e3ef3e09c1f251f23a8812841d693c24afaeb66a91ccac88e4b236
+    numbers:
+    - "5 inch"
+    - "127 mm"
+    - "8 1/2 inch"
+    - "216 mm"
+    - "7 inch"
+    - "178 mm"
+    - "9 1/2 inch"
+    - "241 mm"
+    - "between 50"
+    - "and 70 degree"
+    - "0.87"
+    - "and 1.22 rad"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not more than five"
+    - "3 inch"
+    - "76 mm"
+    - "10 1/2 inch"
+    - "267 mm"
+    - "not exceed 8 inch"
+    - "203 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "5 inch"
+    - "127 mm"
+    - "8 1/2 inch"
+    - "216 mm"
+    - "7 inch"
+    - "178 mm"
+    - "9 1/2 inch"
+    - "241 mm"
+    - "between 50"
+    - "and 70 degree"
+    - "0.87"
+    - "and 1.22 rad"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not more than five"
+    - "3 inch"
+    - "76 mm"
+    - "10 1/2 inch"
+    - "267 mm"
+    - "not exceed 8 inch"
+    - "203 mm"
+    second_reading_comparisons:
+    - ">="
+    - "none"
+    - ">="
+    - "none"
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    - "between"
+    - "between"
+    - "none"
+    - "none"
+    - "<="
+    - "none"
+    - "<="
+    - ">="
+    - "none"
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    flags:
+    - "'5 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'8 1/2 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'7 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'9 1/2 inch' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'3 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'10 1/2 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1011.15":
+    piece_sha256: 6157d1dccc63fd56117adb040b39ee99dda839d42dc45491deceeb2518459b6a
+    numbers:
+    - "1011.15"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not more than three"
+    - "20 inch"
+    - "508 mm"
+    - "1607.10"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.15"
+    - "not more than 250 square foot"
+    - "23 m"
+    - "not more than three"
+    - "20 inch"
+    - "508 mm"
+    - "1607.10"
+    second_reading_comparisons:
+    - "none"
+    - "<="
+    - "none"
+    - "<="
+    - ">="
+    - "none"
+    - "none"
+    flags:
+    - "'20 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1011.15.1":
+    piece_sha256: c777ba23e8d5dfe6d6e4274d6389858b73f9f4d9d1a4652db9d2fc36193a70bd
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  "1011.15.2":
+    piece_sha256: 49c979befdc4887b00ad2abf530785cae5a4e372223dfcbc4731bf4adf453433
+    numbers:
+    - "5 inch"
+    - "127 mm"
+    - "not less than 8 1/2 inch"
+    - "216 mm"
+    - "9 1/2 inch"
+    - "241 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "5 inch"
+    - "127 mm"
+    - "not less than 8 1/2 inch"
+    - "216 mm"
+    - "9 1/2 inch"
+    - "241 mm"
+    second_reading_comparisons:
+    - ">="
+    - "none"
+    - ">="
+    - "none"
+    - "<="
+    - "none"
+    flags:
+    - "'5 inch' (>=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+    - "'9 1/2 inch' (<=; the recorded words: none): the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right."
+  "1011.16":
+    piece_sha256: 43202d959a6c3c5b215c82dd69ebb194746a40afaf3884966eb05cdb92ed732f
+    numbers:
+    - "1011.16"
+    - "306.5"
+    - "1607.10"
+    - "306.5"
+    second_reading: agrees
+    second_reading_numbers:
+    - "1011.16"
+    - "306.5"
+    - "1607.10"
+    - "306.5"
+    second_reading_comparisons:
+    - "none"
+    - "none"
+    - "none"
+    - "none"
   '1012':
     piece_sha256: 7a6678801ea2beb1fa3d4b448beb124ff8ca63995b740278e4eda01fd399408e
     numbers:

@@ -48,7 +48,7 @@ from pathlib import Path
 from model_measurement.project import fact_problems, load_facts
 from rule_format.rulebook import utf8_console
 
-from . import protocol, site_json
+from . import code_books, protocol, site_json
 from .check import (check, check_description, options, options_nowhere, place_answer, sample_site, start,
                     start_description)
 from .codes_in_force import codes_answer
@@ -105,6 +105,10 @@ def answer(request: dict, step=None) -> dict:
                       "place": about_place}
             if request.get("codes") is True and where:   # the Revit Setup form's Codes view asks for them
                 result = {**result, **codes_answer(where)}
+                try:                                       # which lot facts each book reads (GOD-109: step 4 asks only these)
+                    result["facts_read"] = code_books.facts_read(where)
+                except Exception:                          # never the codes lost for it: the form then asks every fact
+                    pass
             if request.get("check_sets") is True:  # the topics card shown while the first check runs (2026-12-06)
                 result = {**result, "check_sets": check_sets_catalog()}
         elif request.get("cmd") in NEW:

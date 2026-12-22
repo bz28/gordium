@@ -776,7 +776,7 @@ public static class SetupFacts
             if (Marks.Count(Get(model, m)) is not null && read.Facts[key] is null)
                 left.Add(m);
         // the house's own facts (UI design change 20): one holding what Gordium can't send
-        left.AddRange(ProjectFacts.HouseFacts(model).Select(p => p.Mark));
+        left.AddRange(ProjectFacts.HouseFacts(model, null, read.LotFactsInUse).Select(p => p.Mark));
         return left;
     }
 
@@ -843,12 +843,18 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(model);
         var zone = draft?.Chosen(Marks.Zone) ?? Marks.Text(Get(model, Marks.Zone));
         var fields = new List<SetupField>();
-        var unsendable = ProjectFacts.HouseFacts(model).ToDictionary(p => p.Mark.Guid, p => p.Problem);
+        // zoning off (GOD-109): only the lot facts a code book in use reads (the worker's facts_read, over the books ticked)
+        var inUse = ZoningSwitch.LotFactsInUse(options?.FactsRead, CodeBookTicks.SentNow(model, options, draft) ?? CodeBookTicks.Keys(options?.Codes));
+        var unsendable = ProjectFacts.HouseFacts(model, null, inUse).ToDictionary(p => p.Mark.Guid, p => p.Problem);
         foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
         {
             // the district only where Gordium has the place's zoning (the address decides: Ben's adjustment 6); at a place
             // with none (New York State outside Ithaca) it isn't asked, so it is no step and nothing waits for it
             if (m == Marks.Zone && (options?.Place is { Zoning: false } || CodeBookTicks.ZoningLeftOut(model, options, draft)))
+                continue;
+            // zoning off (GOD-109, ZoningSwitch): no district and none of the lot's own facts, which zoning alone reads
+            // (yards, lot width); kept in the model, unread
+            if (!ZoningSwitch.On && (m == Marks.Zone || !ZoningSwitch.Reads(inUse, m)))
                 continue;
             // the code books are ticked in the Codes tab, never typed (review round 1 of the ticks: as a field the raw
             // text showed under More facts and Save counted one untick twice)
@@ -1586,7 +1592,9 @@ public static class SetupWords
 {
     /// <summary>The Codes tab's lead while no place is known (no address, one Gordium can't place, or its answer not
     /// back yet): never a state's or a city's codes named (cold review of the blank address).</summary>
-    public const string CodesLeadNowhere = "Which codes apply depends on where the project is: the list shows once Gordium can tell where its address is.";
+    public static string CodesLeadNowhere => ZoningSwitch.On
+        ? "Which codes apply depends on where the project is: the list shows once Gordium can tell where its address is."
+        : "Which codes apply depends on where the project is: the list shows once its state and ZIP code are typed in step 1.";
 
     /// <summary>Which lead the Codes tab says: no place known (the worker placed no address: none given, or one it can't
     /// place), or none asked yet with no list → null; else whether the place has zoning (a list with no place answer is
