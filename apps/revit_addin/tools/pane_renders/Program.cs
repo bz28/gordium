@@ -257,6 +257,30 @@ internal static class Program
                               $"03c2: the line names the use plainly ({line}), a step's tag says To confirm ({string.Join(" | ", tags)}), " +
                               $"the summary says groups to confirm ({summary})");
                     });
+                    // GOD-64 live re-check: a project not saved yet, the use chosen (multiple family), R-2 accepted from it ("From
+                    // the use"), then the use changed to a bed and breakfast: the groups wait to be confirmed, and no chip says
+                    // they come from the use (it read as Gordium's suggestion of R-2 for the bed and breakfast)
+                    var unsavedMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
+                    foreach (var m in new[] { Marks.Use, Marks.OccupancyGroups, Marks.GroupsSetForUse })
+                        unsavedMarks.Remove(m.Guid);
+                    var unsavedModel = model with { ProjectMarks = unsavedMarks };
+                    var unsavedDraft = new SetupDraft();
+                    unsavedDraft.Choose(Marks.Use, "multiple_family");
+                    unsavedDraft.Choose(Marks.OccupancyGroups, "R-2", SetupSources.Use);
+                    GroupsFollowUse.Confirm(SetupScreen.Build(unsavedModel, sides, options, unsavedDraft), unsavedDraft);
+                    unsavedDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var unsavedScreen = SetupScreen.Build(unsavedModel, sides, options, unsavedDraft);
+                    Step(make(theme, []), "03c3_setup_groups_confirm_new_use_unsaved", 740, dark, p =>
+                    {
+                        p.Setup(title, unsavedScreen, unsavedDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Any(t => t.Contains("confirm them for “Bed-and-breakfast inn”", StringComparison.Ordinal))
+                              && !said.Contains(SetupSources.Use),
+                              $"03c3: R-2 accepted for a multiple family dwelling, the use then a bed and breakfast: the groups wait, and no " +
+                              $"\"{SetupSources.Use}\" chip beside them ({string.Join(" | ", said.Where(t => t.StartsWith("From", StringComparison.Ordinal)))})");
+                    });
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
