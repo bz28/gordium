@@ -1207,12 +1207,22 @@ public sealed class SetupDraft
     /// per-room Yes / No lines' too.</summary>
     public void ForgetRooms()
     {
-        _rooms.Clear();
+        ForgetRoomAnswers();
         _seen.Clear();
         _statedNot.Clear();
         _marked.Clear();
         _statedNo.Clear();
         _picked.Clear();
+    }
+
+    /// <summary>The rooms' Yes and No forgotten once written; a room left blank over Gordium's pre-tick is kept (never
+    /// written, so the model is still blank and Gordium would pre-tick it again: the next Save would write the Yes the
+    /// architect cleared; review round 1 of GOD-76). Only <see cref="Clear"/> (Undo changes, another project) or the
+    /// architect's own next answer ends it.</summary>
+    private void ForgetRoomAnswers()
+    {
+        foreach (var k in _rooms.Where(kv => kv.Value is not null).Select(kv => kv.Key).ToList())
+            _rooms.Remove(k);
     }
 
     /// <summary>One list's answers forgotten once its own Save wrote them whole (step 3's list pages, ListPages.Writes):
@@ -1223,7 +1233,7 @@ public sealed class SetupDraft
     {
         if (mark is null)
         {
-            _rooms.Clear();
+            ForgetRoomAnswers();
             _statedNot.Clear();
             return;
         }
@@ -1369,6 +1379,7 @@ public sealed class SetupDraft
         _zoneConfirmed = null;
         PickedWords = null;
         ForgetRooms();
+        _rooms.Clear();                                   // the rooms left blank too: every answer taken back
     }
 
     /// <summary>Whether the draft changes <paramref name="f"/>: something is chosen, and it isn't what the mark holds

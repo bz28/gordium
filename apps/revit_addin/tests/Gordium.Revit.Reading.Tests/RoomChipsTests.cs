@@ -228,6 +228,85 @@ public sealed class RoomChipsTests
         Assert.Equal("2 Yes · 1 No · 1 not answered", RoomChips.CountWords(TickBoxes.Sleeping(SleepingRooms.Rows(House, draft), draft)));
     }
 
+    /// <summary>Review round 1 of GOD-76: a pre-tick the architect cleared stays blank after a Save of the page (or
+    /// Accept, or Save and check), which forget the draft's written answers: before the fix the clear went with them, the
+    /// room (still blank in the model) was pre-ticked again, and the next Save wrote the Yes they had cleared.</summary>
+    [Fact]
+    public void A_cleared_pre_tick_stays_blank_after_a_save_and_is_never_written_yes()
+    {
+        foreach (var forget in new Action<SetupDraft>[] { d => d.ForgetRooms(), d => d.ForgetList(null) })
+        {
+            var draft = Seen(House);
+            Press(House, draft, "bed1", ChipAction.Click);                        // Gordium's pre-tick cleared
+            Press(House, draft, "den", ChipAction.Click);                         // and a Yes, written by the Save
+            Assert.DoesNotContain(Writes(House, draft), x => x.Element == "bed1");
+            forget(draft);                                                        // the Save wrote the page whole
+            Assert.Null(draft.RoomTick("den"));                                   // the written Yes forgotten (the model holds it)
+            Assert.Equal(TickAnswer.Blank, Chip(House, draft, "bed1").Answer);   // the clear kept
+            draft.SeeRooms(SleepingRooms.Rows(House, draft));                     // the page drawn again
+            Assert.DoesNotContain(Writes(House, draft), x => x.Element == "bed1");   // the next Save writes no Yes
+            Press(House, draft, "bed1", ChipAction.Click);                        // the architect's own Yes again
+            Assert.Equal(1, Assert.Single(Writes(House, draft), x => x.Element == "bed1").Value.Integer);
+        }
+        var undone = Seen(House);
+        Press(House, undone, "bed1", ChipAction.Click);
+        undone.Clear();                                                           // Undo changes: every answer taken back
+        undone.SeeRooms(SleepingRooms.Rows(House, undone));
+        Assert.Equal(TickAnswer.Yes, Chip(House, undone, "bed1").Answer);
+    }
+
+    /// <summary>Review round 1 of GOD-76: the statement "The unticked ones are No" never covers a pre-tick the architect
+    /// cleared (a bed drawn in the Den): it needs its own Mark No, as a room whose name says sleeping does. Before the
+    /// fix the cleared Den was counted, covered and written No.</summary>
+    [Fact]
+    public void The_statement_never_covers_a_cleared_pre_tick()
+    {
+        var model = Model(Room("den", "Den"), Room("hall", "Hall")) with { Beds = [new BedInRoom("den", "Bunk Bed", "Twin")] };
+        var draft = Seen(model);
+        Assert.Equal((TickAnswer.Yes, true), (Chip(model, draft, "den").Answer, Chip(model, draft, "den").PreTicked));
+        Press(model, draft, "den", ChipAction.Click);                             // the bed's pre-tick cleared
+        var rows = SleepingRooms.Rows(model, draft);
+        Assert.Equal(["hall"], SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
+        Assert.Contains("you cleared Gordium's tick on it: Den", SleepingRooms.LeftOutWords(rows, draft), StringComparison.Ordinal);
+        draft.StateNotSleeping(rows);                                             // even stated over every room shown
+        rows = SleepingRooms.Rows(model, draft);
+        Assert.DoesNotContain(SleepingRooms.Writes(rows, draft), x => x.Element == "den");
+        Assert.DoesNotContain(SleepingRooms.Covered(rows, draft), x => x.Id == "den");
+        Assert.Contains(SleepingRooms.Writes(rows, draft), x => x.Element == "hall" && x.Value.Integer == 0);
+        var den = Chip(model, draft, "den");
+        Assert.Equal(TickAnswer.Blank, den.Answer);
+        Assert.Equal(RoomChips.Shown(den.Held, den.PreTicked, RoomChips.Stated(draft, RoomsMarks.SleepingKey, Marks.SleepingRoom, "den", den.Name),
+                                     RoomChips.Choice(draft, RoomsMarks.SleepingKey, Marks.SleepingRoom, "den", den.Name)), den.Answer);
+        Assert.Equal("left blank by you", RoomsMarks.Chip(rows.Single(r => r.Id == "den")));
+        // a pre-tick never cleared, under a statement made over it: the chip and the row both say Yes (never the statement's No)
+        var fresh = Seen(model);
+        fresh.StateNotSleeping(SleepingRooms.Rows(model, fresh));
+        var chip = Chip(model, fresh, "den");
+        Assert.Equal(TickAnswer.Yes, chip.Answer);
+        Assert.Equal(TickAnswer.Yes, RoomChips.Shown(chip.Held, chip.PreTicked, true, ChipChoice.None));
+        // its own Mark No still gives No
+        Press(model, draft, "den", ChipAction.MarkNo);
+        Assert.Equal(0, Assert.Single(Writes(model, draft), x => x.Element == "den").Value.Integer);
+    }
+
+    /// <summary>Review round 1 of GOD-76: a double click's second press is never taken on a chip or its Mark No (the
+    /// chip is drawn again after the first, and the second landed on this chip's No or on the next chip), nor a double
+    /// right-click's; a screen reader's Toggle is the same press as a click (before the fix it did nothing).</summary>
+    [Fact]
+    public void A_chip_ignores_a_double_click_s_second_press_and_takes_a_screen_reader_s_toggle()
+    {
+        Assert.True(SetupPages.SecondClick(2));
+        Assert.False(SetupPages.SecondClick(1));
+        var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var chip = ui[ui.IndexOf("private W.UIElement Box(TickList list, TickBox b)", StringComparison.Ordinal)..];
+        chip = chip[..chip.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Contains("pill.PreviewMouseLeftButtonDown += (_, e) =>\n        {\n            if (SetupPages.SecondClick(e.ClickCount))\n                e.Handled = true;", chip, StringComparison.Ordinal);
+        Assert.Contains("pill.PreviewMouseRightButtonDown += (_, e) => right = !SetupPages.SecondClick(e.ClickCount);", chip, StringComparison.Ordinal);
+        Assert.Contains("if (mine)\n                Press(ChipAction.MarkNo);", chip, StringComparison.Ordinal);
+        Assert.Contains("protected override void OnToggle() => Pressed?.Invoke();", ui, StringComparison.Ordinal);
+        Assert.Contains("protected override void OnClick() => Pressed?.Invoke();", ui, StringComparison.Ordinal);
+    }
+
     /// <summary>The chip never ticks itself, and passes every press through RoomChips: no tick box's own toggle, no
     /// TickRoom or TickMark with its IsChecked (main: a second click stored No).</summary>
     [Fact]
@@ -236,9 +315,9 @@ public sealed class RoomChipsTests
         var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs"));
         Assert.DoesNotContain("_do.TickRoom(b.Id, tick.IsChecked", ui, StringComparison.Ordinal);
         Assert.DoesNotContain("_do.TickMark(list.Mark, b.Id, b.Name, tick.IsChecked", ui, StringComparison.Ordinal);
-        Assert.Contains("protected override void OnToggle() { }", ui, StringComparison.Ordinal);
+        Assert.DoesNotContain("protected override void OnToggle() { }", ui, StringComparison.Ordinal);
         Assert.Contains("_do.Chip(list.Key, list.Mark, b, a);", ui, StringComparison.Ordinal);
-        Assert.Contains("tick.Click += (_, _) => Press(ChipAction.Click);", ui, StringComparison.Ordinal);
+        Assert.Contains("tick.Pressed = () => Press(ChipAction.Click);", ui, StringComparison.Ordinal);
         Assert.Contains("markNo.Click += (_, _) => Press(ChipAction.MarkNo);", ui, StringComparison.Ordinal);
         Assert.Contains("pill.MouseRightButtonUp += (_, e) =>", ui, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));

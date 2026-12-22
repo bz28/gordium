@@ -53,7 +53,7 @@ public enum ChipResult
 public static class RoomChips
 {
     /// <summary>What a chip shows: the architect's own answer first; else what the model holds; else (blank in the model)
-    /// their statement's No, then Gordium's pre-tick; else blank. A Blank choice stands only while the model is blank.</summary>
+    /// Gordium's pre-tick, then their statement's No (never over a pre-tick); else blank. A Blank choice stands only while the model is blank.</summary>
     public static TickAnswer Shown(bool? held, bool preTicked, bool stated, ChipChoice choice) => choice switch
     {
         ChipChoice.Yes => TickAnswer.Yes,
@@ -63,8 +63,8 @@ public static class RoomChips
         {
             true => TickAnswer.Yes,
             false => TickAnswer.No,
+            null when preTicked => TickAnswer.Yes,     // as the row: the statement never covers a pre-tick (SleepingRooms.Uncovered)
             null when stated => TickAnswer.No,
-            null when preTicked => TickAnswer.Yes,
             null => TickAnswer.Blank,
         },
     };

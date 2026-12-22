@@ -190,14 +190,14 @@ public static class SleepingRooms
     /// <summary>The writes Save makes for the tab, only for rooms the tab has shown (<see cref="SetupDraft.Saw"/>) whose
     /// mark changes: a ticked room Yes (the cautious answer: its sleeping-room rules are checked); a room unticked No
     /// only where the architect unticked it themselves, or stated with the tab's own tick that every other room is not
-    /// a sleeping room (<see cref="SetupDraft.StatedNot"/>: only the rooms shown when they ticked it, by the names they had). Otherwise an unticked room not marked stays blank,
+    /// a sleeping room (<see cref="SetupDraft.StatedNot"/>: only the rooms shown when they ticked it, by the names they had; never a room Gordium pre-ticks that the architect left blank). Otherwise an unticked room not marked stays blank,
     /// and egress keeps waiting on it: never a No Gordium chose (it could hide a bedroom).</summary>
     public static IReadOnlyList<MarkWrite> Writes(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
         if (draft is null)
             return [];
-        return rows.Where(r => r.Writes && draft.Saw(r.Id, r.Name) && (r.Ticked || r.ByYou || draft.StatedNot(r.Id, r.Name) && r.Marked is null))
+        return rows.Where(r => r.Writes && draft.Saw(r.Id, r.Name) && (r.Ticked || r.ByYou || draft.StatedNot(r.Id, r.Name) && r.Marked is null && !r.PreTicked))
                    .Select(r => new MarkWrite(r.Id, false, Marks.SleepingRoom, new MarkValue(true, r.Ticked ? 1 : 0), r.Name)).ToList();
     }
 
@@ -212,11 +212,12 @@ public static class SleepingRooms
 
     /// <summary>The rooms the tab shows unticked, not marked and not unticked by the architect, that their statement
     /// doesn't cover yet (a room drawn or renamed since they ticked it included): what ticking it now would cover. Never
-    /// a room whose name says sleeping ("Master Bedroom &amp; Bath"): it needs its own untick, never one click for many.</summary>
+    /// a room whose name says sleeping ("Master Bedroom &amp; Bath"), nor one Gordium pre-ticks that the architect left
+    /// blank (<see cref="LeftOutCleared"/>): each needs its own Mark No, never one click for many.</summary>
     public static IReadOnlyList<SleepingRoomRow> Uncovered(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id, r.Name) != true
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && !r.PreTicked && draft?.StatedNot(r.Id, r.Name) != true
                                && Read(r.Name).Says is null).ToList();
     }
 
@@ -229,20 +230,38 @@ public static class SleepingRooms
                                && Read(r.Name).Says is not null).ToList();
     }
 
-    /// <summary>The line under the statement naming the rooms it leaves out by their names, so its count matches what
-    /// the tab shows unticked (2026-12-02: "The 3 rooms not ticked" above 4 rooms not ticked); null when none.</summary>
-    public static string? LeftOutWords(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft) =>
-        LeftOutByName(rows, draft) is { Count: > 0 } left
-            ? (left.Count == 1 ? $"Not in that count, as its name says {Read(left[0].Name).Says}: {left[0].Name}. To mark it"
-                               : $"Not in that count, as their names say sleeping: {PaneWords.And(left.Select(r => r.Name).ToList())}. To mark one") +
-              " not a sleeping room, use its Mark No."
-            : null;
+    /// <summary>The rooms Gordium pre-ticks (a bed, its room data) that the architect left blank, whose names don't say
+    /// sleeping (those are <see cref="LeftOutByName"/>'s): the statement never covers them (GOD-76, review round 1:
+    /// clearing Gordium's tick then "the unticked ones are No" saved a room with a bed drawn as not sleeping); each needs
+    /// its own Mark No.</summary>
+    public static IReadOnlyList<SleepingRoomRow> LeftOutCleared(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && r.PreTicked && Read(r.Name).Says is null).ToList();
+    }
+
+    /// <summary>The line under the statement naming the rooms it leaves out (by their names, or left blank over Gordium's
+    /// tick), so its count matches what the tab shows unticked (2026-12-02: "The 3 rooms not ticked" above 4 rooms not
+    /// ticked); null when none.</summary>
+    public static string? LeftOutWords(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        var parts = new List<string>();
+        if (LeftOutByName(rows, draft) is { Count: > 0 } left)
+            parts.Add((left.Count == 1 ? $"Not in that count, as its name says {Read(left[0].Name).Says}: {left[0].Name}. To mark it"
+                                       : $"Not in that count, as their names say sleeping: {PaneWords.And(left.Select(r => r.Name).ToList())}. To mark one") +
+                      " not a sleeping room, use its Mark No.");
+        if (LeftOutCleared(rows, draft) is { Count: > 0 } cleared)
+            parts.Add((cleared.Count == 1 ? $"Not in that count, as you cleared Gordium's tick on it: {cleared[0].Name}. To mark it"
+                                          : $"Not in that count, as you cleared Gordium's tick on them: {PaneWords.And(cleared.Select(r => r.Name).ToList())}. To mark one") +
+                      " not a sleeping room, use its Mark No.");
+        return parts.Count > 0 ? string.Join(" ", parts) : null;
+    }
 
     /// <summary>The rooms the architect's statement covers, as the tab shows them (unticked, not marked).</summary>
     public static IReadOnlyList<SleepingRoomRow> Covered(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id, r.Name) == true).ToList();
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && !r.PreTicked && draft?.StatedNot(r.Id, r.Name) == true).ToList();
     }
 
     /// <summary>The tab's own statement, beside its tick: every other room it shows (not ticked) is not a sleeping room.</summary>
