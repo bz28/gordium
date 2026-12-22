@@ -47,6 +47,12 @@ LISTED = {"sleeping_room": "rooms", "emergency_escape_opening": "openings", "sta
           "egress_door": "doors", "guard": "guards"}
 # the kinds that are spaces: an enclosed space whose use isn't known (`unknown_spaces`) could be one of them
 SPACES = ("basement", "habitable_attic", "sleeping_loft")
+# the kinds a "none" of which must rest on the stairs given as every stair (`stairs`): beside the host's own reasons its
+# stairs may not be every one (`stairs_not_complete`), or only the stairs it found (`stairs_found`, no `stairs`), a ramp,
+# an alternating tread device or a ship's ladder may be drawn where it doesn't read one (a generic model, a link), so
+# the claim isn't taken (review of #572: a reading offered while Gordium: These are all the stairs was Yes, stated by
+# the architect's click after it was set to No; the Revit add-in sends every stair only while it is Yes)
+STAIRS_COMPLETE = ("ramp", "alternating_tread_device", "ships_ladder")
 SAID = "the model says the house has no {words}"
 ENTRY_KEYS = {"kind", "source", "reading"}
 
@@ -379,6 +385,9 @@ def read(description: dict) -> tuple[dict, list[str]]:
         if kind in SPACES and off:
             problems.append(Stop("has_none_off_plan", words=KINDS[kind]["words"], count=len(off)).reason)
             continue
+        if kind in STAIRS_COMPLETE and (why := stairs_not_complete(description)):
+            problems.append(Stop("has_none_stairs_not_complete", words=KINDS[kind]["words"], why=why).reason)
+            continue
         if kind == "basement" and (below := below_ground(description)):
             problems.append(Stop("has_none_below_ground", what=below).reason)
             continue
@@ -393,6 +402,18 @@ def read(description: dict) -> tuple[dict, list[str]]:
                         "parts": list(k.get("parts", ())), "openings": dict(k.get("openings", {})),
                         "stairs": dict(k.get("stairs", {}))}
     return claims, problems
+
+
+def stairs_not_complete(description: dict) -> str | None:
+    """Why the description's stairs aren't every stair, in words, or None where they may be (a `stairs` list given and
+    no reason given that it isn't complete; or neither list given, a description that says nothing of its stairs)."""
+    reasons = description.get("stairs_not_complete")
+    if reasons:
+        named = [str(r) for r in reasons if str(r).strip()] if isinstance(reasons, list) else [str(reasons)]
+        return "; ".join(named[:3]) or "the host says its stairs aren't every one"
+    if "stairs_found" in description and not isinstance(description.get("stairs"), list):
+        return "only the stairs found are given"
+    return None
 
 
 def not_taken(description: dict) -> dict:
@@ -412,4 +433,5 @@ def not_taken(description: dict) -> dict:
     return out
 
 
-__all__ = ["KEY", "KINDS", "LISTED", "below_entrance", "not_taken", "read", "words"]
+__all__ = ["KEY", "KINDS", "LISTED", "STAIRS_COMPLETE", "below_entrance", "not_taken", "read", "stairs_not_complete",
+           "words"]
