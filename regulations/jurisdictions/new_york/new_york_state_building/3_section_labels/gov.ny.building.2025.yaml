@@ -33040,9 +33040,7 @@ labels:
   1103.2.2:
     label: rule
     topic: accessibility
-    reason: 'Employee work areas meet only 907.5.2.3.1, 1009 and 1104.3.1 and can be approached, entered and left; a work
-      area less than 300 square feet and 7 inches or more above or below the floor where the height is essential is exempt
-      from all of it: code can check the area and the height; whether the height is essential is a person''s check.'
+    reason: 'Employee work areas meet only 907.5.2.3.1, 1009 and 1104.3.1 and can be approached, entered and left; a work area (raised courtroom stations under 1109.4.1.4 aside) less than 300 square feet and 7 inches or more above or below the floor where the height is essential is exempt from all of it: code can check the area and the height; whether the height is essential is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 362
@@ -33339,9 +33337,7 @@ labels:
   1104.3.1:
     label: rule
     topic: accessibility
-    reason: 'Common use circulation paths within employee work areas are accessible routes, except in areas less than 1,000
-      square feet, paths that are part of equipment and paths fully exposed to the weather: code can check the area; the rest
-      is a person''s check.'
+    reason: 'Common use circulation paths within employee work areas are accessible routes, except in areas less than 1,000 square feet defined by permanent partitions, counters, casework or furnishings, paths that are part of equipment and paths in exterior areas fully exposed to the weather: code can check the area; the rest is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 363
@@ -33374,9 +33370,7 @@ labels:
   '1104.4':
     label: rule
     topic: accessibility
-    reason: 'An accessible route joins every accessible story, mezzanine and occupiable roof, with exceptions by area (not
-      more than 3,000 square feet in all, and not in five kinds of building) and occupant load (five or fewer in a two-story
-      building without public use space): code can check the areas and loads; the uses are the architect''s statement.'
+    reason: 'An accessible route joins every accessible story, mezzanine and occupiable roof, with four exceptions: stories of not more than 3,000 square feet in all (not in five kinds of building), stories without accessible elements, a control tower''s cab and the floor below it, and, in a two-story building, a story with five or fewer occupants and no public use space: code can check the areas and loads; the uses are the architect''s statement.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 364
@@ -33457,9 +33451,7 @@ labels:
   1105.1.1:
     label: rule
     topic: accessibility
-    reason: 'Where the occupant load is greater than Table 1105.1.1''s, each public entrance required to be accessible has
-      a power-operated or low-energy power-operated door, and one set of two in series at a vestibule: code can check the
-      occupant load; the door''s operator is the architect''s statement.'
+    reason: 'Where the occupant load is greater than Table 1105.1.1''s, each public entrance required to be accessible has a power-operated or low-energy power-operated door, and one set of two in series at a vestibule; a tenant space with its own entrance counts as its own building, and a mixed-use building is free where its loads, each divided by its threshold, sum to less than 1: code can check the occupant load; the door''s operator is the architect''s statement.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 364
@@ -33641,9 +33633,7 @@ labels:
   '1106.2':
     label: rule
     topic: accessibility
-    reason: 'Where parking is provided, each parking facility has the accessible spaces Table 1106.2(1) requires (Table 1106.2(2)
-      for a shopping center or a facility with at least 5 separate retail stores), with an exception for buses, trucks and
-      official vehicles: a count.'
+    reason: 'Where parking is provided, each parking facility has the accessible spaces Table 1106.2(1) requires (Table 1106.2(2) for a shopping center or a facility with at least 5 separate retail stores), with an exception for spaces only for buses, trucks and official vehicles where the lots the public uses have an accessible passenger loading zone: a count.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 365
@@ -34549,9 +34539,7 @@ labels:
   1108.6.2.2.1:
     label: rule
     topic: accessibility
-    reason: 'In Group R-2 with more than 20 units on the site, at least 20 percent, not less than one, are Type A units, spread
-      among the classes of units, and where there are two or more at least 5 percent, not less than one, has a roll-in shower:
-      a count (New York''s own percentage).'
+    reason: 'In Group R-2 with more than 20 units on the site, at least 20 percent, not less than one, are Type A units, spread among the classes of units, and where there are two or more at least 5 percent, not less than one, has a roll-in shower (fewer Type A units where Section 1108.7 allows; existing structures on the site don''t count toward the total): a count (New York''s own percentage).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 370
@@ -34674,9 +34662,7 @@ labels:
   1108.6.3.2:
     label: rule
     topic: accessibility
-    reason: 'In structures with four or more dwelling or sleeping units intended to be occupied as a residence, every such
-      unit is a Type B unit (fewer where Section 1108.7 allows): a count code can check; which units are Type B units is the
-      architect''s statement.'
+    reason: 'In Group R-3 structures with four or more sleeping units intended to be occupied as a residence, every such sleeping unit is a Type B unit (fewer where Section 1108.7 allows): a count code can check; which units are Type B units is the architect''s statement.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 370
@@ -34818,9 +34804,7 @@ labels:
   1108.7.2:
     label: rule
     topic: accessibility
-    reason: 'A multistory unit without elevator service need not be a Type B unit; one with an elevator to only one floor
-      has its primary entry there, with a living area, a kitchen and a toilet facility on that floor: rooms code can check;
-      that the floor meets the Type B requirements is a person''s check.'
+    reason: 'A multistory unit without elevator service need not be a Type B unit; one with an external elevator to only one floor has its primary entry there, with the living area, kitchen and toilet facility, where the unit has them, on that floor: rooms code can check; that the floor meets the Type B requirements is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 371
@@ -35056,9 +35040,7 @@ labels:
   1109.2.4:
     label: rule
     topic: accessibility
-    reason: 'In multilevel seating, wheelchair spaces are on the main floor and on one of each two additional levels, and
-      in each box and suite, with exceptions (levels holding 25 percent or less of the seating; 300 or fewer seats; team or
-      player seating): counts by level.'
+    reason: 'In multilevel seating, wheelchair spaces are on the main floor and on one of each two additional levels, and in each box and suite, with three exceptions (worship services where the upper level holds 25 percent or less of the seating; any use where it holds both 25 percent or less and 300 or fewer seats; team or player seating): counts by level.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 372
@@ -35108,8 +35090,7 @@ labels:
   1109.2.7:
     label: flag
     topic: accessibility
-    reason: 'Assembly spaces where sound is integral to the use have an assistive listening system meeting Appendix Q, except
-      (courtrooms aside) where there is no amplification: not in the model, a person''s check.'
+    reason: 'Assembly spaces where sound is integral to the use have an assistive listening system meeting Appendix Q (not brought in), except (courtrooms aside) where there is no amplification: not in the model, a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 372
@@ -35210,9 +35191,7 @@ labels:
   1109.2.9:
     label: rule
     topic: accessibility
-    reason: 'All dining and drinking floor areas are accessible and on an accessible route, with exceptions by share (a mezzanine
-      under 25 percent of the total dining area; tiered dining with routes to at least 25 percent): code can check the shares;
-      the routes are a person''s check.'
+    reason: 'All dining and drinking floor areas are accessible and on an accessible route, with four exceptions (stories 1104.4''s exception 1 frees; a mezzanine under 25 percent of the total dining area, with the same services and decor in the accessible area; a sports facility''s tiered dining with routes to at least 25 percent and the same services on each tier; employee-only work areas): code can check the shares; the routes are a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 373
@@ -35278,8 +35257,7 @@ labels:
   1109.3.1:
     label: rule
     topic: accessibility
-    reason: 'The accessible storage spaces are spread among the classes of spaces, never more than Table 1109.3 requires:
-      a count by class.'
+    reason: 'The accessible storage spaces are spread among the classes of spaces, needing no more than Table 1109.3 requires: a count by class.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 373
@@ -36507,8 +36485,7 @@ labels:
   1110.16.1:
     label: rule
     topic: accessibility
-    reason: 'The accessible checkout aisles Table 1110.16.1 requires for each function, spread through the building; not more
-      than one where the public area is under 5,000 square feet: a count and an area.'
+    reason: 'The accessible checkout aisles Table 1110.16.1 requires for each function, spread through the building; only one is required where the public use area is under 5,000 square feet: a count and an area.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 378
@@ -36977,8 +36954,7 @@ labels:
   1111.4.9.1:
     label: rule
     topic: accessibility
-    reason: 'The accessible boat slips Table 1111.4.9.1 requires for the site, each 40 feet of slip edge counted as one slip
-      where they aren''t numbered: a count and a length.'
+    reason: 'The accessible boat slips Table 1111.4.9.1 requires for the site, each 40 feet of slip edge counted as one slip where the number isn''t identified, slips not designed for embarking or disembarking excepted: a count and a length.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 379
@@ -37291,8 +37267,7 @@ labels:
   '1112.4':
     label: flag
     topic: accessibility
-    reason: 'Signs for assistive listening systems, areas of refuge, exterior areas for assisted rescue, two-way communication,
-      stair levels and amusement rides: signs aren''t in the model, a person''s check.'
+    reason: 'Signs for assistive listening systems, areas of refuge, exterior areas for assisted rescue, two-way communication, stair levels and amusement rides, with one exception (listening system signs at each ticket office or window instead): signs aren''t in the model, a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 381
@@ -38169,9 +38144,7 @@ labels:
   '1206.2':
     label: rule
     topic: interior_environment
-    reason: 'Walls, partitions and floor-ceiling assemblies between units, and between units and public or service areas,
-      have a sound transmission class of at least 50 (45 NNIC if field tested), penetrations sealed: a rating code can check
-      once it is stated; the sealing and any engineering analysis are a person''s check.'
+    reason: 'Walls, partitions and floor-ceiling assemblies between units, and between units and public or service areas, have a sound transmission class of at least 50 (45 NNIC if field tested), penetrations sealed, entrance doors excepted if they fit tightly: a rating code can check once it is stated; the sealing and any engineering analysis are a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 388
@@ -38390,8 +38363,7 @@ labels:
   '1209.2':
     label: rule
     topic: interior_environment
-    reason: 'An attic area with a clear height over 30 inches has an opening at least 20 by 30 inches with at least 30 inches
-      of headroom at or above it: dimensions code can measure.'
+    reason: 'An attic area with a clear height over 30 inches has an opening at least 20 by 30 inches (its metric bracket says 22, unsettled: the plan''s to-do) with at least 30 inches of headroom at or above it: dimensions code can measure.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 389
@@ -38596,9 +38568,7 @@ labels:
   1210.3.2:
     label: rule
     topic: interior_environment
-    reason: 'Each urinal the public or employees use has partitions from not more than 12 inches to at least 60 inches above
-      the floor, reaching at least 18 inches from the wall or 6 inches past the urinal, with two exceptions: dimensions code
-      can measure.'
+    reason: 'Each urinal the public or employees use has partitions from not more than 12 inches to at least 60 inches above the floor, reaching at least 18 inches from the wall or 6 inches past the urinal, whichever is greater, with two exceptions: dimensions code can measure.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 389

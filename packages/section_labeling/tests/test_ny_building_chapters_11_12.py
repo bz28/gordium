@@ -64,6 +64,26 @@ def test_counts_shares_and_dimensions_are_rules_and_every_table_is():
         assert words in " ".join(LABELS[pid]["reason"].split()), pid
 
 
+def test_a_reason_keeps_the_law_s_conditions():
+    """Review round 1: reasons dropped a condition or an exception, or turned a cap on the requirement into one on the
+    design, so a rule drafted from them would be wrong. Each reason keeps these words, and none of the wrong ones."""
+    for pid, words, wrong in (
+            ("1103.2.2", "raised courtroom stations", None), ("1104.3.1", "permanent partitions", None),
+            ("1104.4", "a story with five or fewer occupants and no public use space", None),
+            ("1105.1.1", "sum to less than 1", None), ("1106.2", "accessible passenger loading zone", None),
+            ("1108.6.2.2.1", "existing structures", None),
+            ("1108.6.3.2", "four or more sleeping units", "dwelling or sleeping"),
+            ("1108.7.2", "where the unit has them", None), ("1109.2.4", "both 25 percent or less and 300 or fewer seats", None),
+            ("1109.2.7", "Appendix Q (not brought in)", None), ("1109.2.9", "same services", None),
+            ("1109.3.1", "needing no more than", "never more than"),
+            ("1110.16.1", "only one is required", "not more than one where"),
+            ("1111.4.9.1", "not designed for embarking", None), ("1112.4", "ticket office", None),
+            ("1206.2", "entrance doors excepted", None), ("1210.3.2", "whichever is greater", None)):
+        reason = " ".join(LABELS[pid]["reason"].split())
+        assert words in reason, pid
+        assert wrong is None or wrong not in reason, pid
+
+
 def test_a_pointer_into_a_book_gordium_does_not_hold_is_a_flag():
     """1102.1 and 1112.2 send to ICC A117.1, 1110.10 to Chapter 30, 1202.6 to other New York codes, 1211.1 to UL 8802:
     a person's check, never a reference whose requirement would be read nowhere."""
@@ -117,6 +137,8 @@ def test_the_plan_links_only_files_that_exist_and_leaves_the_attic_opening_open(
     links = [x for x in re.findall(r"\]\(([^)#]+)", text) if not x.startswith("http")]
     assert links and [x for x in links if not (PLAN.parent / x).exists()] == []
     assert "559 mm is 22 inches" in text and "never a pass" in text
+    # review round 1: 1104.4 never mentions elevators, and two more sections cap the requirement
+    assert "1104.4's stories that need no accessible route" in text and "1109.3.1" in text and "1110.16.1): a longer" in text
 
 
 def test_the_plan_s_label_counts_are_the_labels():
@@ -135,6 +157,6 @@ def test_the_readme_lists_what_these_chapters_cite_that_is_not_brought_in():
     line = next(x for x in (NY / "README.md").read_text(encoding="utf-8").splitlines()
                 if x.startswith("- Chapters 11 and 12's (no rule reads them yet):"))
     for cited in ("907.5.2.3.1", "1612.3", "Chapter 29", "Chapter 30", "Mechanical Code", "Plumbing Code", "Fire Code",
-                  "Energy Conservation Construction Code", "ICC A117.1", "ASME A18.1", "ASCE 24", "ASHRAE 90.1", "NFPA 70",
+                  "Energy Conservation Construction Code", "ICC A117.1", "Appendix Q", "ASME A18.1", "ASCE 24", "ASHRAE 90.1", "NFPA 70",
                   "TMS 302", "UL 8802"):
         assert cited in line, cited
