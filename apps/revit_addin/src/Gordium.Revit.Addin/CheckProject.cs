@@ -339,7 +339,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         // dialog that blocks Revit (UI polish change 16), the technical words only behind Copy details
         ResultsPane.Reveal(ui);                           // the old dialog always showed: a hidden pane is brought up
         ResultsPane.Failed(CheckFailures.OfRead(e, clear + $"Nothing was checked: {e.GetType().Name}: {e.Message} (logged to {Trial.LogPath()})")
-                                        .After(ClearPrefills.StatusLine(marksAdded, clear), check.Wrote));
+                                        .After(ClearPrefills.StatusLine(marksAdded, clear), check.Wrote) with { Project = check.ProjectName });
     }
 
     /// <summary>What follows the read (Revit's thread, queued once the request was made off it: <see cref="CheckRead"/>):
@@ -466,7 +466,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                 var why = sent.Exception is { } failed ? CheckFailures.Unwrap(failed) : new OperationCanceledException("the check was cancelled");
                 ResultsPane.Reveal(ui);
                 ResultsPane.Failed(CheckFailures.Of(why, CheckWords.CheckerStopped((string)log["error"]!) + $" (logged to {Trial.LogPath()})")
-                                                .After(ClearPrefills.StatusLine(check.MarksAdded, check.Clear), check.Wrote));
+                                                .After(ClearPrefills.StatusLine(check.MarksAdded, check.Clear), check.Wrote) with { Project = check.ProjectName });
                 return;
             }
             // where the show's time goes (the pane's draw, 2026-12-14): the answer's words and rows, then the project's
@@ -492,7 +492,7 @@ public sealed class CheckProjectCommand : IExternalCommand
             End("failed");
             ResultsPane.Reveal(ui);
             ResultsPane.Failed(CheckFailures.Of(e, check.Clear + $"Nothing was checked: {e.GetType().Name}: {e.Message} (logged to {Trial.LogPath()})")
-                                            .After(ClearPrefills.StatusLine(check.MarksAdded, check.Clear), check.Wrote));
+                                            .After(ClearPrefills.StatusLine(check.MarksAdded, check.Clear), check.Wrote) with { Project = check.ProjectName });
         }
     }
 
