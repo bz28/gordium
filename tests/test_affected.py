@@ -387,7 +387,11 @@ def test_a_draft_says_its_tests_and_whether_csharp_runs(capsys, monkeypatch):
     (["packages/nope/x.py"], [], False),                                # no such tests folder: nothing
 ])
 def test_a_drafts_tests_are_its_own_packages(changed, tests, csharp):
-    assert affected.draft_tests(changed) == (tests, csharp)
+    """At least these (a folder whose file names one of them in a comment runs too: never brittle on an unrelated
+    edit, review round 4), and nothing where nothing is expected."""
+    got, got_csharp = affected.draft_tests(changed)
+    assert set(tests) <= set(got) and (tests or not got), (got, tests)
+    assert got_csharp == csharp
 
 
 @pytest.mark.parametrize("bad", ["conftest.py", "pyproject.toml", "packages/../conftest.py", "tests/session_kept.py",
@@ -481,6 +485,9 @@ def test_importers_reads_each_way_a_test_imports_a_helper(tmp_path):
     (tmp_path / "packages/s/tests/middle.py").write_text("import helper\n", encoding="utf-8")
     (tmp_path / "packages/t/tests").mkdir(parents=True)
     (tmp_path / "packages/t/tests/test_w.py").write_text("from middle import x\n", encoding="utf-8")
+    # an import line, then the helper's name at the start of the next line: not an import (round 4)
+    (tmp_path / "packages/u/tests").mkdir(parents=True)
+    (tmp_path / "packages/u/tests/test_v.py").write_text("import os\nimport sys\n\nhelper = 1\n", encoding="utf-8")
     assert affected.importers("packages/a/tests/helper.py", tmp_path) == (
         {f"packages/p{i}/tests" for i in range(5)} | {"packages/r/tests", "packages/s/tests", "packages/t/tests"})
 

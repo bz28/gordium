@@ -56,7 +56,7 @@ EVERYTHING = ("conftest.py", "pyproject.toml")
 TESTS_OWN = ("tests/affected.py", "tests/check_shards.py", "tests/test_durations.json")
 # a draft's tests for files outside a package (draft_tests): best effort, fast feedback only (the full run decides).
 # The Rhino plugin's tests are design_checker's (host_source reads its scripts; apps/rhino_plugin/tests holds in-Rhino
-# scripts pytest can't import); the test sites and answer keys are read by the checker's, the measuring's and the
+# scripts pytest can't import), and rule_format's place tests load its logic script; the test sites and answer keys are read by the checker's, the measuring's and the
 # rules' tests; tests/test_affected.py and test_shard_docs.py pin the workflows (review round 1)
 DATA_TESTS = {"regulations/": ("packages/rule_format/tests",),
               "test_data/": ("packages/design_checker/tests", "packages/model_measurement/tests",
@@ -86,21 +86,27 @@ def _test_root(path):
     return None
 
 
-def importers(path, root=REPO):
+def _texts(root):
+    """Every Python file of the test folders and the add-in's tools, read once (path -> text)."""
+    files = [f for pattern in TEST_ROOTS + ("apps/revit_addin/tools",) for f in root.glob(f"{pattern}/**/*.py")]
+    texts = {f.relative_to(root).as_posix(): f.read_text(encoding="utf-8", errors="replace") for f in files}
+    texts.pop("tests/test_affected.py", None)       # names every kind of file as data, never imports one
+    return texts
+
+
+def importers(path, root=REPO, texts=None):
     """The test folders whose files use this Python file, as tests use a shared helper (a test module's box(),
     routes_layouts, tools/evals' make_ny_build_data: review round 2): `import name`, `from name import`,
     `from x.name import`, `from x import name`, or its file name (`name.py`, loaded by path: review round 3), and
     through helpers that use it in turn (a helper of a helper: round 3). Scans every test folder and the add-in's tools."""
-    files = [f for pattern in TEST_ROOTS + ("apps/revit_addin/tools",) for f in root.glob(f"{pattern}/**/*.py")]
-    texts = {f.relative_to(root).as_posix(): f.read_text(encoding="utf-8", errors="replace") for f in files}
-    texts.pop("tests/test_affected.py", None)       # names every kind of file as data, never imports one
+    texts = _texts(root) if texts is None else texts
     found, seen, todo = set(), {path}, [path]
     while todo:
         name = PurePosixPath(todo.pop()).stem
         if not name.isidentifier():
             continue
-        word = re.compile(rf"^\s*(from\s+[\w.]*\b{name}\b[\w.]*\s+import|import\s+[\w.,\s]*\b{name}\b|"
-                          rf"from\s+[\w.]+\s+import\s+.*\b{name}\b)|\b{name}\.py\b", re.M)
+        word = re.compile(rf"^[ \t]*(from[ \t]+[\w.]*\b{name}\b[\w.]*[ \t]+import|import[ \t]+[\w., \t]*\b{name}\b|"
+                          rf"from[ \t]+[\w.]+[ \t]+import[ \t]+.*\b{name}\b)|\b{name}\.py\b", re.M)  # one line each
         for rel, text in texts.items():
             if rel in seen or not word.search(text):
                 continue
@@ -136,14 +142,15 @@ def addin_only(changed):
 def draft_tests(changed, root=REPO):
     """(the test paths a draft runs, whether the C# tests run) for these changed files: a package's own tests for any
     file in it (packages/<name>/tests); DATA_TESTS for files outside a package; for a Python file tests import as a
-    helper (any file in a test folder, the add-in's tools), every test folder that imports it (importers); for any
+    helper (any file in a test folder, the add-in's tools, the C# tests' Python), every test folder that uses it
+    (importers); for any
     Markdown file, the docs tests (DOCS_TESTS); nothing for the rest (the add-in's C#: the C# tests and the full run
     check those). A package's own code runs its own tests only, never its users' (fast feedback: the full run
     checks them). Sorted, each path once, only paths that exist.
     The C# tests run for any of the add-in's C# files (is_addin, its tools' too) and anything else under
     apps/revit_addin/ but its tools (its lock files, global.json, its tests' answers). Raises ValueError for a file
     every test reads (reads_everything): main() then says full."""
-    paths, csharp = set(), False
+    paths, csharp, texts = set(), False, None
     for c in (c for c in changed if c):
         p = PurePosixPath(c)
         if ".." in p.parts:
@@ -159,7 +166,8 @@ def draft_tests(changed, root=REPO):
                 paths.update(tests)
         if p.suffix == ".py" and (_test_root(c) or c.startswith("apps/revit_addin/tools/")
                                   or c.startswith("apps/revit_addin/tests/")):
-            paths.update(importers(c, root))
+            texts = _texts(root) if texts is None else texts           # read once for every changed helper
+            paths.update(importers(c, root, texts))
         if p.suffix == ".md":
             paths.update(DOCS_TESTS)
     kept = {t for t in paths if (root / t).exists()}
