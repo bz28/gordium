@@ -1260,7 +1260,7 @@ def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) 
         evaluate(when, values, _kinds(allowed))
         return []
     except MissingMeasure:
-        features |= set(code_scope.STATEMENTS_A_PASS_RESTS_ON)
+        pass
     except (EvaluationError, FormulaError, ArithmeticError):
         return []
     blank = [n for n in sorted(formula_names(when)) if values.get(n) is None]
