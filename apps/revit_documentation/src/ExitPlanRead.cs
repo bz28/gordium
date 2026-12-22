@@ -181,7 +181,8 @@ internal static class ExitPlanRead
             {
                 ["id"] = e.UniqueId,
                 ["name"] = e.Name,
-                // a stair or ramp is walked on: a door at its head opens onto it, and it isn't in that door's way
+                // a stair or ramp is walked on: always in the way of a path; the checker uses this only to say why a room whose
+                // path must end at a door standing on it isn't measured
                 ["walked"] = e.Category?.BuiltInCategory is BuiltInCategory.OST_Stairs or BuiltInCategory.OST_Ramps,
                 ["outline"] = Footprint(e) ?? Hole(e) ?? new JsonArray(Point(box.Min), Point(new XYZ(box.Max.X, box.Min.Y, 0)), Point(box.Max), Point(new XYZ(box.Min.X, box.Max.Y, 0))),
             });
