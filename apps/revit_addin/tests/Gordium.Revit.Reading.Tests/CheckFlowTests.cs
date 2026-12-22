@@ -648,7 +648,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.InRange(freshAt, 0, show.IndexOf("content = content with { ChooseFirst = false };\n        NewCheck(content);", StringComparison.Ordinal));
         Assert.Contains("_checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(_change) : null;", show, StringComparison.Ordinal);
         Assert.Contains("else if (content.Model?.Stale is not null)\n            _checkedLine = null;", show, StringComparison.Ordinal);
-        Assert.Contains("Say(_checkAgainState.WithNotice(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,", show, StringComparison.Ordinal);
+        Assert.Contains("Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,", show, StringComparison.Ordinal);
         foreach (var reset in new[] { "    internal void Failed(CheckFailure? failure)", "    internal void Restore(PanelHad had, string? why)" })
             Assert.Contains("_ended = false;", Between(view, reset, "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);", view, StringComparison.Ordinal);
@@ -660,7 +660,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Contains("internal void Say(string words) => Say(words, announce: true);", view, StringComparison.Ordinal);
         Assert.Equal(4, view.Split("ifChanged: true").Length - 1);                         // only the four redraws compare
         // the idle redraw after a check (review round 4): the line it keeps is said again only when it is new
-        Assert.Contains("Say(_checkAgainState.WithNotice(_checkAgainState.Stop(_status.Text)), announce: true, ifChanged: true);",
+        Assert.Contains("Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);",
                         Between(view, "    internal void EndProgress(bool cancelled = false)", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("ifChanged: true", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("ifChanged: true", Between(view, "    internal void ShowSetup(", "\n    }\n"), StringComparison.Ordinal);

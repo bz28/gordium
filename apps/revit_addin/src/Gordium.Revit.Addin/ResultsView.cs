@@ -1037,10 +1037,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(_change) : null;
         else if (content.Model?.Stale is not null)
             _checkedLine = null;
-        // Save's warning after the line, once the check it began has ended (CheckAgainState.WithNotice: review round 1
-        // of #616, never seen when said only before the check)
-        Say(_checkAgainState.WithNotice(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
-            ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null)))), announce: true, ifChanged: true);   // a redraw
+        Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
+            ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null))), announce: true, ifChanged: true);   // a redraw
         _summary = null;
         _missing.Children.Clear();
         // a check running: what was held is redrawn (an edit greys it, a tick) but never shown, the progress in its place
@@ -1726,7 +1724,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (failure is null)
         {
             _sub.Text = _everShown ? "Not checked" : PaneWords.NotCheckedYet;
-            Say(_checkAgainState.WithNotice(""));               // a cancelled first check: Save's warning still said
+            Say("");
             Welcome();                                          // a cancelled first check: back to the empty pane
             return;
         }
@@ -1910,6 +1908,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// yet", a clipboard retry) is said every time, the same words included (review rounds 2 and 3 of GOD-12 PR 1).</summary>
     private void Say(string words, bool announce, bool ifChanged = false)
     {
+        // Save's warning after every line once the check its Save began has ended (the results' line, a cancel's or a
+        // failure's), never over the progress line, until the next check or other results (CheckAgainState.WithNotice:
+        // review rounds 1 and 2 of #616: said only before the check, then at each way it could end, it was still
+        // overwritten); a line that is the warning alone isn't read out, so a screen reader hears it once, with the
+        // results' line
+        var alone = words.Length == 0;
+        words = _checkAgainState.WithNotice(words);
+        announce &= !alone;
         if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
             _checkedLine = null;
         var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);
@@ -2082,7 +2088,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _ticks?.Stop();
         _ticks = null;
         _ended = _checkAgainState.Busy;                         // a check ended: the results shown next say "Checked 14:32 · …"
-        Say(_checkAgainState.WithNotice(_checkAgainState.Stop(_status.Text)), announce: true, ifChanged: true);   // what the check's redraw had to say, or a failure's words: said only when new (an idle redraw)
+        Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);   // what the check's redraw had to say, or a failure's words: said only when new (an idle redraw)
         HeaderButton();                                         // "Check" until a check's results were shown, then "Check again" (out of date: the banner's)
         _again.IsEnabled = _checkAgainState.Enabled;
         _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs

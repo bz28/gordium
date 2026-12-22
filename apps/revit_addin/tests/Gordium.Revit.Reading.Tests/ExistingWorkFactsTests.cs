@@ -349,11 +349,12 @@ public sealed class ExistingWorkFactsTests
         Assert.Contains("internal static void Notice(string? words) => Ui(() => _view?.Notice(words));", Src("ResultsPane.cs"), StringComparison.Ordinal);
         var view = Src("ResultsView.cs");
         Assert.Contains("internal void Notice(string? words) => _checkAgainState.Notice(words);", view, StringComparison.Ordinal);
-        Assert.Contains("Say(_checkAgainState.WithNotice(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,", view, StringComparison.Ordinal);
-        Assert.Contains("Say(_checkAgainState.WithNotice(_checkAgainState.Stop(_status.Text))", view, StringComparison.Ordinal);
+        // every line the pane says passes through the notice (the results', a cancel's, a failure's, the form's)
+        var say = view[view.IndexOf("    private void Say(string words, bool announce, bool ifChanged = false)", StringComparison.Ordinal)..];
+        say = say[..say.IndexOf("_status.Text = words;", StringComparison.Ordinal)];
+        Assert.Contains("words = _checkAgainState.WithNotice(words);", say, StringComparison.Ordinal);
+        Assert.Contains("announce &= !alone;", say, StringComparison.Ordinal);
         Assert.Contains("_checkAgainState.Shows(words) ? CheckAgainState.NoticeLines : 3", view, StringComparison.Ordinal);
         Assert.Contains("_checkAgainState.Shown(fresh, ended);", view, StringComparison.Ordinal);
-        var failed = view[view.IndexOf("internal void Failed(CheckFailure? failure)", StringComparison.Ordinal)..];
-        Assert.Contains("Say(_checkAgainState.WithNotice(\"\"));", failed[..failed.IndexOf("Welcome();", StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 }
