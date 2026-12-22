@@ -87,7 +87,14 @@ def _least(values: list):
 
 
 def allowed_area(g: str, b: dict):
-    return _cell("area_506_2", g, _column(g, b, _t()["area_506_2"][g], True), b["construction_type"])
+    """Table 506.2's cell. A building given as one story above grade plane with rooms on more than one level that may be
+    above it takes the smaller of the one-story and the multistory cells: which it is isn't settled (S1 is the smaller for
+    Group I-4 in Type IB), and the smaller can't be a false pass."""
+    row = _t()["area_506_2"][g]
+    column = _column(g, b, row, True)
+    if column == "SM" and b["stories_above_grade"] <= 1 and "S1" in row:
+        return _least([_cell("area_506_2", g, c, b["construction_type"]) for c in ("S1", "SM")])
+    return _cell("area_506_2", g, column, b["construction_type"])
 
 
 def allowed_area_ns(g: str, b: dict):
@@ -175,6 +182,10 @@ def picks(text: str | None) -> dict[str, dict]:
                 got[k] = v
             elif k in ("area", "story") and v.isascii() and v.isdecimal() and len(v) <= 9 and (int(v) > 0 or k == "story"):
                 got[k] = int(v)
+            elif k == "basement":               # given twice, the last one read; one that doesn't read is no ticks
+                got.pop(k, None)
+                if ticked := _ticked(v):
+                    got[k] = ticked
         out[name.strip()] = got
     return out
 
@@ -183,8 +194,48 @@ KEPT = ("approach", "main", "story", "area")     # an outline's walls= kept befo
 
 
 def write_picks(all_: dict[str, dict]) -> str:
-    return "; ".join(f"{n.replace(';', ',').replace(':', ' ')}: " + ", ".join(f"{k}={v[k]}" for k in KEPT if v.get(k) is not None)
-                     for n, v in all_.items() if any(v.get(k) is not None for k in KEPT))
+    """The mark's text. The 202 tests ticked for a basement are kept only beside story=0: a floor given another number, or
+    none, starts again."""
+    def kept(v):
+        out = []
+        for k in KEPT:
+            if v.get(k) is not None:
+                out.append(f"{k}={v[k]}")
+            if k == "story" and v.get("story") == 0 and (ticked := _ticked("+".join(v.get("basement") or []))):
+                out.append("basement=" + "+".join(ticked))
+        return out
+    return "; ".join(f"{n.replace(';', ',').replace(':', ' ')}: " + ", ".join(kept(v)) for n, v in all_.items() if kept(v))
+
+
+# ---- a basement (202) ---------------------------------------------------------------------------------------------------
+# A floor given as 0 is taken out of the stories above grade plane: Table 506.2's one-story column (S1) can then apply, and
+# Table 504.4's story limit doesn't count it. So 0 alone is never enough: each test of 202's "story above grade plane" is
+# shown beside the question and ticked for that floor first. Until then the floor needs input and counts as a story.
+
+def basement_tests() -> list[dict]:
+    return _t()["basement"]["tests"]
+
+
+def _ticked(text: str | None) -> list[str] | None:
+    """"floor+6ft": the tests ticked, in the code's order. Anything that isn't one of them, or one given twice: none."""
+    ids = [t["id"] for t in basement_tests()]
+    got = [x.strip() for x in (text or "").split("+")]
+    return [i for i in ids if i in got] if got and all(x in ids for x in got) and len(set(got)) == len(got) else None
+
+
+def is_basement(saved: dict) -> bool:
+    """Given as 0, and every test of 202 ticked for it."""
+    return saved.get("story") == 0 and set(saved.get("basement") or ()) == {t["id"] for t in basement_tests()}
+
+
+def _basement(saved: dict) -> dict:
+    """What the pane shows beside the story's number: the tests in plain words, each with its tick, and the code's words."""
+    t = _t()["basement"]
+    asked = saved.get("story") == 0
+    have = set(saved.get("basement") or ()) if asked else set()
+    return {"hint": t["hint"], "asked": asked, "confirmed": is_basement(saved), "ask": t["ask"], "grade_plane": t["grade_plane"],
+            "tests": [{"id": x["id"], "text": x["text"], "confirmed": x["id"] in have} for x in t["tests"]],
+            "quotes": [{"term": k, "words": v} for k, v in t["quotes"].items()]}
 
 
 
@@ -249,20 +300,27 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
         lost = [r for r in mine if r.raw["state"] in LOST and _grouped(r)]
         if on or lost:
             stories.append((lv, on, lost, _groups(on)))
+    def _key(lv):
+        return lv["name"].replace(";", ",").replace(":", " ").strip()
+    # every level the read names, ticked or not, with rooms or not: an answer kept under a name two of them share may have
+    # been given for the other one (while its plan was the one ticked)
+    named = {str(lv["name"]) for lv in levels}
+    others_named = ({str(e.get("level")) for e in read.get("groups_elsewhere") or []} | {str(n) for n in read.get("unread_levels") or []}) - named
+    keys = Counter([_key(lv) for lv in levels] + [_key({"name": n}) for n in others_named])
+    def _mine(lv):
+        """The level's own answers. Two levels whose names read the same where answers are kept: whose the kept answer is
+        isn't known, so it is neither's (no number, no basement) until one is renamed."""
+        return {} if keys[_key(lv)] > 1 else saved.get(_key(lv), {})
     def _n(lv):
-        return saved.get(lv["name"].replace(";", ",").replace(":", " ").strip(), {}).get("story")
-    above = [lv for lv, *_ in stories if _n(lv) != 0]          # a level said to be below grade plane isn't a story above it
-    keys = Counter(lv["name"].replace(";", ",").replace(":", " ").strip() for lv, *_ in stories)
+        return _mine(lv).get("story")
+    # a basement isn't a story above grade plane; a floor only given as 0, its tests of 202 not all ticked, still counts
+    above = [lv for lv, *_ in stories if not is_basement(_mine(lv))]
     nowhere = 0                                 # a room on no level isn't in the building: it doesn't count
     elsewhere = defaultdict(lambda: defaultdict(float))     # floor by floor: groups given on levels not ticked (508.1)
     unknown = set()
-    low = {}                                    # each such level's elevation, where the read gives it
     for e in read.get("groups_elsewhere") or []:
         g, a = str(e.get("group") or "").strip(), e.get("area_sf")
         if g in tables.all_groups() and g != "none":
-            z = e.get("elevation_ft")
-            if isinstance(z, (int, float)) and not isinstance(z, bool) and math.isfinite(z):
-                low[str(e.get("level"))] = float(z)
             if isinstance(a, (int, float)) and not isinstance(a, bool) and math.isfinite(a) and a > 0:
                 elsewhere[str(e.get("level"))][g] += a
             else:                               # a room with a group and no area: its group counts, its area is unknown
@@ -273,34 +331,83 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
     everyone = {g for *_, by in stories for g in by} | {g for by in elsewhere.values() for g in by}
     # the groups the architect assigned are the building's: only a grouped room with no area leaves a story unknown
     waiting = [lv["name"] for lv, on, lost, _ in stories if lost or any(_grouped(r) and r.area is None for r in on)] + sorted(unknown)
-    # a level not ticked with rooms given a group is another story above grade plane (its number isn't asked), unless it is
-    # lower than the lowest ticked story and the architect gave that one as story 1: then it is below grade plane. Where
-    # grade plane isn't known that way it counts, the stricter (a level with no elevation given counts too)
-    first = min((lv for lv in above if isinstance(lv.get("elevation_ft"), (int, float))), key=lambda lv: lv["elevation_ft"], default=None)
-    floor = first["elevation_ft"] if first is not None and _n(first) == 1 else None
-    b["one_level"] = len(above) + len([n for n in elsewhere if n not in {lv["name"] for lv, *_ in stories}
-                                       and not (floor is not None and n in low and low[n] < floor - 0.01)]) <= 1
+    # a level not ticked with rooms given a group counts as another story above grade plane, however low it is: whether it
+    # is a basement turns on 202's tests, which are ticked on its own card, so its plan is ticked first. (Before 2026-12-21
+    # a level below a floor given as story 1 was taken as a basement on that number alone: a walk-out floor often isn't.)
+    unticked = sorted(n for n in elsewhere if n not in {lv["name"] for lv, *_ in stories})
+    b["one_level"] = len(above) + len(unticked) <= 1
+    # Table 504.4 counts stories above grade plane, and the building's count is the architect's own figure: the floors that
+    # count as stories are held against it. Floors given one number are one story; a floor with no number, or a 0 without
+    # its tests, is one of its own, and so is each level not ticked. More of them than the building is given: no pass.
+    counted = len({_n(lv) for lv in above if _n(lv)}) + len([lv for lv in above if not _n(lv)]) + len(unticked)
+    top = b.get("stories_above_grade")
+    if top and counted > top:
+        clash = [lv["name"] for lv in above if keys[_key(lv)] > 1]      # no number can be given these until one is renamed
+        b["count_note"] = (f"{counted} floors with rooms count as stories above grade plane and the building is given as {top} (504.4): a person's check. "
+                           + (f"{', '.join(clash)} read as one name where answers are kept: rename one in Revit first. " if clash else "")
+                           + "Give each floor its story number (the same number for floors of one story; 0, with its tests ticked, for a basement)"
+                           + (f"; tick the floor plan of {', '.join(unticked)} to give {'it' if len(unticked) == 1 else 'each'} one" if unticked else "")
+                           + "; or correct the building's stories above grade plane")
     shared = defaultdict(list)                  # levels given one story number: one story's area, split
     for lv, *_ in stories:
-        n = saved.get(lv["name"].replace(";", ",").replace(":", " ").strip(), {}).get("story")
-        if n:
-            shared[n].append(lv["name"])
+        if _n(lv):
+            shared[_n(lv)].append(lv["name"])
     cards = []
     for lv, on, lost, by in stories:
         others = {**{n: dict(by) for n, by in elsewhere.items()}, **{o["name"]: obi for o, _, _, obi in stories if o["id"] != lv["id"]}}
-        key = lv["name"].replace(";", ",").replace(":", " ").strip()
-        cards.append(_story(lv, on, lost, by, b, floors.get(lv["id"]), saved.get(key, {}), everyone, others,
+        cards.append(_story(lv, on, lost, by, b, floors.get(lv["id"]), _mine(lv), everyone, others,
                             [w for w in waiting if w != lv["name"]], (read.get("building") or {}).get("setup") or {},
                             None if unread is None else [str(n) for n in unread], nowhere,
-                            [o for o in shared.get(saved.get(key, {}).get("story"), []) if o != lv["name"]], _numbering(_n(lv), b),
-                            keys[key] > 1, sorted(unknown)))
+                            [o for o in shared.get(_n(lv), []) if o != lv["name"]], _numbering(_n(lv), b, _mine(lv)),
+                            keys[_key(lv)] > 1, sorted(unknown)))
+    cards = _basements(cards, b, everyone)
     out = {"building": shown, "levels": cards, "done": bool(cards) and all(c["filter"] == PASS for c in cards)}
     return out
 
 
-def _numbering(n, b) -> str | None:
+def _basements(cards: list[dict], b: dict, everyone: set) -> list[dict]:
+    """506.1.3 leaves basements out of the building's area only while their total is within the area a one-story building
+    may have. Each basement's own card holds it to this building's area, which settles that for one basement wherever the
+    one-story area isn't the smaller. Where it is (Group I-4, Type IB), or there is more than one basement, what an area
+    over it means for the building isn't worked out here: a person's check, never a pass."""
+    low = [c for c in cards if (c.get("basement") or {}).get("confirmed")]
+    if not low or not all(k in b for k in BUILDING) or not everyone:
+        return cards
+    one = {g: allowed_area(g, {**b, "stories_above_grade": 1, "one_level": True}) for g in sorted(everyone)}
+    barred = [g for g in one if one[g] is None]     # not permitted in this construction type: no one-story area to hold to
+    least = min([v for v in one.values() if v is not None], default=0)
+    areas = [(c.get("area") or {}).get("sf") for c in low]
+    total = None if any(a is None for a in areas) else sum(areas)
+    smaller = [g for g in one if one[g] is not None and (own := allowed_area(g, b)) is not None and one[g] < own]
+    words = quote("506.1.3")
+    out = []
+    for c in cards:
+        note, mine = None, any(c is x for x in low)
+        if mine and c["approaches"] and barred:
+            note = (f"{', '.join(barred)} in this building is not permitted in this type of construction (Table 506.2), so the area of a one-story "
+                    "building that 506.1.3 holds the basements to can't be read: a person's check")
+        elif mine and c["approaches"] and len(low) > 1 and (total is None or total > least):
+            note = (f"{len(low)} basements" + (f", {num(total)} sf in all, over" if total is not None else ", their area in all not known, against")
+                    + f" the {num(least)} sf a one-story building may have (Table 506.2): 506.1.3 doesn't leave them out of the building's area, a person's check")
+        elif mine and c["approaches"] and smaller and c["area"]["sf"] > least:
+            note = (f"This basement's {num(c['area']['sf'])} sf is over the {num(least)} sf a one-story building may have, which for {', '.join(smaller)} is less than "
+                    "this building's own area (Table 506.2): 506.1.3 doesn't leave it out of the building's area, a person's check")
+        if note:
+            for a in c["approaches"]:
+                if a["status"] == "pass":
+                    a.update(status="review", passes=False, verdict="Needs review")
+                a["notes"].insert(0, f"{note}. 2025 BCNYS §506.1.3 “{words}”")
+            c = _verdict(c)
+        out.append(c)
+    return out
+
+
+def _numbering(n, b, saved=None) -> str | None:
     """Floor by floor (Luke, 2026-12-20): a building of more than one story asks each floor only for its own story number,
-    as its limits turn on it (504.4); one story is story 1. What's missing, or None."""
+    as its limits turn on it (504.4); one story is story 1. A floor given as 0 is a basement only with 202's tests ticked.
+    What's missing, or None."""
+    if n == 0 and not is_basement(saved or {}):
+        return _t()["basement"]["needs"]
     top = b.get("stories_above_grade")
     if not top:
         return None
@@ -356,6 +463,7 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
     card["area"] = {"sf": area, "source": source, "rooms_sf": rooms_sf, "walls_sf": floor_sf, "stated_sf": saved.get("area"), "share_sf": share_of or area,
                     "ask": not (source or "").startswith(WALLS) or bool(saved.get("area"))}
     story = saved.get("story")
+    card["basement"] = _basement(saved)
     card["story"] = {"number": story if story is not None else 1 if b.get("stories_above_grade") == 1 and b.get("one_level") else None,
                      "stated": story is not None, "ask": b.get("stories_above_grade", 0) > 1 or not b.get("one_level", True) or story is not None}
     order = sorted(by, key=lambda g: (-by[g], g))
@@ -385,6 +493,8 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
         return {**card, "filter": PASS, "reason": "One group in the building: no mixed use to settle (508.1)" if everyone else "No group in the building"}
     if b.get("setup_problems"):
         return {**card, "filter": NEEDS, "reason": b["setup_problems"][0]}
+    if story == 0 and not is_basement(saved):       # asked before anything a person decides: a 0 isn't an answer yet
+        return {**card, "filter": NEEDS, "reason": numbering}
     if not by:
         return {**card, "filter": ARCHITECT, "reason": "No group on this story of a mixed building: which occupancy its area counts with (506.2.2) is a person's check"}
     missing = [tables.facts()[k]["short"] for k in BUILDING if k not in b]
@@ -412,6 +522,16 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
             if a["status"] == "pass":
                 a.update(status="review", passes=False, verdict="Needs review")
             a["notes"].insert(0, why)
+    if b.get("count_note"):                 # more floors count as stories than the building is given (504.4)
+        for a in card["approaches"]:
+            if a["status"] == "pass":
+                a.update(status="review", passes=False, verdict="Needs review")
+            a["notes"].insert(0, b["count_note"])
+    return _verdict(card)
+
+
+def _verdict(card: dict) -> dict:
+    """The card's filter and reason, from its approaches as they stand and the one saved."""
     status = {a["id"]: a["status"] for a in card["approaches"]}
     chosen = card["chosen"]
     if chosen and status[chosen] == "pass":

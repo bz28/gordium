@@ -105,7 +105,7 @@ internal static class Program
         public void Show(IReadOnlyList<string> elements, string? level, IReadOnlyList<(double X, double Y)> at) => Said.Add($"show {string.Join(",", elements)}");
         public void Place(string space) => Said.Add("place " + space);
         public void Plan(string level, bool any) => Said.Add($"plan {level}{(any ? " if none" : "")}");
-        public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}");
+        public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}{(outlines ? " with outlines" : "")}");
 
         /// <summary>Step 04's pick, with Revit stood in for: the wall or door in the read takes the type's name and rating;
         /// a room separation line becomes a wall of it.</summary>

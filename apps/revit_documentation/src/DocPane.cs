@@ -902,11 +902,12 @@ internal sealed partial class DocPane : UserControl
             var box = Controls.Number($"Story above grade plane: {name}", stated is { } n ? $"{n:0}" : null,
                 (v, now) => Typed([], Mixed(l, "story", v), project, now));
             var label = Look.Words("Story above grade plane", ink: PanelTokens.TextMuted);
-            label.ToolTip = "Which story above grade plane this level is (202); 0 for a basement. Asked when the building has more than one story or level";
+            label.ToolTip = "Which story above grade plane this level is (202). 0 only for a basement, by the tests of 202. Asked when the building has more than one story or level";
             label.Margin = new Thickness(0, 0, 8, 0);
             DockPanel.SetDock(box, Dock.Right);
             body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { box, label } });
-            body.Children.Add(Look.Muted("0 is the basement", 2));         // shown, not only in the tip (Luke, 2026-12-21)
+            if (l["basement"] is { } basement)
+                Basement(body, l, basement);
         }
         if (l["area"]?["ask"]?.GetValue<bool>() == true)
         {
@@ -922,6 +923,45 @@ internal sealed partial class DocPane : UserControl
         var card = Look.Card(body);
         AutomationProperties.SetName(card, name);
         return card;
+    }
+
+    /// <summary>Under a story's number: 0 is a basement only by the tests of 202, shown in plain words. A floor given as 0
+    /// has a tick for each; the checker takes it as a basement only once all are ticked. Each tick is one click, one undo.</summary>
+    private void Basement(StackPanel body, JsonNode l, JsonNode basement)
+    {
+        var name = Str(l, "name")!;
+        body.Children.Add(Look.Muted(Str(basement, "hint") ?? "", 2));         // shown, not only in the tip (Luke, 2026-12-21)
+        if (basement["asked"]?.GetValue<bool>() != true)
+            return;
+        body.Children.Add(Look.Words(Str(basement, "ask") ?? "", top: 6));
+        foreach (var t in Arr(basement["tests"]))
+        {
+            // the box beside its words, which wrap: every word of a test is read before it is ticked
+            var tick = new CheckBox { IsChecked = t["confirmed"]?.GetValue<bool>() == true, Margin = new Thickness(0, 2, 6, 0), VerticalAlignment = VerticalAlignment.Top };
+            AutomationProperties.SetName(tick, $"{Str(t, "text")}: {name}");
+            tick.Click += (_, _) =>
+            {
+                // this test alone, on or off: the checker takes the other ticks from the model as it is then, not from this pane
+                var click = Mixed(l, "basement", Id(t));
+                click["on"] = tick.IsChecked == true;
+                Act([], click);
+            };
+            DockPanel.SetDock(tick, Dock.Left);
+            body.Children.Add(new DockPanel { Margin = new Thickness(0, 4, 0, 0), Children = { tick, Look.Words(Str(t, "text")!) } });
+        }
+        if (Str(basement, "grade_plane") is { } plane)
+            body.Children.Add(Look.Muted(plane, 6));
+        var key = $"{Id(l)}|202";
+        var open = _math.Contains(key);
+        body.Children.Add(Look.Link($"The code's words {(open ? "▴" : "▾")}", $"The code's words on a basement: {name}", () =>
+        {
+            if (!_math.Remove(key))
+                _math.Add(key);
+            Rows();
+        }));
+        if (open)
+            foreach (var q in Arr(basement["quotes"]))
+                body.Children.Add(Look.Words($"2025 BCNYS §202, {Str(q, "term")}: “{Str(q, "words")}”", Look.Caption, PanelTokens.TextMuted, 4));
     }
 
     /// <summary>An on/off switch, drawn as Gordium's other switch is: the track filled when on, the knob to that side.</summary>

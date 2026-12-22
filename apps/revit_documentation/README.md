@@ -31,7 +31,7 @@ It installs to `%LOCALAPPDATA%\GordiumDocs`, for your Windows user only, and run
 3. Step 1: confirm the suggested uses, one by one or all at once. Choose a use where the panel has none. For an enclosed space with no room, choose **Place room** or **Not a room**.
 4. Click **Next**.
 5. Step 2: answer the questions, then approve the groups. The plan shows each room's group in colour. This is a preview, not part of the model. Click **Next**.
-6. Step 3: only rooms you gave an occupancy group count, on the floors ticked and the others. Each floor shows its area, measured from the walls and outlined in orange on the plan; give its story number above grade plane when asked. Where the building has more than one group, switch on the approach you choose (accessory, nonseparated or separated); one is on at a time, and switching it off again undoes the choice. An approach that fails can't be switched on. **Show the math** shows why.
+6. Step 3: only rooms you gave an occupancy group count, on the floors ticked and the others. Each floor shows its area, measured from the walls and outlined in orange on the plan; give its story number above grade plane when asked. Give 0 only for a basement: the panel then shows the four tests of Section 202 and the floor is taken as a basement once you have ticked each one (until then it counts as a story). Where the building has more than one group, switch on the approach you choose (accessory, nonseparated or separated); one is on at a time, and switching it off again undoes the choice. An approach that fails can't be switched on. **Show the math** shows why.
 
 7. Click **Next**. Step 4 lists every wall and floor between two rooms the code treats differently: different occupancy groups, a home and anything else, or a room you mark as one of Table 509.1's (a boiler room, a laundry). Each says why it needs protection, what rating is required, and the wall, floor and door types there now, with the Fire Rating typed on each type. Pick another type from a wall's or door's drop-down to change that one wall or door; where there is only a room separation line, picking a type places a wall along it. No rating typed, or one Gordium can't read (it reads "1 HR", "45 min", "1-1/2 hr"), is asked about and never passes. What this step doesn't check is listed at the bottom of the page.
 
@@ -57,7 +57,7 @@ The first click that confirms, answers or approves adds six text parameters to t
 | `Gordium: Group facts` | Room and Project Information | Your answers to the questions |
 | `Gordium: Occupancy group` | Room | The approved group |
 | `Gordium: Not rooms` | Project Information | Spaces you said are not rooms |
-| `Gordium: Mixed use` | Project Information | Each story's saved mixed-use approach, main group, story number and stated floor area |
+| `Gordium: Mixed use` | Project Information | Each story's saved mixed-use approach, main group, story number (with the basement tests ticked for a floor given as 0) and stated floor area |
 | `Gordium: Fire protection` | Project Information | Step 4's answers: the rooms marked as Table 509.1's and their rows, whether each has sprinklers, which walls and floors are the edge of a dwelling or sleeping unit, and which rooms beside a home are garages |
 
 Approving a group also fills in the room's own **Occupancy** field, if it is blank or holds the last approved group. Other text there is left alone. Revit may not let the field be filled in for rooms in repeated groups or key schedules. The approval is still kept, and the panel says how many rooms were affected.
