@@ -171,3 +171,19 @@ def test_a_blank_type_is_never_kinder_than_a_stated_one(typed_rules, allowed):
                     assert "Fire walls = No" in row["reason"] and "Special height and area provisions = No" in row["reason"]
                     checked += 1
     assert checked
+
+
+@pytest.mark.parametrize("block", [{"fire_walls": "maybe", "special_height_area_provisions": "dunno"},
+                                   {"fire_walls": None, "special_height_area_provisions": None},
+                                   {"special_height_area_provisions": "dunno"}])
+def test_a_no_in_the_values_never_outranks_the_blocks_answer(allowed, block):
+    # review round 5: the state-law path sends the facts in the check's values too; the block's unread answer wins,
+    # so the values' No never rules a type out
+    from design_checker import code_scope, egress
+    from rule_format.rulebook import load
+    sent = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13", "stories_above_grade_plane": 2,
+            "fire_walls": False, "special_height_area_provisions": False}
+    got, kinds = egress._law_values({"scope": code_scope.BUILDING}, sent, allowed, block, None, None)
+    assert not any(got.get(k) is False for k in block)
+    rule = next(r for r in load(RULEBOOK)["rules"] if r["id"] == "general.bc_table_504_4_r2")
+    assert parts.passes_whatever(rule, got, kinds) is None
