@@ -182,4 +182,15 @@ public static class RoomChips
 
     /// <summary>The draft marker's words (hover and key).</summary>
     public const string DraftWords = "not saved yet";
+
+    /// <summary>A double click's second press, which presses the chip the first press was on again (a double click is two
+    /// clicks on one chip: blank → Yes → blank; the chip may be drawn again in between, so never the element under the
+    /// pointer then). A Mark No never sets one: its double click is Mark No once.</summary>
+    public static Action SecondPressOf(string list, string id, Action press)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(press);
+        return press;
+    }
 }

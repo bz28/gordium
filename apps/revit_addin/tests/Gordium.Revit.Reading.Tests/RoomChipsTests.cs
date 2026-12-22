@@ -316,7 +316,11 @@ public sealed class RoomChipsTests
         var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
         var chip = ui[ui.IndexOf("private W.UIElement Box(TickList list, TickBox b)", StringComparison.Ordinal)..];
         chip = chip[..chip.IndexOf("\n    }\n", StringComparison.Ordinal)];
-        Assert.Contains("pill.PreviewMouseLeftButtonDown += (_, e) =>\n        {\n            if (SetupPages.SecondClick(e.ClickCount))\n                e.Handled = true;", chip, StringComparison.Ordinal);
+        // a double click is two clicks on the chip it began on (blank → Yes → blank: orchestrator, Dec 22): its second
+        // press presses that chip again, never the element under the pointer, and a first press forgets any earlier one
+        Assert.Contains("if (!SetupPages.SecondClick(e.ClickCount))\n            {\n                _lastChipClick = null;", chip, StringComparison.Ordinal);
+        Assert.Contains("e.Handled = true;\n            var again = _lastChipClick;\n            _lastChipClick = null;\n            again?.Invoke();", chip, StringComparison.Ordinal);
+        Assert.Contains("Press(ChipAction.Click);\n            _lastChipClick = RoomChips.SecondPressOf(list.Key, b.Id, () => Press(ChipAction.Click));", chip, StringComparison.Ordinal);
         Assert.Contains("pill.PreviewMouseRightButtonDown += (_, e) => right = !SetupPages.SecondClick(e.ClickCount);", chip, StringComparison.Ordinal);
         Assert.Contains("if (mine)\n                Press(ChipAction.MarkNo);", chip, StringComparison.Ordinal);
         Assert.Contains("protected override void OnToggle() => Pressed?.Invoke();", ui, StringComparison.Ordinal);
@@ -333,10 +337,32 @@ public sealed class RoomChipsTests
         Assert.DoesNotContain("_do.TickMark(list.Mark, b.Id, b.Name, tick.IsChecked", ui, StringComparison.Ordinal);
         Assert.DoesNotContain("protected override void OnToggle() { }", ui, StringComparison.Ordinal);
         Assert.Contains("_do.Chip(list.Key, list.Mark, b, a);", ui, StringComparison.Ordinal);
-        Assert.Contains("tick.Pressed = () => Press(ChipAction.Click);", ui, StringComparison.Ordinal);
+        Assert.Contains("tick.Pressed = () =>\n        {\n            Press(ChipAction.Click);", ui, StringComparison.Ordinal);
         Assert.Contains("markNo.Click += (_, _) => Press(ChipAction.MarkNo);", ui, StringComparison.Ordinal);
         Assert.Contains("pill.MouseRightButtonUp += (_, e) =>", ui, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("if (RoomChips.Press(Draft, list, mark, box, action) == ChipResult.HeldYes)", flow, StringComparison.Ordinal);
+    }
+
+    /// <summary>Orchestrator's decision (Dec 22): a double click on any chip list is two clicks, blank → Yes → blank, so
+    /// an accidental double click never leaves an answer, never the less strict one.</summary>
+    [Theory]
+    [InlineData(RoomsMarks.SleepingKey)]
+    [InlineData("locked")]
+    [InlineData("pass_through")]
+    public void A_double_click_on_a_blank_chip_ends_blank_on_every_list(string list)
+    {
+        foreach (var held in new bool?[] { null })
+        {
+            var (first, r1) = RoomChips.Next(held, preTicked: false, stated: false, ChipChoice.None, ChipAction.Click);
+            Assert.Equal((ChipChoice.Yes, ChipResult.Changed), (first, r1));
+            var (second, r2) = RoomChips.Next(held, preTicked: false, stated: false, first, ChipAction.Click);
+            Assert.Equal(ChipResult.Changed, r2);
+            Assert.Equal(TickAnswer.Blank, RoomChips.Shown(held, false, false, second));
+        }
+        Assert.NotNull(list);
+        var pressed = 0;
+        RoomChips.SecondPressOf(list, "r1", () => pressed++)();
+        Assert.Equal(1, pressed);                                                 // the second press presses the same chip
     }
 }

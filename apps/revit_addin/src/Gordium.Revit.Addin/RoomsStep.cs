@@ -23,6 +23,9 @@ namespace Gordium.Revit.Addin;
 /// </summary>
 internal sealed class RoomsStep : ISetupStep
 {
+    /// <summary>The chip a double click began on, pressed again by its second press (RoomChips.SecondPressOf), or null.</summary>
+    private static Action? _lastChipClick;
+
     private readonly SetupControls _c;
     private readonly SetupScreen _screen;
     private readonly SetupDraft _draft;
@@ -1345,7 +1348,11 @@ internal sealed class RoomsStep : ISetupStep
             ListPages.Touch(_open, b.Id);                     // kept in view under Hide answered until the page is left
             _do.Chip(list.Key, list.Mark, b, a);
         }
-        tick.Pressed = () => Press(ChipAction.Click);
+        tick.Pressed = () =>
+        {
+            Press(ChipAction.Click);
+            _lastChipClick = RoomChips.SecondPressOf(list.Key, b.Id, () => Press(ChipAction.Click));
+        };
         // Mark No: on every chip not showing a No (a No is cleared by a click on it)
         if (b.Answer != TickAnswer.No || b.Pending)
         {
@@ -1366,13 +1373,22 @@ internal sealed class RoomsStep : ISetupStep
         pill.Margin = new W.Thickness(0, 0, 6, 6);
         pill.MinHeight = RowHeight - 4;
         pill.VerticalAlignment = W.VerticalAlignment.Center;
-        // a double click's second press is never taken, on the chip or its Mark No (SetupPages.SecondClick): the chip is
-        // drawn again after the first, narrower or wider, and the second landed on this chip's No (clearing it) or on the
-        // next chip (a Yes not chosen; review round 1 of GOD-76)
+        // a double click is two clicks on the chip it began on: blank → Yes → blank (orchestrator, Ben delegated, Dec 22),
+        // never an answer left by an accidental double click. The chip is drawn again after the first press, narrower or
+        // wider, so the second is never taken by whatever is under the pointer now (the next chip: a Yes not chosen;
+        // review round 1): it goes to the chip the first press was on (RoomChips.SecondPress), and a double click that
+        // began on a Mark No is Mark No once
         pill.PreviewMouseLeftButtonDown += (_, e) =>
         {
-            if (SetupPages.SecondClick(e.ClickCount))
-                e.Handled = true;
+            if (!SetupPages.SecondClick(e.ClickCount))
+            {
+                _lastChipClick = null;                    // a first press: only a chip click it makes is pressed again
+                return;
+            }
+            e.Handled = true;
+            var again = _lastChipClick;
+            _lastChipClick = null;
+            again?.Invoke();
         };
         // a right-click on the chip does as its Mark No (no menu); only one begun on this chip, never a double
         // right-click's second (it would mark the next chip No)
