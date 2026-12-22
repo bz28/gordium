@@ -107,29 +107,44 @@ def _rows(result):
     return {(r.get("rule"), r.get("id")): r.get("outcome") for r in result["egress"]["rows"]}
 
 
-def test_each_fact_left_out_moves_no_row_stated_any_way(core):
-    """The property behind leaving a fact out, over every fact the module leaves out (not a list written here): stated
-    each way it takes, the check's every rule result and every part's row are the same as with it blank (whole checks
-    run again, never the module's own reading)."""
+@pytest.fixture
+def results_only(monkeypatch):
+    """The walks below compare only the check's rule results, parts' rows and words, never which Setup facts it asks:
+    working those out (setup_facts.settling_detail, every blank fact tried against every rule) was about half of each
+    check again and writes nothing else (it fills only setup_facts and the three setup_fact_* parts), so the checks
+    the walk runs skip it. The core answer above keeps the real one: the facts left out are its own (GOD-120)."""
+    monkeypatch.setattr(setup_facts, "settling_detail", lambda *a, **k: {})
+
+
+def test_the_facts_left_out_include_those_that_settle_nothing(core):
     left_out = set(setup_facts.candidates(CORE)) - set(core["setup_facts"])
     assert set(NOTHING) <= left_out
+
+
+@pytest.mark.parametrize("fact", sorted(setup_facts.candidates(CORE)))
+def test_each_fact_left_out_moves_no_row_stated_any_way(core, results_only, fact):
+    """The property behind leaving a fact out, over every fact the module leaves out (not a list written here): stated
+    each way it takes, the check's every rule result and every part's row are the same as with it blank (whole checks
+    run again, never the module's own reading). One fact a test (GOD-120: the walk of every fact in one test ran 13
+    minutes on CI, near a test's 15-minute limit), as the topics walk below."""
+    if fact in core["setup_facts"]:
+        return                                           # asked: the walks below check what it settles
     base, rows = core["egress"]["results"], _rows(core)
-    for fact in sorted(left_out):
-        for v in setup_facts.answers(code_scope.FACTS[fact]):
-            now = _ask({**CORE, fact: v})
-            moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
-            moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
-            if fact in existing_work.WORK_SIGNS and v not in (None, False, ""):
-                # PR #358: a fact only work on an existing building has (an alteration level, a method, a change of
-                # occupancy said yes), stated beside "a new building" (CORE), contradicts it, so neither is read and
-                # the Building Code's passes need review (existing_work.new_but_existing). Never asked for a new
-                # building (it can only take a pass away): it moves rows to needs review only, and says why
-                assert all(after == "needs_review" for _, after in moved.values()), (fact, v, moved)
-                assert all(after == "needs_review" for _, after in moved_rows.values()), (fact, v, moved_rows)
-                assert existing_work.QUESTION_ID in json.dumps(now["view"]), (fact, v)
-                continue
-            assert not moved, (fact, v, moved)
-            assert not moved_rows, (fact, v, moved_rows)
+    for v in setup_facts.answers(code_scope.FACTS[fact]):
+        now = _ask({**CORE, fact: v})
+        moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
+        moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
+        if fact in existing_work.WORK_SIGNS and v not in (None, False, ""):
+            # PR #358: a fact only work on an existing building has (an alteration level, a method, a change of
+            # occupancy said yes), stated beside "a new building" (CORE), contradicts it, so neither is read and
+            # the Building Code's passes need review (existing_work.new_but_existing). Never asked for a new
+            # building (it can only take a pass away): it moves rows to needs review only, and says why
+            assert all(after == "needs_review" for _, after in moved.values()), (fact, v, moved)
+            assert all(after == "needs_review" for _, after in moved_rows.values()), (fact, v, moved_rows)
+            assert existing_work.QUESTION_ID in json.dumps(now["view"]), (fact, v)
+            continue
+        assert not moved, (fact, v, moved)
+        assert not moved_rows, (fact, v, moved_rows)
 
 
 def test_the_property_catches_a_fact_that_moves_a_row(core):
