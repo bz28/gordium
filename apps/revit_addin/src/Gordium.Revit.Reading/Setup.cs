@@ -621,6 +621,24 @@ public static class SetupFacts
     /// <summary>What Save and check writes, in one undo: the facts chosen (each forgotten once written), the place for
     /// the address saved with them, the code books ticked, and the Sleeping rooms tab's ticks; with what it refuses. The one list the pane
     /// writes and the place's action test replays.</summary>
+    /// <summary>Whether a window or door type's clear opening is confirmed as the check reads it (GOD-74): its stamp
+    /// holds for the type's values now (<see cref="ClearStamp.Why"/>, as InteriorReader.ClearNow reads them). A stamp
+    /// naming a maker's parameter is checked against no value here (the type's parameters are read with the inside of the
+    /// model): never "confirmed" on a guess.</summary>
+    public static bool ClearConfirmedNow(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        if (stamp is null)
+            return false;
+        var door = MarkReading.KindOf(e) == MarkedKind.Door;
+        var now = new ClearValues(e.TypeUniqueId, e.TypeWidth, e.TypeHeight, Marks.Text(MarkReading.Value(e, Marks.Operation)),
+                                  Marks.Length(MarkReading.Value(e, Marks.ClearWidth)), Marks.Length(MarkReading.Value(e, Marks.ClearHeight)),
+                                  door ? null : Marks.Length(MarkReading.Value(e, Marks.ClearOffset)), Marks.Text(MarkReading.Value(e, Marks.ClearSource)),
+                                  InteriorReader.MappedName(stamp), null, door);
+        return ClearStamp.Why(stamp, now, new Dictionary<string, double>()) is null;
+    }
+
     public static (IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems) SaveWrites(RevitModel model, SetupDraft draft, SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -1948,8 +1966,11 @@ public static class SetupChecklist
         }
 
         // ---- the makers' clear openings, per type: confirmed by the architect's stamp only
-        var clearSet = types.Count(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is not null);
-        var clearUnset = types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is null).SelectMany(t => t.Select(e => e.UniqueId)).ToList();
+        // confirmed only as the check confirms it: the stamp holding for the type's values now (ClearStamp.Why), never any
+        // stamp at all (GOD-74: a stamp for another size, a copied type or a test stamp read "confirmed" here while the
+        // check said the clear opening needs review)
+        var clearSet = types.Count(t => SetupFacts.ClearConfirmedNow(t.First()));
+        var clearUnset = types.Where(t => !SetupFacts.ClearConfirmedNow(t.First())).SelectMany(t => t.Select(e => e.UniqueId)).ToList();
         var clearNotes = ClearPrefills.Plan(model).Select(p => p.Line).ToList();
 
         string Blank(MarkDefinition m) => SetupWords.InBuildingWords(m.Description, noun);
@@ -2080,7 +2101,7 @@ public static class SetupChecklist
                 "draft only where it holds that maker's data for the exact product; otherwise take it from the maker's tables.",
                 "Not confirmed: no clear opening is sent, so the opening's size rules need review.", [], clearNotes)
             {
-                UnsetNames = [.. types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is null)
+                UnsetNames = [.. types.Where(t => !SetupFacts.ClearConfirmedNow(t.First()))
                                       .Select(t => $"{TypeName(t.First())} ({t.Count()})")],
             },
         };

@@ -2179,7 +2179,7 @@ public static class InteriorReader
         return new JsonObject { ["width"] = clearWidth, ["height"] = clearHeight, ["source"] = now.Source };
     }
 
-    private static string? MappedName(string? stamp)
+    internal static string? MappedName(string? stamp)
     {
         try
         {
