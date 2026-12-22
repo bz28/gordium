@@ -1,0 +1,193 @@
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>Setup's existing-building facts (GOD-81, GOD-59): the alteration level asked only under the work area method,
+/// a held one kept in view saying it isn't used (never cleared by the form); More facts' Existing building work topic
+/// first for existing work, last (or not drawn while empty) for a new building; Save warning, never refusing, where New
+/// building sits beside facts only existing work has.</summary>
+public sealed class ExistingWorkFactsTests
+{
+    private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null) =>
+        new() { Document = "x.rvt", Marked = [], ProjectMarks = TestPlaces.Placed(project), ProjectAddress = TestPlaces.IthacaAddress };
+
+    private static SetupScreen Screen(RevitModel model, SetupDraft draft) => SetupScreen.Build(model, [], null, draft);
+
+    private static MarkValue Text(string t) => new(true, Text: t);
+
+    private static IReadOnlyList<MoreFact> Items(RevitModel model, SetupDraft draft) => MoreFacts.Items(Screen(model, draft), draft);
+
+    private static MoreFact? LevelItem(RevitModel model, SetupDraft draft) =>
+        Items(model, draft).SingleOrDefault(i => i.Field.Mark == Marks.AlterationLevel);
+
+    /// <summary>GOD-81: no method, or another than Work area, and nothing held: the level isn't asked. Fails on main
+    /// (the level was always listed).</summary>
+    [Fact]
+    public void The_alteration_level_is_asked_only_under_the_work_area_method()
+    {
+        var draft = new SetupDraft();
+        Assert.Null(LevelItem(Model(), draft));
+        foreach (var method in new[] { "Prescriptive", "Performance" })
+        {
+            Assert.Null(LevelItem(Model(new() { [Marks.ExistingBuildingMethod.Guid] = Text(method) }), new SetupDraft()));
+            var chosen = new SetupDraft();
+            chosen.Choose(Marks.ExistingBuildingMethod, method);
+            Assert.Null(LevelItem(Model(new() { [Marks.ExistingBuildingMethod.Guid] = Text("Work area") }), chosen));
+        }
+        // the work area method, held or chosen in the form: asked, with nothing said under it
+        var held = LevelItem(Model(new() { [Marks.ExistingBuildingMethod.Guid] = Text("Work area") }), new SetupDraft());
+        Assert.NotNull(held);
+        Assert.Null(held!.Note);
+        var picked = new SetupDraft();
+        picked.Choose(Marks.ExistingBuildingMethod, "Work area");
+        Assert.NotNull(LevelItem(Model(), picked));
+        Assert.Equal(LevelShow.Asked, ExistingWorkFacts.Level(Screen(Model(), picked), picked));
+        // its menu offers to clear it (Not stated), as the method's does
+        var level = Screen(Model(), picked).Fields.Single(f => f.Mark == Marks.AlterationLevel);
+        Assert.Contains(level.Choices, c => c.Value == SetupFacts.LeaveBlank);
+        Assert.Contains(Screen(Model(), picked).Fields.Single(f => f.Mark == Marks.ExistingBuildingMethod).Choices,
+                        c => c.Value == SetupFacts.LeaveBlank);
+    }
+
+    /// <summary>GOD-81: a level held (saved or chosen) under another method, or none, stays in view saying it isn't used
+    /// and how to clear it; Save never clears it unasked; "Not stated" chosen clears a saved one on Save, said so.
+    /// Switching back to Work area shows the level chosen before. Fails on main (no words, no way to clear).</summary>
+    [Fact]
+    public void A_level_held_under_another_method_stays_saying_it_is_not_used_and_is_never_cleared_unasked()
+    {
+        var model = Model(new()
+        {
+            [Marks.ExistingBuildingMethod.Guid] = Text("Prescriptive"), [Marks.AlterationLevel.Guid] = Text("Level 2"),
+        });
+        var draft = new SetupDraft();
+        var item = LevelItem(model, draft);
+        Assert.NotNull(item);
+        Assert.Equal(ExistingWorkFacts.NotUsedWords, item!.Note);
+        Assert.Contains("Not used under this method: clear it", item.Note, StringComparison.Ordinal);
+        // Save with nothing chosen: the level is never written (never cleared by the form)
+        var (writes, problems) = SetupFacts.SaveWrites(model, draft, Screen(model, draft));
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.AlterationLevel);
+        Assert.Empty(problems);
+        // "Not stated" chosen: still in view, saying Save clears it; Save writes it blank
+        draft.Choose(Marks.AlterationLevel, SetupFacts.LeaveBlank);
+        Assert.Equal(ExistingWorkFacts.ClearingWords, LevelItem(model, draft)!.Note);
+        (writes, problems) = SetupFacts.SaveWrites(model, draft, Screen(model, draft));
+        Assert.Empty(problems);
+        Assert.Equal("", Marks.Text(writes.Single(w => w.Mark == Marks.AlterationLevel).Value) ?? "");
+        // a level chosen under the work area method, the method then changed: kept in view, said not used; back to Work
+        // area, the same level, asked as before (the draft keeps it)
+        var blank = Model();
+        var chosen = new SetupDraft();
+        chosen.Choose(Marks.ExistingBuildingMethod, "Work area");
+        chosen.Choose(Marks.AlterationLevel, "Level 3");
+        chosen.Choose(Marks.ExistingBuildingMethod, "Performance");
+        Assert.Equal(ExistingWorkFacts.NotUsedWords, LevelItem(blank, chosen)!.Note);
+        chosen.Choose(Marks.ExistingBuildingMethod, "Work area");
+        Assert.Null(LevelItem(blank, chosen)!.Note);
+        Assert.Equal("Level 3", chosen.Chosen(Marks.AlterationLevel));
+        // the level chosen "Not stated" with nothing saved: nothing to show
+        var none = new SetupDraft();
+        none.Choose(Marks.AlterationLevel, SetupFacts.LeaveBlank);
+        Assert.Null(LevelItem(blank, none));
+    }
+
+    /// <summary>GOD-59: existing building work puts its topic first; a new building puts it last, or leaves it out while
+    /// none of its facts holds a value (never one holding a value); not stated, the usual order. Fails on main (one
+    /// order for every project, and the topic always drawn).</summary>
+    [Fact]
+    public void More_facts_puts_the_existing_building_topic_first_for_existing_work_and_last_or_away_for_new()
+    {
+        var existing = new SetupDraft();
+        existing.Choose(Marks.ProjectWork, "Existing building work");
+        var order = ExistingWorkFacts.TopicOrder(Screen(Model(), existing), existing);
+        Assert.Equal(FactTopics.Existing, order[0]);
+        Assert.Equal(FactTopics.Order.Count, order.Count);
+        Assert.Equal(FactTopics.Existing, FactTopics.Group(Items(Model(), existing), order)[0].Name);
+        // held in Revit, the same
+        var heldExisting = Model(new() { [Marks.ProjectWork.Guid] = Text("Existing building work") });
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(heldExisting, new SetupDraft()), new SetupDraft())[0]);
+        // not stated: the usual order
+        Assert.Equal(FactTopics.Order, ExistingWorkFacts.TopicOrder(Screen(Model(), new SetupDraft()), new SetupDraft()));
+        Assert.Contains(Items(Model(), new SetupDraft()), i => FactTopics.Of(i.Field.Mark) == FactTopics.Existing);
+        // a new building, the topic empty: not drawn, nor counted on the summary line
+        var fresh = new SetupDraft();
+        fresh.Choose(Marks.ProjectWork, "New building");
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(Model(), fresh), fresh)[^1]);
+        Assert.DoesNotContain(Items(Model(), fresh), i => FactTopics.Of(i.Field.Mark) == FactTopics.Existing);
+        // (the count, once the list of books is settled: a list the worker couldn't make counts every fact)
+        static int Total(string line) => int.Parse(line.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
+        var all = Total(SetupSummary.MoreLine(Screen(Model(), new SetupDraft()) with { CodesProblem = "none" }, new SetupDraft()));
+        var existingFacts = Screen(Model(), fresh).Fields.Count(f => FactTopics.Of(f.Mark) == FactTopics.Existing && f.Mark != Marks.ProjectWork
+                                                                 && f.Mark != Marks.AlterationLevel && !f.Required && f.Problem is null);
+        Assert.True(existingFacts > 0);
+        Assert.Equal(all - existingFacts, Total(SetupSummary.MoreLine(Screen(Model(), fresh) with { CodesProblem = "none" }, fresh)));
+        // a new building beside a saved change of occupancy: the topic drawn, last, every fact of it
+        var kept = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 1) });
+        var items = Items(kept, new SetupDraft());
+        var topics = FactTopics.Group(items, ExistingWorkFacts.TopicOrder(Screen(kept, new SetupDraft()), new SetupDraft()));
+        Assert.Equal(FactTopics.Existing, topics[^1].Name);
+        Assert.Contains(topics[^1].Facts, f => f.Field.Mark == Marks.ChangeOfOccupancy);
+        // a No is a value too: never hidden
+        var no = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0) });
+        Assert.Contains(Items(no, new SetupDraft()), i => i.Field.Mark == Marks.ChangeOfOccupancy);
+    }
+
+    /// <summary>GOD-59: Save says, without refusing or clearing anything, that facts only existing work has, kept beside
+    /// New building, read as a contradiction in the check (design_checker existing_work.WORK_SIGNS). A No, a blank, or
+    /// existing building work: nothing said. Fails on main (Save said nothing).</summary>
+    [Fact]
+    public void Save_warns_when_new_building_sits_beside_existing_work_facts_and_still_saves()
+    {
+        var model = Model(new()
+        {
+            [Marks.ProjectWork.Guid] = Text("Existing building work"), [Marks.ExistingBuildingMethod.Guid] = Text("Work area"),
+            [Marks.AlterationLevel.Guid] = Text("Level 2"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0),
+        });
+        var draft = new SetupDraft();
+        Assert.Null(ExistingWorkFacts.SaveWarning(Screen(model, draft), draft));
+        draft.Choose(Marks.ProjectWork, "New building");
+        var screen = Screen(model, draft);
+        var warning = ExistingWorkFacts.SaveWarning(screen, draft);
+        Assert.NotNull(warning);
+        var method = screen.Fields.Single(f => f.Mark == Marks.ExistingBuildingMethod).Label;
+        var level = screen.Fields.Single(f => f.Mark == Marks.AlterationLevel).Label;
+        Assert.Contains(method, warning, StringComparison.Ordinal);
+        Assert.Contains(level, warning, StringComparison.Ordinal);
+        Assert.DoesNotContain(screen.Fields.Single(f => f.Mark == Marks.ChangeOfOccupancy).Label, warning, StringComparison.Ordinal);   // a No
+        Assert.Contains("contradiction", warning, StringComparison.Ordinal);
+        Assert.Contains("clear them", warning, StringComparison.Ordinal);
+        // still saved: the warning is no Save problem (which would stop the check), and nothing else is written
+        var (writes, problems) = SetupFacts.SaveWrites(model, draft, screen);
+        Assert.Empty(problems);
+        Assert.Equal([Marks.ProjectWork], writes.Select(w => w.Mark));
+        // cleared in the form: nothing said
+        var cleared = new SetupDraft();
+        cleared.Choose(Marks.ProjectWork, "New building");
+        cleared.Choose(Marks.ExistingBuildingMethod, SetupFacts.LeaveBlank);
+        cleared.Choose(Marks.AlterationLevel, SetupFacts.LeaveBlank);
+        Assert.Null(ExistingWorkFacts.SaveWarning(Screen(model, cleared), cleared));
+        // a change of occupancy Yes, or a bed and breakfast, counts; one fact is said as "it"
+        var yes = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.BedAndBreakfast.Guid] = new(true, 1) });
+        var said = ExistingWorkFacts.SaveWarning(Screen(yes, new SetupDraft()), new SetupDraft());
+        Assert.NotNull(said);
+        Assert.Contains("clear it", said, StringComparison.Ordinal);
+        // blank work: nothing said (the check asks the question itself)
+        var unstated = Model(new() { [Marks.AlterationLevel.Guid] = Text("Level 2") });
+        Assert.Null(ExistingWorkFacts.SaveWarning(Screen(unstated, new SetupDraft()), new SetupDraft()));
+    }
+
+    /// <summary>The Setup flow says Save's warning with what it saved (never as a problem that stops the check), and the
+    /// More facts screen draws the project's topic order and the level's note: pinned on the add-in's source, which
+    /// can't run here.</summary>
+    [Fact]
+    public void The_form_says_the_warning_draws_the_order_and_the_note()
+    {
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupFlow.cs"));
+        Assert.Contains("_saveWarning = ExistingWorkFacts.SaveWarning(screen, Draft);", flow, StringComparison.Ordinal);
+        Assert.Contains(".Append(warning ?? \"\")", flow, StringComparison.Ordinal);
+        var step = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/MoreFactsStep.cs"));
+        Assert.Contains("foreach (var name in ExistingWorkFacts.TopicOrder(_screen, _draft))", step, StringComparison.Ordinal);
+        Assert.Contains("if (i.Note is { } note)", step, StringComparison.Ordinal);
+        Assert.Contains("!ExistingWorkFacts.Hidden(f, _screen, _draft)", step, StringComparison.Ordinal);
+    }
+}
