@@ -350,6 +350,32 @@ def test_marks_that_cant_be_read_never_let_a_no_stand(interior, fact):
                                                         "rooms": [{"id": "C1", "walls_smoke_partitions": False}]})[fact] is False
 
 
+@pytest.mark.parametrize("fact", [f for f, _ in code_scope.EXIT_KIND_SHOWS.values()])
+@pytest.mark.parametrize("word", ["Stair", "Exterior stair", "", 3])
+def test_an_exit_word_the_add_in_cant_read_never_lets_a_no_stand(fact, word):
+    # GOD-96: the Revit add-in leaves `exit_kind` off a door whose Exit word isn't one of the format's and sends the
+    # word as typed (`exit_word_not_read`, RouteReader.cs). It may be any exit, so a stated No on exit passageways,
+    # horizontal exits or exterior exit stairways isn't taken beside it: its rows need review, never "doesn't apply"
+    interior = {"doors": [_door(exit_word_not_read=word)]}
+    values = code_scope.building_measures({fact: False}, interior)
+    assert fact not in values and fact in values[code_scope.FEATURE_CLASHES]
+    assert "can't be read" in values[code_scope.FEATURE_CLASHES][fact]
+    assert fact not in code_scope.building_measures({}, interior)          # may: never a Yes on it
+    # a door with no Exit mark, or a word Gordium reads as an exit that shows nothing, leaves the No standing
+    for plain in (_door(), _door(exit_kind="exit_enclosure"), _door(exit_kind="exterior_at_discharge", exit_word_not_read=None)):
+        assert code_scope.building_measures({fact: False}, {"doors": [plain]})[fact] is False
+
+
+def test_an_exit_word_not_read_keeps_its_row_in_review():
+    law = _law()
+    building = {"occupancy_groups": ["R-2"], "exterior_exit_stairways": False}
+    interior = {"doors": [_door(exit_word_not_read="Stair")]}
+    item = _item(law, "general.bc_1027_3_open_side", building, interior)
+    assert item["status"] == present.REVIEW and "exit mark \"Stair\" can't be read" in item["reason"]
+    # beside a door with no Exit mark the architect's No stands: the row doesn't apply, resting on that statement
+    assert _item(law, "general.bc_1027_3_open_side", building, {"doors": [_door()]})["status"] == "not_applicable"
+
+
 @pytest.mark.parametrize("interior, fact, rid", [
     ({"features_drawn": {"shaft": "Shaft Opening 7"}}, "shafts_or_floor_openings", "general.bc_712_1_9_two_story_openings"),
     ({"ramps": "a ramp"}, code_scope.RAMPS, "general.bc_1012_2_slope"),

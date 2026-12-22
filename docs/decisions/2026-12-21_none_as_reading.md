@@ -71,7 +71,9 @@ readings, and with them clicked the results equal the ticked request's).
 None of the building checklist's facts (a line of "What's in the building", the fact `building.<fact>`) is offered as
 a "No" reading yet. Nine review rounds each found a new case where a reading would offer a wrong "No", and every
 line was taken out. What stays is one piece a later reading needs: an exit mark the add-in can't read is sent as
-typed (`exit_word_not_read` on the door), since it may be any exit (review round 5).
+typed (`exit_word_not_read` on the door), since it may be any exit (review round 5). The check already uses it: an
+architect's stated No on exit passageways, horizontal exits or exterior exit stairways isn't taken beside such a door
+(`code_scope.features_shown`), so their rows need review rather than not applying.
 
 **Exterior exit stairways wait** (BCNYS 1027, GOD-96's follow-up). The reading rested on the architect's own "no
 stairs" and "no ramps", and no door marked one. Review rounds 7 to 9 found that this "No" also rests on what the

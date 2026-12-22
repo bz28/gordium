@@ -2395,8 +2395,8 @@ public static class RouteReader
             if (d.ExitKind is not { } kind)
             {
                 notes.Add(new(id, "doors.exit_kind", $"{Marks.Exit.Name} is \"{d.ExitWord}\", not one of Gordium's ({ExitKinds.Listed}): read as not an exit"));
-                // the word as typed (`exit_word_not_read`): nothing reads it yet, but a mark that can't be read may be
-                // any exit, so a reading resting on no door being one must offer nothing beside it (GOD-96 review round 5)
+                // the word as typed (`exit_word_not_read`): no route reads it, but a mark that can't be read may be any
+                // exit, so a stated No on one isn't taken beside it (code_scope.features_shown; GOD-96 review round 5)
                 door["exit_word_not_read"] = d.ExitWord;
                 continue;
             }
