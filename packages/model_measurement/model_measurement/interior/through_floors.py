@@ -79,12 +79,18 @@ def _room_floors(description: dict) -> list[tuple[dict, float]]:
         return []
 
 
-def _stairs(description: dict) -> list:
+def _stairs(description: dict) -> list | None:
+    """The flights given (`stairs`), else found (`stairs_found`); None where what is sent can't be read (never "no
+    stairs": review round 3)."""
     given = description.get("stairs")
     if isinstance(given, list):
         return given
+    if given is not None:
+        return None
     found = description.get("stairs_found")
-    return found if isinstance(found, list) else []
+    if found is not None and not isinstance(found, list):
+        return None
+    return found or []
 
 
 def _inside(point, outline) -> bool:
@@ -162,7 +168,11 @@ def stairs_through_floors(description: dict) -> list[dict]:
     floors = _floors(description)
     rooms = _room_floors(description)
     flights = []
-    for s in _stairs(description):
+    stairs = _stairs(description)
+    if stairs is None:
+        return [{"stair": "(the stairs)", "from": None, "to": None, "sure": False,
+                 "words": "the model's stairs can't be read, so one may run through a floor"}]
+    for s in stairs:
         if not isinstance(s, dict):
             flights.append((s, None, None, None))
             continue
@@ -173,7 +183,9 @@ def stairs_through_floors(description: dict) -> list[dict]:
         plan = _plan_points(s)
         bottom, top = rise
         reached = [f for f in floors if bottom + REACH_FT / ft / 2 < f[1] <= top + REACH_FT / ft]
-        foot = _room_at(rooms, plan, bottom, ft)
+        # the room at its foot: on the floor it starts from, never the room a floor below (review round 3)
+        start_floor = next((f[1] for f in reversed(floors) if f[1] <= bottom + REACH_FT / ft / 2), bottom)
+        foot = _room_at(rooms, plan, start_floor, ft, exact=True)
         if not reached:
             # rising a story (7 ft or more: never a run to a landing) with no floor known at its top (that level not
             # sent, or unread): it may reach one, whatever floors are known (review round 2)
@@ -198,14 +210,14 @@ def stairs_through_floors(description: dict) -> list[dict]:
     for s, rise, foot, heads in flights:
         if heads == "none":
             continue                     # a flight within one floor reaches none
-        name = _name(s) if isinstance(s, dict) else "(a stair that can't be read)"
+        name = str(_name(s) or "(unnamed)") if isinstance(s, dict) else "(a stair that can't be read)"
         if rise == "no floor":
             out.append({"stair": name, "from": None, "to": None, "sure": False,
                         "words": f"stair {name} rises a story but reaches no floor Gordium knows (its level not sent or "
                                  f"not read), so it may run through a floor"})
             continue
         if rise is None:
-            if many:
+            if many or not floors or _unread_levels(description):
                 out.append({"stair": name, "from": None, "to": None, "sure": False,
                             "words": f"stair {name}'s rise can't be read, so it may run through a floor"})
             continue
@@ -219,11 +231,13 @@ def stairs_through_floors(description: dict) -> list[dict]:
         start = next((f[0] for f in reversed(under) if f[1] <= bottom + REACH_FT / ft / 2 and f[0]), None)
         to = next((f[0] for f in reversed(under) if bottom + REACH_FT / ft / 2 < f[1] <= top + REACH_FT / ft and f[0]),
                   None)
-        named = list(dict.fromkeys(str(_name(r)) for r in stands))
-        open_ = [str(_name(r)) for r in stands if _ident(r.get("id")) not in enclosed]
-        why = (f"in {'room ' + open_[0] if len(open_) == 1 else 'rooms ' + ' and '.join(open_)}, which no door marked "
-               f"an exit enclosure opens into" if open_ else "in no room Gordium can place") if named else \
-            "in no room Gordium can place"
+        open_ = list(dict.fromkeys(str(_name(r)) for r in stands if _ident(r.get("id")) not in enclosed))
+        missing = (foot is None) + sum(r is None for r in heads)
+        why = "; ".join(x for x in (
+            f"in {'room ' + open_[0] if len(open_) == 1 else 'rooms ' + ' and '.join(open_)}, which no door marked an "
+            f"exit enclosure opens into" if open_ else "",
+            f"with no room found around it on {missing} of the floors it stands on" if missing else "") if x) \
+            or "in rooms Gordium can't tell are its enclosure"
         where = f"{start or 'its floor'} to {to or 'the floor above'}"
         out.append({"stair": name, "from": start, "to": to, "sure": False,
                     "words": f"stair {name} runs {where}, {why}: the floor it reaches needs an opening"})

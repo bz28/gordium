@@ -112,10 +112,11 @@ def test_a_bed_and_breakfast_shows_special_rooms_or_uses_before_any_check():
 
 @pytest.mark.parametrize("bad", [None, {}, {"units": "parsecs"}, {"units": "ft", "stairs": "x", "levels": 3},
                                  {"units": "ft", "stairs": [{"nosings": "x"}], "rooms": [{"floor": 1}]}])
-def test_a_description_that_cant_be_read_gives_nothing_never_a_crash(bad):
-    assert stairs_through_floors(bad) == [] and levels_below_rooms(bad) == []
+def test_a_description_that_cant_be_read_never_crashes_and_never_reads_none(bad):
     got = model_shows.shown(bad, {})
-    assert got["stairs_through_floors"] == [] and got["levels_below_rooms"] == []
+    assert isinstance(got["stairs_through_floors"], list) and isinstance(got["levels_below_rooms"], list)
+    if isinstance(bad, dict) and bad.get("stairs") is not None:
+        assert got["features"]["shafts_or_floor_openings"]["sure"] is False
 
 
 # ---- the worker command and the samples ---------------------------------------------------------------------------------
@@ -307,3 +308,31 @@ def test_a_level_whose_elevation_cant_be_read_still_has_its_rooms_floor_reached(
     assert len(stairs_through_floors(d)) == 1
     d.pop("levels")
     assert len(stairs_through_floors(d)) == 1                  # no levels at all: the rooms' floors are the floors
+
+
+# ---- review round 3 -----------------------------------------------------------------------------------------------------
+
+def test_the_room_at_a_flights_foot_is_on_its_own_floor_never_the_enclosure_a_floor_below():
+    d = _two_storeys(levels=[*_two_storeys()["levels"], {"id": "L3", "name": "Level 3", "elevation": 20}],
+                     stairs=[_stair(10, 20)])
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "hall2"]            # nothing around the stair on Level 2
+    d["rooms"].append(_room("hall3", "L3", 20, name="Hall 3"))
+    d["doors"] += [{"id": f"e{i}", "name": f"E{i}", "exit_kind": "exit_enclosure", "sides": [h, "bed"]}
+                   for i, h in enumerate(("hall1", "hall3"))]
+    got = stairs_through_floors(d)
+    assert [(s["from"], s["to"]) for s in got] == [("Level 2", "Level 3")]
+    assert "no room found around it" in got[0]["words"]
+
+
+@pytest.mark.parametrize("bad", [{"stairs": {}}, {"stairs": 3}, {"stairs": True}, {"stairs_found": "x"}])
+def test_stairs_sent_in_a_form_that_cant_be_read_may_run_through_a_floor(bad):
+    d = _two_storeys()
+    d.pop("stairs")
+    d.update(bad)
+    assert model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["sure"] is False
+
+
+def test_an_unread_rise_where_the_floors_cant_be_told_apart_may_run_through_one():
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": "x"}],
+                     rooms=[_room("hall1", "L1", 0)], stairs=[{"id": "s", "name": "Spiral", "nosings": []}])
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["Spiral"]

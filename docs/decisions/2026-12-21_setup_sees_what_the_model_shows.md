@@ -27,7 +27,8 @@ uses (GOD-85: about 51 rules).
      floor it reaches (each room found there), in rooms a door marked an exit enclosure opens into (each the side of that door holding a stair; a door
      between two rooms that both hold stairs can't tell which is the enclosure, so it excuses neither) is set aside;
      any other keeps the line from "None of the others" (Ben's decision 2). A flight whose rise can't be read (a curved
-     or winding flight sends no nosings) in a building of more than one floor may be one, as may a flight rising a
+     or winding flight sends no nosings), unless the building is surely of one floor, may be one, as may stairs sent in
+     a form that can't be read, as may a flight rising a
      story (7 ft or more) to no floor Gordium knows. The twelve-unit sample shows
      the rule at work: every stair room's door is marked an exit enclosure but Stair 2's on Level 1 (D06), so its
      flight to Level 2 leaves the Shafts line to the architect.
