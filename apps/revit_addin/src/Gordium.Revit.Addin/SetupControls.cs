@@ -92,7 +92,9 @@ internal sealed class SetupControls
             box.Children.Add(Muted(weaker, top: 3, wrap: true));
         // the groups held for another use (or none kept): said in amber with the groups still shown, and one click keeps
         // them for the use now (GOD-64); ticking them again confirms them too
-        if (f.Mark == Marks.OccupancyGroups && GroupsFollowUse.Stale(_screen, _draft) is { } stale && f.Current is { } held)
+        // (Keep keeps the groups shown: those ticked here, else those the project holds: review round 2)
+        if (f.Mark == Marks.OccupancyGroups && GroupsFollowUse.Stale(_screen, _draft) is { } stale
+            && (_draft.Chosen(f.Mark) ?? f.Current) is { Length: > 0 } held)
         {
             box.Children.Add(Ink(Words(stale, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
             var keep = Button(GroupsFollowUse.KeepWords, primary: false, "Confirms the groups ticked for this use; written only when you click Save");

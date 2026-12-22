@@ -196,4 +196,27 @@ public sealed class GroupsFollowUseTests
         Assert.DoesNotContain(GroupsFollowUse.WithUse([W(Marks.SprinklerSystem, "None")], "x"), w => w.Mark == Marks.GroupsSetForUse);
         Assert.DoesNotContain(GroupsFollowUse.WithUse([W(Marks.OccupancyGroups, "R-1")], null), w => w.Mark == Marks.GroupsSetForUse);
     }
+
+    // ---- review round 2 ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Groups_saved_while_waiting_to_be_confirmed_clear_the_use_kept_so_they_are_asked_again()
+    {
+        // the project holds an office's B; A-2 ticked for a restaurant, then the use set back to office: stale
+        var model = Model("business_or_professional_office", "B", "business_or_professional_office");
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "restaurant_or_tavern");
+        draft.Choose(Marks.OccupancyGroups, "A-2");
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        draft.Choose(Marks.Use, "business_or_professional_office");
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.NotNull(GroupsFollowUse.Stale(s, draft));
+        var (writes, _) = SetupFacts.SaveWrites(model, draft, s);
+        Assert.Contains(writes, w => w.Mark == Marks.OccupancyGroups && w.Value.Text == "A-2");
+        Assert.Equal("", Assert.Single(writes, w => w.Mark == Marks.GroupsSetForUse).Value.Text);
+        // saved so: no use kept beside A-2, so the next screen asks to confirm them
+        var after = SetupScreen.Build(Model("business_or_professional_office", "A-2", ""), [], Options, draft);
+        Assert.Null(after.GroupsSetFor);
+        Assert.Contains(SetupScreen.GroupsStaleKey, after.Needed);
+    }
 }

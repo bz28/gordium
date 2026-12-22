@@ -645,6 +645,11 @@ public static class SetupFacts
             ? GroupsFollowUse.Write(screen, draft) : null;
         if (groupsFor is not null)
             writes = [.. writes, groupsFor];
+        // groups written while they wait to be confirmed for the use now: the use kept beside them is cleared, so they
+        // are asked again, never taken as confirmed for a use they weren't ticked under (review round 2)
+        else if (writes.Any(w => w.Mark == Marks.OccupancyGroups) && GroupsFollowUse.Stale(screen, draft) is not null
+                 && screen.GroupsSetFor is not null)
+            writes = [.. writes, new MarkWrite(ProjectInformation, false, Marks.GroupsSetForUse, new MarkValue(true, Text: ""), "Project Information")];
         foreach (var w in writes)
             draft.Forget(w.Mark);
         // confirmed and kept: the form's own ticks go too, so a use changed later (in Properties) asks for them again,
