@@ -61,9 +61,13 @@ public static class ExcelExport
 
     /// <summary>Why the check followed can't be exported now, or null when it can: nothing checked, results that no
     /// longer stand (the summary's own refusal), or no workbook written for that check (with the checker's own reason,
-    /// <paramref name="error"/>, when it gave one: <see cref="KeepError"/>).</summary>
-    public static string? Refusal(ResultModel? model, DateTime checkedAt, bool written, string? error = null)
+    /// <paramref name="error"/>, when it gave one: <see cref="KeepError"/>). <paramref name="checking"/>: a check is
+    /// waiting or running; then it is refused first, whatever was checked before (the design pass, screens 7 and 14:
+    /// the workbook would be the previous check's).</summary>
+    public static string? Refusal(ResultModel? model, DateTime checkedAt, bool checking, bool written, string? error = null)
     {
+        if (checking)
+            return PaneWords.ExportWhileChecking("Export to Excel");
         if (model is null)
             return $"Nothing has been checked in this session yet: {CheckWords.RunFirst}, then Export to Excel.";
         if (ComplianceSummary.Refusal(model, checkedAt) is { } stale)
