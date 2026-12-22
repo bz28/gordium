@@ -78,7 +78,7 @@ It can tell whether a rule is **well-formed and traceable**, not whether it **re
 
 ## What approval records can and can't prove (today)
 
-The approval lines say *who* approved and *when*, and the fingerprint shows whether the rule changed afterwards. They do **not** prove the named architect really clicked "approve": anyone who can edit the files could type those lines and compute the fingerprint. Until approvals come through the architects' own accounts (GitHub approvals or the planned review app), approvals are trusted only because every change is reviewed in a pull request: the review loop, then a merge by Ben, or by the cloud orchestrator for a pull request with no live Revit checks (CLAUDE.md, Git workflow, Ben 2026-12-22). A change to an approval line needs Ben's own review.
+The approval lines say *who* approved and *when*, and the fingerprint shows whether the rule changed afterwards. They do **not** prove the named architect really clicked "approve": anyone who can edit the files could type those lines and compute the fingerprint. Until approvals come through the architects' own accounts (GitHub approvals or the planned review app), approvals are trusted only because every change is reviewed in a pull request: the review loop, then a merge by the cloud orchestrator for a pull request with no live Revit checks, or by the Windows orchestrator after its live Revit eval for one with them (CLAUDE.md, Git workflow, Ben 2026-12-22). A change to an approval line needs Ben's own review.
 
 ## Choices for the architects to confirm
 

@@ -70,7 +70,7 @@ Planned but not created until their code is written: `packages/ai_designer`, `pa
 
 ## Git workflow
 
-- Feature branches → PR → CI → merge. Never push directly to main. **Who merges (Ben, 2026-12-22):** the cloud orchestrator may merge a PR that needs no live Revit check, once its review loop is clean and the full Linux and Windows runs are green after the merge-ready label (`--merge`, in stack order). A PR whose Test Plan lists live Revit checks is merged by Ben, after the Windows side has passed them. No other agent merges.
+- Feature branches → PR → CI → merge. Never push directly to main. **Who merges (Ben, 2026-12-22):** the cloud orchestrator may merge a PR that needs no live Revit check, once its review loop is clean and the full Linux and Windows runs are green after the merge-ready label (`--merge`, in stack order). A PR whose Test Plan lists live Revit checks is merged by the Windows orchestrator (the Claude session on Ben's laptop), once its live Revit eval passes, its review loop is clean and CI is green. No PR merges while a confirmed review finding from any reviewer is open on it, including cold-review comments the orchestrator posts. No other agent merges.
 - Stack dependent work with Graphite: `gt c -m "msg"` to commit, `gt s` to submit. Each PR must be independently reviewable **and evaluable**: it states how we know it is right, and CI proves it.
 - No squash merges (`--merge`, keep history). Small cohesive commits with prefixes `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`.
 - Commit and push to PR branches freely; no approval needed per commit. **Approval comes at merge time** (who merges: above). Keep Ben informed with short updates on results, decisions he needs to make, and problems, not every commit.

@@ -11,4 +11,4 @@ Implement the agreed plan incrementally. Read `CLAUDE.md` and the code you're to
 
 End each chunk with: what / how / why, the eval result, and **how Ben can check it locally** (exact commands and expected output).
 
-Open PRs only when asked or in `/autopilot`. Never merge: who merges is in CLAUDE.md (Git workflow): the cloud orchestrator for a PR with no live Revit checks, Ben for one with them. After pushing, don't wait on CI (a shell script watches it); if a check has already failed, report which, why, and the fix.
+Open PRs only when asked or in `/autopilot`. Never merge: who merges is in CLAUDE.md (Git workflow): the cloud orchestrator for a PR with no live Revit checks, the Windows orchestrator for one with them, after its live Revit eval. No PR merges with a confirmed review finding open. After pushing, don't wait on CI (a shell script watches it); if a check has already failed, report which, why, and the fix.
