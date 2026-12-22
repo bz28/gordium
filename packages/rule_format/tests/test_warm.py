@@ -57,3 +57,17 @@ def test_readings_that_cant_be_written_are_counted_as_not_kept(tree, monkeypatch
     blocker.write_text("a file, not a folder", encoding="utf-8")
     monkeypatch.setattr(rulebook, "PARSED", blocker / "parsed")
     assert rulebook.warm(tree) == (0, 2, 1)
+
+
+def test_what_warm_counts_as_kept_is_on_disk_when_it_ends(tree, monkeypatch):
+    """Review round 2: a reading already on disk (written long ago) isn't evicted by warm's own later writes (the
+    oldest written go first), and the count is made once every write is done."""
+    import os
+    monkeypatch.setattr(rulebook, "PARSED_MOST", 2)
+    rulebook.warm(tree)                                         # both good files' readings on disk
+    for f in rulebook.PARSED.glob("*/*.pickle"):
+        os.utime(f, (1, 1))                                     # written long ago
+    (tree / "packages/p/new.yaml").write_text("new: GOD-145 e\n", encoding="utf-8")   # one more to write
+    kept, unkept, _ = rulebook.warm(tree)
+    on_disk = len(list(rulebook.PARSED.glob("*/*.pickle")))
+    assert kept == on_disk == 2 and unkept == 1                 # 3 readings, room for 2: one honestly not kept

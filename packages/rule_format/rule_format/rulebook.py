@@ -414,7 +414,7 @@ def warm(top: Path = REPO) -> tuple[int, int, int]:
     refused, whatever it raised, an impossible date too: never kept, so the worker meets the same error).
     Run after `publish` by the installer (apps/revit_addin/install_trial_addin.ps1): publish parses afresh on purpose
     (PARSE_ONLY), so it leaves nothing on disk."""
-    kept = unkept = refused = 0
+    read, refused = [], 0
     for folder in WARM_FOLDERS:
         for path in sorted((top / folder).rglob("*.yaml")):
             if "tests" in path.relative_to(top).parts:
@@ -425,11 +425,14 @@ def warm(top: Path = REPO) -> tuple[int, int, int]:
             except Exception:                 # noqa: BLE001  (any refusal: the worker meets it again, uncached)
                 refused += 1
                 continue
-            if _parsed_path(_text(data)).is_file():
-                kept += 1
-            else:
-                unkept += 1
-    return kept, unkept, refused
+            kept_at = _parsed_path(_text(data))
+            try:
+                os.utime(kept_at)             # a reading found on disk made newest too, so this run's own writes
+            except OSError:                   # (_trim_parsed: the oldest written go first) never evict it
+                pass
+            read.append(kept_at)
+    kept = sum(1 for p in read if p.is_file())   # counted once every write is done (review round 2)
+    return kept, len(read) - kept, refused
 
 
 # ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
