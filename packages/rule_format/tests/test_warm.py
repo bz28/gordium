@@ -1,0 +1,43 @@
+"""rulebook.warm (GOD-145): every YAML file's reading kept on disk before the worker's first check, by the very
+function load() reads through, so the worker then reads each text from disk and parses none of them."""
+
+import pytest
+import yaml
+
+from rule_format import rulebook
+
+
+@pytest.fixture
+def tree(tmp_path, monkeypatch):
+    monkeypatch.setattr(rulebook, "PARSED", tmp_path / "parsed")
+    monkeypatch.delenv(rulebook.PARSE_ONLY, raising=False)
+    (tmp_path / "regulations/x").mkdir(parents=True)
+    (tmp_path / "packages/p/tests").mkdir(parents=True)
+    (tmp_path / "regulations/x/rules.yaml").write_bytes(b"rules:\r\n  - id: warm.a\r\n    note: GOD-145 a\r\n")
+    (tmp_path / "packages/p/kinds.yaml").write_text("kinds: [GOD-145 b]\n", encoding="utf-8")
+    (tmp_path / "packages/p/tests/case.yaml").write_text("case: GOD-145 c\n", encoding="utf-8")
+    (tmp_path / "regulations/x/bad.yaml").write_text("a: 1\na: 2\n", encoding="utf-8")    # a duplicate key: refused
+    return tmp_path
+
+
+def test_every_file_is_read_once_and_the_worker_then_parses_none(tree, monkeypatch):
+    assert rulebook.warm(tree) == (2, 1)                    # the tests' own file left out; the refused one counted
+    monkeypatch.setattr(yaml, "load", lambda *a, **k: pytest.fail("parsed: warm didn't keep its reading"))
+    assert rulebook.load(tree / "regulations/x/rules.yaml") == {"rules": [{"id": "warm.a", "note": "GOD-145 a"}]}
+    assert rulebook.load(tree / "packages/p/kinds.yaml") == {"kinds": ["GOD-145 b"]}
+
+
+def test_without_warm_the_first_read_parses(tree, monkeypatch):
+    """The other side of the test above: with nothing kept, load() parses (so the test above shows warm's work)."""
+    parsed = []
+    real = yaml.load
+    monkeypatch.setattr(yaml, "load", lambda *a, **k: parsed.append(1) or real(*a, **k))
+    (tree / "packages/p/other.yaml").write_text("other: GOD-145 d\n", encoding="utf-8")
+    rulebook.load(tree / "packages/p/other.yaml")
+    assert parsed
+
+
+def test_a_refused_file_is_never_kept(tree):
+    rulebook.warm(tree)
+    with pytest.raises(yaml.YAMLError):
+        rulebook.load(tree / "regulations/x/bad.yaml")

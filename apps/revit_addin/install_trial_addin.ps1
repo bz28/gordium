@@ -53,6 +53,10 @@ try {
     $env:PYTHONPATH = $packages
     & $python -m rule_format publish
     if ($LASTEXITCODE -ne 0) { throw "python -m rule_format publish failed: a rulebook can't be published (see above)" }
+    # every YAML file's reading kept on disk (rulebook.warm): publish parses afresh on purpose and keeps nothing, so
+    # without this the worker's first check after an update parses them all itself (the twelve-unit: 60 files, 11 s)
+    & $python -m rule_format warm
+    if ($LASTEXITCODE -ne 0) { throw "python -m rule_format warm failed (see above)" }
 } finally { $env:PYTHONPATH = $kept }
 # -t:Rebuild: the trial switch is compiled in, so a build left by the other kind is never reused
 dotnet build $project -c Release -f $tfm -v q -t:Rebuild "-p:GordiumTrial=$trialBuild"

@@ -386,10 +386,40 @@ def _in_rule_files_folder(path: Path, top: Path) -> bool:
 
 def load_bytes(data: bytes):
     """load(), for a file's bytes already read (check.options reads each file once, and works from those bytes)."""
-    def parse(data: bytes):
-        text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")   # exactly as read_text() reads it
-        return _parsed_on_disk(text)
-    return _kept("yaml", data, parse)
+    return _kept("yaml", data, _reading)
+
+
+def _reading(data: bytes):
+    """A YAML file's bytes read as load() reads them: its text, exactly as read_text() reads it, through the strict
+    loader, from the reading kept on disk when there is one (_parsed_on_disk)."""
+    text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    return _parsed_on_disk(text)
+
+
+# Every YAML file the worker may read: the laws' and places' (regulations/) and the packages' own (parts.yaml,
+# measures.yaml...). `warm` reads each once, so their readings are on disk before the worker's first check.
+WARM_FOLDERS = ("regulations", "packages")
+
+
+def warm(top: Path = REPO) -> tuple[int, int]:
+    """Each YAML file under WARM_FOLDERS (tests' own left out) read once the way load() reads it, so its reading is
+    kept on disk (_parsed_on_disk) and a worker's first check reads it instead of parsing it (the twelve-unit's first
+    check after an update: 60 files parsed, 11.3 s, without it; 0.06 s with it). The very same readings the worker
+    would have written itself, by the same function on the same text: nothing about any answer changes. (files read, files the loader refused:
+    never kept, so the worker meets the same error).
+    Run after `publish` by the installer (apps/revit_addin/install_trial_addin.ps1): publish parses afresh on purpose
+    (PARSE_ONLY), so it leaves nothing on disk."""
+    read = refused = 0
+    for folder in WARM_FOLDERS:
+        for path in sorted((top / folder).rglob("*.yaml")):
+            if "tests" in path.relative_to(top).parts:
+                continue
+            try:
+                _reading(path.read_bytes())
+                read += 1
+            except (yaml.YAMLError, UnicodeDecodeError, OSError):
+                refused += 1
+    return read, refused
 
 
 # ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
