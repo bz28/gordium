@@ -199,13 +199,53 @@ public sealed class SetupPagesTests
         Assert.Equal("1 of 2 rooms ticked as sleeping rooms", SetupSummary.RoomsLine(rooms));
         var screen = SetupScreen.Build(Model(), [], Options);
         var more = SetupSummary.MoreLine(screen, null);
-        Assert.Matches(@"^\d+ of \d+ answered$", more);
+        Assert.Matches(@"^\d+ of \d+ answered · optional$", more);
         var answered = int.Parse(more.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
         var total = int.Parse(more.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
         Assert.True(answered < total);
         // one more answered in the form (not saved yet) counts at once
         var corner = Draft((Marks.CornerLot, "Yes"));
-        Assert.Equal($"{answered + 1} of {total} answered", SetupSummary.MoreLine(SetupScreen.Build(Model(), [], Options, corner), corner));
+        Assert.Equal($"{answered + 1} of {total} answered · optional", SetupSummary.MoreLine(SetupScreen.Build(Model(), [], Options, corner), corner));
+    }
+
+    /// <summary>The summary's dots (the design pass, screen 6): filled only when the step is done, hollow when partly;
+    /// never done before it can be known (review round 1 of #569: the four were untested, step 4's read its own words).</summary>
+    [Fact]
+    public void The_summary_dots_are_done_only_when_their_step_is()
+    {
+        var empty = new SetupScreen("house", [], [], [], []);
+        Assert.False(SetupSummary.ProjectDone(empty, null));                   // no address
+        Assert.False(SetupSummary.BooksDone(empty, null));                     // no books listed yet
+        Assert.False(SetupSummary.RoomsDone(empty, null));                     // no rooms drawn
+        Assert.False(SetupSummary.MoreDone(empty, null));                      // not counted yet (MoreWaits)
+        // an address and no facts: step 1 partly; step 4 with facts left blank partly (and said optional)
+        var bare = SetupScreen.Build(Model(), [], Options);
+        Assert.False(SetupSummary.ProjectDone(bare, null));
+        Assert.EndsWith(" · optional", SetupSummary.MoreLine(bare, null), StringComparison.Ordinal);
+        Assert.False(SetupSummary.MoreDone(bare, null));
+        // every fact of step 1 saved: done; the books that apply ticked: done; only a book that doesn't apply: partly
+        var placed = Options with { Place = PlaceInfo.Ithaca };
+        var apartment = SetupScreen.Build(Model(Saved(AllFive)), [], placed);
+        Assert.True(SetupSummary.ProjectDone(apartment, null));
+        Assert.True(SetupSummary.BooksDone(apartment, null));
+        var off = new SetupDraft();
+        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, BC, false)!);
+        Assert.True(SetupSummary.BooksDone(apartment, off));                       // zoning still ticked
+        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, "zoning", false)!);
+        // the Residential Code still ticked, which doesn't govern an apartment: the line and the dot agree (round 4 of #569)
+        Assert.Equal("None ticked that applies", SetupSummary.BooksLine(apartment, off));
+        Assert.False(SetupSummary.BooksDone(apartment, off));
+        // a Code books row to confirm again is never a filled dot
+        var books = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CodeBooksStep.cs"));
+        Assert.Contains("public bool Done => SetupSummary.BooksDone(_screen, _draft) && !NeedsConfirm;", books, StringComparison.Ordinal);
+        // a rooms step with a sleeping room left blank: partly
+        var rooms = empty with { Rooms = [new("a", "Bedroom", "Level 1", true, null, "named Bedroom", false)] };
+        Assert.False(SetupSummary.RoomsDone(rooms, null));
+        // every room's sleeping room answer saved, and no list left to answer: done (review round 2 of #569: never
+        // shown true before)
+        var decided = empty with { Rooms = [new("a", "Bedroom", "Level 1", true, true, "named Bedroom", false), new("b", "Kitchen", "Level 1", false, false, "", false)] };
+        Assert.Empty(RoomsMarks.Marks(decided));
+        Assert.True(SetupSummary.RoomsDone(decided, null));
     }
 
     [Fact]

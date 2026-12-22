@@ -60,6 +60,7 @@ NOT_BY_THE_MODEL = {
     ("rule_format.formula", "_names"): "a formula's text",
     ("rule_format.formula", "_fixed"): "a formula's text",
     ("rule_format.formula", "_typed"): "a formula's text and the kinds of the measures it names",
+    ("rule_format.formula", "_compiled"): "a formula's text",
     ("rule_format.formula", "_result_kept"): "an operator's rule and its operands' kinds",
     ("rule_format.formula", "_exact_number"): "a number's type and value",
     ("rule_format.place", "_compiled"): "a place's settings",
