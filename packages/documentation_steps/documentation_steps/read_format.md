@@ -13,7 +13,7 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `format` | string | Always `gordium_docs_read/1`. The checker refuses anything else | Never |
 | `project` | string | The document title. The checker does not use it | Never |
 | `phase` | string | Name of the phase read | Null if no phase was found; rooms of every phase are then listed |
-| `elsewhere` | array | Rooms with an area in other phases, counted by phase. Used only when no placed room was read | `[]` if there are none, or `phase` is null |
+| `elsewhere` | array | Rooms with an area in other phases, counted by phase. Step 01 says them when no placed room was read; step 05 names them as not counted | `[]` if there are none, or `phase` is null |
 | `levels` | array | The levels of the floor plans the architect ticked, lowest first | `[]` if there are none |
 | `rooms` | array | The rooms on those levels, and rooms on no level, in the phase read, from the main model and one option of each design option set | `[]` if there are none |
 | `unread_levels` | array | Names of the levels with rooms (in the phase read) whose plans weren't chosen. Asked for only by a read without `groups_elsewhere` | `[]` when every level with rooms was read; absent in an older read |

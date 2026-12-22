@@ -326,7 +326,7 @@ internal sealed partial class DocPane : UserControl
     private void Pick()
     {
         Close();
-        (_picking, Step) = (true, 1);
+        (_picking, Step, _problem) = (true, 1, null);
         _ticked.Clear();
         _ticked.UnionWith(_looked);
         Shades();                           // step 03's outline and the groups' shading off the plans while plans are picked
@@ -379,6 +379,8 @@ internal sealed partial class DocPane : UserControl
     internal void GoTo(int step, string? open = null)
     {
         Close();
+        if (step != Step)
+            _problem = null;                // what went wrong in a step is said in that step
         (Step, _open, _quote) = (step, open, false);
         if (open is not null && Find(open) is { } it && _level is not null && !Strs(it["level"]).Contains(_level))
             _level = Level(it);
