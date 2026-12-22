@@ -8,7 +8,7 @@ The commands in `commands/`, tailored to this repo (this index lives here, not i
 |---|---|
 | `/plan` | Before building anything non-trivial: approaches, recommendation, evals. No code. |
 | `/implement` | Build commit by commit; large changes get a `/review` round before they're committed. |
-| `/autopilot` | Run a scoped PR stack end to end; Ben approves at merge. |
+| `/autopilot` | Run a scoped PR stack end to end; approval at merge (who merges: CLAUDE.md, Git workflow). |
 | `/review` | Loop: cold reviewer + skeptics per finding (2 for false-pass risk, 1 for UI or wording), fix every confirmed finding with a pinned test, until a round comes back clean (cap 4). Runs `workflows/review-loop.js`. |
 | `/debug` | Something is wrong: find the root cause, propose a fix. |
 | `/explain-simple` | Plain-English summary for architects and shareholders. |

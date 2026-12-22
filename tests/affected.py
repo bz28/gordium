@@ -29,6 +29,7 @@ When in doubt it says `full`: no changed file, git failing, a merge commit missi
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
@@ -65,6 +66,42 @@ DATA_TESTS = {"regulations/": ("packages/rule_format/tests",),
               "apps/rhino_plugin/": ("packages/design_checker/tests",)}
 
 
+# where tests live (test_roots): each file of these is a test or a helper tests import as a plain module
+TEST_ROOTS = ("packages/*/tests", "apps/revit_addin/tools/tests", "tests")
+# a Markdown file anywhere: the docs tests read every one (the docs index, its links and headers)
+DOCS_TESTS = ("packages/rule_format/tests/test_docs_index.py", "tests/test_shard_docs.py")
+
+
+def _test_root(path):
+    """The test folder a test file belongs to (one of TEST_ROOTS), or None."""
+    p = PurePosixPath(path)
+    if p.parts[:1] == ("packages",) and len(p.parts) > 3 and p.parts[2] == "tests":
+        return f"packages/{p.parts[1]}/tests"
+    if path.startswith("apps/revit_addin/tools/tests/"):
+        return "apps/revit_addin/tools/tests"
+    if p.parts[:1] == ("tests",):
+        return "tests"
+    return None
+
+
+def importers(path, root=REPO):
+    """The test folders whose files import this Python file by its module name, as tests import a shared helper (a
+    test module's box(), routes_layouts, tools/evals' make_ny_build_data: review round 2): `import name`, `from name
+    import`, `from x.name import` or `from x import name`."""
+    name = PurePosixPath(path).stem
+    if not name.isidentifier():
+        return set()
+    word = re.compile(rf"^\s*(from\s+[\w.]*\b{name}\b[\w.]*\s+import|import\s+[\w.,\s]*\b{name}\b|"
+                      rf"from\s+[\w.]+\s+import\s+.*\b{name}\b)", re.M)
+    found = set()
+    for pattern in TEST_ROOTS:
+        for f in root.glob(f"{pattern}/**/*.py"):
+            rel = f.relative_to(root).as_posix()
+            if rel != path and word.search(f.read_text(encoding="utf-8", errors="replace")):
+                found.add(_test_root(rel))
+    return found - {None}
+
+
 def reads_everything(path):
     """Whether every test may read this file: EVERYTHING, or a file in tests/ that isn't one of its own tests or the
     scripts only they use (TESTS_OWN)."""
@@ -89,8 +126,11 @@ def addin_only(changed):
 
 def draft_tests(changed, root=REPO):
     """(the test paths a draft runs, whether the C# tests run) for these changed files: a package's own tests for any
-    file in it (packages/<name>/tests), DATA_TESTS for files outside a package, nothing for the rest (docs, the
-    add-in's C#: the full run checks those). Sorted, each path once, only folders that exist.
+    file in it (packages/<name>/tests); DATA_TESTS for files outside a package; for a Python file tests import as a
+    helper (any file in a test folder, the add-in's tools), every test folder that imports it (importers); for any
+    Markdown file, the docs tests (DOCS_TESTS); nothing for the rest (the add-in's C#: the C# tests and the full run
+    check those). A package's own code runs its own tests only, never its users' (fast feedback: the full run
+    checks them). Sorted, each path once, only paths that exist.
     The C# tests run for any of the add-in's C# files (is_addin, its tools' too) and anything else under
     apps/revit_addin/ but its tools (its lock files, global.json, its tests' answers). Raises ValueError for a file
     every test reads (reads_everything): main() then says full."""
@@ -108,7 +148,14 @@ def draft_tests(changed, root=REPO):
         for prefix, tests in DATA_TESTS.items():
             if c.startswith(prefix) and not (prefix == "apps/revit_addin/tools/" and is_addin(c)):
                 paths.update(tests)
-    return sorted(t for t in paths if (root / t).is_dir()), csharp
+        if p.suffix == ".py" and (_test_root(c) or c.startswith("apps/revit_addin/tools/")):
+            paths.update(importers(c, root))
+        if p.suffix == ".md":
+            paths.update(DOCS_TESTS)
+    kept = {t for t in paths if (root / t).exists()}
+    # a file whose folder runs anyway is left out (pytest would collect it once; the line stays short)
+    kept = {t for t in kept if not any(t.startswith(d + "/") for d in kept)}
+    return sorted(kept), csharp
 
 
 def changed_files(base, head, cwd=REPO):

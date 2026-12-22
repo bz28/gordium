@@ -338,12 +338,15 @@ def test_a_draft_says_its_tests_and_whether_csharp_runs(capsys, monkeypatch):
         "packages/design_checker/design_checker/present.py", "packages/rule_format/rule_format/formula.py",
         "docs/revit/pane.md"])
     assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
-        "draft", "packages/design_checker/tests packages/rule_format/tests", "no-csharp"]
+        "draft", "packages/design_checker/tests packages/rule_format/tests tests/test_shard_docs.py", "no-csharp"]
     monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: [
         "apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs", "packages/design_checker/design_checker/present.py"])
     assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
         "draft", "packages/design_checker/tests", "csharp"]
     monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ["docs/x.md", "README.md"])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
+        "draft", "packages/rule_format/tests/test_docs_index.py tests/test_shard_docs.py", "no-csharp"]
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: [".gitignore"])
     assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
         "draft", "", "no-csharp"]
     # a helper every package's tests read (review round 1): everything
@@ -358,7 +361,8 @@ def test_a_draft_says_its_tests_and_whether_csharp_runs(capsys, monkeypatch):
     (["packages/design_checker/design_checker/egress.py"], ["packages/design_checker/tests"], False),
     (["packages/design_checker/tests/test_egress.py"], ["packages/design_checker/tests"], False),
     (["packages/rule_format/README.md", "packages/site_lookup/site_lookup/x.py"], ["packages/rule_format/tests",
-                                                                                  "packages/site_lookup/tests"], False),
+                                                                                  "packages/site_lookup/tests",
+                                                                                  "tests/test_shard_docs.py"], False),
     (["regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-1a.yaml"], ["packages/rule_format/tests"], False),
     (["tests/affected.py"], ["tests"], False),
     (["tests/test_shard_docs.py", "tests/test_durations.json", "tests/check_shards.py"], ["tests"], False),
@@ -371,7 +375,9 @@ def test_a_draft_says_its_tests_and_whether_csharp_runs(capsys, monkeypatch):
     (["apps/revit_addin/src/Gordium.Revit.Reading/packages.lock.json"], [], True),
     # the plugin's tests are design_checker's (host_source); its own tests/ holds in-Rhino scripts (review round 1)
     (["apps/rhino_plugin/gordium_check.py"], ["packages/design_checker/tests"], False),
-    (["docs/revit/pane.md", "README.md", "docs/glossary.md"], [], False),
+    (["docs/revit/pane.md", "README.md", "docs/glossary.md"], ["packages/rule_format/tests/test_docs_index.py",
+                                                               "tests/test_shard_docs.py"], False),         # round 2
+    (["apps/revit_addin/global.json", ".gitignore"], [], True),
     (["packages/nope/x.py"], [], False),                                # no such tests folder: nothing
 ])
 def test_a_drafts_tests_are_its_own_packages(changed, tests, csharp):
@@ -421,8 +427,43 @@ def test_a_failed_decision_runs_everything(ci):
 
 def test_the_draft_job_runs_only_the_scopes_test_folders(ci):
     run = ci["jobs"]["scope"]["steps"][-1]["run"]
-    assert "grep -Eq '^([a-z0-9_/]+( [a-z0-9_/]+)*)?$' || mode=full" in run          # never more than folder names
+    assert "grep -Eq '^([a-z0-9_/.]+( [a-z0-9_/.]+)*)?$' || mode=full" in run        # never more than test paths
     steps = ci["jobs"]["draft_tests"]["steps"]
     tests = next(s for s in steps if s.get("name", "").startswith("The draft's own packages' tests"))
     assert tests["env"]["TESTS"] == "${{ needs.scope.outputs.tests }}"
     assert "--shard ${{ matrix.part }}/2 $TESTS" in tests["run"]
+
+
+@pytest.mark.parametrize("changed, want", [
+    # a shared test helper runs every test folder that imports it (review round 2)
+    (["packages/model_measurement/tests/test_measure.py"], {"packages/design_checker/tests", "packages/excel_export/tests",
+                                                          "packages/model_measurement/tests", "packages/project_report/tests"}),
+    (["packages/model_measurement/tests/routes_layouts.py"], {"packages/design_checker/tests",
+                                                            "packages/model_measurement/tests"}),
+    (["apps/revit_addin/tools/evals/make_ny_build_data.py"], {"apps/revit_addin/tools/tests", "packages/design_checker/tests",
+                                                            "packages/model_measurement/tests"}),
+    # any Markdown file: the docs tests (the docs index, its links, every doc's header)
+    (["docs/new_note.md"], {"packages/rule_format/tests/test_docs_index.py", "tests/test_shard_docs.py"}),
+])
+def test_a_shared_helper_or_a_doc_runs_the_tests_that_read_it(changed, want):
+    got, _ = affected.draft_tests(changed)
+    assert want <= set(got), set(want) - set(got)
+
+
+def test_importers_reads_each_way_a_test_imports_a_helper(tmp_path):
+    t = tmp_path / "packages/a/tests"
+    t.mkdir(parents=True)
+    for i, line in enumerate(["import helper", "from helper import box", "from x.helper import box",
+                              "from x import helper", "import os, helper"]):
+        (tmp_path / f"packages/p{i}/tests").mkdir(parents=True)
+        (tmp_path / f"packages/p{i}/tests/test_x.py").write_text(line + "\n", encoding="utf-8")
+    (tmp_path / "packages/q/tests").mkdir(parents=True)
+    (tmp_path / "packages/q/tests/test_y.py").write_text("import helpers\nhelper_x = 1\n", encoding="utf-8")
+    assert affected.importers("packages/a/tests/helper.py", tmp_path) == {f"packages/p{i}/tests" for i in range(5)}
+
+
+def test_the_draft_runs_the_quick_rule_checks(ci):
+    runs = [s.get("run", "") for s in ci["jobs"]["draft_tests"]["steps"]]
+    for check in ("python -m rule_format", "python -m rule_format publish --check", "python -m section_labeling coverage --check",
+                  "python -m section_labeling audit --check", "python -m rule_export --check"):
+        assert check in runs, check

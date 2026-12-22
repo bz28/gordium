@@ -103,8 +103,8 @@ jobs:
               tests=$(printf '%s\n' "$out" | sed -n 2p)
               csharp=$(printf '%s\n' "$out" | sed -n 3p)
               case "$csharp" in csharp|no-csharp) ;; *) mode=full ;; esac
-              # only the repository's own test folders (draft_tests' own words), never anything else on a command line
-              printf '%s\n' "$tests" | grep -Eq '^([a-z0-9_/]+( [a-z0-9_/]+)*)?$' || mode=full
+              # only the repository's own test paths (draft_tests' own words), never anything else on a command line
+              printf '%s\n' "$tests" | grep -Eq '^([a-z0-9_/.]+( [a-z0-9_/.]+)*)?$' || mode=full
             fi
           fi
           case "$mode" in full|draft|addin|none) ;; *) mode=full ;; esac
@@ -194,7 +194,8 @@ jobs:
   # A draft PR's run (GOD-161, Ben 2026-12-22: CI was the bottleneck, ~30 runs queued on the free plan's 20 jobs): two
   # jobs instead of ten. The tests of the packages the draft's changes touch (scope's `tests`, tests/affected.py
   # draft_tests), split in two by time as the full run's parts are; part 1 also runs the quick checks of the rules
-  # (valid, and each certificate exactly a fresh compile's). Never a full run: `linux full suite` skips, and the merge
+  # (valid, each certificate exactly a fresh compile's, the coverage report, audit and rules workbook current: a few
+  # seconds each). Never a full run: `linux full suite` skips, and the merge
   # scripts require it. The full run on a draft: the full-ci label (CLAUDE.md, Git workflow).
   draft_tests:
     name: draft tests (part ${{ matrix.part }} of 2)
@@ -220,6 +221,16 @@ jobs:
       - name: Each law certificate is exactly what a fresh compile gives (byte for byte, every input named)
         if: ${{ matrix.part == 1 }}
         run: python -m rule_format publish --check
+      # the generated files a rule edit changes, each a few seconds (review round 2: a rule edit's draft ran none)
+      - name: Every line of the law is in exactly one piece; coverage report and term index are current (no AI)
+        if: ${{ matrix.part == 1 }}
+        run: python -m section_labeling coverage --check
+      - name: The residential coverage audit (every rule and flag piece x district) matches a fresh build (no AI)
+        if: ${{ matrix.part == 1 }}
+        run: python -m section_labeling audit --check
+      - name: The rules workbook matches a fresh build (generated, never hand-edited)
+        if: ${{ matrix.part == 1 }}
+        run: python -m rule_export --check
       - name: The draft's own packages' tests (this part, on every CPU)
         env:
           TESTS: ${{ needs.scope.outputs.tests }}
