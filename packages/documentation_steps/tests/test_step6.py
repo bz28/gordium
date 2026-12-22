@@ -555,6 +555,7 @@ def test_people_leave_through_the_outer_room_however_the_inner_rooms_join():
     got = card(rd, outer)
     assert got["people"] == 56 and got["k"] == "fail" and "Back office" in got["note"] and "Closet" in got["note"]
     assert card(rd, inner)["used_ft"] and card(rd, closet)["used_ft"] > card(rd, inner)["used_ft"] + 5        # each measured through to the corridor
+    assert "reached only through it (§1004.2.1). Measured on through Open office (" in card(rd, inner)["note"], card(rd, inner)["note"]   # r12: a full stop between
     assert card(rd, closet)["note"].startswith("Measured on through Back office") and "then Open office" in card(rd, closet)["note"]
     assert card(rd, closet)["people"] == 1 and card(rd, inner)["people"] == 16           # the closet's person leaves through the back office
 
@@ -690,17 +691,39 @@ def test_rooms_handed_on_dont_hold_the_step_open_and_are_never_passes():
     assert "1 room is handed on" in got["handed"] and "not passes" in got["handed"]
 
 
-def test_a_lobby_gets_a_card_like_any_room():
+def side_lobby(*more_doors):
+    """The test room on its corridor (an exit at each end), and a lobby 20 ft by 6 ft across the corridor from it, its
+    door into the corridor. With no other door, no way out can run through the lobby."""
     rd, r, c = on_a_corridor()
     lobby = room("Reception", use="lobby", area=120.0, group="B")
     rd["rooms"].append(lobby)
-    rd["floors"][0]["rooms"].append(geo(lobby, rect(-20, 24, 0, 30)))
-    rd["floors"][0]["doors"].append(door("l", (-10, 23.75), lobby, c))
+    plan = rd["floors"][0]
+    plan["rooms"].append(geo(lobby, rect(-20, 24, 0, 30)))
+    plan["doors"] += [door("l", (-10, 23.75), lobby, c), *(door(did, at, lobby, None) for did, at in more_doors)]
+    rd["building"]["exit_limits"] = said(plan, "w", "e")
+    return rd, r, lobby
+
+
+def test_a_lobby_gets_a_card_like_any_room():
+    """Review r12: a lobby no way out runs through is a room on its corridor like any other. Taken as part of the hall
+    it left the hall's dead ends unknown, and every room on the corridor needed input."""
+    plain, r0, _ = on_a_corridor()
+    rd, r, lobby = side_lobby()
     got = card(rd, lobby)
-    # the lobby is crossed like a corridor, and the route code can't work out the dead ends of the two together: since
-    # review r11 nothing measures it a second way, so its card needs input (it measured 6 to 14 ft before)
-    assert got["k"] == "input" and got["used_ft"] is None and got["filter"] != "pass"
+    assert got["used_ft"] and 6 <= got["used_ft"] <= 14 and got["stop"] and got["k"] in ("confirm", "input")
     assert "lobby" not in (exits(rd)["left_out"] or "")
+    mine = card(rd, r)                                         # the room across the corridor: as with no lobby there
+    assert mine["k"] == card(plain, r0)["k"] == "confirm" and mine["used_ft"] == pytest.approx(card(plain, r0)["used_ft"]) and 18 < mine["used_ft"] < 19
+
+
+def test_a_lobby_with_a_door_of_its_own_stays_part_of_the_way_out():
+    """The other side of r12's fix: a lobby with any door on besides its one into the hall (here one with no room beyond, not
+    yet ticked as a way out) may have a way out run through it, so it is still read with the hall's dead-end rule. This shallow one
+    leaves the dead ends unknown: the room needs input, with words that don't claim the ways do run together."""
+    rd, r, lobby = side_lobby(("x", (-10, 30.25)))
+    got = card(rd, r)
+    assert got["k"] == "input" and got["used_ft"] is None, (got["k"], got["used_ft"])
+    assert "both ways out may run on together along" in got["why"] and "by hand" in got["why"], got["why"]
 
 
 def test_measuring_in_the_child_process(tmp_path, monkeypatch):
@@ -1227,9 +1250,23 @@ def test_the_route_codes_reasons_are_said_so_an_architect_can_act():
                          "of that corner (move the door along its wall, or check the room's outline beside it).") and exit_limits._to_do(wc, True) == ""
     both = said_("Gordium couldn't measure it: the routes to two exits from a point both go on along the corridor Entry Hall (201), whose dead "
                  "ends aren't worked out (the corridor's centre lines can't be worked out (it runs round both sides of an island)).")
-    assert both == ("Gordium couldn't measure it: both ways out run on together along Entry Hall (201), and Gordium couldn't work out where "
+    assert both == ("Gordium couldn't measure it: both ways out may run on together along Entry Hall (201): Gordium couldn't work out where "
                     "along it they part for good. Measure this room's path by hand, to where the two ways really separate.")
     assert "decision" not in said_("Gordium couldn't measure it: something else (decision 4).")
+    narrow = said_("Gordium couldn't measure it: the door Door nt is 18.0 in clear, under 24 in: its centre is inside its jambs' 12-in rings.")
+    assert narrow == ("Gordium couldn't measure it: Door nt is 18.0 in clear, under the 24 in Gordium needs to measure a path through a door "
+                      "(check the door's width, or measure this room by hand).")
+    import string                                                                  # review r12: none of the route code's reasons shows its own terms
+    from model_measurement.routes import stops as theirs_
+
+    class Any(dict):
+        def __missing__(self, k):
+            return 7 if k in ("most", "n", "count") else "18.0" if k == "width" else "Xx"
+    for k, v in ((k, v) for d in vars(theirs_).values() if isinstance(d, dict) for k, v in d.items() if isinstance(v, str)):
+        if k in ("readings", "readings_both", "symbol_face_may_be_floor", "none_occupied"):
+            continue                                                               # "a ring counter", a citation of NFPA 101, the route note's own readings
+        ours = said_("Gordium couldn't measure it: " + string.Formatter().vformat(v, (), Any()))
+        assert not re.search(r"\bring|decision|open question|NFPA|1e-6|clear edge|cluster", ours), (k, ours)
     from model_measurement.routes import stops                                     # the words matched are the route code's own, still
     theirs = " ".join(str(v) for d in vars(stops).values() if isinstance(d, dict) for v in d.values())
     for part in ("isn't on that room's outline within 1/16 in)", "(a path 12 in clear of every corner, through door centres and rooms it may cross)",
@@ -1262,7 +1299,7 @@ def test_rac_basics_entry_hall_never_measures_short():
                      box("SH_1100mm 2", 38.02635, -6.46697, 39.09968, 5.11496)]
     rd["building"]["exit_limits"] = said(plan, "201A", "201B")
     got = card(rd, master)
-    assert got["used_ft"] is None and got["k"] == "input" and "both ways out run on together along" in got["why"]
+    assert got["used_ft"] is None and got["k"] == "input" and "both ways out may run on together along" in got["why"]
     assert "Measure this room's path by hand, to where the two ways really separate" in got["why"]
     near = card(rd, bed)                                       # its door is where the ways do part, but that was the second measuring's
     assert near["used_ft"] is None and near["k"] == "input"    # figure (review r11: removed), so it needs input too
