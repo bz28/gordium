@@ -30,6 +30,7 @@ internal sealed class CheckRun
 {
     /// <summary>The one check flow of this Revit session: one check at a time.</summary>
     internal static readonly CheckFlow Flow = new();
+    private static int Broken = "not a number";
 
     private static CheckRun? _last;
 
