@@ -1319,3 +1319,15 @@ def test_rac_basics_entry_hall_never_measures_short():
     near = card(rd, bed)                                       # its door is where the ways do part, but that was the second measuring's
     assert near["used_ft"] is None and near["k"] == "input"    # figure (review r11: removed), so it needs input too
     assert "Measure this room's path by hand, to where the two ways really separate" in near["why"]
+    # Revit part 5, D2: Master Bath (207), reached only through Master Bedroom, gave a reason of its own ("the floor at some
+    # corners is shut in") where the cause is the bedroom's: the architect is pointed at the bedroom and its reason
+    bath = office("Master Bath", people=1)
+    rd["rooms"].append(bath)
+    plan["rooms"].append(geo(bath, rect(-26, -5, -16.43067, 5)))
+    plan["doors"].append(door("207", (-16.23382, 0), bath, master, width=2.6246719160104988, wall=0.39370078740157477))
+    inner, outer = card(rd, bath), card(rd, master)
+    assert outer["k"] == "input" and "both ways out may run on together along" in outer["why"]
+    assert inner["used_ft"] is None and "It opens only through Master Bedroom" in inner["why"], inner["why"]
+    assert "was not measured (see Master Bedroom (" in inner["why"] and "): both ways out may run on together along" in inner["why"], inner["why"]
+    assert "really separate): a person's check." in inner["why"] and "shut in" not in inner["why"], inner["why"]
+    assert [c["room"] for c in exits(rd)["rooms"]].index(master["id"]) < [c["room"] for c in exits(rd)["rooms"]].index(bath["id"])   # listed as before
