@@ -445,8 +445,8 @@ def warm_report(top: Path = REPO) -> tuple[str, int]:
         return (f"nothing kept: {PARSE_ONLY} is set, so every file is parsed afresh and no reading is read from or "
                 f"written to disk; unset it and run warm again"), 1
     kept, unkept, refused = warm(top)
-    return (f"{kept} YAML files' readings kept on disk" + (f"; {unkept} read but NOT kept (couldn't be written to "
-            f"{PARSED}: the first check will parse them)" if unkept else "") + (f"; {refused} refused by the loader "
+    return (f"{kept} YAML files' readings kept on disk" + (f"; {unkept} read but NOT kept in {PARSED} (couldn't be "
+            "written, or a damaged copy couldn't be replaced): the first check will parse them" if unkept else "") + (f"; {refused} refused by the loader "
             "(never kept)" if refused else "")), (1 if unkept else 0)
 
 

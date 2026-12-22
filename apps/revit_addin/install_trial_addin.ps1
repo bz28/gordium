@@ -55,7 +55,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "python -m rule_format publish failed: a rulebook can't be published (see above)" }
     # every YAML file's reading kept on disk (rulebook.warm): publish parses afresh on purpose and keeps nothing, so
     # without this the worker's first check after an update parses them all itself (the twelve-unit: 60 files, 11 s)
-    & $python -m rule_format warm
+    # in a block of its own, so a failed warm always reaches the warning below, never a throw: its stderr (Windows
+    # PowerShell 5.1 with the output captured) and its exit code (7.3+, PSNativeCommandUseErrorActionPreference)
+    & {
+        $ErrorActionPreference = "Continue"; $PSNativeCommandUseErrorActionPreference = $false
+        & $python -m rule_format warm
+    }
     # a failed warm never stops the install: nothing about any answer depends on it, only the first check's speed
     if ($LASTEXITCODE -ne 0) {
         Write-Warning ("python -m rule_format warm failed (exit $LASTEXITCODE, see above): the install carries on, " +

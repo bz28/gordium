@@ -115,33 +115,71 @@ def test_with_parse_only_set_warm_says_so(tree, monkeypatch):
     assert rulebook.warm_report(tree) == ("2 YAML files' readings kept on disk; 1 refused by the loader (never kept)", 0)
 
 
+def test_the_not_kept_message_names_a_damaged_copy_too(tree, monkeypatch):
+    """#612 review round 1: "not kept" covers a folder that can't be written and a damaged copy that couldn't be
+    replaced; the message says both, never only "couldn't be written"."""
+    blocker = tree / "blocker"
+    blocker.write_text("a file, not a folder", encoding="utf-8")
+    monkeypatch.setattr(rulebook, "PARSED", blocker / "parsed")
+    message, code = rulebook.warm_report(tree)
+    assert code == 1 and (f"2 read but NOT kept in {blocker / 'parsed'} (couldn't be written, or a damaged copy "
+                          "couldn't be replaced): the first check will parse them") in message
+
+
 def _installer_warm_block() -> str:
     """The installer's lines that run warm and act on its exit code, as written."""
     lines = (rulebook.REPO / "apps/revit_addin/install_trial_addin.ps1").read_text(encoding="utf-8").splitlines()
-    start = next(i for i, line in enumerate(lines) if line.strip() == "& $python -m rule_format warm")
-    end = next(i for i in range(start + 1, len(lines)) if lines[i].strip().startswith("}")
-               or lines[i].strip().startswith("if ($LASTEXITCODE") and lines[i].rstrip().endswith("}"))
+    call = next(i for i, line in enumerate(lines) if line.strip() == "& $python -m rule_format warm")
+    start = next((i for i in range(call - 1, call - 4, -1) if lines[i].strip() == "& {"), call)   # its own block
+    end = next(i for i in range(call + 1, len(lines)) if lines[i].strip().startswith("if ($LASTEXITCODE")
+               and lines[i].rstrip().endswith("}") or lines[i].strip() == "}" and lines[i - 1].strip().startswith(
+                   '"but the first check'))
     return "\n".join(lines[start:end + 1])
 
 
-def test_a_failed_warm_warns_and_the_install_carries_on():
-    """#612 (a): a failed warm never stops the install; it warns, saying what failed and that the first check will be
-    slower. Run for real in PowerShell where there is one (the installer's own lines, with $ErrorActionPreference
-    Stop as the installer sets it, and a warm that fails: GORDIUM_PARSE_ONLY set)."""
+def _run_installer_warm(tmp_path, python_path: str, parse_only: bool):
+    """The installer's warm lines run for real in PowerShell, with $ErrorActionPreference Stop as the installer sets
+    it (and, on 7.3+, native commands' exit codes made errors too), then one line after them."""
     import os
     import shutil
     import subprocess
     import sys
-    block = _installer_warm_block()
-    assert "throw" not in block and "Write-Warning" in block and "first check will be slower" in block
     shell = shutil.which("pwsh") or shutil.which("powershell")
     if not shell:
-        return
-    script = (f"$ErrorActionPreference = 'Stop'\n$python = '{sys.executable}'\n{block}\n'install carried on'\n")
-    env = dict(os.environ, **{rulebook.PARSE_ONLY: "1"})
+        pytest.skip("no PowerShell")
+    script = (f"$ErrorActionPreference = 'Stop'\n$PSNativeCommandUseErrorActionPreference = $true\n"
+              f"$python = '{sys.executable}'\n{_installer_warm_block()}\n'install carried on'\n")
+    env = dict(os.environ, PYTHONPATH=python_path)
+    env.pop(rulebook.PARSE_ONLY, None)
+    if parse_only:
+        env[rulebook.PARSE_ONLY] = "1"
     run = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
-                         text=True, env=env, timeout=120)
-    assert run.returncode == 0, run.stderr
-    said = " ".join((run.stdout + run.stderr).split())               # the console wraps long lines
-    assert "install carried on" in said
-    assert "warm failed" in said and "the first check will be slower" in said
+                         text=True, env=env, timeout=120, cwd=tmp_path)
+    return run, " ".join((run.stdout + run.stderr).split())         # the console wraps long lines
+
+
+def test_a_failed_warm_warns_and_the_install_carries_on(tmp_path):
+    """#612 (a): a failed warm never stops the install; it warns, saying what failed and that the first check will be
+    slower. Here warm really runs and fails (GORDIUM_PARSE_ONLY set: exit 1)."""
+    import os
+    block = _installer_warm_block()
+    assert "throw" not in block and "Write-Warning" in block and "first check will be slower" in block
+    assert '$ErrorActionPreference = "Continue"; $PSNativeCommandUseErrorActionPreference = $false' in block
+    run, said = _run_installer_warm(tmp_path, os.environ.get("PYTHONPATH", ""), parse_only=True)
+    assert run.returncode == 0, said
+    assert "nothing kept: GORDIUM_PARSE_ONLY is set" in said and "No module named" not in said   # warm really ran
+    assert "warm failed (exit 1" in said and "the first check will be slower" in said
+    assert run.stdout.split()[-3:] == ["install", "carried", "on"]          # the line after warm's, reached
+
+
+def test_a_warm_that_crashes_warns_and_the_install_carries_on(tmp_path):
+    """#612 review round 1: a warm that crashes (a traceback on stderr, exit 1) still only warns: neither its stderr
+    (Windows PowerShell with the output captured) nor its exit code (7.3+) throws."""
+    fake = tmp_path / "fake" / "rule_format"
+    fake.mkdir(parents=True)
+    (fake / "__init__.py").write_text("", encoding="utf-8")
+    (fake / "__main__.py").write_text("raise RuntimeError('warm crashed (GOD-145 test)')\n", encoding="utf-8")
+    run, said = _run_installer_warm(tmp_path, str(tmp_path / "fake"), parse_only=False)
+    assert run.returncode == 0, said
+    assert "warm crashed (GOD-145 test)" in said                    # the traceback shown
+    assert "warm failed (exit 1" in said and run.stdout.split()[-3:] == ["install", "carried", "on"]
