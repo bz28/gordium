@@ -127,6 +127,12 @@ def shown(interior, facts: dict | None, place=None) -> dict:
         _add(out["features"], SHAFTS, False, "the model's units can't be read, so a stair may run through a floor")
     if "stairs" in unread or "features" in unread:
         _add(out["features"], SHAFTS, False, "the model's stairs can't be read, so one may run through a floor")
+    if interior.get("stairs") == [] and SHAFTS not in out["features"]:
+        # the architect's "no stairs", where the egress check doesn't take it (two or more floors: its very test,
+        # egress.no_stairs_refused), is not stated: a stair may run through a floor (Ben, 2026-12-22, #603)
+        if why := _safely(lambda: egress.no_stairs_refused(interior, facts),
+                          "the model's \"no stairs\" can't be read against its floors", unread, "no stairs"):
+            _add(out["features"], SHAFTS, False, f"{why}, and a stair may run through a floor")
     if not isinstance(interior.get("stairs"), list) and SHAFTS not in out["features"]:
         # the stairs not sent, beside a story count of two or more the check is given (the architect's, or the
         # place's): a stair not read may run through a floor the model doesn't draw (review round 1 of #603's fixes)
