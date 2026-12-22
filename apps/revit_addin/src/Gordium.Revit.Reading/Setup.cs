@@ -1318,6 +1318,11 @@ public sealed class SetupDraft
         _noneOfTheOthers.Clear();
     }
 
+    /// <summary>Whether the statement still answers <paramref name="mark"/>'s line (chosen by it, not changed since).</summary>
+    public bool NoneOfTheOthersStates(MarkDefinition mark) =>
+        (mark ?? throw new ArgumentNullException(nameof(mark))) is var m && _noneOfTheOthers.TryGetValue(m.Guid, out var value)
+        && _chosen.TryGetValue(m.Guid, out var now) && now == value;
+
     /// <summary>The lines the statement still answers (chosen by it, not changed since).</summary>
     public int NoneOfTheOthersCount =>
         _noneOfTheOthers.Count(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value);

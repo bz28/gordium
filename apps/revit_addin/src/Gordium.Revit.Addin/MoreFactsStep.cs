@@ -318,6 +318,17 @@ internal sealed class MoreFactsStep : ISetupStep
             card.Children.Add(said);
             _noneParts.Add(box);
             _noneParts.Add(said);
+            // the lines it covers, named before it is ticked (GOD-87; BuildingChecklist.Coverable stays the rule)
+            var covered = BuildingChecklist.NoneCovers(items, _draft, foldOpen);
+            if (BuildingChecklist.CoversWords(covered) is { } covers)
+            {
+                var named = Muted(covers, top: 2, wrap: true);
+                named.Margin = new W.Thickness(20, 2, 0, 0);
+                named.Tag = NoneCoversTag;
+                named.ToolTip = Tip(BuildingChecklist.CoversAll(covered));
+                card.Children.Add(named);
+                _noneParts.Add(named);
+            }
             if (stated > 0 && blank > 0)
             {
                 var since = Muted($"{blank} more blank since (shown or changed after the tick): untick and tick again to cover them too.", top: 2);
@@ -339,8 +350,34 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         if (folded > 0)
             card.Children.Add(Muted(BuildingChecklist.FoldedBlankWords(folded, items.Count - BuildingChecklist.Shown), top: 4, wrap: true));
+        // what the model scan found none of, folded under one short heading (GOD-87), never under each line
+        var notFound = BuildingChecklist.NotFound(items);
+        if (notFound.Count > 0)
+        {
+            var list = new C.StackPanel();
+            foreach (var i in notFound)
+            {
+                var t = Muted(BuildingChecklist.NotFoundLine(i), top: 2, wrap: true);
+                t.Tag = NotFoundLineTag;
+                list.Children.Add(t);
+            }
+            var nf = new C.Expander
+            {
+                Header = Words(BuildingChecklist.NotFoundHeading, Caption, semibold: true), IsExpanded = _open.Contains(NotFoundKey),
+                Content = list, Margin = new W.Thickness(0, 8, 0, 0), Tag = NotFoundTag,
+            };
+            nf.Expanded += (_, _) => _open.Add(NotFoundKey);
+            nf.Collapsed += (_, _) => _open.Remove(NotFoundKey);
+            card.Children.Add(nf);
+        }
         inside.Children.Add(card);
     }
+
+    /// <summary>The "Not found in model" fold's open key and tags, and the tag of the lines "None of the others" covers.</summary>
+    internal const string NotFoundKey = "facts.checklist.not_found";
+    internal const string NotFoundTag = "setup.checklist.not_found";
+    internal const string NotFoundLineTag = "setup.checklist.not_found_line";
+    internal const string NoneCoversTag = "setup.checklist.none_covers";
 
     /// <summary>A checklist line: its title (the law on hover) and its answers; none chosen is blank.</summary>
     private W.UIElement ChecklistRow(ChecklistItem i)
@@ -396,7 +433,7 @@ internal sealed class MoreFactsStep : ISetupStep
     /// "none found: …" with where it looked (words only, never an answer).</summary>
     private W.UIElement? HintRow(ChecklistItem i)
     {
-        if (ChecklistFromModel.HintWords(i, _draft) is not { } said)
+        if (ChecklistFromModel.LineWords(i, _draft) is not { } said)    // "none found" folded under Not found in model
             return null;
         var t = Muted(said, top: 0, wrap: true);
         t.Tag = ChecklistHintTag;

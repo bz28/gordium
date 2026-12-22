@@ -231,6 +231,12 @@ internal static class Program
                         p.Setup(title, filled, draft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
                         Settle(p.View);
                         ChecklistShown(p.View, "03d blank", filled, draft, stated: false);
+                        // GOD-87: before the tick, the lines it will cover named under it (shortened), never only a count
+                        var coversCard = FindAll<StackPanel>(FindAll<SetupView>(p.View).Single()).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        var coversSaid = coversCard is null ? null : FindAll<TextBlock>(coversCard).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NoneCoversTag)) is { } ct ? TextOf(ct) : null;
+                        var coversWanted = BuildingChecklist.CoversWords(BuildingChecklist.NoneCovers(BuildingChecklist.Items(filled), draft, foldOpen: true));
+                        Check(coversSaid is not null && coversSaid == coversWanted && coversSaid.StartsWith("Covers: ", StringComparison.Ordinal),
+                              $"03d: under \"None of the others\" the lines it will cover, named (“{coversSaid}”)");
                         var form = FindAll<SetupView>(p.View).Single();
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
@@ -341,14 +347,25 @@ internal static class Program
                         var drawnScreen = SetupScreen.Build(drawnModel, sides, options, drawnDraft);
                         Step(make(theme, []), "03g_setup_building_checklist_from_model_apartment", 1150, dark, p =>
                         {
-                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
+                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building),
+                                                                     MoreFactsStep.NotFoundKey]);
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
                             var hints = card is null ? [] : FindAll<TextBlock>(card).Where(t => Equals(t.Tag, SetupView.ChecklistHintTag)).Select(TextOf).ToList();
+                            // GOD-87: the shaft's "none found" said once under "Not found in model" (opened here), never on its line
+                            var notFound = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NotFoundLineTag)).Select(TextOf).ToList();
+                            var fold = card is null ? null : FindAll<Expander>(card).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.NotFoundTag));
                             Check(hints.Any(h => h.StartsWith("From the model: Yes · " + ChecklistFromModel.ElevatorFamilies + ": ", StringComparison.Ordinal))
-                                  && hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
-                                  $"03g: the elevator suggested with what was found, a shaft none found said with where it looked ({string.Join(" | ", hints)})");
+                                  && !hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords, StringComparison.Ordinal))
+                                  && fold is not null && FindAll<TextBlock>((DependencyObject)fold.Header).Any(t => TextOf(t) == BuildingChecklist.NotFoundHeading)
+                                  && notFound.Any(h => h.Contains(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
+                                  $"03g: the elevator suggested on its line, the shaft's none found under \"{BuildingChecklist.NotFoundHeading}\" with where it looked ({string.Join(" | ", hints)} / {string.Join(" | ", notFound)})");
+                            // GOD-87: ticked, it names the lines it answers
+                            var covers = card is null ? null : FindAll<TextBlock>(card).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NoneCoversTag)) is { } c ? TextOf(c) : null;
+                            Check(covers == BuildingChecklist.CoversWords(BuildingChecklist.NoneCovers(BuildingChecklist.Items(drawnScreen), drawnDraft, foldOpen: true))
+                                  && covers is not null && !covers.Contains("Elevators or lifts", StringComparison.Ordinal),
+                                  $"03g: the statement names the lines it covers, never a drawn one (“{covers}”)");
                             var items = BuildingChecklist.Items(drawnScreen);
                             Check(items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Blank(drawnDraft) && items.Single(i => i.Mark == Marks.NoRamps).Blank(drawnDraft),
                                   "03g: None of the others left the drawn lines blank (never none where one is drawn)");

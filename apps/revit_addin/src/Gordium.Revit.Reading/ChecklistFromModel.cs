@@ -283,6 +283,15 @@ public static class ChecklistFromModel
         return item.UsesModel(draft) ? $"{said} {UsedWords}" : said;
     }
 
+    /// <summary>What a line says under its title of the model's reading (<see cref="HintWords"/>), or null: none read, or
+    /// none found and sure of it, said once under the card's "Not found in model" fold instead
+    /// (<see cref="BuildingChecklist.NotFound"/>; GOD-87). A suggestion and a read that can't be sure stay on the line.</summary>
+    public static string? LineWords(ChecklistItem item, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Hint is { Drawn: false, Unsure: false } ? null : HintWords(item, draft);
+    }
+
     /// <summary>What <see cref="HintWords"/> adds on a line the check takes from the model.</summary>
     public const string UsedWords = "(Gordium uses this; nothing to answer)";
 

@@ -315,6 +315,52 @@ public static class BuildingChecklist
             : $"The {left.Count} lines {what} are left for you to answer.";
     }
 
+    /// <summary>The lines "None of the others" covers, named before it is ticked (GOD-87: only a count was said): while
+    /// it is stated, the lines it still answers; else those it would cover now (<see cref="Coverable"/> of the lines on
+    /// screen, <see cref="OnScreen"/>). Which lines it covers is never decided here: <see cref="Coverable"/> stays the
+    /// rule, this only names them.</summary>
+    public static IReadOnlyList<ChecklistItem> NoneCovers(IReadOnlyList<ChecklistItem> items, SetupDraft draft, bool foldOpen)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(draft);
+        return draft.NoneOfTheOthersCount > 0 ? items.Where(i => draft.NoneOfTheOthersStates(i.Mark)).ToList()
+                                              : Coverable(OnScreen(items, foldOpen), draft);
+    }
+
+    /// <summary>How many lines <see cref="CoversWords"/> names before "and N more".</summary>
+    public const int CoversNamed = 5;
+
+    /// <summary>"Covers: Elevators or lifts, Ramps and Smoke barriers", the first few named and the rest counted
+    /// ("Covers: A, B, C, D, E and 9 more"; every one named on its hover, <see cref="CoversAll"/>); null when it covers
+    /// none.</summary>
+    public static string? CoversWords(IReadOnlyList<ChecklistItem> covered)
+    {
+        ArgumentNullException.ThrowIfNull(covered);
+        if (covered.Count == 0)
+            return null;
+        var names = covered.Select(i => i.Title).ToList();
+        // never "and 1 more": a sixth name takes no more room than saying it is there
+        return covered.Count <= CoversNamed + 1 ? "Covers: " + PaneWords.And(names)
+            : $"Covers: {string.Join(", ", names.Take(CoversNamed))} and {covered.Count - CoversNamed} more";
+    }
+
+    /// <summary>Every line it covers, named (the hover of <see cref="CoversWords"/>).</summary>
+    public static string CoversAll(IReadOnlyList<ChecklistItem> covered) =>
+        "Covers: " + PaneWords.And((covered ?? throw new ArgumentNullException(nameof(covered))).Select(i => i.Title).ToList());
+
+    /// <summary>The fold's heading over what the model scan found none of (GOD-87).</summary>
+    public const string NotFoundHeading = "Not found in model";
+
+    /// <summary>The lines whose model scan found none, sure of it (the "none found: …" words with where it looked):
+    /// said once under <see cref="NotFoundHeading"/>, folded, never under each line (GOD-87). A suggestion (one drawn)
+    /// and a read that can't be sure stay on their own line: those are left for the architect.</summary>
+    public static IReadOnlyList<ChecklistItem> NotFound(IReadOnlyList<ChecklistItem> items) =>
+        (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Hint is { Drawn: false, Unsure: false }).ToList();
+
+    /// <summary>A line under <see cref="NotFoundHeading"/>: "Elevators or lifts: none found: …".</summary>
+    public static string NotFoundLine(ChecklistItem item) =>
+        $"{(item ?? throw new ArgumentNullException(nameof(item))).Title}: {item.Hint?.Words}";
+
     /// <summary>What ticking "None of the others" chooses: each blank line's "none" value, and nothing else (a line
     /// answered, in the model or the form, keeps its answer), never a line the model shows one on (plan A2: never "none"
     /// where one is drawn; it stays blank for the architect to answer).</summary>
