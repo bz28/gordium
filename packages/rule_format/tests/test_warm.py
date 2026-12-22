@@ -71,6 +71,9 @@ def test_what_warm_counts_as_kept_is_on_disk_when_it_ends(tree, monkeypatch):
     kept, unkept, _ = rulebook.warm(tree)
     on_disk = len(list(rulebook.PARSED.glob("*/*.pickle")))
     assert kept == on_disk == 2 and unkept == 1                 # 3 readings, room for 2: one honestly not kept
+    (tree / "packages/p/newer.yaml").write_text("newer: GOD-145 g\n", encoding="utf-8")
+    said, code = rulebook.warm_report(tree)                     # review round 3: the message names the cap too
+    assert code == 1 and "the cache's cap of stored readings removed it" in said
 
 
 def test_a_reading_warm_found_on_disk_is_never_evicted_by_its_own_later_writes(tree, monkeypatch):
@@ -122,8 +125,8 @@ def test_the_not_kept_message_names_a_damaged_copy_too(tree, monkeypatch):
     blocker.write_text("a file, not a folder", encoding="utf-8")
     monkeypatch.setattr(rulebook, "PARSED", blocker / "parsed")
     message, code = rulebook.warm_report(tree)
-    assert code == 1 and (f"2 read but NOT kept in {blocker / 'parsed'} (couldn't be written, or a damaged copy "
-                          "couldn't be replaced): the first check will parse them") in message
+    assert code == 1 and (f"2 read but NOT kept in {blocker / 'parsed'} (couldn't be written, a damaged copy "
+                          "couldn't be replaced, or the cache's cap of stored readings removed it): the first check will parse them") in message
 
 
 def _installer_warm_block() -> str:

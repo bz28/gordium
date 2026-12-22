@@ -411,7 +411,8 @@ def warm(top: Path = REPO) -> tuple[int, int, int]:
     check after an update: 60 files parsed, 11.3 s, without it; 0.06 s with it). The very same readings the worker
     would have written itself, by the same function on the same text: nothing about any answer changes. (files kept,
     each one's reading on disk and reading back whole (_reads_back); files read but not kept, in a folder that can't
-    be written or damaged and not replaced, so the first check will parse them; files the loader
+    be written, damaged and not replaced, or removed by the cache's cap (PARSED_MOST), so the first check will parse
+    them; files the loader
     refused, whatever it raised, an impossible date too: never kept, so the worker meets the same error).
     Run after `publish` by the installer (apps/revit_addin/install_trial_addin.ps1): publish parses afresh on purpose
     (PARSE_ONLY), so it leaves nothing on disk."""
@@ -445,9 +446,10 @@ def warm_report(top: Path = REPO) -> tuple[str, int]:
         return (f"nothing kept: {PARSE_ONLY} is set, so every file is parsed afresh and no reading is read from or "
                 f"written to disk; unset it and run warm again"), 1
     kept, unkept, refused = warm(top)
-    return (f"{kept} YAML files' readings kept on disk" + (f"; {unkept} read but NOT kept in {PARSED} (couldn't be "
-            "written, or a damaged copy couldn't be replaced): the first check will parse them" if unkept else "") + (f"; {refused} refused by the loader "
-            "(never kept)" if refused else "")), (1 if unkept else 0)
+    return (f"{kept} YAML files' readings kept on disk"
+            + (f"; {unkept} read but NOT kept in {PARSED} (couldn't be written, a damaged copy couldn't be replaced, "
+               "or the cache's cap of stored readings removed it): the first check will parse them" if unkept else "")
+            + (f"; {refused} refused by the loader (never kept)" if refused else "")), (1 if unkept else 0)
 
 
 # ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
