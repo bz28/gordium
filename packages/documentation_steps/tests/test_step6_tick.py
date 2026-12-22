@@ -293,3 +293,17 @@ def test_an_exit_answer_holds_only_while_the_door_stands_where_it_was_answered()
     from documentation_steps import actions
     w = actions.writes(moved, {"do": "connect", "element": "d1", "key": "exit", "value": "Yes", "to": "outside"})
     assert w["writes"][0]["text"] == "exit=Yes; access=Public; to=outside; at=40.00/12.00; on=d1"
+
+
+
+def test_the_door_step_07_disagrees_on_is_named_as_step_06_names_it():
+    """Step 06 names a door by its Mark ("Door 12"); Step 07 numbers its doors. The words give both."""
+    import test_step7 as t7
+    rd = t7.floor({"shop": "retail"}, [("shop", None, "exit=No; access=Public")])
+    for lv in [rd["connect"]] if "doors" in rd["connect"] else rd["connect"]["levels"]:
+        for d in lv["doors"]:
+            d["mark"] = "12"
+    measured = {"doors": ["d1"], "via": [], "via_doors": [], "walk": []}
+    _, said = cr.tick(traced_floor(rd), "shop", None, None, {"d1": (1.0, 0.0)}, measured)
+    assert said.startswith("Door 12 (Step 07's Door 1 (12)) is ticked in this step")
+

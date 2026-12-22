@@ -133,6 +133,11 @@ class Space:
         return _is(self.use, "staff")
 
 
+def _both(d) -> str:
+    """A door named as Step 06 shows it (by its Mark), and as Step 07 numbers it."""
+    return f"Door {d.mark.strip()} (Step 07's {d.label})" if d.mark and d.mark.strip() and not d.join else d.label
+
+
 @dataclass
 class Door:
     """A door, or a place two rooms meet with no door (`join`), recorded once with the two spaces it joins."""
@@ -553,7 +558,7 @@ def tick(f: Floor | None, room: str, space: str | None, ways, ticked=(), measure
         # (a room's own outside door has no two ways to be looked at below)
         for d in (by_id[d] for d in doors):
             if d.leads and d.id in ticked and d.exit == "No":
-                return None, (f"{d.label} is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\": "
+                return None, (f"{_both(d)} is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\": "
                               "settle which it is before this can pass.")
         ends = []
         for w in ways if isinstance(ways, list) and space is not None else []:
@@ -563,7 +568,7 @@ def tick(f: Floor | None, room: str, space: str | None, ways, ticked=(), measure
                 return None, None
             said_no = [d for d in found if d.id in ticked and d.exit == "No"]
             if said_no:
-                return None, (f"{said_no[0].label} is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\": "
+                return None, (f"{_both(said_no[0])} is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\": "
                               "settle which it is before this choice can be confirmed.")
             ends.append({d.id for d in found})
         reached = {room, *via, *(s for d in doors for s in by_id[d].sides if s is not None)}
