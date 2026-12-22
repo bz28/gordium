@@ -123,9 +123,10 @@ def results_only(core, monkeypatch):
 
 
 def _ask_real(real, building):
-    """A check with the real settling_detail, under results_only: the left-out walk runs each fact's first answer so,
-    so the Setup facts' working-out still meets every fact stated (a list of groups, a work sign beside a new
-    building) and a crash there still fails the walk (GOD-120 review round 1)."""
+    """A check with the real settling_detail, under results_only: each walk runs its fact's first answer so (the
+    left-out walk, the topics walk, the count walk), so the Setup facts' working-out still meets every fact the walks
+    state (a list of groups, a work sign beside a new building, a construction type) and a crash there still fails
+    the walk (GOD-120 review rounds 1 and 2)."""
     stub = setup_facts.settling_detail
     setup_facts.settling_detail = real
     try:
@@ -299,8 +300,9 @@ def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, results
     if fact not in sets or "all" in sets[fact]:
         return                                           # not asked, or asked whatever is on: nothing to fold
     base = {i["id"]: (i["status"], i.get("check_set")) for i in core["view"]["items"]}
-    for v in setup_facts.answers(code_scope.FACTS[fact]):
-        now = {i["id"]: (i["status"], i.get("check_set")) for i in _ask({**CORE, fact: v})["view"]["items"]}
+    for n, v in enumerate(setup_facts.answers(code_scope.FACTS[fact])):
+        got = _ask_real(results_only, {**CORE, fact: v}) if n == 0 else _ask({**CORE, fact: v})
+        now = {i["id"]: (i["status"], i.get("check_set")) for i in got["view"]["items"]}
         # a result changed or gone, and one that only appears once the fact is stated (review round 3 of the check-first
         # stack: only the results there before were compared)
         moved = {k: base[k][1] for k in base if (now.get(k) or (None,))[0] != base[k][0]}
@@ -342,7 +344,8 @@ def test_a_facts_count_is_the_rules_its_answer_alone_moves(core, results_only, f
     moved = set()
     for v in (True, False):
         now = {}
-        for i in _ask({**CORE, fact: v})["view"]["items"]:
+        got = _ask_real(results_only, {**CORE, fact: v}) if v else _ask({**CORE, fact: v})
+        for i in got["view"]["items"]:
             now.setdefault(i["rule"], set()).add(i["status"])
         moved |= {r for r in base.keys() | now.keys() if base.get(r) != now.get(r)}
     assert len(moved) == counts[fact], (fact, counts[fact], sorted(moved)[:10])
