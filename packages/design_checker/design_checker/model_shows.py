@@ -26,7 +26,8 @@ from __future__ import annotations
 import math
 
 from model_measurement.interior import has_none, none_readings
-from model_measurement.interior.through_floors import _feet, _levels, levels_below_rooms, stairs_through_floors
+from model_measurement.interior.through_floors import _feet, _levels, levels_below_rooms, rises_to_another_floor, \
+    stairs_through_floors
 
 from model_measurement.routes.story_place import ground_of
 
@@ -154,21 +155,17 @@ def shown(interior, facts: dict | None, place=None) -> dict:
         _add(out["features"], SHAFTS, False, "the model's stairs can't be read, so one may run through a floor")
     if interior.get("stairs") == [] and SHAFTS not in out["features"]:
         # the architect's "no stairs", where the egress check doesn't take it (its own readings' tests,
-        # egress.no_stairs_refused), or beside a story count of more than one, is not stated: a stair may run through a
-        # floor (Ben, 2026-12-22, #603); the same story count the stairs not sent read, below
-        if why := _safely(lambda: egress.no_stairs_refused(interior, facts, ground_of(facts, None)) or
-                          (f"the model says there are no stairs, yet {said}, so 'no stairs' isn't taken" if said
-                           else None),
+        # egress.no_stairs_refused), is not stated: a stair may run through a floor (Ben, 2026-12-22, #603)
+        if why := _safely(lambda: egress.no_stairs_refused(interior, facts, ground_of(facts, None)),
                           "the model's \"no stairs\" can't be read against its floors", unread, "no stairs"):
             _add(out["features"], SHAFTS, False, f"{why}; a stair may run through a floor")
-    if not isinstance(interior.get("stairs"), list) and SHAFTS not in out["features"] and said:
-        # the stairs not sent, beside a story count of more than one the check is given (the architect's, or the
-        # place's): a stair not read may run through a floor the model doesn't draw (review round 1 of #603's fixes)
-        found = isinstance(interior.get("stairs_found"), list) and bool(interior["stairs_found"])
-        _add(out["features"], SHAFTS, False, f"{said}; " + (
-            "the stairs found may not be every stair of the model, so another may run through a floor (if they "
-            "are, tick Gordium: These are all the stairs)" if found
-            else "the model's stairs aren't read, so one may run through a floor (if it has none, say so in Setup)"))
+    if said and SHAFTS not in out["features"] and not _safely(lambda: rises_to_another_floor(interior), False, unread,
+                                                               "stairs"):
+        # one superset rule (the orchestrator's review of #603, round 2: simple and safe over special cases): a story
+        # count of more than one beside no stair the model shows reaching another floor, whatever the stairs' list
+        # holds (empty, a step, a flight that can't be read, or not sent), leaves Shafts may-be
+        _add(out["features"], SHAFTS, False,
+             f"{said}, yet no stair the model shows reaches another floor; a stair may run through a floor")
     basement = _safely(lambda: has_none.below_entrance(interior), None, unread, "levels")
     if basement is None and below:
         lowest = next((b for b in below if isinstance(b.get("elevation"), (int, float))), below[0])
