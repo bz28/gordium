@@ -615,10 +615,15 @@ internal static class Program
                             var markNos = FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, RoomsStep.MarkNoTag));
                             Check(checks == 4 + 1 && drafts == 4 && markNos == 8 && !roomRows.SelectMany(r => FindAll<TextBlock>(r)).Any(t => TextOf(t).Contains('?', StringComparison.Ordinal)),
                                   $"05: a check on each Yes (and the key's), a draft dot on Gordium's 4 unsaved pre-ticks, Mark No on the 8 chips not No, no ? ({checks}, {drafts}, {markNos})");
-                            // inside the card, no drop-down (Ben, 2026-12-19): the chips' key drawn, a pre-tick named for what Save does
-                            Check(FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox) && said.Contains(TickBoxes.TapWords)
-                                  && said.Contains(TickBoxes.PreTickedLegend) && said.Count(t => t == TickBoxes.PreTickedWord) == 4
-                                  && !said.Any(t => t.Contains("untick", StringComparison.OrdinalIgnoreCase) || t.Contains("Tap a room", StringComparison.Ordinal)),
+                            // inside the card, no drop-down (Ben, 2026-12-19): the chips' key drawn, a pre-tick named for what Save does;
+                            // the key itself never teaches tick and untick (GOD-76: a click, again blank, Mark No). The foot's
+                            // "The unticked ones are No" is the architect's statement, not the key, so only the key's words are read.
+                            var keyPanel = FindAll<WrapPanel>(p.View).SingleOrDefault(k => k.IsVisible && Equals(k.Tag, RoomsStep.ChipLegendTag));
+                            var keySaid = keyPanel is null ? new List<string>() : FindAll<TextBlock>(keyPanel).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox)
+                                  && keySaid.Contains(TickBoxes.TapWords) && keySaid.Contains(TickBoxes.PreTickedLegend)
+                                  && said.Count(t => t == TickBoxes.PreTickedWord) == 4
+                                  && !keySaid.Any(t => t.Contains("untick", StringComparison.OrdinalIgnoreCase) || t.Contains("Tap a room", StringComparison.Ordinal)),
                                   "05: the rooms inside the card as chips, with their key; Gordium's 4 ticks say pre-ticked (Save marks them)");
                             var blanks = FindAll<Border>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankTag) && t.Child is null);
                             Check(blanks == 4 + 1, $"05: each room not answered an empty outline (never drawn as a No), and the key's ({blanks})");
@@ -702,7 +707,10 @@ internal static class Program
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.SaveListTag)
                                                                    && (b.ToolTip as string ?? "").StartsWith("Marks 4 rooms as sleeping rooms and 3 as not.", StringComparison.Ordinal)),
                                   "05c: with the architect's statement, Save marks the others not sleeping rooms");
-                            Check(said.Any(t => t.StartsWith("1 of ", StringComparison.Ordinal) && t.EndsWith(" not answered yet", StringComparison.Ordinal)) && said.Any(t => t.Contains("Bedroom 1 closet (203)", StringComparison.Ordinal)),
+                            // GOD-76: the head counts Yes / No / not answered (no "1 of 9 not answered yet" on a chip page); the
+                            // statement covers the 3 others, the closet still the 1 not answered, named on its own line
+                            Check(said.Contains("4 Yes · 4 No · 1 not answered") && SleepingRooms.LeftOutWords(SleepingRooms.Rows(rooms, stated), stated) is { } leftOut
+                                  && leftOut.Contains("Bedroom 1 closet (203)", StringComparison.Ordinal) && said.Contains(leftOut),
                                   "05c: a room named for a bedroom (its closet) is never in the statement: still not answered, and named");
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.TakeBackTag)), "05c: the statement can be taken back");
                         });

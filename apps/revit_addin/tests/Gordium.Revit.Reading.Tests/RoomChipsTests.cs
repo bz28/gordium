@@ -228,6 +228,27 @@ public sealed class RoomChipsTests
         Assert.Equal("2 Yes · 1 No · 1 not answered", RoomChips.CountWords(TickBoxes.Sleeping(SleepingRooms.Rows(House, draft), draft)));
     }
 
+    /// <summary>Pane render 05c's words (its two-storey house, the statement made): the head counts the closet, named for
+    /// its bedroom, as the one still not answered, and the line under the statement names it (the render reads both).</summary>
+    [Fact]
+    public void With_the_statement_the_head_counts_the_closet_not_answered_and_the_line_names_it()
+    {
+        static MarkedElement R(string id, string name, string number, bool? sleeping = null) => new()
+        {
+            UniqueId = id, BuiltInCategory = Marks.Rooms, Name = name, Number = number, Placement = RoomPlacement.Placed, LevelName = "Level 1",
+            Instance = sleeping is { } s ? new Dictionary<Guid, MarkValue> { [Marks.SleepingRoom.Guid] = new(true, s ? 1 : 0) } : new Dictionary<Guid, MarkValue>(),
+        };
+        var house = Model(R("living", "Living", "101"), R("kitchen", "Kitchen", "102"), R("den", "Den", "103"), R("office", "Office", "104", false),
+                          R("bed1", "Bedroom 1", "201"), R("bed2", "BR 2", "202"), R("closet", "Bedroom 1 closet", "203"), R("nursery", "Nursery", "204"),
+                          R("bath", "Bath", "205")) with { Beds = [new BedInRoom("den", "Bunk Bed", "Twin")] };
+        var stated = Seen(house);
+        stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(house, stated), stated));
+        var rows = SleepingRooms.Rows(house, stated);
+        Assert.Equal("4 Yes · 4 No · 1 not answered", RoomChips.CountWords(TickBoxes.Sleeping(rows, stated)));
+        Assert.Equal("Not in that count, as its name says Bedroom: Bedroom 1 closet (203). To mark it not a sleeping room, use its Mark No.",
+                     SleepingRooms.LeftOutWords(rows, stated));
+    }
+
     /// <summary>Review round 1 of GOD-76: a pre-tick the architect cleared stays blank after a Save of the page (or
     /// Accept, or Save and check), which forget the draft's written answers: before the fix the clear went with them, the
     /// room (still blank in the model) was pre-ticked again, and the next Save wrote the Yes they had cleared.</summary>
