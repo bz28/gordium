@@ -237,4 +237,25 @@ public sealed class GroupsFollowUseTests
         Assert.NotNull(GroupsFollowUse.Stale(later, draft));
         Assert.Contains(SetupScreen.GroupsStaleKey, later.Needed);
     }
+
+    // ---- review round 4 ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Kept_then_the_use_changed_then_saved_the_groups_still_wait_to_be_confirmed()
+    {
+        var model = Model("multiple_family", "R-2", "multiple_family");
+        var draft = new SetupDraft();
+        draft.Choose(Marks.OccupancyGroups, "R-2");               // Keep
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.NotNull(GroupsFollowUse.Stale(s, draft));
+        var (writes, _) = SetupFacts.SaveWrites(model, draft, s);
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.GroupsSetForUse);
+        // saved: the use written; the groups held for an apartment still wait for the bed and breakfast
+        var after = SetupScreen.Build(Model("bed_and_breakfast_inn", "R-2", "multiple_family"), [], Options, draft);
+        Assert.NotNull(GroupsFollowUse.Stale(after, draft));
+        Assert.Contains(SetupScreen.GroupsStaleKey, after.Needed);
+        Assert.Null(GroupsFollowUse.Write(after, draft));            // never kept for the new use on the next Save
+    }
 }

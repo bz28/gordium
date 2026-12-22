@@ -660,7 +660,10 @@ public static class SetupFacts
         // never hidden behind a choice left in the form (review round 1)
         if (groupsKept)
             draft.Forget(Marks.OccupancyGroups);
-        draft.Forget(Marks.GroupsSetForUse);
+        // the use the ticks were made under goes with them, never before them: ticks left in the form (waiting to be
+        // confirmed for the use now) keep it, so they stay waiting (review round 4)
+        if (draft.Chosen(Marks.OccupancyGroups) is null)
+            draft.Forget(Marks.GroupsSetForUse);
         if (writes.Any(w => w.Mark == Marks.StreetEdge))
             draft.PickedWords = null;
         // the address the project holds once written: the one written, else the one it holds (a refused one isn't)
