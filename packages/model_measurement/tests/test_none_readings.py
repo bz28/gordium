@@ -153,9 +153,15 @@ def test_no_basement_needs_the_levels_read_and_every_rooms_floor_placed():
 
 
 def building(**more):
-    """model() with every wall rated under 2 hours (what the dropped horizontal exits reading rested on), the ramps
-    ticked none and the occupancy stated R-2: the readings that wait must offer nothing even here."""
-    d = model(**more)
+    """model() on one floor at grade (review round 7: "no stairs" beside more than one floor isn't taken, so nothing
+    resting on it is offered), with every wall rated under 2 hours (what the dropped horizontal exits reading rested
+    on), the ramps ticked none and the occupancy stated R-2: the readings that wait must offer nothing even here."""
+    d = model(levels=[L1], all_levels=[L1, ROOF],
+              rooms=[{"id": "r1", "name": "Living", "level": "L1", "floor_elevation": 0},
+                     {"id": "r2", "name": "Bedroom", "level": "L1", "floor_elevation": 0}],
+              openings=[{"id": "w1", "name": "w1", "room": "r1", "ground_outside": [0, 0]},
+                        {"id": "w2", "name": "w2", "room": "r2", "ground_outside": 0}])
+    d.update(more)
     d.setdefault("fire_ratings", {"walls": [{"id": "w1", "fire_rating": "1 hr"}, {"id": "w2", "fire_rating": "45 min"}],
                                   "floors": [], "generic_or_mass": []})
     d.setdefault("has_none", [{"kind": "ramp", "source": "ticked by the architect"}])
@@ -246,3 +252,34 @@ def test_special_fire_protectives_are_never_read_until_the_door_list_is_known_wh
     assert "special_fire_protectives" not in readings(building())
     assert "special_fire_protectives" not in KINDS + BUILDING_KINDS
 
+
+
+def test_exterior_exit_stairways_wait_where_no_stairs_isnt_taken():
+    # review round 7: the checker refuses "no stairs" beside more than one floor or two or more stories
+    # (interior._stairs_against_floors): a building that may have an upper floor may reach it by an outside stair not
+    # drawn yet, so the "No" that rests on the statement isn't offered
+    assert "exterior_exit_stairways" in readings(building(stairs=[]))
+    two_levels = building(stairs=[])
+    two_levels["rooms"][1].update(level="L2", floor_elevation=10)
+    two_levels["levels"] = [L1, L2]
+    assert "exterior_exit_stairways" not in readings(two_levels)
+    for stories in (2, 3.0, (2, "the architect states {n} stories above grade plane")):
+        assert "exterior_exit_stairways" not in readings(building(stairs=[]), stories), stories
+    assert "exterior_exit_stairways" in readings(building(stairs=[]), 1)
+    sunk = building(stairs=[])
+    sunk["openings"][0]["ground_outside"] = [-3, -3]                # a floor 3 ft above the ground: a stair to reach it
+    assert "exterior_exit_stairways" not in readings(sunk)
+    odd = building(stairs=[])
+    odd["rooms"][1]["level"] = ["L1"]                               # a level that can't be read may be another floor
+    assert "exterior_exit_stairways" not in readings(odd)
+    assert "exterior_exit_stairways" not in readings(building(stairs=[], units="parsecs"))   # never a crash either
+
+
+def test_exterior_exit_stairways_need_the_ramps_stated_not_read():
+    # review round 7: a "no ramps" that is Gordium's reading (`reading: true`) isn't the architect's statement; the
+    # routes and the code scope take only a stated one (routes/__init__.py, code_scope._ramps), and so does this
+    assert "exterior_exit_stairways" in readings(building(stairs=[], has_none=[
+        {"kind": "ramp", "source": "ticked by the architect", "reading": False}]))
+    read_only = building(stairs=[], has_none=[{"kind": "ramp", "source": "Gordium's reading", "reading": True}])
+    assert "ramp" in has_none.read(read_only)[0]                  # the claim is taken, as a reading to confirm
+    assert "exterior_exit_stairways" not in readings(read_only)

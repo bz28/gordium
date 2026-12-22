@@ -35,7 +35,7 @@ agrees, so the offer is worth a click:
 The building checklist's facts (GOD-96), read "No" the same way, only where `building.<fact>` states nothing and no
 door's exit mark shows or may show one, and only where the case is simple and certain (review rounds 5 and 6: the
 cases kept coming, so anything else is left for the architect): exterior exit stairways (no stairs and no ramps, both
-stated by the architect, 1027.3). Horizontal exits (1026), special fire protectives (716) and accessory occupancies
+stated by the architect and the "no stairs" taken by the check, 1027.3). Horizontal exits (1026), special fire protectives (716) and accessory occupancies
 (508.2) wait for GOD-96's follow-ups. The decision note says what each needs and why.
 """
 
@@ -45,6 +45,7 @@ import math
 
 from model_measurement.interior import has_none
 from model_measurement.interior.read import INCHES
+from model_measurement.interior.stops import Stop
 
 # a flight within these is measured as a stairway (the stair rules hold it), never one of the devices: 8 1/4 in risers
 # and 9 in treads ([NY] RCNYS R318.7.5.1 "not more than 8 1/4 inches" and R318.7.5.2 "not less than 9 inches", the
@@ -215,19 +216,27 @@ def _exit_marks_clear(doors: list, fact: str) -> bool:
     return True
 
 
-def _exterior_exit_stairways(description: dict) -> str | None:
+def _exterior_exit_stairways(description: dict, stated_stories=None) -> str | None:
     """Superset rule (review round 5, after three rounds of geometry: porches by name, ceilings over each nosing, sloped
     ceilings): offered only where the description states no stairs at all (`stairs: []`, which the host sends only on
-    the architect's "no stairs" tick with no stair drawn) and the architect's own "no ramps" tick is taken, and no door
-    is marked one. A building with any stair offers nothing: whether a flight is open to the outside isn't read."""
+    the architect's "no stairs" tick with no stair drawn), that statement is taken (the checker refuses it beside more
+    than one floor or two or more stories, `_stairs_against_floors`: a building that may have an upper floor may reach
+    it by an outside stair not drawn yet, review round 7), the architect's own "no ramps" tick is taken, and no door is
+    marked one. A building with any stair offers nothing: whether a flight is open to the outside isn't read."""
+    from model_measurement.interior import BUILDING_LANDING, _stairs_against_floors
+    from model_measurement.interior.read import Reader
     doors = _doors(description)
     if doors is None or not _exit_marks_clear(doors, "exterior_exit_stairways"):
         return None
     if description.get("stairs") != [] or description.get("stairs_found") or description.get("stairs_not_complete"):
         return None
+    if _stairs_against_floors(description, Reader(description["units"]), stated_stories, landing=BUILDING_LANDING):
+        return None                                    # "no stairs" isn't taken: the checker's own refusal stands
     claims, _ = has_none.read(description)
-    if "ramp" not in claims:
+    if (claims.get("ramp") or {}).get("reading") is not False:
         return None                                    # a ramp outside isn't a room: only the architect's tick says none
+                                                       # (a claim that is Gordium's reading, `reading: true`, isn't one
+                                                       # the architect stated, as routes/__init__.py reads it; round 7)
     return ("you stated no stairs and no ramps, and no door is marked an exit to an exterior stair or ramp (BCNYS 1027.3: "
             "an exterior exit stairway or ramp is open on at least one side)")
 
@@ -235,9 +244,11 @@ def _exterior_exit_stairways(description: dict) -> str | None:
 _BUILDING_READ = {"exterior_exit_stairways": _exterior_exit_stairways}
 
 
-def readings(description) -> dict:
+def readings(description, stated_stories=None) -> dict:
     """{kind: why the model shows none} for each kind of KINDS the description claims nothing of and the model's
-    contents agree with none of; {} where none can be offered. Never a claim (module docstring)."""
+    contents agree with none of; {} where none can be offered. Never a claim (module docstring). `stated_stories`: the
+    stories the check gives the building, as `interior._stairs_against_floors` reads them (two or more: "no stairs"
+    isn't taken, so nothing resting on it is offered)."""
     if not isinstance(description, dict):
         return {}
     ft = _feet(description)
@@ -253,8 +264,8 @@ def readings(description) -> dict:
         out.update({k: f"{why}; {_DEVICE_WORDS[k]})" for k in open_stairs})
     for fact, read in _BUILDING_READ.items():
         try:
-            why = None if _stated(description, fact) else read(description)
-        except (TypeError, ValueError, KeyError, AttributeError):
+            why = None if _stated(description, fact) else read(description, stated_stories)
+        except (TypeError, ValueError, KeyError, AttributeError, Stop):
             why = None                                 # a description in a shape these don't read: never a reading
         if why:
             out[fact] = why

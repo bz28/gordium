@@ -947,3 +947,24 @@ def test_a_floor_below_the_way_in_is_said_and_no_basements_is_refused_with_why()
     got = egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, ALLOWED)
     assert got["basement_shown"]["elevation"] == -8 and got["basement_shown"]["rooms"] == 1
     assert got["has_none_not_used"]["basement"].startswith("the model says the house has no basements, yet")
+
+
+def test_exterior_exit_stairways_no_is_offered_only_where_no_stairs_is_taken():
+    """GOD-96 review round 7: the checklist's "No" on exterior exit stairways rests on the architect's "no stairs", so
+    it is offered only where the check takes that statement: never beside two or more stories the check gives (the
+    stories as the routes take them, egress._routes_stories), where a stair outside may be the way up."""
+    import yaml
+    house = yaml.safe_load(RANCH.read_text(encoding="utf-8"))
+    house.setdefault("building", {}).update({"care_facility": False, "stories_above_grade_plane": 1})
+    house["stairs"] = []
+    house["has_none"] = [{"kind": "ramp", "source": "ticked by the architect"}]
+    for o in house["openings"]:
+        if o.get("ground_outside") is not None:
+            o["ground_outside"] = 0                       # the floor at grade: no step from it to the ground outside
+    one = egress.check(egress.laws(ITHACA), copy.deepcopy(house), {**DRAWN, "use": "one_family_detached", "stories": 1},
+                       ALLOWED)
+    assert one["none_readings"]["exterior_exit_stairways"].startswith("you stated no stairs and no ramps")
+    for vals in ({"stories": 2}, {code_scope.STORIES_TYPED: 2}, {"stories": "two"}):
+        got = egress.check(egress.laws(ITHACA), copy.deepcopy(house), {**DRAWN, "use": "one_family_detached", **vals},
+                           ALLOWED)
+        assert "exterior_exit_stairways" not in got.get("none_readings", {}), vals

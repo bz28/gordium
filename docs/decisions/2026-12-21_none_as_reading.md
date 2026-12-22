@@ -69,7 +69,9 @@ the line stays for the architect to answer.
 - **Exterior exit stairways and ramps** (BCNYS 1027.3: open on at least one side): offered only where the architect
   states no stairs (`stairs: []`, which the add-in sends only on the "no stairs" tick with no stair drawn) and no
   ramps, and no door is marked one. Any stair drawn offers nothing: whether a flight is open to the outside isn't
-  read.
+  read. Review round 7: the "no stairs" must be one the check takes (never beside rooms on more than one floor, a
+  floor above the ground outside, or two or more stories the check gives, where an outside stair not drawn yet may be
+  the way up), and the "no ramps" the architect's own, never a `reading: true` claim.
 
 **Horizontal exits wait** (BCNYS 1026, GOD-96's follow-up). Review round 6 found that walls rated under 2 hours are
 no sign there is none: a horizontal exit whose walls are under 2 hours is the very failure 1026.2 ("The minimum

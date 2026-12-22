@@ -414,9 +414,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             **({"has_none_not_used": refused} if isinstance(interior, dict)
                and (refused := has_none.not_taken(interior)) else {}),
             # what the model shows none of, where nothing is claimed (none_readings.py; GOD-97): readings the Revit
-            # checklist offers beside each tick, stated only by the architect's click. Words only: no row reads them
+            # checklist offers beside each tick, stated only by the architect's click. Words only: no row reads them.
+            # The stories as the routes take them (_routes_stories): "no stairs" beside two or more isn't taken, so no
+            # reading resting on it is offered (GOD-96 review round 7)
             **({"none_readings": offered} if isinstance(interior, dict)
-               and (offered := none_readings.readings(interior)) else {}),
+               and (offered := none_readings.readings(interior, _routes_stories(interior, values))) else {}),
             # how each Setup fact settles rules (setup_facts.settling_detail; eval 2026-12-15, C6): the Revit Setup
             # form asks the building checklist's biggest first (plan A3) by the rules an answer settles on its own;
             # words only: an order, never part of a verdict (_fact_rules)
