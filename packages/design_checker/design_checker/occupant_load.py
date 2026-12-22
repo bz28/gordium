@@ -613,7 +613,9 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         for p in mine:
             more = p.get("more") or {}
             got = more.get("passed_by") or {}
-            if p["id"] not in through and p["id"] in own and (more.get("passed_by_why") or any(
+            # (round 6, two skeptics: a door of its own, or a passer's, to outside that isn't an exit: an outdoor
+            # area's occupants may come in through it, 1004.7, so it is summed and held as a door is)
+            if p["id"] not in through and p["id"] in own and (more.get("passed_by_why") or got.get("outside") or any(
                     r not in exit_ids and own.get(r) != (0.0, 0.0) for r in got.get("may") or [])):
                 through.append(p["id"])
         _passed_loads([p for p in mine if p["id"] in through], own, names, no_share, building, why_of, gross_share,
@@ -647,7 +649,8 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
                 said = p["not_measured"].get(name)
                 own_figure = name in p["measures"] or (p.get("readings") or {}).get(name)
                 if isinstance(said, str) and said and not own_figure:   # marked or served through: its words, and why
-                    p["not_measured"][name] = said + " (the sum: " + why + ")"
+                    if not said.rstrip(")").endswith(why.rstrip(")")):      # said once (round 6)
+                        p["not_measured"][name] = said + " (the sum: " + why + ")"
                 else:                                   # its own load alone may be too small: not worked out
                     _drop(p, name)
                     p["not_measured"][name] = PASSED_OPEN.format(why=why) + ": " + LOAD_STATED
