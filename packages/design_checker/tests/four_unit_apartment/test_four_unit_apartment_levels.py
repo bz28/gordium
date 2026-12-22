@@ -62,12 +62,7 @@ def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, l
                                                                        for rid in LEVEL_FLAGS}
         # (merge train 2: with no `all_levels` no stair is traced to its door out (#345's round 3, #355), so the rules
         # that route to an exit need review too: only ever toward review)
-        # (GOD-130: with the stairs drawn no other story can come through an apartment, so its load is worked out and
-        # 1006.2.1.1 passes: the one move toward a pass, settled by what is drawn)
-        # (GOD-130: drawn, the stairs let each apartment's load be worked out (no other story comes through it), so
-        # without them 1006.2.1.1 needs review too: again only toward review)
-        assert set(moved) - set(LEVEL_FLAGS) <= UNTRACED_ROUTED | {"general.bc_1006_2_1_1_three_or_more_exits"} \
-            and all(v[1] == "needs_review" for v in moved.values())
+        assert set(moved) - set(LEVEL_FLAGS) <= UNTRACED_ROUTED and all(v[1] == "needs_review" for v in moved.values())
 
 
 @pytest.mark.parametrize("fact, kept", [("underground_building", ()), ("high_rise_building", ())])

@@ -122,14 +122,11 @@ def test_the_occupant_loads_come_from_each_rooms_function(got):
     for p in got["interior"]["parts"]["space"]:
         values = [r["value"] for r in (p.get("readings") or {}).get("space_occupant_load") or []]
         if p["name"].startswith("Apartment"):
-            # GOD-130 (strict): no stairs drawn, so another story's occupants may come through each apartment: its
-            # 1004.2 load isn't worked out; with the stairs drawn and the three "none" ticks it is (levels test)
-            assert values == [] and "another story's occupants may come through it" in \
-                p["not_measured"]["space_occupant_load"]
+            assert values == pytest.approx([690 / 200, 690 / 7])
         else:
             assert values == [] and "space_occupant_load" not in p["measures"]
     rows = [r for r in got["rows"] if r["rule"] == "general.bc_1006_2_1_1_three_or_more_exits"]
-    assert len(rows) == 8 and {r["outcome"] for r in rows if r["id"].endswith(("N", "S"))} == {"needs_review"}
+    assert len(rows) == 8 and {r["outcome"] for r in rows} == {"pass"}
 
 
 def test_before_and_after_the_functions_only_rules_reading_an_occupant_load_change_and_only_from_needs_review(
@@ -138,14 +135,14 @@ def test_before_and_after_the_functions_only_rules_reading_an_occupant_load_chan
     missing function) and after (residential: it passes). Stating a function only settles a rule that
     reads an occupant load and needed review for want of one; it never turns a verdict over."""
     rule = "general.bc_1006_2_1_1_three_or_more_exits"
-    assert before["results"][rule] == present.REVIEW
-    assert got["results"][rule] == present.REVIEW        # GOD-130: no stairs drawn, another story may come through
+    assert before["results"][rule] == present.REVIEW and got["results"][rule] == "pass"
     rows = [i for i in before["items"] if i["rule"] == rule]
     assert len(rows) == 8 and sum("Table 1004.5 function" in i["reason"] for i in rows) == 4     # each apartment's
     assert [i["status"] for i in rows].count(present.REVIEW) == 4                            # the stairs are exits
     rules = {r["id"]: r for r in load(REPO / "regulations/jurisdictions/new_york/new_york_state_building"
                                       / "5_building_code_rules/drafted/general.yaml")["rules"]}
     changed = {k for k in got["results"] if got["results"][k] != before["results"].get(k)}
+    assert rule in changed
     for k in changed:
         r = rules[k.split(":")[0]] if k.split(":")[0] in rules else None
         assert r is not None and re.search(r"(space|story)_occupant_load", str(

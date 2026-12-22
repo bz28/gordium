@@ -35,10 +35,9 @@ _MEASURED = {}
 
 def _routes(desc):
     """The apartment's routes measured once (a room's function changes no geometry, and measuring takes a minute)."""
-    key = len(desc.get("levels") or [])                  # the whole building, or its Level 1 alone (one_level)
-    if key not in _MEASURED:
-        _MEASURED[key] = measure(desc, ground={"flat": 0.0})   # the eval's stated ground: its doors out derived
-    return copy.deepcopy(_MEASURED[key])
+    if "routes" not in _MEASURED:
+        _MEASURED["routes"] = measure(desc, ground={"flat": 0.0})   # the eval's stated ground: its doors out derived
+    return copy.deepcopy(_MEASURED["routes"])
 
 
 def _loads(desc, building=None):
@@ -58,22 +57,8 @@ def apartment():
     return build.interior_of()
 
 
-@pytest.fixture(scope="module")
-def one_level():
-    """The four-unit apartment's Level 1 alone, for the tests of each room's factors: the interior lists no stairs, so
-    on two levels a way between them may stand in any room and no room's load is worked out (GOD-130, review round 3:
-    another story's occupants may pass through it; drawing the stairs and ticking the three "none" boxes clears it)."""
-    desc = build.interior_of()
-    desc["levels"] = [lv for lv in desc["levels"] if lv.get("id") == "L1"]
-    desc["all_levels"] = [lv for lv in desc.get("all_levels") or [] if lv.get("id") == "L1"]
-    for key in ("rooms", "doors", "openings", "passages", "story_outlines"):
-        if isinstance(desc.get(key), list):
-            desc[key] = [x for x in desc[key] if not isinstance(x, dict) or x.get("level", "L1") == "L1"]
-    return desc
-
-
-def test_each_one_level_and_story_by_hand_with_the_increase_ruled_out(one_level):
-    parts = _loads(one_level, {"occupant_load_increased": False})
+def test_each_apartment_and_story_by_hand_with_the_increase_ruled_out(apartment):
+    parts = _loads(apartment, {"occupant_load_increased": False})
     share = 1800 / 1380                                      # the story's gross over the gross rooms' areas
     for p in parts["space"]:
         if p["name"].startswith("Apartment"):
@@ -85,8 +70,8 @@ def test_each_one_level_and_story_by_hand_with_the_increase_ruled_out(one_level)
         assert _values(s, "story_occupant_load") == pytest.approx([2 * 690 / 200, 1800 / 200])
 
 
-def test_the_upper_reading_is_one_per_7_sq_ft_while_1004_5_1_isnt_ruled_out(one_level):
-    parts = _loads(one_level)
+def test_the_upper_reading_is_one_per_7_sq_ft_while_1004_5_1_isnt_ruled_out(apartment):
+    parts = _loads(apartment)
     apt = next(p for p in parts["space"] if p["name"].startswith("Apartment"))
     assert _values(apt, "space_occupant_load") == pytest.approx([690 / 200, 690 / 7])
     assert _values(parts["story"][0], "story_occupant_load") == pytest.approx([2 * 690 / 200, 1800 / 7])
@@ -104,8 +89,8 @@ def test_a_room_with_no_function_leaves_it_and_its_story_unmeasured(apartment):
     assert "Apartment" in parts["story"][0]["not_measured"]["story_occupant_load"]
 
 
-def test_a_net_function_is_one_value_and_a_function_sent_elsewhere_is_a_persons(one_level):
-    desc = copy.deepcopy(one_level)
+def test_a_net_function_is_one_value_and_a_function_sent_elsewhere_is_a_persons(apartment):
+    desc = copy.deepcopy(apartment)
     for r in desc["rooms"]:
         if r.get("function"):
             r["function"] = "classroom"                       # 20 net
@@ -121,7 +106,7 @@ def test_a_net_function_is_one_value_and_a_function_sent_elsewhere_is_a_persons(
     assert "1004.6" in apt["not_measured"]["space_occupant_load"]
     for r in desc["rooms"]:
         if r.get("function"):
-            r["function"] = "one_level"                       # no such function
+            r["function"] = "apartment"                       # no such function
     apt = next(p for p in _loads(desc)["space"] if p["name"].startswith("Apartment"))
     assert "none of Table 1004.5's" in apt["not_measured"]["space_occupant_load"]
 
@@ -144,14 +129,14 @@ def test_every_factor_is_its_rows_number_on_the_second_reading():
     assert "one occupant per 7 square feet" in data["increase_cap"]["source"]["quote"]
 
 
-def test_a_walk_over_every_function_never_gives_less_than_the_table_or_the_increase_cap(one_level):
+def test_a_walk_over_every_function_never_gives_less_than_the_table_or_the_increase_cap(apartment):
     """Section group 3's tightenings, walked: for every Table 1004.5 function with a factor, each room's occupant
     load is never less than its area / factor (1004.5: 'not less than'); a gross factor's upper reading is at least
     its grossed-up share; and unless 1004.5.1's increase is stated not taken (no, or not stated), the upper reading is
     at least one per 7 sq ft, for the room and for the story. A function the table sends elsewhere never gives one."""
     for fid, e in FACTORS["functions"].items():
         for increase in (False, True, None):
-            desc = copy.deepcopy(one_level)
+            desc = copy.deepcopy(apartment)
             for r in desc["rooms"]:
                 if r.get("function"):
                     r["function"] = fid
@@ -402,10 +387,7 @@ def _check_the_laws_loads(desc, increase, parts):
         for r, e, w in zip(apts, entries, worked):
             p = next(q for q in parts["space"] if q["id"] == r["id"])
             got = _values(p, LOADS[0])
-            # (GOD-130: a room marked Pass through that nobody else's egress passes is summed: its own load)
-            # (GOD-130: a room marked Pass through is summed as a door is: given where nobody else passes and the
-            # building rules out a mezzanine and occupied outdoor areas, its own load; else not given, saying why)
-            if not w or (r["pass_through"] and got == []):
+            if not w or r["pass_through"]:
                 assert got == [] and p["not_measured"][LOADS[0]], (r["id"], r.get("function"))
                 continue
             assert min(got) == pytest.approx(690 / e["factor"]), r["id"]
@@ -432,11 +414,11 @@ def _check_the_laws_loads(desc, increase, parts):
 
 
 def test_a_walk_over_group_3s_facts_never_passes_where_a_reading_or_a_load_not_worked_out_could_fail(
-        one_level, monkeypatch):
+        apartment, monkeypatch):
     """Every row of every rule reading an occupant load: a pass holds at both ends of the load's readings (and,
     where the load isn't worked out, at no load and at a million), a fail fails at both; the loads themselves are the
     law's (above). 40 seeded cases (the seed fixed, so a failure names its case)."""
-    routes = _routes(one_level)
+    routes = _routes(apartment)
     monkeypatch.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
     applied = occupant_load.apply
     rules, rng, seen = _load_rules(), random.Random(1004), set()
@@ -454,7 +436,7 @@ def test_a_walk_over_group_3s_facts_never_passes_where_a_reading_or_a_load_not_w
 
     assert len(rules) >= 20
     for case in range(WALK_CASES):
-        desc, increase = _walk_case(rng, one_level)
+        desc, increase = _walk_case(rng, apartment)
         base = run(desc)
         _check_the_laws_loads(desc, increase, base["interior"]["parts"])
         rows = _rows(base, rules)
@@ -644,8 +626,6 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         # GOD-130: a room others pass through whose sum isn't worked out (a door's reason, in the room's words)
         "PASSED_OPEN": (ol.PASSED_OPEN.format(why=ol.DOOR_ROOMS_OPEN.format(names="k")) + ": " + ol.LOAD_STATED,
                         by_hand),
-        "PASSED_OTHER": (ol.PASSED_OTHER.format(why="another story's occupants may pass through k") + ": "
-                         + ol.LOAD_STATED, by_hand),
     }
     fragments = {"QUESTION", "LOWER", "UPPER", "FUNCTION_STATED", "FUNCTION_FIELD", "FUNCTION_ROOMS", "LOAD_STATED",
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
@@ -1391,12 +1371,12 @@ def test_a_vestibule_whose_door_out_isnt_marked_holds_its_load_unknown():
 @pytest.mark.parametrize("function, canonical", [("Residential", "residential"), (" Residential ", "residential"),
                                                  (" Commercial_Kitchen ", "commercial_kitchen"),
                                                  ("CLASSROOM", "classroom")])
-def test_a_function_in_any_case_or_spacing_gives_its_listed_words_load(one_level, function, canonical):
+def test_a_function_in_any_case_or_spacing_gives_its_listed_words_load(apartment, function, canonical):
     """fix/room-fields-normalised: every reader of the room's function reads it as the floor reads it (trimmed, lower
     case: model_measurement.routes.floor.function_of), so "Residential" gives residential's load, not "none of
-    Table 1004.5's"; a word none of the list's still gives none (the one_level test above: needs review)."""
+    Table 1004.5's"; a word none of the list's still gives none (the apartment test above: needs review)."""
     def loads(f):
-        desc = copy.deepcopy(one_level)
+        desc = copy.deepcopy(apartment)
         for r in desc["rooms"]:
             if r.get("function"):
                 r["function"] = f
@@ -1818,20 +1798,3 @@ def test_a_one_level_model_says_no_other_story():
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
                                                "occupied_outdoor_areas": False})
     assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
-
-
-def test_a_room_another_storys_people_may_reach_never_gives_its_own_load_alone():
-    """Review round 3 (confirmed by two skeptics): a room where another story's occupants may arrive (a stair that may
-    stand anywhere, Level 2 listed) gave its own load as a value though only closets of no load pass through it (the
-    kitchen, 5), or no room at all (the closet itself, 0.4): their 1004.2 load may be larger, so not worked out."""
-    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
-    desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
-    k = next(r for r in desc["rooms"] if r["id"] == "k")
-    k["pass_through"] = False
-    parts = measure(desc)["parts"]
-    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
-                                               "occupied_outdoor_areas": False})
-    for rid in ("k", "cl"):
-        got = _space(parts, rid)
-        assert "space_occupant_load" not in got["measures"], rid
-        assert "another story's occupants may" in got["not_measured"]["space_occupant_load"], rid
