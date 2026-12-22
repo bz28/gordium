@@ -859,6 +859,9 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
     most stories the building can have, nothing below its level of exit discharge), each only where measured."""
     is_bc = law.get("scope") == code_scope.BUILDING or bool(law.get("runs_for"))   # the EBCNYS reads the same facts
     if is_bc:
+        if law.get("runs_for"):
+            # the stated level read only under the work area method (GOD-81): set aside under another or none
+            building, values = existing_work.without_level(building, values)
         if law.get("runs_for") and existing_work.level_contradiction(building, interior, values):
             # its stated level left out where the work area drawn contradicts it, from the building block and the
             # check's values alike (review round 1 of part c2: a level sent in the values was still read)

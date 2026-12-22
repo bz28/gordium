@@ -80,6 +80,32 @@ def test_a_contradicted_level_is_unread_from_the_values_too(routes):
         assert any(k.endswith("existing_building.level_check") for k in mine), in_values
 
 
+def test_a_level_kept_under_another_method_or_none_is_never_read(routes):
+    """GOD-81: the alteration level is read only under the work area method. Every room marked in the work area with
+    Level 1 kept under the prescriptive method, or with no method stated: no level line (the level isn't read, so
+    nothing contradicts it), the Existing Building Code's line says the level was set aside, and with no method stated
+    Chapter 8's flags show (802.4 needs review: before, the unread Level 1 still took them away). Under the work area
+    method, the level line is as before. Nothing passes."""
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
+    base = {k: v for k, v in desc["building"].items() if k not in ("existing_building_work", "existing_building_method")}
+    for method in ("prescriptive", None, "work_area"):
+        desc["building"] = {**base, "existing_building_work": True, "alteration_level": "level_1",
+                            "change_of_occupancy": False, **({"existing_building_method": method} if method else {})}
+        with pytest.MonkeyPatch.context() as m:
+            m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
+            got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
+                               VALUES, ALLOWED, ground=FLAT)
+        mine = {i.get("rule") or i["id"]: i["status"] for i in _ebc(got)}
+        level_line = any(k.endswith("existing_building.level_check") for k in mine)
+        governs = next(i for i in got["items"] if i["id"].endswith("existing_building.governs"))
+        assert level_line == (method == "work_area"), method
+        assert ("isn't read" in governs["reason"]) == (method != "work_area"), (method, governs["reason"])
+        if method is None:
+            assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW
+        assert present.COMPLIES not in mine.values(), method
+
+
 def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(routes):
     """Review round 2 of part c2: Level 1 and no change of occupancy in the building block, but a change of occupancy
     in the check's values: neither is read, so Chapter 8's flags show (802.4 needs review), never hidden by the
