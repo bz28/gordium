@@ -7,27 +7,15 @@ namespace Gordium.Revit.Reading;
 /// the tick the click writes is the architect's statement, read as any other.</summary>
 public static class NoneReadings
 {
-    /// <summary>The kinds the worker reads, each with its line: exactly <c>none_readings.KINDS</c> and
-    /// <c>BUILDING_KINDS</c> (a test reads them from Python).</summary>
+    /// <summary>The kinds the worker reads, each with its tick: exactly <c>none_readings.KINDS</c> (a test reads them
+    /// from Python).</summary>
     public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark)> Kinds =
     [
         ("basement", Marks.NoBasements),
         ("ramp", Marks.NoRamps),
         ("alternating_tread_device", Marks.NoAlternatingTreadDevices),
         ("ships_ladder", Marks.NoShipLadders),
-        // the building checklist's facts (GOD-96): read "No" (the line's own NoneValue), the same way
-        ("exterior_exit_stairways", Marks.ExteriorExitStairways),
     ];
-
-    /// <summary>The answers a reading rests on, by its line: offered only while each still says "has none" ("Yes") as the
-    /// form shows it (the draft, else the saved mark). The exterior exit stairways' "No" rests on the architect's own "no
-    /// stairs" and "no ramps" (none_readings.py): changed after the check, the reading is stale and never offered
-    /// (GOD-96 review round 8). The other readings rest on the model, read again at each check.</summary>
-    public static readonly IReadOnlyDictionary<Guid, IReadOnlyList<MarkDefinition>> RestsOn =
-        new Dictionary<Guid, IReadOnlyList<MarkDefinition>>
-        {
-            [Marks.ExteriorExitStairways.Guid] = [Marks.NoStairs, Marks.NoRamps],
-        };
 
     /// <summary>The answer's readings, by tick: why the model shows none. Empty when none was sent (an older worker,
     /// nothing read) or a reading can't be read; a kind not known is left out.</summary>

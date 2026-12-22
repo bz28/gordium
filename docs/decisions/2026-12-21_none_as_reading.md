@@ -54,27 +54,20 @@ has a line to sit on.
   reading is never shown where that read didn't run). A walk or an entrance ramp outside isn't a room: the click
   confirms it.
 
-## The building checklist's facts (GOD-96)
+## The building checklist's facts wait (GOD-96)
 
-The same reading, offered as **No** on one line of "What's in the building" (the fact `building.<fact>`), only
-where nothing is stated of the fact, no door's exit mark shows or may show one (a mark that can't be read may be one:
-a word typed that isn't one of Gordium's, sent as typed in `exit_word_not_read`, or an exit named with no kind), and
-what the reading rests on is given whole.
+None of the building checklist's facts (a line of "What's in the building", the fact `building.<fact>`) is offered as
+a "No" reading yet. Nine review rounds each found a new case where a reading would offer a wrong "No", and every
+line was taken out. What stays is one piece a later reading needs: an exit mark the add-in can't read is sent as
+typed (`exit_word_not_read` on the door), since it may be any exit (review round 5).
 
-It is a **superset rule**: after five review rounds each found a new case a cleverer reading got wrong (a blank
-rating, a curtain wall, a porch by name, a ceiling over another part of the room, a stair-only room, an exit
-enclosure's door, open parking), only the simple, certain building is read, and anything unusual offers nothing, so
-the line stays for the architect to answer.
-
-- **Exterior exit stairways and ramps** (BCNYS 1027.3: open on at least one side): offered only where the architect
-  states no stairs (`stairs: []`, which the add-in sends only on the "no stairs" tick with no stair drawn) and no
-  ramps, and no door is marked one. Any stair drawn offers nothing: whether a flight is open to the outside isn't
-  read. Review round 7: the "no stairs" must be one the check takes (never beside rooms on more than one floor, a
-  floor above the ground outside, or two or more stories the check gives, where an outside stair not drawn yet may be
-  the way up), and the "no ramps" the architect's own, never a `reading: true` claim.
-  Review round 8: since it rests on those two answers, the add-in offers it only while both still say none on the
-  form (`NoneReadings.RestsOn`): the Ramps line answered Yes, or "no stairs" cleared, after the check, and the
-  reading is stale, neither shown nor taken by "Use what the model shows".
+**Exterior exit stairways wait** (BCNYS 1027, GOD-96's follow-up). The reading rested on the architect's own "no
+stairs" and "no ramps", and no door marked one. Review rounds 7 to 9 found that this "No" also rests on what the
+check takes of the "no stairs" (never beside more than one floor or two or more stories, where an outside stair not
+drawn yet may be the way up), and that readings are kept in the add-in until the next check: a story count, the
+Ramps line or the "no stairs" tick changed after the check left a "No" the one click would still write, setting
+1027.2 to 1027.6 aside. Offering it safely needs each reading kept with what it rested on at the check (as the Setup
+form's settled rules keep their basis), dropped once any of it changes.
 
 **Horizontal exits wait** (BCNYS 1026, GOD-96's follow-up). Review round 6 found that walls rated under 2 hours are
 no sign there is none: a horizontal exit whose walls are under 2 hours is the very failure 1026.2 ("The minimum

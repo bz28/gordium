@@ -31,12 +31,6 @@ agrees, so the offer is worth a click:
   `stairs_not_complete`: the host's reasons a ramp, ladder or device may be drawn where it doesn't read one). What isn't a room (a walk or an entrance ramp
   outside) isn't read: the host's own read of its Ramp elements is said beside it (the Revit checklist offers this
   reading only where that read is sure and finds none), and the click confirms the rest.
-
-The building checklist's facts (GOD-96), read "No" the same way, only where `building.<fact>` states nothing and no
-door's exit mark shows or may show one, and only where the case is simple and certain (review rounds 5 and 6: the
-cases kept coming, so anything else is left for the architect): exterior exit stairways (no stairs and no ramps, both
-stated by the architect and the "no stairs" taken by the check, 1027.3). Horizontal exits (1026), special fire protectives (716) and accessory occupancies
-(508.2) wait for GOD-96's follow-ups. The decision note says what each needs and why.
 """
 
 from __future__ import annotations
@@ -45,7 +39,6 @@ import math
 
 from model_measurement.interior import has_none
 from model_measurement.interior.read import INCHES
-from model_measurement.interior.stops import Stop
 
 # a flight within these is measured as a stairway (the stair rules hold it), never one of the devices: 8 1/4 in risers
 # and 9 in treads ([NY] RCNYS R318.7.5.1 "not more than 8 1/4 inches" and R318.7.5.2 "not less than 9 inches", the
@@ -170,85 +163,9 @@ def _ramp(description: dict) -> str | None:
             "(BCNYS 202: a ramp is steeper than 1 in 20)")
 
 
-# ---- the building checklist's facts (GOD-96): a reading of "No", the architect's to confirm -------------------------
-# Each is read only where the description states nothing of the fact (`building.<fact>`), nothing it gives shows or may
-# show one (a door marked one, a mark that can't be read), and everything it would rest on is given whole.
-
-# what each door exit mark shows of these facts (rooms' doors: doors[].exit_kind, the format's words; routes/floor.py)
-EXIT_KIND_FACT = {"exterior_stair_or_ramp": "exterior_exit_stairways"}
-# special fire protectives (BCNYS 716) wait for a door list known whole: the host sends doors even with a workset closed
-# or a link unloaded (InteriorReader.WorksetAndLinkBlockers), so a rolling fire door may go unread (review round 4)
-# accessory occupancies (BCNYS 508.2) wait too: rooms can't show what isn't one (open parking beside a lobby, a roof
-# deck), so no "No" read from the rooms is certain (review round 5; GOD-96's follow-up)
-# horizontal exits (BCNYS 1026) wait as well: walls rated under 2 hours are no sign there is none, since a horizontal
-# exit with such walls is the very failure 1026.2 catches (a mistyped rating, a 2-hour wall drawn as two 1-hour ones),
-# and a "No" would hide it (review round 6; GOD-96's follow-up)
-BUILDING_KINDS = ("exterior_exit_stairways",)
-
-
-def _stated(description: dict, fact: str) -> bool:
-    """Whether the description states anything of `fact` (`building.<fact>`, any value, or a block that can't be read)."""
-    block = description.get("building")
-    return block is not None and (not isinstance(block, dict) or block.get(fact) is not None)
-
-
-def _doors(description: dict):
-    """The description's doors as a list of mappings, or None where they aren't given whole."""
-    doors = description.get("doors")
-    if not isinstance(doors, list) or not all(isinstance(d, dict) for d in doors):
-        return None
-    return doors
-
-
-def _exit_marks_clear(doors: list, fact: str) -> bool:
-    """No door marked one of `fact`, and no exit mark that can't be read (it may be one): a kind outside the format's,
-    a word typed that isn't one (`exit_word_not_read`), or an exit named (`exit_id`) with no kind (routes/floor.py
-    refuses it, review round 1)."""
-    from model_measurement.routes.floor import EXIT_KINDS
-    for d in doors:
-        kind = d.get("exit_kind")
-        if kind is None:
-            if d.get("exit_id") is not None or d.get("exit_word_not_read") is not None:
-                return False                           # a word typed that isn't one of the format's (the host sends it
-            continue                                   # as typed, review round 5)
-        if not isinstance(kind, str) or kind not in EXIT_KINDS or EXIT_KIND_FACT.get(kind) == fact:
-            return False
-    return True
-
-
-def _exterior_exit_stairways(description: dict, stated_stories=None) -> str | None:
-    """Superset rule (review round 5, after three rounds of geometry: porches by name, ceilings over each nosing, sloped
-    ceilings): offered only where the description states no stairs at all (`stairs: []`, which the host sends only on
-    the architect's "no stairs" tick with no stair drawn), that statement is taken (the checker refuses it beside more
-    than one floor or two or more stories, `_stairs_against_floors`: a building that may have an upper floor may reach
-    it by an outside stair not drawn yet, review round 7), the architect's own "no ramps" tick is taken, and no door is
-    marked one. A building with any stair offers nothing: whether a flight is open to the outside isn't read."""
-    from model_measurement.interior import BUILDING_LANDING, _stairs_against_floors
-    from model_measurement.interior.read import Reader
-    doors = _doors(description)
-    if doors is None or not _exit_marks_clear(doors, "exterior_exit_stairways"):
-        return None
-    if description.get("stairs") != [] or description.get("stairs_found") or description.get("stairs_not_complete"):
-        return None
-    if _stairs_against_floors(description, Reader(description["units"]), stated_stories, landing=BUILDING_LANDING):
-        return None                                    # "no stairs" isn't taken: the checker's own refusal stands
-    claims, _ = has_none.read(description)
-    if (claims.get("ramp") or {}).get("reading") is not False:
-        return None                                    # a ramp outside isn't a room: only the architect's tick says none
-                                                       # (a claim that is Gordium's reading, `reading: true`, isn't one
-                                                       # the architect stated, as routes/__init__.py reads it; round 7)
-    return ("you stated no stairs and no ramps, and no door is marked an exit to an exterior stair or ramp (BCNYS 1027.3: "
-            "an exterior exit stairway or ramp is open on at least one side)")
-
-
-_BUILDING_READ = {"exterior_exit_stairways": _exterior_exit_stairways}
-
-
-def readings(description, stated_stories=None) -> dict:
+def readings(description) -> dict:
     """{kind: why the model shows none} for each kind of KINDS the description claims nothing of and the model's
-    contents agree with none of; {} where none can be offered. Never a claim (module docstring). `stated_stories`: the
-    stories the check gives the building, as `interior._stairs_against_floors` reads them (two or more: "no stairs"
-    isn't taken, so nothing resting on it is offered)."""
+    contents agree with none of; {} where none can be offered. Never a claim (module docstring)."""
     if not isinstance(description, dict):
         return {}
     ft = _feet(description)
@@ -262,14 +179,7 @@ def readings(description, stated_stories=None) -> dict:
     open_stairs = [k for k in ("alternating_tread_device", "ships_ladder") if k not in claimed and _taken(description, k)]
     if open_stairs and (why := _stairs(description)):
         out.update({k: f"{why}; {_DEVICE_WORDS[k]})" for k in open_stairs})
-    for fact, read in _BUILDING_READ.items():
-        try:
-            why = None if _stated(description, fact) else read(description, stated_stories)
-        except (TypeError, ValueError, KeyError, AttributeError, Stop):
-            why = None                                 # a description in a shape these don't read: never a reading
-        if why:
-            out[fact] = why
     return out
 
 
-__all__ = ["ATD_LEAST_DEGREES", "BUILDING_KINDS", "KINDS", "RISER_MOST", "TREAD_LEAST", "WALKING_SLOPE_MOST", "readings"]
+__all__ = ["ATD_LEAST_DEGREES", "KINDS", "RISER_MOST", "TREAD_LEAST", "WALKING_SLOPE_MOST", "readings"]

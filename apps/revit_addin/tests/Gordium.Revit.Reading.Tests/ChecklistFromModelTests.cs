@@ -586,83 +586,9 @@ public sealed class ChecklistFromModelTests
         Assert.Single(read);                                                   // empty, not text or not known: left out
         using var none = JsonDocument.Parse("{}");
         Assert.Empty(NoneReadings.Read(none.RootElement));
-        var json = Env.RunCode("import json; from model_measurement.interior import none_readings as r; "
-                               + "print(json.dumps([list(r.KINDS), list(r.BUILDING_KINDS)]))");
+        var json = Env.RunCode("import json; from model_measurement.interior import none_readings as r; print(json.dumps(list(r.KINDS)))");
         using var kinds = JsonDocument.Parse(json);
-        var ticks = kinds.RootElement[0].EnumerateArray().Select(e => e.GetString()).ToList();
-        var facts = kinds.RootElement[1].EnumerateArray().Select(e => e.GetString()).ToList();
-        Assert.Equal(ticks.Concat(facts), NoneReadings.Kinds.Select(k => k.Kind));
-        // a "has none" kind is its tick; a building fact is its building checklist line (GOD-96)
-        Assert.All(NoneReadings.Kinds.Where(k => ticks.Contains(k.Kind)), k => Assert.Contains(HasNone.Claims, c => c.Kind == k.Kind && c.Mark == k.Mark));
-        Assert.All(NoneReadings.Kinds.Where(k => facts.Contains(k.Kind)), k => Assert.Equal("building." + k.Kind, k.Mark.Feeds));
-    }
-
-    /// <summary>GOD-96: a building fact the last check read the model to show none of is offered as No on its line,
-    /// taken only by the click, as a "has none" tick's reading is.</summary>
-    [Fact]
-    public void A_building_facts_reading_is_offered_as_no_and_taken_only_by_the_click()
-    {
-        var draft = new SetupDraft();
-        draft.Choose(Marks.NoStairs, "Yes");                                       // the answers the reading rests on
-        draft.Choose(Marks.NoRamps, "Yes");
-        var readings = new Dictionary<Guid, string>
-        {
-            [Marks.ExteriorExitStairways.Guid] = "you stated no stairs and no ramps",
-        };
-        var items = Read(Model(), draft, readings);
-        var outside = items.Single(i => i.Mark == Marks.ExteriorExitStairways);
-        Assert.True(outside.Hint!.ReadNone);
-        Assert.False(outside.Hint.Drawn);
-        Assert.Equal("No", outside.Hint.Value);                                    // the line's own "has none"
-        Assert.Equal(outside.NoneValue, outside.Hint.Value);
-        Assert.Equal($"{ChecklistFromModel.ReadNoneWords}: No · you stated no stairs and no ramps",
-                     ChecklistFromModel.HintWords(outside, draft));
-        var use = ChecklistFromModel.Suggested(items, draft);
-        Assert.Contains((Marks.ExteriorExitStairways, "No"), use);
-        Assert.DoesNotContain(use, x => x.Mark == Marks.HorizontalExits);           // no reading: nothing offered
-        Assert.All(items.Where(i => i.Mark != Marks.NoRamps), i => Assert.True(i.Blank(draft)));   // never taken without the click
-        draft.Choose(Marks.ExteriorExitStairways, "Yes");                           // the architect's answer stands
-        Assert.DoesNotContain(ChecklistFromModel.Suggested(Read(Model(), draft, readings), draft), x => x.Mark == Marks.ExteriorExitStairways);
-        using var answer = JsonDocument.Parse("""{"none_readings": {"exterior_exit_stairways": "you stated no stairs", "horizontal_exits": "every wall under 2 hours", "accessory_occupancies": "every room is R-2"}}""");
-        var sent = NoneReadings.Read(answer.RootElement);
-        Assert.Equal("you stated no stairs", sent[Marks.ExteriorExitStairways.Guid]);
-        // review rounds 5 and 6: accessory occupancies (rooms can't show open parking or a roof deck) and horizontal
-        // exits (walls under 2 hours would hide the very failure 1026.2 catches) aren't read: never offered
-        Assert.False(sent.ContainsKey(Marks.AccessoryOccupancies.Guid));
-        Assert.False(sent.ContainsKey(Marks.HorizontalExits.Guid));
-    }
-
-    /// <summary>GOD-96 review round 8: the exterior exit stairways' "No" rests on the architect's "no stairs" and "no
-    /// ramps"; changed after the check (the Ramps line on the same card answered Yes, the "no stairs" tick cleared), the
-    /// reading is stale: not offered, not taken by "Use what the model shows", its words not shown. Kept as long as both
-    /// still say none, saved or chosen.</summary>
-    [Fact]
-    public void A_building_facts_reading_is_withdrawn_once_an_answer_it_rests_on_changes()
-    {
-        var readings = new Dictionary<Guid, string> { [Marks.ExteriorExitStairways.Guid] = "you stated no stairs and no ramps" };
-        bool Offered(SetupDraft d)
-        {
-            var items = Read(Model(), d, readings);
-            var outside = items.Single(i => i.Mark == Marks.ExteriorExitStairways);
-            var offered = ChecklistFromModel.Suggested(items, d).Any(x => x.Mark == Marks.ExteriorExitStairways);
-            Assert.Equal(offered, ChecklistFromModel.HintWords(outside, d)?.Contains("you stated no stairs") ?? false);
-            return offered;
-        }
-        SetupDraft Draft(string? stairs, string? ramps)
-        {
-            var d = new SetupDraft();
-            if (stairs is not null) d.Choose(Marks.NoStairs, stairs);
-            if (ramps is not null) d.Choose(Marks.NoRamps, ramps);
-            return d;
-        }
-        Assert.True(Offered(Draft("Yes", "Yes")));
-        Assert.False(Offered(Draft("Yes", "No")));                                  // the building has ramps
-        Assert.False(Offered(Draft("No", "Yes")));                                  // "no stairs" cleared
-        Assert.False(Offered(Draft(null, null)));                                   // neither stated: nothing to rest on
-        Assert.False(Offered(Draft("Yes", null)));
-        // a reading that rests on nothing (the #572 readings) is as before
-        var basements = Read(Model(), Draft(null, null)).Single(i => i.Mark == Marks.NoBasements);
-        Assert.True(basements.Hint!.ReadNone);
-        Assert.True(basements.Hint.Holds(Draft(null, null)));
+        Assert.Equal(kinds.RootElement.EnumerateArray().Select(e => e.GetString()), NoneReadings.Kinds.Select(k => k.Kind));
+        Assert.All(NoneReadings.Kinds, k => Assert.Contains(HasNone.Claims, c => c.Kind == k.Kind && c.Mark == k.Mark));
     }
 }

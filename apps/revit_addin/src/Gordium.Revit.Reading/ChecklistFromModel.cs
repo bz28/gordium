@@ -25,15 +25,6 @@ public sealed record ChecklistHint(MarkDefinition Mark, string? Value, string Wo
     /// architect has answered the line (review round 1: a reading of none beside their own No contradicted it).</summary>
     public ChecklistHint? Instead { get; init; }
 
-    /// <summary>The fields a reading rests on (<see cref="NoneReadings.RestsOn"/>): null, none.</summary>
-    public IReadOnlyList<SetupField>? RestsOn { get; init; }
-
-    /// <summary>Whether a reading still stands: each answer it rests on still says "has none" ("Yes") as the form shows it
-    /// (the draft's choice, else the saved mark). Changed since the check, the reading is stale: not offered, not taken
-    /// (GOD-96 review round 8: "you stated no stairs and no ramps" beside a Ramps line just answered Yes).</summary>
-    public bool Holds(SetupDraft? draft) =>
-        RestsOn is null || RestsOn.All(f => (draft?.Chosen(f.Mark) ?? f.CurrentChoice?.Value ?? f.Current) == "Yes");
-
     /// <summary>None found, but the read can't be sure (eval 2026-12-15, S1 and S2: a linked model not loaded, a floor's
     /// outline not read, or only openings a stair stands in): nothing suggested, and "None of the others" never covers
     /// it either; the architect answers it.</summary>
@@ -48,9 +39,8 @@ public sealed record ChecklistHint(MarkDefinition Mark, string? Value, string Wo
 /// lift, a ramp, or a shaft opening, the card suggests Yes on its line, with what was found; the architect confirms it
 /// (Use what the model shows), nothing is chosen without that click. Where none is drawn the line says so, and nothing
 /// more: a feature not drawn is never suggested "none". A line the model shows one on is never answered "none" by "None
-/// of the others" (<see cref="BuildingChecklist.NoneOfTheOthersChoices"/>). Exterior exit stairways aren't read from the
-/// drawing: whether a stair is outside the building isn't known from Revit's stairs alone (the worker's "No" reading,
-/// <see cref="NoneReadings"/>, rests only on the architect's own "no stairs" and "no ramps", GOD-96). Revit-free: the Revit layer only lists the
+/// of the others" (<see cref="BuildingChecklist.NoneOfTheOthersChoices"/>). Exterior exit stairways aren't read: whether a
+/// stair is outside the building isn't known from Revit's stairs alone. Revit-free: the Revit layer only lists the
 /// elements (RevitMarks.ReadDrawn).
 /// </summary>
 public static class ChecklistFromModel
@@ -293,8 +283,7 @@ public static class ChecklistFromModel
     public static IReadOnlyList<(MarkDefinition Mark, string Value)> Suggested(IReadOnlyList<ChecklistItem> items, SetupDraft? draft,
                                                                              IReadOnlyList<ChecklistItem>? seen = null) =>
         (items ?? throw new ArgumentNullException(nameof(items)))
-            .Where(i => (i.Hint is { Drawn: true }
-                         || i.Hint is { ReadNone: true } h && h.Holds(draft) && (seen is null || seen.Contains(i))) && i.Blank(draft))
+            .Where(i => (i.Hint is { Drawn: true } || i.Hint is { ReadNone: true } && (seen is null || seen.Contains(i))) && i.Blank(draft))
             .Select(i => (i.Mark, i.Hint!.Value!)).ToList();
 
     /// <summary>The line's hint with the last check's reading of none where the model's own read draws none and is sure
@@ -302,24 +291,13 @@ public static class ChecklistFromModel
     /// gets a reading only beside its own sure "none found" (never where the model's features weren't read: the
     /// checker's reading of a ramp sees the rooms' floors, not the Ramp elements), and a line with no reading keeps its
     /// hint. <paramref name="readings"/>: <see cref="NoneReadings.Read"/>'s.</summary>
-    public static ChecklistHint? WithReading(MarkDefinition mark, ChecklistHint? hint, IReadOnlyDictionary<Guid, string> readings, string noneValue,
-                                             IReadOnlyList<SetupField>? fields = null)
+    public static ChecklistHint? WithReading(MarkDefinition mark, ChecklistHint? hint, IReadOnlyDictionary<Guid, string> readings, string noneValue)
     {
         ArgumentNullException.ThrowIfNull(mark);
         ArgumentNullException.ThrowIfNull(readings);
         if (hint is { LeftToYou: true } || hint is null && Reads(mark) || !readings.TryGetValue(mark.Guid, out var why))
             return hint;
-        // the answers it rests on, as the form's fields (review round 8): one not among them can't be seen to hold, so
-        // the reading isn't offered
-        IReadOnlyList<SetupField>? restsOn = null;
-        if (NoneReadings.RestsOn.TryGetValue(mark.Guid, out var premises))
-        {
-            var found = premises.Select(p => fields?.FirstOrDefault(f => f.Mark == p)).ToList();
-            if (found.Any(f => f is null))
-                return hint;
-            restsOn = found.Select(f => f!).ToList();
-        }
-        return new(mark, noneValue, hint is null ? why : $"{why}; {hint.Words}") { ReadNone = true, Instead = hint, RestsOn = restsOn };
+        return new(mark, noneValue, hint is null ? why : $"{why}; {hint.Words}") { ReadNone = true, Instead = hint };
     }
 
     /// <summary>The words under a line (plan A2): "From the model: Yes · 21 shafts or floor openings drawn: …" where one is
@@ -331,7 +309,7 @@ public static class ChecklistFromModel
         ArgumentNullException.ThrowIfNull(item);
         if (item.Hint is not { } h)
             return null;
-        if (h.ReadNone && (!item.Blank(draft) || !h.Holds(draft)))      // answered, or stale (review round 8)
+        if (h.ReadNone && !item.Blank(draft))
             return h.Instead is { } own ? HintWords(item with { Hint = own }, draft) : null;
         if (h.ReadNone)
             return $"{ReadNoneWords}: {item.Choices.FirstOrDefault(c => c.Value == h.Value)?.Label ?? h.Value} · {h.Words}";
