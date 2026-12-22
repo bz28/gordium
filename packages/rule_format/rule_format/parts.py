@@ -830,7 +830,8 @@ def _stop_key(rule: dict, values: dict, kinds: dict):
         names = set()
         for t in (texts[0], texts[2], *texts[1]):
             if t is not _ABSENT:
-                names |= formula.names(t)
+                names |= set(formula._fixed(t)[2])     # every name evaluate reads (formula.names leaves out one
+                #                                        written as a measure and called as a function too: min, max)
         read = tuple((n, type(v), repr(v) if type(v) is float else v, kinds.get(n))
                      for n in sorted(names) for v in (values.get(n),))
         key = (texts, rule.get("kind") == "flag", read)

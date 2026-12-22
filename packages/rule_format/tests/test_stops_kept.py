@@ -92,6 +92,17 @@ def test_the_key_tells_apart_what_evaluate_does_and_only_that():
     assert key(r, {"x": 1}, KINDS) != key({**r, "review_when": [{"when": "y > 1"}]}, {"x": 1}, KINDS)
 
 
+def test_a_measure_named_like_a_function_is_in_the_key():
+    """Review round 1: formula.names leaves out a name that is also called (`min(x, 1)`), but evaluate reads a bare
+    `min` as a measure: keyed by formula.names, min = 1 was answered from min = 5's pass."""
+    r = _rule("min >= 3 and min(x, 1) >= 0")
+    kinds = {**KINDS, "min": "number"}
+    assert parts._stop_key(r, {"x": 1, "min": 5}, kinds) != parts._stop_key(r, {"x": 1, "min": 1}, kinds)
+    parts._STOPS.clear()
+    assert parts._stop_kept(r, {"x": 1, "min": 5}, kinds) == (None, "pass")
+    assert parts._stop_kept(r, {"x": 1, "min": 1}, kinds) == (None, "fail")
+
+
 def test_what_cant_be_a_key_is_worked_afresh():
     assert parts._stop_key(_rule("x >= ("), {"x": 1}, KINDS) is None                 # a formula that can't be read
     assert parts._stop_key(_rule("x in y"), {"x": 1, "y": [1, 2]}, KINDS) is None    # a list: no key
