@@ -678,8 +678,9 @@ class _Floor:
     def through(self, rid) -> set:
         """The rooms whose people leave through this one (1004.2.1): every room with no door of its own to a corridor,
         a stair or outside that is reached from this room's doors, straight or through others like it. A room that
-        could leave through two rooms counts in both (the cautious side)."""
-        inner = lambda o: bool(o) and o not in self.crossed and self.uses.get(o) not in BEYOND and not self.out(o)
+        could leave through two rooms counts in both (the cautious side). An elevator or a shaft holds nobody who
+        leaves through a room: it is never one of them."""
+        inner = lambda o: bool(o) and o not in self.crossed and self.uses.get(o) not in (*BEYOND, *QUIET) and not self.out(o)
         def reach(start, without=None):
             got, todo = set(), [start]
             while todo:
