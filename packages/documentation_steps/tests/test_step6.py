@@ -1058,6 +1058,10 @@ def test_a_stair_or_ramp_is_always_a_whole_obstacle_never_a_shorter_path():
     # and with no `walked` word (an older read) the stair is in the way all the same: never a length
     assert stair_room(st(walked=False), [("s", (-0.25, 10), 3.0)], ("s",))["used_ft"] is None
     assert not hasattr(exit_limits, "_doorway")
+    # round 8 (1): steps outside the room, beyond the ticked door, are not in its floor: the room measures as without them
+    outside = [{"id": "st", "name": "stair", "walked": True, "outline": [[-12, 8], [-0.5, 8], [-0.5, 12], [-12, 12]]}]
+    got, bare = stair_room(outside, [("s", (-0.25, 10), 3.0)], ("s",)), stair_room([], [("s", (-0.25, 10), 3.0)], ("s",))
+    assert got["used_ft"] == bare["used_ft"] and 22.6 <= got["used_ft"] <= 22.8 and got["k"] == bare["k"] != "input"
 
 
 def test_a_curtain_wall_door_is_placed_on_the_nearest_edge_of_the_rooms_it_joins():
@@ -1122,3 +1126,8 @@ def test_a_door_onto_a_court_said_to_be_not_a_room_is_asked_in_step_07s_words():
     note = card(rd, r)["note"]
     assert 'The path ends at Door 7, ticked as leading out through an enclosed space marked "Not a room" in Step 01' in note
     assert "opening straight to the outside" not in note
+    rd["building"]["exit_limits"] = said(rd["floors"][0], "7", "11")               # round 8 (2): each ticked door in its own words
+    note = card(rd, r)["note"]
+    assert ('The path ends at Door 7, ticked as leading out through an enclosed space marked "Not a room" in Step 01 (an exit only if that '
+            "space is outdoors and leads away from the building); Door 11, ticked as opening straight to the outside or into an exit stair: "
+            "nothing beyond it is measured.") in note
