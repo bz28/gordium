@@ -178,7 +178,10 @@ def _own_h(tri) -> float:
         candidates += list(S[j] + us[on][:, None] * D[j])
     points = np.array(candidates)
     corner = np.array(corners)
-    return np.hypot(points[:, None, 0] - corner[None, :, 0], points[:, None, 1] - corner[None, :, 1]).min(axis=1).max()
+    far = np.hypot(points[:, None, 0] - corner[None, :, 0], points[:, None, 1] - corner[None, :, 1])
+    # Python's own min and max over the same values in the same order, as ever: numpy's pass a NaN through where
+    # Python's (order-dependent) may not, so a corner at infinity or an overflow gave another h (review round 1)
+    return max(min(row) for row in far)
 
 
 FAR = 1e-6           # in: a distance this far from the reach test's line is sure (its float error is ~1e-12 in)
