@@ -63,7 +63,7 @@ from rule_format.published import frozen, unreadable as _unreadable   # the vali
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
 from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, set_aside,
-                             setup_facts)
+                             setup_facts, units_at_most)
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -786,9 +786,13 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 occupant_load.apply(got["parts"], outdoor.indoors(interior)[0], load_factors, block, stated)
                 # the most occupants any story can hold, a building measure (1007.1.2's flag: three exits from 501)
                 most = occupant_load.greatest_story_load(got["parts"], got.get("building"), stated)
+                # the most dwelling and sleeping units the building contains (907.2.9.1's third condition, GOD-93):
+                # from what the architect states, never Gordium's own grouping
+                units = units_at_most.units_at_most(got["parts"], got.get("building"), stated, values)
                 lv = got.setdefault("building", {"measures": {}, "not_measured": {}, "more": {}})
                 for k in ("measures", "not_measured", "more"):
                     lv.setdefault(k, {}).update(most[k])
+                    lv[k].update(units[k])
             work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
             # a change in level of 1/4 in or less walked: the figures added here from the routes stand on it too
             confirm_level_changes(got["parts"], got.get("building"))
@@ -922,9 +926,11 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
 # what the architect states that the model's levels can't show, over the levels' facts: a floor more than 30 ft below
 # the level of exit discharge (405.1: underground_building), a floor more than 75 ft up (202: high_rise_building)
 STATED_OVER = {"underground_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
-                                        "no_intermediate_level", "story_occupant_loads_at_most"),
+                                        "no_intermediate_level", "story_occupant_loads_at_most",
+                                        units_at_most.UNITS_MOST),
                "high_rise_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
-                                      "no_intermediate_level", "story_occupant_loads_at_most")}
+                                      "no_intermediate_level", "story_occupant_loads_at_most",
+                                      units_at_most.UNITS_MOST)}
 
 
 def _stated_over_measured(measures: dict, stated: dict) -> dict:
@@ -1075,7 +1081,8 @@ FLAG_UNMEASURED = " Gordium couldn't settle whether this applies from the model'
 # each measured building fact's words, and the words of the facts it stands on (story_place.building's `more`)
 MEASURED_WORDS = {"stories_above_lowest_at_most": ("count_words",), "no_level_below_exit_discharge": ("below_words",),
                   "no_intermediate_level": ("count_words", "below_words", "intermediate_words"),
-                  "story_occupant_loads_at_most": ("greatest_words",)}
+                  "story_occupant_loads_at_most": ("greatest_words",),
+                  units_at_most.UNITS_MOST: (units_at_most.WORDS,)}
 
 
 def _measured_words(names, measured_building) -> str:
