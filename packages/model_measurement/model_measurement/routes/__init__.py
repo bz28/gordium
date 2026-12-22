@@ -261,6 +261,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     _withhold_ceilings(parts, floor, description)
     _not_measured_yet(parts)
     _confirm_level_changes(parts, floor, out)
+    _common_path_ceilings(parts)                         # last: what every step above left measured (GOD-152)
     out["parts"] = parts
     return out
 
@@ -984,6 +985,8 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         near = [g for g in held.gone if any(rid in d.sides and g in d.sides
                                             for d in {**whole.doors, **whole.closed}.values())]
         common, count = p["measures"].get("space_common_path"), p["measures"].get("space_exit_count")
+        proved = (p["more"].get("space_common_path") or {}).get(PROVED) if isinstance(
+            p["more"].get("space_common_path"), dict) else None   # its sampled figure's proof, if any (GOD-152)
         ways = sum(1 for d in world.doors.values() if rid in d.face) + sum(1 for a, b, _ in world.passages
                                                                          if rid in (a, b))
         # its way out may be through a part left out: never 0 (a room with no door at all keeps its true 0, as on a
@@ -1032,6 +1035,13 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         stated = any("space_common_path" in (p.get(k) or {}) for k in ("confirm", "rests_on", "architect_stated"))
         # a ceiling reads no `confirm`: never beside a reading said on this story, a left-out room's included (the
         # readings are said from the whole story, never the solid one; round 2 of RT-28's review)
+        if isinstance(proved, dict):                     # two exits or more: the sampled figure proves nothing, its
+            if isinstance(common, (int, float)) and isinstance(proved.get("at_most"), float):   # travel figure does
+                why = why + "; " + Stop("common_path_at_most_travel", sampled=f"{common:.2f}",
+                                        most=f"{proved['at_most']:.2f}").reason
+                common = proved["at_most"]
+            else:
+                common = None
         if (isinstance(common, (int, float)) and math.isfinite(common) and not stated and not _level_readings(whole)
                 and not _high_top_readings(whole)):
             p.setdefault("bounds", {})["space_common_path"] = {"at_most": float(common), "why": why}
@@ -3102,7 +3112,51 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
     if common is not None:
         p["measures"]["space_common_path"] = _feet(common.figure)
         p["more"]["space_common_path"] = _figure(common)
+        if len(routes.exits) >= 2:                # sampled, never proved: what is (_common_path_ceilings, GOD-152)
+            p["more"]["space_common_path"][PROVED] = _proved_at_most(routes, rid)
     return p
+
+
+PROVED = "proved"     # a space's common path's `more`: {"at_most": its travel figure, ft} or {"not_proved": why}
+
+
+def _proved_at_most(routes, rid) -> dict:
+    """What is proved of a space's common path where its story has two exits or more (GOD-152): no longer than the
+    space's own travel figure. A point's common path is the walk it shares toward two exits, never past the nearer
+    exit, so never longer than its travel distance to the nearest exit; and the travel figure is a proved bound over
+    the space's floor (decision 3: a route grows no faster than you walk). The sampled common path has no such proof:
+    it can grow faster than you walk toward a place where two routes part, then fall to nothing (review round 1 of
+    #597: a room's figure 60.44 in, a point 1 in off measuring 60.67 in)."""
+    try:
+        return {"at_most": _feet(farthest(_TravelOnly(routes, {rid})).figure)}
+    except Stop as s:
+        return {"not_proved": "its travel distance, which would bound it, isn't measured: " + s.reason}
+
+
+def _common_path_ceilings(parts) -> None:
+    """GOD-152: a space's sampled common path (story with two exits or more) goes to the rules only as the most it
+    can be, its own travel figure (`bounds`: rule_format.parts.under_bounds, a pass only where every value up to it
+    passes, a needs review where they differ); the sampled figure stays in `more` and in the words. Worked last,
+    after every step that withholds the figure (an untraced or merged exit, a solid story): a figure withheld stays
+    withheld. A figure standing on a reading to confirm, a requirement or a statement of the architect's (`confirm`,
+    `rests_on`, `architect_stated`): not measured (a most-it-can-be carries no such words: they would be dropped)."""
+    m = "space_common_path"
+    for p in parts.get("space") or []:
+        value, proved = p["measures"].get(m), ((p["more"].get(m) or {}).get(PROVED) if isinstance(p["more"].get(m),
+                                                                                                   dict) else None)
+        if not isinstance(proved, dict) or isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        del p["measures"][m]
+        sampled = f"{value:.2f}"
+        stated = any(m in (p.get(k) or {}) for k in ("confirm", "rests_on", "architect_stated"))
+        if isinstance(proved.get("at_most"), float) and math.isfinite(proved["at_most"]) and not stated:
+            why = Stop("common_path_at_most_travel", sampled=sampled, most=f"{proved['at_most']:.2f}").reason
+            p["not_measured"][m] = why
+            p.setdefault("bounds", {})[m] = {"at_most": proved["at_most"], "why": why}
+        else:
+            words = proved.get("not_proved") or ("it stands on " + "; ".join(
+                str((p.get(k) or {})[m]) for k in ("confirm", "rests_on", "architect_stated") if m in (p.get(k) or {})))
+            p["not_measured"][m] = Stop("common_path_unproved", sampled=sampled, why=words).reason
 
 
 def _enclosure_rating(p: dict, item: dict) -> None:

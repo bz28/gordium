@@ -117,6 +117,14 @@ STOPS = {
                     "beside {it}, so its way out may run through {it} and this isn't known. Why {it} {isnt} read: {why}",
     "solid_ceiling": "a route may cross {names}, which {isnt} read, so this is only the most it can be: it is measured "
                      "round {it}, and a real route may only be shorter. Why {it} {isnt} read: {why}",
+    # a space's common path (GOD-152): its sampled figure is shown, the rules read only what is proved
+    "common_path_at_most_travel": "the longest common path Gordium finds here is {sampled} ft, but sampling can't "
+                                  "prove it is the longest (a common path can grow faster than you walk toward a "
+                                  "place where two routes part, then fall to nothing); what is proved is that it is "
+                                  "no longer than this space's travel distance, {most} ft",
+    "common_path_unproved": "the longest common path Gordium finds here is {sampled} ft, but sampling can't prove it "
+                            "is the longest (a common path can grow faster than you walk toward a place where two "
+                            "routes part, then fall to nothing), and {why}",
     "solid_read_only": "measured on the rooms read only ({names} {isnt} read): {reason}",
     "solid_load": "the story's routes are measured round {names}, which {isnt} read and {has} no routes of {its} own. "
                   "Why {it} {isnt} read: {why}",

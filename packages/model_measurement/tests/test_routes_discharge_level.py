@@ -229,8 +229,11 @@ def test_skeptic_a_a_stair_whose_foot_opens_into_the_credited_one_counts_in_the_
 
 def test_skeptic_a_the_rooms_common_paths_and_the_dead_ends_stand_on_the_reading_too():
     out = measure(building(), ground=GROUND, facts=FACTS)
-    spaces = [p for p in out["parts"]["space"] if p["id"].startswith("b") and "space_common_path" in p["measures"]]
+    spaces = [p for p in out["parts"]["space"] if p["id"].startswith("b") and "figure" in (p["more"].get(
+        "space_common_path") or {})]
     assert spaces and all("1028.2" in p["rests_on"]["space_common_path"] for p in spaces)
+    # the rules read no figure there (sampled, and standing on 1028.2: GOD-152), the reading said in the reason
+    assert all("1028.2" in p["not_measured"]["space_common_path"] and "bounds" not in p for p in spaces)
 
 
 def test_skeptic_b_the_sight_line_starts_past_the_doors_not_in_their_walls():

@@ -1,0 +1,96 @@
+"""GOD-152: a space's common path goes to the rules only as what is proved of it, never as the sampled figure.
+
+The sampled figure (decision 3's sampling over decision 5's common path) bounds a triangle by its corners plus its
+own size, which holds for a value that grows no faster than you walk. A common path doesn't: toward a place where two
+routes part it can climb, then fall to nothing, so a point between samples can beat the figure (review round 1 of
+#597: the room below, 60.44 in, a point an inch off measuring 60.67 in). What is proved: a point's common path is
+never longer than its travel distance to the nearest exit, and the space's own travel figure bounds that over its
+floor. So with two exits or more the rules read space_common_path as "at most the space's travel figure"
+(rule_format.parts.under_bounds: a pass only where every value up to it passes), the sampled figure kept in `more` and
+said in the words. With one exit the common path is the travel distance itself, proved, and read as before. Each test
+fails on main."""
+
+import sys
+from pathlib import Path
+
+from model_measurement.routes import PROVED, measure
+from model_measurement.routes.common_path import _CommonPathSampler
+from model_measurement.routes.stops import STOPS
+from rule_format.parts import rows
+
+sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
+from routes_layouts import FT, description, door, rect, room, routes  # noqa: E402
+
+BEATEN_AT = (164.5, 78.05600477829068)     # in: a point of the room's clear floor past the sampled figure (main)
+
+
+def obstructed_room():
+    """Review round 1's room: 26 by 20 ft, an obstruction 3.3 by 1.2 ft, exit A in the north wall at x 5.99 ft and B in
+    the west wall at y 14.84 ft. Its common path climbs toward BEATEN_AT, then falls to 0 an inch on (its two routes
+    part there): main sampled 60.44 in from the clear floor, and BEATEN_AT measures 60.67 in."""
+    o = [rect(9.806746482597047, 9.795263344726674, 13.131051706757685, 10.948967575544165)]
+    return description([room("r", rect(0, 0, 26, 20), use="day_care", obstructions=o)],
+                       [door("x", (5.986951338153774, 20.25), (1, 0), ("r", "outside"), exit_id="A"),
+                        door("y", (-0.25, 14.842483339286177), (0, 1), ("r", "outside"), exit_id="B")])
+
+
+def one_exit_room():
+    """The same room with exit A alone: its common path is its travel distance, proved."""
+    o = [rect(9.806746482597047, 9.795263344726674, 13.131051706757685, 10.948967575544165)]
+    return description([room("r", rect(0, 0, 26, 20), use="day_care", obstructions=o)],
+                       [door("x", (5.986951338153774, 20.25), (1, 0), ("r", "outside"), exit_id="A")])
+
+
+def _space(desc):
+    return {p["id"]: p for p in measure(desc)["parts"]["space"]}["r"]
+
+
+def _rule(limit):
+    return {"id": "synthetic.common_path", "kind": "rule", "topic": "egress", "title": "SYNTHETIC common path",
+            "for_each": "space", "when_none": "not_applicable", "check": f"space_common_path <= {limit}"}
+
+
+def _row(limit, part):
+    [row] = [r for r in rows(_rule(limit), {"space": [part]}, {}, {}) if r.get("id") == part["id"]]
+    return row
+
+
+def test_the_rules_never_read_a_common_path_under_a_point_of_the_floor():
+    """What the rules read of the common path (its value, or the most it can be) is never under the common path at a
+    point of the floor (main gave them the sampled 5.04 ft, under the 5.06 ft at BEATEN_AT)."""
+    point = _CommonPathSampler(routes(obstructed_room())).travel(BEATEN_AT) / FT
+    space = _space(obstructed_room())
+    read = space["measures"].get("space_common_path", (space.get("bounds") or {}).get("space_common_path",
+                                                                                     {}).get("at_most"))
+    assert read is not None and read >= point, (read, point)
+    assert "space_common_path" not in space["measures"]
+    sampled = space["more"]["space_common_path"]["figure"]
+    assert sampled < point                                   # the sampled figure (shown) is beaten, as on main
+    most = space["more"]["space_common_path"][PROVED]["at_most"]
+    assert space["bounds"]["space_common_path"]["at_most"] == most and most >= point
+    assert f"{sampled:.2f} ft" in space["not_measured"]["space_common_path"]          # both said, in words
+    assert f"{most:.2f} ft" in space["not_measured"]["space_common_path"]
+
+
+def test_a_limit_between_the_sampled_figure_and_the_true_one_is_never_a_pass():
+    """A limit of 5.045 ft lies between the sampled 5.036 ft and the 5.056 ft measured at BEATEN_AT: main passed it
+    (a false pass); now it needs review. A limit over the space's travel figure passes (proved at every value up to
+    it). A limit under the sampled figure needs review too: the sampled figure isn't proved either way, only that
+    the common path is no longer than the travel figure."""
+    space = _space(obstructed_room())
+    most = space["bounds"]["space_common_path"]["at_most"]
+    assert _row(5.045, space)["outcome"] == "needs_review"
+    assert _row(round(most + 0.5, 2), space)["outcome"] == "pass"
+    assert "at any value up to the most it can be" in _row(round(most + 0.5, 2), space)["reason"]
+    assert _row(1.0, space)["outcome"] == "needs_review"
+
+
+def test_one_exit_its_common_path_is_its_travel_distance_and_read_as_ever():
+    space = _space(one_exit_room())
+    assert isinstance(space["measures"].get("space_common_path"), float)
+    assert PROVED not in space["more"]["space_common_path"] and "bounds" not in space
+
+
+def test_the_words_are_in_the_stop_table():
+    for key in ("common_path_at_most_travel", "common_path_unproved"):
+        assert key in STOPS

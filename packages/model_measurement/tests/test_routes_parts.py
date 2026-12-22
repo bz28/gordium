@@ -114,7 +114,9 @@ def test_the_space_parts_count_their_exit_access_doors(plain):
     assert set(spaces) == {"k1", "k2", "s", "t", "k3"}                # every room but the corridor
     assert all(p["measures"]["space_exit_count"] == 1 for p in spaces.values())
     # a classroom's common path: its far corner to its door, where the two routes part
-    assert spaces["k1"]["measures"]["space_common_path"] >= math.hypot(15, 10.75) - 1e-3
+    # (sampled, shown in `more`; two exits on the story, so the rules read it as at most its travel figure: GOD-152)
+    assert spaces["k1"]["more"]["space_common_path"]["figure"] >= math.hypot(15, 10.75) - 1e-3
+    assert spaces["k1"]["bounds"]["space_common_path"]["at_most"] >= spaces["k1"]["more"]["space_common_path"]["figure"]
 
 
 def test_the_corridor_part_has_no_dead_end_and_its_width(plain):
