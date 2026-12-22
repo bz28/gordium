@@ -143,6 +143,9 @@ public sealed class MarksTests
             // 1028.2 exceptions 1 and 2: the stated construction a stair discharging through the level rests on
             ("Gordium: Discharge level separated from below", "3f6b2c1e-8d47-4a95-b0c2-5e9d1a7f4c38", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Discharge vestibule fire partition", "9a2e7d4b-1c63-4f8a-a5d0-6b3e8f2c7d91", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // the two statements a corridor door's 20 minutes rests on (GOD-95: BCNYS 706, 707.3, 708.1, Table 716.1(2))
+            ("Gordium: Fire walls", "b9518224-d15b-4516-af95-fbbc5b8cfc28", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Other fire separations", "6f967bb2-bfa7-4db8-8cc5-1f0b06689e2e", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // new building or work on an existing building, and its method (the Existing Building Code, part b)
             ("Gordium: Project work", "362098b3-738f-49c7-8003-cde694e8a6e5", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Existing building method", "0afd8b94-6350-4deb-9572-3d0c0e2790ab", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
