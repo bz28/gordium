@@ -1047,6 +1047,17 @@ def passes_whatever(rule: dict, values: dict, allowed: dict) -> str | None:
     passes under every one, else None. A value not ruled out (a statement blank or Yes) is tried like the rest, and a
     rule that sends it to review (as every rule does "mixed") never passes. Only ever turns needs review into pass
     where every value the law allows passes (principle 4); any other measure left blank stays blank under each."""
+    tries = tried_settings(rule, values, allowed)
+    if tries and all(part_outcome(rule, {**values, **s}, allowed) == "pass" for s in tries[0]):
+        return tries[1]
+    return None
+
+
+def tried_settings(rule: dict, values: dict, allowed: dict) -> tuple[list[dict], str, frozenset] | None:
+    """The settings passes_whatever tries (each blank classification the rule reads, set to each value it lists less
+    those a stated No rules out), the proof's words, and the statements that ruled a value out; None where there is
+    nothing to try. Also read by the met-as-stated relabel (design_checker each_part._met), which asks of each
+    setting what it asks of a stated one."""
     try:
         names = formula_names(rule)
     except FormulaError:
@@ -1054,12 +1065,13 @@ def passes_whatever(rule: dict, values: dict, allowed: dict) -> str | None:
     blank = sorted(n for n in names & TRIED_WHEN_BLANK.keys() if values.get(n) is None)
     if not blank:
         return None
-    settings, said = [{}], []
+    settings, said, by = [{}], [], set()
     for n in blank:
         listed = allowed.get(n)
         if not isinstance(listed, (set, frozenset)) or not listed or not all(isinstance(v, str) for v in listed):
             return None
-        ruled_out = {v for v, by in TRIED_WHEN_BLANK[n].items() if all(values.get(f) is False for f in by)}
+        ruled_out = {v for v, facts in TRIED_WHEN_BLANK[n].items() if all(values.get(f) is False for f in facts)}
+        by |= {f for v in ruled_out for f in TRIED_WHEN_BLANK[n][v]}
         tried = sorted(listed - ruled_out)
         if not tried:
             return None
@@ -1068,9 +1080,7 @@ def passes_whatever(rule: dict, values: dict, allowed: dict) -> str | None:
         words = TRIED_WORDS[n].format(values=", ".join(v for v in tried if v not in special))
         words += "".join(f" {TRIED_TOO_WORDS[v]}" for v in sorted(special) if v in tried)
         said.append("; ".join([words] + [RULED_OUT_WORDS[v] for v in sorted(ruled_out)]))
-    if all(part_outcome(rule, {**values, **s}, allowed) == "pass" for s in settings):
-        return "; ".join(said)
-    return None
+    return settings, "; ".join(said), frozenset(by)
 
 
 # --- worked examples ------------------------------------------------------------------------------------------------

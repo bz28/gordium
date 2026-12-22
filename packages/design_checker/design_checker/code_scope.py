@@ -368,6 +368,9 @@ STATED_WORDS = {
     "sprinklered_903_3_1_3": {True: "NFPA 13D"},
     "standpipe_class_i": {True: "Class I"},                      # Revit's StandpipeWords
     "standpipe_class_iii": {True: "Class III"},
+    # the Nos that rule out a building of more than one type, quoted beside a pass proved under every type (GOD-92)
+    "fire_walls": {False: "No"},
+    "special_height_area_provisions": {False: "No"},
 }
 
 

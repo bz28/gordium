@@ -143,3 +143,31 @@ def test_a_type_stated_but_unread_is_never_called_not_stated():
                "special_height_area_provisions": "boolean"}
     why = parts.passes_whatever(rule, values, allowed)
     assert why and "isn't stated" not in why and "isn't given as one of 602's" in why
+
+
+def test_a_blank_type_is_never_kinder_than_a_stated_one(typed_rules, allowed):
+    # review round 5: a pass proved under every type is met as stated wherever any one type would be
+    # (docs/decisions/2026-11-30_met_as_stated.md point 2), quoting the Nos that ruled "mixed" out
+    from design_checker import each_part
+    from rule_format.rulebook import MET
+    checked = 0
+    for rule in typed_rules:
+        for ex in rule.get("examples") or []:
+            if not isinstance(ex.get("parts"), dict):
+                continue
+            base = {k: v for k, v in (ex.get("given") or {}).items() if k != "construction_type"}
+            base.update(fire_walls=False, special_height_area_provisions=False)
+            for i, row in enumerate(parts.rows(rule, ex["parts"], base, allowed)):
+                if row["outcome"] != "pass":
+                    continue
+                each_part._met(rule, row, base, allowed)
+                met = False
+                for t in TYPES:
+                    one = parts.rows(rule, ex["parts"], {**base, "construction_type": t}, allowed)[i]
+                    each_part._met(rule, one, {**base, "construction_type": t}, allowed)
+                    met |= one["outcome"] == MET
+                assert (row["outcome"] == MET) == met, (rule["id"], row)
+                if met:
+                    assert "Fire walls = No" in row["reason"] and "Special height and area provisions = No" in row["reason"]
+                    checked += 1
+    assert checked
