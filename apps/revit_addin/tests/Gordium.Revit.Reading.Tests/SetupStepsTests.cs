@@ -353,15 +353,41 @@ public sealed class SetupStepsTests
         Assert.Contains(said, w => w == "Nothing is written to your model without your click.");
     }
 
-    /// <summary>Round 1, #6: a failed or cancelled check shows nothing of a project, so the header forgets the last
-    /// project's name.</summary>
+    /// <summary>Round 1, #6: a failed or cancelled check never shows the last project's name. The design pass (screen
+    /// 15, Ben 2026-12-21): the header says the failed check's own project, read from that check's document; a closed
+    /// project says none.</summary>
     [Fact]
-    public void A_failed_check_drops_the_last_project_s_name()
+    public void A_failed_check_names_its_own_project_never_the_last_one()
     {
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
+        var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        var view = File.ReadAllText(Path.Combine(src, "ResultsView.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
         var failed = view[view.IndexOf("    internal void Failed(CheckFailure? failure)", StringComparison.Ordinal)..];   // UI polish PR 5
         failed = failed[..failed.IndexOf("\n    }\n", StringComparison.Ordinal)];
-        Assert.Contains("_title.Text = PaneWords.HeaderTitle(null);", failed, StringComparison.Ordinal);
+        Assert.Contains("_title.Text = PaneWords.HeaderTitle(failure?.Project);", failed, StringComparison.Ordinal);
+        Assert.Null(CheckFailures.Closed().Project);
+        Assert.Equal(RibbonPlan.PaneTitle, PaneWords.HeaderTitle(CheckFailures.Closed().Project));
+        // every failure of a check is named from that check's own document (CheckRun.ProjectName), never the pane's last
+        var calls = string.Join("\n", new[] { "CheckProject.cs", "CheckRun.cs" }.Select(f => File.ReadAllText(Path.Combine(src, f))));
+        Assert.Equal(System.Text.RegularExpressions.Regex.Matches(calls, @"ResultsPane\.Failed\(").Count,
+                     System.Text.RegularExpressions.Regex.Matches(calls, @"with \{ Project = (check\.)?ProjectName \}\);").Count);
+    }
+
+    /// <summary>"Say review, never by hand" (Ben, 2026-12-19), on the setup side (the design pass, 2026-12-21): the
+    /// address lookup's failures, the basement's line and the makers' clear openings ask the architect to set or fill
+    /// a fact, never to do something "by hand". The results' own words are left to their PR.</summary>
+    [Fact]
+    public void The_setup_s_words_never_say_by_hand()
+    {
+        var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src");
+        foreach (var f in new[] { "Gordium.Revit.Addin/SetupFlow.cs", "Gordium.Revit.Reading/AddressLookup.cs", "Gordium.Revit.Reading/BuildingChecklist.cs", "Gordium.Revit.Reading/MakerClearOpenings.cs" })
+        {
+            // the words in quotes only (a comment may still say how something was typed), less a .Replace's first
+            // argument: the worker's own words, which the form replaces (AddressLookup.InForm)
+            var said = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(src, f)), @"(\.Replace\()?(""(?:[^""\\\n]|\\.)*"")")
+                                                          .Where(m => !m.Groups[1].Success).Select(m => m.Groups[2].Value).Where(q => q.Contains("by hand", StringComparison.OrdinalIgnoreCase)).ToList();
+            Assert.True(said.Count == 0, $"{f}: {string.Join(" | ", said)}");
+        }
+        Assert.Equal("The lookup gave no answer: set the facts yourself.", AddressFinding.Read(System.Text.Json.JsonDocument.Parse("[]").RootElement).Message);
     }
 
     // ---- change 11: the edge in words ------------------------------------------------------------------------------
