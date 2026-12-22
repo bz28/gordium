@@ -70,7 +70,7 @@ internal sealed class ProjectStep : ISetupStep
         if (_addressAsk is not null)
             _addressAsk.Visibility = live.Any(s => s.Section == SetupSteps.Where && !s.Done) ? W.Visibility.Visible : W.Visibility.Collapsed;
         foreach (var (mark, chip) in _chips)
-            chip.Visibility = _draft.SourceOf(mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
+            chip.Visibility = SetupSources.Shown(_screen, _draft, mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
     }
 
     // ---- the head: the address and what was found (GOD-21) ----------------------------------------------------------
@@ -319,9 +319,9 @@ internal sealed class ProjectStep : ISetupStep
         name.Margin = new W.Thickness(0, 0, 6, 0);
         named.Children.Add(name);
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
-        if (helps.FirstOrDefault(f => _draft.SourceOf(f.Mark) is not null) is { } sourced)
+        if (helps.FirstOrDefault(f => SetupSources.Shown(_screen, _draft, f.Mark) is not null) is { } sourced)
         {
-            var source = _draft.SourceOf(sourced.Mark)!;
+            var source = SetupSources.Shown(_screen, _draft, sourced.Mark)!;
             var chip = SetupFrame.Chip(sourced.Mark == Marks.Zone ? ScreenOne.ChipWords(source, ScreenOne.Doubt(_screen, _draft)) : source);
             chip.Margin = new W.Thickness(0, 1, 6, 1);
             named.Children.Add(chip);

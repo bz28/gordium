@@ -411,6 +411,18 @@ public static class SetupSources
     /// <summary>The occupancy group from the use (<see cref="GroupSuggestion"/>: the Building Code names that use in one group).</summary>
     public const string Use = "From the use";
 
+    /// <summary>The source the form's chip says beside <paramref name="mark"/>'s value (<see cref="SetupDraft.SourceOf"/>),
+    /// or null: never "From the use" beside occupancy groups waiting to be confirmed for a use changed since they came
+    /// from it (GOD-64 live re-check: R-2 from a multiple family dwelling read as Gordium's suggestion for a bed and
+    /// breakfast).</summary>
+    public static string? Shown(SetupScreen screen, SetupDraft draft, MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(mark);
+        return mark == Marks.OccupancyGroups && GroupsFollowUse.Stale(screen, draft) is not null ? null : draft.SourceOf(mark);
+    }
+
     /// <summary>The stories from the model's levels (<see cref="StoryCount"/>).</summary>
     public const string Levels = "From the model's levels";
 

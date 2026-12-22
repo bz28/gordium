@@ -359,4 +359,31 @@ public sealed class GroupsFollowUseTests
         Assert.Null(GroupsFollowUse.Stale(s, draft));
         Assert.False(GroupsStep(s).Done);                          // still asked, as any blank group
     }
+
+    [Fact]
+    public void Start_shows_what_it_waits_for_while_greyed()
+    {
+        // its tooltip ("Confirm the occupancy groups for the use to start the check") on a disabled button showed only while a
+        // check ran (GOD-64 live re-check)
+        Assert.Contains("C.ToolTipService.SetShowOnDisabled(save, true);", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void From_the_use_never_stands_beside_groups_waiting_for_a_use_changed_since()
+    {
+        // a project not saved yet: the use chosen, R-2 accepted from it, then the use changed (GOD-64 live re-check)
+        var model = Model("multiple_family", null, null);
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "multiple_family");
+        draft.Choose(Marks.OccupancyGroups, "R-2", SetupSources.Use);
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        Assert.Equal(SetupSources.Use, SetupSources.Shown(SetupScreen.Build(model, [], Options, draft), draft, Marks.OccupancyGroups));
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.NotNull(GroupsFollowUse.Stale(s, draft));
+        Assert.Null(SetupSources.Shown(s, draft, Marks.OccupancyGroups));
+        // the use set back: the groups are its own again, and so is their source
+        draft.Choose(Marks.Use, "multiple_family");
+        Assert.Equal(SetupSources.Use, SetupSources.Shown(SetupScreen.Build(model, [], Options, draft), draft, Marks.OccupancyGroups));
+    }
 }
