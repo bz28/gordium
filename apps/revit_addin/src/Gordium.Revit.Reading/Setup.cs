@@ -700,9 +700,7 @@ public static class SetupFacts
                 // no longer holding, or against a maker's parameter: tagged as the check reads it, never "To confirm", and
                 // never "since … was confirmed" of a stamp no architect confirmed (review round 2)
                 : $"set{ByAt(stamp)} on an assumption, not by an architect, Clear source {SourceWords(e)}; " +
-                  why.Replace("since its clear opening was confirmed", "since it was set", StringComparison.Ordinal)
-                     .Replace(": confirm it again", ": confirm this type's clear opening", StringComparison.Ordinal)
-                     .Replace("confirmed against the maker's parameter", "set against the maker's parameter", StringComparison.Ordinal);
+                  NoArchitectsWords(why);
         // a test stamp (the trial's Record houses): its sizes are the trial's, made up, never an architect's confirmation,
         // so never counted confirmed here (GOD-74: two door types read "confirmed" over a Clear source saying "made up"),
         // and never measured from by the check either (InteriorReader.TestStamped; GOD-74 live re-check: four doors
@@ -710,9 +708,19 @@ public static class SetupFacts
         if (ClearStamp.IsTest(stamp))
             return $"test stamp (written by the trial's Record houses, not an architect), Clear source {SourceWords(e)}" + (why is null
                 ? ": the check takes no size from it, so this type's size rules need review; confirm this type's clear opening"
-                : $"; {why}");
+                : $"; {NoArchitectsWords(why)}");
         return why;
     }
+
+    /// <summary>A stamp's reason (<see cref="ClearStamp.Why"/>, <see cref="StampHolds"/>) said of a stamp no architect
+    /// confirmed (an eval's assumption, a test stamp): never "confirmed", "who confirmed it" or "confirm … again" (review
+    /// rounds 2 to 4).</summary>
+    private static string NoArchitectsWords(string why) =>
+        why.Replace("since its clear opening was confirmed", "since it was set", StringComparison.Ordinal)
+           .Replace("who confirmed it and when", "who set it and when", StringComparison.Ordinal)
+           .Replace(": confirm it again", ": confirm this type's clear opening", StringComparison.Ordinal)
+           .Replace(": confirm the clear opening again", ": confirm this type's clear opening", StringComparison.Ordinal)
+           .Replace("confirmed against the maker's parameter", "set against the maker's parameter", StringComparison.Ordinal);
 
     /// <summary>Whether a type's stamp is set on an eval's assumption and still holds (<see cref="ClearStamp.IsAssumption"/>):
     /// To confirm, though the check takes its size.</summary>

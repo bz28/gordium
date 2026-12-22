@@ -126,7 +126,9 @@ public sealed class ClearConfirmedSetupTests
         Assert.Equal(0, line.Set);
         var note = Assert.Single(line.Notes);
         Assert.Contains("test stamp", note, StringComparison.Ordinal);
-        Assert.Contains(how == "resized" ? "changed since its clear opening was confirmed" : "made on another type", note, StringComparison.Ordinal);
+        Assert.Contains(how == "resized" ? "changed since it was set" : "made on another type", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("again", note, StringComparison.Ordinal);                     // no architect confirmed it (round 4)
+        Assert.DoesNotContain("was confirmed", note, StringComparison.Ordinal);
         Assert.DoesNotContain("takes this size", note, StringComparison.Ordinal);
         Assert.DoesNotContain("Except", line.IfBlank, StringComparison.Ordinal);
     }
