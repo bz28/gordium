@@ -109,8 +109,9 @@ public sealed class ClearConfirmedSetupTests
         Assert.StartsWith("Single-Flush: 36 x 81: test stamp", note, StringComparison.Ordinal);
         Assert.Contains($"Clear source “{MadeUp}”", note, StringComparison.Ordinal);
         // the check still takes a test stamp's size: the page never says none is sent for it (review round 1, 2 skeptics)
-        Assert.Contains("the check still takes this size", note, StringComparison.Ordinal);
-        Assert.Contains("Except a test stamp's: the check still takes its size.", line.IfBlank, StringComparison.Ordinal);
+        // as far as the checker goes: it takes the size only where it fits the opening as drawn (review round 3)
+        Assert.Contains("the check may still take this size (where it fits the opening as drawn)", note, StringComparison.Ordinal);
+        Assert.Contains("Except a test stamp's: the check may still take its size, where it fits the opening as drawn.", line.IfBlank, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -126,8 +127,8 @@ public sealed class ClearConfirmedSetupTests
         var note = Assert.Single(line.Notes);
         Assert.Contains("test stamp", note, StringComparison.Ordinal);
         Assert.Contains(how == "resized" ? "changed since its clear opening was confirmed" : "made on another type", note, StringComparison.Ordinal);
-        Assert.DoesNotContain("still takes", note, StringComparison.Ordinal);
-        Assert.DoesNotContain("still takes", line.IfBlank, StringComparison.Ordinal);
+        Assert.DoesNotContain("still take", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("still take", line.IfBlank, StringComparison.Ordinal);
     }
 
     [Fact]

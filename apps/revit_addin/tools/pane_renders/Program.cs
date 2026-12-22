@@ -733,7 +733,7 @@ internal static class Program
                                     Check(said.Any(t => t.Contains("confirmed by An Architect on 2026-12-21, Clear source “Andersen 400 Series", StringComparison.Ordinal)),
                                           $"{label[..3]}: the confirmed type shows its Clear source");
                                     Check(!test || said.Any(t => t.Contains("test stamp", StringComparison.Ordinal) && t.Contains("made up", StringComparison.Ordinal))
-                                          && (!test || said.Any(t => t.Contains("the check still takes its size", StringComparison.Ordinal))),
+                                          && (!test || said.Any(t => t.Contains("the check may still take its size", StringComparison.Ordinal))),
                                           $"{label[..3]}: the Record houses door named a test stamp, with its made-up source");
                                 }, width: 680);
                             }

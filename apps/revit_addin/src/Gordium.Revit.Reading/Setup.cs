@@ -665,7 +665,7 @@ public static class SetupFacts
         // round 2: a resized test-stamped type was said to be taken)
         if (ClearStamp.IsTest(Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))))
             return $"test stamp (written by the trial's Record houses, not an architect), Clear source {SourceWords(e)}" + (why is null
-                ? ": the check still takes this size until the type is confirmed; confirm this type's clear opening"
+                ? ": the check may still take this size (where it fits the opening as drawn) until the type is confirmed; confirm this type's clear opening"
                 : $"; {why}");
         return why;
     }
@@ -1810,7 +1810,7 @@ public static class SetupChecklist
         var stamps = unconfirmed.Select(e => Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))).ToList();
         var words = "Not confirmed: no clear opening is sent, so the opening's size rules need review.";
         if (unconfirmed.Any(SetupFacts.TestStampTaken))      // only one that still holds (review round 2)
-            words += " Except a test stamp's: the check still takes its size.";
+            words += " Except a test stamp's: the check may still take its size, where it fits the opening as drawn.";
         if (stamps.Any(s => !ClearStamp.IsTest(s) && InteriorReader.MappedName(s) is not null))
             words += " A stamp against a maker's parameter: the check decides.";
         return words;
