@@ -210,7 +210,7 @@ public static class BuildingChecklist
                 // what the model shows of it (plan A2)
                 // and what the last check read it to show none of (GOD-97): a reading, the architect's to confirm
                 item = item with { Hint = ChecklistFromModel.WithReading(m, hints.TryGetValue(m.Guid, out var h) ? h : null,
-                                                                         screen.NoneReadings, item.NoneValue) };
+                                                                         screen.NoneReadings, item.NoneValue, screen.Fields) };
                 // taken from the model by the last check: no count, nothing to answer (review of #491)
                 if (Key(m) is { } used && screen.ModelSettled.Contains(used))
                     return item with { ModelUsed = item.Hint is { Drawn: true } };

@@ -603,6 +603,8 @@ public sealed class ChecklistFromModelTests
     public void A_building_facts_reading_is_offered_as_no_and_taken_only_by_the_click()
     {
         var draft = new SetupDraft();
+        draft.Choose(Marks.NoStairs, "Yes");                                       // the answers the reading rests on
+        draft.Choose(Marks.NoRamps, "Yes");
         var readings = new Dictionary<Guid, string>
         {
             [Marks.ExteriorExitStairways.Guid] = "you stated no stairs and no ramps",
@@ -618,7 +620,7 @@ public sealed class ChecklistFromModelTests
         var use = ChecklistFromModel.Suggested(items, draft);
         Assert.Contains((Marks.ExteriorExitStairways, "No"), use);
         Assert.DoesNotContain(use, x => x.Mark == Marks.HorizontalExits);           // no reading: nothing offered
-        Assert.All(items, i => Assert.True(i.Blank(draft)));                        // never taken without the click
+        Assert.All(items.Where(i => i.Mark != Marks.NoRamps), i => Assert.True(i.Blank(draft)));   // never taken without the click
         draft.Choose(Marks.ExteriorExitStairways, "Yes");                           // the architect's answer stands
         Assert.DoesNotContain(ChecklistFromModel.Suggested(Read(Model(), draft, readings), draft), x => x.Mark == Marks.ExteriorExitStairways);
         using var answer = JsonDocument.Parse("""{"none_readings": {"exterior_exit_stairways": "you stated no stairs", "horizontal_exits": "every wall under 2 hours", "accessory_occupancies": "every room is R-2"}}""");
@@ -628,5 +630,39 @@ public sealed class ChecklistFromModelTests
         // exits (walls under 2 hours would hide the very failure 1026.2 catches) aren't read: never offered
         Assert.False(sent.ContainsKey(Marks.AccessoryOccupancies.Guid));
         Assert.False(sent.ContainsKey(Marks.HorizontalExits.Guid));
+    }
+
+    /// <summary>GOD-96 review round 8: the exterior exit stairways' "No" rests on the architect's "no stairs" and "no
+    /// ramps"; changed after the check (the Ramps line on the same card answered Yes, the "no stairs" tick cleared), the
+    /// reading is stale: not offered, not taken by "Use what the model shows", its words not shown. Kept as long as both
+    /// still say none, saved or chosen.</summary>
+    [Fact]
+    public void A_building_facts_reading_is_withdrawn_once_an_answer_it_rests_on_changes()
+    {
+        var readings = new Dictionary<Guid, string> { [Marks.ExteriorExitStairways.Guid] = "you stated no stairs and no ramps" };
+        bool Offered(SetupDraft d)
+        {
+            var items = Read(Model(), d, readings);
+            var outside = items.Single(i => i.Mark == Marks.ExteriorExitStairways);
+            var offered = ChecklistFromModel.Suggested(items, d).Any(x => x.Mark == Marks.ExteriorExitStairways);
+            Assert.Equal(offered, ChecklistFromModel.HintWords(outside, d)?.Contains("you stated no stairs") ?? false);
+            return offered;
+        }
+        SetupDraft Draft(string? stairs, string? ramps)
+        {
+            var d = new SetupDraft();
+            if (stairs is not null) d.Choose(Marks.NoStairs, stairs);
+            if (ramps is not null) d.Choose(Marks.NoRamps, ramps);
+            return d;
+        }
+        Assert.True(Offered(Draft("Yes", "Yes")));
+        Assert.False(Offered(Draft("Yes", "No")));                                  // the building has ramps
+        Assert.False(Offered(Draft("No", "Yes")));                                  // "no stairs" cleared
+        Assert.False(Offered(Draft(null, null)));                                   // neither stated: nothing to rest on
+        Assert.False(Offered(Draft("Yes", null)));
+        // a reading that rests on nothing (the #572 readings) is as before
+        var basements = Read(Model(), Draft(null, null)).Single(i => i.Mark == Marks.NoBasements);
+        Assert.True(basements.Hint!.ReadNone);
+        Assert.True(basements.Hint.Holds(Draft(null, null)));
     }
 }

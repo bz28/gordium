@@ -72,6 +72,9 @@ the line stays for the architect to answer.
   read. Review round 7: the "no stairs" must be one the check takes (never beside rooms on more than one floor, a
   floor above the ground outside, or two or more stories the check gives, where an outside stair not drawn yet may be
   the way up), and the "no ramps" the architect's own, never a `reading: true` claim.
+  Review round 8: since it rests on those two answers, the add-in offers it only while both still say none on the
+  form (`NoneReadings.RestsOn`): the Ramps line answered Yes, or "no stairs" cleared, after the check, and the
+  reading is stale, neither shown nor taken by "Use what the model shows".
 
 **Horizontal exits wait** (BCNYS 1026, GOD-96's follow-up). Review round 6 found that walls rated under 2 hours are
 no sign there is none: a horizontal exit whose walls are under 2 hours is the very failure 1026.2 ("The minimum

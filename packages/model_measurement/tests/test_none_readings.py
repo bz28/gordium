@@ -272,7 +272,20 @@ def test_exterior_exit_stairways_wait_where_no_stairs_isnt_taken():
     odd = building(stairs=[])
     odd["rooms"][1]["level"] = ["L1"]                               # a level that can't be read may be another floor
     assert "exterior_exit_stairways" not in readings(odd)
-    assert "exterior_exit_stairways" not in readings(building(stairs=[], units="parsecs"))   # never a crash either
+    assert "exterior_exit_stairways" not in readings(building(stairs=[], units="parsecs"))   # units not read: nothing
+
+
+def test_a_building_reading_that_cant_read_the_description_offers_nothing(monkeypatch):
+    # review round 8: a building fact's reading that stops (a measurement refused, Stop) or meets a shape it doesn't read
+    # offers nothing and never crashes the check; the other readings are kept
+    from model_measurement.interior import none_readings
+    from model_measurement.interior.stops import Stop
+    for err in (Stop("has_none_entry", n=1), TypeError("x"), ValueError("x"), KeyError("x"), AttributeError("x")):
+        def fails(description, stated_stories=None, err=err):
+            raise err
+        monkeypatch.setitem(none_readings._BUILDING_READ, "exterior_exit_stairways", fails)
+        got = readings(building(stairs=[]))
+        assert "exterior_exit_stairways" not in got and "basement" in got, type(err)
 
 
 def test_exterior_exit_stairways_need_the_ramps_stated_not_read():

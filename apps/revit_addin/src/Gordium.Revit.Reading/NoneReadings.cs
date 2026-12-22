@@ -19,6 +19,16 @@ public static class NoneReadings
         ("exterior_exit_stairways", Marks.ExteriorExitStairways),
     ];
 
+    /// <summary>The answers a reading rests on, by its line: offered only while each still says "has none" ("Yes") as the
+    /// form shows it (the draft, else the saved mark). The exterior exit stairways' "No" rests on the architect's own "no
+    /// stairs" and "no ramps" (none_readings.py): changed after the check, the reading is stale and never offered
+    /// (GOD-96 review round 8). The other readings rest on the model, read again at each check.</summary>
+    public static readonly IReadOnlyDictionary<Guid, IReadOnlyList<MarkDefinition>> RestsOn =
+        new Dictionary<Guid, IReadOnlyList<MarkDefinition>>
+        {
+            [Marks.ExteriorExitStairways.Guid] = [Marks.NoStairs, Marks.NoRamps],
+        };
+
     /// <summary>The answer's readings, by tick: why the model shows none. Empty when none was sent (an older worker,
     /// nothing read) or a reading can't be read; a kind not known is left out.</summary>
     public static IReadOnlyDictionary<Guid, string> Read(System.Text.Json.JsonElement result)
