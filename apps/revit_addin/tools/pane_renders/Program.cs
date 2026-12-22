@@ -224,6 +224,50 @@ internal static class Program
                               $"03c: the groups' box says all three groups (“{said}”), the step set");
                         HelpInInfoCodeFolded(p.View, "03c apartment");
                     });
+                    // GOD-59 and GOD-81: More facts follows the project's work. Existing building work: its topic first
+                    // (open), the alteration level held under the prescriptive method kept in view, saying it isn't used
+                    // and how to clear it (never cleared by the form); a new building: the topic, holding nothing, not drawn
+                    {
+                        var kept = model with
+                        {
+                            ProjectMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                            {
+                                [Marks.ExistingBuildingMethod.Guid] = new(true, Text: "Prescriptive"),
+                                [Marks.AlterationLevel.Guid] = new(true, Text: "Level 2"),
+                            },
+                        };
+                        var existingDraft = Filled(blank, "apartment");
+                        existingDraft.Choose(Marks.ProjectWork, "Existing building work");
+                        var existingScreen = SetupScreen.Build(kept, sides, options, existingDraft);
+                        Step(make(theme, []), "03p_setup_more_facts_existing_work_first_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, existingScreen, existingDraft, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var folds = FindAll<Expander>(form).Where(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag)).ToList();
+                            var names = folds.Select(e => FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf).FirstOrDefault(t => t.Length > 0) ?? "").ToList();
+                            Check(folds.Count > 0 && names[0].Contains(FactTopics.Existing, StringComparison.Ordinal) && folds[0].IsExpanded,
+                                  $"03p: Existing building work's topic first and open ({string.Join(" | ", names)})");
+                            var notes = FindAll<TextBlock>(folds[0]).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.MoreNoteLineTag)).Select(TextOf).ToList();
+                            Check(notes.SequenceEqual([ExistingWorkFacts.NotUsedWords]),
+                                  $"03p: the level held under the prescriptive method says it isn't used, once ({string.Join(" | ", notes)})");
+                            var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                            scroll.ScrollToVerticalOffset(folds[0].TranslatePoint(new Point(0, 0), form).Y - 8);
+                        });
+                        var newDraft = Filled(blank, "apartment");
+                        newDraft.Choose(Marks.ProjectWork, "New building");
+                        var newScreen = SetupScreen.Build(model, sides, options, newDraft);
+                        Step(make(theme, []), "03q_setup_more_facts_new_building_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, newScreen, newDraft, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var names = FindAll<Expander>(form).Where(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag))
+                                .Select(e => string.Join(" ", FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf))).ToList();
+                            Check(names.Count > 0 && !names.Any(n => n.Contains(FactTopics.Existing, StringComparison.Ordinal)),
+                                  $"03q: a new building, its existing-work topic holding nothing, not drawn ({string.Join(" | ", names)})");
+                        });
+                    }
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
