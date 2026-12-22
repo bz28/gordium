@@ -26,7 +26,7 @@ from __future__ import annotations
 import math
 
 from model_measurement.interior import has_none, none_readings
-from model_measurement.interior.through_floors import HALF_STORY_FT, _feet, _levels, _room_floors, levels_below_rooms, \
+from model_measurement.interior.through_floors import _feet, _levels, levels_below_rooms, \
     stairs_through_floors
 
 from model_measurement.routes import _levels_listed
@@ -121,26 +121,54 @@ def _stories_said(interior: dict, facts: dict) -> str | None:
 
 
 MAY_BE_MANY = "The building may have more than one story"
+NO_STAIRS_SAID = "the model says there are no stairs, yet "
+
+
+def _level_names(interior: dict, ids: list) -> list[str]:
+    """Each level id's name (`levels`, `all_levels`), else the id."""
+    names = {}
+    for key in ("levels", "all_levels"):
+        got = interior.get(key)
+        for lv in got if isinstance(got, list) else []:
+            if isinstance(lv, dict) and isinstance(lv.get("name"), str) and lv["name"].strip():
+                names.setdefault(str(lv.get("id")), lv["name"])
+    return [names.get(i, i) for i in ids]
+
+
+def _why_many(refused: str) -> str:
+    """The egress check's reason for not taking "no stairs" said of the building (the claim's words taken off: the
+    model may well show stairs), e.g. "its rooms are on 2 levels (L1 and L2)"; MAY_BE_MANY where its words differ."""
+    if not refused.startswith(NO_STAIRS_SAID):
+        return MAY_BE_MANY
+    why = refused[len(NO_STAIRS_SAID):]
+    for end in (": a stair or a ramp", ", so 'no stairs' isn't taken"):
+        if end in why:
+            return why[:why.index(end)]
+    return MAY_BE_MANY
 
 
 def _many_stories(interior: dict, facts: dict, said: str | None) -> str | None:
-    """"{N}-story building" where the architect's or the place's count is more than one, MAY_BE_MANY where the
-    building may have more than one story (a count only at most, or one that can't be read: `said`; two or more levels
-    listed and not marked no story, routes._levels_listed; rooms on two levels, or floors of rooms more than
-    HALF_STORY_FT apart), else None (one story, as far as anything says)."""
+    """Why the building has, or may have, more than one story, in words, or None (one story, as far as anything says):
+    "{N}-story building" where the architect's or the place's count is more than one; `said` (a count only at most,
+    or one that can't be read); two or more levels listed and not marked no story (routes._levels_listed, its fix
+    named); else wherever the egress check doesn't take "no stairs" (egress.no_stairs_refused, the description read as
+    saying it: every room's, enclosed space's and story outline's level, a level that can't be read, the floors' and
+    the ground's heights), in its own words, so Shafts and the egress check share one reading of "may have more than
+    one story" (the orchestrator's round 4 on #603)."""
     stated = egress._stated_stories(interior, facts)
     if isinstance(stated, tuple) and 1 < stated[0] <= 10 ** 6 and egress._routes_stories(interior, facts) == stated:
         n = stated[0]
         return f"{n:g}-story building" if isinstance(n, float) else f"{n}-story building"
-    if said or len(_levels_listed(interior)) > 1:
-        return MAY_BE_MANY
-    rooms = _room_floors(interior)
-    ft = _feet(interior) or 1.0
-    on = {r.get("level") for r, _ in rooms if isinstance(r.get("level"), (str, int))}
-    zs = [z for _, z in rooms]
-    if len(on) > 1 or zs and (max(zs) - min(zs)) * ft > HALF_STORY_FT:
-        return MAY_BE_MANY
-    return None
+    if said:
+        return said
+    listed = _levels_listed(interior)
+    if len(listed) > 1:
+        names = _level_names(interior, listed)
+        shown = " and ".join(names) if len(names) <= 3 else ", ".join(names[:3]) + f" and {len(names) - 3} more"
+        return (f"the model lists {len(names)} levels ({shown}), each may be a story (mark a roof or datum level "
+                "Gordium: Not a story)")
+    refused = egress.no_stairs_refused({**interior, "stairs": []}, facts, ground_of(facts, None))
+    return _why_many(refused) if refused else None
 
 
 def shown(interior, facts: dict | None, place=None) -> dict:
