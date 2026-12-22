@@ -454,7 +454,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement,
             // the pass's readings of none are of the model as it is now: they stand over the last check's (GOD-124)
-            NoneReadings = pass is { State: ModelPassState.Read, Shown: { } fresh } ? fresh.NoneReadings : noneReadings ?? new Dictionary<Guid, string>(),
+            // while it reads (or couldn't), the last check's are of a model that may have changed: none offered (round 1)
+            NoneReadings = pass is null ? noneReadings ?? new Dictionary<Guid, string>()
+                : pass is { State: ModelPassState.Read, Shown: { } fresh } ? fresh.NoneReadings : new Dictionary<Guid, string>(),
             Pass = pass, Rooms = SleepingRooms.Rows(model, draft),
             ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
@@ -1329,6 +1331,30 @@ public sealed class SetupDraft
                 _chosen.Remove(guid);
         _noneOfTheOthers.Clear();
     }
+
+    /// <summary>The statement taken back from <paramref name="marks"/> only (lines the model is now read to show one of,
+    /// GOD-124: never left stating "none" over them); true when any was.</summary>
+    public bool TakeBackNoneOfTheOthers(IEnumerable<Guid> marks)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        var any = false;
+        foreach (var guid in marks.ToList())
+        {
+            if (!_noneOfTheOthers.TryGetValue(guid, out var value))
+                continue;
+            if (_chosen.TryGetValue(guid, out var now) && now == value)
+            {
+                _chosen.Remove(guid);
+                any = true;
+            }
+            _noneOfTheOthers.Remove(guid);
+        }
+        return any;
+    }
+
+    /// <summary>Every choice the form holds, by mark: what the "what the model shows" pass reads beside the model's own
+    /// marks (GOD-124: a use chosen and not saved still shows a lodging house).</summary>
+    public IReadOnlyDictionary<Guid, string> AllChosen => _chosen;
 
     /// <summary>The lines the statement still answers (chosen by it, not changed since).</summary>
     public int NoneOfTheOthersCount =>

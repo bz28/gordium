@@ -62,6 +62,43 @@ public sealed record ModelShown
     }
 }
 
+/// <summary>The form's unsaved choices read beside the model's own marks (GOD-124, review round 1: the pass reads the
+/// facts as the form shows them, a use chosen and not saved included).</summary>
+public static class DraftFacts
+{
+    /// <summary><paramref name="inside"/> with Project Information's marks as the form holds them: each choice on a
+    /// project mark in place of the model's (a Yes/No as 1 or 0, a count as a number, words as they are; one left
+    /// blank, or a number that can't be read, as not stated).</summary>
+    public static RevitModel Over(RevitModel inside, IReadOnlyDictionary<Guid, string>? chosen)
+    {
+        ArgumentNullException.ThrowIfNull(inside);
+        if (chosen is null || chosen.Count == 0)
+            return inside;
+        var marks = new Dictionary<Guid, MarkValue>(inside.ProjectMarks);
+        foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
+        {
+            if (!chosen.TryGetValue(m.Guid, out var raw))
+                continue;
+            var said = raw.Trim();
+            marks[m.Guid] = said.Length == 0 || said == SetupFacts.LeaveBlank ? new MarkValue(false)
+                : m.Kind switch
+                {
+                    MarkValueKind.YesNo => said == "Yes" ? new MarkValue(true, 1) : said == "No" ? new MarkValue(true, 0) : new MarkValue(false),
+                    MarkValueKind.Integer => int.TryParse(said, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n)
+                        ? new MarkValue(true, n) : new MarkValue(false),
+                    MarkValueKind.Text => new MarkValue(true, Text: said),
+                    _ => inside.ProjectMarks.TryGetValue(m.Guid, out var held) ? held : new MarkValue(false),
+                };
+        }
+        return inside with { ProjectMarks = marks };
+    }
+
+    /// <summary>The choices the pass's answer is for, in one string (an answer for other choices is asked again).</summary>
+    public static string Key(IReadOnlyDictionary<Guid, string>? chosen) =>
+        chosen is null ? "" : string.Join("|", Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation) && chosen.ContainsKey(m.Guid))
+                                                   .Select(m => $"{m.Guid}={chosen[m.Guid]}"));
+}
+
 /// <summary>The pass as the form holds it: its state, its answer once read, and why it couldn't be read.</summary>
 public sealed record ModelPass(ModelPassState State, ModelShown? Shown = null, string? Why = null)
 {

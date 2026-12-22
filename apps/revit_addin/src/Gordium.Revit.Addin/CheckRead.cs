@@ -69,11 +69,15 @@ internal sealed class CheckRead
     /// queued behind Revit's own work.</summary>
     internal static void Begin(Document doc, CheckRun check, Before before)
     {
+        SetupPass.StopRunning();                       // one read at a time (the read's caches are one stack: ReadMemo)
         _running?.Stop();
         var read = new CheckRead(doc, check, before);
         _running = read;
         read.Next();
     }
+
+    /// <summary>Whether Check's read is being copied now (the Setup pass waits for it: one read at a time).</summary>
+    internal static bool Running => _running is not null;
 
     /// <summary>Stops the read being copied (Cancel, on Revit's thread): let go at once, nothing sent.</summary>
     internal static void StopRunning() => _running?.Stop();

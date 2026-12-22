@@ -109,8 +109,11 @@ public sealed class ModelPassTests
         var stale = new Dictionary<Guid, string> { [Marks.NoBasements.Guid] = "read at the last check" };
         var s = SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: new(ModelPassState.Read, fresh));
         Assert.Equal([Marks.NoRamps.Guid], s.NoneReadings.Keys);
-        // while reading, the last check's stand
-        Assert.Equal([Marks.NoBasements.Guid], SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: ModelPass.Started).NoneReadings.Keys);
+        // while reading (or when it couldn't), the last check's are of a model that may have changed: none offered
+        Assert.Empty(SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: ModelPass.Started).NoneReadings);
+        Assert.Empty(SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: new(ModelPassState.Unread)).NoneReadings);
+        // with no pass asked (a screen made outside the pane), as before
+        Assert.Equal([Marks.NoBasements.Guid], SetupScreen.Build(Model(), [], null, null, noneReadings: stale).NoneReadings.Keys);
     }
 
     [Fact]
@@ -132,5 +135,43 @@ public sealed class ModelPassTests
         Assert.Equal(["Level 1", "Level 2", "Level 3", "Roof"], shown.Levels.Select(l => l.Name));
         var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, shown)));
         Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.ShaftsOrFloorOpenings);
+    }
+
+    // ---- review round 1 ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_pass_reads_the_facts_as_the_form_holds_them_a_use_not_saved_included()
+    {
+        var model = Model(new() { [Marks.Use.Guid] = new(true, Text: "multiple_family") });
+        var chosen = new Dictionary<Guid, string>
+        {
+            [Marks.Use.Guid] = "bed_and_breakfast_inn", [Marks.EgressBalconyIncrease.Guid] = "Yes", [Marks.SprinklerSystem.Guid] = "",
+        };
+        var over = DraftFacts.Over(model, chosen);
+        Assert.Equal("bed_and_breakfast_inn", Marks.Text(over.ProjectMarks[Marks.Use.Guid]));
+        Assert.Equal(1, over.ProjectMarks[Marks.EgressBalconyIncrease.Guid].Integer);
+        Assert.False(over.ProjectMarks[Marks.SprinklerSystem.Guid].HasValue);     // left blank: not stated
+        var (_, facts) = ProjectCheck.ModelShowsRequest(over);
+        Assert.Equal("bed_and_breakfast_inn", facts["use"]!.GetValue<string>());
+        // the answer is for these choices: another choice asks again
+        Assert.NotEqual(DraftFacts.Key(chosen), DraftFacts.Key(new Dictionary<Guid, string> { [Marks.Use.Guid] = "hotel_motel" }));
+        Assert.Same(model, DraftFacts.Over(model, null));
+    }
+
+    [Fact]
+    public void A_none_of_the_others_ticked_before_the_model_showed_one_is_taken_back_from_that_line_only()
+    {
+        var draft = new SetupDraft();
+        var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, new ModelShown())));
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(items, draft));
+        Assert.Equal("No", draft.Chosen(Marks.ShaftsOrFloorOpenings));
+        // read again: the model now shows a stair through a floor
+        var now = BuildingChecklist.Items(Screen(new(ModelPassState.Read, Shown(StairThroughAFloor)), draft));
+        Assert.True(draft.TakeBackNoneOfTheOthers(now.Where(i => i.Shows is not null).Select(i => i.Mark.Guid)));
+        Assert.Null(draft.Chosen(Marks.ShaftsOrFloorOpenings));
+        Assert.Equal("No", draft.Chosen(Marks.ElevatorsOrLifts));                 // the other lines keep the statement
+        // a line the architect answered themself is never taken back
+        draft.Choose(Marks.SmokeBarriers, "No");
+        Assert.False(draft.TakeBackNoneOfTheOthers([Marks.SmokeBarriers.Guid]) && draft.Chosen(Marks.SmokeBarriers) is null);
     }
 }

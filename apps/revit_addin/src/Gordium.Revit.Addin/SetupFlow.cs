@@ -76,7 +76,7 @@ internal static class SetupRun
                                                              _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
                                                              _doc is null ? null : SettledRules(_doc),
                                                              _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null,
-                                                             _doc is null ? null : SetupPass.Of(_doc));
+                                                             _doc is null ? null : SetupPass.Of(_doc, Draft.AllChosen));
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -327,9 +327,18 @@ internal static class SetupRun
     /// drawn again if it shows that project (GOD-124).</summary>
     internal static void PassAnswered(string key)
     {
-        if (_doc is { IsValidObject: true } d && Key(d) == key && ResultsPane.ShowsSetup())
+        if (_doc is not { IsValidObject: true } d || Key(d) != key || _model is null)
+            return;
+        // a "None of the others" ticked before the model showed one on a line: taken back from that line (never left
+        // stating none over what the model is now read to show: review round 1)
+        var shown = BuildingChecklist.Items(Screen()).Where(i => i.Shows is not null).Select(i => i.Mark.Guid);
+        Draft.TakeBackNoneOfTheOthers(shown);
+        if (ResultsPane.ShowsSetup())
             Redraw();
     }
+
+    /// <summary>Whether the form shows project <paramref name="doc"/> now (the pass reads it again after an edit).</summary>
+    internal static bool ShowsFor(Document doc) => _doc is { IsValidObject: true } d && d.Equals(doc) && ResultsPane.ShowsSetup();
 
     /// <summary>The form drawn again from what is kept (the panel's thread, no Revit call): after a choice, or when the
     /// options arrive.</summary>
