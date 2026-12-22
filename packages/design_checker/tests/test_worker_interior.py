@@ -40,9 +40,9 @@ def law_rows(result, rule_id):
     return [i for i in result["view"]["items"] if i["group"] == present.LAW_GROUP and i["rule"] == rule_id]
 
 
-def test_the_worker_speaks_1_4_and_answers_a_1_2_request():
-    assert protocol.PROTOCOL == "1.4"            # 1.4: a left-out object's outline (test_left_out_outlines.py)
-    assert answer({"id": 1, "cmd": "hello", "protocol": "1.2"})["result"]["protocol"] == "1.4"
+def test_the_worker_speaks_1_5_and_answers_a_1_2_request():
+    assert protocol.PROTOCOL == "1.5"            # 1.5: model_shows (test_model_shows.py)
+    assert answer({"id": 1, "cmd": "hello", "protocol": "1.2"})["result"]["protocol"] == "1.5"
 
 
 def test_the_examples_name_the_protocol_the_worker_speaks():

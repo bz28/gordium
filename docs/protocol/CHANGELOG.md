@@ -11,6 +11,11 @@ change can't land without a version and a word here (the rules for minor and maj
 and the command table together (`protocol.table()`: every command, part, field and default), pinned the same way
 by `packages/design_checker/tests/test_protocol.py` ([worker_protocol_v1.md](worker_protocol_v1.md#versions)).
 
+- **2026-12-21 · protocol 1.5 · site description `gordium.site/1`** (unchanged): the model command `model_shows`
+  ([worker_protocol_v1.md](worker_protocol_v1.md#hello-and-the-model-commands)): what the model and the lot facts
+  show, for the Revit Setup form as it opens (GOD-124), with no routes, no rules and no AI. A minor version: no other
+  command or answer changed; to a 1.4 or older worker it is an unknown command (refused), and the form then reads
+  nothing as shown, never a "none" (command table sha256 `04eafa4d2c106af5bdbaec63b218ce3559448cd7559c62d8c8afc07bd518191a`).
 - **2026-12-17 · protocol 1.4 · site description `gordium.site/1`** (schema sha256 `02cad6a23ea1777e04cbc1282f6009cbb5310e02982ca43ad15e09efc18aa021`):
   a left-out object may say where it stands (`outline`: its plan outline, `[x, y]` points in feet, read as their
   convex hull), optional ([site_description_v1.md](site_description_v1.md#how-the-worker-uses-it)). With it, an

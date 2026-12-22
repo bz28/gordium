@@ -60,7 +60,7 @@ public sealed class ProtocolDocTests
         Assert.True(section.Success, "the doc's model commands section is missing");
         var listed = Regex.Matches(section.Groups[1].Value, @"^- (`[a-z_]+`(?:, `[a-z_]+`)*):", RegexOptions.Multiline)
             .SelectMany(m => Regex.Matches(m.Groups[1].Value, "`([a-z_]+)`").Select(x => x.Groups[1].Value)).ToList();
-        Assert.Equal(["hello", "read_model", "check_site", "start_site"], listed);
+        Assert.Equal(["hello", "read_model", "check_site", "start_site", "model_shows"], listed);
         Assert.Equal(listed, Protocol.ModelCommands);
     }
 }

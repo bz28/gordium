@@ -17,7 +17,7 @@ from rule_format.rulebook import REPO
 
 from .site_json import SCHEMA
 
-PROTOCOL = "1.4"
+PROTOCOL = "1.5"
 LEGACY = ("check", "start", "facts", "options", "sample_site")
 
 
