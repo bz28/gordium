@@ -428,7 +428,7 @@
    "parts": {
     "basement_shown": "0b4b4115f1c9492bae4dcbe0b86aa222a029c650e4437f2f9de629eb729d8753",
     "dims": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "egress": "3e0e2ce376e0d2699b6fcebf1115bbe8fdbc95f329410a0c82e1f1f754e60f88",
+    "egress": "04442e22536224fa54a9464dfe851263c9f501e16266e559232c979f76579568",
     "envelope": "42db8a8b6514771855ae866a74a41f832073179fdbef056463affde07cae569a",
     "interior": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "measurements": "8a4582bb3c886f435491b65c2e72cd5386c397630768e0d4f19de1b2fba3e7cf",
@@ -450,7 +450,7 @@
     "view": "f0fec6ac97561fdc109328ba7b2e9919d0aa343be139303875b8e2d0e2d2f20b",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "b10fe21467828298ef047c0e694eb4e19c41c2eb03a3186515a1c8b6e9bb84a1"
+   "sha256": "ee6637422a1ee1b6283b2b104b1a0ebd27cca259776539322631dded3f0980e6"
   },
   "scenarios/01_every_limit_at_the_line/check_as_drawn": {
    "parts": {

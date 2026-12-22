@@ -66,7 +66,7 @@ def test_a_stair_that_may_stand_anywhere_brings_other_stories_into_every_room():
     assert got["L"].other_levels == ["B", "K", "L"]          # any room may hold a stair: other stories may come
 
 
-def test_the_space_part_carries_it_and_other_stories_are_said():
+def test_the_space_part_carries_this_storys_passers_alone():
     desc = apartment()
     desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
     m = measure(desc)
@@ -75,9 +75,8 @@ def test_the_space_part_carries_it_and_other_stories_are_said():
     desc = apartment()                                     # no stairs list: a stair may stand anywhere, and another
     desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})     # level is listed
     living = next(p for p in measure(desc)["parts"]["space"] if p["id"] == "L")
-    assert living["more"]["passed_by"]["may"] == ["B", "K"]           # who passes is kept; the load isn't worked out
-    assert living["more"]["passed_by"]["other_levels_why"] == STOPS["passed_load_other_levels"].format(
-        name="L", rooms="B, K, L")
+    # another story's occupants are never added to a room's own load (1004.2.3): this story's passers alone
+    assert living["more"]["passed_by"] == {"may": ["B", "K"], "must": ["B", "K"], "outside": []}
 
 
 def test_the_rooms_own_door_outside_counts_for_1004_7():

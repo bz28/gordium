@@ -604,16 +604,20 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         gross_share = {"raw": raw, "rest": rest, "cap": None if increase_ruled_out else cap}
         _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
                     gross_share, later)
-        # a room others pass through: marked so, served through, or one the routes find others' egress passes
-        # (round 1, finding 6: unmarked, its own load alone was given, below 1004.2's cumulative load; round 2: one
-        # where another story's occupants may also come is no exception: its load isn't worked out, _passed_loads)
-        # (only where a room passing holds or may hold a load: rooms of none, closets and toilets, add nothing, nor
-        # an exit's own room (its people are other stories', `other_levels_why`); its own load stands as before)
+        # a room others on its story pass through: marked so, served through, or one the routes find others' egress
+        # passes (round 1, finding 6: unmarked, its own load alone was given, below 1004.2's cumulative load), or one
+        # where who passes isn't known though it has more than one way through (round 4). Only where a room passing
+        # holds or may hold a load: closets and toilets add nothing; an exit's own room holds none, and the people of
+        # other stories it brings are never added to a room's own load (1004.2.3; _passed_through)
         exit_ids = {p["id"] for p in mine if p["measures"].get("space_is_exit") is True}
-        through += [p["id"] for p in mine if p["id"] not in through and p["id"] in own
-                    and any(r not in exit_ids and own.get(r) != (0.0, 0.0) for r in
-                            ((p.get("more") or {}).get("passed_by") or {}).get("may") or [])]
-        _passed_loads([p for p in mine if p["id"] in through], own, names, no_share, building, why_of, gross_share)
+        for p in mine:
+            more = p.get("more") or {}
+            got = more.get("passed_by") or {}
+            if p["id"] not in through and p["id"] in own and (more.get("passed_by_why") or any(
+                    r not in exit_ids and own.get(r) != (0.0, 0.0) for r in got.get("may") or [])):
+                through.append(p["id"])
+        _passed_loads([p for p in mine if p["id"] in through], own, names, no_share, building, why_of, gross_share,
+                      exit_ids)
     level_names = {lv.get("id"): lv.get("name") or lv.get("id") for key in ("levels", "all_levels")
                    for lv in (description.get(key) if isinstance(description, dict) and
                               isinstance(description.get(key), list) else []) if isinstance(lv, dict)}
@@ -622,7 +626,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     return parts
 
 
-def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building, why_of, gross_share) -> None:
+def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building, why_of, gross_share,
+                  exit_ids=frozenset()) -> None:
     """A room others pass through (GOD-130; 1004.2: "the cumulative occupant load shall be the total of occupant loads
     of all spaces that egress through it"): its own load with the loads of the rooms whose egress passes through it
     (the routes' `passed_by`, model_measurement/routes/serves.room_passed), summed as a door's are (_door_bounds, the
@@ -636,20 +641,22 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
         got = more.get("passed_by")
         if not isinstance(got, dict):
             why = more.get("passed_by_why")
-            if isinstance(why, str) and why:            # why the sum isn't worked out, after the room's own words
-                p["not_measured"][name] += " (the sum: " + why + ")"
-            continue
-        if got.get("other_levels_why"):                 # another story's occupants may pass: never this story's sum
-            said = p["not_measured"].get(name)
-            if isinstance(said, str) and said:            # a room marked or served through: its words, and why
-                p["not_measured"][name] = said + " (the sum: " + got["other_levels_why"] + ")"
-            else:                                         # one found passed through: its own load alone no more
-                _drop(p, name)
-                p["not_measured"][name] = PASSED_OPEN.format(why=got["other_levels_why"]) + ": " + LOAD_STATED
+            if isinstance(why, str) and why:            # who passes isn't known, and someone may (round 4)
+                said = p["not_measured"].get(name)
+                own_figure = name in p["measures"] or (p.get("readings") or {}).get(name)
+                if isinstance(said, str) and said and not own_figure:   # marked or served through: its words, and why
+                    p["not_measured"][name] = said + " (the sum: " + why + ")"
+                else:                                   # its own load alone may be too small: not worked out
+                    _drop(p, name)
+                    p["not_measured"][name] = PASSED_OPEN.format(why=why) + ": " + LOAD_STATED
             continue
         scratch = {"measures": {}, "not_measured": {}}
-        bounds = _door_bounds(scratch, {"may": sorted(set(got.get("may") or []) | {p["id"]}),
-                                        "must": sorted(set(got.get("must") or []) | {p["id"]}),
+        # an exit room among them: its own load is none, and the people of other stories it may bring are never added
+        # to a room's own load (1004.2.3: "the occupant load from separate stories shall not be added")
+        may = set(got.get("may") or []) - set(exit_ids)
+        must = set(got.get("must") or []) - set(exit_ids)
+        bounds = _door_bounds(scratch, {"may": sorted(may | {p["id"]}),
+                                        "must": sorted(must | {p["id"]}),
                                         "outside": got.get("outside") or []}, own, names, no_share, building,
                               why_of, gross_share)
         _drop(p, name)
@@ -663,11 +670,11 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
             continue
         p.setdefault("readings", {})[name] = [{"value": low, "named": {PASSED_QUESTION: PASSED_MUST}},
                                               {"value": high, "named": {PASSED_QUESTION: PASSED_MAY}}]
-        if got.get("may"):
+        if may:
             p["not_measured"][name] = PASSED_READINGS.format(
                 low=_tenth(low, "down"), high=_tenth(high, "up"),
-                must=", ".join(names.get(r, r) for r in got.get("must") or []) or "none",
-                names=", ".join(names.get(r, r) for r in got["may"]))
+                must=", ".join(names.get(r, r) for r in sorted(must)) or "none",
+                names=", ".join(names.get(r, r) for r in sorted(may)))
         else:
             p["not_measured"][name] = PASSED_OWN_READINGS.format(low=_tenth(low, "down"), high=_tenth(high, "up"))
 
