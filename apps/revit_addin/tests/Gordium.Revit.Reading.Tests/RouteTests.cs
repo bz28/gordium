@@ -451,6 +451,27 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void A_test_stamps_clear_width_never_places_a_door_on_the_routes()
+    {
+        // GOD-74 live re-check: a Record houses test stamp's width is made up, so never where a route passes (as with no
+        // confirmed width: the story's escape routes aren't measured), though the stamp itself holds
+        var floor = new FakeFloor();
+        var k = floor.MarkedIndex("dA");
+        var stamp = ClearStamp.Make(new ClearValues("type-dA", FakeFloor.Frame, FakeFloor.Height, "Side-hinged door", FakeFloor.Clear, 6.75, null,
+                                                    "Maker catalogue 2026", Door: true), ClearStamp.TestBy, "2026-11-21");
+        floor.Marked[k] = floor.Marked[k] with
+        {
+            Type = new Dictionary<Guid, MarkValue>(floor.Marked[k].Type) { [Marks.ClearConfirmed.Guid] = new(true, Text: stamp) },
+        };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.True(Door(read, "dA")["stated_clear"]!["test_stamp"]!.GetValue<bool>());
+        Assert.Null(Door(read, "dA")["plan"]);
+        Assert.Contains("rests on a test stamp", FakeFloor.Note(read, "dA", "doors.plan"));
+        Assert.NotNull(Door(read, "dB")["plan"]);                               // an architect's stamp: placed
+        Assert.Contains(StoryStops(Routes(read)), s => s.Contains("plan", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_door_whose_drawn_middle_isnt_where_it_is_placed_has_no_place()
     {
         // review round 1: dA's opening cut 9 in off where the door is placed: its clear opening isn't placed on a guess

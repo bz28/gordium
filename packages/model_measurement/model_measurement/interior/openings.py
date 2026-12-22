@@ -21,6 +21,7 @@ import math
 from shapely.geometry import box
 from shapely.ops import unary_union
 
+from model_measurement.interior.doors import TEST_STAMP
 from model_measurement.interior.read import choice, name_of, number, tidy
 from model_measurement.interior.stops import Stop, Words, given_as
 
@@ -97,6 +98,8 @@ def stated(o: dict, reader):
     s = o.get("stated_clear")
     if not isinstance(s, dict):
         raise Stop("missing", what="the maker's clear opening (its clear width, height, bottom and source)")
+    if TEST_STAMP in s:                                # a made-up size (GOD-74): never measured from
+        raise Stop("clear_test_stamp", what="opening")
     width = reader.size(s.get("width"), "the maker's clear width")
     height = reader.size(s.get("height"), "the maker's clear height")
     bottom = reader.length(s.get("bottom"), "the maker's clear opening's bottom")

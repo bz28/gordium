@@ -2138,6 +2138,7 @@ STOP_CASES = {
     "door_stated_shape": _set(("doors", 0, "stated_clear"), "34 x 80"),
     "door_stated_keys": _set(("doors", 0, "stated_clear"), {"width": 34, "height": 80, "source": "A", "bottom": 0}),
     "door_stated_no_source": _set(("doors", 0, "stated_clear"), {"width": 34, "height": 80}),
+    "clear_test_stamp": _set(("doors", 0, "stated_clear"), {"width": 34, "height": 80, "source": "A", "test_stamp": True}),
     "door_drawn_unread": _with(base, lambda d: d["doors"][0].update(
         stated_clear={"width": 34, "height": 80, "source": "A"}, head_stop_bottom=None)),
     # what the architect states of an escape opening and its area well (stated_well, test_interior_stated_well.py)

@@ -51,6 +51,28 @@ public sealed class DoorGuardTests
         Assert.Contains("isn't confirmed", Note(one, FakeHouse.Uid("d2"), "doors.stated_clear"));
     }
 
+    [Theory]
+    [InlineData(Six)]
+    [InlineData(One)]
+    [InlineData(Two)]
+    public void A_test_stamps_clear_opening_is_sent_said_to_rest_on_it_and_taken_only_by_the_houses_comparison(string name)
+    {
+        // GOD-74 live re-check: four doors "complied" with BCNYS 1010.1.1 on a Record houses test stamp's made-up size. Each
+        // stated clear opening now says it rests on a test stamp, so the check measures nothing from it; the recorded
+        // houses' comparison alone takes it, as the house's own figure (recordings.house_sizes)
+        var house = FakeHouse.Draw(name, by: ClearStamp.TestBy);
+        var read = Read(house);
+        var clears = read.Interior["doors"]!.AsArray().Concat(read.Interior["openings"]!.AsArray())
+                         .Select(x => x!["stated_clear"]).OfType<JsonObject>().ToList();
+        Assert.NotEmpty(clears);
+        Assert.All(clears, c => Assert.True(c["test_stamp"]!.GetValue<bool>()));
+        Assert.Equal([], InteriorTests.Problems(house, read));
+        // an architect's stamp: no such word
+        var architect = Read(FakeHouse.Draw(name));
+        Assert.All(architect.Interior["doors"]!.AsArray().Concat(architect.Interior["openings"]!.AsArray())
+                            .Select(x => x!["stated_clear"]).OfType<JsonObject>(), c => Assert.Null(c["test_stamp"]));
+    }
+
     public static TheoryData<string, string> DoorStampTraps() => new()
     {
         { "window's stamp", "the stamp wasn't made for a door" },
