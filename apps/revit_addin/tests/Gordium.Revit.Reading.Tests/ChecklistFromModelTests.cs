@@ -628,6 +628,11 @@ public sealed class ChecklistFromModelTests
         Assert.DoesNotContain(ChecklistFromModel.Suggested(clickedItems, clicked), x => x.Mark == Marks.NoShipLadders);
         Assert.False(ChecklistFromModel.HintWords(clickedItems.Single(i => i.Mark == Marks.NoShipLadders), clicked)?
                          .StartsWith(ChecklistFromModel.ReadNoneWords, StringComparison.Ordinal) ?? false);
+        // a line already answered in the model at the check (No saved: the add-in sends only a Yes, so the worker read
+        // it): its reading isn't held, so it neither shows nor lifts the line first
+        var savedNo = all with { ProjectMarks = new Dictionary<Guid, MarkValue>(all.ProjectMarks) { [Marks.NoShipLadders.Guid] = new(true, Integer: 0) } };
+        Assert.DoesNotContain(Marks.NoShipLadders.Guid, NoneReadings.Current(NoneReadings.Hold(read, savedNo, "read"), savedNo, null, "read").Keys);
+        Assert.Equal(3, NoneReadings.Current(NoneReadings.Hold(read, savedNo, "read"), savedNo, null, "read").Count);
         var hasOne = new SetupDraft();
         hasOne.Choose(Marks.NoShipLadders, "No");
         Assert.Contains(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, hasOne, "read").Keys);

@@ -48,7 +48,7 @@ def test_the_sample_shape_offers_all_four_and_never_claims_them():
     for kind in ("alternating_tread_device", "ships_ladder"):
         words = got[kind]
         assert "within a stairway's limits (RCNYS R318.7.5: risers at most 8.25 in, treads at least 9 in); measured: " in words
-        assert "measured: its riser 7 in, its tread 11 in, 32 degrees;" in words
+        assert "measured: its highest riser 7 in, its shallowest tread 11 in, 32 degrees;" in words
         assert not re.search(r"at most \d+ degrees", words)
         assert words.count("(") == words.count(")")
     # two flights: the highest riser, the shallowest tread and the steepest flight of them, said as measured
