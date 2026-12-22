@@ -23,7 +23,8 @@ import make_ny_build_data as build  # noqa: E402
 
 ROW = "general.bc_table_1006_3_4_2__a_b_e_f_m_u"
 PLACE = "regulations/jurisdictions/new_york/ithaca_city"
-VALUES = {"use": "multiple_family", "dwelling_units": 4}
+# a Group A-3 building's own use (GOD-64: an apartment's use with no Group R stated needs review for its code)
+VALUES = {"use": "place_of_public_assembly"}
 SPOTS = [[30, -1.5], [61.5, 15], [30, 31.5], [-1.5, 15]]         # 1.5 ft outside each wall's middle
 
 
