@@ -654,7 +654,7 @@ def test_every_cross_reference_in_a_drafted_piece_has_a_handler(rules):
             assert ref in HANDLERS, (piece, ref)
     for ref, (rids, word) in HANDLERS.items():
         for rid in [rids] if isinstance(rids, str) else rids:
-            assert word in json.dumps(rules[rid]), (ref, rid, word)
+            assert word in json.dumps(rules[rid], default=str), (ref, rid, word)   # (a revised entry's date: a date)
 
 
 def test_no_handler_reference_is_written_twice():
