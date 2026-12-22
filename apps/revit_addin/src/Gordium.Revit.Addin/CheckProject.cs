@@ -717,7 +717,10 @@ public sealed class CheckProjectCommand : IExternalCommand
                          run.Model?.BasementShown, answered: run.Model is not null,
                          rules: run.Model is not null && !stale ? run.Model.SetupFactRules : null,
                          // a reading of none only from a check that isn't stale (it may suggest a statement)
-                         readings: run.Model is not null && !stale ? run.Model.NoneReadings : null);
+                         readings: run.Model is not null && !stale ? run.Model.NoneReadings : null,
+                         // offered only while the model's state no event marks is the one read (KeptContext, as the
+                         // kept answer: never for a workshared project or one with links)
+                         readingsContext: KeptContext(doc) is { } readNow && readNow == readContext ? readNow : null);
         // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
         SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other

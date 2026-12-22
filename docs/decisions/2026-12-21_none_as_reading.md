@@ -23,14 +23,20 @@ be drawn. So:
 3. **Kept only from a check that isn't stale**, until the next check (`SetupRun.Checked`), **only while the model
    is as checked**, and **only while the answers it rested on stand**:
    - any change to the model other than the check's own (`ResultRows.ChangesTheCheck`: an element's Not a stair
-     un-ticked, a level's No rooms on this level, the phases, the form's own Save, an undo) drops every reading
+     un-ticked, a level's No rooms on this level, the form's own Save, an undo) drops every reading
      (`NoneReadings.AfterChange`); the next check reads them again;
+   - what changes with no change event (the design option being edited, the phases, which worksets are open, the
+     links, the bound parameters: the add-in's `KeptContext`, as for a kept answer) is held with the readings, and they
+     are offered only while it is the same (`NoneReadings.Current`); where it can't be relied on (a workshared project,
+     one with links) no reading is offered;
    - each kind declares the Setup answers it rests on (`NoneReadings.Kinds`' `RestsOn`: its own tick; for the ramp and
      the two devices Gordium: These are all the stairs and Gordium: No stairs, since they are read from the stairs the
      add-in sends as every stair only while the first is Yes; for the basement Gordium: Toposolid is finished ground,
      since the ground at openings is read only from a Toposolid taken as finished). The check's answers are kept with
      the readings (`NoneReadings.Hold`), and a reading whose answer the form shows changed, not yet saved, is dropped
-     (`NoneReadings.Current`).
+     (`NoneReadings.Current`);
+   - the click states only what the form offers when it is clicked (`ChecklistFromModel.StillOffered`), never a
+     reading dropped since the button was drawn.
 
    A reading rests on the drawing; the tick it leads to is checked against the drawing again
    at every check (`has_none.read`). Review of #572 (GOD-162): These are all the stairs set to No after a check, the

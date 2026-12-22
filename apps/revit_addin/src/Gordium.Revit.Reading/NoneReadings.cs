@@ -29,12 +29,15 @@ public static class NoneReadings
     ];
 
     /// <summary>The readings of one check with the answers they rested on then (<see cref="Hold"/>), kept until the
-    /// next check (SetupFlow).</summary>
-    public sealed record Held(IReadOnlyDictionary<Guid, string> Readings, IReadOnlyDictionary<Guid, string> RestedOn);
+    /// next check (SetupFlow), and the model's state no change event marks as the check read it (<c>Context</c>: the
+    /// add-in's KeptContext, the design option, phases, worksets, links and bound parameters; null where it can't be
+    /// relied on, a workshared project or one with links: never offered).</summary>
+    public sealed record Held(IReadOnlyDictionary<Guid, string> Readings, IReadOnlyDictionary<Guid, string> RestedOn, string? Context);
 
     /// <summary>Keeps <paramref name="readings"/> with each answer its kind rests on (<c>RestsOn</c>), as
-    /// <paramref name="model"/> (the model the check was sent from) held them.</summary>
-    public static Held Hold(IReadOnlyDictionary<Guid, string> readings, RevitModel model)
+    /// <paramref name="model"/> (the model the check was sent from) held them, and the <paramref name="context"/> it was
+    /// read in.</summary>
+    public static Held Hold(IReadOnlyDictionary<Guid, string> readings, RevitModel model, string? context)
     {
         ArgumentNullException.ThrowIfNull(readings);
         ArgumentNullException.ThrowIfNull(model);
@@ -42,17 +45,19 @@ public static class NoneReadings
         foreach (var (_, mark, restsOn) in Kinds.Where(k => readings.ContainsKey(k.Mark.Guid)))
             foreach (var m in restsOn)
                 rested[m.Guid] = Answer(m, model, null);
-        return new(readings, rested);
+        return new(readings, rested, context);
     }
 
     /// <summary>The held readings still offered: each whose answers (<c>RestsOn</c>) are as they were at its check, in
     /// the model now and in the form (<paramref name="draft"/>: a choice not yet saved counts, blank too); a reading
-    /// whose answer changed since is dropped (never offered on what no longer holds), as is one of a kind not known.</summary>
-    public static IReadOnlyDictionary<Guid, string> Current(Held? held, RevitModel model, SetupDraft? draft)
+    /// whose answer changed since is dropped (never offered on what no longer holds), as is one of a kind not known.
+    /// None while the model's <paramref name="context"/> isn't the one they were read in (a design option switched, a
+    /// link loaded, a workset opened: no change event says so; review round of GOD-162), nor where it isn't known.</summary>
+    public static IReadOnlyDictionary<Guid, string> Current(Held? held, RevitModel model, SetupDraft? draft, string? context)
     {
         ArgumentNullException.ThrowIfNull(model);
         var still = new Dictionary<Guid, string>();
-        if (held is null)
+        if (held is null || held.Context is null || held.Context != context)
             return still;
         foreach (var (_, mark, restsOn) in Kinds)
             if (held.Readings.TryGetValue(mark.Guid, out var words)

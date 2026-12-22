@@ -276,6 +276,17 @@ public static class ChecklistFromModel
         return inside;
     }
 
+    /// <summary>The <paramref name="chosen"/> answers (what the button was drawn with) still offered by the form as
+    /// it is now (<paramref name="items"/>, <paramref name="draft"/>, the closed "N more" <paramref name="foldOpen"/>):
+    /// a reading of none dropped since the button was drawn isn't stated by its click (review round of GOD-162).</summary>
+    public static IReadOnlyList<(MarkDefinition Mark, string Value)> StillOffered(IReadOnlyList<(MarkDefinition Mark, string Value)> chosen,
+                                                                                IReadOnlyList<ChecklistItem> items, SetupDraft? draft, bool foldOpen)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        var now = Suggested(items, draft, BuildingChecklist.OnScreen(items, foldOpen));
+        return chosen.Where(c => now.Any(n => n.Mark == c.Mark && n.Value == c.Value)).ToList();
+    }
+
     /// <summary>The suggestions the card's "Use what the model shows" takes: each line still blank the model draws one on,
     /// its value (Yes, the safe side, folded or not), and each reading of none (<see cref="ChecklistHint.ReadNone"/>) on
     /// a line the architect can see (<paramref name="seen"/>: <see cref="BuildingChecklist.OnScreen"/>'s; null, every
