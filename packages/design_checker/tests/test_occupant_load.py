@@ -67,14 +67,21 @@ def test_each_apartment_and_story_by_hand_with_the_increase_ruled_out(apartment)
             assert _values(p, "space_occupant_load") == []
     for s in parts["story"]:
         assert s["measures"]["story_gross_floor_area"] == pytest.approx(1800)
-        assert _values(s, "story_occupant_load") == pytest.approx([2 * 690 / 200, 1800 / 200])
+        # a story's load is the law's one count, its whole gross area at 200 (GOD-140; research note 2026-12-21
+        # §1a), never the rooms' own areas alone (2 x 690 / 200), now that the increase is ruled out
+        assert _values(s, "story_occupant_load") == pytest.approx([1800 / 200])
+        assert "story_occupant_load" not in (s.get("readings") or {})
 
 
 def test_the_upper_reading_is_one_per_7_sq_ft_while_1004_5_1_isnt_ruled_out(apartment):
     parts = _loads(apartment)
     apt = next(p for p in parts["space"] if p["name"].startswith("Apartment"))
     assert _values(apt, "space_occupant_load") == pytest.approx([690 / 200, 690 / 7])
-    assert _values(parts["story"][0], "story_occupant_load") == pytest.approx([2 * 690 / 200, 1800 / 7])
+    # the story's two readings are the law's count and 1004.5.1's increase (named so), never the rooms alone
+    assert _values(parts["story"][0], "story_occupant_load") == pytest.approx([1800 / 200, 1800 / 7])
+    named = [r["named"] for r in parts["story"][0]["readings"]["story_occupant_load"]]
+    assert named == [{occupant_load.INCREASE_QUESTION: occupant_load.AS_TABLE},
+                     {occupant_load.INCREASE_QUESTION: occupant_load.INCREASED}]
 
 
 def test_a_room_with_no_function_leaves_it_and_its_story_unmeasured(apartment):
@@ -155,8 +162,9 @@ def test_a_walk_over_every_function_never_gives_less_than_the_table_or_the_incre
                 if increase is not False:
                     assert max(got) >= 690 / 7 - 1e-9, (fid, increase)
             story = _values(parts["story"][0], "story_occupant_load")
-            if e["factor"] is not None:
-                assert min(story) == pytest.approx(2 * 690 / e["factor"]), fid
+            if e["factor"] is not None:   # the law's count (GOD-140): the corridors, stairs and walls with a gross factor
+                rest = (1800 - 1380) / e["factor"] if e["area"] == "gross" else 0
+                assert min(story) == pytest.approx(2 * 690 / e["factor"] + rest), fid
                 if increase is not False:
                     assert max(story) >= 1800 / 7 - 1e-9, (fid, increase)
 
@@ -262,7 +270,7 @@ def test_a_function_on_a_room_marked_a_corridor_or_an_exit_is_said_never_dropped
         assert "story_occupant_load" not in l1["measures"] and not (l1.get("readings") or {}).get(
             "story_occupant_load"), rid
         assert words in l1["not_measured"]["story_occupant_load"], rid
-        assert _values(l2, "story_occupant_load") == pytest.approx([2 * 690 / 200, 1800 / 200])
+        assert _values(l2, "story_occupant_load") == pytest.approx([1800 / 200])   # the law's one count (GOD-140)
 
 
 def test_a_room_holding_no_load_says_why_in_words_that_are_true():
@@ -406,7 +414,11 @@ def _check_the_laws_loads(desc, increase, parts):
         if not all(worked) or any(rooms[level + k].get("function") for k in ("C", "SW", "SE")):
             assert got == [] and story["not_measured"][LOADS[1]], level
             continue
-        assert min(got) == pytest.approx(sum(690 / e["factor"] for e in entries)), level
+        # the law's count (GOD-140): every room's own area / its factor, and the area outside the rooms at the
+        # densest gross factor where any room's factor is gross (never fewer: research note §1a, §1c)
+        own = sum(690 / e["factor"] for e in entries)
+        gross_fs = [e["factor"] for e in entries if e["area"] == "gross"]
+        assert min(got) == pytest.approx(own + ((1800 - net - gross) / min(gross_fs) if gross_fs else 0)), level
         if increase is not False:
             assert max(got) >= 1800 / 7 - EPS, level
 
@@ -634,7 +646,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
-                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED"}   # `more` keys; the lower reading's words (added to a reason)
+                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",
+                 "INCREASE_QUESTION", "AS_TABLE", "INCREASED"}   # a story's increase reading's names (GOD-140)   # `more` keys; the lower reading's words (added to a reason)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1458,9 +1471,10 @@ def test_routes_not_measured_a_room_says_its_own_load_and_the_story_adds_it():
     # the kitchen's gross share: 50.5 x 30.5 inside the walls, less the net dining room, over the gross rooms
     (story,) = parts["story"]
     gross_rooms = 400.0 + 100.0
-    share = (50.5 * 30.5 - 600.0) / gross_rooms
-    assert story["readings"]["story_occupant_load"][0]["value"] == 40.0 + 400 / 200 + 100 / 150
-    assert abs(story["readings"]["story_occupant_load"][1]["value"] - (40.0 + 400 * share / 200 + 100 * share / 150)) < 1e-9
+    # the law's count (GOD-140): every room's own area / its factor, and the area outside them (corridor, walls) at the
+    # densest gross factor on the story, business's 150 (research note 2026-12-21 §1c)
+    rest = 50.5 * 30.5 - 600.0 - gross_rooms
+    assert _values(story, "story_occupant_load") == pytest.approx([40.0 + 400 / 200 + 100 / 150 + rest / 150])
 
 
 def test_an_enclosed_area_with_no_room_leaves_the_story_load_and_its_ceiling_open():
@@ -1691,3 +1705,53 @@ def test_a_split_level_beside_the_doors_own_is_always_added():
     stories = {"L2": {"measures": {"story_occupant_load": 20}}, "Lb": {"measures": {"story_occupant_load": 20}}}
     occupant_load._other_stories([(d, 0.0, 20.0)], stories, {}, {"occupied_outdoor_areas": False})
     assert _values(d, "moe_door_occupant_load") == pytest.approx([0, 60])
+
+
+def test_a_storys_load_counts_the_area_outside_its_rooms_at_the_densest_gross_factor():
+    """Research note 2026-12-21 §1c (review round 1 of #591): a residential room (200 gross) and an accessory storage
+    room (300 gross) share a story's corridors, stairs and walls; how the code splits them isn't said, so the story
+    counts them at 200, the most people any split gives (the proportional split it replaced, each share at its own
+    room's factor, gave 7.5 here against 7.85)."""
+    parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("residential", "accessory_storage_mechanical"))
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    rest = 1800 - 690 - 690
+    want = 690 / 200 + 690 / 300 + rest / 200
+    assert _values(parts["story"][0], "story_occupant_load") == pytest.approx([want])
+    proportional = 690 * (1800 / 1380) / 200 + 690 * (1800 / 1380) / 300
+    assert want > proportional + 0.3                       # the old split's count, which a story could pass on
+
+
+def test_a_storys_load_of_net_rooms_only_counts_no_corridor():
+    """202 FLOOR AREA, NET leaves corridors, stairs and toilets out: a story of net-factor rooms only adds nothing for
+    the area outside them (_story_law), one value with the increase ruled out."""
+    parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("classroom", "classroom"))
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    f = FACTORS["functions"]["classroom"]
+    assert f["area"] == "net"
+    assert _values(parts["story"][0], "story_occupant_load") == pytest.approx([2 * 690 / f["factor"]])
+
+
+def test_the_densest_gross_factor_holds_whether_or_not_the_increase_is_taken():
+    """Review round 3 of #591: with 1004.5.1's increase not ruled out, the gross / 7 floor doesn't cover a story whose
+    net room is denser than 7 (standing space, 5 net): a gaming floor (11 gross) and an apartment (200 gross) sharing
+    1,000 sq ft outside every room beside 1,500 sq ft of standing space. The proportional split gave 385.7; the law's
+    count, the area outside the rooms at 11, is 400.5, and the story is never counted below it."""
+    parts, desc = _story(gross=2700.0, areas=(100.0, 100.0, 1500.0),
+                         functions=("gaming_floor", "residential", "assembly_standing"))
+    occupant_load.apply(parts, desc, FACTORS, None)
+    want = 100 / 11 + 100 / 200 + 1500 / 5 + 1000 / 11
+    got = _values(parts["story"][0], "story_occupant_load")
+    assert min(got) == pytest.approx(want) and min(got) > 2700 / 7
+
+
+def test_a_net_storys_increase_reading_never_says_its_gross_area_is_included():
+    """GOD-140, review round 1: a story of net-factor rooms only counts their net areas (202 FLOOR AREA, NET leaves
+    its corridors and stairs out), so its two readings (1004.5.1's increase not ruled out) say so, never "the story's
+    whole gross area included"; a gross story's do."""
+    for functions, words in ((("classroom", "classroom"), "corridors, stairs and toilets left out"),
+                             (("residential", "residential"), "the story's whole gross area included")):
+        parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=functions)
+        occupant_load.apply(parts, desc, FACTORS, None)
+        said = parts["story"][0]["not_measured"]["story_occupant_load"]
+        assert words in said, (functions, said)
+        assert ("whole gross area" in said) == (functions[0] == "residential"), said

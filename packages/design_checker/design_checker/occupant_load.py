@@ -9,12 +9,17 @@ its row of Table 1004.5 and checked against the page images' second reading by r
 A room states its function (`function`, one of the table's ids: docs/interior/interior_description_format.md). The
 area is the room's inside its walls (`space_floor_area`):
 - a function with a **net** factor: area / factor, one value;
-- a **gross** factor: two readings (the coordinator's decision, 2026-11-23: pass only if both pass): the room's own
-  area / factor, and that area grossed up by the story's share of what no net room holds (202 FLOOR AREA, GROSS:
-  within the exterior walls, without deduction for corridors, stairways, closets, interior walls), i.e. its area x
-  (the story's gross floor area - the net rooms' areas) / (the gross rooms' areas), / factor.
+- a **gross** factor, the room's own load: two readings (the coordinator's decision, 2026-11-23: pass only if both
+  pass): the room's own area / factor, Gordium's reading, to confirm (docs/research/2026-12-21_floor_area_readings.md
+  §1b), and that area grossed up by the story's share of what no net room holds (202 FLOOR AREA, GROSS: within the
+  exterior walls, without deduction for corridors, stairways, closets, interior walls), i.e. its area x (the story's
+  gross floor area - the net rooms' areas) / (the gross rooms' areas), / factor, shown beside it.
+- a **story's** load: one count, the law's (research note §1a, _story_law): every room's own area / its factor, plus
+  the area outside every room (corridors, stairs, walls) at the densest gross factor on the story; a story of
+  net-factor rooms only adds none.
 1004.5.1 lets a design take more occupants, up to one per 7 sq ft: unless the building states it takes no increase
-(`occupant_load_increased: false`), the upper reading is at least the area / 7.
+(`occupant_load_increased: false`), a room's upper reading is at least the area / 7, and a story's load is two
+readings, the law's count and the increased one (`occupant_load_increase`).
 
 A room that is itself an exit, a corridor, or a closet or toilet with no function stated holds no occupant load of
 its own (202 FLOOR AREA, NET leaves closets and toilet rooms out; a gross factor's own area takes them in). An
@@ -53,7 +58,9 @@ from rule_format.rulebook import load
 
 SUPPORT_USES = ("corridor", "closet", "toilet")   # no load of their own unless a function says (202 NET FLOOR AREA)
 QUESTION = "occupant_load_area"
-LOWER, UPPER = "room_area", "grossed_up_or_increased"
+LOWER, UPPER = "room_area", "grossed_up_or_increased"   # a room's own load: its own area is Gordium's reading
+# a story's load (_story_law): one count by law; two readings only where 1004.5.1's increase isn't stated not taken
+INCREASE_QUESTION, AS_TABLE, INCREASED = "occupant_load_increase", "as_table", "increased"
 # a room's function is the architect's to set, on the room mark Revit gives it (Gordium: Function, rooms[].function:
 # PR #191), so the panel asks for that mark (ui_data: "Set the room's function"), never for an occupant load to mark
 FUNCTION_FIELD = "rooms[].function"
@@ -566,13 +573,19 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                      ": " + STORY_STATED if any(w.endswith(LOAD_STATED) for _, w in open_) else "")]
                  if open_ else []) + odd)
         elif loads:
-            low = sum(x for x, _ in loads)
-            high = None if any(h is None for _, h in loads) else sum(h for _, h in loads)
-            if high is not None and not increase_ruled_out and gross is not None:
-                high = max(high, gross / cap)
-            _give(story, "story_occupant_load", low, high, no_share)
-            if high is None:                          # the lower reading said, never given as a value
+            low = sum(x for x, _ in loads)            # the rooms' own areas: less than the law's count where a
+            gross_factors = [e["factor"] for _, e, _ in plan if e and e["area"] == "gross"]   # gross factor holds
+            law = _story_law(low, gross_factors, gross, net_area, gross_area)
+            if law is None:                           # the gross area can't be shared: the lower reading said only
+                _give(story, "story_occupant_load", low, None, no_share)
                 story["not_measured"]["story_occupant_load"] += LOWER_ONLY.format(low=_tenth(low, "down"), whose="its rooms' own areas alone give")
+            else:
+                high = law
+                if not increase_ruled_out:            # 1004.5.1's increase, unless stated not taken: its own reading
+                    up = [h for _, h in loads]
+                    high = max([law] + ([sum(up)] if all(h is not None for h in up) else []) +
+                               ([gross / cap] if gross is not None else []))
+                _give_story(story, law, high, bool(gross_factors))
         else:
             here = mine or [c for c in corridors.values() if c.get("within") == story["id"]]
             story["not_measured"]["story_occupant_load"] = STORY_NONE if here else STORY_EMPTY
@@ -812,6 +825,42 @@ def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None,
 # where a gross-function room's share of the story isn't known, the lower reading is said (never a value: the upper one
 # decides a rule that more occupants make stricter)
 LOWER_ONLY = " ({whose} {low}, the lower reading)"
+
+
+def _story_law(own: float, gross_factors: list, gross: float | None, net_area: float, gross_area: float):
+    """A story's occupant load as the law counts it (docs/research/2026-12-21_floor_area_readings.md §1a, class A):
+    1004.5 divides "the floor area under consideration" by the factor, and a gross factor's floor area is the story's
+    whole area inside its exterior walls, "without deduction for corridors, stairways, ramps, closets, the thickness of
+    interior walls" (202 FLOOR AREA, GROSS). So: every room's own area / its factor (`own`), plus the area outside every
+    room (corridors, stairs, walls) at the densest gross factor on the story (§1c: how two gross factors share it isn't
+    said, so the share that gives the most people). A story of net-factor rooms only adds none (202 FLOOR AREA, NET
+    leaves corridors, stairs and toilets out). None where the area outside the rooms can't be known: the story's gross
+    area not measured, or its rooms adding up to more than it."""
+    if not gross_factors:
+        return own
+    if gross is None or gross < net_area + gross_area:
+        return None
+    return own + (gross - net_area - gross_area) / min(gross_factors)
+
+
+def _give_story(story: dict, law: float, high: float, gross: bool) -> None:
+    """A story's load: one value (the law's count) where 1004.5.1's increase is stated not taken or changes nothing;
+    else two readings of whether the design takes it, the table's count and the increased one. `gross`: whether a
+    gross factor counted the area outside the rooms (else its rooms' net areas alone: 202 FLOOR AREA, NET)."""
+    name = "story_occupant_load"
+    story["not_measured"].pop(name, None)
+    if abs(high - law) < 1e-9:
+        story["measures"][name] = law
+        return
+    story.setdefault("readings", {})[name] = [{"value": law, "named": {INCREASE_QUESTION: AS_TABLE}},
+                                              {"value": high, "named": {INCREASE_QUESTION: INCREASED}}]
+    story["not_measured"][name] = (
+        f"given as two readings ({_tenth(law, 'down')} as Table 1004.5 counts it, "
+        + ("the story's whole gross area included" if gross else
+           "its rooms' net areas, corridors, stairs and toilets left out (202 FLOOR AREA, NET)")
+        + f"; {_tenth(high, 'up')} at 1004.5.1's increase, up to one occupant per 7 sq ft, which the building "
+        f"doesn't state it doesn't take): a rule reading it complies only if it complies under both, fails only if it "
+        f"fails under both")
 
 
 def _give(part: dict, name: str, low: float, high: float | None, no_share: str) -> None:

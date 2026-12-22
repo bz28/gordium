@@ -653,11 +653,40 @@ READING_QUESTIONS = {
                     "is the gaps added or the narrowest gap", "number": 13,
         "answers": {"gaps_added": "the gaps across the dead end are added",
                     "narrower_gap": "the narrowest gap across the dead end counts"}},
+    # researched 2026-12-21 (docs/research/2026-12-21_floor_area_readings.md §2): the inside face, Gordium's reading
+    # (`reading`), shown to confirm with its source, the other answer's figure beside it (`shows`)
     "story_area_face": {
         "question": "whether a story's area is measured inside its exterior walls or to their outer faces",
         "number": 3,
+        "reading": "inside",
+        "source": "ICC's commentary on 202 AREA, BUILDING, within the inside surface of the exterior walls, and "
+                  "Oregon's interpretation 05-02",
+        "shows": {"measure": "story_building_area", "words": "{v} sq ft"},
         "answers": {"inside": "the story's area is measured inside its walls",
                     "outer_faces": "the story's area is measured to the walls' outer faces"}},
+    # a room's own occupant load under a gross factor (design_checker/occupant_load.py QUESTION): its own area,
+    # Gordium's reading (research note §1b), or grossed up by its share of the story's corridors, stairs and walls
+    # (or 1004.5.1's increase where the building doesn't rule it out)
+    "occupant_load_area": {
+        "question": "whether a room's occupant load is counted on its own area or grossed up by a share of the "
+                    "story's corridors, stairs and walls",
+        "reading": "room_area",
+        "source": "1004.5's floor area under consideration is the room's, 1004.2 adds to it only those who leave "
+                  "through it, and practice counts each room or apartment at its own area",
+        "shows": {"measure": "space_occupant_load", "words": "{v} occupants"},
+        "answers": {"room_area": "the room's own area",
+                    "grossed_up_or_increased": "its area grossed up by its share of the story's corridors, stairs and "
+                                               "walls, or at one occupant per 7 sq ft (1004.5.1) where the building "
+                                               "doesn't rule the increase out"}},
+    # a story's occupant load (occupant_load._give_story): the law's count, or 1004.5.1's increase, which the building
+    # doesn't state it doesn't take (Gordium: Occupant load increased): a fact to state, not a reading of the law
+    "occupant_load_increase": {
+        "question": "whether the design takes 1004.5.1's increased occupant load (up to one occupant per 7 sq ft)",
+        "unstated": True,
+        "fact": "occupant_load_increased",      # the building fact that answers it (Gordium: Occupant load increased)
+        "shows": {"measure": "story_occupant_load", "words": "{v} occupants"},
+        "answers": {"as_table": "the story's occupants as Table 1004.5 counts them",
+                    "increased": "1004.5.1's increase taken"}},
     # a door's occupant load (design_checker/occupant_load.py _door_value): no question for the architects, the two
     # ends of what the rooms (and other stories) may bring, said in words, never as tags (GOD-19, the live eval)
     "door_occupants_served": {
@@ -709,17 +738,35 @@ def _answer_words_of(answer: dict, values: dict | None = None) -> str:
     return " and ".join(said)
 
 
+# What a question researched to Gordium's reading (READING_QUESTIONS `reading`) is said as, in place of "is an open
+# question", and a fact the building doesn't state (`unstated`): is_reading_words knows each
+TO_CONFIRM = "Gordium's reading, to confirm"
+NOT_STATED = "isn't stated"
+
+
 def question_words(tags) -> str:
     """The open questions named by these tags, in words with their numbers: "whether a door into a room with another
-    way out ends a dead end is an open question (question 7)"."""
+    way out ends a dead end is an open question (question 7)". A question researched to Gordium's reading says that
+    reading, to confirm, with its source (docs/research/2026-12-21_floor_area_readings.md), and a fact the building
+    doesn't state says so: neither is an open question of the law."""
     tags = list(dict.fromkeys(tags))
-    asked = [READING_QUESTIONS.get(t, {}).get("question") or f"“{_plain(t)}”" for t in tags]
-    numbers = list(dict.fromkeys(str(READING_QUESTIONS[t]["number"]) for t in tags
-                                 if t in READING_QUESTIONS and "number" in READING_QUESTIONS[t]))
-    which = " and ".join(asked) + (" is an open question" if len(asked) == 1 else " are open questions")
-    if numbers:
-        which += f" (question{'s' if len(numbers) > 1 else ''} {' and '.join(numbers)})"
-    return which
+    q = lambda t: READING_QUESTIONS.get(t, {})   # noqa: E731
+    out = []
+    read = [t for t in tags if q(t).get("reading") in (q(t).get("answers") or {})]
+    unstated = [t for t in tags if t not in read and q(t).get("unstated")]
+    open_ = [t for t in tags if t not in read and t not in unstated]
+    if open_:                                    # the law's open questions first, as before
+        asked = [q(t).get("question") or f"“{_plain(t)}”" for t in open_]
+        numbers = list(dict.fromkeys(str(q(t)["number"]) for t in open_ if "number" in q(t)))
+        which = " and ".join(asked) + (" is an open question" if len(asked) == 1 else " are open questions")
+        if numbers:
+            which += f" (question{'s' if len(numbers) > 1 else ''} {' and '.join(numbers)})"
+        out.append(which)
+    for t in read:
+        out.append(f"{q(t)['question']}: {TO_CONFIRM}, {q(t)['answers'][q(t)['reading']]} ({q(t)['source']})")
+    for t in unstated:
+        out.append(f"{q(t)['question']} {NOT_STATED}")
+    return "; ".join(out)
 
 
 def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown: dict | None = None) -> str:
@@ -742,7 +789,8 @@ def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown:
 
 def is_reading_words(text) -> bool:
     """Whether a row's reason is reading_words' (a mixed result under an open question's readings)."""
-    return isinstance(text, str) and "open question" in text and any(u in text for u in _UNDER)
+    return isinstance(text, str) and any(w in text for w in ("open question", TO_CONFIRM, NOT_STATED)) and \
+        any(u in text for u in _UNDER)
 
 
 def _under_readings(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:

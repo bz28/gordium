@@ -85,9 +85,13 @@ def test_15_the_10_percent_rule_is_worked_under_all_four_pairs_of_readings(maine
     rule["kind"] = "rule"
     result, why = outcome(rule, areas(5000, 5151, 490, 535.811), {}, allowed)
     assert result == "needs_review"
-    assert why.startswith("whether a storage room's area is measured inside its walls or to their outer faces and "
-                          "whether a story's area is measured inside its exterior walls or to their outer faces are "
-                          "open questions (question 3): it complies if ")
+    # the story's area is researched to Gordium's reading (GOD-140): said to confirm, its source with it; the storage
+    # room's area is still the open question 3
+    assert why.startswith("whether a storage room's area is measured inside its walls or to their outer faces is an "
+                          "open question (question 3); whether a story's area is measured inside its exterior walls "
+                          "or to their outer faces: Gordium's reading, to confirm, the story's area is measured inside "
+                          "its walls (ICC's commentary on 202 AREA, BUILDING")
+    assert ": it complies if " in why
     assert ("doesn't comply or can't be told if the storage rooms' area is measured to the walls' outer faces and the "
             "story's area is measured inside its walls") in why
     assert "_" not in why and " = " not in why and parts.is_reading_words(why)
@@ -493,3 +497,29 @@ def test_a_doors_readings_say_their_figures_the_least_down_the_most_up():
     words = parts.reading_words([a, b], [a], [b], {id(a): {"moe_door_occupant_load": 49.96},
                                                     id(b): {"moe_door_occupant_load": 50.01}})
     assert ": 49.9 occupants" in words and ": 50.1 occupants" in words, words
+
+
+def test_a_question_researched_to_gordiums_reading_is_said_to_confirm_with_its_figures():
+    """GOD-140 (docs/research/2026-12-21_floor_area_readings.md): the story's area face and a room's own occupant load
+    are Gordium's readings, said to confirm with their source and each reading's figure, never as an open question of
+    the law; a story's 1004.5.1 increase is a fact not stated. Each is still a reading the row is worked under (a
+    pass only under both): words only."""
+    a = [{"story_area_face": "inside"}, {"story_area_face": "outer_faces"}]
+    shown = {id(a[0]): {"story_building_area": 4205.0}, id(a[1]): {"story_building_area": 4336.5}}
+    why = parts.reading_words(a, [a[0]], [a[1]], shown)
+    assert why.startswith("whether a story's area is measured inside its exterior walls or to their outer faces: "
+                          "Gordium's reading, to confirm, the story's area is measured inside its walls (")
+    assert "Oregon's interpretation 05-02" in why and "open question" not in why
+    assert "(the story's area is measured inside its walls: 4,205.0 sq ft)" in why
+    assert "(the story's area is measured to the walls' outer faces: 4,336.5 sq ft)" in why
+    assert parts.is_reading_words(why) and "_" not in why and "; " not in why.split(": under")[0]
+    b = [{"occupant_load_area": "room_area"}, {"occupant_load_area": "grossed_up_or_increased"}]
+    why = parts.reading_words(b, [b[0]], [b[1]], {id(b[0]): {"space_occupant_load": 8.5},
+                                                   id(b[1]): {"space_occupant_load": 11.9}})
+    assert "Gordium's reading, to confirm, the room's own area" in why and "8.5 occupants" in why
+    assert "11.9 occupants" in why and parts.is_reading_words(why)
+    c = [{"occupant_load_increase": "as_table"}, {"occupant_load_increase": "increased"}]
+    why = parts.reading_words(c, [c[0]], [c[1]])
+    assert why.startswith("whether the design takes 1004.5.1's increased occupant load (up to one occupant per 7 sq "
+                          "ft) isn't stated: under one reading it complies")
+    assert parts.is_reading_words(why)

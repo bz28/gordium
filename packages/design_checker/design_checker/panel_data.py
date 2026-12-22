@@ -1321,7 +1321,14 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     elif not flag and readings and parts.is_reading_words(row.get("reason")) and not always:
         # (a review holding at every setting under every reading: no answer to the question changes the row, so the
         # review is said, not the question: review round 3)
-        tags = sorted({t for m in missing if isinstance(readings.get(m), list) for r in readings[m]
+        # the questions the row's own measures' readings name (GOD-140: every measure its formula reads, not only
+        # those still waiting, which left a reading's card keyed "question:" with no question, so different
+        # questions shared one card)
+        try:
+            read = set(parts.formula_names(rule)) | set(missing)
+        except Exception:                        # noqa: BLE001 (a formula that can't be read: the waiting ones)
+            read = set(missing)
+        tags = sorted({t for m in read if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
         add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
              "questions": tags})
