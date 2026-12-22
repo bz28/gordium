@@ -19,6 +19,7 @@ def serve():
     exit_measure.BACKGROUND = True                 # step 06's rooms are measured in one child process: an answer never waits on one
     home = os.environ.get("LOCALAPPDATA")
     exit_measure.CACHE_DIR = Path(home) / "GordiumDocs" / "measured" if home else None
+    exit_measure.tidy()                            # what hasn't been used for a month is cleared
     for line in sys.stdin:
         try:
             out = answer(json.loads(line))
