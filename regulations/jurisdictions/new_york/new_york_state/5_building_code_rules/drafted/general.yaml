@@ -1459,8 +1459,6 @@ rules:
     - outcome: not_applicable
     expect: not_applicable
   open_questions:
-  - The handrail part kind is a handrail along a flight of stairs. Does the 34 to 38 inch limit also apply to ramp
-    handrails (R318.8.3 sends them to R320)? No ramp part is modelled, so ramp handrails are not checked here.
   - R320.2 sets handrail height on alternating tread devices and ship's ladders at 30 to 34 inches and uniform (R318.7.12.2
     and R318.7.13.2 send their handrails to R320). No part kind exists for those handrails, so that sentence is
     not drafted as a rule; an engineer needs to add a part kind or measure for it.
@@ -1469,12 +1467,6 @@ rules:
   - 'Where does the greatest handrail height occur: at a fitting or bending that Exception 2 permits above 38 inches,
     or along the run? A greatest height over 38 inches goes to review for that reason.'
   research:
-  - question: The handrail part kind is a handrail along a flight of stairs. Does the 34 to 38 inch limit also apply
-      to ramp handrails (R318.8.3 sends them to R320)? No ramp part is modelled, so ramp handrails are not checked
-      here.
-    searched: []
-    sources: []
-    why_open: 'pending: raised by the drafting script (the AI''s draft); not searched yet'
   - question: R320.2 sets handrail height on alternating tread devices and ship's ladders at 30 to 34 inches and
       uniform (R318.7.12.2 and R318.7.13.2 send their handrails to R320). No part kind exists for those handrails,
       so that sentence is not drafted as a rule; an engineer needs to add a part kind or measure for it.
@@ -1491,6 +1483,22 @@ rules:
     searched: []
     sources: []
     why_open: 'pending: raised by the drafting script (the AI''s draft); not searched yet'
+  findings:
+  - id: ramp_handrails
+    question: Does the 34 to 38 inch limit also apply to ramp handrails (R318.8.3 sends them to R320)?
+    kind: law
+    answer: 'Yes. R318.8.3 requires a ramp''s handrails to "comply with Section R320", and R320.2 measures the height "from the
+      sloped plane adjoining the tread nosing, or finish surface of ramp slope". The handrail part is a stair''s or a ramp''s
+      (parts.yaml: within stair or ramp), so this rule checks both.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 102
+      lines:
+      - 25
+      - 26
+      quote: R318.8.3 Handrails required. Handrails shall be provided on not less than one side of ramps exceeding a slope of
+        1 unit vertical in 12 units horizontal (8.33-percent slope) and shall comply with Section R320.
+    still_open: []
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
@@ -1513,6 +1521,27 @@ rules:
     why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
       the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
       no verdict reads it.
+  - field: open_questions
+    by: Claude for Ben (citation audit, GOD-158)
+    date: 2026-12-22
+    why: 'The open question said no ramp part was modelled, so ramp handrails were not checked here. parts.yaml''s handrail
+      now sits within a stair or a ramp, so this rule checks ramp handrails too, as R318.8.3 ("shall comply with Section R320")
+      and R320.2 ("or finish surface of ramp slope") ask: answered from the law. Wording only; no formula or result
+      changes. Found by the citation audit (GOD-158, 2026-12-22).'
+  - field: research
+    by: Claude for Ben (citation audit, GOD-158)
+    date: 2026-12-22
+    why: 'The open question said no ramp part was modelled, so ramp handrails were not checked here. parts.yaml''s handrail
+      now sits within a stair or a ramp, so this rule checks ramp handrails too, as R318.8.3 ("shall comply with Section R320")
+      and R320.2 ("or finish surface of ramp slope") ask: answered from the law. Wording only; no formula or result
+      changes. Found by the citation audit (GOD-158, 2026-12-22).'
+  - field: findings
+    by: Claude for Ben (citation audit, GOD-158)
+    date: 2026-12-22
+    why: 'The open question said no ramp part was modelled, so ramp handrails were not checked here. parts.yaml''s handrail
+      now sits within a stair or a ramp, so this rule checks ramp handrails too, as R318.8.3 ("shall comply with Section R320")
+      and R320.2 ("or finish surface of ramp slope") ask: answered from the law. Wording only; no formula or result
+      changes. Found by the citation audit (GOD-158, 2026-12-22).'
 - id: general.r320_4_handrail_wall_clearance
   kind: rule
   topic: means_of_egress
