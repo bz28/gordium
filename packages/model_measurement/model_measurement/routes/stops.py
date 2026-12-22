@@ -207,9 +207,11 @@ STOPS = {
                                      "aren't worked out ({why}): whether they are still in one dead end, and so not "
                                      "yet two separate ways out, isn't known",
     # remoteness and the diagonal (straight.py)
-    "space_ratio_open": "the room {name} opens into another without a door (a passage), or by a doorway not read as a "
-                        "door, so the space its exit access doorways serve runs on beyond it: how far apart they are "
-                        "against its diagonal (BCNYS 1007.1.1) isn't worked out",
+    "space_ratio_open": "the room {name} opens into another without a door (a passage: a room separation line or an "
+                        "opening drawn as a gap), so the space its exit access doorways serve runs on beyond it: how "
+                        "far apart they are against its diagonal (BCNYS 1007.1.1) isn't worked out",
+    "space_ratio_doorway": "a way out of the room {name} isn't read as a door, so its width, and how far apart its exit "
+                           "access doorways are (BCNYS 1007.1.1), aren't known",
     "space_ratio_readings": "the exit access doorways of {name} also serve the rooms whose way out may pass through "
                             "it ({rooms}), so how far apart they are against the diagonal (BCNYS 1007.1.1: \"the "
                             "area to be served\") is worked both ways: it passes only if the doorways are far enough "

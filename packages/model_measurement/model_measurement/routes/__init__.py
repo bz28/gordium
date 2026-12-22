@@ -3152,7 +3152,7 @@ def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
         raise Stop("space_ratio_open", name=room.name)
     doors = [story.doors.get(k) for k in sorted(access)]
     if any(d is None for d in doors):
-        raise Stop("space_ratio_open", name=room.name)
+        raise Stop("space_ratio_doorway", name=room.name)
     alias = getattr(story, "exit_alias", None) or {}
 
     def exit_of(d):                                      # one exit's doors share it; any other door is its own
@@ -3190,9 +3190,10 @@ SPACE_RATIO_ALONE, SPACE_RATIO_WITH = "room_alone", "with_rooms_passing_through"
 
 
 def _served_rooms(story, room, access: set, uses: dict) -> set:
-    """The rooms whose way out may pass through `room`: reached from it by its doors that aren't its exit access
-    doorways, and on by their doors and their openings without a door (passages: round 2 of the review, a room open to
-    one behind it), never into a corridor (shared circulation, its own way out), an exit (a door marked one) or outside;
+    """The rooms whose way out may pass through `room`: reached from it by any of its doors (an exit access doorway's
+    room beyond too, whose people may come back through it to its other doorways: round 4 of the review), and on by
+    their doors and their openings without a door (passages: round 2, a room open to one behind it), never into a
+    corridor (shared circulation, its own way out), an exit (a door marked one) or outside;
     a room reached keeps going (a closet off a bedroom off the living room). A room reached that has a way out of its
     own is counted too: it may come through (the larger area, the cautious side). A room reached that isn't read
     (a story read in part): Stop, never left out of the area (round 2)."""
@@ -3200,7 +3201,7 @@ def _served_rooms(story, room, access: set, uses: dict) -> set:
     while todo:
         here = todo.pop()
         beyond = [o for d in story.doors.values()
-                  if here in d.face and not d.exit_kind and not (here == room.id and d.id in access) for o in d.sides]
+                  if here in d.face and not d.exit_kind for o in d.sides]
         beyond += [o for a, b, _ in story.passages if here in (a, b) for o in (a, b)]
         for other in beyond:
             if other in (here, room.id, OUTSIDE) or other in got or uses.get(other) == "corridor":

@@ -183,3 +183,20 @@ def test_a_ratio_given_as_two_readings_is_withheld_with_the_count_on_a_story_wit
     assert "space_exit_count" not in p["measures"]
     assert SPACE_RATIO not in p["measures"] and SPACE_RATIO not in (p.get("readings") or {})
     assert p["not_measured"][SPACE_RATIO] == p["not_measured"]["space_exit_count"]
+
+
+def test_a_room_beyond_one_of_its_exit_access_doorways_counts_in_the_area_served_too():
+    """Round 4 of the review: the lobby's third doorway (x 8, north) opens into a hall q (0-16 by 4.5-40 ft) with an
+    exit of its own: a way out of the lobby, but the hall's people may come back through the lobby to its other two
+    doorways, so the hall counts in the area they serve: 9 ft (d0 to d1) over hypot(17, 41), never the lobby's own."""
+    desc = lobby()
+    desc["rooms"] = [r for r in desc["rooms"] if r["id"] not in ("a1", "a2")]
+    desc["doors"] = [d for d in desc["doors"] if d["id"] not in ("x1", "x2")]
+    desc["rooms"].append(room("q", rect(0, 4.5, 16, 40), use="day_care", pass_through=True))
+    desc["doors"] += [door("dq", (8, 4.25), (1, 0), ("b", "q")),
+                      door("qx", (16.25, 30), (0, 1), ("q", "outside"), exit_id="Q")]
+    p = space(desc, "b")
+    assert p["measures"]["space_exit_count"] == 3 and p["more"]["exit_access"] == ["d0", "d1", "dq"]
+    got = {tuple(r["named"].items())[0][1]: r["value"] for r in p["readings"][SPACE_RATIO]}
+    assert p["more"][SPACE_RATIO]["rooms_through"] == ["q"]
+    assert got["with_rooms_passing_through"] == pytest.approx(9 / math.hypot(17, 41))

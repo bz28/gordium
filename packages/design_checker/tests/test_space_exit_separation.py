@@ -63,4 +63,4 @@ def test_the_pane_says_a_rooms_ratio_as_lengths():
     more = next(p for p in more if p["id"] == "r")["more"]["space_exit_remoteness_ratio"]
     ratio = more["apart"] / more["diagonal"]
     got = panel_data._ratio_lengths("space_exit_remoteness_ratio", [ratio], [0.5], more)
-    assert got["words"] == "doorways 21 ft apart, needs ≥ 18.73 ft (1/2 of the room's 37.45 ft diagonal)"
+    assert got["words"] == "doorways 21 ft apart, needs ≥ 18.73 ft (1/2 of the room's 37.45 ft diagonal, to its walls' outer faces)"

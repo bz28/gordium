@@ -46,6 +46,7 @@ gordium:
   - space_ratio_no_diagonal
   - space_ratio_readings
   - space_ratio_unread
+  - space_ratio_doorway
   - passage_in_ring
   - place_too_many_levels
   - egress_side_unclear
