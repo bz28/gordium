@@ -53,6 +53,7 @@ import itertools
 import math
 
 from shapely.geometry import LineString, Point
+from shapely.errors import ShapelyError
 from shapely.ops import unary_union
 
 from model_measurement.interior.openings import IS_DOOR
@@ -1581,6 +1582,12 @@ def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dic
 def _story_areas(sp, story, uses, unknown, items=None) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
+        try:                                    # a room outside that outline isn't in its area (GOD-172)
+            out = straight.outside_inner(story)
+        except (ValueError, ShapelyError):
+            out = OUTSIDE_UNREAD
+        if out:
+            sp["more"][ROOMS_OUTSIDE] = out
     else:
         sp["not_measured"]["story_gross_floor_area"] = Stop(
             "outline_needed", reason=story.outline_stop or "no outline is given for it").reason
@@ -2637,6 +2644,10 @@ ENTERED_EXITS = ("exit_enclosure", "exit_passageway")    # the exits a door ente
 
 
 OUTSIDE_FACT = "story_rooms_exit_directly_outside"
+# the rooms a story's inner outline doesn't hold (straight.outside_inner), by name, or why that couldn't be read (a
+# string): its gross floor area then doesn't take them in, so no share of it is worked out (occupant_load, GOD-172)
+ROOMS_OUTSIDE = "rooms_outside_outline"
+OUTSIDE_UNREAD = "whether every room lies inside the story's inner outline couldn't be read"
 UNITS_FACT = "story_dwelling_units"
 
 

@@ -14,7 +14,7 @@ import pytest
 
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
-from model_measurement.routes import measure
+from model_measurement.routes import ROOMS_OUTSIDE, measure
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -1219,6 +1219,57 @@ def test_a_doors_most_takes_the_rest_of_the_story_at_its_smallest_gross_factor_w
     assert most["x"] >= most["d1"] - 1e-9, most
     assert most["x"] >= (3000 + 4500 + rest) / 150 + k2 / 500 - 0.5, (most, gross)
 
+
+
+def _outline_layout(inner_top: float) -> dict:
+    """The round-2 layout (a corridor c with the exit x, k1 3,000 sq ft of business through d1, k2 2,970 sq ft of
+    business with its own exit y), its outlines ending at `inner_top` ft."""
+    desc = description(
+        [room("c", rect(0, 0, 100, 45)), room("k1", rect(0, 45.5, 60, 95.5), use="other", lockable=False,
+                                              function="business"),
+         room("k2", rect(60.5, 45.5, 100, 120.69), use="other", lockable=False, function="business")],
+        [door("x", (50, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+         door("d1", (30, 45.25), (1, 0), ("k1", "c")),
+         door("y", (100.25, 80), (0, 1), ("k2", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1",
+                               "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, inner_top + 0.5], [-0.5, inner_top + 0.5]],
+                               "inner": [[0, 0], [100, 0], [100, inner_top], [0, inner_top]]}]
+    return desc
+
+
+def test_a_room_outside_the_storys_outline_leaves_no_door_bound_and_no_share():
+    """GOD-172: the story's gross floor area is its inner outline's; a room partly outside it isn't in that area, so the
+    area left outside every room reads too small and a door's most (that area at the smallest gross factor) could
+    undercount. Here the outline stops at 110 ft while k2 runs to 120.69 ft: the rooms still add up to less than the
+    outline (10,470 of 11,000 sq ft), so the areas-over check alone doesn't catch it. The exit x serving k1 gets no
+    bound, nor do k1 and k2 a share, each saying k2 lies outside; never a value."""
+    desc = _outline_layout(110.0)
+    parts = measure(desc)["parts"]
+    story = parts["story"][0]
+    assert story["more"].get(ROOMS_OUTSIDE) == ["k2"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
+    assert not _values(x, "moe_door_occupant_load"), x
+    why = x["not_measured"]["moe_door_occupant_load"]
+    assert why.startswith("k2 lies partly or wholly outside the story's inner outline"), why
+    spaces = {s["id"]: s for s in parts["space"]}
+    for k in ("k1", "k2"):
+        assert "space_occupant_load" not in spaces[k]["measures"], k
+        assert "outside the story's inner outline" in spaces[k]["not_measured"]["space_occupant_load"], k
+
+
+def test_with_every_room_inside_the_outline_the_door_keeps_its_bound():
+    """GOD-172's control: the same layout with the outline holding every room (to 120.69 ft): nothing is said outside,
+    and the exit's most is the round-2 figure, at least (3,000 + 4,500 + the rest) / 150."""
+    desc = _outline_layout(120.69)
+    parts = measure(desc)["parts"]
+    assert ROOMS_OUTSIDE not in parts["story"][0]["more"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
+    got = _values(x, "moe_door_occupant_load")
+    assert got and max(got) >= 50.5 - 0.5, (got, x["not_measured"].get("moe_door_occupant_load"))
 
 
 def _vestibule_story(**marks):

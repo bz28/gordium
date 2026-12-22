@@ -45,7 +45,7 @@ otherwise.
 import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
-from model_measurement.routes import EXIT_STAIR_BELOW, ROUTES_NOT_MEASURED
+from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
@@ -101,6 +101,11 @@ STORY_NONE = ("no room on the story holds an occupant load of its own (its space
 # of the no-rooms fix): none of its spaces is an exit, closet or toilet, so it says what it is
 STORY_EMPTY = "no indoor room is drawn on the story, so no occupant load of its own is worked out from its rooms: " + STORY_STATED
 GROSS_NOT_MEASURED = "the story's gross floor area isn't measured, so the gross-function rooms' share of it can't be"
+# GOD-172: a room the story's inner outline doesn't hold isn't in its gross floor area, so the area left outside every
+# room reads too small (a door's most, and the gross rooms' share, would undercount): neither is worked out
+ROOMS_OUTSIDE_WORDS = ("{names} {lie} partly or wholly outside the story's inner outline (its exterior walls' inside "
+                       "faces), so the story's gross floor area doesn't take {them} in and the gross-function rooms' "
+                       "share of it can't be worked out")
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
 # a corridor's load (section group 4): the story's bounds it only where no other level's occupants reach it
@@ -512,8 +517,9 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             plan.append((p, entry, area))
         net_area = sum(a for _, e, a in plan if e and e["area"] == "net")
         gross_area = sum(a for _, e, a in plan if e and e["area"] == "gross")
+        outside = (story.get("more") or {}).get(ROOMS_OUTSIDE)     # a room outside the outline: no share (GOD-172)
         share = ((gross - net_area) / gross_area) if (gross is not None and gross_area > 0 and gross >= net_area +
-                                                     gross_area) else None
+                                                     gross_area and not outside) else None
         no_load = {id(p) for p, e, _ in plan if e is None}          # exits, and support rooms with no function
         host_of = {p["id"]: (p.get("more") or {}).get("served_through") for p in mine}
         served = {}     # room id -> the rooms served through it, or through a room served through it (a chain: a
@@ -525,7 +531,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 seen.add(host)
                 served.setdefault(host, []).append(p.get("name") or p["id"])
                 host = host_of.get(host)
-        no_share = GROSS_NOT_MEASURED if gross is None else AREAS_OVER
+        no_share = GROSS_NOT_MEASURED if gross is None else _outside_words(outside) if outside else AREAS_OVER
         for p, e, a in plan:
             if e is None:
                 if p["id"] in served:                 # a closet others are served through: theirs is its load
@@ -594,6 +600,17 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     level_names.update({s["id"]: s.get("name") or s["id"] for s in parts.get("story") or []})
     _other_stories(later, {s["id"]: s for s in parts.get("story") or []}, level_names, building)
     return parts
+
+
+def _outside_words(outside) -> str:
+    """Why no share of the story's gross floor area is worked out: the rooms outside its inner outline, named (a few,
+    then how many more), or why that couldn't be read."""
+    if isinstance(outside, str):
+        return outside + ", so the gross-function rooms' share of the story's gross floor area can't be worked out"
+    names = list(outside)
+    said = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+    many = len(names) > 1
+    return ROOMS_OUTSIDE_WORDS.format(names=said, lie="lie" if many else "lies", them="them" if many else "it")
 
 
 def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: dict | None = None,

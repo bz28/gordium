@@ -96,9 +96,7 @@ def held(story: Story) -> None:
     exits = [(d.name, opening(d)) for d in story.exits()]
     bound = story.outer.buffer(SLACK)
     out = [name for name, shape in shapes + exits if not bound.covers(shape)]
-    if story.inner is not None:
-        inside = story.inner.buffer(SLACK)
-        out += [name for name, shape in shapes if not inside.covers(shape) and name not in out]
+    out += [name for name in outside_inner(story) if name not in out]
     if out:
         out = sorted(set(out))                           # each name once (two rooms may share one)
         raise Stop("outline_short", names=", ".join(out[:3]) + (" and others" if len(out) > 3 else ""))
@@ -106,6 +104,17 @@ def held(story: Story) -> None:
         raise Stop("outline_needed", reason=story.outline_stop or "its inner outline isn't read")
     if not _walled(story.outer.buffer(SLACK), story.inner):
         raise Stop("outline_not_outer", wall=f"{WALL_MIN:g}")
+
+
+def outside_inner(story: Story) -> list:
+    """The rooms the story's inner outline (its exterior walls' inside faces) doesn't hold to within SLACK, partly or
+    wholly, each name once, sorted; none when the inner outline isn't read. Its gross floor area is that outline's area,
+    so a room outside it isn't in it: what is left of the story outside its rooms (occupant_load's `rest`) then reads
+    too small (GOD-172)."""
+    if story.inner is None:
+        return []
+    inside = story.inner.buffer(SLACK)
+    return sorted({r.name for r in story.rooms.values() if r is not None and not inside.covers(r.outline)})
 
 
 WALL_SIDE = 36.0  # in: a side of the inner outline longer than this is a wall's inside face (a shorter one may be a
