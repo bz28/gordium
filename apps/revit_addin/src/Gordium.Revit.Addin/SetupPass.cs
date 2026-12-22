@@ -41,7 +41,7 @@ internal static class SetupPass
         var key = DocKeys.Of(doc);
         Edits[key] = Edits.GetValueOrDefault(key) + 1;
         if (SetupRun.ShowsFor(doc))
-            ResultsPane.AfterInput(() => ResultsPane.Post("Read what the model shows", _ => Begin(doc)));
+            ResultsPane.AfterInput(() => ResultsPane.Post("Read what the model shows", _ => Begin(doc), quiet: true));
     }
 
     /// <summary>Stops the pass's read (Check's read begins: one read at a time); begun again by the form's next read.</summary>
@@ -180,7 +180,7 @@ internal static class SetupPass
 
         // the hop only posts to the ExternalEvent (CheckFlowTests: never work in the hop); refused, it is read again by
         // the form's next read (said with why until then)
-        internal void Next() => ResultsPane.AfterInput(() => ResultsPane.Post("Read what the model shows", Slice, Refused));
+        internal void Next() => ResultsPane.AfterInput(() => ResultsPane.Post("Read what the model shows", Slice, Refused, quiet: true));
 
         private void Refused()
         {

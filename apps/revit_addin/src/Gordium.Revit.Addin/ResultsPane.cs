@@ -517,15 +517,17 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     /// <summary>Queues a Revit action; on a refusal (or no queue) <paramref name="refused"/> runs and the panel says so.
     /// From any thread (ExternalEvent.Raise may be called from any).</summary>
-    internal static void Post(string what, Action<UIApplication> act, Action? refused = null)
+    internal static void Post(string what, Action<UIApplication> act, Action? refused = null, bool quiet = false)
     {
+        // quiet: a background read nobody clicked (the Setup pass) never says "click again"; its refused says why
         if (PanelActions.Current is not { } actions)
         {
             refused?.Invoke();
-            Say("The Gordium add-in didn't start its pane's actions: restart Revit.");
+            if (!quiet)
+                Say("The Gordium add-in didn't start its pane's actions: restart Revit.");
             return;
         }
-        if (actions.Post(what, act, refused) is { } said)
+        if (actions.Post(what, act, refused) is { } said && !quiet)
             Say($"Revit didn't take \"{what}\" ({said}): finish what Revit is doing, then click again.");
     }
 
