@@ -359,22 +359,28 @@ def test_a_draft_says_its_tests_and_whether_csharp_runs(capsys, monkeypatch):
 
 @pytest.mark.parametrize("changed, tests, csharp", [
     (["packages/design_checker/design_checker/egress.py"], ["packages/design_checker/tests"], False),
-    (["packages/design_checker/tests/test_egress.py"], ["packages/design_checker/tests"], False),
+    # a test file other tests name (here a docstring of excel_export's): their folders run too; a few extra is cheap
+    (["packages/design_checker/tests/test_egress.py"], ["packages/design_checker/tests", "packages/excel_export/tests"],
+     False),
     (["packages/rule_format/README.md", "packages/site_lookup/site_lookup/x.py"], ["packages/rule_format/tests",
                                                                                   "packages/site_lookup/tests",
                                                                                   "tests/test_shard_docs.py"], False),
     (["regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-1a.yaml"], ["packages/rule_format/tests"], False),
     (["tests/affected.py"], ["tests"], False),
-    (["tests/test_shard_docs.py", "tests/test_durations.json", "tests/check_shards.py"], ["tests"], False),
+    # check_shards.py is named by a rule_format test too
+    (["tests/test_shard_docs.py", "tests/test_durations.json", "tests/check_shards.py"],
+     ["packages/rule_format/tests", "tests"], False),
     ([".github/workflows/ci.yml"], ["tests"], False),                      # tests/test_affected.py pins it (round 1)
     (["test_data/test_sites/new_york/ithaca_city/four_unit_apartment/x.json"],
      ["packages/design_checker/tests", "packages/model_measurement/tests", "packages/rule_format/tests"], False),
-    (["apps/revit_addin/tools/evals/make_apartment_answer.py"], ["apps/revit_addin/tools/tests"], False),
+    (["apps/revit_addin/tools/evals/make_apartment_answer.py"], ["apps/revit_addin/tools/tests",
+                                                               "packages/design_checker/tests",
+                                                               "packages/rule_format/tests"], False),
     (["apps/revit_addin/tools/pane_renders/Pane.cs"], [], True),
     (["apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs"], [], True),
     (["apps/revit_addin/src/Gordium.Revit.Reading/packages.lock.json"], [], True),
     # the plugin's tests are design_checker's (host_source); its own tests/ holds in-Rhino scripts (review round 1)
-    (["apps/rhino_plugin/gordium_check.py"], ["packages/design_checker/tests"], False),
+    (["apps/rhino_plugin/gordium_check.py"], ["packages/design_checker/tests", "packages/rule_format/tests"], False),
     (["docs/revit/pane.md", "README.md", "docs/glossary.md"], ["packages/rule_format/tests/test_docs_index.py",
                                                                "tests/test_shard_docs.py"], False),         # round 2
     (["apps/revit_addin/global.json", ".gitignore"], [], True),
@@ -442,6 +448,15 @@ def test_the_draft_job_runs_only_the_scopes_test_folders(ci):
                                                             "packages/model_measurement/tests"}),
     (["apps/revit_addin/tools/evals/make_ny_build_data.py"], {"apps/revit_addin/tools/tests", "packages/design_checker/tests",
                                                             "packages/model_measurement/tests"}),
+    # loaded by file path, and through a helper of a helper (review round 3)
+    (["packages/rule_format/tests/test_parts.py"], {"packages/rule_format/tests", "packages/design_checker/tests",
+                                                  "packages/model_measurement/tests", "packages/rule_drafting/tests"}),
+    (["packages/site_lookup/tests/test_lookup.py"], {"packages/site_lookup/tests", "packages/design_checker/tests"}),
+    (["apps/revit_addin/tools/evals/make_apartment_answer.py"], {"apps/revit_addin/tools/tests",
+                                                               "packages/design_checker/tests"}),
+    (["packages/model_measurement/tests/make_eval_comparison.py"], {"packages/model_measurement/tests",
+                                                                   "packages/design_checker/tests"}),
+    (["apps/revit_addin/tests/Gordium.Revit.Reading.Tests/real_site.py"], {"packages/design_checker/tests"}),
     # any Markdown file: the docs tests (the docs index, its links, every doc's header)
     (["docs/new_note.md"], {"packages/rule_format/tests/test_docs_index.py", "tests/test_shard_docs.py"}),
 ])
@@ -459,7 +474,15 @@ def test_importers_reads_each_way_a_test_imports_a_helper(tmp_path):
         (tmp_path / f"packages/p{i}/tests/test_x.py").write_text(line + "\n", encoding="utf-8")
     (tmp_path / "packages/q/tests").mkdir(parents=True)
     (tmp_path / "packages/q/tests/test_y.py").write_text("import helpers\nhelper_x = 1\n", encoding="utf-8")
-    assert affected.importers("packages/a/tests/helper.py", tmp_path) == {f"packages/p{i}/tests" for i in range(5)}
+    # by file path, and a helper of a helper (round 3)
+    (tmp_path / "packages/r/tests").mkdir(parents=True)
+    (tmp_path / "packages/r/tests/test_z.py").write_text('load(HERE / "helper.py")\n', encoding="utf-8")
+    (tmp_path / "packages/s/tests").mkdir(parents=True)
+    (tmp_path / "packages/s/tests/middle.py").write_text("import helper\n", encoding="utf-8")
+    (tmp_path / "packages/t/tests").mkdir(parents=True)
+    (tmp_path / "packages/t/tests/test_w.py").write_text("from middle import x\n", encoding="utf-8")
+    assert affected.importers("packages/a/tests/helper.py", tmp_path) == (
+        {f"packages/p{i}/tests" for i in range(5)} | {"packages/r/tests", "packages/s/tests", "packages/t/tests"})
 
 
 def test_the_draft_runs_the_quick_rule_checks(ci):

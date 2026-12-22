@@ -63,7 +63,9 @@ DATA_TESTS = {"regulations/": ("packages/rule_format/tests",),
                              "packages/rule_format/tests"),
               "tests/": ("tests",), ".github/": ("tests",),
               "apps/revit_addin/tools/": ("apps/revit_addin/tools/tests",),
-              "apps/rhino_plugin/": ("packages/design_checker/tests",)}
+              # the C# tests' answers and real_site.py, read by the checker's tests too (round 3)
+              "apps/revit_addin/tests/": ("packages/design_checker/tests",),
+              "apps/rhino_plugin/": ("packages/design_checker/tests", "packages/rule_format/tests")}
 
 
 # where tests live (test_roots): each file of these is a test or a helper tests import as a plain module
@@ -85,20 +87,27 @@ def _test_root(path):
 
 
 def importers(path, root=REPO):
-    """The test folders whose files import this Python file by its module name, as tests import a shared helper (a
-    test module's box(), routes_layouts, tools/evals' make_ny_build_data: review round 2): `import name`, `from name
-    import`, `from x.name import` or `from x import name`."""
-    name = PurePosixPath(path).stem
-    if not name.isidentifier():
-        return set()
-    word = re.compile(rf"^\s*(from\s+[\w.]*\b{name}\b[\w.]*\s+import|import\s+[\w.,\s]*\b{name}\b|"
-                      rf"from\s+[\w.]+\s+import\s+.*\b{name}\b)", re.M)
-    found = set()
-    for pattern in TEST_ROOTS:
-        for f in root.glob(f"{pattern}/**/*.py"):
-            rel = f.relative_to(root).as_posix()
-            if rel != path and word.search(f.read_text(encoding="utf-8", errors="replace")):
-                found.add(_test_root(rel))
+    """The test folders whose files use this Python file, as tests use a shared helper (a test module's box(),
+    routes_layouts, tools/evals' make_ny_build_data: review round 2): `import name`, `from name import`,
+    `from x.name import`, `from x import name`, or its file name (`name.py`, loaded by path: review round 3), and
+    through helpers that use it in turn (a helper of a helper: round 3). Scans every test folder and the add-in's tools."""
+    files = [f for pattern in TEST_ROOTS + ("apps/revit_addin/tools",) for f in root.glob(f"{pattern}/**/*.py")]
+    texts = {f.relative_to(root).as_posix(): f.read_text(encoding="utf-8", errors="replace") for f in files}
+    texts.pop("tests/test_affected.py", None)       # names every kind of file as data, never imports one
+    found, seen, todo = set(), {path}, [path]
+    while todo:
+        name = PurePosixPath(todo.pop()).stem
+        if not name.isidentifier():
+            continue
+        word = re.compile(rf"^\s*(from\s+[\w.]*\b{name}\b[\w.]*\s+import|import\s+[\w.,\s]*\b{name}\b|"
+                          rf"from\s+[\w.]+\s+import\s+.*\b{name}\b)|\b{name}\.py\b", re.M)
+        for rel, text in texts.items():
+            if rel in seen or not word.search(text):
+                continue
+            seen.add(rel)
+            found.add(_test_root(rel))
+            if not PurePosixPath(rel).name.startswith("test_"):      # a helper: whatever uses it uses this too
+                todo.append(rel)
     return found - {None}
 
 
@@ -148,7 +157,8 @@ def draft_tests(changed, root=REPO):
         for prefix, tests in DATA_TESTS.items():
             if c.startswith(prefix) and not (prefix == "apps/revit_addin/tools/" and is_addin(c)):
                 paths.update(tests)
-        if p.suffix == ".py" and (_test_root(c) or c.startswith("apps/revit_addin/tools/")):
+        if p.suffix == ".py" and (_test_root(c) or c.startswith("apps/revit_addin/tools/")
+                                  or c.startswith("apps/revit_addin/tests/")):
             paths.update(importers(c, root))
         if p.suffix == ".md":
             paths.update(DOCS_TESTS)
