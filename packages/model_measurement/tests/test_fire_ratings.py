@@ -414,6 +414,11 @@ def _corridor_an_exit(d):
     return d
 
 
+def _corridor_not_occupied(d):
+    d["rooms"][1]["not_occupied"] = True                                       # review round 17: c may be a shaft
+    return d
+
+
 def _unit_room_on_another_story(d):
     d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
     d["rooms"][0].update(level="L2", floor_elevation=10)                         # r drawn on the story above
@@ -432,7 +437,7 @@ def _unit_room_exit_unknown(d):
 @pytest.mark.parametrize("change, door_id", [
     (_flight_in_unit_room, "d"), (_unit_room_an_exit, "d"), (_unit_mark_on_the_stair, "e"),
     (_corridor_holds_a_flight, "d"), (_corridor_an_exit, "d"), (_unit_room_on_another_story, "d"),
-    (_unit_room_exit_unknown, "d")])
+    (_unit_room_exit_unknown, "d"), (_corridor_not_occupied, "d")])
 def test_an_exit_a_flight_or_another_story_on_either_side_leaves_it_not_measured(change, door_id):
     # review round 1 of GOD-95: each guard pinned on its own (a stair enclosure's door never reads as a unit's)
     d = change(_unit_door())
