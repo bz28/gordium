@@ -1,7 +1,7 @@
 """BCNYS 1007.1.1 for a space (GOD-136): the rule `general.bc_1007_1_1_space_remoteness` reads the room's own
-`space_exit_remoteness_ratio` from the measuring code, end to end. Hand figures: a room 30 x 20 ft (diagonal
-36.06 ft); two 36-in doors at either end of one wall are 21 ft apart (0.582, over 1/2: a pass), two side by side
-4 ft apart (0.111, under 1/3: never a pass; the rule sends a close pair in a building of one group to a person,
+`space_exit_remoteness_ratio` from the measuring code, end to end. Hand figures: a room 30 x 20 ft (diagonal to its
+6-in walls' outer faces 37.44 ft); two 36-in doors at either end of one wall are 21 ft apart (0.561, over 1/2: a
+pass), two side by side 4 ft apart (0.107, under 1/3: never a pass; the rule sends a close pair in a building of one group to a person,
 who checks whether the space needs two at all)."""
 
 import sys
@@ -45,7 +45,7 @@ def test_a_room_open_to_another_needs_review_never_a_pass():
 
 
 def test_a_lobby_two_rooms_pass_through_never_passes_on_its_own_diagonal():
-    """Round 1 of the review: the lobby's doors are 0.546 of its own diagonal apart but 0.209 of the area they serve
+    """Round 1 of the review: the lobby's doors are 0.508 of its own diagonal apart but 0.203 of the area they serve
     (test_routes_space_ratio.lobby): needs review, never a pass."""
     from test_routes_space_ratio import lobby
     desc = lobby()

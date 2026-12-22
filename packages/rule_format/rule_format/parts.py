@@ -648,7 +648,7 @@ READING_QUESTIONS = {
     "space_ratio_area_served": {
         "question": "whether the area a room's exit access doorways serve takes in the rooms whose way out may pass "
                     "through it (BCNYS 1007.1.1's diagonal)",
-        "answers": {"room_alone": "the room's own floor only", "with_rooms_passing_through":
+        "answers": {"room_alone": "the room's own area only", "with_rooms_passing_through":
                     "the room with the rooms whose way out may pass through it"}},
     "door_ends_dead_end": {
         "question": "whether a door into a room with another way out ends a dead end", "number": 7,

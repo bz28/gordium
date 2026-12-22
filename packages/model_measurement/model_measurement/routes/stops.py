@@ -211,9 +211,12 @@ STOPS = {
                         "door, so the space its exit access doorways serve runs on beyond it: how far apart they are "
                         "against its diagonal (BCNYS 1007.1.1) isn't worked out",
     "space_ratio_readings": "the exit access doorways of {name} also serve the rooms whose way out may pass through "
-                            "it ({rooms}): how far apart they are against the diagonal (BCNYS 1007.1.1: \"the area "
-                            "to be served\") is given for the room alone and with those rooms, and a rule reading it "
-                            "complies only with them, fails only on the room alone",
+                            "it ({rooms}), so how far apart they are against the diagonal (BCNYS 1007.1.1: \"the "
+                            "area to be served\") is worked both ways: it passes only if the doorways are far enough "
+                            "apart even counting those rooms, and fails only if they are too close for the room on its "
+                            "own",
+    "space_ratio_unread": "a room whose way out may pass through {name} isn't read, so the area its exit access "
+                          "doorways serve, and its diagonal (BCNYS 1007.1.1), aren't known",
     "space_ratio_no_diagonal": "the room {name}'s outline has no length across, so its diagonal (BCNYS 1007.1.1) "
                                "isn't measured",
     "too_few_exits": "the story has {count} distinct exit(s) (counted by the exit each exit door leads into): "

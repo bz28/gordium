@@ -3128,7 +3128,8 @@ def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
     story's is (straight.py: the nearest edges of the two doors' clear openings, each taken through its whole wall, in
     a straight line, the shortest choice; 1007.1.1.1 item 1 "to any point along the width of the doorway"), over "the
     maximum overall diagonal dimension of the building or area to be served" (the longest straight line between two
-    points of its outline: the outline's convex hull's corners, exact). Its exit access doorways are the room's doors
+    points of its outline grown to its walls' outer faces, the thickest wall read on the story taken all round: the
+    longer diagonal, the cautious side for an at-least limit, as the story's outer outline in straight.py). Its exit access doorways are the room's doors
     a route leaves by (`access`); the two farthest apart count, two doors into one exit (an exit's doors, joined exit
     rooms: straight._exits) never measured apart, as the story's ratio never does (round 1 of #GOD-136's review).
 
@@ -3160,8 +3161,12 @@ def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
     apart, a, b = max(pairs)
     served = _served_rooms(story, room, set(access), uses or {})
 
-    def diagonal(ids):
-        shape = unary_union([story.rooms[r].outline for r in ids]).convex_hull
+    wall = max([straight.WALL_MIN] + [d.thickness for d in story.doors.values()])
+
+    def diagonal(ids):                                   # to the walls' outer faces, the thickest wall read on the
+        shape = unary_union([story.rooms[r].outline.buffer(wall, join_style=2)   # story round each room (the longer
+                             for r in ids]).convex_hull                         # diagonal, the cautious side, as the
+        # story's: straight.py; round 2 of the review)
         hull = list(shape.exterior.coords)[:-1] if hasattr(shape, "exterior") else []
         return max((math.dist(p, q) for p, q in itertools.combinations(hull, 2)), default=0.0)
     alone = diagonal([room.id])
@@ -3182,22 +3187,24 @@ SPACE_RATIO_ALONE, SPACE_RATIO_WITH = "room_alone", "with_rooms_passing_through"
 
 def _served_rooms(story, room, access: set, uses: dict) -> set:
     """The rooms whose way out may pass through `room`: reached from it by its doors that aren't its exit access
-    doorways, and on by their doors, never into a corridor (shared circulation, its own way out), an exit (a door
-    marked one) or outside; a room reached keeps going (a closet off a bedroom off the living room). A room reached that
-    has a way out of its own is counted too: it may come through (the larger area, the cautious side)."""
+    doorways, and on by their doors and their openings without a door (passages: round 2 of the review, a room open to
+    one behind it), never into a corridor (shared circulation, its own way out), an exit (a door marked one) or outside;
+    a room reached keeps going (a closet off a bedroom off the living room). A room reached that has a way out of its
+    own is counted too: it may come through (the larger area, the cautious side). A room reached that isn't read
+    (a story read in part): Stop, never left out of the area (round 2)."""
     got, todo = set(), [room.id]
     while todo:
         here = todo.pop()
-        for d in story.doors.values():
-            if here not in d.face or d.exit_kind or (here == room.id and d.id in access):
+        beyond = [o for d in story.doors.values()
+                  if here in d.face and not d.exit_kind and not (here == room.id and d.id in access) for o in d.sides]
+        beyond += [o for a, b, _ in story.passages if here in (a, b) for o in (a, b)]
+        for other in beyond:
+            if other in (here, room.id, OUTSIDE) or other in got or uses.get(other) == "corridor":
                 continue
-            for other in d.sides:
-                if other in (here, room.id, OUTSIDE) or other in got or story.rooms.get(other) is None:
-                    continue
-                if uses.get(other) == "corridor":
-                    continue
-                got.add(other)
-                todo.append(other)
+            if story.rooms.get(other) is None:
+                raise Stop("space_ratio_unread", name=room.name)
+            got.add(other)
+            todo.append(other)
     return got
 
 
