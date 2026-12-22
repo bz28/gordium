@@ -997,3 +997,17 @@ def test_an_area_of_true_gives_no_count():
     r["area_sf"] = True
     i = row(occ(r, floor=1000), r)
     assert i["people"] is None and i["filter"] != PASS
+
+
+
+def test_step_05_waits_on_a_floor_whose_rooms_are_all_in_another_phase():
+    """422 Auburn: the Second Floor's rooms are all in the existing phase. Step 05 is not done until step 03's box says
+    that floor has no occupied rooms in the finished building."""
+    r = room("Dining", use="dining", area=600.0)
+    rd = read(r)
+    rd["elsewhere"] = [{"phase": "Existing", "rooms": 10, "levels": [{"level": "Second Floor", "rooms": 10}]}]
+    got = stage1.check(rd)
+    assert not got["steps"]["5"]["done"] and "another phase" in got["occupants"]["stands_on"]
+    rd["building"]["mixed_use"] = "Second Floor: rooms=none"
+    assert "another phase" not in (stage1.check(rd)["occupants"].get("stands_on") or "")
+
