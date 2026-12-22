@@ -132,7 +132,9 @@ def shown(interior, facts: dict | None, place=None) -> dict:
         # place's): a stair not read may run through a floor the model doesn't draw (review round 1 of #603's fixes)
         def given():
             block = interior.get("building")
-            held = block.get("stories_above_grade_plane") if isinstance(block, dict) else None
+            if block is not None and not isinstance(block, dict):        # it may hold a count (review round 4)
+                return "the building block can't be read, so the building may have 2 stories"
+            held =block.get("stories_above_grade_plane") if isinstance(block, dict) else None
             if held is not None and not (type(held) is int or type(held) is float and math.isfinite(held)):
                 return "the building block's story count can't be read, so the building may have 2 stories"
             stories = egress._routes_stories(interior, facts)
@@ -146,8 +148,9 @@ def shown(interior, facts: dict | None, place=None) -> dict:
         if said := _safely(given, "a story count the check gives can't be read", unread, "stories"):
             found = isinstance(interior.get("stairs_found"), list) and bool(interior["stairs_found"])
             _add(out["features"], SHAFTS, False, f"{said}; " + (
-                "the stairs found may not be every stair of the model, so another" if found
-                else "the model's stairs aren't read, so one") + " may run through a floor")
+                "the stairs found may not be every stair of the model, so another may run through a floor (if they "
+                "are, tick Gordium: These are all the stairs)" if found
+                else "the model's stairs aren't read, so one may run through a floor (if it has none, say so in Setup)"))
     basement = _safely(lambda: has_none.below_entrance(interior), None, unread, "levels")
     if basement is None and below:
         lowest = next((b for b in below if isinstance(b.get("elevation"), (int, float))), below[0])

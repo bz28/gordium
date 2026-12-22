@@ -143,8 +143,8 @@ def _rise(stair: dict, ft: float = 1.0) -> tuple[float, float] | None:
         if not isinstance(nosing, list) or not nosing:
             return None                  # a nosing that can't be read: the rise can't be told (review round 2)
         for p in nosing:
-            if not (isinstance(p, list) and len(p) >= 3 and type(p[2]) in (int, float) and math.isfinite(p[2])
-                    and math.isfinite(p[2] * ft)):
+            if not (isinstance(p, list) and len(p) >= 3 and type(p[2]) in (int, float)
+                    and (z := _value(p[2])) is not None and math.isfinite(z * ft)):
                 return None
             zs.append(float(p[2]))
     given = _value(stair.get("bottom_elevation")) if stair.get("bottom_elevation") is not None else None
@@ -173,8 +173,10 @@ def _room_at(floors: list, plan: list, height: float, ft: float, exact: bool = F
 
 
 def _many_floors(description: dict, ft: float) -> bool:
-    """More than one floor: two levels, or floors of rooms more than 4 ft apart."""
-    zs = [z for _, z in _floors(description)]
+    """More than one floor: levels or floors of rooms more than 4 ft apart, a level stated no story (`not_a_story`: a
+    roof or datum level the architect marks) left out (review round 4 of #603's fixes)."""
+    zs = [z for _, _, z, lv in _levels(description) if lv.get("not_a_story") is not True] + \
+        [z for _, z in _room_floors(description)]
     return len(zs) >= 2 and (max(zs) - min(zs)) * ft > HALF_STORY_FT
 
 
@@ -279,7 +281,8 @@ def stairs_through_floors(description: dict) -> list[dict]:
         # through a floor wherever the building may have more than one (never "no stairs": review of #603, finding 1)
         found = isinstance(description.get("stairs_found"), list) and bool(description["stairs_found"])
         out.append({"stair": "(the stairs)", "from": None, "to": None, "sure": False,
-                    "words": "the stairs found may not be every stair of the model, so another may run through a floor"
+                    "words": "the stairs found may not be every stair of the model, so another may run through a floor "
+                             "(if they are, tick Gordium: These are all the stairs)"
                     if found else "the model's stairs aren't read (none drawn, or they can't be read), so one may run "
                                   "through a floor (if it has none, say so in Setup; a roof or datum level can be "
                                   "marked Gordium: Not a story)"})

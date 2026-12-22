@@ -572,3 +572,37 @@ def test_the_stairs_not_sent_words_say_how_to_answer_them():
     words = stairs_through_floors(_one_floor_no_stairs(
         all_levels=[{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "R", "name": "Roof", "elevation": 10}]))[0]["words"]
     assert "say so in Setup" in words and "Gordium: Not a story" in words
+
+
+# ---- review round 4 of the fixes ----------------------------------------------------------------------------------------
+
+def test_the_stairs_found_and_story_count_words_say_how_to_answer_them():
+    d = _one_floor_no_stairs(all_levels=[{"id": "L1", "name": "Level 1", "elevation": 0},
+                                         {"id": "R", "name": "Roof", "elevation": 10}])
+    d["stairs_found"] = [_run(0, 3, "Steps")]
+    assert "tick Gordium: These are all the stairs" in stairs_through_floors(d)[-1]["words"]
+    words = model_shows.shown(_one_floor_no_stairs(), {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
+    assert words.endswith("(if it has none, say so in Setup)")
+    one = _one_floor_no_stairs()
+    one["stairs_found"] = [_run(0, 3, "Steps")]
+    words = model_shows.shown(one, {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
+    assert "tick Gordium: These are all the stairs" in words
+
+
+def test_a_building_block_that_cant_be_read_may_hold_a_story_count():
+    got = model_shows.shown(_one_floor_no_stairs(building=["2 stories"]), {})["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and "building block can't be read" in got["words"]
+
+
+def test_an_unread_flight_beside_a_roof_marked_no_story_reaches_no_floor():
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0},
+                             {"id": "R", "name": "Roof", "elevation": 10, "not_a_story": True}],
+                     rooms=[_room("hall1", "L1", 0)], stairs=[{"id": "c", "name": "Curved", "nosings": []}])
+    assert stairs_through_floors(d) == []
+    d["levels"][1].pop("not_a_story")
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["Curved"]
+
+
+def test_a_nosing_height_too_big_to_be_a_number_is_unread_never_a_crash():
+    d = _two_storeys(stairs=[{"id": "s", "name": "S", "nosings": [[[5, 5, 10 ** 400], [6, 5, 10 ** 400]]]}])
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["S"]
