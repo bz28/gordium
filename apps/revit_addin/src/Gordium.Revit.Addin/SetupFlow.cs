@@ -686,7 +686,8 @@ internal static class SetupRun
     /// is a suggestion the architect chooses (Use ...), and the zoning district is never taken from it unchosen.</summary>
     private static void LookUpAddress(string address)
     {
-        if (_lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
+        // zoning off (GOD-109, ZoningSwitch): no address lookup at all
+        if (!ZoningSwitch.On || _lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
             return;
         // what an earlier lookup filled in by itself and the architect left as it was goes with a new lookup: never one
         // address's district kept for another, its chip naming the first map (review of screen 1)

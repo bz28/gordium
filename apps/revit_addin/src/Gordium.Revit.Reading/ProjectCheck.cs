@@ -388,6 +388,11 @@ public static class ProjectFacts
     public static readonly string StreetNotSet = $"{Marks.StreetEdge.Name}: click the lot edge along the street when Check " +
                                                  "asks (in a plan or site view; with no property line drawn, draw it first).";
 
+    /// <summary>What the check waits for while zoning is off (<see cref="ZoningSwitch"/>) and the address holds no state
+    /// and ZIP code.</summary>
+    public static readonly string StateZipNeeded = $"{StateZip.Label}: needed to know which codes apply. Type the project's " +
+                                                   $"state and ZIP code ({StateZip.Hint}) in Project details.";
+
     /// <summary>No address (neither Gordium: Address nor Revit's Project Address): what the check waits for (Ben,
     /// 2026-12-08: it decides which codes apply, and Gordium never assumes a place).</summary>
     public static readonly string AddressNeeded = $"{Marks.Address.Name}: needed to know which codes apply. Type the " +
@@ -440,7 +445,9 @@ public static class ProjectFacts
         var known = address is null ? null : place is { Why: null } && place.IsFor(address)
                                                  && (place.Zoning ? place.Jurisdiction == placed : placed is null) ? place : null;
         if (address is null)
-            missing.Add(AddressNeeded);
+            missing.Add(ZoningSwitch.On ? AddressNeeded : StateZipNeeded);
+        else if (!ZoningSwitch.On && StateZip.Of(address) is null)
+            missing.Add(StateZipNeeded);                  // zoning off (GOD-109): the state and ZIP code decide the codes
         var facts = (placed ?? known?.Jurisdiction) is { } j && address is not null ? new JsonObject { ["jurisdiction"] = j } : new JsonObject();
         // the address always (review round 1: it was left out while the options said "no address yet", so an address
         // typed since was never placed): the worker refuses one that isn't in the place named
@@ -456,7 +463,10 @@ public static class ProjectFacts
             facts["code_books"] = new JsonArray([.. ticked.Select(k => (JsonNode?)JsonValue.Create(k))]);
         // a place saved but not answered yet: zoning (the City's); zoning unticked: none, as at a place with no zoning (no
         // district or lot facts asked: review round 1 of the ticks, the form waited on a district the check never used)
-        var zoning = (known?.Zoning ?? true) && !CodeBookTicks.ZoningLeftOut(ticked);
+        // zoning off (GOD-109, ZoningSwitch): none, whatever the place; the checker is told, so it says "Zoning: not checked"
+        var zoning = ZoningSwitch.On && (known?.Zoning ?? true) && !CodeBookTicks.ZoningLeftOut(ticked);
+        if (!ZoningSwitch.On)
+            facts[ZoningSwitch.Fact] = true;
 
         if (!zoning)
         {
@@ -477,11 +487,11 @@ public static class ProjectFacts
         // the lot's own facts (surveyed or traced, the street edge) are zoning's alone (yards, lot width): a place with no
         // zoning rulebook neither asks nor lists them (the live eval of Buffalo's 288 Linwood said "Checked without 2
         // facts: Lot surveyed, Street edge" over a check that measures no lot)
-        if (Marks.YesNo(Get(Marks.LotSurveyed)) is { } surveyed)
+        if (Marks.YesNo(Get(Marks.LotSurveyed)) is { } surveyed && ZoningSwitch.On)   // zoning off: zoning's alone, not sent
             facts["lot_surveyed"] = surveyed;
         else if (zoning)
             missing.Add($"{Marks.LotSurveyed.Name}: tick Yes if the property line is drawn from a survey, No if from the tax map{Where}.");
-        if (Marks.YesNo(Get(Marks.CornerLot)) is { } corner)
+        if (Marks.YesNo(Get(Marks.CornerLot)) is { } corner && ZoningSwitch.On)
             facts["corner_lot"] = corner;
         var ground = Marks.Text(Get(Marks.GroundFrom));
         if (ground is not null)
@@ -533,7 +543,7 @@ public static class ProjectFacts
         else if ((edges = StreetEdges.Parse(street)) is null && zoning)
             missing.Add($"{Marks.StreetEdge.Name} holds \"{street}\", which isn't an edge Gordium wrote: clear it, then " +
                         "click the lot edge along the street when Check asks.");
-        return new ProjectFactsRead(facts, edges, missing) { Zoning = zoning };
+        return new ProjectFactsRead(facts, ZoningSwitch.On ? edges : null, missing) { Zoning = zoning };   // zoning off: no street edge sent
     }
 
     /// <summary>The house's own facts Ithaca's zoning reads and no drawing shows (UI design change 20), each with the
@@ -768,7 +778,7 @@ public static class StreetEdges
     public static StreetAsk Ask(ProjectFactsRead read, bool needed, bool viewShowsPropertyLine, bool active)
     {
         ArgumentNullException.ThrowIfNull(read);
-        if (!needed)
+        if (!needed || !ZoningSwitch.On)                  // zoning off (GOD-109): the street edge is zoning's alone, never asked
             return StreetAsk.NotNeeded;
         if (read.Missing.Any(m => !m.StartsWith(Marks.StreetEdge.Name, StringComparison.Ordinal)))
             return StreetAsk.OtherFactsFirst;

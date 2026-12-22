@@ -847,6 +847,10 @@ public static class SetupFacts
             // with none (New York State outside Ithaca) it isn't asked, so it is no step and nothing waits for it
             if (m == Marks.Zone && (options?.Place is { Zoning: false } || CodeBookTicks.ZoningLeftOut(model, options, draft)))
                 continue;
+            // zoning off (GOD-109, ZoningSwitch): no district and none of the lot's own facts, which zoning alone reads
+            // (yards, lot width); kept in the model, unread
+            if (!ZoningSwitch.On && (m == Marks.Zone || m == Marks.LotSurveyed || m == Marks.CornerLot || m == Marks.StreetEdge))
+                continue;
             // the code books are ticked in the Codes tab, never typed (review round 1 of the ticks: as a field the raw
             // text showed under More facts and Save counted one untick twice)
             if (m == Marks.CodeBooks)
