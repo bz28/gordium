@@ -32,69 +32,67 @@ def _story():
 
 def _net(desc, **kw):
     story = read(desc).stories["L1"]
-    uses = {rid: r.get("use") for r in desc["rooms"] for rid in [r["id"]]}
+    uses = {r["id"]: r.get("use") for r in desc["rooms"]}
     return [(x.answer, x.value / SF) for x in areas.net_floor_area(story, uses, **kw)]
 
 
-def test_the_least_is_the_rooms_surely_occupied_and_the_most_adds_those_that_may_be():
-    """Least: the living room alone, its column out: 400 - 1 = 399 sf. Most: the living room with its column (400) and
-    the lobby (190, a way through that may or may not be occupied area): 590 sf. The corridor, toilet and closet are
-    in neither (202 names them)."""
-    assert _net(_story(), stair_rooms=set()) == [("rooms_surely_occupied", pytest.approx(399.0)),
-                                                 ("rooms_that_may_be_occupied", pytest.approx(590.0))]
+def _outlined(desc):
+    from test_routes_straight_areas import outlined
+    return outlined(desc, rect(-0.5, -0.5, 60.5, 20.5), rect(0, 0, 60, 20))
 
 
-def test_a_room_with_no_function_storage_or_an_unknown_word_is_only_in_the_most():
-    """Gordium: Function not set, storage, a mechanical room, or a word Table 1004.5 doesn't have: in the most only,
-    never in the least (each may be a stairway, a mechanical room or a store)."""
-    for fn in (None, "accessory_storage_mechanical", "storage_stock_shipping", "warehouse", "kitchenette", 7):
-        desc = _story()
-        desc["rooms"][0]["function"] = fn
-        assert _net(desc, stair_rooms=set()) == [("rooms_surely_occupied", 0.0),
-                                                 ("rooms_that_may_be_occupied", pytest.approx(590.0))], fn
+LEAST = ("none_proved", 0.0)
+MOST = "every_area_that_may_be_occupied"
 
 
-def test_an_exit_a_stair_room_a_vestibule_or_a_room_occupied_by_nobody_is_in_neither():
-    for change, kw in (({}, {"exits": {"L"}}), ({}, {"stair_rooms": {"L"}}), ({"function": "vestibule"}, {}),
-                       ({"not_occupied": True}, {})):
-        desc = _story()
+def test_the_least_is_none_and_the_most_every_area_that_may_be_occupied():
+    """Review round 1 (GOD-129, finding 1, confirmed by two skeptics): no room's outline proves its area occupied (a
+    unit drawn as one room holds its bath and closets; a mechanical room may carry the unit's function), so the least
+    is none. The most: the living room (400, its column counted) and the lobby (190); the corridor, toilet and closet
+    are in neither; the 0.5 ft walls between rooms are taken in by the rooms' growth (the doors' 0.5 ft walls), so no
+    floor is left in no room: 590 sf."""
+    got = _net(_outlined(_story()))
+    assert got[0] == LEAST and got[1] == (MOST, pytest.approx(590.0))
+
+
+def test_a_room_of_any_function_or_use_is_in_the_most_only():
+    """Whatever its function (a mechanical room marked Residential among them) or none: never in the least."""
+    for change in ({"function": None}, {"use": "workroom", "function": "residential"}, {"function": "kitchenette"},
+                   {"function": 7}):
+        desc = _outlined(_story())
         desc["rooms"][0].update(change)
-        kw = {"stair_rooms": set(), **kw}
-        assert _net(desc, **kw) == [("rooms_surely_occupied", 0.0),
-                                    ("rooms_that_may_be_occupied", pytest.approx(190.0))], (change, kw)
+        assert _net(desc) == [LEAST, (MOST, pytest.approx(590.0))], change
 
 
-def test_where_the_stairs_rooms_or_a_rooms_being_an_exit_arent_known_nothing_is_surely_occupied():
-    """A stair that may stand anywhere (not placed): any room may be a stairway, so the least is nothing; a room whose
-    being an exit can't be told: out of the least only."""
-    assert _net(_story(), stair_rooms=None)[0] == ("rooms_surely_occupied", 0.0)
-    assert _net(_story(), stair_rooms=set(), unsure={"L"}) == [("rooms_surely_occupied", 0.0),
-                                                               ("rooms_that_may_be_occupied", pytest.approx(590.0))]
+def test_an_exit_a_vestibule_or_a_room_occupied_by_nobody_is_left_out_of_the_most():
+    for change, kw in (({}, {"exits": {"L"}}), ({"function": "vestibule"}, {}), ({"not_occupied": True}, {})):
+        desc = _outlined(_story())
+        desc["rooms"][0].update(change)
+        assert _net(desc, **kw) == [LEAST, (MOST, pytest.approx(190.0))], change
+    assert _net(_outlined(_story()), exits={"L"}, unsure={"L"})[1][1] == pytest.approx(590.0)   # can't be told
+
+
+def test_floor_in_no_room_counts_in_the_most():
+    """The lobby left out of the rooms: its floor is in no room, so it still counts in the most (590 sf, never
+    less), within the walls' growth."""
+    desc = _outlined(_story())
+    desc["rooms"].pop(4)
+    assert _net(desc)[1][1] == pytest.approx(590.0, abs=0.01)
 
 
 def test_a_room_not_read_or_with_no_use_stops_it():
-    desc = _story()
+    desc = _outlined(_story())
     desc["rooms"][4]["use"] = None
     with pytest.raises(Stop) as e:
-        _net(desc, stair_rooms=set())
+        _net(desc)
     assert e.value.reason == STOPS["area_no_use"].format(name="B")
 
 
-def test_the_story_part_gives_two_readings_said_in_words_and_one_value_where_they_agree():
-    """Through measure(): the story part carries the two bounds as readings (the stairs list given empty and no other
-    way between stories, so no room may be a stairway), with the words a person reads; with the lobby made a corridor
-    they agree and it is one measured value."""
-    desc = _story()
-    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
-    story = measure(desc)["parts"]["story"][0]
+def test_the_story_part_gives_the_two_readings_in_words():
+    story = measure(_outlined(_story()))["parts"]["story"][0]
     assert [(r["named"]["net_area_rooms"], r["value"]) for r in story["readings"]["story_net_floor_area"]] == \
-        [("rooms_surely_occupied", pytest.approx(399.0)), ("rooms_that_may_be_occupied", pytest.approx(590.0))]
-    assert story["not_measured"]["story_net_floor_area"] == STOPS["net_area_bounds"].format(low="399.0", high="590.0")
-    desc["rooms"][4]["use"] = "corridor"
-    desc["rooms"][0]["holes"] = []
-    story = measure(desc)["parts"]["story"][0]
-    assert story["measures"]["story_net_floor_area"] == pytest.approx(400.0)
-    assert "story_net_floor_area" not in story["not_measured"]
+        [LEAST, (MOST, pytest.approx(590.0))]
+    assert story["not_measured"]["story_net_floor_area"] == STOPS["net_area_bounds"].format(high="590.0")
 
 
 # ---- the storage area is the story's accessory area only where no other room may be one (GOD-129) -------------------
@@ -102,8 +100,7 @@ def test_the_story_part_gives_two_readings_said_in_words_and_one_value_where_the
 def _only(desc, groups=("R-2",), **kw):
     story = read(desc).stories["L1"]
     uses = {r["id"]: r.get("use") for r in desc["rooms"]}
-    areas.only_storage_accessory(story, uses, groups=list(groups) if groups is not None else None,
-                                 **{"stair_rooms": set(), **kw})
+    areas.only_storage_accessory(story, uses, groups=list(groups) if groups is not None else None, **kw)
 
 
 def _stop(desc, **kw):
@@ -114,10 +111,9 @@ def _stop(desc, **kw):
 
 def _covered():
     """_story with its lobby a corridor and its outline drawn: every room accounted for, the walls 6 in."""
-    from test_routes_straight_areas import outlined
     desc = _story()
     desc["rooms"][4]["use"] = "corridor"
-    return outlined(desc, rect(-0.5, -0.5, 60.5, 20.5), rect(0, 0, 60, 20))
+    return _outlined(desc)
 
 
 def test_a_group_r_building_whose_rooms_are_lived_in_or_unoccupied_has_storage_as_its_only_accessory_area():
@@ -133,19 +129,30 @@ def test_a_room_of_another_function_or_none_may_be_an_accessory_occupancy():
         assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential"), change
 
 
-def test_the_main_occupancy_comes_from_the_stated_groups_alone():
-    """No group stated, a group the table doesn't read, or two groups: which is main isn't settled."""
-    for groups in (None, (), ("B",), ("R-2", "B"), (7,)):
-        assert _stop(_covered(), groups=groups) == STOPS["area_main_occupancy_unknown"].format(name="L"), groups
+@pytest.mark.parametrize("groups", [None, (), ("B",), ("A-2",), ("S-1",), ("M",), ("R-2", "B"), ("R-2", "S-2"),
+                                    ("R-2", "E"), ("I-1",), (7,)])
+def test_any_other_group_mixed_groups_or_none_settle_no_main_occupancy(groups):
+    """508.2's main occupancy is read only from Groups R (310.1), I-4 (308.5) and E (305.1, 305.2), one group or
+    groups of the same use: any other group, a building of two uses, or none stated stays in review."""
+    assert _stop(_covered(), groups=groups) == STOPS["area_main_occupancy_unknown"].format(name="L")
 
 
-def test_a_room_that_may_be_a_stair_is_settled_only_where_the_stairs_rooms_are_known():
+@pytest.mark.parametrize("groups, fn", [(("R-1",), "residential"), (("R-2", "R-3"), "residential"),
+                                        (("I-4",), "day_care"), (("E",), "classroom"), (("E",), "day_care")])
+def test_the_groups_read_settle_their_own_functions(groups, fn):
     desc = _covered()
-    desc["rooms"][0]["function"] = None
-    _only(desc, stair_rooms={"L"})                                      # a stair's room: no occupancy
-    assert _stop(desc, stair_rooms=None) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
-    assert _stop(desc, stair_rooms={"L"}, unsure={"L"}) == STOPS["area_accessory_maybe"].format(name="L",
-                                                                                              main="residential")
+    desc["rooms"][0]["function"] = fn
+    _only(desc, groups=groups)
+
+
+def test_a_room_holding_a_stair_is_no_exception():
+    """Review round 1 (finding 2, confirmed by two skeptics): an open stair may stand in a lounge, so a room a flight
+    stands in is judged by its function like any other; only an exit is left out."""
+    desc = _covered()
+    desc["rooms"][0]["function"] = "assembly_unconcentrated"
+    assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+    _only(desc, exits={"L"})
+    assert _stop(desc, exits={"L"}, unsure={"L"}) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
 
 
 def test_floor_inside_the_exterior_walls_in_no_room_may_be_an_unseen_accessory_occupancy():

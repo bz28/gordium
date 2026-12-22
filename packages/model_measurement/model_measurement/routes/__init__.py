@@ -180,10 +180,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     for level, story in floor.stories.items():
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
-        anywhere = any(not st.get("points") for st in stairs)
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
-                              _links_listed(description), discharging, Reader(description["units"]), apart, named,
-                              stair_rooms=None if anywhere else holding)
+                              _links_listed(description), discharging, Reader(description["units"]), apart, named)
         toward.update(_egress_sides(story, access, getattr(discharging, "derived_doors", frozenset()), via,
                                     _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
@@ -535,12 +533,12 @@ def _entrance_elevation(floor, elev):
     return next(iter(got)) if len(got) == 1 else None
 
 
-def _net_floor_area(sp, story, told, unknown, stair_rooms, said, exits, unsure) -> None:
+def _net_floor_area(sp, story, told, unknown, said, exits, unsure) -> None:
     """202 FLOOR AREA, NET (GOD-129), for 508.2.3: two bounds (areas.net_floor_area), square feet, said in words as a
-    door's occupant load is (never an open question for the architects: the least and the most the rooms give). A room
-    whose being an exit can't be told (`unsure`) is left out of the least, kept in the most."""
+    door's occupant load is (never an open question for the architects: none at the least, every area that may be
+    occupied at the most). A room whose being an exit can't be told (`unsure`) is kept in the most."""
     got = _try(sp, "story_net_floor_area",
-               lambda: areas.net_floor_area(story, told, unknown, exits, stair_rooms, unsure))
+               lambda: areas.net_floor_area(story, told, unknown, exits, unsure))
     if got is None:
         return
     low, high = (x.value / SF for x in got)
@@ -550,8 +548,7 @@ def _net_floor_area(sp, story, told, unknown, stair_rooms, said, exits, unsure) 
     else:
         sp.setdefault("readings", {})["story_net_floor_area"] = [{"value": x.value / SF, "named": {x.question: x.answer}}
                                                                 for x in got]
-        sp["not_measured"]["story_net_floor_area"] = Stop("net_area_bounds", low=f"{low:,.1f}",
-                                                          high=f"{high:,.1f}").reason
+        sp["not_measured"]["story_net_floor_area"] = Stop("net_area_bounds", high=f"{high:,.1f}").reason
     if said:
         sp.setdefault("confirm", {})["story_net_floor_area"] = said
 
@@ -619,10 +616,9 @@ def _readings(part, name, readings, words) -> None:
 
 
 def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None, reader=None,
-                 apart=frozenset(), named=None, stair_rooms=None):
+                 apart=frozenset(), named=None):
     """The story's parts; returns its rooms' exit access ({room id: {door id: ...}} or a Stop), None where its routes
-    aren't measured. `stair_rooms`: the rooms a flight stands in (stair_rooms.rooms_holding_stairs), None where that
-    isn't known (the net floor area's least is then nothing: any room may be a stairway)."""
+    aren't measured."""
     sp = _part(story.level, story.name)
     parts["story"].append(sp)
     first_space = len(parts.get("space") or [])
@@ -649,7 +645,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
             sp["confirm"] = {m: words for m in READ_THROUGH}
-    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items, stair_rooms, building)
+    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items, building)
     try:
         sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed)
     except Stop as s:
@@ -1602,7 +1598,7 @@ def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dic
     return out
 
 
-def _story_areas(sp, story, uses, unknown, items=None, stair_rooms=None, building=None) -> None:
+def _story_areas(sp, story, uses, unknown, items=None, building=None) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
     else:
@@ -1633,7 +1629,7 @@ def _story_areas(sp, story, uses, unknown, items=None, stair_rooms=None, buildin
     groups = (building or {}).get("occupancy_groups") if isinstance(building, dict) else None
 
     def accessory():                            # GOD-129: only where no room may be an accessory occupancy but storage
-        areas.only_storage_accessory(story, told, unknown, exits, stair_rooms, unsure, groups)
+        areas.only_storage_accessory(story, told, unknown, exits, unsure, groups)
         return areas.accessory_area(story, told, unknown)
     got = _try(sp, "story_accessory_area", accessory)
     # a room read Accessory storage from Accessory storage or mechanical equipment room may be a mechanical room,
@@ -1651,7 +1647,7 @@ def _story_areas(sp, story, uses, unknown, items=None, stair_rooms=None, buildin
                   "; ".join(f"{x.value / SF:.1f} sf {_words(x.answer, 'their walls')}" for x in got))
         if said:
             sp.setdefault("confirm", {})["story_accessory_area"] = said
-    _net_floor_area(sp, story, told, unknown, stair_rooms, said, exits, unsure)
+    _net_floor_area(sp, story, told, unknown, said, exits, unsure)
     got = _try(sp, "story_day_care_net_area", lambda: areas.day_care_net_area(story, told, unknown))
     if got is not None:
         sp["measures"]["story_day_care_net_area"] = got / SF

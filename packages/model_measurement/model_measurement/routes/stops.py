@@ -285,7 +285,8 @@ STOPS = {
     "area_room_not_read": "the room {name} isn't read, so what it adds to the story's areas isn't known",
     "area_no_rooms": "no indoor room is drawn on {name}, so the areas its rooms count in aren't known",
     "area_main_occupancy_unknown": "the room {name} may be an accessory occupancy (508.2), and which occupancy is the "
-                                   "building's main one isn't settled by its stated groups (only Group R is read here), "
+                                   "building's main one isn't settled by its stated groups (Gordium reads it for Groups R, "
+                                   "I-4 and E only, and for one group or groups of the same use), "
                                    "so the story's accessory area isn't known",
     "area_accessory_maybe": "the room {name} has no Gordium: Function of the building's main occupancy ({main}), so it may "
                             "be an accessory occupancy (508.2) besides the storage rooms: the story's accessory area "
@@ -293,11 +294,11 @@ STOPS = {
     "area_not_covered": "{sf} sq ft of {name} inside its exterior walls is in no room (an open area, such as parking "
                         "under the building, may be an accessory occupancy no room shows): the story's accessory area "
                         "isn't known",
-    "net_area_bounds": "given as its least and its most ({low} sf, the rooms surely occupied, their columns and chases "
-                       "left out; {high} sf, every room that may be occupied): 202 FLOOR AREA, NET leaves out corridors, "
-                       "stairways, ramps, toilet rooms, mechanical rooms and closets, and which of the story's other rooms "
-                       "are occupied area isn't certain from their marks (a room with no Gordium: Function, a lobby, "
-                       "storage): a rule reading it complies only if it complies at both, fails only if it fails at both",
+    "net_area_bounds": "given as its least and its most (none: no room's outline proves how much of it is occupied, a "
+                       "room may hold a closet, a toilet or a mechanical space; {high} sf, every area that may be "
+                       "occupied, the floor in no room included): 202 FLOOR AREA, NET leaves out corridors, stairways, "
+                       "ramps, toilet rooms, mechanical rooms and closets: a rule reading it complies only if it complies "
+                       "at both, fails only if it fails at both",
     "area_no_use": "the room {name} has no use given: which of the story's areas it counts in isn't known",
     # a room's use read from its function (room_use.py): where a corridor or a lobby, which no function rules out,
     # could make a figure kinder, the figure waits on the mark, its reason naming the reading
