@@ -147,6 +147,9 @@ def _row(rule, part, given, ctx):
 
 def test_the_walk_finds_the_width_and_height_rules(rules):
     got = walked(rules)
+    # and 1005.3.2's door capacity (GOD-107), which reads the clear width against the occupants served (its own tests:
+    # its worked examples, design_checker/tests/test_door_capacity.py)
+    got.pop("general.bc_1005_3_2_other_components")
     assert set(got) == {"general.bc_1010_1_1_door_width", "general.bc_1010_1_1_door_height"}
     for r in got.values():
         assert r["for_each"] == "means_of_egress_door" and "applies_when" not in r   # every door, every group

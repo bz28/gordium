@@ -1,0 +1,47 @@
+# A door's capacity for the occupants it serves (GOD-107, 2026-12-21)
+
+**Purpose:** how Gordium checks BCNYS 1005.3.2 ("Other egress components") for doors, and why a door passes, fails or needs review.\
+**For:** engineers changing the rule `general.bc_1005_3_2_other_components`, `design_checker/occupant_load.py` or the door readings; reviewers; the architects, for what a result means.\
+**Kept current by:** the PR that changes the rule, the door's occupant load, or the facts the 0.15 in factor rests on.
+
+**The law.** 1005.3.2: "The capacity, in inches, of means of egress components other than stairways shall be
+calculated by multiplying the occupant load served by such component by a means of egress capacity factor of 0.2 inch
+(5.1 mm) per occupant." Exception 1 lowers the factor to 0.15 inch "For other than Group H and I-2 occupancies ... in
+buildings equipped throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1 or
+903.3.1.2 and an emergency voice/alarm communication system in accordance with Section 907.5.2.2". Exceptions 2 and
+3 give assembly seating its own factors. 1010.1.1 asks the same of each door ("The required capacity of each door
+opening shall be sufficient for the occupant load thereof").
+
+**What Gordium does.** One row per door the model gives:
+
+- **Width:** the door's clear width, the measure 1010.1.1's size rule reads (one leaf's, between the face of the door
+  and the frame stop).
+- **Occupants served:** the door's occupant load as Gordium already works it out for 1010.1.2.1, from the routes and
+  the rooms' loads: two readings, the **least** it must serve and the **most** it may serve. A door another story's
+  occupants may pass (an exit stair's foot, its discharge) carries the largest story above or below that may come
+  (docs/decisions/2026-12-17_door_load_other_stories.md), whose load may be its proven ceiling (area / 5,
+  docs/decisions/2026-11-26_occupant_load_upper_bound.md, on that decision's three stated facts only). A room on the
+  door's own story whose function isn't stated leaves the door's load not worked out: the row needs review.
+- **Pass** only where the width is at least 0.2 in times the most, or 0.15 in times the most where exception 1's
+  facts are all stated yes (a sprinkler system per 903.3.1.1, or 903.3.1.2 in Group R, and a voice/alarm system; not
+  Group H or I-2). A blank fact reads as 0.2: it never lowers the factor.
+- **Fail** only where the width is under 0.15 in times the least, or under 0.2 in times the least where exception 1
+  isn't stated, and only on a single-leaf door. A ceiling is a most, never a least, so a ceiling never fails a door.
+  The least is the rooms whose every way out passes the door, at their lower loads, and never another story's.
+- **Needs review** otherwise, and also:
+  - a pair (two leaves) short on its one leaf's width: the opening's capacity counts both leaves, which aren't measured
+    together;
+  - a building that may have a ramp or an exit passageway (not stated no): 1005.3.2 sizes those too, and Gordium
+    doesn't measure them. A door passes only where the building says it has neither (the model's readings of none,
+    confirmed by the architect's click, GOD-97);
+  - assembly seating, a mall, a mixed building, Group I-1 with an NFPA 13R system: as the corridor capacity rule
+    (1020.3) already asks.
+
+**On the test buildings.** The twelve-unit building as sent: all 60 door rows need review (ramps, alternating tread
+devices, ship's ladders and exit passageways not ruled out). With those confirmed none: all 60 pass, the stair doors
+at 63 occupants at most (12.6 in needed, 33.5 in given), the rule passes, and nothing else moves but the ramp and
+exit-passageway rules (not applicable). The four-unit building stays needs review (its mezzanine fact isn't stated,
+so no door's load is worked out).
+
+**Not done.** Ramps and exit passageways aren't measured for capacity (they are ruled out instead). Corridors are
+1020.3's rule. Stairways are 1005.3.1's.

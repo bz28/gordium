@@ -112,7 +112,7 @@ def test_each_flags_short_name_names_its_whole_subject():
     from design_checker import check
     rules = {r["id"]: r for r in load(REPO / "regulations/jurisdictions/new_york/new_york_state_building"
                                       / "5_building_code_rules/drafted/general.yaml")["rules"]}
-    assert check.short(rules["general.bc_1005_3_2_other_components"]["title"]) == "Other components' capacity"
+    assert check.short(rules["general.bc_1005_3_2_other_components"]["title"]) == "Capacity of doors and of any ramp or exit passageway"
 
 
 def test_the_occupant_loads_come_from_each_rooms_function(got):

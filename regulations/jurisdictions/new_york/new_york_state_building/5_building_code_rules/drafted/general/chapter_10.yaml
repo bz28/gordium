@@ -15096,9 +15096,36 @@ rules:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1005_3_2_other_components
-  kind: flag
+  kind: rule
   topic: means_of_egress
-  title: Other components' capacity, doors and ramps included (BCNYS 1005.3.2)
+  title: Capacity of doors and of any ramp or exit passageway (BCNYS 1005.3.2)
+  check: (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
+  review_when:
+  - when: moe_door_leaves != 1 and (moe_door_clear_width < moe_door_occupant_load * 0.2 and not (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
+    reason: 'Short of the capacity on its clear width, which is one leaf''s: a pair''s opening counts both leaves, whose width
+      together isn''t measured, so it isn''t shown short: a person checks.'
+  - when: assembly_fixed_seating and (moe_door_clear_width < moe_door_occupant_load * 0.2 and not (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
+    reason: 'Narrower than the factor, but the building may have smoke-protected or open-air assembly seating (fixed seating
+      stated or not ruled out), whose factors (Table 1030.6.2, 1030.6.3; exceptions 2 and 3) may ask less: a person checks.'
+  - when: occupancy_group in ["I-1"] and nfpa_13r_stated and not sprinklered_903_3_1_1 and moe_door_clear_width >= moe_door_occupant_load * 0.15 and moe_door_clear_width < moe_door_occupant_load * 0.2
+      and emergency_voice_alarm_system
+    reason: 'Between 0.15 and 0.2 in per occupant, with an NFPA 13R system and a voice/alarm system in Group I-1: exception
+      1 counts a 903.3.1.2 system, which 903.2.6 exception 1 permits only in a Condition 1 facility, not stated, so whether
+      it counts is a person''s check.'
+  - when: occupancy_group == "mixed" and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and moe_door_clear_width >= moe_door_occupant_load * 0.15 and moe_door_clear_width < moe_door_occupant_load
+      * 0.2 and emergency_voice_alarm_system
+    reason: 'Between 0.15 and 0.2 in per occupant in a building of two or more groups with a sprinkler system and a voice/alarm
+      system: 0.15 holds unless a Group H or I-2 portion uses the door, which isn''t shown: a person checks.'
+  - when: special_egress_spaces and (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
+    reason: 'Enough for the occupants worked out from its story''s rooms, in a building that may hold a covered or open mall
+      (stated, or not ruled out): a mall''s means of egress are sized for 402.8.2.1''s occupants, from the gross leasable area,
+      which may be more (402.8 governs over Chapter 10): a person checks.'
+  - when: (building_has_ramps or exit_passageways) and (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
+    reason: 'The door has enough, but the building may have a ramp or an exit passageway (stated, or not ruled out), whose
+      capacity 1005.3.2 also asks and Gordium doesn''t measure: a person checks.'
+  for_each: means_of_egress_door
+  fixed_on: placement
+  when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
     page: 314
@@ -15118,14 +15145,236 @@ rules:
       factor of 0.15 inch (3.8 mm) per occupant in buildings equipped throughout with an automatic sprinkler system installed
       in accordance with Section 903.3.1.1 or 903.3.1.2 and an emergency voice/alarm communication system in accordance with
       Section 907.5.2.2.
+  - file: gov.ny.building.2025.pdf
+    page: 314
+    lines:
+    - 23
+    - 28
+    quote: 2. Facilities with smoke-protected assembly seating shall be permitted to use the capacity factors in Table 1030.6.2
+      indi- cated for level or ramped aisles for means of egress components other than stairways where the entire path for
+      means of egress from the seating to the exit discharge is provided with a smoke control system complying with Section
+      909. 3. Facilities with open-air assembly seating shall be permitted to the capacity factors in Section 1030.6.3 indicated
+      for level or ramped aisles for means of egress components other than stairways where the entire path for means of egress
+      from the seating to the exit discharge is open to the outdoors.
+  - file: gov.ny.building.2025.pdf
+    page: 86
+    lines:
+    - 48
+    - 50
+    quote: '[BE] 402.8 Means of egress. Covered mall buildings, open mall buildings and each tenant space within a mall building
+      shall be provided with means of egress as required by this section and this code. Where there is a conflict between
+      the requirements of this code and the requirements of Sections 402.8.1 through 402.8.8, the requirements of Sections
+      402.8.1 through 402.8.8 shall apply.'
+  - file: gov.ny.building.2025.pdf
+    page: 87
+    lines:
+    - 6
+    - 15
+    quote: '[BE] 402.8.2.1 Occupant formula. In determining required means of egress of the mall, the number of occupants
+      for whom means of egress are to be provided shall be based on gross leasable area of the covered or open mall building
+      (excluding anchor buildings) and the occupant load factor as determined by Equation 4-1. Equation 4-1 OLF = (0.00007)(GLA)
+      + 25 where: OLF = The occupant load factor (square feet per person). GLA = The gross leasable area (square feet). Exception:
+      Tenant spaces attached to a covered or open mall building but with a means of egress system that is totally inde- pendent
+      of the open mall of an open mall building or of a covered mall building shall not be considered as gross leasable area
+      for determining the required means of egress for the mall building.'
+  - file: gov.ny.building.2025.pdf
+    page: 322
+    lines:
+    - 37
+    - 43
+    quote: 1010.1.1 Size of doors. The required capacity of each door opening shall be sufficient for the occupant load thereof
+      and shall provide a minimum clear opening width of 32 inches (813 mm). The clear opening width of doorways with swinging
+      doors shall be measured between the face of the door and the frame stop, with the door open 90 degrees (1.57 rad). Where
+      this section requires a minimum clear opening width of 32 inches (813 mm) and a door opening includes two door leaves
+      without a mullion, one leaf shall provide a minimum clear opening width of 32 inches (813 mm). In Group I-2, doors serving
+      as means of egress doors where used for the movement of beds shall provide a minimum clear opening width of 41 1/2 inches
+      (1054 mm). The minimum clear open- ing height of doors shall be not less than 80 inches (2032 mm).
   examples:
-  - given: {}
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      emergency_voice_alarm_system: false
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: false
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Single door 32 in clear, serving 160
+        measures:
+          moe_door_clear_width: 32
+          moe_door_occupant_load: 160
+          moe_door_leaves: 1
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: '0.2 in each: 32 in, exactly enough.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      emergency_voice_alarm_system: false
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: false
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Single door 32 in clear, serving 161
+        measures:
+          moe_door_clear_width: 32
+          moe_door_occupant_load: 161
+          moe_door_leaves: 1
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: '0.2 in each: 32.2 in, over its 32 in.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      emergency_voice_alarm_system: true
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: false
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: R-2 with NFPA 13R and voice alarm, 32 in serving 213
+        measures:
+          moe_door_clear_width: 32
+          moe_door_occupant_load: 213
+          moe_door_leaves: 1
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Exception 1: 0.15 in each, 31.95 in.'
+  - given:
+      occupancy_group: B
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: false
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Sprinkler system and voice alarm not stated, 32 in serving 200
+        measures:
+          moe_door_clear_width: 32
+          moe_door_occupant_load: 200
+          moe_door_leaves: 1
+    rows:
+    - part: p1
+      outcome: needs_review
     expect: needs_review
-    note: 'Doors, ramps and exit passageways aren''t measured for capacity: 0.2 in for each occupant they serve (0.15 with
-      a sprinkler system and a voice/alarm system, other than Groups H and I-2) is a person''s check. Corridors are the rule
-      of their own.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 5a: 1005.3.2 for the components the Building Code
-    check doesn''t read yet (section group 6 brings in the doors).'
+    note: 'Enough at 0.15 in (30 in) but not at 0.2 (40 in): the factor rests on the sprinkler system and the voice/alarm system, not stated (each blank reads as 0.2): a person checks.'
+  - given:
+      occupancy_group: B
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: false
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Sprinkler system and voice alarm not stated, 36 in serving 9
+        measures:
+          moe_door_clear_width: 36
+          moe_door_occupant_load: 9
+          moe_door_leaves: 1
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Enough at 0.2 in (1.8 in) whatever is stated.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      emergency_voice_alarm_system: false
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: false
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: A pair, one leaf 32 in, serving 200
+        measures:
+          moe_door_clear_width: 32
+          moe_door_occupant_load: 200
+          moe_door_leaves: 2
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Its one leaf is short of 40 in, but a pair''s capacity counts both leaves, whose width together isn''t measured: a person checks.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      emergency_voice_alarm_system: false
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: true
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Door 36 in serving 9, a ramp not ruled out
+        measures:
+          moe_door_clear_width: 36
+          moe_door_occupant_load: 9
+          moe_door_leaves: 1
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The door has enough, but the building may have a ramp, whose capacity 1005.3.2 also asks and Gordium doesn''t measure: a person checks.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      emergency_voice_alarm_system: false
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: false
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Door 36 in, its occupant load not worked out
+        measures:
+          moe_door_clear_width: 36
+          moe_door_leaves: 1
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'How many it serves isn''t worked out: a person checks.'
+  - given: {}
+    parts:
+      means_of_egress_door: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No door read: with none, the rule needs review.'
+  notes: 'GOD-107 (2026-12-21): each door the model gives, its clear width (one leaf''s: 1010.1.1''s measure) against
+    the occupants it serves (the rooms whose way out may pass through it, and the stories whose occupants may come
+    through it, as Gordium works them out from the rooms'' loads: two readings, the least and the most, where they differ). It
+    complies only at the most it may serve and fails only at the least it must (and only on a single leaf), so a load
+    worked out as a ceiling never fails a door (docs/decisions/2026-11-26_occupant_load_upper_bound.md). 0.15 in rests
+    on a sprinkler system and a voice/alarm system both stated; either blank reads as 0.2 for a pass. Stairways are
+    1005.3.1''s, corridors 1020.3''s ("Corridor capacity, 0.2 or 0.15 in per occupant"); ramps and exit passageways aren''t
+    measured, so a door passes only in a building stated to have none of either. Hand-drafted in a Claude Code session
+    (2026-11-25); a rule since GOD-107.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1005_4_continuity
@@ -15873,8 +16122,8 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Each door opening''s capacity is enough for the occupants it serves (1005.3.2: 0.2 in each, 0.15 in with a sprinkler
-      system and an emergency voice/alarm system, other than Groups H and I-2): which occupants each door serves isn''t worked
-      out, so a person''s check.'
+      system and an emergency voice/alarm system, other than Groups H and I-2): checked door by door in the rule "Capacity
+      of doors and of any ramp or exit passageway (BCNYS 1005.3.2)"; this pointer stays a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 6a. The routes don''t divide a story''s occupants
     between its doors, and a door at a stair''s discharge serves every story above: its 32 in and 80 in are the rules for
     each door.'
