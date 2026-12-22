@@ -62,11 +62,30 @@ public static class ExistingWorkFacts
         ArgumentNullException.ThrowIfNull(screen);
         if (WorkAreaMethod(screen, draft))
             return LevelShow.Asked;
-        var held = screen.Fields.FirstOrDefault(f => f.Mark == Marks.AlterationLevel)?.Current is { } h && h.Trim().Length > 0;
-        var chosen = draft?.Chosen(Marks.AlterationLevel);
-        if (chosen is not null && (chosen.Trim().Length == 0 || chosen == SetupFacts.LeaveBlank))
+        var held = screen.Fields.FirstOrDefault(f => f.Mark == Marks.AlterationLevel) is { } field && Saved(field);
+        // only "Not stated" clears on Save; a blank choice writes nothing (SetupDraft.Changes), so the saved level stays
+        // (review of GOD-81: a blank was said "cleared when you save")
+        var chosen = draft?.Chosen(Marks.AlterationLevel)?.Trim() is { Length: > 0 } c ? c : null;
+        if (chosen == SetupFacts.LeaveBlank)
             return held ? LevelShow.Clearing : LevelShow.Hidden;
         return held || chosen is not null ? LevelShow.NotUsed : LevelShow.Hidden;
+    }
+
+    /// <summary>Whether a field's mark holds a value in Revit: words or a number shown, or one Gordium can't read (a
+    /// <see cref="SetupField.Problem"/>: a yes/no mark holding neither Yes nor No has no Current, yet the check is sent
+    /// it and reads it as a sign of existing work, existing_work.py WORK_SIGNS; review of GOD-59).</summary>
+    public static bool Saved(SetupField field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        return field.Current is { } held && held.Trim().Length > 0 || field.Problem is not null;
+    }
+
+    /// <summary>The line said under a fact in More facts, or null: the alteration level's (<see cref="LevelWords"/>),
+    /// wherever it is drawn (a topic, or the fold for topics that are off).</summary>
+    public static string? NoteOf(SetupField field, SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        return field.Mark == Marks.AlterationLevel ? LevelWords(screen, draft) : null;
     }
 
     /// <summary>The words under the alteration level (<see cref="NotUsedWords"/>, <see cref="ClearingWords"/>), or null.</summary>
@@ -81,12 +100,13 @@ public static class ExistingWorkFacts
     public static string? Work(SetupScreen screen, SetupDraft? draft) =>
         ProjectWorkWords.Table.Of(Shown(screen, draft, Marks.ProjectWork));
 
-    /// <summary>Whether the Existing building work topic holds a value: any of its facts chosen or held (blank is none).</summary>
+    /// <summary>Whether the Existing building work topic holds a value: any of its facts chosen, or held in Revit
+    /// (<see cref="Saved"/>: a value Gordium can't read included). A blank is none.</summary>
     public static bool ExistingTopicHolds(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
         return screen.Fields.Where(f => f.Mark != Marks.ProjectWork && FactTopics.Of(f.Mark) == FactTopics.Existing)
-                     .Any(f => (draft?.Chosen(f.Mark) ?? f.Current) is { } v && v.Trim().Length > 0);
+                     .Any(f => draft?.Chosen(f.Mark) is { } v && v.Trim().Length > 0 || Saved(f));
     }
 
     /// <summary>More facts' topics in the order drawn for this project (GOD-59): existing building work, its topic first;
@@ -123,20 +143,31 @@ public static class ExistingWorkFacts
     public static IReadOnlyList<MarkDefinition> Signs { get; } =
         [Marks.AlterationLevel, Marks.ExistingBuildingMethod, Marks.ChangeOfOccupancy, Marks.PreviousOccupancyGroups, Marks.BedAndBreakfast];
 
-    /// <summary>The existing-work facts holding an answer (chosen, else saved) while the project shows New building, or
-    /// none: <see cref="Signs"/> by their field's label. A yes/no fact counts unless it is No.</summary>
+    /// <summary>The existing-work facts holding an answer after Save while the project shows New building, or none:
+    /// <see cref="Signs"/> by their field's label. A choice Save writes decides ("Not stated" clears; a yes/no's No is
+    /// none); else what Revit holds (a blank choice writes nothing), a value Gordium can't read included (the check reads
+    /// it as a sign: it may say Yes). A yes/no fact counts unless it is No.</summary>
     public static IReadOnlyList<SetupField> HeldBesideNew(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
         if (Work(screen, draft) != "new")
             return [];
-        return [.. Signs.Select(m => screen.Fields.FirstOrDefault(f => f.Mark == m)).OfType<SetupField>()
-                        .Where(f => Shown(screen, draft, f.Mark) is { } v
-                                    && !(f.Mark.Kind == MarkValueKind.YesNo && string.Equals(v, "No", StringComparison.OrdinalIgnoreCase)))];
+        static bool No(string v) => string.Equals(v.Trim(), "No", StringComparison.OrdinalIgnoreCase);
+        bool Held(SetupField f)
+        {
+            if (draft?.Chosen(f.Mark)?.Trim() is { Length: > 0 } chosen)
+                return chosen != SetupFacts.LeaveBlank && !(f.Kind == FieldKind.YesNo && No(chosen));
+            if (f.Problem is not null)
+                return true;
+            return f.Current is { } held && held.Trim().Length > 0 && !(f.Kind == FieldKind.YesNo && No(held));
+        }
+        return [.. Signs.Select(m => screen.Fields.FirstOrDefault(f => f.Mark == m)).OfType<SetupField>().Where(Held)];
     }
 
     /// <summary>Save's warning (GOD-59) while the project shows New building beside facts only existing building work
-    /// has, or null: names them, says the check reads them as a contradiction, and how to settle it. A warning, never a
+    /// has, or null: names them, says the check reads them as a contradiction, and how to settle each ("Not stated" for
+    /// the level and the method, No for the yes/no facts, the typed groups before a change cleared in Revit's Project
+    /// Information). A warning, never a
     /// refusal: Save writes and the check runs (its question line says the same), and nothing is cleared.</summary>
     public static string? SaveWarning(SetupScreen screen, SetupDraft? draft)
     {
@@ -144,9 +175,18 @@ public static class ExistingWorkFacts
         if (held.Count == 0)
             return null;
         var names = PaneWords.And([.. held.Select(f => f.Label)]);
-        var them = held.Count == 1 ? "it" : "them";
+        // how each is settled, as the form can (review of GOD-59: "clear them in More facts" was untrue of the typed
+        // groups, which blank words don't clear, and of the yes/no facts, settled by No)
+        string Labels(Func<SetupField, bool> which) => PaneWords.And([.. held.Where(which).Select(f => f.Label)]);
+        var how = new List<string>();
+        if (Labels(f => f.Mark == Marks.AlterationLevel || f.Mark == Marks.ExistingBuildingMethod) is { Length: > 0 } stated)
+            how.Add($"choose Not stated for {stated}");
+        if (Labels(f => f.Kind == FieldKind.YesNo) is { Length: > 0 } yesNo)
+            how.Add($"choose No for {yesNo}");
+        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups) is { Length: > 0 } typed)
+            how.Add($"clear {typed} in Revit's Project Information (blank words typed here aren't saved)");
         return $"New building or existing work says New building, but {names} {(held.Count == 1 ? "holds an answer" : "hold answers")} " +
                $"only existing building work has: the check reads that as a contradiction (whether the work is new isn't read) " +
-               $"until you clear {them} in More facts, or choose Existing building work.";
+               $"until you {PaneWords.And(how)}, or choose Existing building work.";
     }
 }

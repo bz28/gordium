@@ -484,7 +484,16 @@ internal sealed class MoreFactsStep : ISetupStep
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
         inside.Children.Add(Muted(ProjectQuestions.OffBlank, top: 2, wrap: true));
         foreach (var f in fields)
+        {
             inside.Children.Add(_c.MoreField(f));
+            if (ExistingWorkFacts.NoteOf(f, _screen, _draft) is { } note)
+            {
+                // the alteration level held under another method, folded here too: not used, and how to clear it (GOD-81)
+                var line = Muted(note, top: 2, wrap: true);
+                line.Tag = MoreNoteLineTag;
+                inside.Children.Add(line);
+            }
+        }
         var head = Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true);
         head.ToolTip = Tip("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank);
         var offWords = "Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank;

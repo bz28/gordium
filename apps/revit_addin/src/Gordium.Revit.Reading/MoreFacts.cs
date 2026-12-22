@@ -76,7 +76,7 @@ public static class MoreFacts
             var item = new MoreFact(f, SetupSteps.Question(f) ?? f.Label);
             if (draft.SourceOf(f.Mark) is { } map)
                 item = item with { Source = map };
-            if (f.Mark == Marks.AlterationLevel && ExistingWorkFacts.LevelWords(screen, draft) is { } note)
+            if (ExistingWorkFacts.NoteOf(f, screen, draft) is { } note)
                 item = item with { Note = note };
             // taken from the model by the last check: nothing for an answer to settle, so no count
             if (Key(f.Mark) is not { } fact || screen.ModelSettled.Contains(fact) || screen.SettleRules is not { } counts)
