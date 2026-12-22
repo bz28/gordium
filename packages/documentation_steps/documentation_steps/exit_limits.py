@@ -80,14 +80,6 @@ def people_and_group(o: dict | None) -> tuple:
     return people, group, bool(o.get("review") or o.get("scheduled_over"))
 
 
-def _occupant(r) -> dict:
-    """Until Step 05 is stacked under this branch: the same entry from what the room already states (the load Step 02
-    works out from its confirmed use and area, Table 1004.5; a range or an unknown load is no count; the approved group)."""
-    return {"people": r.load[0] if r.load and r.load[0] is not None and r.load[0] == r.load[1] else None,
-            "group": r.approved if r.approved and r.approved != "none" else None, "review": False, "scheduled": None,
-            "scheduled_over": False}
-
-
 # ---- the table ---------------------------------------------------------------------------------------------------------
 
 @dataclass
@@ -557,8 +549,8 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
     level_names = {l["id"]: l["name"] for l in levels}
     mine = [r for r in rooms if r.raw["state"] == "placed" and r.raw.get("level") in level_ids]
     listed = [r for r in mine if not (r.use and r.use.id in LEFT_OUT)]
-    counted = {o.get("room") or o.get("id"): o for o in occupants if isinstance(o, dict)} if occupants is not None else None
-    own = {r.id: people_and_group(_occupant(r) if counted is None else counted.get(r.id)) for r in mine}
+    counted = {o.get("room"): o for o in occupants or [] if isinstance(o, dict)}          # none given: no room has a count
+    own = {r.id: people_and_group(counted.get(r.id)) for r in mine}
     hosts = {}                                         # room -> the rooms whose people leave through it (1004.2.1)
     for r in mine:
         f = floors.get(r.raw.get("level"))

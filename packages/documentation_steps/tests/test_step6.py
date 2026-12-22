@@ -22,6 +22,22 @@ BOOK = code_cache() / "729d2db7ca361764cc8ce131f89a42a5fef5b22ce819fa96f428865aa
 T = tables._read("exit_limits")
 
 
+def stated(r) -> dict:
+    """The people the room is drawn with (its area over its factor), as an entry of Step 05's."""
+    return {"room": r.id, "people": r.load[0] if r.load and r.load[0] is not None and r.load[0] == r.load[1] else None,
+            "group": r.approved if r.approved and r.approved != "none" else None, "review": False, "scheduled": None, "scheduled_over": False}
+
+
+@pytest.fixture(autouse=True)
+def people(request, monkeypatch):
+    """These tests are about paths and the table, on small floors that state no floor area, so Step 05 would count no gross
+    room on them: each room has the people it is drawn with. The tests with step_05 in their name use Step 05's own count."""
+    if "step_05" in request.node.name:
+        return
+    real = stage1.occupant_count.check
+    monkeypatch.setattr(stage1.occupant_count, "check", lambda read, levels, rooms, mixed: {**real(read, levels, rooms, mixed), "rooms": [stated(r) for r in rooms]})
+
+
 def page(n: int) -> list:
     if not BOOK.exists():
         pytest.skip(f"the code's text isn't here ({BOOK})")
@@ -709,3 +725,26 @@ def test_measuring_in_the_child_process(tmp_path, monkeypatch):
 def test_the_words_say_what_is_meant():
     assert "if both ways are real exits" in v(confirmed=False)["why"]
 
+
+# ---- step 05's own count ----------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("area, people, over", [(735.0, 49, False), (736.0, 50, True)])
+def test_the_people_are_step_05s_count(area, people, over):
+    """A dining room at 15 net sq ft a person: 49 may have one way out, 50 may not (Table 1006.2.1, Group A)."""
+    rd, r, _ = on_a_corridor(room("Dining", use="dining", area=area, group="A-2"))
+    assert next(o for o in stage1.check(rd)["occupants"]["rooms"] if o["room"] == r["id"])["people"] == people
+    c = card(rd, r)
+    assert c["people"] == people and (c["filter"] == "fail") is over
+
+
+def test_a_room_step_05_has_no_count_for_never_passes():
+    """An office counts a share of its floor's corridors and walls (gross), and this floor's area isn't known."""
+    rd, r, _ = on_a_corridor()
+    assert next(o for o in stage1.check(rd)["occupants"]["rooms"] if o["room"] == r["id"])["people"] is None
+    c = card(rd, r)
+    assert c["filter"] == "needs_input" and "No people count yet" in str(c)
+
+
+def test_no_counts_given_is_no_count_for_any_room():
+    rd, r, _ = on_a_corridor()
+    assert all(c["filter"] != "pass" for c in exit_limits.check(rd, rd["levels"], stage1_rooms(rd))["rooms"])

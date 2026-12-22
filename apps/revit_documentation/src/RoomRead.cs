@@ -40,6 +40,7 @@ internal static class RoomRead
         var levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Where(l => on.Contains(l.UniqueId)).OrderBy(l => l.Elevation).ToList();
         var bound = new SpatialElementBoundaryOptions();
 
+        var schedule = Occupants.Find(doc);                             // step 05: the occupant load schedule, and what it shows of each room
         var listed = new JsonArray();
         foreach (var r in rooms)
         {
@@ -59,6 +60,7 @@ internal static class RoomRead
                 ["use"] = DocMarks.Text(r, DocMarks.Use.Guid),
                 ["facts"] = DocMarks.Text(r, DocMarks.Answers.Guid),
                 ["group"] = DocMarks.Text(r, DocMarks.OccupancyGroup.Guid),
+                ["occupants"] = Occupants.Fields(r, schedule),
             });
         }
         return new JsonObject
@@ -74,10 +76,13 @@ internal static class RoomRead
             ["unread_levels"] = new JsonArray(unread),
             ["groups_elsewhere"] = elsewhere,
             ["empty_areas"] = EmptyAreas(doc, phase, levels),
+            ["fire"] = FireRead.Read(doc, rooms, phase),                // step 04: the walls, floors and doors between rooms
+            ["occupant_schedule"] = schedule.Node,
             ["building"] = doc.ProjectInformation is { } p ? new JsonObject
             {
                 ["groups"] = DocMarks.Text(p, DocMarks.BuildingGroups), ["facts"] = DocMarks.Text(p, DocMarks.Answers.Guid),
                 ["not_rooms"] = DocMarks.Text(p, DocMarks.NotRooms.Guid), ["mixed_use"] = DocMarks.Text(p, DocMarks.MixedUse.Guid),
+                ["fire_protection"] = DocMarks.Text(p, DocMarks.FireProtection.Guid),
                 ["exit_limits"] = DocMarks.Text(p, DocMarks.ExitLimits.Guid),
                 ["setup"] = Setup(p),
                 ["dwelling_units"] = p.get_Parameter(DocMarks.DwellingUnits) is { StorageType: StorageType.Integer, HasValue: true } units ? units.AsInteger() : null,
@@ -116,7 +121,7 @@ internal static class RoomRead
 
     /// <summary>The walls a floor plan of the level cuts, 4 ft above it, in the phase read: those its story area is measured
     /// on.</summary>
-    internal static List<Wall> CutWalls(Document doc, Level level, Phase? phase)
+    private static List<Wall> CutWalls(Document doc, Level level, Phase? phase)
     {
         var cut = level.ProjectElevation + 4;
         return [.. new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>()
@@ -124,8 +129,6 @@ internal static class RoomRead
                 && (phase is null ? w.DemolishedPhaseId == ElementId.InvalidElementId : w.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New)
                 && w.get_BoundingBox(null) is { } b && b.Min.Z <= cut && b.Max.Z >= cut)];
     }
-
-    internal static Phase? PhaseOf(Document doc) => PhaseOf(doc, Rooms(doc));
 
     private static double? StoryArea(Document doc, Level level, List<Room> rooms, Phase? phase)
     {
@@ -163,12 +166,12 @@ internal static class RoomRead
     private static string Ends(Wall w) =>
         w.Location is LocationCurve { Curve: { } c } ? $"{c.GetEndPoint(0)}{c.GetEndPoint(1)}{(c is Arc a ? a.Center.ToString() : "")}" : "";
 
-    /// <summary>Adds a wall's footprint (a hair fatter by grow) to the merged solid; false where Revit can't.</summary>
-    private static bool Merge(ref Solid? all, Wall w, double grow)
+    /// <summary>Adds a wall's footprint to the merged solid; false where Revit can't.</summary>
+    private static bool Merge(ref Solid? all, Wall w)
     {
         try
         {
-            if (Footprint(w.Document, w, grow) is not { } loop)
+            if (Footprint(w.Document, w) is not { } loop)
             {
                 Settings.Log($"story area: wall {w.Id} has no footprint (its gap leaves rooms outside, so the area is asked)");
                 return true;
@@ -192,13 +195,13 @@ internal static class RoomRead
         // where it lies wholly inside the outline, so can't change the area; otherwise the story is asked
         var waiting = new List<Wall>();
         foreach (var w in walls)
-            if (!Merge(ref all, w, 0))
+            if (!Merge(ref all, w))
                 waiting.Add(w);
         var unmerged = new List<Wall>();
         foreach (var w in waiting)
         {
             skipped++;
-            if (!Merge(ref all, w, 0))
+            if (!Merge(ref all, w))
                 unmerged.Add(w);
         }
         if (all is null)
@@ -358,6 +361,9 @@ internal static class RoomRead
         return [.. new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>()
             .Where(r => r.DesignOption is not { } o || o.Id == active || o.IsPrimary && !sets[Set(o)].Any(x => x.Id == active))];
     }
+
+    /// <summary>The phase of the whole model's rooms (step 05's schedule shows the same one).</summary>
+    internal static Phase? PhaseOf(Document doc) => PhaseOf(doc, Rooms(doc));
 
     /// <summary>The proposed building's phase: the last one anything but a Room is built or demolished in, or an empty one
     /// after it that holds Rooms. A Room of an earlier phase is the space as it was, never the proposed one.</summary>

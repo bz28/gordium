@@ -25,6 +25,9 @@ internal interface IDocActions
     void Preview(IReadOnlyList<Shade> shades, bool outlines = false);
     /// <summary>The level's plan brought to the front; `any`: only when none of the plans looked at is there already.</summary>
     void Plan(string level, bool any);
+    /// <summary>Step 04: one wall's or door's type changed in the model, or a wall of the type placed along a room
+    /// separation line; one undo (FirePage, DocJob.Retype).</summary>
+    void Retype(string element, string type);
 }
 
 /// <summary>A room's shade on the plan: its group's colour, lighter while it is only suggested.</summary>
@@ -33,8 +36,9 @@ internal sealed record Shade(string Room, string Level, string Colour, bool Appr
 /// <summary>A floor plan the architect can have looked at: its level, and how many rooms that level has.</summary>
 internal sealed record FloorPlan(string Id, string Name, string Level, string LevelName, int Rooms);
 
-/// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group) and step 03 (mixed uses). It shows the
-/// checker's answer and decides nothing: every word of a result, count and group is the answer's.</summary>
+/// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group), step 03 (mixed uses), step 04
+/// (fire protection, in FirePage.cs), step 05 (count occupants, in DocPaneOccupants.cs) and step 06 (room exit limits, in
+/// DocPaneExits.cs). It shows the checker's answer and decides nothing: every word of a result, count and group is the answer's.</summary>
 internal sealed partial class DocPane : UserControl
 {
     private readonly IDocActions _do;
@@ -216,6 +220,7 @@ internal sealed partial class DocPane : UserControl
     private static string? Use(JsonNode i) => Str(i, "use");
 
     private IEnumerable<JsonNode> Items() => _answer?["code"] is { } code ? Arr(code["rooms"])
+        : Step == 5 ? Arr(_answer?["occupants"]?["items"])
         : Arr(_answer?["view"]?["items"]).Where(i => i["step"]!.GetValue<int>() == Step);
     private JsonNode? Find(string id) => Items().FirstOrDefault(i => Id(i) == id);
     /// <summary>The level picked, and what belongs to no one level: rooms not placed, say, stay to be settled.</summary>
@@ -223,7 +228,7 @@ internal sealed partial class DocPane : UserControl
     /// <summary>Something the architect still has to fill in: a room given its group (approved) with no question left
     /// unanswered is filled, even when the checker can't pass it (its row still says why: never shown as a pass).</summary>
     private static bool Left(JsonNode i) => Str(i, "filter") is var f && f != "pass"
-        && !(Str(i, "approved") is not null && f != "needs_input");
+        && !(Str(i, "approved") is not null && f != "needs_input") && i["settled"] is null;       // step 05: stated, a person's check
 
     /// <summary>The next thing left to settle below a row, round to the top; below none, the first.</summary>
     private JsonNode? After(string? id, bool rooms)
@@ -381,7 +386,7 @@ internal sealed partial class DocPane : UserControl
         if (open is not null && Find(open) is { } it && _level is not null && !Strs(it["level"]).Contains(_level))
             _level = Level(it);
         Draw();
-        if (step is 2 or 3 or 6)
+        if (step is 2 or 3 or 5 or 6)
             OnAPlan();
         Shades();
         if (step == 6)
@@ -413,11 +418,17 @@ internal sealed partial class DocPane : UserControl
             return;
         }
         var code = _answer!["code"] is not null;
-        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(StepBy(-1)); }));
-        if (code || Step >= 3)
+        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(Live(-1)); }));
+        if (code)
+            return;
+        if (Step == 6)
         {
-            if (!code)
-                ExitFoot(line, Right);                  // step 03 onward: on to the next step built; step 06's own buttons
+            ExitFoot(line, Right);              // DocPaneExits.cs
+            return;
+        }
+        if (Step >= 3)
+        {
+            LaterFoot(line, Right);             // DocPaneOccupants.cs
             return;
         }
         if (Shown().Count(Left) is > 0 and var left)
@@ -477,9 +488,13 @@ internal sealed partial class DocPane : UserControl
                     rows.Add(Building);
                 rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level).Select(l => (Func<UIElement>)(() => Story(l))));
             }
+            if (code is null && Step == 4)
+                rows.AddRange(FireRows());
+            if (code is null && Step == 5)
+                OccupantRows(rows);
             if (code is null && Step == 6)
                 ExitRows(rows);
-            foreach (var i in Step is 3 or 6 ? [] : Shown())
+            foreach (var i in Step >= 3 ? [] : Shown())
             {
                 // a heading where a level's rooms begin, while every level is listed
                 if (_level is null && i["level"] is JsonArray { Count: 1 } && Str(i, "id") != "spaces:bare" && Level(i) is { } level && level != on)
@@ -905,11 +920,12 @@ internal sealed partial class DocPane : UserControl
             var box = Controls.Number($"Story above grade plane: {name}", stated is { } n ? $"{n:0}" : null,
                 (v, now) => Typed([], Mixed(l, "story", v), project, now));
             var label = Look.Words("Story above grade plane", ink: PanelTokens.TextMuted);
-            label.ToolTip = "Which story above grade plane this level is (202); 0 for a basement. Asked when the building has more than one story or level";
+            label.ToolTip = "Which story above grade plane this level is (202). 0 only for a basement, by the tests of 202. Asked when the building has more than one story or level";
             label.Margin = new Thickness(0, 0, 8, 0);
             DockPanel.SetDock(box, Dock.Right);
             body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { box, label } });
-            body.Children.Add(Look.Muted("0 is the basement", 2));         // shown, not only in the tip (Luke, 2026-12-21)
+            if (l["basement"] is { } basement)
+                Basement(body, l, basement);
         }
         if (l["area"]?["ask"]?.GetValue<bool>() == true)
         {
@@ -925,6 +941,45 @@ internal sealed partial class DocPane : UserControl
         var card = Look.Card(body);
         AutomationProperties.SetName(card, name);
         return card;
+    }
+
+    /// <summary>Under a story's number: 0 is a basement only by the tests of 202, shown in plain words. A floor given as 0
+    /// has a tick for each; the checker takes it as a basement only once all are ticked. Each tick is one click, one undo.</summary>
+    private void Basement(StackPanel body, JsonNode l, JsonNode basement)
+    {
+        var name = Str(l, "name")!;
+        body.Children.Add(Look.Muted(Str(basement, "hint") ?? "", 2));         // shown, not only in the tip (Luke, 2026-12-21)
+        if (basement["asked"]?.GetValue<bool>() != true)
+            return;
+        body.Children.Add(Look.Words(Str(basement, "ask") ?? "", top: 6));
+        foreach (var t in Arr(basement["tests"]))
+        {
+            // the box beside its words, which wrap: every word of a test is read before it is ticked
+            var tick = new CheckBox { IsChecked = t["confirmed"]?.GetValue<bool>() == true, Margin = new Thickness(0, 2, 6, 0), VerticalAlignment = VerticalAlignment.Top };
+            AutomationProperties.SetName(tick, $"{Str(t, "text")}: {name}");
+            tick.Click += (_, _) =>
+            {
+                // this test alone, on or off: the checker takes the other ticks from the model as it is then, not from this pane
+                var click = Mixed(l, "basement", Id(t));
+                click["on"] = tick.IsChecked == true;
+                Act([], click);
+            };
+            DockPanel.SetDock(tick, Dock.Left);
+            body.Children.Add(new DockPanel { Margin = new Thickness(0, 4, 0, 0), Children = { tick, Look.Words(Str(t, "text")!) } });
+        }
+        if (Str(basement, "grade_plane") is { } plane)
+            body.Children.Add(Look.Muted(plane, 6));
+        var key = $"{Id(l)}|202";
+        var open = _math.Contains(key);
+        body.Children.Add(Look.Link($"The code's words {(open ? "▴" : "▾")}", $"The code's words on a basement: {name}", () =>
+        {
+            if (!_math.Remove(key))
+                _math.Add(key);
+            Rows();
+        }));
+        if (open)
+            foreach (var q in Arr(basement["quotes"]))
+                body.Children.Add(Look.Words($"2025 BCNYS §202, {Str(q, "term")}: “{Str(q, "words")}”", Look.Caption, PanelTokens.TextMuted, 4));
     }
 
     /// <summary>An on/off switch, drawn as Gordium's other switch is: the track filled when on, the knob to that side.</summary>

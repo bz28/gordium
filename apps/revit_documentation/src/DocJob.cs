@@ -301,6 +301,8 @@ internal sealed partial class DocJob : IExternalEventHandler, IDocActions, IExit
                 if (held.ContainsKey(element))
                     continue;
                 var on = element == "project" ? doc.ProjectInformation : doc.GetElement(element);
+                if (Occupants.Writes(doc, on, mark, text))          // step 05: its schedule and its counts
+                    continue;
                 var p = mark switch
                 {
                     "use" => on?.get_Parameter(DocMarks.Use.Guid),
@@ -308,6 +310,7 @@ internal sealed partial class DocJob : IExternalEventHandler, IDocActions, IExit
                     "group" => on?.get_Parameter(DocMarks.OccupancyGroup.Guid),
                     "not_rooms" => on?.get_Parameter(DocMarks.NotRooms.Guid),
                     "mixed_use" => on?.get_Parameter(DocMarks.MixedUse.Guid),
+                    "fire_protection" => on?.get_Parameter(DocMarks.FireProtection.Guid),
                     "exit_limits" => on?.get_Parameter(DocMarks.ExitLimits.Guid),
                     "occupancy" => on?.get_Parameter(BuiltInParameter.ROOM_OCCUPANCY),
                     _ => throw new InvalidOperationException("the checker named a mark this add-in doesn't know: " + mark),

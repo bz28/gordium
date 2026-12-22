@@ -6,10 +6,10 @@ stages:
   - {n: 1, title: Confirm room uses, ask: "Is each room's use clear?", live: true}
   - {n: 2, title: Classify occupancies, ask: 'Can you assign each occupancy group?', live: true}
   - {n: 3, title: Check mixed uses, ask: 'Is the occupancy strategy settled?', live: true}
-  - {n: 4, title: Map fire protection, ask: 'Does the plan show required protection?', live: false}
+  - {n: 4, title: Map fire protection, ask: 'Does the plan show required protection?', live: true}
 - title: People and paths
   steps:
-  - {n: 5, title: Count occupants, ask: 'Is everyone counted once?', live: false}
+  - {n: 5, title: Count occupants, ask: 'Is everyone counted once?', live: true}
   - {n: 6, title: Set room exit limits, ask: 'Are the room exit limits clear?', live: true}
   - {n: 7, title: Connect rooms, ask: 'Does every room connect to a route?', live: false}
   - {n: 8, title: Check usable paths, ask: 'Is the full path usable?', live: false}

@@ -5,7 +5,11 @@ namespace GordiumDocs;
 
 /// <summary>One of the Documentation tab's marks: a shared text parameter on a Room, as Gordium's own marks are
 /// (apps/revit_addin: Marks.cs). The GUID is never changed: it is what makes it the same parameter in every project.</summary>
-internal sealed record DocMark(string Name, Guid Guid, string Description, params BuiltInCategory[] On);
+internal sealed record DocMark(string Name, Guid Guid, string Description, params BuiltInCategory[] On)
+{
+    /// <summary>A whole number, not text (step 05's count, which a schedule totals): blank until it is given a value.</summary>
+    internal bool Whole { get; init; }
+}
 
 internal static class DocMarks
 {
@@ -28,11 +32,15 @@ internal static class DocMarks
         "Each story's mixed-use approach (accessory, nonseparated or separated, 2025 BCNYS 508), its main group and its stated floor area, as the architect saved them (Documentation, step 03).",
         BuiltInCategory.OST_ProjectInformation);
 
+    internal static readonly DocMark FireProtection = new("Gordium: Fire protection", new("3d9c1e7a-64b2-4f0e-8a55-c1f27e9b0d46"),
+        "What the architect answered about fire protection: each room of 2025 BCNYS Table 509.1 and its row, whether it has sprinklers, which walls and floors are a dwelling or sleeping unit's edge, and which rooms beside a home are garages (Documentation, step 04).",
+        BuiltInCategory.OST_ProjectInformation);
+
     internal static readonly DocMark ExitLimits = new("Gordium: Exit limits", new("2b918b99-3423-414a-813d-0f6b1e44853c"),
         "Each room's point and ticks for its path to the first choice of two ways out (2025 BCNYS 1006.2.1), as the architect set them (Documentation, step 06).",
         BuiltInCategory.OST_ProjectInformation);
 
-    internal static readonly IReadOnlyList<DocMark> All = [Use, Answers, OccupancyGroup, NotRooms, MixedUse, ExitLimits];
+    internal static readonly IReadOnlyList<DocMark> All = [Use, Answers, OccupancyGroup, NotRooms, MixedUse, FireProtection, ExitLimits];
 
     // Gordium's own room marks, read only (Marks.cs): the Table 1004.5 row, and the egress use
     internal static readonly Guid Function = new("de595662-5386-4cab-9245-600eefb9462d");
@@ -53,9 +61,9 @@ internal static class DocMarks
 
     /// <summary>Binds the marks a project doesn't have yet to what they are kept on, through a shared-parameter file made for the purpose
     /// (the architect's own file setting is put back after), inside the caller's transaction (RevitMarks.AddMarks).</summary>
-    internal static void Bind(Document doc)
+    internal static void Bind(Document doc, IReadOnlyList<DocMark>? marks = null)
     {
-        var missing = All.Where(m => !Bound(doc, m)).ToList();
+        var missing = (marks ?? All).Where(m => !Bound(doc, m)).ToList();
         if (missing.Count == 0)
             return;
         var app = doc.Application;
@@ -73,14 +81,15 @@ internal static class DocMarks
                 var on = app.Create.NewCategorySet();
                 foreach (var c in m.On)
                     on.Insert(Category.GetCategory(doc, c));
-                var def = group.Definitions.Create(new ExternalDefinitionCreationOptions(m.Name, SpecTypeId.String.Text)
-                { GUID = m.Guid, Description = m.Description, UserModifiable = true, Visible = true });
+                var def = group.Definitions.Create(new ExternalDefinitionCreationOptions(m.Name, m.Whole ? SpecTypeId.Int.Integer : SpecTypeId.String.Text)
+                { GUID = m.Guid, Description = m.Description, UserModifiable = true, Visible = true, HideWhenNoValue = m.Whole });
                 var binding = app.Create.NewInstanceBinding(on);
                 if (!doc.ParameterBindings.Insert(def, binding, GroupTypeId.Data) && !doc.ParameterBindings.ReInsert(def, binding, GroupTypeId.Data))
                     throw new InvalidOperationException($"Revit didn't bind {m.Name}");
                 // rooms in the copies of a group are told apart: each keeps its own answer
                 if (SharedParameterElement.Lookup(doc, m.Guid)?.GetDefinition() is { VariesAcrossGroups: false } made && m.On.Contains(BuiltInCategory.OST_Rooms))
-                    made.SetAllowVaryBetweenGroups(doc, true);
+                    try { made.SetAllowVaryBetweenGroups(doc, true); }
+                    catch (Autodesk.Revit.Exceptions.ArgumentException) when (m.Whole) { }       // Revit may not let a whole number vary: it is then alike in a group's copies
             }
         }
         finally
