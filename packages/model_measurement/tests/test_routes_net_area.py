@@ -195,7 +195,8 @@ def test_a_vestibule_function_beside_another_use_is_no_vestibule():
                                      ("accessory_storage", "classroom"), ("corridor", "parking_garage"),
                                      ("toilet", "mall"), ("closet", "warehouse"), ("corridor", "library_stack"),
                                      ("corridor", "kitchenette"), ("corridor", "storage_stock_shipping"),
-                                     ("corridor", "accessory_storage_mechanical")])
+                                     ("corridor", "accessory_storage_mechanical"),
+                                     ("toilet", "accessory_storage_mechanical"), ("closet", "storage_stock_shipping")])
 def test_a_function_of_people_beside_a_use_of_none_holds_the_row(use, fn):
     """Orchestrator, 2026-12-21 (never a false pass): a room whose use says no occupancy (corridor, toilet, closet,
     storage) but whose function is one people occupy, outside the main occupancy, holds the storage area: which is
@@ -221,12 +222,29 @@ def test_use_other_beside_storage_or_mechanical_may_be_storage_for_508_2_3():
     _only(desc)
 
 
-@pytest.mark.parametrize("use, fn", [("closet", "storage_stock_shipping"), ("toilet", "accessory_storage_mechanical"),
-                                     ("accessory_storage", "storage_stock_shipping"), ("corridor", "vestibule"),
-                                     ("corridor", "porch")])
+@pytest.mark.parametrize("use, fn", [("accessory_storage", "storage_stock_shipping"),
+                                     ("accessory_storage", "accessory_storage_mechanical"), ("corridor", "vestibule"),
+                                     ("corridor", "porch"), ("toilet", "")])
 def test_a_function_that_agrees_with_a_use_of_none_lets_it_stand(use, fn):
-    """A storeroom's function beside a closet, toilet or storage use (the Dec 2 reading), a vestibule's, or an outdoor
-    word (read by outdoor.py) says nothing else: the storage area stands."""
+    """A storeroom's function beside a storage use, a vestibule's, an outdoor word (read by outdoor.py) or a blank says
+    nothing else: the storage area stands."""
     desc = _covered()
     desc["rooms"][1].update(use=use, function=fn)
     _only(desc)
+
+
+@pytest.mark.parametrize("fn", [["assembly_standing"], 5, {"a": 1}, True])
+def test_a_function_that_isnt_a_word_beside_a_use_of_none_holds_the_row(fn):
+    """Round 5: a stated function that isn't text reads as none of the list's words (floor.function_of), never as no
+    function: it holds the row as a contradiction would."""
+    desc = _covered()
+    desc["rooms"][1].update(use="corridor", function=fn)
+    assert _stop(desc).startswith("the room C is marked Gordium: Use Corridor but Gordium: Function ")
+
+
+def test_an_unknown_main_occupancy_is_said_first():
+    """Round 5: with no group stated, a corridor marked Residential stops for the unknown main occupancy, never a
+    contradiction that may not be one."""
+    desc = _covered()
+    desc["rooms"][1].update(use="corridor", function="residential")
+    assert _stop(desc, groups=None) == STOPS["area_main_occupancy_unknown"].format(name="C")

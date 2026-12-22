@@ -142,16 +142,23 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
     for r in sorted(story.rooms.values(), key=lambda r: r.id):
         use, fn = uses[r.id], r.function
         # a function beside a use of no occupancy that says otherwise: any word but the main occupancy's, a vestibule,
-        # an outdoor word, or a storeroom's beside a closet, toilet or storage use (the Dec 2 reading); a word Gordium
-        # reads no use from (a parking garage, a mall, a warehouse) or doesn't know is no exception (review round 4)
-        storeroom = fn in (room_use.MECHANICAL, "storage_stock_shipping") and use in ("toilet", "closet",
-                                                                                   "accessory_storage")
-        occupied = isinstance(fn, str) and fn != "vestibule" and fn not in OUTDOOR_FUNCTIONS and not storeroom
-        if use in NOT_NET_USES + ("accessory_storage",) and occupied and not (main and fn in main):
+        # an outdoor word, or a storeroom's beside a storage use; a word Gordium reads no use from (a parking garage, a
+        # mall, a warehouse), a word it doesn't know, a value that isn't a word, or a storeroom's beside a closet or
+        # toilet (left out of the storage area, so it may be uncounted storage) is no exception (rounds 4 and 5)
+        fn = None if fn == "" else fn                 # a blank function is none (round 5)
+        storeroom = fn in (room_use.MECHANICAL, "storage_stock_shipping") and use == "accessory_storage"
+        # anything stated that isn't text reads as none of the list's words (floor.function_of), never no function
+        occupied = fn is not None and (not isinstance(fn, str) or (fn != "vestibule" and fn not in OUTDOOR_FUNCTIONS
+                                                                   and not storeroom))
+        if use in NOT_NET_USES + ("accessory_storage",) and occupied \
+                and not (main and isinstance(fn, str) and fn in main):
+            if main is None:                          # which occupancy is main decides it first (round 5)
+                raise Stop("area_main_occupancy_unknown", name=r.name)
             # a function of people beside a use that says no occupancy (a corridor marked Assembly standing space):
             # which it is decides the row, so a person checks (orchestrator, 2026-12-21: never a false pass)
             raise Stop("area_use_function_contradict", name=r.name, use=room_use.USE_WORDS.get(use, use),
-                       function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")))
+                       function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str)
+                       else repr(fn))
         if fn == room_use.MECHANICAL and use == "other":
             # Accessory storage or mechanical equipment room with Use Other may be a storeroom: for 508.2.3 it may
             # be storage (the Dec 2 reading of it as a mechanical room stands for the exit routes alone, room_use.py),
