@@ -956,3 +956,107 @@ def test_the_add_in_reads_a_doors_width_from_its_type_and_the_doors_step_07_read
     assert "d.get_Parameter(BuiltInParameter.DOOR_WIDTH) ??" not in src
     assert "d.LevelId != level.Id" not in src and "DoorLevel(d, from, to, on) != level.Id" in src
     assert "d.get_BoundingBox(null) is { } box ? (box.Min + box.Max) / 2" in src and "d.Location is not LocationPoint" not in src
+
+
+# ---- Revit run part 3 (run_steps_01_07_part3.md): the numbers below are the saved reads' own -------------------------
+
+def showroom(ticked=("11",), held=("7",), walked=False):
+    """Europa's Mercantile Showroom (29) as the add-in read it (steps_part3b/europa_restaurant/065_step6_room1_read.json):
+    its outline and column, Door 11 to the outside, Door 7 into an enclosed space with no Room, Door 8 at the head of
+    the "existing stair" (hosted on another level), whose box reaches 2.4 ft into the room."""
+    from exit_plans import said
+    r = office("Showroom", people=2)
+    rd, r, c = on_a_corridor(r, room_loops=[
+        [[0.87392, -8.16384], [0.87392, -11.52842], [13.34267, -11.52842], [13.34267, -11.40342], [29.03017, -11.40342], [29.03017, -11.21649],
+         [29.21767, -11.21649], [29.21767, -7.71757], [26.44684, -7.15342], [26.44684, -3.04925], [29.21767, -2.4851], [29.21767, 0.61741],
+         [29.03017, 0.61741], [29.03017, 1.13825], [27.78017, 1.13825], [16.86351, 1.13825], [16.86351, 0.07575], [13.61551, 0.07575],
+         [13.11351, 0.07575], [0.87392, 0.07575], [0.87392, -4.74717]],
+        [[9.25447, -11.52842], [9.25447, -11.21592], [10.48364, -11.21592], [10.48364, -11.52842]]], ways=())
+    plan = rd["floors"][0]
+    plan["doors"] = [door("7", (4.55622, -12.04925), None, r, width=3, wall=1.0416666666666667),
+                     door("8", (0.67601, -10.13259), r, None, width=2.5, wall=0.3958333333333333),
+                     door("11", (26.66559, -5.09092), None, r, width=3.0416666666666665, wall=0.4375)]
+    plan["fixed"] = [{"id": "stair", "name": "existing stair", "walked": walked,
+                      "outline": [[-10.13649, -12.08619], [3.30101, -12.08619], [3.30101, -8.14869], [-10.13649, -8.14869]]}]
+    rd["empty_areas"] = [{"id": "area:1", "level": plan["level"], "area_sf": 44.0, "at": [4.5, -14.0], "doors": list(held)}]
+    rd["building"]["exit_limits"] = said(plan, *ticked)
+    return rd, r
+
+
+def test_a_door_into_an_enclosed_space_with_no_room_is_never_the_end_of_a_measured_path():
+    """N3: Door 7 was ticked, and the far point was found with it counted: 14.8 ft where the walk to Door 11, the only
+    door that can count, is 27.2 ft (26.3 ft straight on the plan). Nor is such a door offered as an exit (S1)."""
+    rd, r = showroom(ticked=("7", "11"))
+    got = card(rd, r)
+    assert 26.3 <= got["used_ft"] <= 27.3 and got["doors"] == 1 and "Door 11" in got["stops_at"] and "Door 7" not in got["stops_at"]
+    assert "Door 7: it opens into an enclosed space with no Room: place a Room there" in got["note"]
+    assert [w["id"] for w in exits(rd)["ways"]] == ["8", "11"]                     # Door 7 isn't asked: no tick can make it a way out
+    rd, r = showroom(ticked=("7",))                                                # ticked, and the only one: never measured to
+    got = card(rd, r)
+    assert got["used_ft"] is None and got["k"] == "input" and got["doors"] == 0
+    rd, r = showroom(ticked=("7", "11"), held=())                                  # the read says nothing is walled in there: as ticked
+    assert card(rd, r)["used_ft"] < 16
+    rd, r = showroom(ticked=("7", "11"))
+    del rd["empty_areas"][0]["doors"]                                              # the add-in couldn't tell: every no-Room door is held
+    got = card(rd, r)
+    assert got["used_ft"] is None and "couldn't tell its doors" in got["why"] and exits(rd)["ways"] == []
+
+
+def test_a_ticked_door_at_the_head_of_a_stair_is_measured_to_not_blocked_by_the_stair():
+    """N2: Door 8 ticked made the Showroom unmeasurable: the stair it opens onto is read as standing in its way."""
+    rd, r = showroom(ticked=("8", "11"), walked=True)
+    got = card(rd, r)
+    assert got["used_ft"] and 15 <= got["used_ft"] <= 16 and got["doors"] == 2
+    assert "Door 8 opens onto existing stair, which is not taken as standing in its way" in got["note"]
+    rd, r = showroom(ticked=("8", "11"))                                           # not said to be a stair (an older add-in): never guessed
+    got = card(rd, r)
+    assert got["used_ft"] is None and "no route to the exit door Door 8" in got["why"]
+    rd, r = showroom(ticked=("11",), walked=True)                                  # a stair is still walked round by every other path
+    assert 26.3 <= card(rd, r)["used_ft"] <= 27.3
+
+
+def test_a_curtain_wall_door_is_placed_on_the_nearest_edge_of_the_rooms_it_joins():
+    """N1: rac_advanced's stair doors stand in a glass panel 0.08 ft thick, 1.2 ft and 1.9 ft from the two rooms'
+    outlines; the old test allowed the wall's thickness and a foot. The rooms are Revit's own From and To rooms."""
+    rd, r, c = on_a_corridor()
+    plain = card(rd, r)["used_ft"]
+    plan = rd["floors"][0]
+    plan["rooms"][1]["loops"] = [rect(-20, 18.1, 40, 26.1)]                        # the corridor 3.1 ft off the room
+    plan["doors"] = [door("d", (10, 16.2), r, c, wall=0.08), door("w", (-20.25, 22.1), c, None), door("e", (40.25, 22.1), c, None)]
+    rd["building"]["exit_limits"] = said(plan, "w", "e")
+    got = card(rd, r)
+    assert got["used_ft"] and plain + 2.5 <= got["used_ft"] <= plain + 3.0           # the 3.1 ft between them is walked in full, never dropped
+    assert "Door d stands off the outlines of the rooms it joins" in got["note"]
+    out = json.loads(json.dumps(rd))                                               # the same door to no room: walked to where it stands
+    out["floors"][0]["doors"][0]["rooms"] = [r["id"], None]
+    out["building"]["exit_limits"] = said(out["floors"][0], "d", "w", "e")
+    assert HAND + 0.9 <= card(out, r)["used_ft"] <= HAND + 0.95 + OVER
+    off = json.loads(json.dumps(rd))                                               # rac_advanced's Door 130A: the nearest edge is round a corner
+    off["floors"][0]["doors"][0]["at"] = [19.5, 16.2]                              # its opening runs 1 ft past the end of the room's wall
+    got = card(off, r)
+    assert got["used_ft"] is None and got["k"] == "input" and "past the end of that wall: check the room's boundary reaches the door" in got["why"]
+    plan["rooms"][1]["loops"] = [rect(-20, 19.5, 40, 27.5)]                        # 3.3 ft from the door: past the 3 ft said
+    got = card(rd, r)
+    assert got["used_ft"] is None and got["k"] == "input" and "more than 3 ft from the outline of a room" in got["why"]
+
+
+def test_the_route_codes_rings_are_never_shown():
+    """Europa Women (17) still read "a point within 12 in of a corner has no walk on the floor out to its rings' clear edge"."""
+    theirs = "Gordium couldn't measure it: a point within 12 in of a corner has no walk on the floor out to its rings' clear edge."
+    assert exit_limits._plain(theirs) == "Gordium couldn't measure it: a spot of the floor right at a corner is cut off from the rest of the room."
+    from model_measurement.routes import stops
+    assert "walk on the floor out to its rings' clear edge" in " ".join(str(v) for v in vars(stops).values() if isinstance(v, dict) for v in v.values())
+    assert exit_limits._plain("Still measuring.") == "Still measuring."
+
+
+def test_the_add_in_says_which_things_are_walked_on_and_draws_paths_under_the_cut_plane():
+    """Revit run part 3, as far as it can be held without Revit: a stair or ramp is marked `walked` (N2); an opening cut
+    in a roof, ceiling or wall is no hole in the floor, and a floor opening keeps its sketch, not the box round it
+    (rac_advanced: one "Opening Cut" box covered every room of a floor); a second copy of each path is drawn just under
+    the plan's cut plane (N5)."""
+    src = Path(__file__).parents[3] / "apps/revit_documentation/src"
+    read = (src / "ExitPlanRead.cs").read_text(encoding="utf-8")
+    assert '["walked"] = e.Category?.BuiltInCategory is BuiltInCategory.OST_Stairs or BuiltInCategory.OST_Ramps' in read
+    assert "if (e is Opening { Host: not null and not Floor })" in read and "Footprint(e) ?? Hole(e) ??" in read
+    paths = (src / "PlanPaths.cs").read_text(encoding="utf-8")
+    assert "range.GetOffset(PlanViewPlane.CutPlane) - Under" in paths and "new[] { z + Lift, top }" in paths

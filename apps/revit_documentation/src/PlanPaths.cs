@@ -11,6 +11,9 @@ internal sealed partial class PlanPreview
 {
     private IReadOnlyList<PathLine> _paths = [];
     private readonly Dictionary<string, double> _heights = [];          // each level's height, for what is drawn on it
+    private readonly Dictionary<string, double> _tops = [];             // each level's plan: just under its cut plane
+    private const double Under = 0.05;                                  // ft under the cut plane: still in what the plan shows
+    private const double Lift = 0.3;                                    // ft over the floor: the first copy
     private static readonly Color Ink = new(0xD6, 0x1F, 0x45);          // a red no group, wall or outline is drawn in
 
     /// <summary>The paths to draw; none takes them away.</summary>
@@ -21,6 +24,11 @@ internal sealed partial class PlanPreview
             foreach (var level in paths.Select(p => p.Level).Distinct())
                 if (!_heights.ContainsKey(level) && ui.Document.GetElement(level) is Level l)
                     _heights[level] = l.ProjectElevation;
+            // the plan's own cut plane: a second copy of each path is drawn just under it, over whatever the model draws
+            // lower (a filled region laid over the floor hid a path drawn 4 in above it: Europa, Revit run part 3)
+            if (ui.ActiveView is ViewPlan { GenLevel: { } shown } plan && plan.GetViewRange() is { } range
+                && ui.Document.GetElement(range.GetLevelId(PlanViewPlane.CutPlane)) is Level cut)
+                _tops[shown.UniqueId] = cut.ProjectElevation + range.GetOffset(PlanViewPlane.CutPlane) - Under;
         });
 
     private bool AnyPath(string level) => _paths.Any(p => p.Level == level);
@@ -29,13 +37,15 @@ internal sealed partial class PlanPreview
     {
         if (!_heights.TryGetValue(level, out var z))
             yield break;
+        var heights = _tops.TryGetValue(level, out var top) && top > z + Lift + 0.1 ? new[] { z + Lift, top } : [z + Lift];
+        foreach (var h in heights)
         foreach (var strong in new[] { false, true })
         {
             foreach (var p in _paths.Where(p => p.Level == level && p.Strong == strong))
             {
                 var quads = new List<(XYZ A, XYZ B, double Half)>();        // each path its own: a floor of many rooms never outgrows one buffer
                 var fans = new List<(XYZ At, double From, double To)>();
-                XYZ At((double X, double Y) q) => new(q.X, q.Y, z + 0.3);
+                XYZ At((double X, double Y) q) => new(q.X, q.Y, h);
                 Dashes(quads, [.. p.Line.Select(At)], 1.5, 0.9, 0.14);
                 foreach (var way in p.Ways.Where(w => w.Count > 1))
                 {

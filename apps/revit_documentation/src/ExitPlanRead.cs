@@ -142,6 +142,25 @@ internal static class ExitPlanRead
         return new JsonArray(Point(a + side), Point(b + side), Point(b - side), Point(a - side));
     }
 
+    /// <summary>A floor or shaft opening as it is sketched, when its sketch is straight lines end to end: the box round an
+    /// L-shaped opening would else cover floor that is there. Any other sketch keeps its box (never smaller than the hole).</summary>
+    private static JsonArray? Hole(Element e)
+    {
+        if (e is not Opening { IsRectBoundary: false, BoundaryCurves: { Size: >= 3 } curves })
+            return null;
+        var points = new JsonArray();
+        XYZ? last = null, first = null;
+        foreach (Curve c in curves)
+        {
+            if (c is not Line || last is not null && c.GetEndPoint(0).DistanceTo(last) > 0.01)
+                return null;                        // an arc, or sides not given end to end: its box
+            first ??= c.GetEndPoint(0);
+            points.Add(Point(c.GetEndPoint(0)));
+            last = c.GetEndPoint(1);
+        }
+        return first is not null && last is not null && last.DistanceTo(first) <= 0.01 ? points : null;
+    }
+
     /// <summary>What is fixed in place on the level and stands in a person's way: each as the rectangle it fits in, seen
     /// from above (never smaller than the thing, so a path round it is never shorter than the walk).</summary>
     private static JsonArray Things(Document doc, Level level, Phase? phase)
@@ -156,11 +175,15 @@ internal static class ExitPlanRead
                 continue;
             if (box.Max.X - box.Min.X < 0.05 || box.Max.Y - box.Min.Y < 0.05)
                 continue;
+            if (e is Opening { Host: not null and not Floor })
+                continue;                           // an opening cut in a roof, ceiling or wall is no hole in this floor
             things.Add(new JsonObject
             {
                 ["id"] = e.UniqueId,
                 ["name"] = e.Name,
-                ["outline"] = Footprint(e) ?? new JsonArray(Point(box.Min), Point(new XYZ(box.Max.X, box.Min.Y, 0)), Point(box.Max), Point(new XYZ(box.Min.X, box.Max.Y, 0))),
+                // a stair or ramp is walked on: a door at its head opens onto it, and it isn't in that door's way
+                ["walked"] = e.Category?.BuiltInCategory is BuiltInCategory.OST_Stairs or BuiltInCategory.OST_Ramps,
+                ["outline"] = Footprint(e) ?? Hole(e) ?? new JsonArray(Point(box.Min), Point(new XYZ(box.Max.X, box.Min.Y, 0)), Point(box.Max), Point(new XYZ(box.Min.X, box.Max.Y, 0))),
             });
         }
         return things;
