@@ -129,6 +129,45 @@ def test_a_corridor_carries_its_storys_occupant_load_readings_standing_and_asks(
     assert "corridor_story_rooms_exit_directly_outside" not in (c1.get("confirm") or {})
 
 
+def test_a_corridor_carries_its_storys_units_and_place():
+    """BCNYS 1020.5 through 1006.3.4 (GOD-156, review round 2 of #609): the four story figures the dead-end rules read
+    for Tables 1006.3.4(1) and (2) (the dwelling units, and whether the story is the first above or below grade plane,
+    the second above it, or the fourth or higher) reach each corridor under the names the rules use, with their
+    standing; the story's reason where it isn't measured, said in plain words. A story fact renamed would otherwise
+    leave every corridor's figure unknown, and every long dead end a needs review."""
+    from rule_format.rulebook import REPO, load
+    rules = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/general"
+                 / "chapter_10.yaml")["rules"]
+    read = " ".join(w["when"] for r in rules if r["id"].startswith("general.bc_1020_5_dead_end")
+                    for w in r.get("review_when") or [])
+    story = {"story_dwelling_units": 8, "story_first_above_or_below_grade": False,
+             "story_second_above_grade_plane": True, "story_fourth_or_higher_above_grade_plane": False}
+    want = {"corridor_story_dwelling_units": 8, "corridor_story_first_above_or_below_grade": False,
+            "corridor_story_second_above_grade_plane": True, "corridor_story_fourth_or_higher": False}
+    assert {k: v[0] for k, v in work_area.TO_CORRIDOR.items() if k in want} == {
+        "corridor_story_dwelling_units": "story_dwelling_units",
+        "corridor_story_first_above_or_below_grade": "story_first_above_or_below_grade",
+        "corridor_story_second_above_grade_plane": "story_second_above_grade_plane",
+        "corridor_story_fourth_or_higher": "story_fourth_or_higher_above_grade_plane"}
+    assert all(name in read for name in want)                  # the names the rules read
+    parts = {"story": [{"id": "L2", "measures": dict(story), "not_measured": {},
+                        "rests_on": {"story_dwelling_units": "Gordium's grouping"}},
+                       {"id": "L3", "measures": {}, "not_measured": {"story_dwelling_units": "a unit isn't marked"}}],
+             "corridor": [{"id": "C1", "within": "L2", "measures": {}, "not_measured": {}},
+                          {"id": "C2", "within": "L3", "name": "Hall", "measures": {}, "not_measured": {}}]}
+    work_area.corridor_story_figures(parts)
+    c1, c2 = parts["corridor"]
+    assert {k: c1["measures"][k] for k in want} == want
+    assert c1["rests_on"]["corridor_story_dwelling_units"] == "Gordium's grouping"
+    assert c2["not_measured"]["corridor_story_dwelling_units"] == "a unit isn't marked"
+    assert c2["not_measured"]["corridor_story_first_above_or_below_grade"] == (
+        "the place (first story above or below grade plane) of the story of Hall isn't measured (it isn't worked out)")
+    parts["story"][1]["not_measured"] = {}
+    work_area.corridor_story_figures(parts)
+    assert c2["not_measured"]["corridor_story_dwelling_units"] == (
+        "the count of dwelling units of the story of Hall isn't measured (it isn't worked out)")
+
+
 _SPLIT = {}
 
 

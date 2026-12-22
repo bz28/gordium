@@ -46,7 +46,7 @@ FROM_STORY = {"space_story_travel_distance": ("egress_travel_distance", "longest
 TO_CORRIDOR = {"corridor_story_occupant_load": ("story_occupant_load", "design occupant load"),
                "corridor_story_rooms_exit_directly_outside": ("story_rooms_exit_directly_outside",
                                                               "rooms' exits directly outside"),
-               "corridor_story_dwelling_units": ("story_dwelling_units", "dwelling units"),
+               "corridor_story_dwelling_units": ("story_dwelling_units", "count of dwelling units"),
                "corridor_story_first_above_or_below_grade": ("story_first_above_or_below_grade",
                                                              "place (first story above or below grade plane)"),
                "corridor_story_second_above_grade_plane": ("story_second_above_grade_plane",

@@ -611,3 +611,40 @@ def test_a_residential_function_in_any_case_or_spacing_reads_as_residential(func
             assert odd == want, (kinds, corridor, odd, want)
             seen.add(want["measures"].get(OUTSIDE_FACT))
     assert False in seen, seen                           # never vacuous: the shared corridor's no is among them
+
+
+def _upper_floor():
+    """An office floor above the first: the row's three rooms (no door outside) opening into a corridor whose one way
+    off the story is a door into a stair enclosure (an exit entered as a room), no door or opening to the outside."""
+    desc = row(("none", "none", "none"), ("wall", "wall"), corridor=[0, 1, 2], corridor_exit=False)
+    desc["rooms"].append(room("s", rect(-6.5, 10.5, -0.5, 16.5), use="other", lockable=False, pass_through=False))
+    desc["doors"].append(door("cs", (-0.25, 13.5), (0, 1), ("c", "s"), exit_id="s", kind="exit_enclosure"))
+    return desc
+
+
+def test_a_story_with_no_way_straight_out_is_a_no():
+    """GOD-156, review round 1 of #609: an upper office floor whose rooms reach their exits along a corridor that may be
+    one tenant's own read "not measured" (outside_hall_unclear), so a long dead end on it could never fail. With no
+    door or opening of the story to the outside and no stair in a room that isn't an exit, no space on it has an exit
+    "that discharge[s] directly to the exterior at the level of exit discharge" (1006.3.4 item 2, p.317), whichever
+    hall is whose: no. Anything that may be a space's own way out keeps it not measured."""
+    desc = _upper_floor()
+    assert _story(desc)["measures"][OUTSIDE_FACT] is False
+    desc["stairs"] = [{"id": "st", "nosings": [[[-5, 12, 0], [-2, 12, 0]], [[-5, 13, 0.6], [-2, 13, 0.6]]]}]
+    assert _story(desc)["measures"][OUTSIDE_FACT] is False          # the exit stair, in its enclosure
+    for where in ((13, 2), (5, 13)):                                  # in a room of a space, or in the corridor
+        st = _upper_floor()
+        st["stairs"] = [{"id": "st", "nosings": [[[where[0], where[1], 0], [where[0], where[1] + 1, 0]]]}]
+        assert _story(st)["not_measured"][OUTSIDE_FACT] == STOPS["outside_hall_unclear"].format(name="r0"), where
+    st = _upper_floor()
+    st["stairs"] = [{"id": "st", "nosings": [[[2, 50, 0], [4, 50, 0]]]}]          # in no room: may be anywhere
+    assert OUTSIDE_FACT not in _story(st)["measures"]
+    for drop in ("stairs", "has_none"):                                # not read, or a ramp not ruled out
+        st = {k: v for k, v in _upper_floor().items() if k != drop}
+        assert OUTSIDE_FACT not in _story(st)["measures"], drop
+    st = _upper_floor()                                               # a door out, marked or not: may be a way out
+    st["doors"].append(door("o1", (15.25, -0.25), (1, 0), ("r1", "outside")))
+    assert OUTSIDE_FACT not in _story(st)["measures"]
+    st = _upper_floor()                                               # the enclosure's own door out at this level
+    st["doors"].append(door("so", (-6.75, 13.5), (0, 1), ("s", "outside"), exit_id="s", kind="exit_enclosure"))
+    assert OUTSIDE_FACT not in _story(st)["measures"]

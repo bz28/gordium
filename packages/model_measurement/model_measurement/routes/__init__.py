@@ -2656,7 +2656,9 @@ def rooms_exit_outside(story, items: dict | None = None, building: dict | None =
     space's one way out of itself (no other door, opening or stair within it), and the building states no corridor is
     within a dwelling unit (`corridors_within_dwelling_units` no, BCNYS 1020.2 exception 2's fact); a corridor
     otherwise may be a hallway within one dwelling or tenant space (a house's hall, a shop's back corridor to its
-    toilets). Every other case is not measured (Stop): a door to
+    toilets). False too where the story has no door or opening to the outside and no stair that may stand in a room of
+    it other than an exit (_any_way_straight_out): an upper floor whose ways off are its exit stairs. Every other case
+    is not measured (Stop): a door to
     the outside not marked so, or onto an exterior stair or ramp; a space whose way out is through such a corridor,
     or only through an exit, or none. A story whose routes aren't read isn't measured either."""
     if story.stops:
@@ -2715,8 +2717,36 @@ def rooms_exit_outside(story, items: dict | None = None, building: dict | None =
         else:
             unclear = unclear or Stop("outside_way_unclear", name=names)
     if unclear:
+        if not _any_way_straight_out(story, groups, halls, stairs):
+            return False
         raise unclear
     return True
+
+
+def _any_way_straight_out(story, groups, halls, stairs) -> bool:
+    """Whether any space on the story may have an exit straight outside from this story (BCNYS 1006.3.4 item 2, p.317:
+    "exits that discharge directly to the exterior at the level of exit discharge"): a door (or an opening that may be
+    one) of the story to the outside, or a stair that may stand in a room of it that isn't an exit (a space's own stair
+    down to its own door out: test_a_stair_within_a_space_on_the_shared_corridor_is_never_a_no). With neither, every
+    way off the story is through an exit entered as a room (an exit stair's enclosure, an exit passageway), so no
+    space on it has an exit of its own straight outside, whichever hall is whose: "no" (GOD-156, review round 1 of
+    #609: an upper office floor read "not measured", so its long dead end could never fail). Every link the
+    description gives was read on the story (links_read_here) before this is asked."""
+    if any(OUTSIDE in d.sides for d in story.doors.values()):
+        return True
+    spaces_here = set().union(*groups, *[set(h) for h, _ in halls])
+    exits = {r for r in story.rooms if r not in spaces_here and story.rooms[r] is not None}
+    rooms = {r: room for r, room in story.rooms.items() if room is not None}
+    for st in stairs:
+        points = st.get("points") if isinstance(st, dict) else None
+        if not points:                                   # a stair that may be anywhere: may be a space's own
+            return True
+        for p in points:
+            pt = Point(p)
+            if any(rooms[r].outline.buffer(1).contains(pt) for r in spaces_here if r in rooms) or \
+                    not any(rooms[r].outline.contains(pt) for r in exits):
+                return True                              # in or by a space, or in no exit: may be a space's own
+    return False
 
 
 def _links_listed(description) -> list:
