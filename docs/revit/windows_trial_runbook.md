@@ -2,7 +2,10 @@
 
 **Purpose:** what the two-week Windows trial of the Revit port must answer, how to set it up, what to do each day, how to record the Revit scenes for the conformance suite, and when to stop or switch machines.\
 **For:** Ben, and whoever (a person or Claude) runs the trial on the Windows machine.\
-**Kept current by:** whoever runs the trial fills in the results tables and the open items; a PR that changes a command or a scene used here updates this page.
+**Kept current by:** whoever runs the trial fills in the results tables and the open items; a PR that changes a command or a scene used here updates this page.\
+**Requires Revit 2027.** The add-in is built for Revit 2027 only (GOD-123, Ben 2026-12-21): its Revit 2026 build was
+dropped, because Revit 2026's API has no `PropertyLine.Create` or `GetBoundary` and no Revit 2026 was installed to test
+another way. The install script refuses a machine with only an older Revit, naming the Revit it found.
 
 A **host** is a design tool (Rhino, Revit) that reads an architect's model and sends Gordium a description of it; **conformance** is the fixed set of test scenes every host must pass. "Worker" and "site description" are in the [glossary](../glossary.md).
 Why Revit gets its own reader and how it is kept honest: the
@@ -45,7 +48,7 @@ Do these in order. Tick each when done and write the version you got in the note
 | [x] | The worker answers by hand (below) | 2026-11-18: `hello` answered `ok: true`, protocol 1.1, `gordium.site/1`, a `worker_fingerprint` and a `new_york/ithaca_city` rulebook; an unknown command answered `ok: false` and the worker stayed up |
 | [x] | Autodesk's Snowdon Towers sample copied onto the laptop, and each of the architects' 3 models as it arrives (see Open items 1; a model arriving later is added then, without restarting anything) | Snowdon Towers in `Documents/gordium_archive/revit/sample_models/` (2026-11-18). It links five other Snowdon models (Electrical, HVAC, Plumbing, Site, Structural) not copied, so Revit asks about them on opening ("Ignore and continue"). Architects' models: none yet. Keep copies out of the repo clone. The architects' models are the firms' files |
 | [x] | Revit 2027 installed. Planned as Autodesk's 30-day free trial, last on the list so the 30 days cover the 14 | Revit 2027.4 (27.4.0.31), 2026-11-19, on an **education licence** (Revit's title bar: "EDUCATION (NON COMMERCIAL)"): Gordium is an education project (Ben, 2026-11-19), so the licence fits, and it has no 30-day clock. Revit 2027 first, because `PropertyLine.GetBoundary` exists only in the 2027 API |
-| [ ] | Revit 2026 installed as well, if the licence allows both on the one machine (otherwise note that it did not) | The add-in is built twice: .NET 8 for Revit 2026, .NET 10 for Revit 2027. See the first check the trial settles, section 7 |
+| [–] | ~~Revit 2026 installed as well~~ | Not needed: Gordium requires Revit 2027 (GOD-123, 2026-12-21: the Revit 2026 build was dropped) |
 
 **Worker smoke test** (from the clone, venv active). Type or pipe one request per line; each gets one answer line:
 
@@ -188,7 +191,7 @@ Fill these in as you go; this page is where the results live. "Mac" below is the
 | Cores, RAM, disk, graphics driver | 10 cores, 16 threads; 2 × 16 GB DDR5-5600; GIGABYTE AG450E1024-SI NVMe, 954 GB (C: 893 GB, 781 GB free); Intel UHD Graphics driver 32.0.101.6556, NVIDIA GeForce RTX 5060 Laptop GPU with no driver before updates |
 | RAM in use by Revit while it is open (Task Manager) | Revit alone at its Home screen 0.8 GB; Snowdon Towers open 1.7 GB, 2.6 GB after the 3D view, orbiting and a plan (working set, 2026-11-19) |
 | Revit version(s) installed | Revit 2027.4 (27.4.0.31), education licence |
-| .NET runtime each Revit version loads | Revit 2027.4: the `net10.0-windows` build, on .NET 10.0.15 (the add-in's About button and its startup log line, 2026-11-19). Revit 2026 not installed |
+| .NET runtime each Revit version loads | Revit 2027.4: the `net10.0-windows` build, on .NET 10.0.15 (the add-in's About button and its startup log line, 2026-11-19). Revit 2026 not installed, and no longer built for (GOD-123) |
 | Python and `pip` versions on the laptop | Python 3.12.10 (64-bit), pip 26.3 |
 
 **Q1: is Revit usable here** (days 1 to 2)
@@ -263,7 +266,7 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
 | The add-in cannot tell a curved face from a flat one on a real model, or cannot give stable ids | Stop reading work and write up what Revit's API gives. A reader that cannot report curved faces cannot pass the suite, so no check from it can be trusted |
 | Read plus check after an edit takes longer than 2 seconds on the models in hand | Not a stop. Live check after every edit is then too slow; note what dominates (read, send, or check) and plan "check on a button" first |
 | Longer than 10 seconds on any model | Plan the MVP as "check on a button" with the cause written up |
-| One build does not load in both Revit 2026 and 2027 | Not a stop. The MVP builds one assembly per Revit version |
+| One build does not load in both Revit 2026 and 2027 | Settled: Gordium requires Revit 2027, one build (GOD-123, 2026-12-21) |
 
 ## 7. Open items needing Ben
 
@@ -316,7 +319,7 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
   "What's new": [Migrating Revit to .NET 10](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-WhatsNew/files/GUID-8D7A4715-EAF8-4BD1-BE78-061F900D0BCE.htm)); Revit 2025 and 2026
   are built on .NET 8, and Autodesk plans to move them to .NET 10 ([call for preview testing](https://blog.autodesk.io/call-for-preview-testing-revit-2026-2025-migration-to-net-10/),
   2026-04-29: a Revit 2026 preview on .NET 10 tested until 2026-06-03, no release date). So the worker client is built
-  and tested for both; note the Revit 2026 update installed and the runtime it reports. Whether the .NET 8 build also loads in Revit 2027 is not settled by Autodesk's pages either. **Settled for Revit 2027.4 (2026-11-19):** it loads the `net10.0-windows` build on .NET 10.0.15. Revit 2026 and the .NET 8 build in Revit 2027 are still open (no Revit 2026 installed).
+  and tested for both; note the Revit 2026 update installed and the runtime it reports. Whether the .NET 8 build also loads in Revit 2027 is not settled by Autodesk's pages either. **Settled for Revit 2027.4 (2026-11-19):** it loads the `net10.0-windows` build on .NET 10.0.15. Revit 2026 is no longer built for (GOD-123, 2026-12-21: Gordium requires Revit 2027), so only the worker client's .NET 8 build is left, kept tested should a Revit 2026 build come back.
 - **How the add-in reads a rule that doesn't apply, and a status it doesn't know.** On the Mac the worker client's
   tests already show both, through the stand-in worker ([apps/revit_addin](../../apps/revit_addin/README.md)): a
   row "not applicable" (the interior description says the house has none of something, PR #112) is read as

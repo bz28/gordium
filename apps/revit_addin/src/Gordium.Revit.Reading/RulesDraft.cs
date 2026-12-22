@@ -12,8 +12,12 @@ public static class RulesDraft
     /// <summary>"Rules drafted from the code's text and verified by code; not yet reviewed by an architect."</summary>
     public const string Line = "Rules drafted from the code's text and verified by code; not yet reviewed by an architect.";
 
-    /// <summary>About's words (the ribbon's About, GOD-30): the draft line first, then which build Revit loaded and where
-    /// its log is, as before.</summary>
+    /// <summary>"Built for Revit 2027": the one Revit the add-in is built for (GOD-123, Ben 2026-12-21: the Revit 2026
+    /// build was dropped; the add-in's csproj, RevitVersion), said in About above the Revit running it.</summary>
+    public const string BuiltFor = "Built for Revit 2027";
+
+    /// <summary>About's words (the ribbon's About, GOD-30): the draft line first, then the Revit the add-in is built for,
+    /// which build Revit loaded and where its log is, as before.</summary>
     public static string About(string revit, string build, string runtime, string log) =>
-        $"{Line}\n\nRevit: {revit}\nAdd-in build: {build}\nRuntime: {runtime}\n\nLogged to {log}";
+        $"{Line}\n\n{BuiltFor}\nRevit: {revit}\nAdd-in build: {build}\nRuntime: {runtime}\n\nLogged to {log}";
 }

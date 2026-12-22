@@ -12,10 +12,18 @@
 # Record houses) come back with -Dev (a trial build, -p:GordiumTrial=true: the Trial panel always), or in any build
 # with GORDIUM_TRIAL=1 set in the environment Revit starts in. -Architect is the default, kept so older notes work.
 # The request files (run_request.json and the others) work in both.
+# Requires Revit 2027 (Ben, 2026-12-21, GOD-123: the Revit 2026 build was dropped): -Revit is kept so older notes work,
+# and anything but 2027 is refused, saying so; so is a machine with no Revit 2027 installed, naming the Revit it found.
 param([string]$Revit = "2027", [string]$Python = "", [switch]$Dev, [switch]$Architect)
 $ErrorActionPreference = "Stop"
-$tfm = @{ "2027" = "net10.0-windows"; "2026" = "net8.0-windows" }[$Revit]
-if (-not $tfm) { throw "Revit $Revit is not one the add-in is built for (2026, 2027)" }
+if ($Revit -ne "2027") { throw "Gordium requires Revit 2027 (it is no longer built for Revit $Revit): run this without -Revit" }
+$tfm = "net10.0-windows"
+$autodesk = Join-Path $env:ProgramW6432 "Autodesk"
+if (-not (Test-Path (Join-Path $autodesk "Revit 2027\RevitAPI.dll"))) {
+    $found = @(Get-ChildItem -Directory $autodesk -Filter "Revit 20*" -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+    $what = if ($found.Count) { "found only $($found -join ', ')" } else { "found no Revit" }
+    throw "Gordium requires Revit 2027: $what under $autodesk. Install Revit 2027, then run this again"
+}
 if (Get-Process Revit -ErrorAction SilentlyContinue) { throw "Revit is running: close it first (it locks the add-in's files)" }
 # where the build goes: Revit loads current; the new build is put together and signed beside it (current.new) and swapped
 # in by renames (the old one to current.old), so a step that fails leaves the build Revit loads as it was

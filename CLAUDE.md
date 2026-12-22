@@ -53,7 +53,7 @@ Planned but not created until their code is written: `packages/ai_designer`, `pa
 - Lowercase names with underscores everywhere. Dates as YYYY-MM or YYYY-MM-DD so files sort.
 - District files named exactly as the city writes them (`R-1b.yaml`).
 - Each package has a README, its code, and its own `tests/`.
-- Python for packages. The Rhino plugin is Rhino 8 Python scripts that only copy the model across and draw the answer; Gordium's own Python worker measures and checks (docs/decisions/2026-10-20_rhino_talks_to_python.md). The Revit add-in is C# talking to the Python worker (Ben, 2026-11-05); it is built for .NET 8 (Revit 2025–2026) and .NET 10 (Revit 2027), to confirm in the Windows trial (docs/revit/windows_trial_runbook.md).
+- Python for packages. The Rhino plugin is Rhino 8 Python scripts that only copy the model across and draw the answer; Gordium's own Python worker measures and checks (docs/decisions/2026-10-20_rhino_talks_to_python.md). The Revit add-in is C# talking to the Python worker (Ben, 2026-11-05); it requires Revit 2027 and is built for .NET 10 only (Ben, 2026-12-21, GOD-123: the Revit 2026 / .NET 8 build was dropped); its worker client (Gordium.Worker) is still built and tested for .NET 8 and .NET 10.
 
 ## How we work
 

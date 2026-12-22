@@ -1,6 +1,6 @@
 # Revit port: how the add-in reads a Revit model (design note)
 
-**Purpose:** the plan for how the Revit add-in (C#, .NET 10, Revit 2026 and 2027) turns a Revit model into Gordium's [site description](../protocol/site_description_v1.md) (`gordium.site/1`), so day 1 of the [Windows trial](windows_trial_runbook.md) starts from a written plan.\
+**Purpose:** the plan for how the Revit add-in (C#, .NET 10, Revit 2027: Revit 2026 was dropped, GOD-123) turns a Revit model into Gordium's [site description](../protocol/site_description_v1.md) (`gordium.site/1`), so day 1 of the [Windows trial](windows_trial_runbook.md) starts from a written plan.\
 **For:** whoever writes the Revit reader in the trial; reviewers checking that nothing it sends could turn a "needs review" into a "complies".\
 **Kept current by:** the trial, as it settles each "to check" below; any PR that changes the site description, a conformance scene or one of the Rhino reader's decisions this note copies.
 
@@ -153,8 +153,9 @@ closed one the lot is `no_lot_outline`.
 | An arc (or any curved piece) | Points along it at most 0.25 ft apart (at least 16), `curved: true`, never its chord (as `read_3dm._edges`) | 17 |
 | A curve with no ends (`Curve.IsBound` false: a full circle or ellipse drawn as one curve; found on Autodesk's Snowdon Towers sample, where reading its ends failed the whole check) | The Revit layer only counts it (`LotLineElement.Unbound`), never reads it. A property line holding one, nothing picked: `lot: null` and `tool_words` saying so (it may be the lot, so no other property line is taken as the one, and its other curves are never read as a lot without it). A picked line holding one (property line or model line): `lot: null`, `tool_words` saying so. Another lot picked: that lot is read. A model line nobody picked: no lot line, as before. A street-edge click on such a property line keeps no edge | Reader tests (`A_lot_line_with_a_curve_with_no_ends_...`) |
 
-Reading a property line's boundary: `PropertyLine.GetBoundary()` exists only in the Revit 2027 API. In Revit 2026
-the reader takes the property line's curves from its geometry (**to check** that `get_Geometry` gives them, and that an arc comes back as an `Arc`, never already broken into
+Reading a property line's boundary: `PropertyLine.GetBoundary()` exists only in the Revit 2027 API, and the add-in
+requires Revit 2027 (GOD-123, 2026-12-21: the Revit 2026 build was dropped). The plan for Revit 2026, kept should it
+come back: the reader takes the property line's curves from its geometry (**to check** that `get_Geometry` gives them, and that an arc comes back as an `Arc`, never already broken into
 straight pieces: scene 17 would catch it), or the architect picks the lines themselves.
 
 **On the lot and touching** (the same rules and numbers as Rhino's: one copy, in
