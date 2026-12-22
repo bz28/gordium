@@ -72,6 +72,10 @@ STOPS = {
                               "taken, so their rules need review",
     "has_none_contradicted":"the model says the house has no {words}, yet it also gives {key}, and not an empty "
                              "list: which is right is unclear, so their rules need review",
+    # a "none" the stairs' list must be complete to rest on (has_none.STAIRS_COMPLETE), beside a list that isn't
+    "has_none_stairs_not_complete": "the model says the house has no {words}, yet its stairs aren't given as every "
+                                    "stair ({why}), and one of these may be drawn among what isn't read: it isn't "
+                                    "taken, so their rules need review",
     # "no stairs" (an empty list of stairs) against rooms on more than one floor (_stairs_against_floors)
     "stairs_none_several_floors": "the model says there are no stairs, yet {what}: a stair or a ramp joins its "
                                   "floors or leads down to the ground, unless each floor has its own way out at "

@@ -2051,6 +2051,8 @@ STOP_CASES = {
     "has_none_keys": _set(("has_none",), [{"kind": "ramp", "source": "A-2", "reding": True}]),
     "has_none_twice": _set(("has_none",), [{"kind": "ramp", "source": "A-2"}, {"kind": "ramp", "source": "A-4"}]),
     "stairs_none_several_floors": _with(base, lambda d: d.update(stairs=[], guards=[]), _upstairs),
+    "has_none_stairs_not_complete": _with(base, lambda d: _found_only(d, ["a link not loaded"]),
+                                          lambda d: d.update(has_none=[{"kind": "ramp", "source": "A-2"}])),
     "has_none_contradicted": _with(base, lambda d: d.update(has_none=[{"kind": "ramp", "source": "A-2"}],
                                                             ramps=[{"id": "r1"}])),
     "in_more_not_rules": _with(base, lambda d: d["openings"][0].update(

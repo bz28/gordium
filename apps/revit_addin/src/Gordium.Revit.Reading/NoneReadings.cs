@@ -7,15 +7,72 @@ namespace Gordium.Revit.Reading;
 /// the tick the click writes is the architect's statement, read as any other.</summary>
 public static class NoneReadings
 {
-    /// <summary>The kinds the worker reads, each with its tick: exactly <c>none_readings.KINDS</c> (a test reads them
-    /// from Python).</summary>
-    public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark)> Kinds =
+    /// <summary>The kinds the worker reads, each with its tick and the Setup answers its reading rests on
+    /// (<c>RestsOn</c>): exactly <c>none_readings.KINDS</c> (a test reads them from Python). A reading is offered only
+    /// while each of those answers is as it was at the check that read it (<see cref="Current"/>): the ramp and the two
+    /// devices are read from the stairs, which the add-in sends as every stair only while Gordium: These are all the
+    /// stairs is Yes (InteriorReader; none_readings.py `_stairs`, `_ramp`), and Gordium: No stairs empties that list;
+    /// every reading is read only while its own tick was blank (none_readings `_claimed`), so each rests on that too
+    /// (review of #572: the architect set These are all the stairs to No after the check, and the card still offered
+    /// the three, one click from setting 1011.14, 1011.15 and the ramp rules aside). A new kind declares what its reading
+    /// reads.</summary>
+    public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark, IReadOnlyList<MarkDefinition> RestsOn)> Kinds =
     [
-        ("basement", Marks.NoBasements),
-        ("ramp", Marks.NoRamps),
-        ("alternating_tread_device", Marks.NoAlternatingTreadDevices),
-        ("ships_ladder", Marks.NoShipLadders),
+        // the basement's reading rests on the drawing (rooms' floors, the ground at openings), no other Setup answer
+        ("basement", Marks.NoBasements, [Marks.NoBasements]),
+        ("ramp", Marks.NoRamps, [Marks.NoRamps, Marks.AllStairs, Marks.NoStairs]),
+        ("alternating_tread_device", Marks.NoAlternatingTreadDevices, [Marks.NoAlternatingTreadDevices, Marks.AllStairs, Marks.NoStairs]),
+        ("ships_ladder", Marks.NoShipLadders, [Marks.NoShipLadders, Marks.AllStairs, Marks.NoStairs]),
     ];
+
+    /// <summary>The readings of one check with the answers they rested on then (<see cref="Hold"/>), kept until the
+    /// next check (SetupFlow).</summary>
+    public sealed record Held(IReadOnlyDictionary<Guid, string> Readings, IReadOnlyDictionary<Guid, string> RestedOn);
+
+    /// <summary>Keeps <paramref name="readings"/> with each answer its kind rests on (<c>RestsOn</c>), as
+    /// <paramref name="model"/> (the model the check was sent from) held them.</summary>
+    public static Held Hold(IReadOnlyDictionary<Guid, string> readings, RevitModel model)
+    {
+        ArgumentNullException.ThrowIfNull(readings);
+        ArgumentNullException.ThrowIfNull(model);
+        var rested = new Dictionary<Guid, string>();
+        foreach (var (_, mark, restsOn) in Kinds.Where(k => readings.ContainsKey(k.Mark.Guid)))
+            foreach (var m in restsOn)
+                rested[m.Guid] = Answer(m, model, null);
+        return new(readings, rested);
+    }
+
+    /// <summary>The held readings still offered: each whose answers (<c>RestsOn</c>) are as they were at its check, in
+    /// the model now and in the form (<paramref name="draft"/>: a choice not yet saved counts, blank too); a reading
+    /// whose answer changed since is dropped (never offered on what no longer holds), as is one of a kind not known.</summary>
+    public static IReadOnlyDictionary<Guid, string> Current(Held? held, RevitModel model, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var still = new Dictionary<Guid, string>();
+        if (held is null)
+            return still;
+        foreach (var (_, mark, restsOn) in Kinds)
+            if (held.Readings.TryGetValue(mark.Guid, out var words)
+                && restsOn.All(m => held.RestedOn.TryGetValue(m.Guid, out var then) && then == Answer(m, model, draft)))
+                still[mark.Guid] = words;
+        return still;
+    }
+
+    /// <summary>A Setup answer as one word to compare: the form's choice where one is made (<see cref="SetupDraft.Chose"/>),
+    /// else the model's; a yes/no as "Yes", "No" or "" (not stated), anything else its text or count, "" for none.</summary>
+    private static string Answer(MarkDefinition m, RevitModel model, SetupDraft? draft)
+    {
+        if (draft is not null && draft.Chose(m))
+        {
+            var chosen = (draft.Chosen(m) ?? "").Trim();
+            return m.Kind != MarkValueKind.YesNo ? chosen
+                   : chosen.Equals("Yes", StringComparison.OrdinalIgnoreCase) ? "Yes"
+                   : chosen.Equals("No", StringComparison.OrdinalIgnoreCase) ? "No" : "";
+        }
+        var v = SetupFacts.Value(model, m);
+        return m.Kind == MarkValueKind.YesNo ? Marks.YesNo(v) switch { true => "Yes", false => "No", null => "" }
+               : Marks.Text(v) ?? Marks.Count(v)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
 
     /// <summary>The answer's readings, by tick: why the model shows none. Empty when none was sent (an older worker,
     /// nothing read) or a reading can't be read; a kind not known is left out.</summary>
@@ -25,7 +82,7 @@ public static class NoneReadings
         if (result.ValueKind != System.Text.Json.JsonValueKind.Object || !result.TryGetProperty("none_readings", out var given)
             || given.ValueKind != System.Text.Json.JsonValueKind.Object)
             return read;
-        foreach (var (kind, mark) in Kinds)
+        foreach (var (kind, mark, _) in Kinds)
             if (given.TryGetProperty(kind, out var why) && why.ValueKind == System.Text.Json.JsonValueKind.String
                 && why.GetString() is { Length: > 0 } words)
                 read[mark.Guid] = words;
