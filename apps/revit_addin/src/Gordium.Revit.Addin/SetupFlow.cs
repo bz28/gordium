@@ -605,6 +605,14 @@ internal static class SetupRun
             Draft.Pick(mark, id, name, word);
             Redraw();
         },
+        // a room's chip pressed (GOD-76): Yes, cleared, or (Mark No) No, from the draft as it is now; a saved Yes clicked
+        // stays, the page saying how to change it
+        Chip = (list, mark, box, action) =>
+        {
+            if (RoomChips.Press(Draft, list, mark, box, action) == ChipResult.HeldYes)
+                Open.Add(RoomChips.HeldKey(box.Id));
+            Redraw();
+        },
         TickMark = (mark, room, name, yes) =>
         {
             Draft.TickMark(mark, room, name, yes);
