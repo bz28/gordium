@@ -75,8 +75,10 @@ internal static class SetupRun
                                                              _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
                                                              _doc is null ? null : SettledRules(_doc),
                                                              // each reading only while the answers it rested on stand (#572 fix)
+                                                             // and while the model's state no event marks is as read
                                                              _doc is not null && Readings.TryGetValue(Key(_doc), out var none)
-                                                                 ? NoneReadings.Current(none, _model!, Draft) : null);
+                                                                 ? NoneReadings.Current(none, _model!, Draft,
+                                                                       none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null);
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -154,7 +156,8 @@ internal static class SetupRun
     internal static void Checked(Document doc, Lazy<RevitModel> marks, IReadOnlySet<string>? settles,
                                  IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null,
                                  IReadOnlySet<string>? unread = null, BasementShown? basement = null, bool answered = false,
-                                 SettleCounts? rules = null, IReadOnlyDictionary<Guid, string>? readings = null)
+                                 SettleCounts? rules = null, IReadOnlyDictionary<Guid, string>? readings = null,
+                                 string? readingsContext = null)
     {
         // what the model read to show none of (GOD-97), from a check that wasn't stale only: offered until the next check
         // as a reading, taken only by the architect's click, and only while the answers it rested on are as the check
@@ -164,7 +167,7 @@ internal static class SetupRun
         {
             try
             {
-                Readings[Key(doc)] = NoneReadings.Hold(readings, marks.Value);
+                Readings[Key(doc)] = NoneReadings.Hold(readings, marks.Value, readingsContext);
             }
             catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
             {
@@ -353,6 +356,18 @@ internal static class SetupRun
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for
     }
+
+    /// <summary>A change to <paramref name="doc"/> (Revit's DocumentChanged): its readings of none dropped once it
+    /// changes the check (NoneReadings.AfterChange), shown in the form or not.</summary>
+    internal static void ModelChanged(Document doc, IReadOnlyCollection<string> transactions, bool committed)
+    {
+        var key = Key(doc);
+        if (Readings.TryGetValue(key, out var held) && NoneReadings.AfterChange(held, transactions, committed) is null)
+            Readings.Remove(key);
+    }
+
+    /// <summary>Every project's readings of none dropped (a change that couldn't be followed: fail closed).</summary>
+    internal static void ForgetReadings() => Readings.Clear();
 
     /// <summary>The project shown in the form changed (Revit's DocumentChanged: a value set in Properties after Select
     /// them, an undo): its marks read again through the panel's ExternalEvent, once however many changes came, and the
@@ -602,7 +617,12 @@ internal static class SetupRun
         // what the model shows on the building checklist, taken by the architect's click (plan A2)
         UseModel = chosen =>
         {
-            foreach (var (mark, value) in chosen)
+            // what the button was drawn with, only as the form offers it now: a reading dropped since (the model changed,
+            // the form not yet redrawn) isn't stated (review round of GOD-162)
+            if (_model is null)
+                return;
+            foreach (var (mark, value) in ChecklistFromModel.StillOffered(chosen, BuildingChecklist.Items(Screen()), Draft,
+                                                                          Open.Contains(SetupView.ChecklistMoreKey)))
                 Draft.Choose(mark, value, SetupSources.Model);
             Redraw();
         },

@@ -252,7 +252,6 @@ public static class InteriorReader
         var stairsNotRead = StairReader.NotRead(model);
         var stairEvidence = new JsonObject();
         var stairsFound = 0;
-        var noneDrawn = false;                           // every stair stated drawn, and none is: no reason the list isn't all
         StairReader.RailingUse? use = null;
         if (noStairs.Sent)
         {
@@ -267,10 +266,7 @@ public static class InteriorReader
             use = new StairReader.RailingUse();
             var flights = StairReader.Flights(model, notes, stairEvidence, use);
             if (flights.Count == 0)
-            {
                 stairsNotRead = ["No stairs are drawn: no stair is read for egress (never read as a house with none)"];
-                noneDrawn = true;
-            }
             else
                 interior["stairs"] = flights;
         }
@@ -288,12 +284,6 @@ public static class InteriorReader
                 stairsFound = found.Count;
             }
         }
-        // the stairs not sent as the building's (not ticked, none found, unreadable, or "no stairs" refused) with reasons:
-        // the reasons go even with nothing found, so no "none" of a ramp or a device resting on every stair is taken beside
-        // them (has_none.STAIRS_COMPLETE; review of #572: a tick clicked under These are all the stairs Yes, then No).
-        // Not where every stair is stated drawn and none is (round 2: nothing unread, so nothing may hide one)
-        if (interior["stairs"] is null && interior["stairs_not_complete"] is null && stairsNotRead.Count > 0 && !noneDrawn)
-            interior["stairs_not_complete"] = new JsonArray(stairsNotRead.Select(w => (JsonNode?)w).ToArray());
         if (stairEvidence.Count > 0)
             evidence["stairs"] = stairEvidence;
 

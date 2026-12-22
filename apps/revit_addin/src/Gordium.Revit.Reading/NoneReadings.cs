@@ -12,26 +12,35 @@ public static class NoneReadings
     /// while each of those answers is as it was at the check that read it (<see cref="Current"/>): the ramp and the two
     /// devices are read from the stairs, which the add-in sends as every stair only while Gordium: These are all the
     /// stairs is Yes (InteriorReader; none_readings.py `_stairs`, `_ramp`), and Gordium: No stairs empties that list;
-    /// every reading is read only while its own tick was blank (none_readings `_claimed`), so each rests on that too
+    /// a kind is read only while the description states nothing of it, a No tick being stated as a none (none_readings
+    /// `_claimed`), so each rests on its own tick too
     /// (review of #572: the architect set These are all the stairs to No after the check, and the card still offered
-    /// the three, one click from setting 1011.14, 1011.15 and the ramp rules aside). A new kind declares what its reading
-    /// reads.</summary>
+    /// the three, one click from setting 1011.14, 1011.15 and the ramp rules aside). A new kind declares every Setup
+    /// answer its reading reads. What it reads from the drawing (an element's Not a stair, a level's No rooms on this
+    /// level) is covered by <see cref="AfterChange"/>: any change to the model drops every reading; what changes with no
+    /// change event (the design option, the phases, worksets, links) by <see cref="Held"/>'s Context.</summary>
     public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark, IReadOnlyList<MarkDefinition> RestsOn)> Kinds =
     [
-        // the basement's reading rests on the drawing (rooms' floors, the ground at openings), no other Setup answer
-        ("basement", Marks.NoBasements, [Marks.NoBasements]),
+        // the basement's reading compares rooms' floors with the ground read at openings, which the add-in reads only
+        // from a Toposolid taken as finished ground (GroundReader: Gordium: Toposolid is finished ground), and with each
+        // stair's foot, read from the stairs sent (none sent beside a No stairs ticked: kept on that answer too)
+        ("basement", Marks.NoBasements, [Marks.NoBasements, Marks.ToposolidFinished, Marks.NoStairs]),
         ("ramp", Marks.NoRamps, [Marks.NoRamps, Marks.AllStairs, Marks.NoStairs]),
         ("alternating_tread_device", Marks.NoAlternatingTreadDevices, [Marks.NoAlternatingTreadDevices, Marks.AllStairs, Marks.NoStairs]),
         ("ships_ladder", Marks.NoShipLadders, [Marks.NoShipLadders, Marks.AllStairs, Marks.NoStairs]),
     ];
 
     /// <summary>The readings of one check with the answers they rested on then (<see cref="Hold"/>), kept until the
-    /// next check (SetupFlow).</summary>
-    public sealed record Held(IReadOnlyDictionary<Guid, string> Readings, IReadOnlyDictionary<Guid, string> RestedOn);
+    /// next check (SetupFlow), and the model's state no change event marks as the check read it (<c>Context</c>: the
+    /// add-in's ReadingsContext, the design option, phases, worksets, links and bound parameters; null where it can't be
+    /// relied on, a workshared project or one with links: never offered).</summary>
+    public sealed record Held(IReadOnlyDictionary<Guid, string> Readings, IReadOnlyDictionary<Guid, string> RestedOn, string? Context);
 
     /// <summary>Keeps <paramref name="readings"/> with each answer its kind rests on (<c>RestsOn</c>), as
-    /// <paramref name="model"/> (the model the check was sent from) held them.</summary>
-    public static Held Hold(IReadOnlyDictionary<Guid, string> readings, RevitModel model)
+    /// <paramref name="model"/> (the project's marks as read when the check's answer is shown; a check gone stale while it
+    /// ran keeps no readings, so they are the marks it was read with) held them, and the <paramref name="context"/> it was
+    /// read in.</summary>
+    public static Held Hold(IReadOnlyDictionary<Guid, string> readings, RevitModel model, string? context)
     {
         ArgumentNullException.ThrowIfNull(readings);
         ArgumentNullException.ThrowIfNull(model);
@@ -39,17 +48,19 @@ public static class NoneReadings
         foreach (var (_, mark, restsOn) in Kinds.Where(k => readings.ContainsKey(k.Mark.Guid)))
             foreach (var m in restsOn)
                 rested[m.Guid] = Answer(m, model, null);
-        return new(readings, rested);
+        return new(readings, rested, context);
     }
 
     /// <summary>The held readings still offered: each whose answers (<c>RestsOn</c>) are as they were at its check, in
     /// the model now and in the form (<paramref name="draft"/>: a choice not yet saved counts, blank too); a reading
-    /// whose answer changed since is dropped (never offered on what no longer holds), as is one of a kind not known.</summary>
-    public static IReadOnlyDictionary<Guid, string> Current(Held? held, RevitModel model, SetupDraft? draft)
+    /// whose answer changed since is dropped (never offered on what no longer holds), as is one of a kind not known.
+    /// None while the model's <paramref name="context"/> isn't the one they were read in (a design option switched, a
+    /// link loaded, a workset opened: no change event says so; review round of GOD-162), nor where it isn't known.</summary>
+    public static IReadOnlyDictionary<Guid, string> Current(Held? held, RevitModel model, SetupDraft? draft, string? context)
     {
         ArgumentNullException.ThrowIfNull(model);
         var still = new Dictionary<Guid, string>();
-        if (held is null)
+        if (held is null || held.Context is null || held.Context != context)
             return still;
         foreach (var (_, mark, restsOn) in Kinds)
             if (held.Readings.TryGetValue(mark.Guid, out var words)
@@ -57,6 +68,14 @@ public static class NoneReadings
                 still[mark.Guid] = words;
         return still;
     }
+
+    /// <summary>The held readings after a change to their project (Revit's DocumentChanged, its
+    /// <paramref name="transactions"/>' names): none once it changes the check (<see cref="ResultRows.ChangesTheCheck"/>,
+    /// the form's own Save included), since a reading rests on the model as checked (an element's Not a stair un-ticked,
+    /// the ground's phase changed: the reading may no longer be read); the check's own changes keep them. The next
+    /// check reads them again.</summary>
+    public static Held? AfterChange(Held? held, IReadOnlyCollection<string> transactions, bool committed) =>
+        held is null || ResultRows.ChangesTheCheck(transactions, committed) ? null : held;
 
     /// <summary>A Setup answer as one word to compare: the form's choice where one is made (<see cref="SetupDraft.Chose"/>),
     /// else the model's; a yes/no as "Yes", "No" or "" (not stated), anything else its text or count, "" for none.</summary>
