@@ -408,6 +408,26 @@ public sealed class GroupsFollowUseTests
     }
 
     [Fact]
+    public void Groups_waiting_to_be_confirmed_never_show_From_the_use_though_the_use_suggests_them()
+    {
+        // review round 2: kept for a bed and breakfast, then the use set back to a multiple family dwelling: R-2 is what the
+        // use suggests again, but the groups wait to be confirmed for it, so no chip
+        var model = Model("multiple_family", null, null);
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "multiple_family");
+        draft.Choose(Marks.OccupancyGroups, "R-2", SetupSources.Use);
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        draft.Choose(Marks.OccupancyGroups, "R-2");                      // Keep these groups
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        draft.Choose(Marks.Use, "multiple_family");
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.NotNull(GroupsFollowUse.Stale(s, draft));
+        Assert.Equal("R-2", GroupSuggestion.For("multiple_family")?.Group);
+        Assert.Null(SetupSources.Shown(s, draft, Marks.OccupancyGroups));
+    }
+
+    [Fact]
     public void The_project_steps_chip_says_only_what_Shown_allows()
     {
         // the chip drawn and refreshed through SetupSources.Shown, never the draft's source directly (review: a revert to
