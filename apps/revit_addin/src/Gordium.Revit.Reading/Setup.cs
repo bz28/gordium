@@ -700,7 +700,9 @@ public static class SetupFacts
                 // no longer holding, or against a maker's parameter: tagged as the check reads it, never "To confirm", and
                 // never "since … was confirmed" of a stamp no architect confirmed (review round 2)
                 : $"set{ByAt(stamp)} on an assumption, not by an architect, Clear source {SourceWords(e)}; " +
-                  why.Replace("since its clear opening was confirmed", "since it was set", StringComparison.Ordinal);
+                  why.Replace("since its clear opening was confirmed", "since it was set", StringComparison.Ordinal)
+                     .Replace(": confirm it again", ": confirm this type's clear opening", StringComparison.Ordinal)
+                     .Replace("confirmed against the maker's parameter", "set against the maker's parameter", StringComparison.Ordinal);
         // a test stamp (the trial's Record houses): its sizes are the trial's, made up, never an architect's confirmation,
         // so never counted confirmed here (GOD-74: two door types read "confirmed" over a Clear source saying "made up"),
         // and never measured from by the check either (InteriorReader.TestStamped; GOD-74 live re-check: four doors

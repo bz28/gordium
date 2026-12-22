@@ -46,8 +46,8 @@ def test_a_door_with_no_stated_clear_opening_is_never_sized_from_its_leaf(got):
 
 
 def test_a_door_on_a_test_stamp_is_never_sized_from_its_made_up_size(got):
-    """GOD-74 live re-check: a door type stamped by the Revit trial's Record houses (a made-up size, confirmed by no
-    architect) gave "Door clear width at least 32 in (BCNYS 1010.1.1): complies". The add-in says so (`test_stamp`),
+    """GOD-74 live re-check: a door type stamped by the Revit trial's Record houses (a made-up size, not an
+    architect's) gave "Door clear width at least 32 in (BCNYS 1010.1.1): complies". The add-in says so (`test_stamp`),
     and both size rows need review, naming the test stamp, never a pass; the same door without it complies."""
     desc = build.interior_of()
     for d in desc["doors"]:

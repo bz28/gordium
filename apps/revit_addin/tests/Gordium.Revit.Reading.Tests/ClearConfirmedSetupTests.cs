@@ -204,7 +204,15 @@ public sealed class ClearConfirmedSetupTests
         var line = SetupScreen.Build(Model(test) with { Marked = [test, assumed, bare] }, [], null).Lines.Single(l => l.Key == "clear_opening");
         Assert.Equal(["Single-Flush: 36 x 81 (1)", "Single-Flush: 36 x 81 (1)", "Single-Flush: 36 x 81 (1)"], line.UnsetNames);
         Assert.Equal(new string?[] { SetupFacts.TestStampTag, SetupFacts.ToConfirmTag, null }.Order(), line.UnsetTags.Order());
-        Assert.Equal(3, line.UnsetTags.Count);
+        // and each tag beside its own type's name (review round 3: distinct names, never sorted)
+        var a = test with { Family = "A-Door" };
+        var b = assumed with { Family = "B-Door" };
+        var c = bare with { Family = "C-Door" };
+        var distinct = SetupScreen.Build(Model(a) with { Marked = [c, b, a] }, [], null).Lines.Single(l => l.Key == "clear_opening");
+        var pairs = distinct.UnsetNames.Zip(distinct.UnsetTags).ToDictionary(p => p.First, p => p.Second);
+        Assert.Equal(SetupFacts.TestStampTag, pairs["A-Door: 36 x 81 (1)"]);
+        Assert.Equal(SetupFacts.ToConfirmTag, pairs["B-Door: 36 x 81 (1)"]);
+        Assert.Null(pairs["C-Door: 36 x 81 (1)"]);
     }
 
     [Theory]
@@ -221,6 +229,25 @@ public sealed class ClearConfirmedSetupTests
         Assert.StartsWith($"Single-Flush: 36 x 81: set by {eval} on 2026-12-21 on an assumption, not by an architect", note, StringComparison.Ordinal);
         Assert.DoesNotContain("to confirm:", note, StringComparison.Ordinal);
         Assert.DoesNotContain("was confirmed", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("again", note, StringComparison.Ordinal);                 // never "confirm it again" (round 3)
+    }
+
+    [Fact]
+    public void An_eval_stamp_against_a_makers_parameter_is_never_said_confirmed()
+    {
+        // review round 3: "set … on an assumption, not by an architect …; confirmed against the maker's parameter"
+        const string eval = "eval assumption (x)";
+        var values = new ClearValues("tw", 3, 5, "Casement", 2.9, 4.5, 2.0, "the maker's catalogue", MappedName: "Rough Width", MappedValue: 2.9);
+        var w = Window() with
+        {
+            Type = new Dictionary<Guid, MarkValue>(Window().Type) { [Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(values, eval, "2026-12-21")) },
+        };
+        var line = SetupScreen.Build(Model(w), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(SetupFacts.CheckDecidesTag, Assert.Single(line.UnsetTags));
+        var note = Assert.Single(line.Notes);
+        Assert.Contains("set against the maker's parameter Rough Width", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("confirmed against", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("to confirm:", note, StringComparison.Ordinal);
     }
 
     [Fact]
