@@ -513,7 +513,7 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         known = {**values, **mine}
         result, unknown, reason = part_outcome(rule, known, allowed), None, None
         combos = _combinations(rule, part, own, mine)
-        hoped, waits, question_first = None, [], False
+        hoped, waits, question_first, on_reading = None, [], False, []
         if combos is not None:                   # measures given as named readings: every combination decides
             result, reason, waits, question_first = _under_readings(rule, known, allowed, combos)
         elif result == "needs_review" and (unknown := fails_whatever(rule, known, allowed)):
@@ -521,6 +521,8 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         elif result == "needs_review" and (got := under_bounds(rule, part, own, known, allowed)) is not None:
             if got[0] == "proven":               # the same answer for every value up to the measure's ceiling
                 result, reason = got[1], got[2]
+            elif got[0] == "reading":            # the same answer only from a least that is Gordium's reading
+                result, reason, on_reading = got[1], got[2], got[3]
             else:                                # stating these facts would prove it: asked for (words only)
                 hoped = got[1]
         shown = {m: mine.get(m) for m in sorted(formula_names(rule) & own)}
@@ -534,7 +536,7 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             row[WAITS_ON] = waits
             if question_first:
                 row[QUESTION_FIRST] = True
-        confirm = said_once(_confirm(part, mine, shown)) if result != "not_applicable" else []
+        confirm = said_once(_confirm(part, mine, shown) + on_reading) if result != "not_applicable" else []
         if confirm and result == "pass":         # a pass that stands on a reading to confirm: never a pass on it
             row["outcome"] = "needs_review"      # (principle 4; as each_part.check_parts does for a has-none reading)
             row["reason"] = ON_A_READING + "; ".join(confirm)
@@ -954,7 +956,8 @@ def _own_reviews(rule: dict, known: dict, allowed: dict, combos: list) -> list:
 # that truth for every value between, so no value the measure can really take decides it otherwise.
 BOUNDS = "bounds"
 CEILING, IF_STATED = "at_most", "if_stated"
-FLOOR = "at_least"         # a bound's least the measure can be, proved (GOD-159: a real point's figure); else 0
+FLOOR = "at_least"         # a bound's least the measure can be (GOD-159); else 0
+FLOOR_READING = "least_reading"   # words: the least is Gordium's reading, not a proof (a row standing on it: confirm)
 MAX_BOUNDED = 3                     # more ceilings on one row than this: not tried (2 ** n corners)
 SETTLED_WORDS = {"pass": "complies", "fail": "does not comply", "not_applicable": "does not apply"}
 
@@ -965,7 +968,9 @@ def _ceiling(v) -> bool:
 
 def under_bounds(rule: dict, part: dict, own: set, known: dict, allowed: dict):
     """The rule on a part whose open measures have ceilings (BOUNDS): ("proven", outcome, reason) where it gives
-    one answer for every value from none up to the proven ceilings; ("hoped", facts) where it would at the ceilings
+    one answer for every value from none (or a proved least, FLOOR) up to the proven ceilings; ("reading", outcome,
+    reason, confirm words) where only a least that is Gordium's reading (FLOOR_READING) settles it: the row stands on
+    that reading, said as one; ("hoped", facts) where it would at the ceilings
     stating those facts gives (words only: the row keeps its own result); None otherwise. Only ever an answer the
     law's words give at every value the measure can take (principle 4)."""
     given = part.get(BOUNDS)
@@ -1007,23 +1012,37 @@ def under_bounds(rule: dict, part: dict, own: set, known: dict, allowed: dict):
         return got.pop() if len(got) == 1 and got != {"needs_review"} else None
 
     tops = {n: given[n].get(CEILING) for n in open_}
-    # the least each can be, where proved (FLOOR, GOD-159): never over its most, else none (0, as ever)
+    # the least each can be (FLOOR, GOD-159): never over its most, else none (0, as ever). Proved, or Gordium's
+    # reading (FLOOR_READING's words): a row it alone settles stands on that reading, said as one, never as a proof
     lows = {n: given[n][FLOOR] for n in open_ if _ceiling(given[n].get(FLOOR)) and _ceiling(tops[n])
             and given[n][FLOOR] <= tops[n]}
-    if all(_ceiling(v) for v in tops.values()) and (out := settles(tops, lows)):
-        kind = rule.get("for_each")
-        said = "; ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} can be "
-                         + (f"at least {lows[n]:g} and " if n in lows else "") + f"at most {tops[n]:g}" + (
+    readings = {n: given[n][FLOOR_READING] for n in lows if isinstance(given[n].get(FLOOR_READING), str)}
+    kind = rule.get("for_each")
+
+    def said(ns_low):
+        return "; ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} can be "
+                         + (f"at least {lows[n]:g} and " if n in ns_low else "") + f"at most {tops[n]:g}" + (
             f": {given[n]['why']}" if isinstance(given[n].get("why"), str) else "") for n in open_)
-        span = "from the least it can be to the most" if lows else "up to the most it can be"
-        return "proven", out, f"{SETTLED_WORDS[out]} at any value {span} ({said})"
+
+    if all(_ceiling(v) for v in tops.values()):
+        proved = {n: v for n, v in lows.items() if n not in readings}
+        if out := settles(tops, proved):         # the proved bounds alone decide it
+            span = "from the least it can be to the most" if proved else "up to the most it can be"
+            return "proven", out, f"{SETTLED_WORDS[out]} at any value {span} ({said(set(proved))})"
+        if readings and (out := settles(tops, lows)) == "fail":   # only Gordium's reading of the least fails it
+            # (a fail only: a pass or a "does not apply" on a reading would stand on it unseen)
+            what = "; ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} is at least {lows[n]:g} on "
+                             f"Gordium's reading ({readings[n]}), which can be longer than the law's own figure"
+                             for n in readings)
+            return ("reading", out, f"fails on Gordium's reading, to confirm: {what} ({said(set(lows))})",
+                    [f"Gordium's reading, to confirm: {readings[n]}" for n in readings])
     hoped, facts = {}, []
     for n in open_:
         stated = given[n].get(IF_STATED) if isinstance(given[n].get(IF_STATED), dict) else {}
         hoped[n] = stated.get(CEILING, tops[n])
         facts += [f for f in stated.get("facts") or [] if isinstance(f, str) and f not in facts]
     if facts and all(_ceiling(v) for v in hoped.values()) and settles(hoped, {n: v for n, v in lows.items()
-                                                                              if v <= hoped[n]}):
+                                                                              if n not in readings}):
         return "hoped", facts
     return None
 

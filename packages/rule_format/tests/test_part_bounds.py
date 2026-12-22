@@ -124,3 +124,23 @@ def test_a_floor_that_isnt_a_number_or_is_over_the_most_is_none(low):
 def test_a_floor_never_decides_a_rule_the_proof_cant_show_monotone():
     got = row(rule("space_occupant_load <= 10 or space_occupant_load >= 300"), floored(50, 400))
     assert got["outcome"] == "needs_review"
+
+
+
+def test_a_floor_that_is_gordiums_reading_fails_only_as_a_reading_to_confirm():
+    """GOD-159, option A: a least that is Gordium's reading (`least_reading`), not a proof. A row only it settles fails
+    on that reading, said as one and marked to confirm, never "does not comply at any value"; a row the proved most
+    settles alone keeps its proof's words; and a reading never makes a pass (a rule longer-is-better)."""
+    given = floored(520, 600)
+    given["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "the most Gordium counts in a room"
+    got = row(rule(THREE_EXITS), given)
+    assert got["outcome"] == "fail" and got["reason"].startswith("fails on Gordium's reading, to confirm: ")
+    assert "at any value" not in got["reason"] and "can be longer than the law's own figure" in got["reason"]
+    assert got["confirm"] == ["Gordium's reading, to confirm: the most Gordium counts in a room"]
+    passing = floored(100, 360)
+    passing["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "w"
+    got = row(rule(THREE_EXITS), passing)
+    assert got["outcome"] == "pass" and got["reason"].startswith("complies at any value up to the most it can be")
+    better = floored(520, 600)
+    better["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "w"
+    assert row(rule("space_occupant_load >= 510"), better)["outcome"] == "needs_review"

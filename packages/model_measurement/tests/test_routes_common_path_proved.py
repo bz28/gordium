@@ -75,17 +75,20 @@ def test_the_rules_never_read_a_common_path_under_a_point_of_the_floor():
 def test_a_limit_between_the_sampled_figure_and_the_true_one_is_never_a_pass():
     """A limit of 5.045 ft lies between the sampled 5.036 ft and the 5.056 ft measured at BEATEN_AT: main passed it
     (a false pass); now it needs review. A limit over the space's travel figure passes (proved at every value up to
-    it). A limit under the greatest point measured fails, proved: that point's common path is over it (GOD-159; with
-    the ceiling alone it only needed review)."""
+    it). A limit under the greatest point measured fails on Gordium's reading (GOD-159: that point's common path, on
+    decision 5's cautious reading, is over it), said as a reading to confirm, never as a proof."""
     space = _space(obstructed_room())
     most = space["bounds"]["space_common_path"]["at_most"]
     assert _row(5.045, space)["outcome"] == "needs_review"
     assert _row(round(most + 0.5, 2), space)["outcome"] == "pass"
-    assert "at any value from the least it can be to the most" in _row(round(most + 0.5, 2), space)["reason"]
+    assert "at any value up to the most it can be" in _row(round(most + 0.5, 2), space)["reason"]
     least = space["bounds"]["space_common_path"]["at_least"]
     assert least == space["more"]["space_common_path"]["greatest_sample"] and least <= most
-    assert _row(1.0, space)["outcome"] == "fail"
-    assert _row(round(least - 0.01, 2), space)["outcome"] == "fail"
+    for limit in (1.0, round(least - 0.01, 2)):              # a fail on Gordium's reading, said as one, to confirm
+        got = _row(limit, space)
+        assert got["outcome"] == "fail" and got["reason"].startswith("fails on Gordium's reading, to confirm: ")
+        assert "can be longer than the law's own figure" in got["reason"] and "at any value" not in got["reason"]
+        assert any("pair that shares the most walk" in c for c in got["confirm"])
 
 
 def test_one_exit_its_common_path_is_its_travel_distance_and_read_as_ever():
@@ -184,3 +187,4 @@ def test_the_storys_common_path_has_its_least_too():
     story = measure(obstructed_room())["parts"]["story"][0]
     b = story["bounds"]["common_path_of_travel"]
     assert b["at_least"] == story["more"]["common_path_of_travel"]["greatest_sample"] <= b["at_most"]
+    assert "pair that shares the most walk" in b["least_reading"]
