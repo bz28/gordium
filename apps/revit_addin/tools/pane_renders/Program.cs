@@ -224,6 +224,29 @@ internal static class Program
                               $"03c: the groups' box says all three groups (“{said}”), the step set");
                         HelpInInfoCodeFolded(p.View, "03c apartment");
                     });
+                    // GOD-64: the groups held (A-1, ticked for a house) after the use is changed to a bed and breakfast:
+                    // the step asks to confirm them for the new use, the groups still shown, and nothing is checked on them
+                    var staleMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                    {
+                        [Marks.Use.Guid] = new(true, Text: "one_family_detached"), [Marks.OccupancyGroups.Guid] = new(true, Text: "A-1"),
+                        [Marks.GroupsSetForUse.Guid] = new(true, Text: "one_family_detached"),
+                    };
+                    var staleModel = model with { ProjectMarks = staleMarks };
+                    var staleDraft = new SetupDraft();
+                    staleDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var staleScreen = SetupScreen.Build(staleModel, sides, options, staleDraft);
+                    Step(make(theme, []), "03c2_setup_groups_confirm_new_use", 740, dark, p =>
+                    {
+                        p.Setup(title, staleScreen, staleDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(staleScreen.Steps.SingleOrDefault(st => st.Field?.Mark == Marks.OccupancyGroups) is { Done: false }
+                              && said.Any(t => t.Contains("confirm them for", StringComparison.Ordinal))
+                              && FindAll<Button>(form).Any(b => b.IsVisible && (b.Content as string == GroupsFollowUse.KeepWords || FindAll<TextBlock>(b).Select(TextOf).Contains(GroupsFollowUse.KeepWords)))
+                              && staleScreen.Needed.Contains(SetupScreen.GroupsStaleKey),
+                              "03c2: groups ticked for a house, the use now a bed and breakfast: the step asks to confirm them, Keep offered, no check sent");
+                    });
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>

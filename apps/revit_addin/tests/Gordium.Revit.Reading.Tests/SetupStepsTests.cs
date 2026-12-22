@@ -157,7 +157,11 @@ public sealed class SetupStepsTests
         Assert.Equal(FieldKind.Choice, group.Kind);
         Assert.Equal(OccupancyGroupWords.Words, group.Choices.Select(c => c.Value));
         Assert.Equal(SprinklerWords.Table.Words, s.Fields.Single(f => f.Mark == Marks.SprinklerSystem).Choices.Select(c => c.Value));
-        var two = Screen(new Dictionary<Guid, MarkValue> { [Marks.OccupancyGroups.Guid] = new(true, Text: "R-2, B") }, Use("multiple_family"));
+        var two = Screen(new Dictionary<Guid, MarkValue>
+        {
+            [Marks.OccupancyGroups.Guid] = new(true, Text: "R-2, B"),
+            [Marks.GroupsSetForUse.Guid] = new(true, Text: "multiple_family"),   // confirmed for this use (GOD-64)
+        }, Use("multiple_family"));
         var f2 = two.Fields.Single(f => f.Mark == Marks.OccupancyGroups);
         Assert.True(f2.IsSet);
         Assert.Null(f2.Problem);

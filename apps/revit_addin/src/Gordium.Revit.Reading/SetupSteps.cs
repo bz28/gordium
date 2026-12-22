@@ -233,7 +233,8 @@ public static class SetupSteps
         {
             var f = Field(m)!;
             var second = m == Marks.SprinklerSystem ? Field(Marks.ProjectWork) : null;
-            var done = Done(f, draft) && (second is null || Done(second, draft)) && !(m == Marks.Zone && doubted);
+            var done = Done(f, draft) && (second is null || Done(second, draft)) && !(m == Marks.Zone && doubted)
+                       && !(m == Marks.OccupancyGroups && GroupsFollowUse.Stale(screen, draft) is not null);
             steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, done) { Second = second });
         }
         // any other fact holding what the check would refuse: a step too, so the form says what waits for it
@@ -271,13 +272,15 @@ public static class SetupSteps
 
     /// <summary>Whether "Check zoning only" is offered on this screen (an earlier edition: never; nothing is checked).</summary>
     public static bool ZoningOnly(SetupScreen screen) =>
-        ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
+        ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked
+        && !screen.Needed.Contains(SetupScreen.GroupsStaleKey);   // never sent until they are confirmed (GOD-64)
 
     /// <summary>Whether "Check zoning only" is offered with the form as it holds now (what was typed since it was drawn,
     /// as <see cref="CanStart(SetupScreen, SetupDraft?)"/>): never beside a Start the typing woke.</summary>
     public static bool ZoningOnly(SetupScreen screen, SetupDraft? draft) =>
         ZoningOnly(Of(screen ?? throw new ArgumentNullException(nameof(screen)), draft)) && !screen.Edition.Blocked
-        && !(draft is not null && screen.Fields.Any(draft.Emptied));     // its Save would refuse the emptied box
+        && !(draft is not null && screen.Fields.Any(draft.Emptied))      // its Save would refuse the emptied box
+        && GroupsFollowUse.Stale(screen, draft) is null;                  // nor before the groups are confirmed (GOD-64)
 
     /// <summary>Whether "Check zoning only" is offered: the zoning district is set (or chosen) and some other step isn't
     /// (Ben's decision 1 of 2026-12-06: kept when only the district is known). The check then shows only Zoning, every

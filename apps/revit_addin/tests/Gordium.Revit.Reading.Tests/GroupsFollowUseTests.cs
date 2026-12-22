@@ -1,0 +1,199 @@
+using Gordium.Worker;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-64: the occupancy groups follow the use they were set for. A use changed (here or in Properties) sends the
+/// groups step back to "confirm for the new use", the groups held still shown, and nothing is checked on them until
+/// they are confirmed (ticked again, or kept); a project with no use kept beside its groups confirms them once. Save
+/// keeps the use the groups were confirmed for. Expected values typed from the issue (a house changed to a bed and
+/// breakfast with A-1 still ticked was "Set"), never from the code under test.</summary>
+public sealed class GroupsFollowUseTests
+{
+    private static readonly PlaceOptions Options = new(
+        ["R-1b", "R-3a"],
+        [("one_family_detached", "One-family dwelling, detached"), ("multiple_family", "Multiple family dwelling"),
+         ("bed_and_breakfast_inn", "Bed-and-breakfast inn")],
+        new Dictionary<string, IReadOnlyList<UseChoice>>())
+    {
+        BuildingCodeUses = ["multiple_family", "bed_and_breakfast_inn"],
+    };
+
+    private static MarkValue Text(string s) => new(true, Text: s);
+
+    private static RevitModel Model(string use, string? groups, string? setFor) =>
+        new()
+        {
+            Document = "x.rvt",
+            ProjectAddress = TestPlaces.IthacaAddress,
+            ProjectMarks = TestPlaces.Placed(new Dictionary<Guid, MarkValue>
+            {
+                [Marks.Zone.Guid] = Text("R-3a"), [Marks.Use.Guid] = Text(use),
+                [Marks.StoriesAboveGradePlane.Guid] = new(true, 2), [Marks.SprinklerSystem.Guid] = Text("None"),
+                [Marks.ProjectWork.Guid] = Text("New building"),
+                [Marks.OccupancyGroups.Guid] = groups is null ? new(false) : Text(groups),
+                [Marks.GroupsSetForUse.Guid] = setFor is null ? new(false) : Text(setFor),
+            }),
+        };
+
+    private static SetupTask GroupsStep(SetupScreen s) => s.Steps.Single(t => t.Field?.Mark == Marks.OccupancyGroups);
+
+    [Fact]
+    public void Groups_kept_for_the_use_held_are_set()
+    {
+        var s = SetupScreen.Build(Model("multiple_family", "R-2", "multiple_family"), [], Options);
+        Assert.True(GroupsStep(s).Done);
+        Assert.Null(GroupsFollowUse.Stale(s, null));
+        Assert.DoesNotContain(SetupScreen.GroupsStaleKey, s.Needed);
+    }
+
+    [Fact]
+    public void The_use_changed_in_the_form_sends_the_groups_back_to_confirm_and_nothing_is_checked_on_them()
+    {
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var s = SetupScreen.Build(Model("one_family_detached", "A-1", "one_family_detached"), [], Options, draft);
+        Assert.False(GroupsStep(s).Done);
+        Assert.Equal("Set for “One-family dwelling, detached”, before the use changed: confirm them for “Bed-and-breakfast inn”.",
+                     GroupsFollowUse.Stale(s, draft));
+        Assert.Contains(SetupScreen.GroupsStaleKey, s.Needed);
+        Assert.True(SetupGate.NeverSent(s.Needed));              // never "Check now anyway" on groups set for another use
+        // the groups held are still the field's: shown, never cleared
+        Assert.Equal("A-1", GroupsStep(s).Field!.Current);
+    }
+
+    [Fact]
+    public void The_use_changed_in_Properties_since_the_groups_were_kept_asks_the_same()
+    {
+        var s = SetupScreen.Build(Model("bed_and_breakfast_inn", "A-1", "one_family_detached"), [], Options);
+        Assert.False(GroupsStep(s).Done);
+        Assert.NotNull(GroupsFollowUse.Stale(s, null));
+        Assert.Contains(SetupScreen.GroupsStaleKey, s.Needed);
+    }
+
+    [Fact]
+    public void A_project_with_no_use_kept_beside_its_groups_confirms_them_once()
+    {
+        var s = SetupScreen.Build(Model("multiple_family", "R-2", null), [], Options);
+        Assert.False(GroupsStep(s).Done);
+        Assert.Equal("Confirm these groups are right for “Multiple family dwelling”: Gordium doesn't know which use they were set for.",
+                     GroupsFollowUse.Stale(s, null));
+    }
+
+    [Fact]
+    public void Keeping_the_groups_confirms_them_and_Save_keeps_the_use_beside_them()
+    {
+        var model = Model("bed_and_breakfast_inn", "A-1", "one_family_detached");
+        var draft = new SetupDraft();
+        draft.Choose(Marks.OccupancyGroups, "A-1");               // "Keep these groups": the groups held, chosen again
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.True(GroupsStep(s).Done);
+        Assert.DoesNotContain(SetupScreen.GroupsStaleKey, s.Needed);
+        var (writes, problems) = SetupFacts.SaveWrites(model, draft, s);
+        Assert.Empty(problems);
+        var kept = Assert.Single(writes, w => w.Mark == Marks.GroupsSetForUse);
+        Assert.Equal(("bed_and_breakfast_inn", SetupFacts.ProjectInformation), (kept.Value.Text, kept.Element));
+    }
+
+    [Fact]
+    public void Ticking_new_groups_with_a_new_use_keeps_that_use()
+    {
+        var model = Model("one_family_detached", "A-1", "one_family_detached");
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        draft.Choose(Marks.OccupancyGroups, "R-1");
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.True(GroupsStep(s).Done);
+        var (writes, _) = SetupFacts.SaveWrites(model, draft, s);
+        Assert.Equal("bed_and_breakfast_inn", Assert.Single(writes, w => w.Mark == Marks.GroupsSetForUse).Value.Text);
+        Assert.Equal("R-1", Assert.Single(writes, w => w.Mark == Marks.OccupancyGroups).Value.Text);
+    }
+
+    [Fact]
+    public void A_use_changed_alone_keeps_the_old_use_kept_so_the_groups_stay_to_confirm()
+    {
+        var model = Model("one_family_detached", "A-1", "one_family_detached");
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var s = SetupScreen.Build(model, [], Options, draft);
+        var (writes, _) = SetupFacts.SaveWrites(model, draft, s);
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.GroupsSetForUse);
+    }
+
+    [Fact]
+    public void No_groups_held_is_the_groups_own_step_never_a_confirm()
+    {
+        var s = SetupScreen.Build(Model("multiple_family", null, null), [], Options);
+        Assert.Null(GroupsFollowUse.Stale(s, null));
+        Assert.DoesNotContain(SetupScreen.GroupsStaleKey, s.Needed);
+        Assert.False(GroupsStep(s).Done);                          // still needed, as before: nothing ticked
+    }
+
+    [Fact]
+    public void The_mark_is_never_a_fact_sent_to_the_checker()
+    {
+        Assert.DoesNotContain(Marks.GroupsSetForUse, Marks.All);
+        Assert.Equal("", Marks.GroupsSetForUse.Feeds);
+        Assert.DoesNotContain(Marks.All, m => m.Guid == Marks.GroupsSetForUse.Guid || m.Name == Marks.GroupsSetForUse.Name);
+    }
+
+    // ---- review round 1 ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Kept_and_saved_the_forms_ticks_go_so_a_use_changed_later_in_Properties_asks_again()
+    {
+        var model = Model("one_family_detached", "R-3", null);
+        var draft = new SetupDraft();
+        draft.Choose(Marks.OccupancyGroups, "R-3");               // Keep
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        var (writes, _) = SetupFacts.SaveWrites(model, draft, SetupScreen.Build(model, [], Options, draft));
+        Assert.Equal("one_family_detached", Assert.Single(writes, w => w.Mark == Marks.GroupsSetForUse).Value.Text);
+        Assert.Null(draft.Chosen(Marks.OccupancyGroups));         // nothing left in the form to hide a later change
+        Assert.Null(draft.Chosen(Marks.GroupsSetForUse));
+        // saved; then the use changed to a hotel in Properties: the same form (same session) asks again
+        var later = SetupScreen.Build(Model("hotel_motel", "R-3", "one_family_detached"), [], Options, draft);
+        Assert.NotNull(GroupsFollowUse.Stale(later, draft));
+        Assert.Contains(SetupScreen.GroupsStaleKey, later.Needed);
+    }
+
+    [Fact]
+    public void A_use_chosen_after_the_groups_were_ticked_asks_for_them_again()
+    {
+        var model = Model("one_family_detached", "R-3", "one_family_detached");
+        var draft = new SetupDraft();
+        draft.Choose(Marks.OccupancyGroups, "R-3");
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.Equal("Ticked for “One-family dwelling, detached”, before the use changed: confirm them for “Bed-and-breakfast inn”.",
+                     GroupsFollowUse.Stale(s, draft));
+        Assert.False(GroupsStep(s).Done);
+        Assert.DoesNotContain(SetupFacts.SaveWrites(model, draft, s).Writes, w => w.Mark == Marks.GroupsSetForUse);
+    }
+
+    [Fact]
+    public void Check_zoning_only_isnt_offered_while_the_groups_wait_to_be_confirmed()
+    {
+        var model = Model("bed_and_breakfast_inn", "A-1", "one_family_detached") with { };
+        var draft = new SetupDraft();
+        draft.Choose(Marks.StoriesAboveGradePlane, "");             // another step blank, as zoning-only needs
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.Contains(SetupScreen.GroupsStaleKey, s.Needed);
+        Assert.False(SetupSteps.ZoningOnly(s));
+        Assert.False(SetupSteps.ZoningOnly(s, draft));
+    }
+
+    [Fact]
+    public void Groups_saved_from_the_results_pane_keep_the_use_beside_them()
+    {
+        MarkWrite W(MarkDefinition m, string v) => new(SetupFacts.ProjectInformation, false, m, new MarkValue(true, Text: v), "Project Information");
+        var got = GroupsFollowUse.WithUse([W(Marks.OccupancyGroups, "R-1")], "bed_and_breakfast_inn");
+        Assert.Equal("bed_and_breakfast_inn", Assert.Single(got, w => w.Mark == Marks.GroupsSetForUse).Value.Text);
+        var withUse = GroupsFollowUse.WithUse([W(Marks.Use, "hotel_motel"), W(Marks.OccupancyGroups, "R-1")], "bed_and_breakfast_inn");
+        Assert.Equal("hotel_motel", Assert.Single(withUse, w => w.Mark == Marks.GroupsSetForUse).Value.Text);
+        Assert.DoesNotContain(GroupsFollowUse.WithUse([W(Marks.SprinklerSystem, "None")], "x"), w => w.Mark == Marks.GroupsSetForUse);
+        Assert.DoesNotContain(GroupsFollowUse.WithUse([W(Marks.OccupancyGroups, "R-1")], null), w => w.Mark == Marks.GroupsSetForUse);
+    }
+}

@@ -70,6 +70,7 @@ public sealed class SetupTests
         // the five facts (Ben's decision 1 of 2026-12-06)
         [Marks.OccupancyGroups.Guid] = new(true, Text: "R-3"), [Marks.StoriesAboveGradePlane.Guid] = new(true, 2),
         [Marks.SprinklerSystem.Guid] = new(true, Text: "None"),
+        [Marks.GroupsSetForUse.Guid] = new(true, Text: "one_family_detached"),   // the groups confirmed for this use (GOD-64)
     };
 
     private static SetupScreen Screen(RevitModel model, SetupDraft? draft = null, PlaceOptions? options = null) =>
