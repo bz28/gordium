@@ -33,6 +33,29 @@ public static class ClearStamp
     public const string Format = "gordium.clear_confirmed/1";
     private const double Same = 1e-9;
 
+    /// <summary>Who a test stamp names: the trial's Record houses (HouseDraw), never an architect. Its sizes come from the
+    /// trial's hand-worked houses, whose Clear source says they are made up (GOD-74), so Project details never counts
+    /// it as a confirmation.</summary>
+    public const string TestBy = "Gordium add-in, Record houses (the trial's drawing of a hand-worked house)";
+
+    /// <summary>Who the stamp says confirmed it, or null: no stamp, or one that can't be read.</summary>
+    public static string? By(string? stamp)
+    {
+        if (string.IsNullOrWhiteSpace(stamp))
+            return null;
+        try
+        {
+            return JsonNode.Parse(stamp) is JsonObject s ? Text(s, "by") : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether the stamp is a test stamp (<see cref="TestBy"/>), written by the trial's Record houses.</summary>
+    public static bool IsTest(string? stamp) => By(stamp) == TestBy;
+
     /// <summary>The stamp's text for the values confirmed; refused (an <see cref="ArgumentException"/>) when any value
     /// the stamp must record is missing: nothing is ever confirmed half way.</summary>
     public static string Make(ClearValues v, string by, string at)

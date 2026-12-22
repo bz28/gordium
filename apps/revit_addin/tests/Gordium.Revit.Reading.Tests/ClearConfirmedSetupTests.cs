@@ -62,6 +62,83 @@ public sealed class ClearConfirmedSetupTests
         // and the line says why that type's stamp no longer holds (review round 1)
         var notes = SetupScreen.Build(Model(Window(type: "tw-copy")), [], null).Lines.Single(l => l.Key == "clear_opening").Notes;
         Assert.Contains(notes, n => n.Contains("another type", StringComparison.Ordinal));
-        Assert.Empty(SetupScreen.Build(Model(Window()), [], null).Lines.Single(l => l.Key == "clear_opening").Notes);
+        // a stamp that holds gets no reason, only its source (GOD-74's agreed fix: each confirmed type shows its source)
+        Assert.Equal(["Casement: 36 x 60: confirmed, Clear source “the maker's catalogue”"],
+                     SetupScreen.Build(Model(Window()), [], null).Lines.Single(l => l.Key == "clear_opening").Notes);
+    }
+
+    // GOD-74's own case: the trial's Record houses stamp each door type in its own scene, the stamp valid for the type's
+    // values, its Clear source saying the size is made up (recordings.py's door "clear" source; HouseDraw's stamp)
+    private const string MadeUp = "the maker's clear opening (made up: the less favourable of house.yaml's drawn and stated clear opening, as the measuring code works it out)";
+
+    private static MarkedElement Door(string by)
+    {
+        var values = new ClearValues("td", 3, 6.75, "Side-hinged", 2.667, 6.5, null, MadeUp, Door: true);
+        return new MarkedElement
+        {
+            UniqueId = "d1", BuiltInCategory = Marks.Doors, Name = "36 x 81", Family = "Single-Flush", TypeUniqueId = "td",
+            TypeWidth = 3, TypeHeight = 6.75,
+            Type = new Dictionary<Guid, MarkValue>
+            {
+                [Marks.Operation.Guid] = new(true, Text: "Side-hinged"), [Marks.ClearWidth.Guid] = new(true, Number: 2.667),
+                [Marks.ClearHeight.Guid] = new(true, Number: 6.5), [Marks.ClearSource.Guid] = new(true, Text: MadeUp),
+                [Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(values, by, "2026-12-21")),
+            },
+        };
+    }
+
+    private static RevitModel Model(MarkedElement e) =>
+        new() { Document = "x.rvt", Marked = [e], ProjectMarks = TestPlaces.Placed(null), ProjectAddress = TestPlaces.IthacaAddress };
+
+    [Fact]
+    public void A_Record_houses_test_stamp_is_never_confirmed_though_the_check_would_take_it()
+    {
+        var door = Door(ClearStamp.TestBy);
+        // the stamp itself holds for the type's values (the checker's own test): only its author makes it a test stamp
+        Assert.Null(ClearStamp.Why(Marks.Text(door.Type[Marks.ClearConfirmed.Guid]),
+                                   new ClearValues("td", 3, 6.75, "Side-hinged", 2.667, 6.5, null, MadeUp, Door: true), new Dictionary<string, double>()));
+        Assert.True(ClearStamp.IsTest(Marks.Text(door.Type[Marks.ClearConfirmed.Guid])));
+        Assert.False(SetupFacts.ClearConfirmedNow(door));
+        var line = SetupScreen.Build(Model(door), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(0, line.Set);
+        Assert.Equal(["Single-Flush: 36 x 81 (1)"], line.UnsetNames);
+        // named a test stamp, with the made-up source it carries
+        var note = Assert.Single(line.Notes);
+        Assert.StartsWith("Single-Flush: 36 x 81: test stamp", note, StringComparison.Ordinal);
+        Assert.Contains($"Clear source “{MadeUp}”", note, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_same_door_stamped_by_an_architect_is_confirmed_and_shows_its_source()
+    {
+        // the author alone decides a test stamp: the same values confirmed by an architect count, their source shown
+        var line = SetupScreen.Build(Model(Door("An Architect")), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(1, line.Set);
+        Assert.Equal([$"Single-Flush: 36 x 81: confirmed, Clear source “{MadeUp}”"], line.Notes);
+    }
+
+    [Theory]
+    [InlineData("architect", "Confirmed")]
+    [InlineData("test", "Test stamp")]
+    [InlineData("copied", "Not confirmed now")]
+    public void The_lines_saved_tag_says_Confirmed_only_where_the_stamp_holds(string how, string words)
+    {
+        var e = how switch
+        {
+            "architect" => Door("An Architect"),
+            "test" => Door(ClearStamp.TestBy),
+            _ => Door("An Architect") with { TypeUniqueId = "td-copy" },
+        };
+        var line = SetupScreen.Build(Model(e), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal([(words, 1)], line.Saved);
+    }
+
+    [Fact]
+    public void Only_the_Record_houses_author_is_a_test_stamp()
+    {
+        Assert.Equal("Gordium add-in, Record houses (the trial's drawing of a hand-worked house)", ClearStamp.TestBy);
+        Assert.False(ClearStamp.IsTest(null));
+        Assert.False(ClearStamp.IsTest("not json"));
+        Assert.False(ClearStamp.IsTest(ClearStamp.Make(new ClearValues("t", 3, 5, "Casement", 2, 4, 2, "s"), "Record houses", "2026-12-21")));
     }
 }

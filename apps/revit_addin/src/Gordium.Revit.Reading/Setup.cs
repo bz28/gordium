@@ -628,11 +628,24 @@ public static class SetupFacts
         return Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed)) is not null && ClearStampWhy(e) is null;
     }
 
+    /// <summary>A type's <c>Gordium: Clear source</c> in quotes, as the line shows it beside each stamp (GOD-74: the
+    /// architect sees where each confirmed size came from), or "blank".</summary>
+    public static string SourceWords(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return Marks.Text(MarkReading.Value(e, Marks.ClearSource))?.Trim() is { Length: > 0 } source ? $"“{source}”" : "blank";
+    }
+
     /// <summary>Why a type's stamp doesn't confirm its clear opening now (<see cref="ClearConfirmedNow"/>), or null.</summary>
     public static string? ClearStampWhy(MarkedElement e)
     {
         ArgumentNullException.ThrowIfNull(e);
         var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        // a test stamp (the trial's Record houses): its sizes are the trial's, made up, never an architect's confirmation,
+        // so never counted confirmed here, whatever it matches (GOD-74: two door types read "confirmed" over a Clear
+        // source saying "made up")
+        if (ClearStamp.IsTest(stamp))
+            return $"test stamp (written by the trial's Record houses, not an architect), Clear source {SourceWords(e)}: confirm this type's clear opening";
         if (InteriorReader.MappedName(stamp) is { } maker)
             return $"confirmed against the maker's parameter {maker}, which Project details can't read: the check decides";
         var door = MarkReading.KindOf(e) == MarkedKind.Door;
@@ -1982,6 +1995,10 @@ public static class SetupChecklist
         clearNotes.AddRange(types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is not null
                                              && !SetupFacts.ClearConfirmedNow(t.First()))
                                  .Select(t => $"{TypeName(t.First())}: {SetupFacts.ClearStampWhy(t.First())}"));
+        // each type confirmed, with the Clear source its stamp confirmed, so a size taken from a made-up or wrong source is
+        // seen (GOD-74, agreed in the Dec 21 review: "each confirmed type shows its source")
+        clearNotes.AddRange(types.Where(t => SetupFacts.ClearConfirmedNow(t.First()))
+                                 .Select(t => $"{TypeName(t.First())}: confirmed, Clear source {SetupFacts.SourceWords(t.First())}"));
 
         string Blank(MarkDefinition m) => SetupWords.InBuildingWords(m.Description, noun);
         // each window and door asked, with the room it serves (sleeping rooms first), its size and what its mark holds, for
@@ -2189,7 +2206,11 @@ public static class SetupChecklist
                 return l.Mark == Marks.SleepingRoom ? (yes ? "Sleeping" : "Not sleeping") : yes ? "Yes" : "No";
             if (Marks.Text(v) is not { } text)
                 return null;
-            return l.Mark == Marks.ClearConfirmed ? "Confirmed" : char.ToUpperInvariant(text[0]) + text[1..];
+            // the clear opening's stamp "Confirmed" only where it holds as the check reads it, a test stamp "Test stamp",
+            // any other "Not confirmed now" (GOD-74: never "Confirmed" over a stamp the check doesn't take)
+            if (l.Mark == Marks.ClearConfirmed)
+                return SetupFacts.ClearConfirmedNow(e) ? "Confirmed" : ClearStamp.IsTest(text) ? "Test stamp" : "Not confirmed now";
+            return char.ToUpperInvariant(text[0]) + text[1..];
         }
         var groups = l.PerType
             ? elements.Where(o => o.TypeUniqueId is not null).GroupBy(o => o.TypeUniqueId!, StringComparer.Ordinal)

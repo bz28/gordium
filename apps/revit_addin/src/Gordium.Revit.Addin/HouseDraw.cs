@@ -33,7 +33,7 @@ namespace Gordium.Revit.Addin;
 internal static class HouseDraw
 {
     /// <summary>Who the confirmation stamp names: the trial's drawing, never an architect.</summary>
-    internal const string StampedBy = "Gordium add-in, Record houses (the trial's drawing of a hand-worked house)";
+    internal const string StampedBy = ClearStamp.TestBy;      // kept in Reading: Project details names it a test stamp (GOD-74)
 
     private static double D(JsonNode? n) => n!.GetValue<double>();
 

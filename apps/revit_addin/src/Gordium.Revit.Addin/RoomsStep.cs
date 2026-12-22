@@ -493,6 +493,10 @@ internal sealed class RoomsStep : ISetupStep
     {
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = SavedTag };
         inside.Children.Add(Muted(l.WhyAsked, top: 0, wrap: true));
+        // its notes too, as on the needs page: each confirmed clear opening's source, seen once every type is confirmed
+        // (GOD-74: "each confirmed type shows its source")
+        foreach (var n in l.Notes)
+            inside.Children.Add(Muted(n, top: 4, wrap: true));
         var tags = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0) };
         foreach (var v in l.Saved)
         {
