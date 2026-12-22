@@ -97,12 +97,15 @@ def test_how_far_words(status, margins, maximum, want):
 
 def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(maine):
     """day_care(branch=26): the branch's dead end is 26 + 11 - 11 = 30 ft... measured by the route code; NFPA 101
-    16.2.5.2 allows 20 ft unsprinklered: 10 ft over. Its common path complies with room the worker's figures give."""
+    16.2.5.2 allows 20 ft unsprinklered: 10 ft over. Its common path complies, proved at every value up to the story's
+    travel distance (GOD-152: the sampled common path reaches the rules only as at most that), so no "to spare" is
+    given: the figure the rule read is a ceiling, not a measure."""
     items = _items(maine, day_care(branch=26))
     dead, = _of(items, "general.nfpa_16_2_5_2_dead_end")
     assert dead["status"] == present.FAILS and dead["how_far"] == "10 ft over"
     common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
-    assert common["status"] == present.COMPLIES and common["how_far"].endswith(" ft to spare")
+    assert common["status"] == present.COMPLIES and "at any value up to the most it can be" in common["reason"]
+    assert "travel distance" in common["reason"]
 
 
 P, F, R = present.COMPLIES, present.FAILS, present.REVIEW
@@ -282,10 +285,11 @@ def test_a_pass_whose_margin_reads_short_says_nothing():
 
 
 def test_a_door_that_complies_carries_its_measured_figure(maine):
-    """day_care(branch=26): its common path complies with room; its item carries the figure measured against the
-    limit, the numbers its how-far was worked from (the margin is limit minus measured, the room its how-far says)."""
+    """day_care(branch=26): its travel from any point to an exit complies with room; its item carries the figure
+    measured against the limit, the numbers its how-far was worked from (the margin is limit minus measured, the room
+    its how-far says). (Its common path was the example until GOD-152: the rules now read it as a ceiling, no figure.)"""
     items = _items(maine, day_care(branch=26))
-    common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
+    common, = _of(items, "general.nfpa_16_2_6_2_point_in_room_to_exit")
     f = common["figure"]
     assert common["status"] == present.COMPLIES and f["sign"] == "≤" and f["unit"] == "ft"
     assert f["words"].endswith(" ft allowed") and " ft measured · ≤ " in f["words"]

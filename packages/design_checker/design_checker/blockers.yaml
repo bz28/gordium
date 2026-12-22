@@ -36,6 +36,8 @@ gordium:
   - dead_end_unbounded
   - dead_end_open_room
   - common_path_dead_ends_unknown
+  - common_path_at_most_travel     # GOD-152: sampling can't prove the longest common path; only up to the travel
+  - common_path_unproved
   - stated_not_given
   - not_measured_yet
   - readings
