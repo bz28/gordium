@@ -439,10 +439,9 @@ internal static class SetupRun
                 _model = RevitMarks.Model(now);
             // New building beside facts only existing work has: said after Save, never a refusal, nothing cleared (GOD-59);
             // worked out before SaveWrites forgets what it writes
-            var screen = Screen();
-            _saveWarning = ExistingWorkFacts.SaveWarning(screen, Draft);
+            _saveWarning = ExistingWorkFacts.SaveWarning(Screen(), Draft);
             // the facts, the place for the address saved with them, and the Sleeping rooms tab's ticks: one undo
-            return SetupFacts.SaveWrites(_model!, Draft, screen);
+            return SetupFacts.SaveWrites(_model!, Draft, Screen());
         }, checkAfter: true);
 
     /// <summary>Save and check's warning (<see cref="ExistingWorkFacts.SaveWarning"/>), said with what Save wrote; taken
