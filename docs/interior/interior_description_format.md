@@ -467,9 +467,9 @@ fire_ratings:
   (Revit's roof types have no Fire Rating: `FIRE_RATING` is null on every RoofType, checked live in Revit 2027.4), read
   as a wall's is; `faces` its top faces in plan, as a floor's (GOD-100). Table 601's roof construction is measured
   (`table_601_roofs_least_hours`: the least of every roof and every floor above the lowest level that may be a story)
-  only where every one of them is read, `roofs_other` is 0, no Generic Model or Mass 6 ft tall stands
-  (`generic_or_mass`: one may be roof construction), and over each level that may be a story the rated roofs on its
-  level or above and the rated floors of the stories above it (never a floor on a level marked Not a story: an unread
+  only where every one of them is read, `roofs_other` is 0, the Generic Models and Masses
+  were counted and none 6 ft tall stands (`generic_or_mass`: one may be roof construction), and over each level
+  that may be a story the rated roofs on its level or above and the rated floors of the stories above it (never a floor on a level marked Not a story: an unread
   roof may stand over it), joined and cut to its `inner` outline, cover 99.5% of it with no uncovered piece wider
   than 1 in (`ROOF_GAP_INCHES`: a curved edge's faceting is thinner; on a big story 0.5% can be a whole dormer);
   openings are never filled (under a skylight, a dormer or a courtyard, the roof there isn't read: a person checks).
@@ -477,8 +477,8 @@ fire_ratings:
   whose ratings aren't read: any, or not sent, and the roofs' rating isn't measured.
 - `generic_or_mass`: the Generic Models and Masses at least 6 ft tall in the design, by id (the row's card lists them;
   an add-in before them sent how many). One may be a bearing wall
-  whose rating isn't read, so neither every-wall rating is measured while any stands, or while it isn't sent (the
-  eval's probe: "bearing elements not drawn as walls").
+  whose rating isn't read, so neither every-wall rating nor the roofs' rating is measured while any stands, or while
+  it isn't sent (the eval's probe: "bearing elements not drawn as walls").
 - `type` (walls and floors): the type's name, for the row's words only: a row in review names up to 3 types to fix and
   lists the walls or floors as its objects (the Stack B eval's P2).
 
