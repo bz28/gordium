@@ -78,7 +78,10 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            # B4: Table 601's ratings, measured, read only by Table 601's rules (their walk: test_ny_building_chapter_6.py)
            "table_601_exterior_walls_least_hours", "table_601_exterior_bearing_walls_least_hours",
            "table_601_interior_walls_least_hours", "table_601_interior_bearing_walls_least_hours",
-           "table_601_floors_least_hours", "table_601_upper_floors_least_hours")
+           "table_601_floors_least_hours", "table_601_upper_floors_least_hours",
+           # GOD-95: the two statements a corridor door's 20 minutes rests on, read only by Table 716.1(2)'s corridor
+           # rule (no affected measure; its own walk: test_ny_building_fire_ratings.py's oracle)
+           "fire_walls", "other_fire_separations")
 
 
 def _given(group, sprinkler, facts):
