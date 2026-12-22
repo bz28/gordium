@@ -145,16 +145,20 @@ def test_a_ring_is_left_out_only_when_surely_longer(slack, monkeypatch):
     assert tried > 10000
 
 
-def test_a_point_with_no_straight_line_out_works_the_nearest_rings_first():
-    """Far into the L corridor no door is in sight: the rings are worked nearest first, FIRST_RINGS at a time, and
-    the least is still the old one."""
-    for _, _, engine, centres, points in _zones(l_corridor):
-        for p in points:
-            if all(not engine.clear_to(p, t) for t in centres):
-                goals = [(t, 0.0) for t in centres]
-                assert engine.least_to(p, goals) == min(engine.dist(p, t) for t in centres)
-                return
-    raise AssertionError("no point out of sight of every door")
+def test_a_point_with_no_straight_line_out_works_the_nearest_rings_first(monkeypatch):
+    """Out of sight of every door the rings are worked nearest first, FIRST_RINGS at a time, then every ring that may
+    still beat the best: the least is the old one at every such point, one ring at a time too (review round 3: with
+    only the first batch worked, this held at the one point it tried)."""
+    monkeypatch.setattr(paths, "FIRST_RINGS", 1)
+    tried = 0
+    for layout in (l_corridor, room_on_corridor, corridor_two_exits):
+        for _, _, engine, centres, points in _zones(layout):
+            for p in points:
+                if all(not engine.clear_to(p, t) for t in centres):
+                    goals = [(t, 0.0) for t in centres]
+                    assert engine.least_to(p, goals) == min(engine.dist(p, t) for t in centres), p
+                    tried += 1
+    assert tried > 20, tried
 
 
 def test_the_tied_curves_read_their_own_graphs_floors(monkeypatch):
