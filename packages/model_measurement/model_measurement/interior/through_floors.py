@@ -217,7 +217,7 @@ def stairs_through_floors(description: dict) -> list[dict]:
                                  f"not read), so it may run through a floor"})
             continue
         if rise is None:
-            if many or not floors or _unread_levels(description):
+            if many or not floors or _unread_levels(description) or _rooms_unplaced(description, rooms):
                 out.append({"stair": name, "from": None, "to": None, "sure": False,
                             "words": f"stair {name}'s rise can't be read, so it may run through a floor"})
             continue
@@ -271,6 +271,12 @@ def levels_below_rooms(description: dict) -> list[dict]:
                     "words": f"{name or 'a level'} ({z * ft:g} ft) is below the lowest floor of rooms ({low * ft:g} ft) "
                              f"and has no room drawn: a basement may stand there"})
     return out + unread
+
+
+def _rooms_unplaced(description: dict, placed: list) -> bool:
+    """Whether a room is sent whose floor can't be placed (it may stand on another floor: review round 4)."""
+    sent = description.get("rooms")
+    return isinstance(sent, list) and sum(isinstance(r, dict) for r in sent) > len(placed)
 
 
 def _unread_levels(description: dict) -> list[dict]:

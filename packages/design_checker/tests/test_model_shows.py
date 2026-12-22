@@ -336,3 +336,12 @@ def test_an_unread_rise_where_the_floors_cant_be_told_apart_may_run_through_one(
     d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": "x"}],
                      rooms=[_room("hall1", "L1", 0)], stairs=[{"id": "s", "name": "Spiral", "nosings": []}])
     assert [s["stair"] for s in stairs_through_floors(d)] == ["Spiral"]
+
+
+
+def test_an_unread_rise_beside_a_room_whose_floor_cant_be_placed_may_run_through_a_floor():
+    # review round 4: a room on an unlisted level with no readable floor may stand on another floor
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}],
+                     rooms=[_room("h", "L1", 0), {**_room("h2", "L2", 0), "floor_elevation": "x"}],
+                     stairs=[{"id": "s", "name": "X", "nosings": []}])
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["X"]
