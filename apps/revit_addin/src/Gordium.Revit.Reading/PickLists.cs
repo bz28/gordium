@@ -128,11 +128,20 @@ public static class PickLists
     public static string Ask(string key) => key switch
     {
         "operation" => "Choose how each window and door type opens",
-        "room_use" => "Choose what each room is",
+        // GOD-79: each says what reads it, so the two room lists never read as one question asked twice
+        "room_use" => RoomUseAsk,
         "exit" => "Choose which kind of exit each door is",
-        "room_function" => "Choose what each room is used for",
+        "room_function" => RoomFunctionAsk,
         _ => "Choose one for each",
     };
+
+    /// <summary>The Room use (escape routes) list's line: what each room is, as the escape routes read it.</summary>
+    public const string RoomUseAsk =
+        "Choose what each room is (a corridor, a kitchen, a closet). The escape routes read it: which rooms a route may pass through.";
+
+    /// <summary>The Room function (occupant count) list's line: what each room is used for, as the occupant count reads it.</summary>
+    public const string RoomFunctionAsk =
+        "Choose what each room is used for. The occupant count reads it: each room's occupant load factor from BCNYS Table 1004.5.";
 
     /// <summary>The groups, in the order first given.</summary>
     public static IReadOnlyList<(string Group, IReadOnlyList<PickBox> Boxes)> Groups(PickList list)

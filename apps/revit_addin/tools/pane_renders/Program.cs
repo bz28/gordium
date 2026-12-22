@@ -840,6 +840,22 @@ internal static class Program
                                     var tags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
                                     Check(tags == list.Boxes.Count(b => b.Pending), $"05i: each suggestion says so ({tags})");
                                     Check(PickLists.Writes(useLine, whyDraft).Count == 0, "05i: nothing shown is written by Save, a suggestion included");
+                                    // GOD-79: named by what reads it, and its line says so (never read as Room function asked again)
+                                    var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(words.Contains(PickLists.RoomUseAsk) && !words.Contains(PickLists.RoomFunctionAsk)
+                                          && RoomsMarks.PlainName(useLine) == "Room use (escape routes)",
+                                          $"05i: the page is \"Room use (escape routes)\", its line saying the escape routes read it");
+                                }, width: 680);
+                            // GOD-79: the other room list, named by what reads it: the occupant count (BCNYS Table 1004.5)
+                            if (whyScreen.Lines.FirstOrDefault(l => l.Key == "room_function") is { Picks.Count: > 0 } functionLine)
+                                Step(make(theme, []), "05i2_setup_room_function_menus_apartment", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("room_function")]);
+                                    Settle(p.View);
+                                    var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(words.Contains(PickLists.RoomFunctionAsk) && !words.Contains(PickLists.RoomUseAsk)
+                                          && RoomsMarks.PlainName(functionLine) == "Room function (occupant count)",
+                                          $"05i2: the page is \"Room function (occupant count)\", its line naming Table 1004.5's occupant load factor");
                                 }, width: 680);
                         }
                         // the step 3 redesign (Ben, 2026-12-19): escape windows one pick per bedroom, under its apartment, each

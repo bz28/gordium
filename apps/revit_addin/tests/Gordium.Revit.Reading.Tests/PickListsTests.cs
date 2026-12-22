@@ -33,6 +33,28 @@ public sealed class PickListsTests
             NoneWord = PickLists.NotAnExit,
         };
 
+    /// <summary>GOD-79 ("room use vs room function asked twice"): the two room lists read alike ("Choose what each room
+    /// is" / "... is used for", both "Room ..."). Each is named by what reads it, on its card and page, and its line says
+    /// so: room use, the escape routes (which rooms a route may pass through); room function, the occupant count (BCNYS
+    /// Table 1004.5's occupant load factor).</summary>
+    [Fact]
+    public void The_two_room_lists_are_named_by_what_reads_them()
+    {
+        var function = new ChecklistLine("room_function", Marks.RoomFunction, "Room function (occupant loads)", "rooms", 0, 2, ["r1", "r2"],
+                                          false, false, "", "", [], []);
+        Assert.Equal("Room use (escape routes)", RoomsMarks.PlainName(RoomUse()));
+        Assert.Equal("Room function (occupant count)", RoomsMarks.PlainName(function));
+        Assert.Equal("Choose what each room is (a corridor, a kitchen, a closet). The escape routes read it: which rooms a route may pass through.",
+                     PickLists.Ask("room_use"));
+        Assert.Equal("Choose what each room is used for. The occupant count reads it: each room's occupant load factor from BCNYS Table 1004.5.",
+                     PickLists.Ask("room_function"));
+        Assert.EndsWith("· which rooms an escape route may pass through", RoomsMarks.NeedsLine(RoomUse(), 2, 3), StringComparison.Ordinal);
+        Assert.EndsWith("· each room's occupant load factor (BCNYS Table 1004.5)", RoomsMarks.NeedsLine(function, 2, 2), StringComparison.Ordinal);
+        // the marks' own names stay as Revit holds them (the hover): only the form's words change
+        Assert.Equal("Gordium: Use", Marks.Use.Name);
+        Assert.Equal("Gordium: Function", Marks.RoomFunction.Name);
+    }
+
     [Fact]
     public void A_suggestion_shows_but_save_writes_nothing_and_not_set_is_never_written()
     {
