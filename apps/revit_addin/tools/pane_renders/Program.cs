@@ -245,7 +245,8 @@ internal static class Program
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var folds = FindAll<Expander>(form).Where(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag)).ToList();
-                            var names = folds.Select(e => FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf).FirstOrDefault(t => t.Length > 0) ?? "").ToList();
+                            // the header's whole words (its first text is the count, "5": review of GOD-81), as 03q reads them
+                            var names = folds.Select(e => string.Join(" ", FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf))).ToList();
                             Check(folds.Count > 0 && names[0].Contains(FactTopics.Existing, StringComparison.Ordinal) && folds[0].IsExpanded,
                                   $"03p: Existing building work's topic first and open ({string.Join(" | ", names)})");
                             var notes = FindAll<TextBlock>(folds[0]).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.MoreNoteLineTag)).Select(TextOf).ToList();
