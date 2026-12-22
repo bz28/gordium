@@ -3,7 +3,7 @@ which_code:
   why: a building of Group F-1, R-3, none of the dwellings R101.2 lists (101.2)
 summary:
   state: review
-  text: 'Zoning: 16 need review · 1 complies · 1 not checked in this release · Egress: 955 to review · 1 part not read yet
+  text: 'Zoning: 16 need review · 1 complies · 1 not checked in this release · Egress: 954 to review · 1 part not read yet
     · 125 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
@@ -516,7 +516,6 @@ egress_results:
   general.bc_1009_8_two_way_communication: needs_review
   general.bc_1009_9_accessibility_signage: needs_review
   general.bc_1010_1_1_1_projections: needs_review
-  general.bc_1010_1_1_door_capacity: needs_review
   general.bc_1010_1_1_door_height: needs_review
   general.bc_1010_1_1_door_width: needs_review
   general.bc_1010_1_2_1_direction_of_swing: needs_review

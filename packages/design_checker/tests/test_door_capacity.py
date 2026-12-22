@@ -1,7 +1,7 @@
 """1005.3.2 for doors (GOD-107): each door's clear width against 0.2 in (0.15 with exception 1's facts stated) for the
-most occupants it may serve, on the twelve-unit test building's Revit request
-(test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment). It complies only at the door's most, fails only
-at its least, and needs review while a ramp or an exit passageway isn't ruled out. Plain code, no AI."""
+most occupants it may serve (never failed: a short door needs review), on the twelve-unit test building's Revit request
+(test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment). It complies only at the door's most
+and needs review while a ramp or an exit passageway isn't ruled out. Plain code, no AI."""
 
 from __future__ import annotations
 

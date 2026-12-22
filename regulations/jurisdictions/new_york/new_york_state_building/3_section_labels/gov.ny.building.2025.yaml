@@ -22976,7 +22976,8 @@ labels:
     topic: means_of_egress
     reason: 'Each door opening''s clear width (32 inches, 41 1/2 inches for Group I-2 bed movement) and clear height (80 inches),
       with exceptions that loosen them within dwelling and sleeping units, for small storage closets and for compartments: measurable
-      per door from its maker''s stated clear opening. Its capacity for the occupant load is a person''s check.'
+      per door from its maker''s stated clear opening. Its capacity for the occupant load is checked door by door with 1005.3.2,
+      the rule "Capacity of doors and of any ramp or exit passageway".'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 322

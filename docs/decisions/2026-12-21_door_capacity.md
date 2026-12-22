@@ -1,6 +1,6 @@
 # A door's capacity for the occupants it serves (GOD-107, 2026-12-21)
 
-**Purpose:** how Gordium checks BCNYS 1005.3.2 ("Other egress components") for doors, and why a door passes, fails or needs review.\
+**Purpose:** how Gordium checks BCNYS 1005.3.2 ("Other egress components") for doors, and why a door passes or needs review (it is never failed).\
 **For:** engineers changing the rule `general.bc_1005_3_2_other_components`, `design_checker/occupant_load.py` or the door readings; reviewers; the architects, for what a result means.\
 **Kept current by:** the PR that changes the rule, the door's occupant load, or the facts the 0.15 in factor rests on.
 
@@ -14,8 +14,8 @@ opening shall be sufficient for the occupant load thereof").
 
 **What Gordium does.** One row per door the model gives:
 
-- **Width:** the door's clear width, the measure 1010.1.1's size rule reads (one leaf's, between the face of the door
-  and the frame stop).
+- **Width:** the door's stated clear width, the measure 1010.1.1's size rule reads (the maker's clear opening: for a
+  pair it may be one leaf's or both leaves' together).
 - **Occupants served:** the door's occupant load as Gordium already works it out for 1010.1.2.1, from the routes and
   the rooms' loads: two readings, the **least** it must serve and the **most** it may serve. A door another story's
   occupants may pass (an exit stair's foot, its discharge) carries the largest story above or below that may come
@@ -25,17 +25,20 @@ opening shall be sufficient for the occupant load thereof").
 - **Pass** only where the width is at least 0.2 in times the most, or 0.15 in times the most where exception 1's
   facts are all stated yes (a sprinkler system per 903.3.1.1, or 903.3.1.2 in Group R, and a voice/alarm system; not
   Group H or I-2). A blank fact reads as 0.2: it never lowers the factor.
-- **Fail** only where the width is under 0.15 in times the least, or under 0.2 in times the least where exception 1
-  isn't stated, and only on a single-leaf door. A ceiling is a most, never a least, so a ceiling never fails a door.
-  The least is the rooms whose every way out passes the door, at their lower loads, and never another story's.
-- **Needs review** otherwise, and also:
-  - a pair (two leaves) short on its one leaf's width: the opening's capacity counts both leaves, which aren't measured
-    together;
-  - a building that may have a ramp or an exit passageway (not stated no): 1005.3.2 sizes those too, and Gordium
+- **Never a fail.** A short door needs review instead, for two reasons. The most is a ceiling, not a proven count.
+  And a door given as one leaf (`Gordium: Leaves` = 1) may be the narrower opening of a pair with a mullion, whose
+  other opening adds capacity the model doesn't show; so even the least can't prove a door short. 1010.1.1's own
+  32 in rule still fails a narrow door.
+- **Needs review** otherwise: any door short of the factor at its most (a pair's leaves together, assembly seating's
+  own factors, a mixed building's Group H or I-2 portion and Group I-1's NFPA 13R system all fall here), and also a
+  door with enough where:
+  - the building may have a ramp or an exit passageway (not stated no): 1005.3.2 sizes those too, and Gordium
     doesn't measure them. A door passes only where the building says it has neither (the model's readings of none,
     confirmed by the architect's click, GOD-97);
-  - assembly seating, a mall, a mixed building, Group I-1 with an NFPA 13R system: as the corridor capacity rule
-    (1020.3) already asks.
+  - the building may hold a covered or open mall: 402.8.2.1 sizes a mall's egress from its gross leasable area, which
+    may be more.
+- **The 1010.1.1 capacity flag is retired.** It asked a person to check each door's capacity; this rule now answers
+  it door by door, so the flag would only repeat it.
 
 **On the test buildings.** The twelve-unit building as sent: all 60 door rows need review (ramps, alternating tread
 devices, ship's ladders and exit passageways not ruled out). With those confirmed none: all 60 pass, the stair doors

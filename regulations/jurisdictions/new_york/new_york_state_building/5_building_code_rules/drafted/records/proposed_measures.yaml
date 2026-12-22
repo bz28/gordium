@@ -1322,7 +1322,6 @@ assembly_fixed_seating:
     Table 1004.5's Assembly with fixed seats (design_checker/code_scope.py building_measures)
   unit: yes_no
   needed_by:
-  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1006_3_3_story_exits
@@ -1919,7 +1918,6 @@ nfpa_13r_stated:
     stated" (903.2''s, the reviews for a building of Group I-1 or of two or more groups) read it'
   unit: yes_no
   needed_by:
-  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
   - general.bc_1007_1_1_space_remoteness
