@@ -16,14 +16,14 @@ named with each quote (so they are second-hand, and say so).
 
 | Question | Class | Gordium's answer |
 |---|---|---|
-| 1a. A story's occupant load under a gross factor (and every rule that counts a whole story: its exits, its stairs' capacity, a corridor serving the story) | **A** with one gross factor on the story; with several, Gordium's conservative method (1c) | The story's whole gross floor area inside its exterior walls, corridors, stairs, closets, toilets and walls included, less the rooms counted by a net factor, divided by the factor |
+| 1a. A story's occupant load under a gross factor (and every rule that counts a whole story: its exits, its stairs' capacity, a corridor serving the story) | **A** with one gross factor and no net-factor rooms; **B** with net-factor rooms beside it (Gordium's conservative reading, shown to confirm); **C** with two gross factors (1c) | The story's whole gross floor area inside its exterior walls, corridors, stairs, closets, toilets and walls included, divided by the factor; with net-factor rooms, those rooms' own areas taken out and counted at their own factor, everything left (their walls and the corridors included) at the gross factor |
 | 1b. One room's or one apartment's own occupant load under a gross factor (a space's exits and remoteness, its own door) | **B** | A room: its own area inside its walls. An apartment: everything inside its enclosing walls (to their inside face), its interior walls, closets, bathrooms and own hallway included, which is more than the sum of its rooms. Not grossed up by a share of the building's corridors and stairs: Gordium's reading, shown to confirm |
 | 1c. Two gross factors on one story sharing a corridor | **C**, with a safe default | The shared area at the denser of the two factors (more people): never fewer people than any split gives, so no question is sent (built in GOD-140; until then the checker splits it in proportion to the rooms' areas) |
 | 2. A story's building area (202 AREA, BUILDING; Table 506.2): to the inside or the outside face of the exterior walls | **B** | The inside face: Gordium's reading, shown to confirm, with the outside-face figure shown beside it |
 | 3. A storage room's area (508.2.3's accessory-occupancy 10 percent): inside its walls or to their outer faces | **C** | Still open: not researched here; both readings stay, the less favourable governs |
 
 Decided 2026-12-21 (the orchestrator, under Ben's delegation: CLAUDE.md's rule that a strong-practice reading becomes
-Gordium's stated reading, shown to confirm): 1b and 2 as above; nothing goes to the architects.
+Gordium's stated reading, shown to confirm): 1a's B case, 1b and 2 as above; nothing goes to the architects.
 
 ## What Gordium did before this research
 
@@ -46,10 +46,11 @@ those rows compare: a twelve-unit bedroom holds 0.72 or 0.99 occupants, a story 
 4,205 or 4,336.5 sq ft. A row names the reading anyway because the checker can't finish trying every value of an
 unmeasured number (`rule_format/parts.py`, `_waits`), so it says the question to be safe (words only, never a result).
 
-The readings matter on a building near a limit. A 3,000 sq ft apartment in a sprinklered building, on a story whose
-corridors, stairs and walls are 40 percent of its rooms' area, holds 3,000 / 200 = 15 occupants on its own area (one
-exit allowed: Table 1006.2.1's R-2 limit is 20 with a sprinkler system, `general.bc_table_1006_2_1_r2`), and
-3,000 × 1.4 / 200 = 21 grossed up (two exits needed). A story whose exterior walls
+The readings matter on a building near a limit. A 3,000 sq ft apartment (its outline) in a sprinklered building holds
+3,000 / 200 = 15 occupants on its own area (one exit allowed, its common path within 125 ft: Table 1006.2.1's R-2
+limit is 20 with a sprinkler system, `general.bc_table_1006_2_1_r2`). Add a share of the story's corridors, stairs and
+walls of 40 percent of the unit's area and it holds 3,000 × 1.4 / 200 = 21 before any 1004.5.1 increase (two exits
+needed). A story whose exterior walls
 are 3 percent of its outside area can be inside Table 506.2's limit at the inside face and over it at the outside face.
 
 ## 1. Occupant load: gross area, and whose
@@ -73,6 +74,9 @@ are 3 percent of its outside area can be inside Table 506.2's limit at the insid
   one occupant per 7 square feet": a choice the design makes, settled by a stated fact, not by this research.
 - Table 1004.5's residential row is "Residential 200 gross"; the table doesn't say how a gross area is shared among
   rooms.
+- 1004.3 (p.311): "Where an area under consideration contains multiple functions having different occupant load
+  factors, the design occupant load for such area shall be based on the floor area of each function calculated
+  independently." It doesn't say where the walls between functions, or a corridor they share, are counted.
 - Background only (what drawings show, not how area is measured): the model code's 107.2.3 (2021 IBC, as quoted on
   thebuildingcodeforum.com, 2024-11-27, below) asks the drawings to "designate the number of occupants to be
   accommodated on every floor, and in all rooms and spaces" in occupancies "other than … Groups R-2, R-3, and I-1".
@@ -120,13 +124,18 @@ New York State Department of State, Division of Building Standards and Codes, se
 
 ### Classification (step 3) and what Gordium does
 
-- **1a, a story's load: A, answered by the law, where the story has one gross factor.** 1004.5 divides "the floor area under consideration" by the factor,
-  and for a gross factor that area is, by definition, everything inside the exterior walls "without deduction for
-  corridors, stairways, ramps, closets, the thickness of interior walls". So a story's people under a gross factor are
-  (the story's gross floor area − the rooms counted by a net factor) / the factor. With one gross factor on the
-  story, that is Gordium's gross-up (its upper reading before 1004.5.1's increase) summed over the story (with two,
-  see 1c). With net-factor rooms beside it, taking them out and counting everything left (their walls and the
-  corridors included) at the gross factor is Gordium's method: the conservative one, not the code's words. The lower
+- **1a, a story's load: A, answered by the law, only where the story has one gross factor and no net-factor
+  rooms.** 1004.5 divides "the floor area under consideration" by the factor, and for a gross factor that area is, by
+  definition, everything inside the exterior walls "without deduction for corridors, stairways, ramps, closets, the
+  thickness of interior walls". So such a story's people are its gross floor area / the factor.
+  **With net-factor rooms beside it: B, Gordium's conservative reading, shown to confirm.** 1004.3 (p.311) says
+  "Where an area under consideration contains multiple functions having different occupant load factors, the design
+  occupant load for such area shall be based on the floor area of each function calculated independently", but not
+  who gets the net rooms' walls or a shared corridor. Gordium takes the net-factor rooms' own areas out at their own
+  factor and counts everything left, their walls and the corridors included, at the gross factor: (the story's gross
+  floor area − the net rooms' areas) / the gross factor, the most people that split can give. With one gross factor,
+  that is Gordium's gross-up (its upper reading before 1004.5.1's increase) summed over the story.
+  **With two gross factors: C** (1c). The lower
   reading (the rooms only) undercounts the story and is dropped for a story's total and for anything the whole story
   uses (its exits, a stair's or exit door's capacity, a corridor serving the story). A row that needed review because
   the rooms-only count passed and the whole count failed now fails where the whole count, before any 1004.5.1
@@ -137,9 +146,14 @@ New York State Department of State, Division of Building Standards and Codes, se
   area takes in: its interior walls ("the thickness of interior walls"), closets, bathrooms and own hallway. That is
   more than the sum of its rooms' outlines, and more than today's room-by-room count, which gives a closet or toilet
   with no function stated no occupants (`occupant_load.py`, SUPPORT_USES). So an apartment's own area has to be
-  measured from the unit's own outline; a sum of its rooms under-counts it, and is never its own area. Until GOD-140 (or
-  its follow-up) measures the unit's outline, the grossed-up count stays beside it and a row passes only where both
-  pass, so the shortfall can't make a false pass. Why: the gross
+  measured from the unit's own outline; a sum of its rooms under-counts it, and is never its own area.
+  **Today an apartment's own load isn't checked at all**: Table 1006.2.1's rule reads each space, and a space is one
+  room, so an apartment drawn as several rooms is never counted against its limit. Nor is a room's grossed-up count a
+  safe ceiling for an apartment: it spreads the story's leftover area by one ratio, and a closet or toilet with no
+  function gets none (a unit of 3,000 sq ft of rooms and 1,200 of its own closets, baths, hall and walls, at a story
+  share of 1.2: 15 on its rooms, 18 grossed up, 21 on its outline). So until an apartment's outline is measured
+  (GOD-167), its own load must be a true upper bound or needs review: for example its rooms plus the story's whole
+  leftover area at the smallest gross factor, as a door's bound is (`occupant_load.py`, `_door_bounds`). Why: the gross
   definition speaks of "the building under consideration", not of a room, and gives no rule for sharing it out; 1004.2
   adds to a room only the people who leave through it, and the people the corridors' area stands for don't leave
   through a bedroom's door; practice counts each apartment, and each room where a room count is asked, at its own area
