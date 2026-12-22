@@ -651,6 +651,9 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                 rid for rid in whole.rooms if uses.get(rid) is None and room_use.read_use(items.get(rid)))}
     for m in ("story_occupant_load",):
         sp["not_measured"][m] = Stop("stated_not_given", what=STATED[m]).reason
+    # the rooms of a dwelling unit drawn as several rooms, by the architect's unit marks on a story read whole (GOD-93:
+    # 1016.2's "a unit drawn as one room" never holds for them); only where the marks counted the story's units
+    unit_rooms = dwelling_units.drawn_apart(whole, items) if UNITS_FACT in sp["measures"] else frozenset()
     # the common path read them already (a dead end is one path): worked once, from the same rooms' uses, where every
     # stair on the story is traced; where one isn't (#355), worked again so its door ends no dead end (the common path,
     # which read them without that, is then withheld: UNTRACED_WITHHELD)
@@ -666,7 +669,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             parts["corridor"] += _corridor_parts(rid, name, story, found.get(rid), room, item, reader)
             continue
         parts["space"].append(_space_part(rid, name, story, routes, room, access.get(rid), figures,
-                                          sp["not_measured"].get("common_path_of_travel"), uses, items, reader))
+                                          sp["not_measured"].get("common_path_of_travel"), uses, items, reader,
+                                          drawn_apart=unit_rooms))
         _enclosure_rating(parts["space"][-1], item)
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
@@ -3062,7 +3066,8 @@ def _floor_area(p: dict, name: str, item, reader) -> None:
     p["measures"]["space_floor_area"] = outline.area / SF
 
 
-def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None, reader=None) -> dict:
+def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None, reader=None,
+                drawn_apart=frozenset()) -> dict:
     p = _part(rid, name, story.level)
     _least_ceiling(p, "space_least_ceiling_height", (items or {}).get(rid), reader)
     p["not_measured"]["space_occupant_load"] = Stop("stated_not_given", what=STATED["space_occupant_load"]).reason
@@ -3090,7 +3095,7 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
         p["measures"]["space_exit_count"] = len(access or {})
         p["more"]["exit_access"] = sorted(access or {})
     # the rooms its routes pass through before an exit (1016.2: routes/intervening.py)
-    counts, why = intervening.passed(story, rid, access, uses or {}, items)
+    counts, why = intervening.passed(story, rid, access, uses or {}, items, drawn_apart=drawn_apart)
     p["measures"].update(counts)
     p["not_measured"].update(why)
     common = figures.get(rid)

@@ -18774,7 +18774,7 @@ rules:
     - part: s1
       outcome: needs_review
     expect: needs_review
-    note: 'The treads'' variation isn''t given to the rules yet: a person checks.'
+    note: 'The treads'' variation not measured (a winder flight, or nosings that can''t be read): a person checks.'
   - given: {}
     parts:
       stair: []
@@ -18783,7 +18783,9 @@ rules:
     expect: not_applicable
     note: 'No stair: with none, the rule doesn''t apply.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 7c. The interior measuring works out the treads''
-    variation (shown with the extra values) but doesn''t give it to the rules yet, so this rule needs review until it does.
+    variation (each tread at its deepest and shallowest, the nosings'' ends paired the worst way) and gives it to the rules
+    since GOD-93 (2026-12-21); only a straight flight with rectangular treads is measured (winders give no value), so the
+    depth between nosings is the depth at the walkline too.
     A flight standing wholly in an exit stair enclosure (every nosing over a room that a door marked an exit enclosure enters)
     is an interior exit stairway, enclosed apart from the rest of the building (1023, the flags of section group 9e), so it is not within
     a dwelling unit, on a deck, patio or walkway, or a stepped aisle in an assembly room (Gordium''s reading, as group 6a
