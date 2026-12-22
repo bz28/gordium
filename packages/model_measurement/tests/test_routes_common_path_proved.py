@@ -13,7 +13,7 @@ fails on main."""
 import sys
 from pathlib import Path
 
-from model_measurement.routes import PROVED, measure
+from model_measurement.routes import OCCUPIED, PROVED, _ceiling_of, _story_common_proved, measure
 from model_measurement.routes.common_path import _CommonPathSampler
 from model_measurement.routes.stops import STOPS
 from rule_format.parts import rows
@@ -131,3 +131,30 @@ def test_the_storys_common_path_is_read_as_at_most_its_travel_figure_too():
     assert most >= point > story["more"]["common_path_of_travel"]["figure"]
     one = measure(one_exit_room())["parts"]["story"][0]               # one exit: the travel figure itself, proved
     assert one["measures"]["common_path_of_travel"] == one["measures"]["egress_travel_distance"]
+
+
+def test_the_nfpa_twin_is_read_as_at_most_its_own_travel_figure():
+    """common_path_of_travel_occupied (NFPA 101's, read by Maine's day-care rules) gets the same ceiling, its own
+    travel figure over the rooms occupied (review round 2 of #606: dropping it from the step went unnoticed)."""
+    story = measure(obstructed_room())["parts"]["story"][0]
+    m, travel = OCCUPIED["common_path_of_travel"], OCCUPIED["egress_travel_distance"]
+    assert m not in story["measures"]
+    assert story["bounds"][m]["at_most"] == story["measures"][travel]
+
+
+def test_a_story_whose_travel_figure_isnt_measured_gets_no_ceiling():
+    """Its sampled common path measured, its travel figure not: nothing proves it, so not measured, said why."""
+    p = {"measures": {"common_path_of_travel": 40.0}, "not_measured": {},
+         "more": {"common_path_of_travel": {"figure": 40.0, "greatest_sample": 39.5}}}
+    _story_common_proved(p, "common_path_of_travel", "egress_travel_distance")
+    _ceiling_of(p, "common_path_of_travel", "the story's")
+    assert "common_path_of_travel" not in p["measures"] and "bounds" not in p
+    assert "isn't measured" in p["not_measured"]["common_path_of_travel"]
+
+
+def test_a_ceiling_under_a_point_measured_is_never_sent():
+    """A travel figure under the common path's greatest sample (a real point's) can't be its bound: not measured."""
+    p = {"measures": {"space_common_path": 40.0}, "not_measured": {},
+         "more": {"space_common_path": {"figure": 40.0, "greatest_sample": 39.5, PROVED: {"at_most": 39.0}}}}
+    _ceiling_of(p, "space_common_path", "this space's")
+    assert "bounds" not in p and "under a point measured" in p["not_measured"]["space_common_path"]

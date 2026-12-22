@@ -988,8 +988,9 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         near = [g for g in held.gone if any(rid in d.sides and g in d.sides
                                             for d in {**whole.doors, **whole.closed}.values())]
         common, count = p["measures"].get("space_common_path"), p["measures"].get("space_exit_count")
-        proved = (p["more"].get("space_common_path") or {}).get(PROVED) if isinstance(
-            p["more"].get("space_common_path"), dict) else None   # its sampled figure's proof, if any (GOD-152)
+        shown = p["more"].get("space_common_path") if isinstance(p["more"].get("space_common_path"), dict) else {}
+        proved = shown.get(PROVED)                                # its sampled figure's proof, if any (GOD-152), and
+        least = shown.get("greatest_sample")                      # a real point's figure, never over the bound
         ways = sum(1 for d in world.doors.values() if rid in d.face) + sum(1 for a, b, _ in world.passages
                                                                          if rid in (a, b))
         # its way out may be through a part left out: never 0 (a room with no door at all keeps its true 0, as on a
@@ -1039,7 +1040,8 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         # a ceiling reads no `confirm`: never beside a reading said on this story, a left-out room's included (the
         # readings are said from the whole story, never the solid one; round 2 of RT-28's review)
         if isinstance(proved, dict):                     # two exits or more: the sampled figure proves nothing, its
-            if isinstance(common, (int, float)) and isinstance(proved.get("at_most"), float):   # travel figure does
+            if isinstance(common, (int, float)) and isinstance(proved.get("at_most"), float) and not (
+                    isinstance(least, (int, float)) and proved["at_most"] < least):   # its travel figure does
                 why = why + "; " + Stop("common_path_at_most_travel", sampled=f"{common:.2f}",
                                         most=f"{proved['at_most']:.2f}", whose="this space's").reason
                 common = proved["at_most"]

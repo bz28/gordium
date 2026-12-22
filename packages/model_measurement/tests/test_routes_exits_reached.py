@@ -962,7 +962,10 @@ def test_figures_resting_on_a_derived_door_out_say_so():
     out = measure(base, ground={"flat": 0})
     (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
     for m in ("story_exit_count", "egress_travel_distance", "common_path_of_travel"):
-        assert m in l1["measures"] and "worked out from the model" in l1["rests_on"][m], m
+        assert "worked out from the model" in l1["rests_on"][m], m
+    assert "story_exit_count" in l1["measures"] and "egress_travel_distance" in l1["measures"]
+    # the sampled common path (two exits) stands on the derived door: not measured, the reading said (GOD-152)
+    assert "worked out from the model" in l1["not_measured"]["common_path_of_travel"] and "bounds" not in l1
     assert "flat at 0 ft" in l1["rests_on"]["story_exit_count"]
     (l2,) = [s for s in out["parts"]["story"] if s["id"] == "L2"]       # (a skeptic: the stair rooms holding the
     said = l2["rests_on"]["story_exit_count"]                           # doors, never the upper story's own)

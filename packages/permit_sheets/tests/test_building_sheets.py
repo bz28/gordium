@@ -430,7 +430,7 @@ def test_a_route_tag_is_its_measured_figure_alone_never_read_as_its_result():
     loads = building.occupant_loads(g)
     for level in plan.building_levels(g, loads, building.exits(g, loads))["levels"]:
         for m in level["markers"]:
-            assert m["status"] is None and m["text"].endswith("(measured)")
+            assert m["status"] is None and (m["text"].endswith("(measured)") or "sampled" in m["text"])   # (GOD-152)
             assert not any(w in m["text"] for w in ("COMPLY", "COMPLIES", "REVIEW")), m["text"]
     side = " ".join(texts(p) for n, _, p in pages(FOUR) if n == "LS-101")
     assert "DOES NOT COMPLY: A space's one exit, R-2" in side

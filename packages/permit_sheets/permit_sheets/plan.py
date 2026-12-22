@@ -234,12 +234,14 @@ def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dic
                                 ("common_path_of_travel", "Common path", "common")):
             v, info = m.get(key), more.get(key) or {}
             at = info.get("at") if isinstance(info, dict) else None
-            if type(v) in (int, float) and isinstance(at, list) and len(at) >= 2:
+            said = f"{building.feet(v)} (measured)" if type(v) in (int, float) else (
+                building.sampled_common(s, key) if col == "common" else None)    # sampled, read as at most (GOD-152)
+            if said and isinstance(at, list) and len(at) >= 2:
                 level["markers"].append({"kind": col, "at": (float(at[0]) * k, float(at[1]) * k),
                                          # the measured figure alone, uncoloured: its result may turn on something
                                          # else (Table 1006.2.1 fails a one-exit space with no sprinklers at any
                                          # length), so the result and the rule deciding it are in the side list
-                                         "text": f"{label} {building.feet(v)} (measured)", "status": None})
+                                         "text": f"{label} {said}", "status": None})
         count = m.get("story_exit_count")
         ratio = more.get("exit_remoteness_ratio") if isinstance(more.get("exit_remoteness_ratio"), dict) else {}
         if type(count) in (int, float):

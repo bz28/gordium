@@ -368,6 +368,19 @@ COLUMNS = {     # a column: the measure it shows (on the story, else its spaces)
 }
 
 
+def sampled_common(part: dict, measure: str) -> str | None:
+    """A sampled common path the rules read only as the most it can be (GOD-152), in words: "at most X (sampled Y)",
+    or "Y sampled, not proved" where nothing bounds it; None where no figure was sampled."""
+    shown = (part.get("more") or {}).get(measure)
+    fig = shown.get("figure") if isinstance(shown, dict) else None
+    if type(fig) not in (int, float):
+        return None
+    most = ((part.get("bounds") or {}).get(measure) or {}).get("at_most")
+    if type(most) in (int, float):
+        return f"at most {feet(most)} (sampled {feet(fig)})"
+    return f"{feet(fig)} sampled, not proved"
+
+
 def _section(x: dict) -> str:
     return ((x["item"].get("code") or {}).get("section") or "").replace("Table ", "")
 
@@ -440,6 +453,8 @@ def exits(got: dict, loads: list[dict]) -> list[dict]:
                 need = [f"{math.ceil(lim)} required" for lim in sorted(limits)]          # a minimum, rounded up
             elif col in ("travel", "common"):
                 have = feet(v) if type(v) in (int, float) else NOT_MEASURED
+                if col == "common" and have == NOT_MEASURED:
+                    have = sampled_common(s, measure) or NOT_MEASURED
                 need = [f"{words.length(float(lim) * 12, 'down')} max" for lim in sorted(limits)]  # a max, down
             else:
                 mine = [d for d in doors if d.get("within") == s["id"]
