@@ -618,9 +618,6 @@ public static class SetupFacts
         return text == held ? null : new MarkWrite(ProjectInformation, false, Marks.CodeBooks, new MarkValue(true, Text: text), "Project Information");
     }
 
-    /// <summary>What Save and check writes, in one undo: the facts chosen (each forgotten once written), the place for
-    /// the address saved with them, the code books ticked, and the Sleeping rooms tab's ticks; with what it refuses. The one list the pane
-    /// writes and the place's action test replays.</summary>
     /// <summary>Whether a window or door type's clear opening is confirmed as the check reads it (GOD-74): its stamp
     /// holds for the type's values now (<see cref="ClearStamp.Why"/>, as InteriorReader.ClearNow reads them). A stamp
     /// naming a maker's parameter is checked against no value here (the type's parameters are read with the inside of the
@@ -628,17 +625,24 @@ public static class SetupFacts
     public static bool ClearConfirmedNow(MarkedElement e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
-        if (stamp is null)
-            return false;
-        var door = MarkReading.KindOf(e) == MarkedKind.Door;
-        var now = new ClearValues(e.TypeUniqueId, e.TypeWidth, e.TypeHeight, Marks.Text(MarkReading.Value(e, Marks.Operation)),
-                                  Marks.Length(MarkReading.Value(e, Marks.ClearWidth)), Marks.Length(MarkReading.Value(e, Marks.ClearHeight)),
-                                  door ? null : Marks.Length(MarkReading.Value(e, Marks.ClearOffset)), Marks.Text(MarkReading.Value(e, Marks.ClearSource)),
-                                  InteriorReader.MappedName(stamp), null, door);
-        return ClearStamp.Why(stamp, now, new Dictionary<string, double>()) is null;
+        return Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed)) is not null && ClearStampWhy(e) is null;
     }
 
+    /// <summary>Why a type's stamp doesn't confirm its clear opening now (<see cref="ClearConfirmedNow"/>), or null.</summary>
+    public static string? ClearStampWhy(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        var door = MarkReading.KindOf(e) == MarkedKind.Door;
+        return ClearStamp.Why(stamp, new ClearValues(e.TypeUniqueId, e.TypeWidth, e.TypeHeight, Marks.Text(MarkReading.Value(e, Marks.Operation)),
+                                  Marks.Length(MarkReading.Value(e, Marks.ClearWidth)), Marks.Length(MarkReading.Value(e, Marks.ClearHeight)),
+                                  door ? null : Marks.Length(MarkReading.Value(e, Marks.ClearOffset)), Marks.Text(MarkReading.Value(e, Marks.ClearSource)),
+                                  InteriorReader.MappedName(stamp), null, door), new Dictionary<string, double>());
+    }
+
+    /// <summary>What Save and check writes, in one undo: the facts chosen (each forgotten once written), the place for
+    /// the address saved with them, the code books ticked, and the Sleeping rooms tab's ticks; with what it refuses. The one list the pane
+    /// writes and the place's action test replays.</summary>
     public static (IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems) SaveWrites(RevitModel model, SetupDraft draft, SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -1972,6 +1976,10 @@ public static class SetupChecklist
         var clearSet = types.Count(t => SetupFacts.ClearConfirmedNow(t.First()));
         var clearUnset = types.Where(t => !SetupFacts.ClearConfirmedNow(t.First())).SelectMany(t => t.Select(e => e.UniqueId)).ToList();
         var clearNotes = ClearPrefills.Plan(model).Select(p => p.Line).ToList();
+        // a type whose stamp no longer holds: said why, so it is confirmed again (GOD-74, review round 1)
+        clearNotes.AddRange(types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is not null
+                                             && !SetupFacts.ClearConfirmedNow(t.First()))
+                                 .Select(t => $"{TypeName(t.First())}: {SetupFacts.ClearStampWhy(t.First())}"));
 
         string Blank(MarkDefinition m) => SetupWords.InBuildingWords(m.Description, noun);
         // each window and door asked, with the room it serves (sleeping rooms first), its size and what its mark holds, for
