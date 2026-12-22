@@ -442,13 +442,13 @@ def _engine_room(rid, name, shape, fixed, through: str | None) -> dict:
             "use": through or "other", "lockable": False, "pass_through": bool(through)}
 
 
-def _stepped_onto(things, doors) -> dict:
+def _stepped_onto(things, doors, shape) -> dict:
     """The stairs and ramps (`walked` in the read) that one of these doors opens onto: the door stands in the thing's
     own box, as a door at the head of a stair does. {index of the thing: [those doors]}. Used only to say why a room
     whose path must end at such a door isn't measured: a stair or ramp is always a whole obstacle, and nothing of it
     is ever taken out (review rounds 6 and 7: every cut tried made some path shorter than the walk)."""
     from shapely.geometry import Point, Polygon
-    out = {}
+    out, room = {}, Polygon(shape[0], shape[1])
     for i, t in enumerate(things or []):
         if not (isinstance(t, dict) and t.get("walked") is True):
             continue
@@ -456,6 +456,10 @@ def _stepped_onto(things, doors) -> dict:
         if ring is None:
             continue
         box = Polygon(ring)
+        if not box.is_valid:
+            box = box.buffer(0)
+        if room.intersection(box).area <= 0.05:        # outside steps, or a stair in a space beyond the door: not in this room's floor
+            continue
         for d, _ in doors or []:
             at, wall = d.get("at"), d.get("wall_ft")
             if isinstance(at, (list, tuple)) and len(at) == 2 and all(isinstance(v, (int, float)) and math.isfinite(v) for v in at) \
@@ -829,8 +833,8 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                     lacking = [names.get(x, "a room") for x in serves if own.get(x, (None,))[0] is None]
                     problem = (f"{', '.join(lacking[:4]) or 'A room'}, reached only through this one, {'has' if len(lacking) < 2 else 'have'} no people count yet "
                                "(Step 05): their people leave through here (§1004.2.1).")
-                elif not to_corridor and not lobby and direct and _stepped_onto(f.things, direct):
-                    onto = _stepped_onto(f.things, direct)  # the path must end at a door a stair or ramp stands across: never measured
+                elif not to_corridor and not lobby and direct and _stepped_onto(f.things, direct, shape):
+                    onto = _stepped_onto(f.things, direct, shape)  # the path must end at a door a stair or ramp stands across: never measured
                     problem = "; ".join(f"{f._door(d)} opens onto a {'ramp' if 'ramp' in str(f.things[i].get('name') or '').lower() else 'stair'} "
                                         "that stands in the room's floor: Gordium can't measure past it. Measure this room by hand, or check "
                                         f"the {'ramp' if 'ramp' in str(f.things[i].get('name') or '').lower() else 'stair'}'s outline"
@@ -942,10 +946,12 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                                     f"{len(mine_doors)} doors: measured out the {'door' if len(doors) == 1 else 'doors'} to the corridor.")
                             if kind == "direct":           # said on the card: nothing past that door is measured
                                 card["note"] = (card["note"] + " " if card["note"] else "") + \
-                                    f"The path ends at {', '.join(x['name'] for x in doors)}, ticked as " + \
-                                    ("leading out through an enclosed space marked \"Not a room\" in Step 01 (an exit only if that space is outdoors and leads away from the building)"
-                                     if any(x["id"] in held[2] for x in doors) else "opening straight to the outside or into an exit stair") + \
-                                    ": nothing beyond it is measured."
+                                    "The path ends at " + "; ".join(
+                                        ", ".join(x["name"] for x in some) + ", ticked as " + what for some, what in (
+                                            ([x for x in doors if x["id"] in held[2]], "leading out through an enclosed space marked \"Not a room\" in "
+                                             "Step 01 (an exit only if that space is outdoors and leads away from the building)"),
+                                            ([x for x in doors if x["id"] not in held[2]], "opening straight to the outside or into an exit stair"))
+                                        if some) + ": nothing beyond it is measured."
                             if void:                       # a door into a walled-in space: never a way out or a path's end, and said
                                 card["note"] = (card["note"] + " " if card["note"] else "") + "; ".join(void[:4]) + ". It is not taken as a way out."
                             if kind == "direct":
