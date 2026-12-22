@@ -131,7 +131,11 @@ public static class RoomChips
         ArgumentNullException.ThrowIfNull(box);
         var sleeping = list == RoomsMarks.SleepingKey;
         var stated = Stated(draft, list, mark, box.Id, box.Name);
-        var (choice, result) = Next(box.Held, sleeping && box.PreTicked, stated, Choice(draft, list, mark, box.Id, box.Name), action);
+        var preTicked = sleeping && box.PreTicked;
+        // a "left blank" kept from a pre-tick no longer there (its bed deleted since) is no answer: the chip reads as the
+        // page does (review round 2), never a Yes from a click on a No it shows
+        var now = Choice(draft, list, mark, box.Id, box.Name) is var c && c == ChipChoice.Blank && !preTicked ? ChipChoice.None : c;
+        var (choice, result) = Next(box.Held, preTicked, stated, now, action);
         if (result != ChipResult.Changed)
             return result;
         if (sleeping)

@@ -255,6 +255,22 @@ public sealed class RoomChipsTests
         Assert.Equal(TickAnswer.Yes, Chip(House, undone, "bed1").Answer);
     }
 
+    /// <summary>Review round 2: a "left blank" kept from a pre-tick that is gone (its bed deleted since) is no answer: a
+    /// click on the No the statement shows clears it, never a Yes.</summary>
+    [Fact]
+    public void A_left_blank_from_a_pre_tick_no_longer_there_reads_as_no_answer()
+    {
+        var withBed = Model(Room("den", "Den"), Room("hall", "Hall")) with { Beds = [new BedInRoom("den", "Bunk Bed", "Twin")] };
+        var draft = Seen(withBed);
+        Press(withBed, draft, "den", ChipAction.Click);                          // the pre-tick cleared: left blank
+        var noBed = Model(Room("den", "Den"), Room("hall", "Hall"));            // the bed deleted in Revit
+        draft.SeeRooms(SleepingRooms.Rows(noBed, draft));
+        draft.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(noBed, draft), draft));
+        Assert.Equal(TickAnswer.No, Chip(noBed, draft, "den").Answer);          // the page and the chip say No
+        Press(noBed, draft, "den", ChipAction.Click);                            // a click on that No
+        Assert.NotEqual(TickAnswer.Yes, Chip(noBed, draft, "den").Answer);      // clears it, never a Yes
+    }
+
     /// <summary>Review round 1 of GOD-76: the statement "The unticked ones are No" never covers a pre-tick the architect
     /// cleared (a bed drawn in the Den): it needs its own Mark No, as a room whose name says sleeping does. Before the
     /// fix the cleared Den was counted, covered and written No.</summary>
