@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 31580 >>
+<< /Length 31620 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -360,7 +360,7 @@ BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 315.9 Td (NEEDS REVIEW: Exit access trave
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 309.4 Td (1017.2\) and 2 more) Tj ET
 0.5 w [] 0 d
 0.98 0.89 0.88 rg 588.22 331.4 m 765.1 331.4 l 765.1 271.4 l 588.22 271.4 l h f
-BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 323.4 Td (32'-6 1/2") Tj ET
+BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 323.4 Td (32'-6 1/2" sampled, not proved) Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 591.22 315.9 Td (DOES NOT COMPLY: A space's one exit, R-2 \(BCNYS Table 1006.2.1\)) Tj ET
 0.5 w [] 0 d
 1 0.95 0.84 rg 765.1 331.4 m 994 331.4 l 994 271.4 l 765.1 271.4 l h f
@@ -405,7 +405,7 @@ BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 255.9 Td (NEEDS REVIEW: Exit access trave
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 249.4 Td (1017.2\) and 2 more) Tj ET
 0.5 w [] 0 d
 0.98 0.89 0.88 rg 588.22 271.4 m 765.1 271.4 l 765.1 211.4 l 588.22 211.4 l h f
-BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 263.4 Td (32'-6 1/2") Tj ET
+BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 263.4 Td (32'-6 1/2" sampled, not proved) Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 591.22 255.9 Td (DOES NOT COMPLY: A space's one exit, R-2 \(BCNYS Table 1006.2.1\)) Tj ET
 0.5 w [] 0 d
 1 0.95 0.84 rg 765.1 271.4 m 994 271.4 l 994 211.4 l 765.1 211.4 l h f
@@ -627,13 +627,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (711ec) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (99c317223b95a05259c8f90fb50246fef81044cb595a585dff71cba583229) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cea) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (3cda2c8bcb0c8bfe1acc4cbcd23b695fdb65828744f97fa84a7cf6e407182) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c1e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (043a3fe2614ae9040a37ce037dd389d043ac9b71e4c20a7f752f26bbaebc) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (9b26) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (94700fae8eb2a1e4fb1cc22cef71a02d7a78314d3a16cc745c9b9c217cb3) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (2e7c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1316,13 +1316,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (711ec) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (99c317223b95a05259c8f90fb50246fef81044cb595a585dff71cba583229) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cea) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (3cda2c8bcb0c8bfe1acc4cbcd23b695fdb65828744f97fa84a7cf6e407182) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c1e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (043a3fe2614ae9040a37ce037dd389d043ac9b71e4c20a7f752f26bbaebc) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (9b26) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (94700fae8eb2a1e4fb1cc22cef71a02d7a78314d3a16cc745c9b9c217cb3) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (2e7c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1553,13 +1553,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (711ec) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (99c317223b95a05259c8f90fb50246fef81044cb595a585dff71cba583229) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cea) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (3cda2c8bcb0c8bfe1acc4cbcd23b695fdb65828744f97fa84a7cf6e407182) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c1e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (043a3fe2614ae9040a37ce037dd389d043ac9b71e4c20a7f752f26bbaebc) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (9b26) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (94700fae8eb2a1e4fb1cc22cef71a02d7a78314d3a16cc745c9b9c217cb3) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (2e7c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1582,7 +1582,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 9609 >>
+<< /Length 9636 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: LEVEL 1) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1622,8 +1622,8 @@ BT /F2 6 Tf 0.1 0.1 0.1 rg 518.6 534.4 Td (EXIT Stair East door L1) Tj ET
 1 1 1 rg 0.1 0.1 0.1 RG 148.2 395.9 m 293.17 395.9 l 293.17 385.9 l 148.2 385.9 l h B
 BT /F2 6 Tf 0.1 0.1 0.1 rg 152.2 388.4 Td (Most remote point: travel 53'-11 1/2" \(measured\)) Tj ET
 0.7 w [] 0 d
-1 1 1 rg 0.1 0.1 0.1 RG 148.2 665.9 m 258.49 665.9 l 258.49 655.9 l 148.2 655.9 l h B
-BT /F2 6 Tf 0.1 0.1 0.1 rg 152.2 658.4 Td (Common path 32'-6 1/2" \(measured\)) Tj ET
+1 1 1 rg 0.1 0.1 0.1 RG 148.2 665.9 m 284.83 665.9 l 284.83 655.9 l 148.2 655.9 l h B
+BT /F2 6 Tf 0.1 0.1 0.1 rg 152.2 658.4 Td (Common path 32'-6 1/2" sampled, not proved) Tj ET
 BT /F2 7 Tf 0 0 0 rg 68 45.6 Td (SCALE: 1/8" = 1'-0") Tj ET
 0.5 w [] 0 d
 0.1 0.1 0.1 rg 0.1 0.1 0.1 RG 268 48.6 m 304 48.6 l 304 45.6 l 268 45.6 l h B
@@ -1657,8 +1657,8 @@ BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 488.9 Td (Exits: 2 provided \(NEEDS REVIEW: A
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 480.4 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 469.9 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 461.4 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 450.9 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 442.4 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 450.9 Td (Common path: 32'-6 1/2" sampled, not proved \(DOES NOT COMPLY: A) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 442.4 Td (space's one exit, R-2 \(BCNYS Table 1006.2.1\)\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 431.9 Td (Exit Stair West door L1: Stair West door L1, 2'-10" clear) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 421.4 Td (Exit Stair East door L1: Stair East door L1, 2'-10" clear) Tj ET
 1.2 w [] 0 d
@@ -1699,13 +1699,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (711ec) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (99c317223b95a05259c8f90fb50246fef81044cb595a585dff71cba583229) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cea) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (3cda2c8bcb0c8bfe1acc4cbcd23b695fdb65828744f97fa84a7cf6e407182) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c1e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (043a3fe2614ae9040a37ce037dd389d043ac9b71e4c20a7f752f26bbaebc) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (9b26) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (94700fae8eb2a1e4fb1cc22cef71a02d7a78314d3a16cc745c9b9c217cb3) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (2e7c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1728,7 +1728,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
 endobj
 13 0 obj
-<< /Length 9745 >>
+<< /Length 9772 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: LEVEL 2) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1768,8 +1768,8 @@ BT /F2 6 Tf 0.1 0.1 0.1 rg 518.6 534.4 Td (EXIT Stair East door L2) Tj ET
 1 1 1 rg 0.1 0.1 0.1 RG 148.2 395.9 m 293.17 395.9 l 293.17 385.9 l 148.2 385.9 l h B
 BT /F2 6 Tf 0.1 0.1 0.1 rg 152.2 388.4 Td (Most remote point: travel 53'-11 1/2" \(measured\)) Tj ET
 0.7 w [] 0 d
-1 1 1 rg 0.1 0.1 0.1 RG 148.2 665.9 m 258.49 665.9 l 258.49 655.9 l 148.2 655.9 l h B
-BT /F2 6 Tf 0.1 0.1 0.1 rg 152.2 658.4 Td (Common path 32'-6 1/2" \(measured\)) Tj ET
+1 1 1 rg 0.1 0.1 0.1 RG 148.2 665.9 m 284.83 665.9 l 284.83 655.9 l 148.2 655.9 l h B
+BT /F2 6 Tf 0.1 0.1 0.1 rg 152.2 658.4 Td (Common path 32'-6 1/2" sampled, not proved) Tj ET
 BT /F2 7 Tf 0 0 0 rg 68 45.6 Td (SCALE: 1/8" = 1'-0") Tj ET
 0.5 w [] 0 d
 0.1 0.1 0.1 rg 0.1 0.1 0.1 RG 268 48.6 m 304 48.6 l 304 45.6 l 268 45.6 l h B
@@ -1803,8 +1803,8 @@ BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 488.9 Td (Exits: 2 provided \(NEEDS REVIEW: A
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 480.4 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 469.9 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 461.4 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 450.9 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 442.4 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 450.9 Td (Common path: 32'-6 1/2" sampled, not proved \(DOES NOT COMPLY: A) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 442.4 Td (space's one exit, R-2 \(BCNYS Table 1006.2.1\)\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 431.9 Td (Exit Stair West door L2: Stair West door L2, 2'-10" clear) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 421.4 Td (Exit Stair East door L2: Stair East door L2, 2'-10" clear) Tj ET
 BT /F2 7 Tf 0 0 0 rg 766.4 404.9 Td (NOTES) Tj ET
@@ -1847,13 +1847,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (711ec) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (99c317223b95a05259c8f90fb50246fef81044cb595a585dff71cba583229) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cea) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (3cda2c8bcb0c8bfe1acc4cbcd23b695fdb65828744f97fa84a7cf6e407182) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c1e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (043a3fe2614ae9040a37ce037dd389d043ac9b71e4c20a7f752f26bbaebc) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (9b26) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (94700fae8eb2a1e4fb1cc22cef71a02d7a78314d3a16cc745c9b9c217cb3) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (2e7c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1943,13 +1943,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (711ec) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (99c317223b95a05259c8f90fb50246fef81044cb595a585dff71cba583229) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cea) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (3cda2c8bcb0c8bfe1acc4cbcd23b695fdb65828744f97fa84a7cf6e407182) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c1e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (043a3fe2614ae9040a37ce037dd389d043ac9b71e4c20a7f752f26bbaebc) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (9b26) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (94700fae8eb2a1e4fb1cc22cef71a02d7a78314d3a16cc745c9b9c217cb3) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (2e7c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1982,20 +1982,20 @@ xref
 0000000155 00000 n 
 0000000252 00000 n 
 0000000354 00000 n 
-0000031986 00000 n 
-0000032123 00000 n 
-0000067539 00000 n 
-0000067676 00000 n 
-0000082590 00000 n 
-0000082728 00000 n 
-0000092389 00000 n 
-0000092528 00000 n 
-0000102325 00000 n 
-0000102464 00000 n 
-0000108237 00000 n 
-0000108376 00000 n 
+0000032026 00000 n 
+0000032163 00000 n 
+0000067579 00000 n 
+0000067716 00000 n 
+0000082630 00000 n 
+0000082768 00000 n 
+0000092456 00000 n 
+0000092595 00000 n 
+0000102419 00000 n 
+0000102558 00000 n 
+0000108331 00000 n 
+0000108470 00000 n 
 trailer
 << /Size 18 /Root 1 0 R /Info 17 0 R >>
 startxref
-108525
+108619
 %%EOF
