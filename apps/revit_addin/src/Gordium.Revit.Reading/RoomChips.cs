@@ -193,4 +193,12 @@ public static class RoomChips
         ArgumentNullException.ThrowIfNull(press);
         return press;
     }
+
+    /// <summary>The longest a double click's second press may follow the first and still press the chip it began on (ms):
+    /// Windows' default double-click time, 500 ms, with room for a redraw.</summary>
+    public const long DoubleClickMs = 700;
+
+    /// <summary>Whether a second press at <paramref name="now"/> follows a chip click at <paramref name="at"/> closely enough
+    /// to be its double click (ms, Environment.TickCount64): a later one never presses that chip again.</summary>
+    public static bool WithinDoubleClick(long at, long now) => at > 0 && now >= at && now - at <= DoubleClickMs;
 }

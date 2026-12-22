@@ -26,6 +26,10 @@ internal sealed class RoomsStep : ISetupStep
     /// <summary>The chip a double click began on, pressed again by its second press (RoomChips.SecondPressOf), or null.</summary>
     private static Action? _lastChipClick;
 
+    /// <summary>When <see cref="_lastChipClick"/> was set: a second press counts only within a double click's time of it
+    /// (focused review: never a stale chip pressed later, from a keyboard press or a double click begun off any chip).</summary>
+    private static long _lastChipClickAt;
+
     private readonly SetupControls _c;
     private readonly SetupScreen _screen;
     private readonly SetupDraft _draft;
@@ -1352,6 +1356,7 @@ internal sealed class RoomsStep : ISetupStep
         {
             Press(ChipAction.Click);
             _lastChipClick = RoomChips.SecondPressOf(list.Key, b.Id, () => Press(ChipAction.Click));
+            _lastChipClickAt = Environment.TickCount64;
         };
         // Mark No: on every chip not showing a No (a No is cleared by a click on it)
         if (b.Answer != TickAnswer.No || b.Pending)
@@ -1388,7 +1393,8 @@ internal sealed class RoomsStep : ISetupStep
             e.Handled = true;
             var again = _lastChipClick;
             _lastChipClick = null;
-            again?.Invoke();
+            if (RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64))
+                again?.Invoke();
         };
         // a right-click on the chip does as its Mark No (no menu); only one begun on this chip, never a double
         // right-click's second (it would mark the next chip No)

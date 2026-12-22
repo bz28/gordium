@@ -319,7 +319,11 @@ public sealed class RoomChipsTests
         // a double click is two clicks on the chip it began on (blank → Yes → blank: orchestrator, Dec 22): its second
         // press presses that chip again, never the element under the pointer, and a first press forgets any earlier one
         Assert.Contains("if (!SetupPages.SecondClick(e.ClickCount))\n            {\n                _lastChipClick = null;", chip, StringComparison.Ordinal);
-        Assert.Contains("e.Handled = true;\n            var again = _lastChipClick;\n            _lastChipClick = null;\n            again?.Invoke();", chip, StringComparison.Ordinal);
+        Assert.Contains("e.Handled = true;\n            var again = _lastChipClick;\n            _lastChipClick = null;\n            if (RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64))\n                again?.Invoke();", chip, StringComparison.Ordinal);
+        // a second press long after (a keyboard press, a double click begun off any chip) never presses that chip
+        Assert.True(RoomChips.WithinDoubleClick(1_000, 1_400));
+        Assert.False(RoomChips.WithinDoubleClick(1_000, 3_000));
+        Assert.False(RoomChips.WithinDoubleClick(0, 100));
         Assert.Contains("Press(ChipAction.Click);\n            _lastChipClick = RoomChips.SecondPressOf(list.Key, b.Id, () => Press(ChipAction.Click));", chip, StringComparison.Ordinal);
         Assert.Contains("pill.PreviewMouseRightButtonDown += (_, e) => right = !SetupPages.SecondClick(e.ClickCount);", chip, StringComparison.Ordinal);
         Assert.Contains("if (mine)\n                Press(ChipAction.MarkNo);", chip, StringComparison.Ordinal);
