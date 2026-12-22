@@ -108,11 +108,14 @@ def _rows(result):
 
 
 @pytest.fixture
-def results_only(monkeypatch):
-    """The walks below compare only the check's rule results, parts' rows and words, never which Setup facts it asks:
-    working those out (setup_facts.settling_detail, every blank fact tried against every rule) was about half of each
-    check again and writes nothing else (it fills only setup_facts and the three setup_fact_* parts), so the checks
-    the walk runs skip it. The core answer above keeps the real one: the facts left out are its own (GOD-120)."""
+def results_only(core, monkeypatch):
+    """The walks below (the facts left out, each fact's topics, each fact's count) compare only the check's rule
+    results, parts' rows and the pane's items, never which Setup facts it asks: working those out
+    (setup_facts.settling_detail, every blank fact tried against every rule) was three quarters of each check again
+    and writes nothing else (it fills only setup_facts and the three setup_fact_* parts), so the checks the walks run
+    skip it. The core answer (worked out first: this fixture asks for it) keeps the real one: the facts walked and what each is said to settle are its own.
+    GOD-120: on 72 of the walks' checks (every fact left out, each way, and four asked facts) the results, rows and
+    items were the same with and without it, 145 s against 642 s."""
     monkeypatch.setattr(setup_facts, "settling_detail", lambda *a, **k: {})
 
 
@@ -273,7 +276,7 @@ def test_each_fact_is_said_under_topics_or_all(core):
 
 
 @pytest.mark.parametrize("fact", sorted(setup_facts.candidates(CORE)))
-def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, fact):
+def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, results_only, fact):
     """The property, checked by whole checks run again (never the module's own reading): stating a fact with named
     topics, each way it takes, moves only results in those topics (or in none), so a question is never folded away
     from a result it settles. One fact a test (CI: one walk of every fact ran 10 minutes, past a part's time limit)."""
@@ -311,7 +314,7 @@ def test_each_fact_says_how_it_settles_rules(core):
 
 
 @pytest.mark.parametrize("fact", ["areas_of_refuge", "elevators", "fire_rated_glazing", "shafts_or_floor_openings"])
-def test_a_facts_count_is_the_rules_its_answer_alone_moves(core, fact):
+def test_a_facts_count_is_the_rules_its_answer_alone_moves(core, results_only, fact):
     """The property, checked by whole checks run again: stating the fact either way, every other blank fact left
     blank, moves exactly the rules its count says (too high ranked Elevators above lines that settle more: C6; too low
     would rank a question below one that settles less)."""
