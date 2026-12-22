@@ -287,10 +287,15 @@ internal static class Program
                                                            noneReadings: readings);
                         Step(make(theme, []), "03g_setup_building_checklist_readings_apartment", 1150, dark, p =>
                         {
-                            p.Setup(title, readScreen, new SetupDraft(), [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
+                            // the "N more" fold closed, as the card opens (Revit eval of #572: the twelve-unit's four
+                            // readings sat under "17 more", unseen): each line carrying a reading is shown above it
+                            p.Setup(title, readScreen, new SetupDraft(), [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            Check(BuildingChecklist.Items(readScreen).TakeWhile(i => i.Hint is { ReadNone: true }).Count()
+                                  == BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true }),
+                                  "03g: the lines carrying a reading come first, right under Use what the model shows");
                             var said = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
                             var offered = BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true });
                             Check(readings.Count > 0 && offered > 0

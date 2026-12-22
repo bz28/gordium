@@ -179,6 +179,30 @@ public sealed class BuildingChecklistTests
         Assert.All(HasNone.Claims, k => Assert.Null(HasNone.Tick(model, k)));
     }
 
+    /// <summary>Revit eval of #572: the twelve-unit's four readings of none sat under "17 more", the button far above
+    /// them, and with the fold closed nothing said they waited (the button offers no reading over a line unseen). A line
+    /// carrying a reading now comes first, right under the button; the others keep their order.</summary>
+    [Fact]
+    public void Lines_carrying_a_reading_come_first_under_the_button_never_folded()
+    {
+        var plain = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null));
+        Assert.True(plain.Count > BuildingChecklist.Shown);
+        // without it, these two sit under the fold
+        Assert.DoesNotContain(BuildingChecklist.OnScreen(plain, foldOpen: false), i => i.Mark == Marks.NoShipLadders || i.Mark == Marks.NoBasements);
+        var none = new Dictionary<Guid, string>
+        {
+            [Marks.NoShipLadders.Guid] = "each flight is within a stairway's limits",
+            [Marks.NoBasements.Guid] = "the lowest floor of rooms is above the ground",
+        };
+        var items = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null, noneReadings: none));
+        Assert.Equal([Marks.NoShipLadders, Marks.NoBasements], items.Take(2).Select(i => i.Mark));
+        Assert.Equal(plain.Select(i => i.Mark).Where(m => m != Marks.NoShipLadders && m != Marks.NoBasements), items.Skip(2).Select(i => i.Mark));
+        // with the fold closed, the button offers both
+        var use = ChecklistFromModel.Suggested(items, null, BuildingChecklist.OnScreen(items, foldOpen: false));
+        Assert.Contains((Marks.NoShipLadders, "Yes"), use);
+        Assert.Contains((Marks.NoBasements, "Yes"), use);
+    }
+
     /// <summary>Plan A3: the lines the last check counted come first, the most rules settled first (a stable order: two
     /// of one count keep the card's), the lines not counted after in the card's order; each says its count. A line the
     /// check said settles nothing isn't shown (moot), as before; the order never answers a line.</summary>
