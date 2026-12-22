@@ -61,9 +61,13 @@ public static class ExcelExport
 
     /// <summary>Why the check followed can't be exported now, or null when it can: nothing checked, results that no
     /// longer stand (the summary's own refusal), or no workbook written for that check (with the checker's own reason,
-    /// <paramref name="error"/>, when it gave one: <see cref="KeepError"/>).</summary>
-    public static string? Refusal(ResultModel? model, DateTime checkedAt, bool written, string? error = null)
+    /// <paramref name="error"/>, when it gave one: <see cref="KeepError"/>). <paramref name="checking"/>: a check is
+    /// waiting or running; then it is refused first, whatever was checked before (the design pass, screens 7 and 14:
+    /// the workbook would be the previous check's).</summary>
+    public static string? Refusal(ResultModel? model, DateTime checkedAt, bool checking, bool written, string? error = null)
     {
+        if (checking)
+            return PaneWords.ExportWhileChecking("Export to Excel");
         if (model is null)
             return $"Nothing has been checked in this session yet: {CheckWords.RunFirst}, then Export to Excel.";
         if (ComplianceSummary.Refusal(model, checkedAt) is { } stale)
@@ -128,6 +132,7 @@ public static class ExcelExport
         ArgumentNullException.ThrowIfNull(project);
         var bad = new HashSet<char>("<>:\"/\\|?*");
         var safe = new string([.. project.Select(c => c < 32 || bad.Contains(c) ? '_' : c)]).Trim().TrimEnd('.');
-        return $"{(safe.Length == 0 ? "Project" : safe)} Gordium zoning and code {checkedAt.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture)}.xlsx";
+        // zoning off (GOD-109): the workbook has no zoning in it, so its name says code only
+        return $"{(safe.Length == 0 ? "Project" : safe)} Gordium {(ZoningSwitch.On ? "zoning and code" : "code")} {checkedAt.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture)}.xlsx";
     }
 }

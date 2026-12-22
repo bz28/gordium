@@ -33,6 +33,11 @@ internal sealed class ResultsPane : IDockablePaneProvider
         };
     }
 
+    /// <summary>Whether a check waits for Revit or runs: the pane's own busy state (from Save and check's or Check
+    /// again's click) or the one check flow (a check begun from the ribbon). The ribbon's Export items are greyed and
+    /// refuse then (<see cref="NotWhileChecking"/>, SaveSummaryCommand, ExportExcelCommand), as the pane's Export is.</summary>
+    internal static bool CheckRuns => CheckRun.Flow.Running || _view?.CheckRuns == true;
+
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
         SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, ConfirmNotStairs = ConfirmNotStairs, SaveTicks = SaveTicks, SaveTickSet = SaveTickSet, EditTypeOf = EditType,
@@ -729,7 +734,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// floor plans of the level most of them are on, then the 3D views, the first one that shows an element), so Revit's
     /// ShowElements zooms there at once instead of asking to search its closed views. The active view kept when it shows
     /// one, or when no view does (Revit's own search then, as before). Never changes the model.</summary>
-    private static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
+    internal static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
     {
         try
         {

@@ -641,7 +641,7 @@ public sealed class CodeBookRowsTests
         Assert.NotEmpty(CodeBookRows.AskedUnderBooks(listed, null));
         Assert.Equal(SetupSummary.MoreWaits, SetupSummary.MoreLine(screen, null));
         Assert.DoesNotMatch(@"\d", SetupSummary.MoreLine(screen, null));
-        Assert.Matches(@"^\d+ of \d+ answered$", SetupSummary.MoreLine(listed, null));
+        Assert.Matches(@"^\d+ of \d+ answered · optional$", SetupSummary.MoreLine(listed, null));
         // a list the worker couldn't make is final: every fact counted, as step 4 shows them all
         var failed = screen with { CodesProblem = "The checker couldn't list the code books." };
         Assert.True(Total(SetupSummary.MoreLine(failed, null)) > Total(SetupSummary.MoreLine(listed, null)));

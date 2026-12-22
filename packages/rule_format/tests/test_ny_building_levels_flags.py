@@ -10,7 +10,13 @@ flag aside; nothing passes on them, and unmeasured, each flag shows.
   aside only where no story can be three or more above another (stories_above_lowest_at_most at most 2): the roof
   clause's limit, stricter than the floors' (a fourth story is three above the first).
 - 1023.8 ("An interior exit stairway and ramp shall not continue below its level of exit discharge"): set aside only
-  where nothing lies below the level of exit discharge (no_level_below_exit_discharge)."""
+  where nothing lies below the level of exit discharge (no_level_below_exit_discharge).
+
+And a fourth (GOD-93), 907.2.9.1's Group R-2 manual fire alarm, required where "1. Any dwelling unit or sleeping unit
+is located three or more stories above the lowest level of exit discharge. 2. Any dwelling unit or sleeping unit is
+located more than one story below the highest level of exit discharge of exits serving the dwelling unit or sleeping
+unit. 3. The building contains more than 16 dwelling units or sleeping units": set aside only where none can hold
+(test_907_2_9_1_is_set_aside_only_where_none_of_its_three_conditions_can_hold)."""
 
 import pytest
 
@@ -67,9 +73,50 @@ def test_the_oracle_catches_a_flag_set_aside_the_wrong_way(book, ctx):
     assert outcome(wrong, values, allowed) != _law(rid, values)
 
 
-def test_only_these_three_flags_read_the_level_facts(book):
+FIRE_ALARM = "general.bc_907_2_9_1_group_r2_fire_alarm"
+UNITS = "dwelling_units_at_most"
+
+
+def test_only_these_four_flags_read_the_level_facts(book):
     readers = sorted(rid for rid, r in book.items()
                      if any(f in (r.get("applies_when") or "") or f in (r.get("check") or "") or
-                            any(f in w["when"] for w in r.get("review_when") or []) for f in FACTS))
-    assert readers == sorted(READS)
+                            any(f in w["when"] for w in r.get("review_when") or []) for f in FACTS + (UNITS,)))
+    assert readers == sorted([*READS, FIRE_ALARM])
     assert all(book[rid]["kind"] == "flag" for rid in readers)
+
+
+def _fire_alarm_law(values):
+    """907.2.9.1 from its words: set aside only where it is shown no condition holds. (1) needs every story at most two
+    above the lowest (the lowest level of exit discharge is no lower than the lowest story); (2) needs at most two
+    stories, or the lowest the only level of exit discharge (every door out on it); (3) needs at most 16 units. Only
+    a Group R-2 building's (R-2 or mixed): another group's is not applicable."""
+    group = values.get("occupancy_group")
+    if group is not None and group not in ("R-2", "mixed"):
+        return "not_applicable"
+    above, below, units = (values.get(k) for k in ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
+                                                   UNITS))
+    shown = (above is not None and above <= 2 and (above <= 1 or below is True)
+             and units is not None and units <= 16)
+    return "not_applicable" if shown else "needs_review"
+
+
+def test_907_2_9_1_is_set_aside_only_where_none_of_its_three_conditions_can_hold(book, ctx):
+    rule, allowed = book[FIRE_ALARM], ctx.allowed()
+    assert rule["kind"] == "flag" and "check" not in rule           # never a pass
+    for group in (None, "R-2", "mixed", "B"):
+        for above in (None, 0, 1, 2, 3, 4):
+            for below in (None, True):                               # measured yes, or not measured (never no)
+                for units in (None, 1, 12, 16, 17, 40):
+                    values = {k: v for k, v in zip(("occupancy_group", FACTS[0], FACTS[1], UNITS),
+                                                   (group, above, below, units)) if v is not None}
+                    got = outcome(rule, values, allowed)
+                    assert got == _fire_alarm_law(values), (values, got)
+
+
+def test_the_fire_alarm_oracle_catches_a_condition_left_out(book, ctx):
+    """Condition 2 left out: three stories with a door out on the second may put a unit two stories below it."""
+    allowed = ctx.allowed()
+    wrong = dict(book[FIRE_ALARM], applies_when='occupancy_group in ["R-2", "mixed"] and not '
+                                                '(stories_above_lowest_at_most <= 2 and dwelling_units_at_most <= 16)')
+    values = {"occupancy_group": "R-2", "stories_above_lowest_at_most": 2, UNITS: 12}
+    assert outcome(wrong, values, allowed) != _fire_alarm_law(values)
