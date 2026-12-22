@@ -23,14 +23,27 @@ internal static class RoomRead
         var phase = PhaseOf(doc, all);                                  // by the whole model: a choice of plans never changes the phase
         var unread = all.Where(r => r.Location is not null && r.Level is not null && !on.Contains(r.Level.UniqueId) && (phase is null || PhaseId(r) == phase.Id.Value))
             .Select(r => r.Level).GroupBy(l => l.UniqueId).Select(g => g.First()).OrderBy(l => l.Elevation).Select(l => (JsonNode)l.Name).ToArray();
-        // floor by floor: the groups already given on the other levels count for the building (508.1) without their plans
+        // the rooms of the other phases, not read, on every level: said when the phase read has none, or none on that level
+        var phases = all.Where(r => r.Area > 0 && r.Level is not null && phase is not null && PhaseId(r) != phase.Id.Value).GroupBy(PhaseId)
+            .Select(g => (JsonNode)new JsonObject
+            {
+                ["phase"] = doc.GetElement(new ElementId(g.Key))?.Name, ["rooms"] = g.Count(),
+                ["levels"] = new JsonArray([.. g.GroupBy(r => r.Level.UniqueId).OrderBy(l => l.First().Level.Elevation)
+                    .Select(l => (JsonNode)new JsonObject { ["level"] = l.First().Level.Name, ["rooms"] = l.Count() })]),
+            }).ToArray();
+        // floor by floor: the groups already given on the other levels count for the building (508.1) without their plans, and
+        // a room there with none is said
         var elsewhere = new JsonArray();
         foreach (var r in all.Where(r => r.Location is not null && r.Level is not null && !on.Contains(r.Level.UniqueId)
                                         && (phase is null || PhaseId(r) == phase.Id.Value)))
             // one not enclosed still counts, its area unknown; a redundant one is another room's area, as on a ticked floor
-            if (DocMarks.Text(r, DocMarks.OccupancyGroup.Guid) is { Length: > 0 } g
-                && (r.Area > 0 || r.GetBoundarySegments(new SpatialElementBoundaryOptions()) is not { Count: > 0 }))
-                elsewhere.Add(new JsonObject { ["level"] = r.Level.Name, ["elevation_ft"] = r.Level.Elevation, ["group"] = g.Trim(), ["area_sf"] = r.Area > 0 ? r.Area : null });
+            if (r.Area > 0 || r.GetBoundarySegments(new SpatialElementBoundaryOptions()) is not { Count: > 0 })
+                elsewhere.Add(new JsonObject
+                {
+                    ["level"] = r.Level.Name, ["elevation_ft"] = r.Level.Elevation,
+                    ["room"] = $"{r.get_Parameter(BuiltInParameter.ROOM_NAME)?.AsString()} ({r.Number})",
+                    ["group"] = DocMarks.Text(r, DocMarks.OccupancyGroup.Guid)?.Trim() is { Length: > 0 } g ? g : null, ["area_sf"] = r.Area > 0 ? r.Area : null,
+                });
         all = [.. all.Where(r => r.Location is null || r.Level is null || on.Contains(r.Level.UniqueId))];
         lock (Outlines)
         {
@@ -66,9 +79,7 @@ internal static class RoomRead
             ["format"] = "gordium_docs_read/1",
             ["project"] = doc.Title,
             ["phase"] = phase?.Name,
-            // the rooms of the other phases, not read: said when the phase read has none
-            ["elsewhere"] = new JsonArray([.. all.Where(r => r.Area > 0 && phase is not null && PhaseId(r) != phase.Id.Value).GroupBy(PhaseId)
-                .Select(g => (JsonNode)new JsonObject { ["phase"] = doc.GetElement(new ElementId(g.Key))?.Name, ["rooms"] = g.Count() })]),
+            ["elsewhere"] = new JsonArray(phases),
             ["levels"] = new JsonArray([.. levels.Select(l => (JsonNode)LevelRead(doc, l, rooms, phase))]),
             ["rooms"] = listed,
             ["unread_levels"] = new JsonArray(unread),
