@@ -23,10 +23,12 @@ The answer (`shown`) is words for the form, never a verdict:
 
 from __future__ import annotations
 
+import math
+
 from model_measurement.interior import has_none, none_readings
 from model_measurement.interior.through_floors import _feet, _levels, levels_below_rooms, stairs_through_floors
 
-from . import code_scope
+from . import code_scope, egress
 
 SHAFTS = "shafts_or_floor_openings"
 BASEMENTS = "basements"
@@ -118,8 +120,37 @@ def shown(interior, facts: dict | None, place=None) -> dict:
     if stairs := out["stairs_through_floors"]:
         more = f" and {len(stairs) - 1} more" if len(stairs) > 1 else ""
         _add(out["features"], SHAFTS, False, f"{stairs[0]['words']}{more}")
-    if "stairs" in unread or "features" in unread or "units" in unread and (interior.get("stairs") or interior.get("stairs_found")):
+    # units that can't be read: the stairs sent, or not sent at all (not read: review of #603, finding 1), may run
+    # through a floor; only the architect's "no stairs" (an empty list) shows none
+    if "units" in unread and (interior.get("stairs") or interior.get("stairs_found")
+                              or not isinstance(interior.get("stairs"), list)):
+        _add(out["features"], SHAFTS, False, "the model's units can't be read, so a stair may run through a floor")
+    if "stairs" in unread or "features" in unread:
         _add(out["features"], SHAFTS, False, "the model's stairs can't be read, so one may run through a floor")
+    if not isinstance(interior.get("stairs"), list) and SHAFTS not in out["features"]:
+        # the stairs not sent, beside a story count of two or more the check is given (the architect's, or the
+        # place's): a stair not read may run through a floor the model doesn't draw (review round 1 of #603's fixes)
+        def given():
+            block = interior.get("building")
+            if block is not None and not isinstance(block, dict):        # it may hold a count (review round 4)
+                return "the building block can't be read, so the building may have 2 stories"
+            held =block.get("stories_above_grade_plane") if isinstance(block, dict) else None
+            if held is not None and not (type(held) is int or type(held) is float and math.isfinite(held)):
+                return "the building block's story count can't be read, so the building may have 2 stories"
+            stories = egress._routes_stories(interior, facts)
+            # more than one: a half story above the first is a floor a stair runs through (review round 3)
+            if not (isinstance(stories, tuple) and stories[0] > 1):
+                return None
+            n = "more than a million" if stories[0] > 10 ** 6 else \
+                f"{stories[0]:g}" if isinstance(stories[0], float) else str(stories[0])
+            return stories[1].format(n=n)
+        # a count that can't be told may be two or more: never a none (review round 2 of #603's fixes)
+        if said := _safely(given, "a story count the check gives can't be read", unread, "stories"):
+            found = isinstance(interior.get("stairs_found"), list) and bool(interior["stairs_found"])
+            _add(out["features"], SHAFTS, False, f"{said}; " + (
+                "the stairs found may not be every stair of the model, so another may run through a floor (if they "
+                "are, tick Gordium: These are all the stairs)" if found
+                else "the model's stairs aren't read, so one may run through a floor (if it has none, say so in Setup)"))
     basement = _safely(lambda: has_none.below_entrance(interior), None, unread, "levels")
     if basement is None and below:
         lowest = next((b for b in below if isinstance(b.get("elevation"), (int, float))), below[0])
