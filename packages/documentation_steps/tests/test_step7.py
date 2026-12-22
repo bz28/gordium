@@ -826,7 +826,30 @@ def test_with_the_enclosed_spaces_unread_no_door_with_no_room_beyond_is_taken_fo
     for areas in (None, [area], [{**area, "doors": "d1"}], [{**area, "doors": [1]}]):
         got = stage1.check({**rd, "empty_areas": areas})["connect"]
         assert got["items"][0]["verdict"] == cr.NEEDS and not got["levels"][0]["exits"], areas
-    assert cr._no_room({"empty_areas": "none"}) == (set(), True) and cr._no_room({}) == (set(), True) and cr._no_room({"empty_areas": [7]})[1] is True
+    assert cr._no_room({"empty_areas": "none"})[:2] == (set(), True) and cr._no_room({})[:2] == (set(), True) and cr._no_room({"empty_areas": [7]})[1] is True
     assert rows({**rd, "empty_areas": [{**area, "doors": []}, {**area, "id": "t", "level": "L2"}]})["a"]["verdict"] == cr.CONNECTS
     got = stage1.check({**rd, "empty_areas": [{**area, "doors": ["d1"]}]})["connect"]
     assert got["items"][0]["verdict"] == cr.NEEDS and "Door 1 on its way can't be followed: it opens into an enclosed space with no Room: place a Room there." in got["items"][0]["reason"]
+
+
+def test_a_door_onto_a_space_step_01_was_told_is_not_a_room_is_asked_as_an_exit_and_never_told_to_get_a_room():
+    """A courtyard or walled patio (stack review round 5, finding 2): Step 01 accepted it, so Step 07 doesn't ask for a Room."""
+    rd = floor({"a": "office"}, [("a", None, EXIT)])
+    area = {"id": "s", "level": "L1", "area_sf": 400.0, "at": [5.0, 5.0], "doors": ["d1"]}
+    lv = {l["id"]: l["name"] for l in rd["levels"]}["L1"]
+    def with_(areas, said=f"{lv}@5.00,5.00,400.0"):
+        return {**rd, "empty_areas": areas, "building": {**(rd.get("building") or {}), "not_rooms": said}}
+    court = with_([area])
+    assert stage1.spaces_left(court) == []
+    got = stage1.check(court)["connect"]
+    assert got["items"][0]["verdict"] == cr.CONNECTS and "place a Room" not in json.dumps(got)
+    assert got["levels"][0]["exits"][0]["exit"]["to"].startswith('Opens into an enclosed space marked "Not a room" in Step 01: an exit only if')
+    unanswered = stage1.check(floor({"a": "office"}, [("a", None, PUB)]) | {"empty_areas": [area], "building": court["building"]})["connect"]
+    assert unanswered["items"][0]["verdict"] == cr.NEEDS and unanswered["levels"][0]["exits"][0]["exit"]["value"] is None       # asked, never taken
+    # not said, said of another space, or a space that grew since: held as before
+    for other in (with_([area], None), with_([area], f"{lv}@50.00,5.00,400.0"), with_([{**area, "area_sf": 600.0}]),
+                  with_([area, {**area, "id": "t", "at": [40.0, 5.0]}])):               # it also opens into a space still waiting
+        held = stage1.check(other)["connect"]
+        assert held["items"][0]["verdict"] == cr.NEEDS and "place a Room there" in held["items"][0]["reason"] and not held["levels"][0]["exits"]
+    # a said space with no doors told doesn't hold the floor's other doors
+    assert rows(with_([{k: v for k, v in area.items() if k != "doors"}]))["a"]["verdict"] == cr.CONNECTS

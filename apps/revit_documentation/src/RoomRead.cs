@@ -422,7 +422,17 @@ internal static class RoomRead
     /// moment and Revit is asked which doors it then finds beside it, and whether a point just past each door with a side
     /// to no Room is in it. An area Revit won't take a Room in, or any refusal, leaves `doors` out: the checker then holds
     /// every door of that level with no Room beyond, never taking it for the outside.</summary>
-    private static void DoorsInto(Document doc, Phase phase, List<(JsonObject Area, PlanCircuit Circuit)> empty)
+    /// <summary>Warnings of a transaction that is always rolled back are dropped; an error just rolls it back.</summary>
+    private sealed class Quiet : IFailuresPreprocessor
+    {
+        public FailureProcessingResult PreprocessFailures(FailuresAccessor failures)
+        {
+            failures.DeleteAllWarnings();
+            return FailureProcessingResult.Continue;
+        }
+    }
+
+    private static void DoorsInto(Document doc, Phase phase, List<(JsonObject Area, PlanCircuit Circuit)> empty, HashSet<ElementId> on)
     {
         if (empty.Count == 0)
             return;
@@ -438,13 +448,22 @@ internal static class RoomRead
                 var (a, b) = ConnectRead.Sides(d, phase);
                 foreach (var p in placed.Where(p => a?.Id == p.Room.Id || b?.Id == p.Room.Id))
                     p.Doors.Add(d.UniqueId);
-                if (a is not null && b is not null || d.Location is not LocationPoint { Point: { } at } || d.FacingOrientation is not { } face || face.IsZeroLength())
+                // a door with no insertion point (one in a curtain wall): the middle of its box, as steps 06 and 07 place it
+                var at = d.Location is LocationPoint { Point: { } point } ? point : d.get_BoundingBox(null) is { } box ? (box.Min + box.Max) / 2 : null;
+                if (a is not null && b is not null || at is null || d.FacingOrientation is not { } face || face.IsZeroLength())
                     continue;
+                // only the empty areas of the door's own floor (the floor of its rooms, as steps 06 and 07 place it): an
+                // "open to below" area over a lobby is another floor's, and never the far side of the lobby's front door
+                var floor = ExitPlanRead.DoorLevel(d, a, b, on);
+                var known = new[] { a, b }.OfType<Room>().Where(r => placed.All(p => p.Room.Id != r.Id)).ToList();
                 var reach = ((d.Host as Wall)?.Width ?? 1) / 2 + 1;         // a foot past the wall's face, on each side
-                foreach (var p in placed)
+                foreach (var p in placed.Where(p => p.Room.LevelId == floor))
                 {
                     var z = (doc.GetElement(p.Room.LevelId) as Level)?.ProjectElevation + 3 ?? at.Z + 3;
-                    if (new[] { reach, -reach }.Any(by => p.Room.IsPointInRoom(new XYZ(at.X + by * face.X, at.Y + by * face.Y, z))))
+                    XYZ Past(double by, double height) => new(at.X + by * face.X, at.Y + by * face.Y, height);
+                    // the side its own room is on is not the side asked about
+                    if (new[] { reach, -reach }.Any(by => !known.Any(r => r.IsPointInRoom(Past(by, (doc.GetElement(r.LevelId) as Level)?.ProjectElevation + 3 ?? z)))
+                                                          && p.Room.IsPointInRoom(Past(by, z))))
                         p.Doors.Add(d.UniqueId);
                 }
             }
@@ -463,6 +482,8 @@ internal static class RoomRead
         var found = new JsonArray();
         var empty = new List<(JsonObject Area, PlanCircuit Circuit)>();
         using var t = new Transaction(doc, "Gordium: read the enclosed areas");
+        // Rooms are placed for a moment below and rolled back: nothing Revit warns of then is the architect's to see
+        t.SetFailureHandlingOptions(t.GetFailureHandlingOptions().SetClearAfterRollback(true).SetFailuresPreprocessor(new Quiet()));
         t.Start();
         try
         {
@@ -479,7 +500,7 @@ internal static class RoomRead
                     empty.Add((area, c));
                 }
             }
-            DoorsInto(doc, phase, empty);
+            DoorsInto(doc, phase, empty, [.. levels.Select(l => l.Id)]);
             return found;
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException) { return null; }

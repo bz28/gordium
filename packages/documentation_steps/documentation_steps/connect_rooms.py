@@ -153,6 +153,7 @@ class Door:
     mark: str | None = None
     leads: str | None = None        # set for a door that may be an exit: OUTSIDE, or the stair's room id
     broken: str | None = None       # why nothing is followed through it
+    court: bool = False             # it opens into an enclosed space Step 01 was told is not a room (a courtyard, a walled patio)
     void: bool = False              # its no-room side is, or may be, an enclosed space with no Room: never "outside", never an exit
     holder: str | None = None       # a join: the room whose mark keeps whether the two rooms are open to each other
     key: str | None = None          # a join: that answer's key in the mark ("open:<the other room's id>")
@@ -214,7 +215,7 @@ def floors(read: dict, levels: list[dict], rooms: list) -> dict | None:
         return None                     # no doors read, or a read that isn't in its format: the page stops, nothing is traced
     points = {r.get("id"): r for r in got.get("rooms") or [] if isinstance(r, dict)}
     every = {r.id: r for r in rooms}
-    into, untold = _no_room(read)
+    into, untold, courts = _no_room(read)
     out = {}
     for lv in levels:
         f = Floor(lv)
@@ -272,7 +273,7 @@ def floors(read: dict, levels: list[dict], rooms: list) -> dict | None:
                     if s is not None:
                         f.of[s].remove(d)
             elif None in d.sides:
-                d.leads = OUTSIDE
+                d.leads, d.court = OUTSIDE, d.id in courts
             elif len(stairs) == 1:
                 d.leads = stairs[0]
         out[lv["id"]] = f
@@ -289,17 +290,27 @@ def _no_room(read: dict) -> tuple:
     that can't be told: an area listed without its doors. True in place of the levels when the areas weren't read at all."""
     areas = read.get("empty_areas")
     if not isinstance(areas, list):
-        return set(), True
-    into, untold = set(), set()
+        return set(), True, set()
+    # a space the architect said in Step 01 is "Not a room" (a courtyard, a walled patio) isn't waiting for a Room: a door
+    # onto it is asked as any door with no Room beyond, an exit only on the architect's word that it leads outside
+    try:
+        from .stage1 import NOTHING, spaces_left
+        left = [id(s) for s in spaces_left(read)]
+        said = [id(a) for a in areas if id(a) not in left and (a["area_sf"] >= NOTHING or a.get("at"))]
+    except Exception:
+        said = []                       # can't tell which were said: every one still holds its doors
+    into, untold, courts = set(), set(), set()
     for a in areas:
         doors = a.get("doors") if isinstance(a, dict) else None
         if isinstance(doors, list) and all(isinstance(d, str) for d in doors):
-            into.update(doors)
+            (courts if id(a) in said else into).update(doors)
+        elif id(a) in said:
+            continue                    # no doors told for it, and none to hold for it
         elif isinstance(a, dict) and isinstance(a.get("level"), str):
             untold.add(a["level"])
         else:
-            return into, True
-    return into, untold
+            return into, True, courts
+    return into, untold, courts - into  # a door that also opens into a space still waiting for a Room is held
 
 
 # ---- judging a door and a space, for the room the way out starts in ----------------------------------------------------
@@ -662,7 +673,8 @@ def _door_view(f: Floor, d: Door) -> dict:
            "access": d.access, "broken": d.broken, "exit": None}
     if d.leads:
         # no Room on a side isn't proof of the outside (a space with no room has none either): the architect says
-        out["exit"] = {"value": d.exit, "leads": d.leads, "to": "No room on its far side: an exit only if it leads outside" if d.leads == OUTSIDE else f"Opens into {f.name(d.leads)}"}
+        out["exit"] = {"value": d.exit, "leads": d.leads, "to": "Opens into an enclosed space marked \"Not a room\" in Step 01: an exit only if that space is outdoors and leads away from the building" if d.court
+                       else "No room on its far side: an exit only if it leads outside" if d.leads == OUTSIDE else f"Opens into {f.name(d.leads)}"}
     return out
 
 
