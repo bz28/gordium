@@ -32,9 +32,6 @@ internal static class SetupFrame
     /// <summary>A summary row's dot: filled when its step is done, hollow when partly (the design pass, screen 6).</summary>
     internal const string DoneDotTag = "setup.summary.dot_done", PartlyDotTag = "setup.summary.dot_partly";
 
-    /// <summary>The Summary's rules-are-drafts line.</summary>
-    internal const string DraftsTag = "setup.summary.drafts";
-
     /// <summary>The summary's line under its title.</summary>
     internal static readonly string SummaryLead = $"Your answers. Edit any one, then {CheckWords.RunAgain}.";
 
@@ -113,10 +110,6 @@ internal static class SetupFrame
         box.Children.Add(Muted(SummaryLead, top: 2));
         foreach (var (page, step) in steps)
             box.Children.Add(Row(page, step, edit));
-        // the rules are drafts, said where the architect starts a check (Decision 3, Ben 2026-12-20)
-        var drafts = Muted(RulesDraft.Line, top: 12, wrap: true);
-        drafts.Tag = DraftsTag;
-        box.Children.Add(drafts);
         return box;
     }
 

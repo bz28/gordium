@@ -138,9 +138,8 @@ public static class RibbonPlan
     /// held Export alone is gone).</summary>
     private static readonly RibbonPanel Main = new(Tab, [DetailsButton, CheckButton], Export);
 
-    private static readonly RibbonButton AboutButton = new(About, "About", "That Gordium's rules are drafts, which build Revit loaded, and its log",
-        ["Says the rules are drafts: drafted from the code's text, verified by code, not yet reviewed by an architect.",
-         "Shows Revit's version, the add-in's build and the .NET runtime it runs on.",
+    private static readonly RibbonButton AboutButton = new(About, "About", "Which build Revit loaded, and its log",
+        ["Shows Revit's version, the add-in's build and the .NET runtime it runs on.",
          "Nothing is sent anywhere."],
         RibbonIcons.About, AnyTime: true);
 

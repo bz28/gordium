@@ -59,7 +59,6 @@ SITE_MEASURES = {"lot_area", "lot_width", "lot_depth", "use", "district"}
 EIGHTH = 1 / 96                           # 1/8 in, in feet
 PRECISION = ("Measured to 1/8 in.; values are never rounded toward compliance; near a limit they are shown with "
              "one more decimal.")
-DRAFT = "Draft rulebook · not yet reviewed by a licensed professional"
 # the code's own words for each measurement (J5)
 NAMES = {"front_yard": "Front yard", "rear_yard": "Rear yard", "side_yard_smaller": "Side yard",
          "side_yard_larger": "Side yard", "building_area": "Lot coverage", "building_height": "Building height",
@@ -3386,7 +3385,7 @@ def header(facts: dict, extras: dict, documents: dict, use_names: dict) -> dict:
             "Main building: " + extras["main_name"] if facts.get("main_building") and extras.get("main_name") else None)
     return {"place": " · ".join(p for p in [facts.get("address") or "", facts.get("zone") or "",
                                             use_names.get(use, use.replace("_", " "))] if p),
-            "code": code, "draft": DRAFT, "lot": lot, "grade": grade, "actions": actions, "main": main,
+            "code": code, "lot": lot, "grade": grade, "actions": actions, "main": main,
             "sources": source_lines(extras.get("sources") or {}) + (
                 [OVERLAYS_NONE_LINE.format(**extras["overlays_none_found"])]
                 if (extras.get("overlays_none_found") or {}).get("cleared") else [])}

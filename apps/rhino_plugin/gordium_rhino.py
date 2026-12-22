@@ -3376,8 +3376,7 @@ def _check_apply(doc, o, begun, result):
     o.doc = doc.RuntimeSerialNumber
     view = result["view"]
     head = view["header"]
-    second = [head["draft"].split(" · ")[0]] + [t for t in (head["lot"], head["grade"])
-                                                 if "approximate" in t or "not set" in t or "existing" in t]
+    second = [t for t in (head["lot"], head["grade"]) if "approximate" in t or "not set" in t or "existing" in t]
     # choice B: a design held at needs review only by egress waiting for rooms gets the calm grey headline, no "?"
     o.message = (logic.headline_state(view), view["summary"], [" · ".join(second)])
     # on a tax-map lot the cautious envelope, every lot line 2'-0" nearer (logic.envelope_outlines)

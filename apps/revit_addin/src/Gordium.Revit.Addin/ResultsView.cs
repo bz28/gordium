@@ -1411,6 +1411,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
+        // the checker's accuracy warnings (GOD-122): a thin banner above the verdict, its words, only where they warn
+        if (model.Accuracy.Count > 0)
+            summary.Children.Add(AccuracyBanner(model.Accuracy));
         var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
         // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet" (GOD-121), always visible; a
         // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
@@ -1440,6 +1443,27 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         summary.Children.Add(box);
         return summary;
     }
+
+    /// <summary>The checker's accuracy warnings as one thin banner (GOD-122): an amber edge, each line of the checker's own
+    /// words on its own line, small; hover says what they are. Never a button: the Rhino commands beside them aren't Revit's.</summary>
+    private static C.Border AccuracyBanner(IReadOnlyList<string> lines)
+    {
+        var words = new C.StackPanel();
+        foreach (var line in lines)
+            words.Children.Add(Typed(new C.TextBlock { Text = line, TextWrapping = W.TextWrapping.Wrap }, Caption));
+        var banner = new C.Border
+        {
+            Child = words, Tag = AccuracyTag, BorderThickness = new W.Thickness(3, 0, 0, 0), Padding = new W.Thickness(8, 2, 4, 2),
+            Margin = new W.Thickness(0, 2, 0, 4), ToolTip = AccuracyWarnings.Tip,
+        };
+        banner.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
+        banner.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+        W.Automation.AutomationProperties.SetName(banner, string.Join(". ", lines));
+        return banner;
+    }
+
+    /// <summary>The accuracy banner's tag (the renders find it by it).</summary>
+    internal const string AccuracyTag = "pane.accuracy";
 
     /// <summary>The verdict's tag (the renders find it by it).</summary>
     internal const string VerdictTag = "pane.verdict";
@@ -1501,15 +1525,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 said.Tag = EntryView.CoverageTag;
                 top.Children.Add(said);
             }
-        // the rules are drafts (decision 3 of the pane design pass, GOD-30): said under Details, as in About and the Summary
-        var draft = Small(RulesDraft.Line, top: 4);
-        draft.Tag = RulesDraftTag;
-        top.Children.Add(draft);
         return top;
     }
-
-    /// <summary>The tag of Details' line saying the rules are drafts (RulesDraft; the renders find it by it).</summary>
-    internal const string RulesDraftTag = "pane.rules_draft";
 
     /// <summary>The full sentence of the topics shown: under Details in the calm pane (its words: CalmPane.DetailsSentence),
     /// as the pane's top said it before elsewhere; said again as the questions card's answers change it.</summary>

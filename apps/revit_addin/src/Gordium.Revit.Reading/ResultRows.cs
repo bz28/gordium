@@ -189,6 +189,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// the answer doesn't say (then no line is shown).</summary>
     public WhichCode? Code { get; init; }
 
+    /// <summary>The checker's accuracy warnings, in its words ("Lot lines: tax map, approximate (±2'-0")", "Grade: not set"):
+    /// <see cref="AccuracyWarnings"/>; empty where nothing warns (GOD-122).</summary>
+    public IReadOnlyList<string> Accuracy { get; init; } = [];
+
     /// <summary>The phase read, by name ("New Construction": PhaseChecked), shown under the verdict ("Read the New
     /// Construction phase"); null for a model with no phases.</summary>
     public string? PhaseRead { get; init; }
@@ -306,7 +310,7 @@ public static class ResultRows
         return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street, phaseWhy),
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
-            PhaseRead = phase,
+            PhaseRead = phase, Accuracy = AccuracyWarnings.Of(result.Raw),
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw), SetupFactSets = SetupSettles.ReadSets(result.Raw),
             SetupFactRules = SetupSettles.ReadRules(result.Raw),

@@ -4491,6 +4491,11 @@ internal static class Program
         Check(drawnLine is not null && TextOf(drawnLine) == oneLine && drawnLine.TextWrapping == TextWrapping.Wrap && drawnLine.TextTrimming == TextTrimming.None,
               $"{tag}: the verdict at the top, one line, nothing cut ({(drawnLine is null ? "none" : TextOf(drawnLine))})");
         var work = rows.Views!.Work;
+        // GOD-122: the checker's accuracy warnings, a banner at the top with each of its lines, only where they warn
+        var accuracy = FindAll<Border>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.AccuracyTag));
+        Check(rows.Accuracy.Count == 0 ? accuracy is null
+              : accuracy is not null && rows.Accuracy.All(l => FindAll<TextBlock>(accuracy).Any(t => TextOf(t) == l)),
+              $"{tag}: the accuracy banner says the checker's lines ({string.Join(" | ", rows.Accuracy)})");
         // GOD-121: every button counts rules, Architect review its rules in review that ask nothing to put in the model
         // (a call, an open question, the code's words to check), Needs input the rest in review, the two adding up
         var buttonCounts = PaneTree.Buttons(work);

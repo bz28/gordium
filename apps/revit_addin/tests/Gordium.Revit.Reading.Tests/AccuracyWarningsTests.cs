@@ -1,0 +1,97 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Gordium.Worker;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-122 (Ben, 2026-12-21): the checker heads every answer with where it took the lot lines and the grade from
+/// (<c>result.view.header</c>), and the add-in never read it. Its warnings now show as a thin banner at the top of the
+/// pane and the head of the saved Summary, in the checker's words, only where they warn (a tax-map lot, a grade not set);
+/// a surveyed lot and a grade read from the model show none. And the line saying the rules are drafts is gone from
+/// everywhere it was (Details, Setup, the Summary, About). Each test fails if the header's lines are dropped again.</summary>
+public sealed class AccuracyWarningsTests
+{
+    private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
+    private static readonly DateTime At = new(2026, 12, 21, 9, 30, 0);
+
+    private static JsonElement Result(string lot, string grade) => JsonDocument.Parse(
+        "{\"view\": {\"header\": {\"place\": \"R-3a\", \"lot\": " + JsonSerializer.Serialize(lot) + ", \"grade\": " + JsonSerializer.Serialize(grade) +
+        ", \"actions\": [\"Pick survey lot lines…\", \"Set grade…\"]}}}").RootElement;
+
+    private static ResultModel Apartment()
+    {
+        var path = MadeAnswers.Need("four_unit_apartment_check_answer.json");      // made, never skipped quietly (#578)
+        var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+        var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
+        return ResultRows.Build(r, "New Construction", [], null) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
+    }
+
+    [Fact]
+    public void A_tax_map_lot_and_a_grade_not_set_are_said_in_the_checkers_words_and_a_survey_and_spot_grades_are_not()
+    {
+        Assert.Equal(["Lot lines: tax map, approximate (±2'-0\")", "Grade: not set"],
+                     AccuracyWarnings.Of(Result("Lot lines: tax map, approximate (±2'-0\")", "Grade: not set")));
+        Assert.Empty(AccuracyWarnings.Of(Result("Lot lines: survey", "Grade: 6 spot grades (finished)")));
+        Assert.Equal(["Grade: not set"], AccuracyWarnings.Of(Result("Lot lines: survey", "Grade: not set")));
+        Assert.Equal(["Ground: assumed flat (elevation 0'-0\")"], AccuracyWarnings.Of(Result("Lot lines: survey", "Ground: assumed flat (elevation 0'-0\")")));
+        Assert.Empty(AccuracyWarnings.Of(Result("", "")));
+        // no header (an older checker, a refusal): nothing said, nothing thrown
+        Assert.Empty(AccuracyWarnings.Of(JsonDocument.Parse("{\"view\": {}}").RootElement));
+        Assert.Empty(AccuracyWarnings.Of(JsonDocument.Parse("{}").RootElement));
+        // the Rhino commands beside them are never said
+        Assert.DoesNotContain(AccuracyWarnings.Of(Result("Lot lines: tax map, approximate (±2'-0\")", "Grade: not set")), l => l.Contains('…'));
+    }
+
+    /// <summary>The real answer: the four-unit apartment's Revit request has a tax-map lot and no spot grades, and its
+    /// header says both; the model reads them, the Summary prints them at its head, the pane draws them.</summary>
+    [Fact]
+    public void The_apartments_header_lines_reach_the_model_the_summary_and_the_pane()
+    {
+        var m = Apartment();
+        Assert.Equal(["Lot lines: tax map, approximate (±2'-0\")", "Grade: not set"], m.Accuracy);
+        // stale, the same lines (what the last check took them from)
+        Assert.Equal(m.Accuracy, ResultRows.Stale(m, At).Accuracy);
+        var html = ComplianceSummary.Html(m, "Four-unit apartment", At, At);
+        Assert.Contains("<div id=\"accuracy\" class=\"accuracy\">" + string.Concat(m.Accuracy.Select(l => "<p>" + WebUtility.HtmlEncode(l) + "</p>")) + "</div>",
+                        html, StringComparison.Ordinal);
+        // at the head: after "Not a permit", before the verdict
+        Assert.True(html.IndexOf("id=\"not-a-permit\"", StringComparison.Ordinal) < html.IndexOf("id=\"accuracy\"", StringComparison.Ordinal)
+                    && html.IndexOf("id=\"accuracy\"", StringComparison.Ordinal) < html.IndexOf("id=\"state\"", StringComparison.Ordinal));
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("if (model.Accuracy.Count > 0)\n            summary.Children.Add(AccuracyBanner(model.Accuracy));", view, StringComparison.Ordinal);
+        // a surveyed lot and the model's spot grades: no banner, no block in the Summary
+        var calm = m with { Accuracy = [] };
+        Assert.DoesNotContain("id=\"accuracy\"", ComplianceSummary.Html(calm, "Four-unit apartment", At, At), StringComparison.Ordinal);
+    }
+
+    /// <summary>Ben, 2026-12-21: the sentence that the rules are drafts is said nowhere: not in Details, Setup, the saved
+    /// Summary or About (the Summary's "Not a permit or an approval…" heading stays).</summary>
+    [Fact]
+    public void The_draft_sentence_is_said_nowhere()
+    {
+        var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src");
+        foreach (var file in Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
+        {
+            var text = File.ReadAllText(file, Encoding.UTF8);
+            Assert.False(text.Contains("not yet reviewed by an architect", StringComparison.Ordinal), file);
+            Assert.False(text.Contains("RulesDraft", StringComparison.Ordinal), file);
+        }
+        Assert.DoesNotContain("draft", AboutWords.Of("2027", "b1", "net10", "C:/log.txt"), StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("Built for Revit 2027\nRevit: 2027\nAdd-in build: b1", AboutWords.Of("2027", "b1", "net10", "C:/log.txt"), StringComparison.Ordinal);
+        // GOD-123: About says the one Revit the add-in is built for, the same the add-in's csproj builds against, and the
+        // install refuses any other (moved here from RulesDraftTests with RulesDraft)
+        var csproj = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "Gordium.Revit.Addin.csproj"), Encoding.UTF8);
+        Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>", csproj, StringComparison.Ordinal);
+        Assert.Contains("<RevitVersion>2027</RevitVersion>", csproj, StringComparison.Ordinal);
+        Assert.DoesNotContain("net8.0-windows</", csproj, StringComparison.Ordinal);
+        var install = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "install_trial_addin.ps1"), Encoding.UTF8);
+        Assert.Contains("if ($Revit -ne \"2027\") { throw \"Gordium requires Revit 2027", install, StringComparison.Ordinal);
+        Assert.Contains("throw \"Gordium requires Revit 2027: $what under $autodesk.", install, StringComparison.Ordinal);
+        var html = ComplianceSummary.Html(Apartment(), "Four-unit apartment", At, At);
+        foreach (var said in new[] { "Rules drafted", "draft rules", "Draft rulebook", "not yet reviewed" })
+            Assert.DoesNotContain(said, html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(ComplianceSummary.NotAPermit, html, StringComparison.Ordinal);
+    }
+}

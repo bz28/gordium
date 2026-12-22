@@ -44,14 +44,13 @@ def add_to(wb, view: dict, facts: dict, rule_ids, not_applicable=(), which_code:
         zoning = worksheet.worksheet(view, facts, rule_ids, not_applicable)
         left_out = zoning_left_out(view, facts)
         codes = code_tabs.code_tabs(view, which_code)
-        draft = zoning["draft"] or worksheet.DRAFT
         if left_out:
             # the tab it opens on says the check's verdict line, as the worksheet would (review round 3 of PR C)
-            names = code_tabs.write(wb, codes, zoning["address"], draft, 0,
+            names = code_tabs.write(wb, codes, zoning["address"], 0,
                                     notes=[*([zoning["summary"]] if zoning["summary"] else []), left_out])
         else:
             worksheet.write(wb, zoning, index=0)
-            names = [worksheet.SHEET] + code_tabs.write(wb, codes, zoning["address"], draft, 1)
+            names = [worksheet.SHEET] + code_tabs.write(wb, codes, zoning["address"], 1)
     except Exception as e:
         raise ExportError(f"the Excel export couldn't be made: {type(e).__name__}: {e}") from e
     wb.active = 0

@@ -804,7 +804,7 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     # counted by rule as the pane counts (the calm pane's safety rule 4, 2026-12-07); the panel's own line is
     # view["summary"]
     title(ws, present.workbook_title(view))
-    lines = [h["place"], h["code"], h["draft"], h["lot"], h["grade"]] + ([h["main"]] if h.get("main") else []) + \
+    lines = [h["place"], h["code"], h["lot"], h["grade"]] + ([h["main"]] if h.get("main") else []) + \
         (h.get("sources") or [])   # where each fact came from
     # which interior the egress rows were worked out from (its fingerprint), so a saved report is traceable to it
     lines.append("Interior: none drawn yet" if not interior_sha256 else
@@ -1302,7 +1302,7 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
                                                          Path(place_here.uses_folder))) if facts.get("use") else "")
                                          if x),
                     "code": "; ".join(b["title"] for b in code_books.books(place_here) if b["key"] in chosen),
-                    "draft": present.DRAFT, "lot": "", "grade": "", "actions": [], "main": None, "sources": []},
+                    "lot": "", "grade": "", "actions": [], "main": None, "sources": []},
          "groups": []}
     egress.add_to_view(v, law, place_here.name, zoning_title=code_books.zoning_title(place_here, facts))
     v["code_books"] = code_books.listed(place_here, chosen, law.get("ran"))
