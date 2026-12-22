@@ -85,8 +85,10 @@ internal sealed class MoreFactsStep : ISetupStep
     /// <summary>The note, the search box, then one fold per topic (the building checklist's among them), the first open.</summary>
     private void Topics()
     {
-        var items = MoreFacts.Items(_screen, _draft);
-        var checklist = BuildingChecklist.Items(_screen);
+        // the one list the step's every count reads (MoreFacts.Asked: T10, one total for step 4)
+        var four = MoreFacts.Asked(_screen, _draft);
+        var items = four.Facts;
+        var checklist = four.Checklist;
         if (items.Count == 0 && checklist.Count == 0)
             return;
         var top = new C.StackPanel { Tag = MoreFactsTag };
@@ -463,12 +465,12 @@ internal sealed class MoreFactsStep : ISetupStep
     internal const string MoreRulesTag = "setup.more_facts.rules";
     internal const string MoreFoldTag = "setup.more_facts.fold";
 
-    /// <summary>The facts that settle only results of topics turned off (SetupSteps.OffTopicFields), folded apart under
+    /// <summary>The facts that settle only results of topics turned off (MoreFacts.Asked's OffTopic), folded apart under
     /// "N more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): never dropped, answered as
     /// any other; left blank, their results stay Needs review.</summary>
     private void OffTopicFacts()
     {
-        var fields = SetupSteps.OffTopicFields(_screen);
+        var fields = MoreFacts.Asked(_screen, _draft).OffTopic;  // less those the code books ask (T10)
         if (fields.Count == 0)
             return;
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };

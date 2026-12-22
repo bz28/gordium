@@ -33,6 +33,24 @@ public sealed record MoreFact(SetupField Field, string Title)
     public string? Source { get; init; }
 }
 
+/// <summary>Step 4's questions (<see cref="MoreFacts.Asked"/>): every count of the step (its summary row, its dot, each
+/// topic's fold, the folded facts' heading) is made from this one list, so they never disagree.</summary>
+/// <param name="Facts">The optional facts, drawn by topic.</param>
+/// <param name="Checklist">The building checklist's lines, the "What's in the building" topic.</param>
+/// <param name="OffTopic">The facts only topics turned off use, folded apart.</param>
+public sealed record StepFour(IReadOnlyList<MoreFact> Facts, IReadOnlyList<ChecklistItem> Checklist, IReadOnlyList<SetupField> OffTopic)
+{
+    /// <summary>Every field the step asks, each once.</summary>
+    public IReadOnlyList<SetupField> Fields => [.. Facts.Select(f => f.Field), .. Checklist.Select(i => i.Field), .. OffTopic];
+
+    /// <summary>How many questions the step asks.</summary>
+    public int Total => Fields.Count;
+
+    /// <summary>How many hold an answer, chosen here or saved (<see cref="FactTopics.Answered"/>: what each toggle or
+    /// menu shows; a blank is never counted).</summary>
+    public int Answered(SetupDraft? draft) => Fields.Count(f => FactTopics.Answered(f, draft ?? new SetupDraft()));
+}
+
 /// <summary>What the More facts screen shows, from a <see cref="SetupScreen"/> and the draft.</summary>
 public static class MoreFacts
 {
@@ -61,8 +79,7 @@ public static class MoreFacts
         const string building = "building.";
         static string? Key(MarkDefinition m) => m.Feeds.StartsWith(building, StringComparison.Ordinal) ? m.Feeds[building.Length..] : null;
         // nor one asked under the code books for this project (the units of the whole attached building: review round 2 of #536)
-        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
-        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).ToList();
+        var fields = Fields(screen, draft, SetupSteps.MoreFields(screen));
         string? TitleOf(string fact) =>
             screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } f ? SetupSteps.Question(f) ?? f.Label : null;
         var items = new List<MoreFact>();
@@ -94,6 +111,32 @@ public static class MoreFacts
         return [.. items.Select((item, i) => (item, i)).OrderBy(x => Group(x.item))
                         .ThenByDescending(x => x.item.Rules ?? 0).ThenByDescending(x => x.item.MoreRules)
                         .ThenBy(x => x.i).Select(x => x.item)];
+    }
+
+    /// <summary>The fields step 4 asks from <paramref name="from"/>: never one the code books step asks for this project
+    /// (<see cref="CodeBookRows.AskedUnderBooks"/>), and never R101.2's "Designed to the Building Code" (Marks.
+    /// FollowsBuildingCode): the code books step asks it, as the Building Code row's own choice (T10: step 4 asked it a
+    /// second time while the list of books wasn't held yet). Only where that list couldn't be made (its problem said,
+    /// final: the code books step then asks nothing) is it asked here, its one place then. A saved answer is never
+    /// cleared: only where it is asked changes.</summary>
+    private static List<SetupField> Fields(SetupScreen screen, SetupDraft? draft, IEnumerable<SetupField> from)
+    {
+        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
+        var booksAsk = !(screen.Codes is null && screen.CodesProblem is not null);
+        return [.. from.Where(f => !asked.Contains(f.Mark) && !(booksAsk && f.Mark == Marks.FollowsBuildingCode))];
+    }
+
+    /// <summary>Step 4's questions, the one list every count of the step reads (T10, "one total for step 4": its
+    /// summary row read 94 where its topics added up to 83, the facts folded under the topics that are off counted in
+    /// one and not the other): the facts by topic (<see cref="Items"/>), the building checklist's lines
+    /// (<see cref="BuildingChecklist.Items"/>), and the facts only topics turned off use
+    /// (<see cref="SetupSteps.OffTopicFields"/>, less those asked elsewhere, as <see cref="Items"/>). Each is drawn
+    /// once, in exactly one of the three.</summary>
+    public static StepFour Asked(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        draft ??= new SetupDraft();
+        return new(Items(screen, draft), BuildingChecklist.Items(screen), Fields(screen, draft, SetupSteps.OffTopicFields(screen)));
     }
 
     /// <summary>The words under a fact's title: "settles 9 rules", "settles 9 rules; 13 more with Shafts",

@@ -656,7 +656,9 @@ public sealed class CodeBookRowsTests
         // step 4's items leave out what the code books ask (MoreFacts.Items, PR 3's list of step 4)
         Assert.DoesNotContain(MoreFacts.Items(screen, draft), i => i.Field.Mark == Marks.UnitsInAttachedBuilding);
         Assert.Contains(Marks.UnitsInAttachedBuilding, CodeBookRows.AskedUnderBooks(screen, draft));
-        Assert.Contains("CodeBookRows.AskedUnderBooks(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
+        // and the step's count leaves it out too (T10: the summary row counts MoreFacts.Asked, the one list the step draws)
+        Assert.DoesNotContain(Marks.UnitsInAttachedBuilding, MoreFacts.Asked(screen, draft).Fields.Select(f => f.Mark));
+        Assert.Contains("MoreFacts.Asked(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
     }
 
     [Fact]
