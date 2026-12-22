@@ -23,8 +23,9 @@ public static class GroupsFollowUse
         var now = UseNow(screen, draft);
         // ticked (or kept) in this form: confirmed for the use they were ticked under (Confirm notes it), so a use
         // chosen after them asks again; ticked with no use noted (a caller choosing them directly): for the use now
-        if (draft?.Chosen(Marks.OccupancyGroups) is not null)
-            return draft.Chosen(Marks.GroupsSetForUse) is { } at && now is not null && at != now
+        if (draft?.Chosen(Marks.OccupancyGroups) is { } ticked)
+            return ticked.Trim().Length == 0 ? null       // every group unticked: not stated, the step's own ask (focused review)
+                : draft.Chosen(Marks.GroupsSetForUse) is { } at && now is not null && at != now
                 ? $"Ticked for {Label(useField, at)}, before the use changed: confirm them for {Label(useField, now)}."
                 : null;
         if (groups is not { IsSet: true })

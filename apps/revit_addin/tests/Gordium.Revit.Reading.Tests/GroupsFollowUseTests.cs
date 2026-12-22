@@ -258,4 +258,17 @@ public sealed class GroupsFollowUseTests
         Assert.Contains(SetupScreen.GroupsStaleKey, after.Needed);
         Assert.Null(GroupsFollowUse.Write(after, draft));            // never kept for the new use on the next Save
     }
+
+    [Fact]
+    public void Every_group_unticked_is_the_steps_own_ask_never_a_confirm_with_nothing_to_keep()
+    {
+        var model = Model("multiple_family", null, null);
+        var draft = new SetupDraft();
+        draft.Choose(Marks.OccupancyGroups, "");
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var s = SetupScreen.Build(model, [], Options, draft);
+        Assert.Null(GroupsFollowUse.Stale(s, draft));
+        Assert.False(GroupsStep(s).Done);                          // still asked, as any blank group
+    }
 }
