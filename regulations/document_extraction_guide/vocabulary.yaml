@@ -33,5 +33,11 @@ topics:
   fire_separation:         Fire-resistance-rated separations between occupancies or rooms (and the sprinkler
                            protection that replaces or reduces them), from a building or life-safety code such as the
                            IBC's 508 or NFPA 101's 6.1.14.
+  accessibility:           What must be accessible to people with disabilities (routes, entrances, parking, dwelling and
+                           sleeping units, toilet rooms, seating, signs) and how many, from a building code such as the
+                           IBC's Chapter 11.
+  interior_environment:    Ventilation, heating, light, yards and courts that light and air rely on, sound between units,
+                           room sizes and ceiling heights, access to attics and crawl spaces, and toilet room finishes
+                           and privacy, from a building code such as the IBC's Chapter 12.
   definitions:             What words mean.
   administration:          Enforcement, appeals, penalties.
