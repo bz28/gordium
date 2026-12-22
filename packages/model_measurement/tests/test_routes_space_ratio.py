@@ -202,9 +202,9 @@ def test_a_room_beyond_one_of_its_exit_access_doorways_counts_in_the_area_served
     assert got["with_rooms_passing_through"] == pytest.approx(9 / math.hypot(17, 41))
 
 
-def test_beyond_an_exit_access_doorway_one_room_deep_only():
-    """The focused review after round 4: the hall q beyond the lobby's doorway counts, but not a room beyond q (q2,
-    off q's far side): its way out is q's own figure, never the whole floor folded into the lobby's area."""
+def test_a_room_off_the_hall_beyond_a_doorway_counts_too():
+    """The second focused review after round 4: the hall q beyond the lobby's doorway counts, and so does a room q2
+    whose only way out is through q: its people are where q's are, and may come back through the lobby too."""
     desc = lobby()
     desc["rooms"] = [r for r in desc["rooms"] if r["id"] not in ("a1", "a2")]
     desc["doors"] = [d for d in desc["doors"] if d["id"] not in ("x1", "x2")]
@@ -214,4 +214,4 @@ def test_beyond_an_exit_access_doorway_one_room_deep_only():
                       door("qx", (16.25, 30), (0, 1), ("q", "outside"), exit_id="Q"),
                       door("q2d", (8, 40.25), (1, 0), ("q2", "q"))]
     p = space(desc, "b")
-    assert p["more"][SPACE_RATIO]["rooms_through"] == ["q"]
+    assert p["more"][SPACE_RATIO]["rooms_through"] == ["q", "q2"]
