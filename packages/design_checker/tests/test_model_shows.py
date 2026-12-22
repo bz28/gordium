@@ -493,7 +493,7 @@ def test_stairs_not_sent_beside_a_story_count_of_two_may_run_through_a_floor_the
     d.pop("stairs")
     assert "shafts_or_floor_openings" not in model_shows.shown(d, {})["features"]
     got = model_shows.shown(d, {"stories_above_grade_plane": 2})["features"]["shafts_or_floor_openings"]
-    assert got["sure"] is False and "2 stories" in got["words"] and "stairs aren't read" in got["words"]
+    assert got["sure"] is False and "2 stories" in got["words"] and "yet no stair the model shows reaches another floor; a stair may run through a floor" in got["words"]
     # the architect's "no stairs" beside two stories isn't taken (as the egress check refuses it: Ben, 2026-12-22)
     assert "'no stairs' isn't taken" in model_shows.shown({**d, "stairs": []}, {"stories": 2})["features"][
         "shafts_or_floor_openings"]["words"]
@@ -536,7 +536,7 @@ def test_stairs_found_beside_a_story_count_say_they_may_not_be_every_stair():
     d.pop("stairs")
     d["stairs_found"], d["stairs_not_complete"] = [_run(0, 3, "Steps")], ["a generic family may be a stair"]
     words = model_shows.shown(d, {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
-    assert "may not be every stair" in words and "aren't read" not in words
+    assert words.endswith("are 2, yet no stair the model shows reaches another floor; a stair may run through a floor")       # the superset rule (orchestrator's round 2)
 
 
 # ---- review round 3 of the fixes ----------------------------------------------------------------------------------------
@@ -561,7 +561,7 @@ def test_a_story_count_in_the_building_block_that_cant_be_read_may_show_a_stair_
 
 def test_the_story_count_and_the_stairs_words_are_two_clauses():
     words = model_shows.shown(_one_floor_no_stairs(), {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
-    assert "are 2; the model's stairs aren't read" in words
+    assert "are 2, yet no stair the model shows reaches another floor; a stair may run through a floor" in words and words.count(" so ") <= 1
 
 
 @pytest.mark.parametrize("units,z", [("ft", float("inf")), ("m", 1e308)])
@@ -584,12 +584,6 @@ def test_the_stairs_found_and_story_count_words_say_how_to_answer_them():
                                          {"id": "R", "name": "Roof", "elevation": 10}])
     d["stairs_found"] = [_run(0, 3, "Steps")]
     assert "tick Gordium: These are all the stairs" in stairs_through_floors(d)[-1]["words"]
-    words = model_shows.shown(_one_floor_no_stairs(), {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
-    assert words.endswith("(if it has none, say so in Setup)")
-    one = _one_floor_no_stairs()
-    one["stairs_found"] = [_run(0, 3, "Steps")]
-    words = model_shows.shown(one, {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
-    assert "tick Gordium: These are all the stairs" in words
 
 
 def test_a_building_block_that_cant_be_read_may_hold_a_story_count():
@@ -701,3 +695,48 @@ def test_no_stairs_and_stairs_not_sent_read_the_same_story_count():
     not_sent.pop("stairs")
     for d in (sent, not_sent):
         assert model_shows.shown(d, {"stories": 1.5})["features"]["shafts_or_floor_openings"]["sure"] is False
+
+
+
+# ---- the orchestrator's round 2 on #603 (416b603): one superset rule --------------------------------------------------
+
+def test_a_short_flight_beside_a_count_of_two_stories_may_run_through_a_floor():
+    d = _one_floor(stairs=[_run(0, 1.5, "Step")])
+    got = model_shows.shown(d, {"stories": 2})["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and got["words"].endswith(", yet no stair the model shows reaches another floor; a stair may run through a floor")
+
+
+def test_a_short_flight_with_no_story_count_shows_no_shafts_line():
+    assert "shafts_or_floor_openings" not in model_shows.shown(_one_floor(stairs=[_run(0, 1.5, "Step")]), {})["features"]
+
+
+def test_a_stair_reaching_level_2_reads_as_before_beside_a_count_of_two():
+    d = _two_storeys()
+    before = model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]
+    assert model_shows.shown(d, {"stories": 2})["features"]["shafts_or_floor_openings"] == before
+    assert "runs from Level 1 to Level 2" in before["words"]
+    # an enclosed exit stair reaching Level 2 explains the count: no line
+    doors = [*d["doors"], {"id": "e1", "sides": ["hall1", "lobby"], "exit_kind": "exit_enclosure"},
+             {"id": "e2", "sides": ["hall2", "corr"], "exit_kind": "exit_enclosure"}]
+    enclosed = {**d, "doors": doors}
+    assert model_shows.stairs_through_floors(enclosed) == []
+    assert "shafts_or_floor_openings" not in model_shows.shown(enclosed, {"stories": 2})["features"]
+
+
+def test_an_unreadable_count_says_so_once():
+    # P3 of round 2: once a "so" (the count's), never "..., so ..., so 'no stairs' isn't taken"
+    words = model_shows.shown(_one_floor(stairs=[_run(0, 1.5, "Step")]), {"stories": "two"})["features"][
+        "shafts_or_floor_openings"]["words"]
+    assert words.count(", so ") <= 1, words
+
+
+def test_an_enclosed_stair_reaching_a_half_story_explains_a_count_of_one_and_a_half():
+    # Level 2 a half story (5 ft) up: the stair reaches a known floor though it rises under 7 ft
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 5}],
+                     stairs=[_stair(0, 5)])
+    for r in d["rooms"]:
+        r["floor_elevation"] = 0 if r["level"] == "L1" else 5
+    d["doors"] = [*d["doors"], {"id": "e1", "sides": ["hall1", "lobby"], "exit_kind": "exit_enclosure"},
+                  {"id": "e2", "sides": ["hall2", "corr"], "exit_kind": "exit_enclosure"}]
+    assert stairs_through_floors(d) == []
+    assert "shafts_or_floor_openings" not in model_shows.shown(d, {"stories": 1.5})["features"]
