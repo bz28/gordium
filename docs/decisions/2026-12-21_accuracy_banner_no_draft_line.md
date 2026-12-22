@@ -1,7 +1,6 @@
 # The checker's accuracy warnings in the pane, and no "draft rules" line (2026-12-21)
 
-**Purpose:** why the Revit results pane and the saved Summary show where the lot lines and the grade came from, and why
-the sentence saying the rules are drafts was taken out everywhere.\
+**Purpose:** why the Revit results pane and the saved Summary show where the lot lines and the grade came from, and why the sentence saying the rules are drafts was taken out everywhere.\
 **For:** engineers changing the pane's top, the Summary, the workbook or the checker's header; Ben; reviewers of GOD-122.\
 **Kept current by:** the engineer who changes what the checker's header says or where it is shown, in that same PR.
 
@@ -24,7 +23,7 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
    Rhino's panel no longer leads its second line with "Draft rulebook"), the permit sheets' footer and the Rhino report's
    title. The Summary keeps its heading "Not a permit or
    an approval; every needs review is for the architect". Nothing about the rules themselves changes: they stay
-   `status: draft` and the approval fields stay in the format, unused (CLAUDE.md principle 2).
+   `status: draft` and the approval fields stay in the format, unused: approval is deferred (CLAUDE.md principle 2).
 
 Also the permit sheets' footer ("Prepared with Gordium: verify before submission", `permit_sheets/sheets.py`) and the
 Rhino report's title ("GORDIUM | … (checked by code)", `project_report/report.py`): Ben, 2026-12-21, "remove" everywhere.
