@@ -386,10 +386,70 @@ def _in_rule_files_folder(path: Path, top: Path) -> bool:
 
 def load_bytes(data: bytes):
     """load(), for a file's bytes already read (check.options reads each file once, and works from those bytes)."""
-    def parse(data: bytes):
-        text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")   # exactly as read_text() reads it
-        return _parsed_on_disk(text)
-    return _kept("yaml", data, parse)
+    return _kept("yaml", data, _reading)
+
+
+def _reading(data: bytes):
+    """A YAML file's bytes read as load() reads them: its text, exactly as read_text() reads it, through the strict
+    loader, from the reading kept on disk when there is one (_parsed_on_disk)."""
+    return _parsed_on_disk(_text(data))
+
+
+def _text(data: bytes) -> str:
+    """A YAML file's bytes as read_text() reads them: UTF-8, every line ending a plain newline."""
+    return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+
+# Every YAML file the worker may read: the laws' and places' (regulations/) and the packages' own (parts.yaml,
+# measures.yaml...). `warm` reads each once, so their readings are on disk before the worker's first check.
+WARM_FOLDERS = ("regulations", "packages")
+
+
+def warm(top: Path = REPO) -> tuple[int, int, int]:
+    """Each YAML file under WARM_FOLDERS (tests' own left out) read once the way load() reads it, so its reading is
+    kept on disk (_parsed_on_disk) and a worker's first check reads it instead of parsing it (the twelve-unit's first
+    check after an update: 60 files parsed, 11.3 s, without it; 0.06 s with it). The very same readings the worker
+    would have written itself, by the same function on the same text: nothing about any answer changes. (files kept,
+    each one's reading on disk and reading back whole (_reads_back); files read but not kept, in a folder that can't
+    be written, damaged and not replaced, or removed by the cache's cap (PARSED_MOST), so the first check will parse
+    them; files the loader
+    refused, whatever it raised, an impossible date too: never kept, so the worker meets the same error).
+    Run after `publish` by the installer (apps/revit_addin/install_trial_addin.ps1): publish parses afresh on purpose
+    (PARSE_ONLY), so it leaves nothing on disk."""
+    read, refused = [], 0
+    for folder in WARM_FOLDERS:
+        for path in sorted((top / folder).rglob("*.yaml")):
+            if "tests" in path.relative_to(top).parts:
+                continue
+            try:
+                data = path.read_bytes()
+                _reading(data)
+            except Exception:                 # noqa: BLE001  (any refusal: the worker meets it again, uncached)
+                refused += 1
+                continue
+            kept_at = _parsed_path(_text(data))
+            try:
+                os.utime(kept_at)             # a reading found on disk made newest too, so this run's own writes
+            except OSError:                   # (_trim_parsed: the oldest written go first) never evict it
+                pass
+            read.append(kept_at)
+    kept = sum(1 for p in read if _reads_back(p))   # counted once every write is done (review round 2), and only
+    return kept, len(read) - kept, refused          # a file the worker would read back (a damaged one it couldn't
+                                                    # replace is not kept: #612)
+
+
+def warm_report(top: Path = REPO) -> tuple[str, int]:
+    """`python -m rule_format warm`: what warm did, in a line, and its exit code (1 when a reading isn't kept: the
+    installer then warns and carries on, apps/revit_addin/install_trial_addin.ps1). With PARSE_ONLY set nothing is
+    read from or written to disk, so warm says that and does nothing (never "can't write to ...": #612)."""
+    if os.environ.get(PARSE_ONLY):
+        return (f"nothing kept: {PARSE_ONLY} is set, so every file is parsed afresh and no reading is read from or "
+                f"written to disk; unset it and run warm again"), 1
+    kept, unkept, refused = warm(top)
+    return (f"{kept} YAML files' readings kept on disk"
+            + (f"; {unkept} read but NOT kept in {PARSED} (couldn't be written, a damaged copy couldn't be replaced, "
+               "or the cache's cap of stored readings removed it): the first check will parse them" if unkept else "")
+            + (f"; {refused} refused by the loader (never kept)" if refused else "")), (1 if unkept else 0)
 
 
 # ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
@@ -411,6 +471,12 @@ def _loader_fingerprint() -> str:
 _LOADER = _loader_fingerprint()
 
 
+def _parsed_path(text: str) -> Path:
+    """Where a text's reading is kept: filed under the SHA-256 of the loader's fingerprint and the text."""
+    key = hashlib.sha256(f"{_LOADER}\0{text}".encode("utf-8")).hexdigest()
+    return PARSED / key[:2] / f"{key}.pickle"
+
+
 def _parsed_on_disk(text: str):
     """yaml.load(text, Loader=_StrictLoader), the very value, read from what the same loader wrote the first time
     it read this exact text (on any earlier run: a worker's first check parsed about 13 s of rulebooks in pure
@@ -421,12 +487,9 @@ def _parsed_on_disk(text: str):
     time. A file that can't be written (a read-only checkout) is only parsed."""
     if os.environ.get(PARSE_ONLY):
         return yaml.load(text, Loader=_StrictLoader)
-    key = hashlib.sha256(f"{_LOADER}\0{text}".encode("utf-8")).hexdigest()
-    path = PARSED / key[:2] / f"{key}.pickle"
+    path = _parsed_path(text)
     try:
-        held = path.read_bytes()
-        if hashlib.sha256(held[32:]).digest() == held[:32]:
-            return _DatesOnly(io.BytesIO(held[32:])).load()
+        return _read_kept(path)
     except Exception:                         # noqa: BLE001  (anything amiss: parsed again, below)
         pass
     value = yaml.load(text, Loader=_StrictLoader)
@@ -443,6 +506,25 @@ def _parsed_on_disk(text: str):
         except OSError:
             pass
     return value
+
+
+def _read_kept(path: Path):
+    """The reading kept at path, read back the one way the worker reads it: its first 32 bytes must be the SHA-256 of
+    the rest, and the rest only plain values and dates (_DatesOnly). Raises for anything else (missing, cut short,
+    damaged, a class that isn't a date's)."""
+    held = path.read_bytes()
+    if hashlib.sha256(held[32:]).digest() != held[:32]:
+        raise ValueError(f"{path}: its SHA-256 doesn't match (damaged or cut short)")
+    return _DatesOnly(io.BytesIO(held[32:])).load()
+
+
+def _reads_back(path: Path) -> bool:
+    """Whether the worker would read the reading kept at path (_read_kept), not parse its text again."""
+    try:
+        _read_kept(path)
+        return True
+    except Exception:                         # noqa: BLE001  (anything the worker would parse again)
+        return False
 
 
 def _trim_parsed() -> None:
