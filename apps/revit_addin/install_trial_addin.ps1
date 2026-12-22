@@ -56,7 +56,11 @@ try {
     # every YAML file's reading kept on disk (rulebook.warm): publish parses afresh on purpose and keeps nothing, so
     # without this the worker's first check after an update parses them all itself (the twelve-unit: 60 files, 11 s)
     & $python -m rule_format warm
-    if ($LASTEXITCODE -ne 0) { throw "python -m rule_format warm failed (see above)" }
+    # a failed warm never stops the install: nothing about any answer depends on it, only the first check's speed
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning ("python -m rule_format warm failed (exit $LASTEXITCODE, see above): the install carries on, " +
+                       "but the first check will be slower (it parses the rulebooks itself)")
+    }
 } finally { $env:PYTHONPATH = $kept }
 # -t:Rebuild: the trial switch is compiled in, so a build left by the other kind is never reused
 dotnet build $project -c Release -f $tfm -v q -t:Rebuild "-p:GordiumTrial=$trialBuild"

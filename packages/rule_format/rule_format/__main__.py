@@ -189,12 +189,10 @@ if __name__ == "__main__":
         from . import published
         sys.exit(published.main(sys.argv[2:]))
     if sys.argv[1:] == ["warm"]:                         # readings kept on disk before the first check: rulebook.warm
-        from .rulebook import PARSED, warm
-        kept, unkept, refused = warm()
-        print(f"{kept} YAML files' readings kept on disk" + (f"; {unkept} read but NOT kept (can't write to "
-              f"{PARSED}: the first check will parse them)" if unkept else "") + (f"; {refused} refused by the loader "
-              "(never kept)" if refused else ""))
-        sys.exit(1 if unkept else 0)
+        from .rulebook import warm_report
+        message, code = warm_report()
+        print(message)
+        sys.exit(code)
     if sys.argv[1:2] == ["sets"]:                        # each check set's rules: check_sets.py
         sys.exit(check_sets.main(sys.argv[2:]))
     if sys.argv[1:2] == ["split"]:                       # a rulebook into one file per chapter: split.py

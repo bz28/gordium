@@ -409,8 +409,9 @@ def warm(top: Path = REPO) -> tuple[int, int, int]:
     """Each YAML file under WARM_FOLDERS (tests' own left out) read once the way load() reads it, so its reading is
     kept on disk (_parsed_on_disk) and a worker's first check reads it instead of parsing it (the twelve-unit's first
     check after an update: 60 files parsed, 11.3 s, without it; 0.06 s with it). The very same readings the worker
-    would have written itself, by the same function on the same text: nothing about any answer changes. (files kept;
-    files read but not kept, in a folder that can't be written, so the first check will parse them; files the loader
+    would have written itself, by the same function on the same text: nothing about any answer changes. (files kept,
+    each one's reading on disk and reading back whole (_reads_back); files read but not kept, in a folder that can't
+    be written or damaged and not replaced, so the first check will parse them; files the loader
     refused, whatever it raised, an impossible date too: never kept, so the worker meets the same error).
     Run after `publish` by the installer (apps/revit_addin/install_trial_addin.ps1): publish parses afresh on purpose
     (PARSE_ONLY), so it leaves nothing on disk."""
@@ -431,8 +432,22 @@ def warm(top: Path = REPO) -> tuple[int, int, int]:
             except OSError:                   # (_trim_parsed: the oldest written go first) never evict it
                 pass
             read.append(kept_at)
-    kept = sum(1 for p in read if p.is_file())   # counted once every write is done (review round 2)
-    return kept, len(read) - kept, refused
+    kept = sum(1 for p in read if _reads_back(p))   # counted once every write is done (review round 2), and only
+    return kept, len(read) - kept, refused          # a file the worker would read back (a damaged one it couldn't
+                                                    # replace is not kept: #612)
+
+
+def warm_report(top: Path = REPO) -> tuple[str, int]:
+    """`python -m rule_format warm`: what warm did, in a line, and its exit code (1 when a reading isn't kept: the
+    installer then warns and carries on, apps/revit_addin/install_trial_addin.ps1). With PARSE_ONLY set nothing is
+    read from or written to disk, so warm says that and does nothing (never "can't write to ...": #612)."""
+    if os.environ.get(PARSE_ONLY):
+        return (f"nothing kept: {PARSE_ONLY} is set, so every file is parsed afresh and no reading is read from or "
+                f"written to disk; unset it and run warm again"), 1
+    kept, unkept, refused = warm(top)
+    return (f"{kept} YAML files' readings kept on disk" + (f"; {unkept} read but NOT kept (couldn't be written to "
+            f"{PARSED}: the first check will parse them)" if unkept else "") + (f"; {refused} refused by the loader "
+            "(never kept)" if refused else "")), (1 if unkept else 0)
 
 
 # ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
@@ -472,9 +487,7 @@ def _parsed_on_disk(text: str):
         return yaml.load(text, Loader=_StrictLoader)
     path = _parsed_path(text)
     try:
-        held = path.read_bytes()
-        if hashlib.sha256(held[32:]).digest() == held[:32]:
-            return _DatesOnly(io.BytesIO(held[32:])).load()
+        return _read_kept(path)
     except Exception:                         # noqa: BLE001  (anything amiss: parsed again, below)
         pass
     value = yaml.load(text, Loader=_StrictLoader)
@@ -491,6 +504,25 @@ def _parsed_on_disk(text: str):
         except OSError:
             pass
     return value
+
+
+def _read_kept(path: Path):
+    """The reading kept at path, read back the one way the worker reads it: its first 32 bytes must be the SHA-256 of
+    the rest, and the rest only plain values and dates (_DatesOnly). Raises for anything else (missing, cut short,
+    damaged, a class that isn't a date's)."""
+    held = path.read_bytes()
+    if hashlib.sha256(held[32:]).digest() != held[:32]:
+        raise ValueError(f"{path}: its SHA-256 doesn't match (damaged or cut short)")
+    return _DatesOnly(io.BytesIO(held[32:])).load()
+
+
+def _reads_back(path: Path) -> bool:
+    """Whether the worker would read the reading kept at path (_read_kept), not parse its text again."""
+    try:
+        _read_kept(path)
+        return True
+    except Exception:                         # noqa: BLE001  (anything the worker would parse again)
+        return False
 
 
 def _trim_parsed() -> None:

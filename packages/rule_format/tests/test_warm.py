@@ -88,3 +88,60 @@ def test_a_reading_warm_found_on_disk_is_never_evicted_by_its_own_later_writes(t
     (tree / "packages/p/new.yaml").write_text("new: GOD-145 f\n", encoding="utf-8")
     assert rulebook.warm(tree)[:2] == (3, 0)                    # without the utime: (2, 1), a reading evicted
     assert not stale.exists()
+
+
+def test_a_kept_file_counts_only_if_it_reads_back(tree, monkeypatch):
+    """#612 (b): a damaged reading on disk that warm can't replace (here every replace refused, as Windows refuses
+    one while another process has the file open) is not kept: the worker would parse that text again."""
+    import os
+    rulebook.warm(tree)
+    damaged = rulebook._parsed_path(rulebook._text((tree / "packages/p/kinds.yaml").read_bytes()))
+    damaged.write_bytes(b"\0" * 32 + damaged.read_bytes()[32:])      # its fingerprint no longer matches
+
+    def refused(*_):
+        raise PermissionError("in use")
+    monkeypatch.setattr(os, "replace", refused)
+    assert rulebook.warm(tree) == (1, 1, 1)                         # before #612: (2, 0, 1), the damaged one "kept"
+    assert damaged.is_file() and not rulebook._reads_back(damaged)
+
+
+def test_with_parse_only_set_warm_says_so(tree, monkeypatch):
+    """#612 (c): GORDIUM_PARSE_ONLY set by hand keeps nothing; warm names it, never "can't write to ..."."""
+    monkeypatch.setenv(rulebook.PARSE_ONLY, "1")
+    message, code = rulebook.warm_report(tree)
+    assert rulebook.PARSE_ONLY in message and "can't write" not in message and code == 1
+    assert not rulebook.PARSED.exists()                              # nothing written
+    monkeypatch.delenv(rulebook.PARSE_ONLY)
+    assert rulebook.warm_report(tree) == ("2 YAML files' readings kept on disk; 1 refused by the loader (never kept)", 0)
+
+
+def _installer_warm_block() -> str:
+    """The installer's lines that run warm and act on its exit code, as written."""
+    lines = (rulebook.REPO / "apps/revit_addin/install_trial_addin.ps1").read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == "& $python -m rule_format warm")
+    end = next(i for i in range(start + 1, len(lines)) if lines[i].strip().startswith("}")
+               or lines[i].strip().startswith("if ($LASTEXITCODE") and lines[i].rstrip().endswith("}"))
+    return "\n".join(lines[start:end + 1])
+
+
+def test_a_failed_warm_warns_and_the_install_carries_on():
+    """#612 (a): a failed warm never stops the install; it warns, saying what failed and that the first check will be
+    slower. Run for real in PowerShell where there is one (the installer's own lines, with $ErrorActionPreference
+    Stop as the installer sets it, and a warm that fails: GORDIUM_PARSE_ONLY set)."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+    block = _installer_warm_block()
+    assert "throw" not in block and "Write-Warning" in block and "first check will be slower" in block
+    shell = shutil.which("pwsh") or shutil.which("powershell")
+    if not shell:
+        return
+    script = (f"$ErrorActionPreference = 'Stop'\n$python = '{sys.executable}'\n{block}\n'install carried on'\n")
+    env = dict(os.environ, **{rulebook.PARSE_ONLY: "1"})
+    run = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                         text=True, env=env, timeout=120)
+    assert run.returncode == 0, run.stderr
+    said = " ".join((run.stdout + run.stderr).split())               # the console wraps long lines
+    assert "install carried on" in said
+    assert "warm failed" in said and "the first check will be slower" in said
