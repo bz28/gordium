@@ -265,6 +265,23 @@ def test_own_h_is_the_old_code_to_the_last_bit():
         assert remote.own_h(t) == want and remote.own_h(t) == want, t
 
 
+def test_own_h_as_arrays_is_the_old_code_to_the_last_bit_on_many_triangles():
+    """The nine matrices and the corner distances built as arrays, the circumcentre in plain floats: the same h to the
+    last bit and of the same type, on triangles of every kind (far from the origin, thin, right, tiny, large)."""
+    rng = random.Random(7)
+    for _ in range(4000):
+        far = rng.random() < 0.3
+        ox, oy = (rng.uniform(-1e6, 1e6), rng.uniform(-1e6, 1e6)) if far else (rng.uniform(0, 3000), rng.uniform(0, 3000))
+        size = rng.choice((1e-3, 0.5, 3.0, 24.0, 300.0))
+        t = tuple((ox + rng.uniform(-size, size), oy + rng.uniform(-size, size)) for _ in range(3))
+        if rng.random() < 0.2:                       # thin: a corner a hair off the middle of the side opposite
+            t = (t[0], t[1], ((t[0][0] + t[1][0]) / 2 + rng.uniform(-1e-3, 1e-3), (t[0][1] + t[1][1]) / 2))
+        if rng.random() < 0.1:                       # right-angled, axis-aligned (the floors' own triangles)
+            t = ((ox, oy), (ox + size, oy), (ox, oy + size))
+        want, got = old_own_h(t), remote._own_h(t)
+        assert got == want and type(got) is type(want), t
+
+
 def test_the_buffer_test_is_skipped_only_far_from_the_edges():
     tri = ((0.0, 0.0), (10.0, 0.0), (0.0, 10.0))
     assert remote._inside_by_far(tri, 1.0, 1.0) is True
