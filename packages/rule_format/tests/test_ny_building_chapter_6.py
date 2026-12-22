@@ -178,6 +178,15 @@ def test_the_roofs_least_is_measured_only_where_every_story_is_under_rated_roofs
         d["story_outlines"] = [{"level": i, "outer": big, "inner": big} for i in ("L1", "L2")]
         d["fire_ratings"]["roofs_other"] = 0
         assert ("table_601_roofs_least_hours" in er.measures(d)) is measured, hole
+    # ...pinned from above too: two roofs side by side leaving a strip 1.5 in wide (0.125% of the story) is held, 0.9 in
+    # is a sliver (the round 4 verification: ROOF_GAP_INCHES raised to 80 in kept every test green)
+    for gap, measured in ((1.5 / 12, False), (0.9 / 12, True)):
+        halves = [dict(roof, id="w", faces=[[[[-1, -1], [50, -1], [50, 101], [-1, 101]]]]),
+                  dict(roof, id="e", faces=[[[[50 + gap, -1], [101, -1], [101, 101], [50 + gap, 101]]]])]
+        d = _description([], [dict(f, faces=[[big]]) for f in floors], roofs=halves)
+        d["story_outlines"] = [{"level": i, "outer": big, "inner": big} for i in ("L1", "L2")]
+        d["fire_ratings"]["roofs_other"] = 0
+        assert ("table_601_roofs_least_hours" in er.measures(d)) is measured, gap
     # review round 4: a story whose inside outline isn't read is the roof's check (never the floor's words); a level
     # with nothing drawn may be a story; a floor whose level isn't read may be a roof
     d = _description([], floors, roofs=[dict(roof)])
