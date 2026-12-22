@@ -205,7 +205,6 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `has_none_unknown_space` | the model says the house has no {words}, yet it gives {count} enclosed space(s) whose use isn't known (no room drawn in them), any of which could be one: it isn't taken, so their rules need review |
 | `stairs_none_several_floors` | the model says there are no stairs, yet {what}: a stair or a ramp joins its floors or leads down to the ground, unless each floor has its own way out at grade, which the model doesn't show, so 'no stairs' isn't taken and the stair rules need review |
 | `has_none_contradicted` | the model says the house has no {words}, yet it also gives {key}, and not an empty list: which is right is unclear, so their rules need review |
-| `has_none_stairs_not_complete` | the model says the house has no {words}, yet its stairs aren't given as every stair ({why}), and one of these may be drawn among what isn't read: it isn't taken, so their rules need review |
 | `missing` | {what} isn't given |
 | `not_a_length` | {what} isn't a length (a number) |
 | `too_far` | {what} is more than 1,000,000,000 in (about 15,800 miles) from the origin: not a place in a house |

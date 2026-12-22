@@ -64,23 +64,11 @@ public sealed class StairsFoundTests
         var read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["stairs"]);
         Assert.Null(read.Interior["stairs_found"]);                              // never stairs_found: []
-        // review of #572: the reasons are sent all the same, so no "none" of a ramp or a device is taken beside them
-        Assert.Equal(read.StairsNotRead, read.Interior["stairs_not_complete"]!.AsArray().Select(w => w!.GetValue<string>()));
-        // the stairs not readable at all: nothing found is sent, the reasons are
+        // the stairs not readable at all: nothing found is sent
         var unread = FakeHouse.Draw(Two);
         unread.ProjectMarks.Remove(Marks.AllStairs.Guid);
         var model = unread.Model();
-        var none = InteriorReader.Read(model with { Interior = model.Interior! with { Stairs = null } });
-        Assert.Null(none.Interior["stairs_found"]);
-        Assert.NotEmpty(none.Interior["stairs_not_complete"]!.AsArray());
-        // every stair stated drawn and none is (These are all the stairs Yes, no stair): nothing unread, no reason sent,
-        // so the architect's "no ramps" stays taken (review round 2 of the #572 fix)
-        var flat = FakeHouse.Draw("1_ranch_compliant");
-        flat.ProjectMarks.Remove(Marks.NoStairs.Guid);
-        flat.ProjectMarks[Marks.AllStairs.Guid] = new(true, 1);
-        var allNone = InteriorReader.Read(flat.Model());
-        Assert.Null(allNone.Interior["stairs"]);
-        Assert.Null(allNone.Interior["stairs_not_complete"]);
+        Assert.Null(InteriorReader.Read(model with { Interior = model.Interior! with { Stairs = null } }).Interior["stairs_found"]);
     }
 
     [Fact]

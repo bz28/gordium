@@ -26,9 +26,10 @@ be drawn. So:
    stairs the add-in sends as every stair only while the first is Yes); the check's answers are kept with the readings
    (`NoneReadings.Hold`) and a reading whose answer has changed since, in Revit or in the form, is dropped
    (`NoneReadings.Current`). A reading rests on the drawing; the tick it leads to is checked against the drawing again
-   at every check (`has_none.read`), which takes no "none" of a ramp or a device beside stairs that aren't every stair
-   (`stairs_not_complete`, which the add-in now sends whenever it sends no list, or `stairs_found` only). Review of
-   #572: These are all the stairs set to No after a check, the card still offered the three readings.
+   at every check (`has_none.read`). Review of #572 (GOD-162): These are all the stairs set to No after a check, the
+   card still offered the three readings. The fix is on the card, not in the checker: once clicked, a reading is the
+   architect's own statement, and a "no ramps" isn't contradicted by stairs that aren't all marked, so the checker
+   takes it as it takes any tick.
 4. **"None of the others" still covers the line**: a reading is neither drawn nor unsure, and the statement is the
    architect's either way.
 
