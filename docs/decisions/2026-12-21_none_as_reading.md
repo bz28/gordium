@@ -46,6 +46,10 @@ be drawn. So:
    takes it as it takes any tick.
 4. **"None of the others" still covers the line**: a reading is neither drawn nor unsure, and the statement is the
    architect's either way.
+5. **Shown first, never folded away**: a line carrying a reading comes first on the checklist, right under "Use what
+   the model shows", then the others biggest first (`BuildingChecklist.Items`). The Revit eval of #572 found the
+   twelve-unit's four readings under "17 more", the button far above them and, with the fold closed, not offering
+   them. Answered as the reading says, the line keeps its place until the next check.
 
 ## What each reading needs
 

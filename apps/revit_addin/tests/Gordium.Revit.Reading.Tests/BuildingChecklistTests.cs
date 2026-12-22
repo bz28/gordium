@@ -201,6 +201,9 @@ public sealed class BuildingChecklistTests
         var use = ChecklistFromModel.Suggested(items, null, BuildingChecklist.OnScreen(items, foldOpen: false));
         Assert.Contains((Marks.NoShipLadders, "Yes"), use);
         Assert.Contains((Marks.NoBasements, "Yes"), use);
+        // still never stated over a line unseen (review round 2 of #572): a reading line left out of what is seen isn't
+        // offered (the readings now always sit on screen, so this is pinned directly)
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(items, null, items.Skip(1).ToList()), x => x.Mark == Marks.NoShipLadders);
     }
 
     /// <summary>Plan A3: the lines the last check counted come first, the most rules settled first (a stable order: two

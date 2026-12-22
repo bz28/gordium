@@ -62,9 +62,13 @@ public static class NoneReadings
         var still = new Dictionary<Guid, string>();
         if (held is null || held.Context is null || held.Context != context)
             return still;
+        // its own line answered as the reading says (Yes: has none, the click's answer) keeps it: offered nowhere then
+        // (Suggested and HintWords skip an answered line), only so the line keeps its place first on the card rather
+        // than dropping under "N more" out of sight once clicked (review of #572's eval fix); answered No, it goes
         foreach (var (_, mark, restsOn) in Kinds)
             if (held.Readings.TryGetValue(mark.Guid, out var words)
-                && restsOn.All(m => held.RestedOn.TryGetValue(m.Guid, out var then) && then == Answer(m, model, draft)))
+                && restsOn.All(m => held.RestedOn.TryGetValue(m.Guid, out var then)
+                                    && (then == Answer(m, model, draft) || m == mark && Answer(m, model, draft) == "Yes")))
                 still[mark.Guid] = words;
         return still;
     }

@@ -619,10 +619,18 @@ public sealed class ChecklistFromModelTests
         var back = new SetupDraft();
         back.Choose(Marks.AllStairs, "Yes");
         Assert.Equal(4, NoneReadings.Current(held, all, back, "read").Count);
-        // its own line answered since (the click, or by hand): no longer offered (only a blank line's reading is read)
+        // its own line answered since: answered as the reading says (the click: Yes, none), it is kept only to hold the
+        // line's place first on the card, offered nowhere (the line isn't blank); answered No (has one), it goes
         var clicked = new SetupDraft();
         clicked.Choose(Marks.NoShipLadders, "Yes");
-        Assert.DoesNotContain(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, clicked, "read").Keys);
+        Assert.Contains(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, clicked, "read").Keys);
+        var clickedItems = Read(all, clicked, NoneReadings.Current(held, all, clicked, "read"));
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(clickedItems, clicked), x => x.Mark == Marks.NoShipLadders);
+        Assert.False(ChecklistFromModel.HintWords(clickedItems.Single(i => i.Mark == Marks.NoShipLadders), clicked)?
+                         .StartsWith(ChecklistFromModel.ReadNoneWords, StringComparison.Ordinal) ?? false);
+        var hasOne = new SetupDraft();
+        hasOne.Choose(Marks.NoShipLadders, "No");
+        Assert.DoesNotContain(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, hasOne, "read").Keys);
         // nothing held: nothing offered; every kind rests on its own tick, every stair-read one on These are all the stairs
         Assert.Empty(NoneReadings.Current(null, all, null, "read"));
         Assert.All(NoneReadings.Kinds, k => Assert.Contains(k.Mark, k.RestsOn));
