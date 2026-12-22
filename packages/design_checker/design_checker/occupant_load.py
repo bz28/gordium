@@ -14,7 +14,9 @@ area is the room's inside its walls (`space_floor_area`):
   §1b), and that area grossed up by the story's share of what no net room holds (202 FLOOR AREA, GROSS: within the
   exterior walls, without deduction for corridors, stairways, closets, interior walls), i.e. its area x (the story's
   gross floor area - the net rooms' areas) / (the gross rooms' areas), / factor, shown beside it.
-- a **story's** load: one count, the law's (research note §1a, _story_law): every room's own area / its factor, plus
+- a **story's** load: one count (research note §1a, _story_law: the law's with one gross use and no net-factor rooms; with
+  them, Gordium's conservative reading, the most people the split can give, so a pass on it is never kinder than the
+  law's): every room's own area / its factor, plus
   the area outside every room (corridors, stairs, walls) at the densest gross factor on the story; a story of
   net-factor rooms only adds none.
 1004.5.1 lets a design take more occupants, up to one per 7 sq ft: unless the building states it takes no increase
@@ -837,7 +839,10 @@ LOWER_ONLY = " ({whose} {low}, the lower reading)"
 
 
 def _story_law(own: float, gross_factors: list, gross: float | None, net_area: float, gross_area: float):
-    """A story's occupant load as the law counts it (docs/research/2026-12-21_floor_area_readings.md §1a, class A):
+    """A story's occupant load (docs/research/2026-12-21_floor_area_readings.md §1a: the law's count where the story
+    has one gross factor and no net-factor rooms, class A; with net-factor rooms 1004.3 doesn't say who gets their walls
+    or a shared corridor, so Gordium's conservative reading, class B, counting them at the gross factor: never fewer
+    people than the law's, so a pass on it is never kinder; with two gross factors, §1c):
     1004.5 divides "the floor area under consideration" by the factor, and a gross factor's floor area is the story's
     whole area inside its exterior walls, "without deduction for corridors, stairways, ramps, closets, the thickness of
     interior walls" (202 FLOOR AREA, GROSS). So: every room's own area / its factor (`own`), plus the area outside every
