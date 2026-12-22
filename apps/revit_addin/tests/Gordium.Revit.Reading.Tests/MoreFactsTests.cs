@@ -34,9 +34,9 @@ public sealed class MoreFactsTests
         var screen = SetupScreen.Build(Model(), [], null, draft, settleRules: counts);
         // less what the code books ask (none while there is no list of books: step 4 keeps them, review round 4 of #536)
         var asked = CodeBookRows.AskedUnderBooks(screen, draft);
-        // nor R101.2's "Designed to the Building Code", the code books step's own choice, asked there once the list of
-        // books comes (T10: never asked twice)
-        var fold = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark) && f.Mark != Marks.FollowsBuildingCode).Select(f => f.Mark).ToHashSet();
+        // (R101.2's "Designed to the Building Code" among them once the list of books comes: the code books step's own
+        // choice, T10: never asked twice; while there is no list, step 4 is its one place: review of #611)
+        var fold = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Select(f => f.Mark).ToHashSet();
         Assert.Equal(fold, items.Select(i => i.Field.Mark).ToHashSet());
         Assert.Equal(fold.Count, items.Count);
         // the counted first, the most first; a fact counted only with another (no count alone) is never ranked with them

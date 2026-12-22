@@ -130,19 +130,18 @@ public static class MoreFacts
     }
 
     /// <summary>The fields step 4 asks from <paramref name="from"/>: never a blank "has none" list tick whose kind the
-    /// model draws (<see cref="NoneTicksDrawn.Moot"/>, GOD-88); never one the code books step asks for this project
-    /// (<see cref="CodeBookRows.AskedUnderBooks"/>), and never R101.2's "Designed to the Building Code" (Marks.
-    /// FollowsBuildingCode): the code books step asks it, as the Building Code row's own choice (T10: step 4 asked it a
-    /// second time while the list of books wasn't held yet). Only where that list couldn't be made (its problem said,
-    /// final: the code books step then asks nothing) is it asked here, its one place then. A saved answer is never
-    /// cleared: only where it is asked changes.</summary>
+    /// model draws (<see cref="NoneTicksDrawn.Moot"/>, GOD-88); never one the code books step draws for this project
+    /// (<see cref="CodeBookRows.AskedUnderBooks"/>: its facts asked inline, and R101.2's "Designed to the Building Code",
+    /// the Building Code row's own choice: T10, never asked twice), and every other: a fact the code books step doesn't
+    /// draw is asked here, never on neither step (review of #611). While there is no list of books (awaited, failed, or a
+    /// worker that sends none) the code books step asks nothing, so step 4 asks them all, R101.2's choice included, as it
+    /// did before T10 (review of #611: a list that never came, the options call failed, left it asked nowhere). A saved
+    /// answer is never cleared: only where it is asked changes.</summary>
     private static List<SetupField> Fields(SetupScreen screen, SetupDraft? draft, IEnumerable<SetupField> from)
     {
         var asked = CodeBookRows.AskedUnderBooks(screen, draft);
-        var booksAsk = !(screen.Codes is null && screen.CodesProblem is not null);
         // nor a blank "no stairs / doors / guards" tick while the model draws its kind: no question then (GOD-88)
-        return [.. from.Where(f => !asked.Contains(f.Mark) && !(booksAsk && f.Mark == Marks.FollowsBuildingCode)
-                                   && !NoneTicksDrawn.Moot(f, screen.NoneDrawn, draft))];
+        return [.. from.Where(f => !asked.Contains(f.Mark) && !NoneTicksDrawn.Moot(f, screen.NoneDrawn, draft))];
     }
 
     /// <summary>Step 4's questions, the one list every count of the step reads (T10, "one total for step 4": its

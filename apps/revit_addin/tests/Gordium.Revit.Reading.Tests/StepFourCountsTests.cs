@@ -39,34 +39,119 @@ public sealed class StepFourCountsTests
     private static int AnsweredOf(string line) => int.Parse(line.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>T10 (a): R101.2's "Designed to the Building Code anyway?" is the code books step's own choice (the Building
-    /// Code row's tick), never asked again on step 4: not while the books are listed, nor while they are still awaited
-    /// (today's main asked it on step 4 then: "Designed to the Building Code anyway?" under Exits and egress). Only where
-    /// the list couldn't be made, so the code books step asks nothing, is step 4 its one place. A saved Yes is never
-    /// cleared: the code that governs still reads it.</summary>
+    /// Code row's tick), never asked again on step 4 while the books are listed. While there is no list (awaited, a list
+    /// the worker couldn't make, or an options call that failed or timed out, which leaves no list and no problem said:
+    /// review of #611, finding 2) the code books step asks nothing, so step 4 is its one place, as for every other fact
+    /// deciding the code: asked once in every state, never on neither step. A saved Yes is never cleared: the code that
+    /// governs still reads it.</summary>
     [Fact]
-    public void Designed_to_the_Building_Code_is_asked_once_on_the_code_books_step()
+    public void Designed_to_the_Building_Code_is_asked_once_and_never_on_neither_step()
     {
         var saved = Model(new() { [Marks.Use.Guid] = new(true, Text: "one_family_detached"), [Marks.FollowsBuildingCode.Guid] = new(true, 1) });
         var blank = Model(new() { [Marks.Use.Guid] = new(true, Text: "one_family_detached") });
-        foreach (var (what, options) in new[] { ("listed", Listed), ("awaited", Listed with { Codes = null }) })
-            foreach (var model in new[] { saved, blank })
+        foreach (var model in new[] { saved, blank })
+        {
+            // listed: the code books step asks it (the Building Code row), step 4 doesn't
+            var listed = SetupScreen.Build(model, [], Listed);
+            var four = MoreFacts.Asked(listed, null);
+            Assert.Contains(Marks.FollowsBuildingCode, CodeBookRows.AskedUnderBooks(listed, null));
+            Assert.DoesNotContain(Marks.FollowsBuildingCode, four.Fields.Select(f => f.Mark));
+            Assert.DoesNotContain(Marks.FollowsBuildingCode, MoreFacts.Items(listed, new SetupDraft()).Select(i => i.Field.Mark));
+            Assert.DoesNotContain(FactTopics.Group(four.Facts).SelectMany(t => t.Facts), f => f.Title.Contains("Building Code", StringComparison.Ordinal));
+            // no list: the code books step asks nothing, so step 4 asks it, whether a problem is said or not (the options
+            // call failed or timed out: SetupFlow only logs it; no options at all; a worker that sends no list)
+            foreach (var (what, screen) in new[]
             {
-                var screen = SetupScreen.Build(model, [], options);
-                var four = MoreFacts.Asked(screen, null);
-                Assert.DoesNotContain(Marks.FollowsBuildingCode, four.Fields.Select(f => f.Mark));
-                Assert.DoesNotContain(Marks.FollowsBuildingCode, MoreFacts.Items(screen, new SetupDraft()).Select(i => i.Field.Mark));
-                Assert.DoesNotContain(FactTopics.Group(four.Facts).SelectMany(t => t.Facts), f => f.Title.Contains("Building Code", StringComparison.Ordinal));
-                _ = what;
+                ("awaited or the call failed", SetupScreen.Build(model, [], Listed with { Codes = null })),
+                ("no options", SetupScreen.Build(model, [], null)),
+                ("the list couldn't be made", SetupScreen.Build(model, [], Listed with { Codes = null, CodesProblem = "the list failed" })),
+            })
+            {
+                Assert.Empty(CodeBookRows.AskedUnderBooks(screen, null));
+                Assert.True(MoreFacts.Asked(screen, null).Fields.Any(f => f.Mark == Marks.FollowsBuildingCode), $"{what}: asked on step 4, its one place");
             }
+        }
         // never cleared: the saved Yes still decides the code (the Building Code, by the architect's own choice)
         var held = SetupScreen.Build(saved, [], Listed);
         Assert.Equal("Yes", held.Fields.Single(f => f.Mark == Marks.FollowsBuildingCode).CurrentChoice?.Value
                             ?? held.Fields.Single(f => f.Mark == Marks.FollowsBuildingCode).Current);
         Assert.Contains("Building Code of New York State", held.Governing?.Code?.Title ?? "", StringComparison.Ordinal);
         Assert.StartsWith("You chose to design it to the Building Code", held.Governing!.Why, StringComparison.Ordinal);
-        // the list couldn't be made (its problem said, final): step 4 is then its one place
-        var failed = SetupScreen.Build(blank, [], Listed with { Codes = null, CodesProblem = "the list failed" });
-        Assert.Contains(Marks.FollowsBuildingCode, MoreFacts.Asked(failed, null).Fields.Select(f => f.Mark));
+    }
+
+    /// <summary>Review of #611, finding 1: step 4 leaves out only what the code books step draws. An apartment's use alone
+    /// decides its code, so the code books step draws no deciding fact; Care facility, which the checker still reads for
+    /// R-2 (BCNYS 308.5's flags), was left out of step 4 as a fact deciding the code, so it was asked on neither step,
+    /// with its topic on or off. Now step 4 asks it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_apartments_care_facility_is_asked_on_step_four_with_its_topic_on_or_off(bool off)
+    {
+        var model = Model(new() { [Marks.Use.Guid] = new(true, Text: "multiple_family") });
+        var topics = off ? new HashSet<string>(StringComparer.Ordinal) { "care_facility" } : null;
+        var screen = SetupScreen.Build(model, [], Listed, offTopic: topics);
+        Assert.NotNull(screen.Codes);
+        Assert.Equal(off, SetupSteps.OffTopicFields(screen).Any(f => f.Mark == Marks.CareFacility));
+        Assert.DoesNotContain(Marks.CareFacility, CodeBookRows.AskedDeciding(screen, new SetupDraft()).Select(f => f.Mark));
+        var four = MoreFacts.Asked(screen, null);
+        Assert.Contains(Marks.CareFacility, (off ? four.OffTopic : four.Facts.Select(i => i.Field)).Select(f => f.Mark));
+        Assert.Equal(four.Total, Total(SetupSummary.MoreLine(screen, null)));
+    }
+
+    /// <summary>Review of #611, finding 1, the general rule: on every screen a project meets (uses the code books step asks
+    /// deciding facts for and uses it asks none for; the books listed, awaited, failed, or an edition Gordium doesn't check;
+    /// topics on and off; facts blank, typed on step 4, typed as a conflict, and saved) each optional fact is asked exactly
+    /// once: on step 4 or under the code books, never both, never neither. R101.2's choice is the Building Code row's own
+    /// once the books are listed. A fact typed on step 4 stays there while typed: it never jumps screens.</summary>
+    [Fact]
+    public void Every_optional_fact_is_asked_exactly_once_on_every_screen()
+    {
+        var states = new (string What, PlaceOptions? Options, EditionChoice? Edition)[]
+        {
+            ("listed", Listed, null), ("awaited", Listed with { Codes = null }, null),
+            ("failed", Listed with { Codes = null, CodesProblem = "the list failed" }, null), ("no options", null, null),
+            ("earlier edition", Listed, EditionChoice.Read("earlier:2020")),
+        };
+        var deciding = new[] { Marks.DwellingUnits, Marks.SeparateMeansOfEgress, Marks.TownhouseUnits, Marks.CareFacility, Marks.BedAndBreakfast };
+        var drafts = new (string What, Func<SetupDraft> Make, Dictionary<Guid, MarkValue> Saved)[]
+        {
+            ("blank", () => new SetupDraft(), new()),
+            ("typed", () => { var d = new SetupDraft(); d.Choose(Marks.BedAndBreakfast, "No"); d.Choose(Marks.CareFacility, "No"); d.Choose(Marks.SeparateMeansOfEgress, "Yes"); return d; }, new()),
+            ("saved", () => new SetupDraft(), new() { [Marks.BedAndBreakfast.Guid] = new(true, 0), [Marks.TownhouseUnits.Guid] = new(true, 0) }),
+        };
+        var checkedCount = 0;
+        foreach (var use in new[] { "one_family_detached", "two_family", "multiple_family" })
+            foreach (var (what, options, edition) in states)
+                foreach (var (how, make, saved) in drafts)
+                    foreach (var off in new[] { null, new HashSet<string>(StringComparer.Ordinal) { "care_facility", "bed_and_breakfast" } })
+                    {
+                        var marks = new Dictionary<Guid, MarkValue>(saved) { [Marks.Use.Guid] = new(true, Text: use) };
+                        var draft = make();
+                        var screen = SetupScreen.Build(Model(marks), [], options, draft, offTopic: off, edition: edition);
+                        var four = MoreFacts.Asked(screen, draft).Fields.Select(f => f.Mark).ToList();
+                        var books = CodeBookRows.AskedDeciding(screen, draft).Select(f => f.Mark).ToList();
+                        var at = $"{use}, {what}, {how}, topics {(off is null ? "on" : "off")}";
+                        Assert.True(four.Count == four.Distinct().Count(), $"{at}: step 4 asks a fact twice");
+                        Assert.Empty(four.Intersect(books));
+                        foreach (var f in SetupSteps.MoreFields(screen).Concat(SetupSteps.OffTopicFields(screen))
+                                                   .Where(f => !screen.Steps.Any(s => s.Field?.Mark == f.Mark)))
+                        {
+                            // R101.2's choice: the Building Code row's tick once the books are listed (drawn there where the
+                            // use lets it be chosen; moot where the use alone decides)
+                            if (f.Mark == Marks.FollowsBuildingCode && screen.Codes is not null)
+                                continue;
+                            Assert.True(four.Contains(f.Mark) || books.Contains(f.Mark), $"{at}: {f.Mark.Name} asked on neither step");
+                            checkedCount += deciding.Contains(f.Mark) ? 1 : 0;
+                        }
+                        // typed on step 4 for a use where it doesn't decide the code: still on step 4, never moved while typed
+                        if (how == "typed" && use == "one_family_detached" && screen.Codes is not null && !screen.Edition.Blocked)
+                        {
+                            Assert.Contains(Marks.BedAndBreakfast, four.Concat(SetupSteps.OffTopicFields(screen).Select(x => x.Mark)));
+                            Assert.DoesNotContain(Marks.BedAndBreakfast, books);
+                        }
+                    }
+        Assert.True(checkedCount > 100, $"only {checkedCount} deciding facts met");
     }
 
     /// <summary>T10 (a), the other repeat: a fact deciding the code that only topics turned off use was folded on step 4

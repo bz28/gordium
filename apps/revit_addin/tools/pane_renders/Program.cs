@@ -329,12 +329,17 @@ internal static class Program
                             Check(menuSaid.All(x => x.Said == YesNoToggle.NotAnswered),
                                   $"03m: every blank yes/no fact with other answers is a menu, not answered ({string.Join(", ", menuSaid.Select(x => $"{x.Name}: {x.Said}"))})");
                             Check(FindAll<TextBox>(form).Any(b => b.IsVisible && Equals(b.Tag, MoreFactsStep.SearchTag)), "03m: the search over the facts");
-                            // T10: R101.2's "Designed to the Building Code" asked once, on the code books step, never here
+                            // T10: R101.2's "Designed to the Building Code" asked once: on the code books step once the books
+                            // are listed, never here then; on step 4 while there is no list, the code books step then asking
+                            // nothing (review of #611: never on neither step)
                             var four = MoreFacts.Asked(rankedScreen, moreDraft);
                             var allSaid = FindAll<TextBlock>(form).Select(TextOf).ToList();
-                            Check(!allSaid.Any(t => t.Contains("Designed to the Building Code", StringComparison.Ordinal))
-                                  && !four.Fields.Any(f => f.Mark == Marks.FollowsBuildingCode),
-                                  "03m: step 4 never asks \"Designed to the Building Code\" (the code books step's choice)");
+                            var askedHere = four.Fields.Any(f => f.Mark == Marks.FollowsBuildingCode);
+                            var optional = SetupSteps.MoreFields(rankedScreen).Concat(SetupSteps.OffTopicFields(rankedScreen))
+                                                     .Any(f => f.Mark == Marks.FollowsBuildingCode);
+                            Check(askedHere == (rankedScreen.Codes is null && optional)
+                                  && (askedHere || !allSaid.Any(t => t.Contains("Designed to the Building Code", StringComparison.Ordinal))),
+                                  $"03m: \"Designed to the Building Code\" asked once: on step 4 only while the books aren't listed (listed: {rankedScreen.Codes is not null}, a fact of this use: {optional}, asked here: {askedHere})");
                             // T10: one total: each topic's count, as its fold says it, adds up to the summary row's
                             var drawnTopics = FactTopics.Group(four.Facts).Select(t => (t.Name, Fields: t.Facts.Select(f => f.Field).ToList()))
                                 .Append((Name: FactTopics.Building, Fields: four.Checklist.Select(i => i.Field).ToList())).Where(t => t.Fields.Count > 0).ToList();
