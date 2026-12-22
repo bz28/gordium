@@ -386,4 +386,35 @@ public sealed class GroupsFollowUseTests
         draft.Choose(Marks.Use, "multiple_family");
         Assert.Equal(SetupSources.Use, SetupSources.Shown(SetupScreen.Build(model, [], Options, draft), draft, Marks.OccupancyGroups));
     }
+
+    [Fact]
+    public void Keep_these_groups_never_brings_From_the_use_back_for_the_new_use()
+    {
+        // review of the re-check fix: Keep chooses the same R-2 again (its source kept, the value unchanged) and confirms it
+        // for the new use, so the chip came back, now beside a bed and breakfast
+        var model = Model("multiple_family", null, null);
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "multiple_family");
+        draft.Choose(Marks.OccupancyGroups, "R-2", SetupSources.Use);
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        draft.Choose(Marks.OccupancyGroups, "R-2");                      // Keep these groups (SetupControls: ChooseFrom)
+        var s = SetupScreen.Build(model, [], Options, draft);
+        GroupsFollowUse.Confirm(s, draft);
+        s = SetupScreen.Build(model, [], Options, draft);
+        Assert.Null(GroupsFollowUse.Stale(s, draft));
+        Assert.NotEqual("R-2", GroupSuggestion.For("bed_and_breakfast_inn")?.Group);     // so "From the use" would be untrue
+        Assert.Null(SetupSources.Shown(s, draft, Marks.OccupancyGroups));
+    }
+
+    [Fact]
+    public void The_project_steps_chip_says_only_what_Shown_allows()
+    {
+        // the chip drawn and refreshed through SetupSources.Shown, never the draft's source directly (review: a revert to
+        // SourceOf passed every test)
+        var ui = Env.SetupUi;
+        Assert.Contains("SetupSources.Shown(_screen, _draft, sourced.Mark)", ui, StringComparison.Ordinal);
+        Assert.Contains("SetupSources.Shown(_screen, _draft, mark) is null", ui, StringComparison.Ordinal);
+        Assert.DoesNotContain("_draft.SourceOf(", ui, StringComparison.Ordinal);
+    }
 }

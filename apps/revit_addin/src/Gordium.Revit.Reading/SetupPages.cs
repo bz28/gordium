@@ -412,15 +412,20 @@ public static class SetupSources
     public const string Use = "From the use";
 
     /// <summary>The source the form's chip says beside <paramref name="mark"/>'s value (<see cref="SetupDraft.SourceOf"/>),
-    /// or null: never "From the use" beside occupancy groups waiting to be confirmed for a use changed since they came
-    /// from it (GOD-64 live re-check: R-2 from a multiple family dwelling read as Gordium's suggestion for a bed and
-    /// breakfast).</summary>
+    /// or null. "From the use" only while the groups are what the use now chosen suggests (<see cref="GroupSuggestion"/>)
+    /// and don't wait to be confirmed for it (<see cref="GroupsFollowUse.Stale"/>): never beside groups that came from an
+    /// earlier use (GOD-64 live re-check: R-2 from a multiple family dwelling read as Gordium's suggestion for a bed and
+    /// breakfast; review: kept with "Keep these groups", it came back).</summary>
     public static string? Shown(SetupScreen screen, SetupDraft draft, MarkDefinition mark)
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(mark);
-        return mark == Marks.OccupancyGroups && GroupsFollowUse.Stale(screen, draft) is not null ? null : draft.SourceOf(mark);
+        var source = draft.SourceOf(mark);
+        if (mark != Marks.OccupancyGroups || source != Use)
+            return source;
+        var use = draft.Chosen(Marks.Use) ?? screen.Fields.FirstOrDefault(f => f.Mark == Marks.Use)?.Current;
+        return GroupsFollowUse.Stale(screen, draft) is null && GroupSuggestion.For(use)?.Group == draft.Chosen(mark) ? source : null;
     }
 
     /// <summary>The stories from the model's levels (<see cref="StoryCount"/>).</summary>
