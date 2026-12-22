@@ -159,6 +159,7 @@ public sealed class ClearConfirmedSetupTests
         var line = SetupScreen.Build(Model(w), [], null).Lines.Single(l => l.Key == "clear_opening");
         Assert.Equal(0, line.Set);
         Assert.EndsWith("A stamp against a maker's parameter: the check decides.", line.IfBlank, StringComparison.Ordinal);
+        Assert.Equal([("The check decides", 1)], line.Saved);         // its tag as its note, never "Not confirmed now" (review round 4)
         Assert.DoesNotContain("test stamp", line.IfBlank, StringComparison.Ordinal);
     }
 

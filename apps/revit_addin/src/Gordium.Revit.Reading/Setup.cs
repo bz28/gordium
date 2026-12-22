@@ -2265,7 +2265,8 @@ public static class SetupChecklist
             // the clear opening's stamp "Confirmed" only where it holds as the check reads it, a test stamp "Test stamp",
             // any other "Not confirmed now" (GOD-74: never "Confirmed" over a stamp the check doesn't take)
             if (l.Mark == Marks.ClearConfirmed)
-                return SetupFacts.ClearConfirmedNow(e) ? "Confirmed" : ClearStamp.IsTest(text) ? "Test stamp" : "Not confirmed now";
+                return SetupFacts.ClearConfirmedNow(e) ? "Confirmed" : ClearStamp.IsTest(text) ? "Test stamp"
+                    : InteriorReader.MappedName(text) is not null ? "The check decides" : "Not confirmed now";   // as its note says (review round 4)
             return char.ToUpperInvariant(text[0]) + text[1..];
         }
         var groups = l.PerType
