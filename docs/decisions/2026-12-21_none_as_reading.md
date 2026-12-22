@@ -54,6 +54,18 @@ has a line to sit on.
   reading is never shown where that read didn't run). A walk or an entrance ramp outside isn't a room: the click
   confirms it.
 
+**Why the four together.** On the twelve-unit building the device ticks alone settle nothing: each door's swing
+(1010.1.2.1) stays in review while any of ramps, alternating tread devices or ship's ladders isn't ruled out, since one
+could bring another story's occupants through the door (README finding 7).
+
+**Not read here (yet):** habitable attics and sleeping lofts (no room says what an attic is used for), and the roof
+level "not a story" (a Level mark, asked on another screen: GOD-97's follow-up).
+
+**How we know.** `packages/model_measurement/tests/test_none_readings.py` (each condition fails its reading when taken
+out); `ChecklistFromModelTests` (offered, taken only by the click, never over a drawn or unsure line, the kinds the
+worker's); the twelve-unit eval in the PR (the re-saved request with its four ticks removed: Setup offers three
+readings, and with them clicked the results equal the ticked request's).
+
 ## The building checklist's facts wait (GOD-96)
 
 None of the building checklist's facts (a line of "What's in the building", the fact `building.<fact>`) is offered as
@@ -85,15 +97,3 @@ link unloaded, since a missed escape door can only make a bedroom fail; a missed
 drawn as something else for the click to confirm), and **special door hardware**, which also waits on a door hardware
 vocabulary that rules out panic hardware, delayed egress (1010.2.13) and access control (1010.2.11) in one word:
 today's "Other latch or lock" can be any of them.
-
-**Why the device ticks together.** On the twelve-unit building the device ticks alone settle nothing: each door's swing
-(1010.1.2.1) stays in review while any of ramps, alternating tread devices or ship's ladders isn't ruled out, since one
-could bring another story's occupants through the door (README finding 7).
-
-**Not read here (yet):** habitable attics and sleeping lofts (no room says what an attic is used for), and the roof
-level "not a story" (a Level mark, asked on another screen: GOD-97's follow-up).
-
-**How we know.** `packages/model_measurement/tests/test_none_readings.py` (each condition fails its reading when taken
-out); `ChecklistFromModelTests` (offered, taken only by the click, never over a drawn or unsure line, the kinds the
-worker's); the twelve-unit eval in the PR (the re-saved request with its four ticks removed: Setup offers three
-readings, and with them clicked the results equal the ticked request's).
