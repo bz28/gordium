@@ -759,7 +759,8 @@ public sealed class CalmPaneTests
     public void An_older_checker_with_no_asks_says_need_review_never_wait_on_you()
     {
         var r = Answer("needs_review", In("zoning", UxAnswers.Item("x1", "needs_review")), In("zoning", UxAnswers.Item("x2", "needs_review")));
-        Assert.Equal("2 rules need review", CalmPane.Verdict(Model(r, CheckSetChoice.All), At).Line);
+        // (GOD-121: its rules are Architect review's, as its button says)
+        Assert.Equal("2 rules for architect review", CalmPane.Verdict(Model(r, CheckSetChoice.All), At).Line);
     }
 
     // ---- safety rule 4 and the real answer ---------------------------------------------------------------------------

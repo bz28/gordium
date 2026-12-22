@@ -1715,7 +1715,9 @@ internal static class Program
                         var codes = God6.Made.Value.Options?.Codes;
                         var line = CodeBookRows.CoverageLine([.. (model.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], codes,
                                                              [.. (model.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))],
-                                                             CodeBookRun.DownOf(answer));
+                                                             CodeBookRun.DownOf(answer),
+                                                             // what of each book the check covered, as CheckProject says it (GOD-121)
+                                                             model.Views is { } covered ? CalmPane.ScopeLine(covered) : null);
                         Step(make(theme, []), scene, 900, dark, p =>
                         {
                             p.Show(title, when, model, Labels(answer), coverage: line);
@@ -1724,19 +1726,21 @@ internal static class Program
                             Console.WriteLine($"{scene}: {string.Join(" | ", shown)}");
                             var said = string.Join(" ", shown);
                             Check(line is not null && said.Contains(line, StringComparison.Ordinal), $"{scene}: the coverage line shown under the verdict ({said})");
+                            // GOD-121: what of each book Gordium checks, from the check's own tree, then the books not checked
+                            const string Scope = "Gordium checks rules from ";
                             if (waiting.Length == 0)
-                                Check(said.StartsWith("Checked: ", StringComparison.Ordinal) && said.Contains("(egress)", StringComparison.Ordinal)
-                                      && !said.Contains("didn't run", StringComparison.Ordinal), $"{scene}: egress ran, so it is Checked ({said})");
+                                Check(said.StartsWith(Scope, StringComparison.Ordinal) && said.Contains("Building Code chapters", StringComparison.Ordinal)
+                                      && !said.Contains("didn't run", StringComparison.Ordinal), $"{scene}: egress ran, so its chapters are said checked ({said})");
                             else
                             {
-                                // what is said Checked: the part before "Not checked:" (none when every book is down)
-                                var ran = said.StartsWith("Checked: ", StringComparison.Ordinal) ? said.Split(" · Not checked: ")[0] : "";
-                                // zoning ran in every scene: the line starts at Checked (never passes on an empty part)
-                                Check(ran.StartsWith("Checked: ", StringComparison.Ordinal) && ran.Contains("Zoning", StringComparison.Ordinal)
-                                      && said.Contains(" · Not checked: ", StringComparison.Ordinal) && !ran.Contains("Building Code", StringComparison.Ordinal) && !ran.Contains("Residential Code", StringComparison.Ordinal)
+                                // what is said checked: the part before "Not checked:"
+                                var ran = said.Split(" Not checked: ")[0];
+                                // zoning ran in every scene: its articles said; a law waiting never said checked
+                                Check(ran.StartsWith(Scope, StringComparison.Ordinal) && ran.Contains("Zoning", StringComparison.Ordinal)
+                                      && said.Contains(" Not checked: ", StringComparison.Ordinal) && !ran.Contains("Building Code", StringComparison.Ordinal) && !ran.Contains("Residential Code", StringComparison.Ordinal)
                                       // each waiting book said once, after Not checked, with why
-                                      && Regex.Matches(said.Split(" · Not checked: ")[^1], "didn't run: no rooms drawn yet").Count == waiting.Length,
-                                      $"{scene}: a law waiting on the rooms is never said Checked, but not checked with why ({said})");
+                                      && Regex.Matches(said.Split(" Not checked: ")[^1], "didn't run: no rooms drawn yet").Count == waiting.Length,
+                                      $"{scene}: a law waiting on the rooms is never said checked, but not checked with why ({said})");
                             }
                         });
                     }
@@ -3891,9 +3895,9 @@ internal static class Program
         // GOD-121: every button counts rules, Architect review its rules in review that ask nothing to put in the model
         // (a call, an open question, the code's words to check), Needs input the rest in review, the two adding up
         var buttonCounts = PaneTree.Buttons(work);
-        Check(PaneTree.FilterCount(PaneFilter.Review, buttonCounts) == work.ByHand.Count
-              && PaneTree.FilterCount(PaneFilter.NeedsInput, buttonCounts) == work.FromYou.Count,
-              $"{tag}: Needs input and Architect review count their rules ({work.FromYou.Count}, {work.ByHand.Count})");
+        Check(PaneTree.FilterCount(PaneFilter.Review, buttonCounts) == work.ForReview.Count
+              && PaneTree.FilterCount(PaneFilter.NeedsInput, buttonCounts) == work.NeedsInput.Count,
+              $"{tag}: Needs input and Architect review count their rules ({work.NeedsInput.Count}, {work.ForReview.Count})");
         Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check against the code's words", StringComparison.Ordinal)),
               $"{tag}: no section at the foot says the code's words");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its
@@ -3904,9 +3908,9 @@ internal static class Program
         Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts))),
               $"{tag}: the filter buttons say the verdict line's counts ({counts.Short})");
         // the line says each filter's count as its button does (GOD-121: one unit everywhere)
-        Check(!work.Told || drawnLine is not null
-              && (work.FromYou.Count == 0 || TextOf(drawnLine).Contains($"{work.FromYou.Count} need", StringComparison.Ordinal))
-              && (work.ByHand.Count == 0 || TextOf(drawnLine).Contains($"{work.ByHand.Count} for architect review", StringComparison.Ordinal))
+        Check(drawnLine is not null
+              && (work.NeedsInput.Count == 0 || TextOf(drawnLine).Contains($"{work.NeedsInput.Count} need", StringComparison.Ordinal))
+              && (work.ForReview.Count == 0 || TextOf(drawnLine).Contains($"{work.ForReview.Count} for architect review", StringComparison.Ordinal))
               && !TextOf(drawnLine).Contains(" to do", StringComparison.Ordinal),
               $"{tag}: the verdict's line says each filter's rules, the buttons' counts");
         // a fail shown at first exactly when something fails: the numbered letter's items (the Fail filter's list)

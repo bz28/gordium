@@ -225,7 +225,8 @@ public static class IssueGroups
     public static string Head(IssueGroup g, bool stale)
     {
         ArgumentNullException.ThrowIfNull(g);
-        var mark = new TreeMark(g.Status, null, 0) { Ask = g.Ask, Limit = g.Limit };
+        // its why too: a group of places that don't apply says "○ Doesn't apply", never "– Not checked" (GOD-121, review round 1)
+        var mark = new TreeMark(g.Status, null, 0, g.Why) { Ask = g.Ask, Limit = g.Limit };
         return PaneTree.StatusText(mark, stale) + " · " + g.CountWords + (g.Split is { By: SplitBy.Level } s ? " · " + s.Name : "");
     }
 

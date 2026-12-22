@@ -2410,12 +2410,14 @@ def verdict_line(c: dict) -> str:
     if c["fails"]:
         n = c["fails"]
         parts.append(f"{rules(n)} {'fails' if n == 1 else 'fail'}")
-    if c["from_you"]:
-        n = c["from_you"]
-        parts.append(f"{rules(n)} {'needs' if n == 1 else 'need'} input" if c["told"]
-                     else f"{rules(n)} {'needs' if n == 1 else 'need'} review")
-    if c["by_hand"]:
-        parts.append(f"{rules(c['by_hand'])} for architect review")
+    # each filter's rules (CalmPane.CountLine): an older checker that tells nothing apart has every rule in review
+    # under Architect review, as the pane's button says
+    need_input = c["from_you"] if c["told"] else 0
+    for_review = c["by_hand"] if c["told"] else c["from_you"] + c["by_hand"]
+    if need_input:
+        parts.append(f"{rules(need_input)} {'needs' if need_input == 1 else 'need'} input")
+    if for_review:
+        parts.append(f"{rules(for_review)} for architect review")
     # the rules not checked yet counted; a whole code book not checked here named by its own line (CalmPane.CountLine)
     books = c.get("not_checked_books") or []
     if c["not_checked"] - len(books):

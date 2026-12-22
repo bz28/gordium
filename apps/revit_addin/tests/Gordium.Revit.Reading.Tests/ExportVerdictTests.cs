@@ -136,9 +136,9 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         Assert.Equal("12 rules comply · 2 don't apply", CalmPane.Calmed("12 rules comply · 2 don't apply", mayComply: true));
         // the live eval's U8: the split of the rules in review is said as rules, never beside the line's "434 to do" as
         // a second count of the same things
-        Assert.Equal("970 rules (2247 places) need review: 421 rules need something from you and 549 rules are for architect review. 332 of the 421 wait on the questions inside each topic.",
+        Assert.Equal("970 rules (2247 places) need review: 421 rules need input and 549 rules are for architect review. 332 of the 421 wait on the questions inside each topic.",
                      CalmPane.Calmed("Nothing fails yet. 970 rules (2247 places) need review: 421 need something from you and 549 are for you to confirm against the code. 332 of the 421 wait on the questions inside each topic.", mayComply: false));
-        Assert.Equal("2 rules need review: 1 rule needs something from you and 1 rule is for architect review.",
+        Assert.Equal("2 rules need review: 1 rule needs input and 1 rule is for architect review.",
                      CalmPane.Calmed("Nothing fails yet. 2 rules need review: 1 needs something from you and 1 is for you to confirm against the code.", mayComply: false));
     }
 

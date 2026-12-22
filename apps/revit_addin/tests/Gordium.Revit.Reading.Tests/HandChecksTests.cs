@@ -344,9 +344,9 @@ public sealed class HandChecksTests
             ? int.Parse(x.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         var printed = CalmPane.Verdict(m, At);
         var pane = CalmPane.Verdict(m, At, checks);
-        Assert.Equal(work.ByHand.Count, Said(printed.Line, "for architect review"));
+        Assert.Equal(work.ForReview.Count, Said(printed.Line, "for architect review"));
         // GOD-30: the pane's line keeps the whole count, the ticks said beside it (a tick never changes a count)
-        Assert.Equal(work.ByHand.Count, Said(pane.Line, "for architect review"));
+        Assert.Equal(work.ForReview.Count, Said(pane.Line, "for architect review"));
         if (buttons.Done > 0)
             Assert.Equal(buttons.Done, int.Parse(System.Text.RegularExpressions.Regex.Match(pane.Line, @"for architect review \((\d+) reviewed by you\)").Groups[1].Value,
                                                  System.Globalization.CultureInfo.InvariantCulture));

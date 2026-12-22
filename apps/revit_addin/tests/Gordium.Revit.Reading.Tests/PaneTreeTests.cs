@@ -136,9 +136,9 @@ public sealed class PaneTreeTests
         // the verdict line's counts are the buttons'
         var v = CalmPane.Verdict(m, At);
         Assert.Equal(buttons.Fail, Said(v.Line, "fails?"));
-        // (an answer that tells nothing apart: its rules in review are Architect review's, said "need review": GOD-121)
-        Assert.Equal(work.Told ? buttons.NeedsYou : buttons.ByHand, work.Told ? Said(v.Line, "needs? input") : Said(v.Line, "needs? review"));
-        Assert.Equal(work.Told ? buttons.ByHand : 0, Said(v.Line, "for architect review"));
+        // (an answer that tells nothing apart: its rules in review are Architect review's: GOD-121)
+        Assert.Equal(buttons.NeedsYou, Said(v.Line, "needs? input"));
+        Assert.Equal(buttons.ByHand, Said(v.Line, "for architect review"));
         // the badge: the fails, and every rule open but the fails (what needs you, to check by hand, not checked)
         var badge = RibbonBadge.Of(m, At);
         Assert.Equal(buttons.Fail, badge.Fails);

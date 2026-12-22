@@ -2394,8 +2394,8 @@ def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
     # only rules to check by hand left: needs review, saying them, never complies
     by_hand = [_item("h1", "needs_review", "H", ["confirm"]), _item("c1", "complies")]
     assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule for architect review")
-    # an older checker that sends no asks: rules in review need review, never "wait on you" with nothing asked
-    assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules need review")
+    # an older checker that sends no asks: its rules in review are for architect review, never "need input" with nothing asked
+    assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules for architect review")
     # complies only with nothing open, the checker saying so, and a rule complying (not applicable alone is no pass)
     # (review round 3 of PR C: its line the pane's, the settled count and the caveat, never empty)
     assert present.verdict([_item("c1", "complies")], present.COMPLIES) == (

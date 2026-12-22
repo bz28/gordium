@@ -13,9 +13,8 @@ namespace Gordium.Revit.Reading;
 // verdict never Complies, saying how to finish (PartWords). Revit-free and tested (CalmPaneTests, PaneTreeTests); the pane
 // only draws these entries. Its safety rules, each pinned by a test:
 //   1. the verdict is worked out over every rule (RuleWork: ticked and unticked topics, folded and open books), and
-//      the count line always says what is left to check by hand when any is: in the pane, the law sections of rules
-//      checked against the code's words ("M sections to check by hand"), with the rules that hold a call among the
-//      "N to do"; in the Summary and Excel, the rules;
+//      the count line always says what is left for architect review when any is, in rules, the filter buttons' counts
+//      (GOD-121), the same in the pane, the Summary and Excel;
 //   2. "Complies" is said only when nothing fails, nothing waits on you, nothing is to check by hand or not checked,
 //      nothing is stale, every topic is on and the checker itself says the design complies;
 //   3. a fail is never hidden: no filter hides it, and its book opens down to it on first view;
@@ -60,28 +59,32 @@ public static class CalmPane
     }
 
     /// <summary>What Gordium checks, from what the check covered (GOD-121, Ben 2026-12-21): "Gordium checks rules from
-    /// Building Code chapters 3–10 and Zoning articles II and V. The rest of each code book is not part of this check."
-    /// Each code book of the tree with rules, by its short name (<see cref="ShortBookName"/>), and its chapters, articles or
-    /// appendices holding rules (the tree's lines Gordium checks: never a greyed one, never written here), in the code's
-    /// order, runs of numbers joined ("3–10"); so it changes by itself as rules come in (a chapter brought in is named).
-    /// Null where no part of any book holds a rule (nothing to say it covers).</summary>
+    /// Zoning articles II and V, and Building Code chapters 3–10. The rest of each code book is not part of this check."
+    /// Each code book of the tree with a rule Gordium checked (a result it decided or flagged, of a law that ran), by its
+    /// short name (<see cref="ShortBookName"/>), and its chapters, articles or appendices holding one (never a greyed one,
+    /// never written here), in the code's order, runs of numbers joined ("3–10"); a book whose rules sit in no numbered
+    /// part (one Gordium has no contents for) by its name alone. So it changes by itself as rules come in (a chapter
+    /// brought in is named). Null where no book holds one.</summary>
     public static string? ScopeLine(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
+        // a result Gordium checked: decided or flagged (never one it doesn't check yet), of a law that ran (GOD-31)
+        bool Checked(ResultRow r) => r.Verdict != Gordium.Worker.Verdict.NotChecked && !model.Work.LawsDown.Contains(r.RuleKey);
         var books = new List<string>();
-        foreach (var book in model.Code.Where(b => !b.Greyed))
+        foreach (var book in model.Code.Where(b => !b.Greyed && RowsUnder(b).Any(Checked)))
         {
-            // the book's own parts with rules: a chapter, article or appendix of the tree (a fold of greyed ones, and
-            // "About this check", have no number)
-            var parts = book.Children.Where(c => !c.Greyed && c.Level == CodeLevel.Chapter && c.Number is { Length: > 0 }).ToList();
-            if (parts.Count == 0)
-                continue;
+            // the book's own parts with a rule checked: a chapter, article or appendix of the tree (a fold of greyed ones,
+            // and "About this check", have no number)
+            var parts = book.Children.Where(c => !c.Greyed && c.Level == CodeLevel.Chapter && c.Number is { Length: > 0 } && RowsUnder(c).Any(Checked)).ToList();
             var said = parts.GroupBy(c => c.Kind, StringComparer.Ordinal)
-                            .Select(g => $"{Plural(g.Key, g.Count())} {Joined(Runs([.. g.Select(c => c.Number!)]))}");
-            books.Add($"{ShortBookName(book.Title)} {Joined([.. said])}");
+                            .Select(g => $"{Plural(g.Key, g.Count())} {Joined(Runs([.. g.Select(c => c.Number!)]))}").ToList();
+            // a book whose rules are in no numbered part (no contents for it): named alone, never left out (review round 1)
+            books.Add(said.Count == 0 ? $"the {ShortBookName(book.Title)}" : $"{ShortBookName(book.Title)} {Joined(said)}");
         }
+        // the books apart by ", and" (each one's own parts are joined by "and": "Zoning articles II and V, and Building …")
+        var all = books.Count <= 1 ? string.Concat(books) : string.Join(", ", books.Take(books.Count - 1)) + ", and " + books[^1];
         return books.Count == 0 ? null
-            : $"Gordium checks rules from {Joined(books)}. The rest of each code book is not part of this check.";
+            : $"Gordium checks rules from {all}. The rest of each code book is not part of this check.";
     }
 
     /// <summary>A code book's short name, from its title: the year, the place it is of and its letters taken off ("2025
@@ -280,12 +283,12 @@ public static class CalmPane
         }
         if (work.Fails.Count > 0)
             parts.Add($"{Rules(work.Fails.Count)} {(work.Fails.Count == 1 ? "fails" : "fail")}");
-        // an older checker that sends no asks: its rules in review are said to need review (nothing told apart)
-        if (work.FromYou.Count > 0)
-            parts.Add(work.Told ? $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} input"
-                                : $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
-        if (work.ByHand.Count > 0)
-            parts.Add($"{Rules(work.ByHand.Count)} for architect review" + (done > 0 ? $" ({done} reviewed by you)" : ""));
+        // each filter's rules (an older checker that tells nothing apart: every rule in review Architect review's, as
+        // its button says: review round 1)
+        if (work.NeedsInput.Count > 0)
+            parts.Add($"{Rules(work.NeedsInput.Count)} {(work.NeedsInput.Count == 1 ? "needs" : "need")} input");
+        if (work.ForReview.Count > 0)
+            parts.Add($"{Rules(work.ForReview.Count)} for architect review" + (done > 0 ? $" ({done} reviewed by you)" : ""));
         // the rules Gordium doesn't check yet counted; a whole code book it doesn't check here named by its own line
         // ("Local zoning: not checked": client-model eval of 2026-12-08, the line said "1 not checked yet" and never what)
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
@@ -448,12 +451,11 @@ public static class CalmPane
     public static string Calmed(string words, bool mayComply)
     {
         ArgumentNullException.ThrowIfNull(words);
-        // the split of the rules in review, said as rules: the pane's line counts things to do (plan A4: a question
-        // each once, fixes by cause, a call one per rule, "434 to do"), so "421 need something from you" read as a
-        // second, contradicting count (the live eval's U8)
+        // the split of the rules in review, said as rules in the filters' words (GOD-121: "818 rules need input and 226
+        // rules are for architect review", the buttons' numbers), never a second name for the same count (the live eval's U8)
         var s = System.Text.RegularExpressions.Regex.Replace(words,
             @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
-            m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} something from you and " +
+            m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} input and " +
                  $"{m.Groups[3].Value} {(m.Groups[3].Value == "1" ? "rule" : "rules")} {m.Groups[4].Value} for architect review",
             System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         s = s.Replace("for you to confirm against the code", "for architect review", StringComparison.Ordinal);

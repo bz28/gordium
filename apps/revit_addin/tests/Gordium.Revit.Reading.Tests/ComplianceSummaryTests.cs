@@ -53,7 +53,7 @@ public sealed class ComplianceSummaryTests
                                   StringComparison.Ordinal);       // the top, never the fixed intro above it (review round 2 of PR C)
         Assert.DoesNotContain(WebUtility.HtmlEncode(model.Headline), html, StringComparison.Ordinal);
         Assert.DoesNotContain("questions below", top, StringComparison.Ordinal);       // no questions card on paper
-        Assert.Contains("need something from you", top, StringComparison.Ordinal);       // the split, as in the pane
+        Assert.Contains("need input and", top, StringComparison.Ordinal);       // the split, in the filters' words (GOD-121)
         int Review(string line) => Regex.Match(line, "([0-9]+) (?:rules? )?needs? review") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0;
         Assert.Equal(Review(views.Summary), views.Code.Sum(d => Review(d.Line)));
         Assert.True(Review(views.Summary) > 0);
@@ -70,7 +70,8 @@ public sealed class ComplianceSummaryTests
         var html = ComplianceSummary.Html(model, "House", At, Made);
         var sentence = CalmPane.Calmed(ComplianceSummary.PrintedHeadline(model.Views!), mayComply: false);
         Assert.StartsWith("Nothing needs review, but 1 rule is not checked by Gordium yet", sentence, StringComparison.Ordinal);
-        Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"verdict-counts\">1 rule not checked yet</p>\n<p id=\"headline\">" +
+        var scope = CalmPane.ScopeLine(model.Views!) is { } s ? "<p id=\"scope\" class=\"muted\">" + WebUtility.HtmlEncode(s) + "</p>\n" : "";
+        Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"verdict-counts\">1 rule not checked yet</p>\n" + scope + "<p id=\"headline\">" +
                         WebUtility.HtmlEncode(sentence) + "</p>", html, StringComparison.Ordinal);
 
         Assert.DoesNotContain("Needs review: Nothing fails", html, StringComparison.Ordinal);

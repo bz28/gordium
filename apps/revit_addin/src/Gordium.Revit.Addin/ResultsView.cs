@@ -1369,7 +1369,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
         var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
-        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 fail · 227 to do · 8 not checked", always visible; a
+        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet" (GOD-121), always visible; a
         // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
         // Details (DetailsTop)
         var showing = CalmPane.Showing(model, verdict);

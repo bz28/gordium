@@ -395,7 +395,8 @@ public sealed class PaneJobsTests
         Assert.All(jobs.RowJobs.Values, j => Assert.Equal([Job.Review], j));
         Assert.Equal(0, jobs.Counts.NeedsInput);
         Assert.Equal(waiting.Select(r => r.RuleKey).Distinct().Count(), jobs.Counts.Review);
-        Assert.Contains("need review", CalmPane.CountLine(v.Work), StringComparison.Ordinal);
+        Assert.Contains("for architect review", CalmPane.CountLine(v.Work), StringComparison.Ordinal);
+        Assert.DoesNotContain("input", CalmPane.CountLine(v.Work), StringComparison.Ordinal);
         // its rules are Architect review's (GOD-121), none under Needs input
         Assert.Empty(PaneTree.FilterRules(PaneFilter.NeedsInput, v.Work)!);
         Assert.Equal(v.Work.FromYou.Count + v.Work.ByHand.Count, PaneTree.FilterRules(PaneFilter.Review, v.Work)!.Count);

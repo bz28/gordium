@@ -186,6 +186,14 @@ sys.stdout.write(present.export_line(view))
             output.WriteLine($"{name}: {seen} rows that don't apply or are met as stated");
         }
         Assert.True(seen > 0);
+        // a group of places that don't apply (three of one rule, one reason) is headed so too (review round 1: its head
+        // was made without its why and said "– Not checked")
+        var (_, _, four) = Apartments().First();
+        var naRow = four.Views!.Code.SelectMany(Rows).First(r => r.Verdict == Verdict.NotApplicable);
+        var three = new[] { naRow with { Id = "na1", Rule = "na", FixedOn = null }, naRow with { Id = "na2", Rule = "na", FixedOn = null }, naRow with { Id = "na3", Rule = "na", FixedOn = null } };
+        var grouped = IssueGroups.Of(three, r => new TreeMark(RowStatus.NotChecked, null, 0, PaneTree.NotApplicableWhy), "/0");
+        var group = Assert.Single(grouped).Group!;
+        Assert.StartsWith("○ Doesn't apply · 3 ", IssueGroups.Head(group, false), StringComparison.Ordinal);
     }
 
     /// <summary>What Gordium checks is said from what the check covered (Ben, 2026-12-21: never typed in): the code books'
@@ -204,11 +212,11 @@ sys.stdout.write(present.export_line(view))
             Assert.NotNull(line);
             output.WriteLine($"{name}: {line}");
             Assert.EndsWith(" The rest of each code book is not part of this check.", line, StringComparison.Ordinal);
-            // each chapter or article it names holds a rule in the tree, and each one that does is named
+            // each chapter or article holding a result Gordium decided or flagged is named
             foreach (var book in v.Code.Where(b => !b.Greyed))
-                foreach (var c in book.Children.Where(c => c.Level == CodeLevel.Chapter && c.Number is { Length: > 0 }))
-                    if (!c.Greyed)
-                        Assert.Matches($@"\b{Regex.Escape(c.Number!)}\b|\d+–\d+", line);
+                foreach (var c in book.Children.Where(c => c.Level == CodeLevel.Chapter && c.Number is { Length: > 0 } && !c.Greyed
+                                                           && Rows(c).Any(r => r.Verdict != Verdict.NotChecked)))
+                    Assert.Matches($@"\b{Regex.Escape(c.Number!)}\b|\d+–\d+", line);
             // a chapter brought in (Chapter 29 of the Building Code: rules of its own) is named, the rest unchanged
             var bc = v.Code.First(b => b.Title.Contains("Building Code", StringComparison.Ordinal) && !b.Greyed);
             var ten = bc.Children.ToList().FindLastIndex(c => c.Number == "10");
@@ -223,8 +231,16 @@ sys.stdout.write(present.export_line(view))
             Assert.Contains("chapters 3–10 and 29", after, StringComparison.Ordinal);
             Assert.Equal(line, after.Replace("chapters 3–10 and 29", "chapters 3–10", StringComparison.Ordinal));
             if (name == "twelve-unit")
-                Assert.Equal("Gordium checks rules from Zoning articles II and V and Building Code chapters 3–10. "
+                Assert.Equal("Gordium checks rules from Zoning articles II and V, and Building Code chapters 3–10. "
                              + "The rest of each code book is not part of this check.", line);
+            // a book Gordium has no contents for (its rules in no numbered part) is named alone, never left out (review
+            // round 1); a book whose rules are only of a law that didn't run is not said checked (GOD-31)
+            var loose = new CodeNode(CodeLevel.Document, null, "2025 Existing Building Code of New York State (EBCNYS)", null, CodeState.Review,
+                                     "1 rule needs review", false, [], [row]);
+            Assert.EndsWith(", and the Existing Building Code. The rest of each code book is not part of this check.",
+                            CalmPane.ScopeLine(v with { Code = [.. v.Code, loose] }), StringComparison.Ordinal);
+            var down = v with { Work = v.Work with { LawsDown = v.Work.LawsDown.Concat(bc.Children.SelectMany(Rows).Select(r => r.RuleKey)).ToHashSet(StringComparer.Ordinal) } };
+            Assert.DoesNotContain("Building Code", CalmPane.ScopeLine(down) ?? "", StringComparison.Ordinal);
         }
         // nothing covered: nothing said
         Assert.Null(CalmPane.ScopeLine(new ResultViewsModel("", "", [], [])));
