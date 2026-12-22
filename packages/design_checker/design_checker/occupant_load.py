@@ -669,7 +669,7 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
         if bounds is None:
             said, ask = _room_words(scratch["not_measured"].get("moe_door_occupant_load") or "")
             # (round 7: with nobody else passing, the door's reason alone, never "other rooms' egress passes through it")
-            p["not_measured"][name] = (PASSED_OPEN.format(why=said) if may else said[:1].lower() + said[1:]) + ask
+            p["not_measured"][name] = (PASSED_OPEN.format(why=said) if may else said) + ask   # (a name keeps its case)
             continue
         low, high = bounds
         if abs(high - low) < 1e-9:
