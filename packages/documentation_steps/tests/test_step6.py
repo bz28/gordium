@@ -183,7 +183,7 @@ def test_notes_c_d_e_f_and_g():
 
 def test_the_verdicts_words_are_the_designs():
     assert v()["title"] == "One way out works" and v(used_ft=101.0)["title"] == "Needs two ways out"
-    assert v(used_ft=101.0, doors=2)["title"] == "Two doors: see Step 09" and v(used_ft=101.0, doors=2)["filter"] == NEEDS
+    assert v(used_ft=101.0, doors=2)["title"] == "Handed on to Step 09" and v(used_ft=101.0, doors=2)["filter"] == "handed"
     assert v(people=50, doors=3)["k"] == "doors" and v(group="R-2", system="None", doors=2)["k"] == "doors"
     assert v(confirmed=False)["title"] == "Confirm the choice" and v(confirmed=False)["filter"] == NEEDS
     assert v(group=None)["k"] == v(people=None)["k"] == v(system=None)["k"] == v(used_ft=None)["k"] == v(problem="No door found.")["k"] == "input"
@@ -211,7 +211,12 @@ def test_random_rooms_never_pass_on_a_missing_figure():
             continue
         passed += 1
         g = kw["group"]
-        assert None not in (g, kw["people"], kw["system"], kw["used_ft"]) and kw["problem"] is None, kw
+        free = g == "R-3" and kw["mixed"] is False        # note e: no path column is this room's, so no sprinkler answer is needed
+        assert None not in (g, kw["people"], kw["used_ft"]) and (kw["system"] is not None or free) and kw["problem"] is None, kw
+        u = kw["use"].id if kw["use"] else None
+        assert not (u == "mechanical" and not kw["unoccupied"]) and not (u == "cold_storage" and kw["area"] not in (80.0, 500.0)), kw
+        if free:
+            continue
         most, a, b, s = table[g if g in table else g[0]]
         assert kw["people"] <= most, kw
         # NFPA 13R and 13D alone never earn the sprinkler column: such a room passes only within the other one
@@ -268,13 +273,14 @@ def test_the_tick_passes_it_and_holds_only_for_that_decision_point():
     assert card(moved, r)["k"] == "confirm" and not card(moved, r)["confirmed"]
     other = json.loads(json.dumps(rd))
     way = next(d for d in other["floors"][0]["doors"] if d["id"] == "e")
-    way["id"] = "another door"                                    # the same place to choose, but not the ways that were ticked
+    other["building"]["exit_limits"] = other["building"]["exit_limits"].replace("out=e w", "out=another w")
+    way["id"] = "another"                                    # the same place to choose, but not the ways that were ticked
     assert card(other, r)["stop"] == card(rd, r)["stop"] and card(other, r)["k"] == "confirm"
     bare = json.loads(json.dumps(rd))
     bare["building"]["exit_limits"] = rd["building"]["exit_limits"].split(", to=")[0]      # a tick that names no ways
     assert card(bare, r)["k"] == "confirm"
     click(rd, room=r["id"], key="confirmed", value=False)
-    assert card(rd, r)["k"] == "confirm" and not rd["building"]["exit_limits"]
+    assert card(rd, r)["k"] == "confirm" and rd["building"]["exit_limits"] == "@ways: out=e w"
 
 
 def test_a_side_corridor_that_goes_one_way_runs_the_path_on():
@@ -284,6 +290,7 @@ def test_a_side_corridor_that_goes_one_way_runs_the_path_on():
     into the main corridor, never past its middle line, 4.25 ft further: nothing short of 38.74 ft, the cautious side."""
     r, side, main = office(), corridor("Side corridor"), corridor("Main corridor")
     rd = read(r, side, main, facts="sprinkler_system=NFPA 13")
+    rd["building"]["exit_limits"] = "@ways: out=e w"
     rd["levels"] = rd["levels"][:1]
     rd["floors"] = [{"level": "L1", "rooms": [geo(r, rect(0, 0, 20, 15)), geo(side, rect(7, 15.5, 13, 35.5)), geo(main, rect(-20, 36, 40, 44))],
                      "doors": [door("d", (10, 15.25), r, side), door("j", (10, 35.75), side, main), door("w", (-20.25, 40), main, None),
@@ -316,7 +323,7 @@ def test_the_farthest_point_decides_a_nearer_point_never_passes():
     assert got["start"] == "mine" and got["mine_ft"] < 5 and got["used_ft"] == got["far_ft"] and got["k"] == "fail"
     assert [l["mine"] for l in got["lines"]] == [True, False]
     click(rd, room=r["id"], key="point", value=None)
-    assert card(rd, r)["start"] == "far" and not rd["building"]["exit_limits"]
+    assert card(rd, r)["start"] == "far" and rd["building"]["exit_limits"] == "@ways: out=e w"
 
 
 def test_a_point_is_kept_while_the_room_keeps_its_shape():
@@ -337,7 +344,7 @@ def test_two_doors_over_a_limit_go_to_step_09():
     rd, r, c = on_a_corridor(r, extra_doors=[])
     rd["floors"][0]["doors"].append(door("d2", (4, 15.25), r, c))
     got = card(rd, r)
-    assert (got["k"], got["title"], got["filter"], got["doors"]) == ("doors", "Two doors: see Step 09", NEEDS, 2)
+    assert (got["k"], got["title"], got["filter"], got["doors"]) == ("doors", "Handed on to Step 09", "handed", 2)
     one, r1, _ = on_a_corridor(room("Hall", use="office", area=150.0 * 50, group="B"))
     assert card(one, r1)["k"] == "fail"
 
@@ -360,7 +367,7 @@ def test_a_mechanical_room_ticked_unoccupied():
 
 
 WHY = {"no_door": "No door found", "outside": "reaches no corridor", "curved": "curved walls", "open": "room separation line",
-       "no_ways": "No way out of the corridors", "one_way": "Only one way out", "no_plan": "weren't read", "bad_door": "doesn't sit in a wall"}
+       "no_ways": "No way out of the corridors", "one_way": "reach one way out", "no_plan": "weren't read", "bad_door": "doesn't sit in a wall"}
 
 
 def broken(how):
@@ -401,7 +408,7 @@ def test_a_room_reached_only_through_another():
     rd["floors"][0]["rooms"].append(geo(inner, rect(0, -12.5, 20, -0.5)))
     rd["floors"][0]["doors"].append(door("i", (10, -0.25), inner, outer))
     got = card(rd, inner)
-    assert got["k"] == "input" and "only through Open office" in got["why"]
+    assert (got["k"], got["title"], got["filter"]) == ("through", "Handed on to Step 07", "handed") and "only through Open office" in got["why"]
     got = card(rd, outer)
     assert got["people"] == 55 and got["doors"] == 1 and "55 people is over the 49" in got["why"]
     assert got["k"] == "fail"                 # the door to the back office is no way out: never "Two doors: see Step 09"
@@ -459,7 +466,7 @@ def test_the_way_out_itself_is_not_listed_and_the_step_is_live():
     rd, r, c = on_a_corridor()
     got = exits(rd)
     assert [x["room"] for x in got["rooms"]] == [r["id"]] and "1 corridor" in got["left_out"]
-    assert got["counts"] == {FAIL: 0, NEEDS: 1, PASS: 0, "all": 1}
+    assert got["counts"] == {FAIL: 0, NEEDS: 1, PASS: 0, "handed": 0, "all": 1}
     assert [q["section"] for q in got["code"]] == ["202", "1006.2.1", "1006.2.1 exception 3"]
     assert any(s["n"] == 6 and s["title"] == "Set room exit limits" for stage in stage1.check(rd)["tree"] for s in stage["steps"])
 
@@ -528,7 +535,7 @@ def test_people_leave_through_the_outer_room_however_the_inner_rooms_join():
     rd["floors"][0]["doors"] += [door("i", (10, -0.25), inner, outer), door("k", (10, -12.75), closet, inner)]
     got = card(rd, outer)
     assert got["people"] == 56 and got["k"] == "fail" and "Back office" in got["note"] and "Closet" in got["note"]
-    assert card(rd, inner)["filter"] == NEEDS and card(rd, closet)["filter"] == NEEDS
+    assert card(rd, inner)["filter"] == NEEDS and card(rd, closet)["filter"] == "handed"
 
 
 def test_two_doors_into_one_stair_are_one_way_out():
@@ -540,6 +547,7 @@ def test_two_doors_into_one_stair_are_one_way_out():
         [door("w", (-15, 23.75), c, stair), door("e", (35, 23.75), c, stair)]
     got = card(rd, r)
     assert got["filter"] == NEEDS and got["k"] == "input" and "one way out" in got["why"].lower() and not got["can_confirm"]
+    rd["building"]["exit_limits"] = "@ways: out=x"
     rd["floors"][0]["doors"].append(door("x", (40.25, 19.5), c, None))          # a second, different way: now there is a choice
     assert card(rd, r)["k"] == "confirm" and "Stair A" in card(rd, r)["stops_at"]
 
@@ -583,3 +591,121 @@ def test_the_seam_takes_step_05s_entry():
     assert with_([{"room": r["id"], "people": 2, "group": "B", "review": True}])["k"] == "person"
     assert with_([{"room": r["id"], "people": 2, "group": "B", "scheduled": 60}])["k"] == "fail"
     assert with_([])["k"] == "input" and with_([{"room": r["id"], "people": None, "group": "B"}])["k"] == "input"   # no row: reported, not passed
+
+
+# ---- review round 2 ---------------------------------------------------------------------------------------------------
+
+def test_egress_based_on_use_is_never_passed_on_the_table_alone():
+    """1006.2.2.1 to .4: sizes read back from the code's words; what the read can't answer is a person's check."""
+    uses = tables.uses()
+    assert (T["boiler_room_sf"], T["boiler_btu"], T["refrigeration_machinery_sf"], T["refrigerated_sf"]) == (500, 400000, 1000, 1000)
+    assert "over 500 square feet" in T["quotes"]["1006.2.2.1"]["text"] and "400,000 British" in T["quotes"]["1006.2.2.1 btu"]["text"]
+    assert "larger than 1,000 square feet" in T["quotes"]["1006.2.2.2"]["text"] and "larger than 1,000 square feet" in T["quotes"]["1006.2.2.3"]["text"]
+    cold = lambda area: v(group="S-1", people=4, used_ft=60.0, use=uses["cold_storage"], area=area)
+    assert cold(1000.0)["k"] == "pass" and cold(1000.5)["k"] == cold(None)["k"] == "person" and "1006.2.2.3" in cold(1200.0)["why"]
+    plant = lambda area, **kw: v(use=uses["mechanical"], area=area, **kw)
+    for area in (80.0, 450.0, 501.0, None):                    # it may be an electrical room: NFPA 70 decides, not the table
+        got = plant(area)
+        assert got["k"] == "person" and got["filter"] == NEEDS and "1006.2.2.4" in got["why"]
+    assert "1006.2.2.1" in plant(501.0)["why"] and "1006.2.2.1" not in plant(450.0)["why"] and "1006.2.2.2" in plant(1001.0)["why"]
+    assert plant(450.0, unoccupied=True)["k"] == "exempt" and plant(501.0, unoccupied=True)["k"] == plant(None, unoccupied=True)["k"] == "person"
+    assert plant(450.0, unoccupied=True, people=50)["k"] == "fail"           # exception 3 lifts the path, never the people
+
+
+def test_a_door_to_nothing_known_keeps_the_inner_rooms_people_on_the_outer_room():
+    outer, inner = office("Open office", people=40), office("Back office", people=15)
+    rd, outer, c = on_a_corridor(outer, extra_rooms=[inner])
+    rd["floors"][0]["rooms"].append(geo(inner, rect(0, -12.5, 20, -0.5)))
+    rd["floors"][0]["doors"] += [door("i", (10, -0.25), inner, outer), door("closet", (-0.25, -6), inner, None)]
+    click(rd, room=outer["id"], key="confirmed", value=True)
+    got = card(rd, outer)
+    assert got["people"] == 55 and got["k"] == "fail"
+
+
+def test_a_corridor_door_with_nothing_known_beyond_is_no_way_out_until_that_door_is_confirmed():
+    rd, r, c = on_a_corridor(ways=())
+    got = exits(rd)
+    assert [(w["id"], w["name"], w["confirmed"]) for w in got["ways"]] == [("w", "Door w", False), ("e", "Door e", False)] and got["ways_ask"]
+    one = card(rd, r)
+    assert one["k"] == "input" and not one["can_confirm"] and "Door w" in one["why"] and "Door e" in one["why"]
+    click(rd, key="way", door="w", value=True)
+    one = card(rd, r)
+    assert rd["building"]["exit_limits"] == "@ways: out=w" and one["k"] == "input" and "one way out" in one["why"] and "Door e" in one["why"]
+    click(rd, key="way", door="e", value=True)
+    assert card(rd, r)["k"] == "confirm" and all(w["confirmed"] for w in exits(rd)["ways"])
+    click(rd, room=r["id"], key="confirmed", value=True)
+    assert card(rd, r)["k"] == "pass"
+    click(rd, key="way", door="e", value=False)                # taken back: the pass goes with it
+    assert card(rd, r)["k"] == "input" and "out=w" in rd["building"]["exit_limits"]
+    with pytest.raises(Exception):
+        click(rd, key="way", door="d", value=True)             # a door into a room is never one of them
+
+
+@pytest.mark.parametrize("thing", ["junk", {"id": "k", "name": "Bar counter"}, {"id": "k", "name": "Bar counter", "outline": [[2, 6], [18, None], [18, 14], [2, 14]]}])
+def test_a_fixed_thing_that_cant_be_placed_is_never_nothing_in_the_way(thing):
+    rd, r, _ = on_a_corridor(fixed=[thing])
+    click_ok = json.loads(json.dumps(rd))
+    got = card(rd, r)
+    assert got["k"] == "input" and "fixed" in got["why"] and ("Bar counter" in got["why"] or thing == "junk")
+
+
+def test_an_r3_house_with_no_sprinklers_is_held_to_its_people_not_the_path():
+    """Note e: the path columns, NP with them, apply to Group R-3 only in a mixed occupancy building."""
+    assert v(group="R-3", people=4, system="None", used_ft=40.0, mixed=False)["k"] == "exempt"
+    assert v(group="R-3", people=4, system=None, used_ft=40.0, mixed=False)["k"] == "exempt"
+    assert v(group="R-3", people=21, system="None", used_ft=40.0, mixed=False)["k"] == "fail"
+    assert v(group="R-3", people=4, system="None", used_ft=40.0, mixed=True)["k"] == "fail"
+    assert v(group="R-3", people=4, system="None", used_ft=40.0, mixed=None)["k"] == "fail"
+    assert v(group="R-3", people=4, system="None", used_ft=None, mixed=False)["k"] == "input"
+    assert v(group="R-2", people=4, system="None", used_ft=40.0, mixed=False)["k"] == "fail"
+
+
+def test_rooms_handed_on_dont_hold_the_step_open_and_are_never_passes():
+    big = room("Hall", use="office", area=150.0 * 50, group="B")
+    rd, big, c = on_a_corridor(big)
+    rd["floors"][0]["doors"].append(door("d2", (4, 15.25), big, c))
+    got = exits(rd)
+    assert got["rooms"][0]["filter"] == "handed" and got["done"] and got["counts"] == {FAIL: 0, NEEDS: 0, PASS: 0, "handed": 1, "all": 1}
+    assert "1 room is handed on" in got["handed"] and "not passes" in got["handed"]
+
+
+def test_a_lobby_gets_a_card_like_any_room():
+    rd, r, c = on_a_corridor()
+    lobby = room("Reception", use="lobby", area=120.0, group="B")
+    rd["rooms"].append(lobby)
+    rd["floors"][0]["rooms"].append(geo(lobby, rect(-20, 24, 0, 30)))
+    rd["floors"][0]["doors"].append(door("l", (-10, 23.75), lobby, c))
+    got = card(rd, lobby)
+    assert got["used_ft"] and 6 <= got["used_ft"] <= 14 and got["stop"] and got["k"] in ("confirm", "input")
+    assert "lobby" not in (exits(rd)["left_out"] or "")
+
+
+def test_measuring_in_the_child_process(tmp_path, monkeypatch):
+    """The pane's checker: a room is measured in one separate process, the answer never waits on it, and it is kept on disk."""
+    from documentation_steps import exit_measure
+    monkeypatch.setattr(exit_measure, "BACKGROUND", True)
+    monkeypatch.setattr(exit_measure, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(exit_limits, "WAIT", 0.0)
+    try:
+        rd, r, _ = on_a_corridor(room_loops=[rect(0, 0.0625, 20, 15)])        # a plan not measured before
+        first = card(rd, r)
+        assert first["measuring"] and first["filter"] == NEEDS and "Still measuring" in first["why"] and exits(rd)["more"]
+        monkeypatch.setattr(exit_limits, "WAIT", 9.0)
+        done = card(rd, r)
+        assert done["used_ft"] and not done["measuring"] and len(list(tmp_path.glob("*.json"))) == 1
+        exit_measure._MEM.clear()                                # as after the checker starts again: read back from disk
+        monkeypatch.setattr(exit_limits, "WAIT", 0.0)
+        assert card(rd, r)["used_ft"] == done["used_ft"]
+        monkeypatch.setattr(exit_measure, "ROOM_LIMIT", 0.001)   # a room that takes too long is stopped, and says so
+        monkeypatch.setattr(exit_limits, "WAIT", 9.0)
+        rd["floors"][0]["rooms"][0]["loops"] = [rect(0, 0.1875, 20, 15)]
+        slow = card(rd, r)
+        assert slow["k"] == "input" and "Too complex to measure" in slow["why"] and len(list(tmp_path.glob("*.json"))) == 1
+        assert exit_measure._CHILD is None                       # and its process ended
+    finally:
+        exit_measure.stop()
+
+
+def test_the_words_say_what_is_meant():
+    assert "if both ways are real exits" in v(confirmed=False)["why"]
+

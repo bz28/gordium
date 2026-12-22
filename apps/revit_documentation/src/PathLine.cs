@@ -15,4 +15,6 @@ internal interface IExitPlan
     void Zoom(string level, double x0, double y0, double x1, double y1);
     /// <summary>The architect clicks in the plan; the point comes back through <see cref="DocPane.ExitPoint"/>.</summary>
     void PickPoint(string room, string level);
+    /// <summary>The checker asked again with the read it has (rooms still being measured): the model isn't read again.</summary>
+    void Again();
 }

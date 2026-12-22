@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
@@ -21,6 +22,14 @@ internal sealed partial class DocJob
         if (ui.ActiveView.Id != plan.Id)
             ui.ActiveView = plan;
         On(front => then(front, plan));
+    });
+
+    public void Again() => On(ui =>
+    {
+        if (Last is null)
+            CheckNow(ui.Document);
+        else
+            Ask(ui.Document, new JsonObject { ["read"] = Last.DeepClone() }, answer => Pane.Answer(answer, false));
     });
 
     public void Zoom(string level, double x0, double y0, double x1, double y1) => OnPlan(level, (front, plan) =>

@@ -18,19 +18,22 @@ import time
 from dataclasses import dataclass
 from functools import cache
 
-from . import mixed_use, tables
+from . import exit_measure, mixed_use, tables
 from .finding import FAIL, NEEDS, PASS
 
 MARK = "exit_limits"
+WAYS = "@ways"                    # the saved text's entry for the doors confirmed as ways out
 NP = None                         # not permitted
 CROSSED = ("corridor", "lobby")   # the rooms a way out runs through
 BEYOND = ("stair",)               # a door from one of those into a stair is a way out
-LEFT_OUT = ("corridor", "lobby", "stair", "elevator", "shaft")     # the way out itself, and where nobody is: no card
+LEFT_OUT = ("corridor", "stair", "elevator", "shaft")     # the way out itself, and where nobody is: no card
+HANDED = "handed"                 # a room another step checks: not a pass, and not what this step waits on
 MECHANICAL = "mechanical"
-BUDGET = 12.0                     # seconds of measuring in one check (the pane waits 30): the rest on the next check
+BUDGET = 12.0                     # seconds of measuring in one check done here and now: the rest on the next check
+WAIT = 5.0                        # seconds one check waits on the measuring process (the pane waits 30)
 NEAR = 1.0                        # ft: a tick holds while the decision point is within this of where it was made
 WORDS = {"pass": "One way out works", "fail": "Needs two ways out", "exempt": "Not held to the path limit",
-         "doors": "Two doors: see Step 09", "confirm": "Confirm the choice", "input": "Needs input", "person": "A person's check"}
+         "doors": "Handed on to Step 09", "through": "Handed on to Step 07", "confirm": "Confirm the choice", "input": "Needs input", "person": "A person's check"}
 
 
 @cache
@@ -124,21 +127,23 @@ def _ft(x: float) -> int:
 
 
 def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, confirmed=False, mixed=None, use=None, review=False,
-            area=None, problem=None, setup_problem=None) -> dict:
-    """The room's answer: `k` (pass, exempt, fail, doors, confirm, input, person), its words and why. `mixed`: whether
-    the building holds more than one group (None: not known yet). `problem`: why no path was measured. Never a pass on
-    a figure that isn't there."""
+            area=None, problem=None, setup_problem=None, through=None) -> dict:
+    """The room's answer: `k` (pass, exempt, fail, doors, through, confirm, input, person), its words and why. `mixed`:
+    whether the building holds more than one group (None: not known yet). `problem`: why no path was measured.
+    `through`: the room it is reached only through (Step 07's). Never a pass on a figure that isn't there."""
     def out(k, why, lim=None):
         return {"k": k, "title": WORDS[k], "why": why, "limit": lim,
-                "filter": PASS if k in ("pass", "exempt") else FAIL if k == "fail" else NEEDS}
+                "filter": PASS if k in ("pass", "exempt") else FAIL if k == "fail" else HANDED if k in ("doors", "through") else NEEDS}
     def two(why, lim):
-        """Over a limit: it needs two ways out; with two doors already, Step 09 says whether they will do."""
-        return out("doors", why + " The room has two or more doors, so Step 09 checks they are far enough apart.", lim) \
+        """Over a limit: it needs two ways out; with two doors out already, Step 09 says whether they will do."""
+        return out("doors", why + " The room has two or more doors out, so Step 09 checks they are far enough apart: not checked here.", lim) \
             if doors >= 2 else out("fail", why, lim)
+    if through:
+        return out("through", f"It opens only through {through}: a room reached through another room is Step 07's. Not checked here.")
     if group is None:
         return out("input", "No occupancy group yet: approve one in Step 02.")
     if group not in rows():
-        return out("input", f"Table 1006.2.1 has no row for {group}.")
+        return out("input", f"Group {group} has no row in Table 1006.2.1.")
     fixed_seats = use is not None and use.load == "seats"
     if fixed_seats:
         return out("input", "A room with fixed seats follows §1030.8 (Table 1006.2.1 note c), which this version doesn't measure.")
@@ -152,39 +157,57 @@ def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, c
                             "version doesn't measure.")
     if people > most:
         return two(f"{_n(people)} is over the {most} a room with one way out may hold (Table 1006.2.1, {name}).", None)
-    if system is None:
+    free = group == "R-3" and mixed is False             # note e: the path columns, NP with them, aren't this room's
+    if system is None and not free:
         return out("input", setup_problem or "The sprinkler system isn't answered: say it at the top of this step.")
-    lim = limit(group, people, system)
-    if lim.best is NP:
+    lim = limit(group, people, system) if system is not None else None
+    if lim is not None and lim.best is NP and not free:
         return two(f"Not permitted: Group {group} may have one way out only in a building with a sprinkler system "
                    f"throughout (Table 1006.2.1, {name}: NP).", lim)
-    big_plant = use is not None and use.id == MECHANICAL and (area is None or area > _t()["boiler_room_sf"])
+    plant = use is not None and use.id == MECHANICAL
+    cold = use is not None and use.id == "cold_storage"
+    t = _t()
     def passed(k, why):
-        if lim.check and lim.worst is NP:
+        """Within the table: still never a pass where §1006.2.2 (egress based on use) may ask for two."""
+        if not free and lim.check and lim.worst is NP:
             return out("person", f"{lim.check}. Without it, one way out is not permitted for Group {group}.", lim)
         if review:
             return out("person", "Within the limits, but the room's people count stands on a person's check (Step 05): "
                                  "this can't pass until that count is settled.", lim)
-        if big_plant:
-            return out("person", f"Over {_t()['boiler_room_sf']} sq ft: a boiler, incinerator or furnace room this size may need "
-                                 "two doorways whatever the table says (§1006.2.2.1), and a refrigeration machinery room "
-                                 "over 1,000 sq ft does (§1006.2.2.2): a person's check.", lim)
+        if plant and not unoccupied:
+            return out("person", "A mechanical or electrical room: the table alone doesn't settle it. An electrical room's doorways "
+                                 "follow NFPA 70 §110.26 or §110.33 (§1006.2.2.4)"
+                                 + (f"; over {t['boiler_room_sf']} sq ft, a boiler, incinerator or furnace room with fuel-fired "
+                                    f"equipment over {t['boiler_btu']:,} Btu needs two doorways (§1006.2.2.1)"
+                                    if area is None or area > t["boiler_room_sf"] else "")
+                                 + (f"; over {t['refrigeration_machinery_sf']:,} sq ft, a refrigeration machinery room needs two (§1006.2.2.2)"
+                                    if area is None or area > t["refrigeration_machinery_sf"] else "")
+                                 + ". Which this room is isn't in the model: a person's check.", lim)
+        if plant and (area is None or area > t["boiler_room_sf"]):
+            return out("person", f"Over {t['boiler_room_sf']} sq ft: a boiler, incinerator or furnace room this size with fuel-fired "
+                                 f"equipment over {t['boiler_btu']:,} Btu needs two doorways whatever the table says (§1006.2.2.1), "
+                                 f"and a refrigeration machinery room over {t['refrigeration_machinery_sf']:,} sq ft does "
+                                 "(§1006.2.2.2): a person's check.", lim)
+        if cold and (area is None or area > t["refrigerated_sf"]):
+            return out("person", f"Over {t['refrigerated_sf']:,} sq ft: a refrigerated room or space this size, with a refrigerant "
+                                 "evaporator and kept below 68°F, needs two ways out whatever the table says (§1006.2.2.3, with "
+                                 "its exception for small amounts of refrigerant): a person's check.", lim)
         return out(k, why, lim)
     if problem:                 # a room with no door found or no path measured is never passed, held to the path or not
         return out("input", problem, lim)
     if used_ft is None:
         return out("input", "No path is measured yet.", lim)
     feet = _ft(used_ft)
-    if unoccupied and use is not None and use.id == MECHANICAL:
-        return passed("exempt", f"An unoccupied mechanical room (§1006.2.1, exception 3); its {_n(people)} {'is' if people == 1 else 'are'} within the {most}. "
-                                f"Its {feet} ft path is shown, not checked.")
-    if group == "R-3" and mixed is False:
+    if free:
         return passed("exempt", "The path limit applies to Group R-3 only in a mixed occupancy building (Table 1006.2.1 note e); "
                                 f"its {_n(people)} {'is' if people == 1 else 'are'} within the {most}.")
+    if unoccupied and plant:
+        return passed("exempt", f"An unoccupied mechanical room (§1006.2.1, exception 3); its {_n(people)} {'is' if people == 1 else 'are'} within the {most}. "
+                                f"Its {feet} ft path is shown, not checked.")
     if used_ft > lim.best + 1e-9:
-        if use is not None and use.id == "parking" and used_ft <= _t()["open_garage_ft"] + 1e-9:
+        if use is not None and use.id == "parking" and used_ft <= t["open_garage_ft"] + 1e-9:
             return out("input", f"The {feet} ft path is over the {lim.best} ft of Group {group}, but an open parking garage is allowed "
-                                f"{_t()['open_garage_ft']} ft (Table 1006.2.1 note f): whether this is one isn't asked in this version.", lim)
+                                f"{t['open_garage_ft']} ft (Table 1006.2.1 note f): whether this is one isn't asked in this version.", lim)
         if group in ("R-3", "R-4") and mixed is not True:
             return out("input", f"The {feet} ft path is over {lim.best} ft. " + (
                 "Whether the building is mixed isn't known until every room has a group: the path limit applies to Group R-3 "
@@ -196,7 +219,7 @@ def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, c
         other = "one way out is not permitted" if lim.worst is NP else f"the limit is {lim.worst} ft"
         return out("person", f"{lim.check}. Where it doesn't count, {other}.", lim)
     if not confirmed:
-        return out("confirm", "Within the limits. Tick that each way leads to a different exit.", lim)
+        return out("confirm", "The path is within the limits if both ways are real exits: tick that each way leads to a different exit.", lim)
     return passed("pass", f"{_n(people)} within {most}, and {feet} ft within {lim.best} ft (Table 1006.2.1, {name}, {lim.column}).")
 
 
@@ -225,6 +248,8 @@ def picks(text: str | None) -> dict:
                 got[k] = v
             elif k == "un" and v == "1":
                 got[k] = True
+            elif k == "out" and v:
+                got[k] = v.split()
         out[rid.strip()] = got
     return out
 
@@ -239,6 +264,8 @@ def write_picks(all_: dict) -> str:
             bits.append("un=1")
         if v.get("ok") and v.get("to"):
             bits += [f"ok={v['ok'][0]:.2f} {v['ok'][1]:.2f}", f"to={v['to']}"]
+        if v.get("out"):
+            bits.append("out=" + " ".join(sorted(v["out"])))
         if bits:
             parts.append(f"{rid}: " + ", ".join(bits))
     return "; ".join(parts)
@@ -367,17 +394,16 @@ def _engine_room(rid, name, shape, fixed, through: str | None) -> dict:
 
 
 def _fixed_in(shape, things) -> list:
-    """The parts of the fixed things (counters, casework, fixed equipment) that stand in this room."""
+    """The parts of the fixed things (counters, casework, fixed equipment) that stand in this room, each as it is.
+    (Joining those that touch into one outline was tried, review round 2: the route code's figure moved by 0.0004 ft
+    on one of three rooms, so it isn't done: no length is traded for speed.)"""
     if not things:
         return []
     from shapely.geometry import Polygon
     room = Polygon(shape[0], shape[1])
     out = []
     for t in things:
-        ring = _ring(t.get("outline"))
-        if ring is None:
-            continue
-        piece = Polygon(ring)
+        piece = Polygon(_ring(t.get("outline")))
         if not piece.is_valid:
             piece = piece.buffer(0)
         got = room.intersection(piece)
@@ -391,7 +417,7 @@ class _Floor:
     """One level as the add-in read it, made ready for the route code: the corridors and lobbies with the doors
     between them and out of them (the same for every room), and each room's own doors."""
 
-    def __init__(self, floor: dict, uses: dict, names: dict):
+    def __init__(self, floor: dict, uses: dict, names: dict, confirmed=()):
         if not all(isinstance(floor.get(k), list) for k in ("rooms", "doors", "fixed")):
             raise ValueError("its rooms, doors or fixed things are missing from the read")   # missing is never "none there"
         self.names = names
@@ -400,7 +426,11 @@ class _Floor:
         for rid, g in self.geo.items():
             self.shapes[rid], self.why[rid] = _shape(g)
         self.doors = [d for d in floor.get("doors") or [] if isinstance(d, dict) and d.get("id")]
-        self.things = [t for t in floor.get("fixed") or [] if isinstance(t, dict)]
+        self.things = floor["fixed"]
+        for t in self.things:                          # a thing that can't be placed is never "nothing in the way"
+            if not isinstance(t, dict) or _ring(t.get("outline")) is None:
+                raise ValueError("the outline of something fixed on this floor isn't read (" +
+                                 (str(t.get("name") or t.get("id") or "no name") if isinstance(t, dict) else "not an object") + ")")
         self.uses = uses
         self.crossed = {rid for rid in self.geo if uses.get(rid) in CROSSED and self.shapes[rid]}
         self.of = {}                                   # room -> its doors, each with what is on the other side
@@ -413,7 +443,7 @@ class _Floor:
                 if mine:
                     self.of.setdefault(mine, []).append((d, other))
         self.notes = []                                # doors of the corridors left out, and why
-        self.rooms, self.net_doors, self.ways = [], [], {}
+        self.rooms, self.net_doors, self.ways, self.asks = [], [], {}, []
         for rid in sorted(self.crossed):
             self.rooms.append(_engine_room(rid, names.get(rid, "Corridor"), self.shapes[rid], _fixed_in(self.shapes[rid], self.things),
                                            uses[rid]))
@@ -423,7 +453,10 @@ class _Floor:
                 if d["id"] in seen:
                     continue
                 link = other in self.crossed
-                away = other is None or uses.get(other) in BEYOND
+                stair = other is not None and uses.get(other) in BEYOND
+                if other is None:                      # nothing known beyond it: a way out only once the architect says so
+                    self.asks.append({"id": d["id"], "name": self._door(d), "from": names.get(rid, "a corridor"), "confirmed": d["id"] in confirmed})
+                away = stair or (other is None and d["id"] in confirmed)
                 if not (link or away):
                     continue                           # a door into a room: no way out runs through it
                 seen.add(d["id"])
@@ -457,8 +490,9 @@ class _Floor:
         return (d.get("name") or "").strip() or "A door"
 
     def out(self, rid) -> bool:
-        """Whether the room has a door of its own to a corridor or lobby, a stair, or no room (outside)."""
-        return any(o is None or o in self.crossed or self.uses.get(o) in BEYOND for _, o in self.of.get(rid, []))
+        """Whether the room has a door of its own known to lead out: to a corridor or lobby, or a stair. A door with no
+        room beyond isn't known to (a closet with no Room placed reads the same): its people stay with the outer room."""
+        return any(o in self.crossed or self.uses.get(o) in BEYOND for _, o in self.of.get(rid, []) if o is not None)
 
     def through(self, rid) -> set:
         """The rooms whose people leave through this one (1004.2.1): every room with no door of its own to a corridor,
@@ -487,89 +521,6 @@ def _hash(obj) -> str:
     return hashlib.sha1(json.dumps(obj, sort_keys=True, default=str).encode()).hexdigest()
 
 
-_MEASURED: dict = {}             # a room's measurement by what it was measured from: the same plan gives the same answer
-_ROUTES: dict = {}               # the route code's own objects, a few kept while a level's rooms are worked through
-KEEP = 4000
-
-
-def _routes(desc):
-    from model_measurement.routes import decision_point
-    key = _hash(desc)
-    if key not in _ROUTES:
-        if len(_ROUTES) >= 48:
-            _ROUTES.clear()
-        _ROUTES[key] = decision_point.story_routes(desc)
-    return _ROUTES[key]
-
-
-def _measure(room: dict, doors: list, floor: _Floor, point) -> dict:
-    """The room's paths, in feet, from the route code: the farthest point's and, where one is set, the architect's.
-    {"problem": why} when it gives none."""
-    try:
-        from model_measurement.routes import decision_point, remote
-        from model_measurement.routes.stops import Stop
-    except ImportError as x:
-        return {"problem": f"Gordium's route code isn't installed here ({x}): no path is measured."}
-    IN = 12.0
-    try:
-        alone = _routes(decision_point.room_alone(room, doors))
-        far = remote.farthest(alone)
-        whole = {d["id"]: _routes(decision_point.description([*floor.rooms, room], [d, *floor.net_doors], floor.passages)) for d in doors}
-
-        def out_of(p):
-            """From a point: the door nearest by the walk, and the path out of it."""
-            walks = {d["id"]: alone.travel(p, [d["id"]]) for d in doors}
-            nearest = min(walks, key=walks.get)
-            return nearest, walks[nearest], decision_point.to_decision_point(whole[nearest], p)
-
-        tails, ways = {}, []                           # each door's two ways: what the architect's tick is for
-        for d in doors:                                # what each door adds beyond itself, the same from any point
-            path = decision_point.to_decision_point(whole[d["id"]], far.at)
-            if path.stop is None:
-                return {"problem": "Only one way out is reached along the corridors from its door "
-                                   f"({floor.ways.get(path.exits[0], 'a door') if path.exits else 'none'}): the first place with two ways to go "
-                                   "isn't found."}
-            tails[d["id"]] = max(0.0, path.length - alone.travel(far.at, [d["id"]]))
-            ways.append([d["id"], *sorted(map(str, path.exits))])
-        door, _, path = out_of(far.at)
-        got = {"far_ft": float(far.figure + max(tails.values())) / IN, "far": _line(path, far.at, floor, ways), "mine": None, "mine_note": None}
-        if point is not None:
-            p = (point[0] * IN, point[1] * IN)
-            try:
-                _, _, mine = out_of(p)
-                got["mine"] = {**_line(mine, p, floor, ways), "ft": float(mine.length) / IN}
-            except Stop as s:
-                got["mine_note"] = ("Your point is within 1 ft of a corner or of something fixed: the farthest point is used."
-                                    if s.key == "inside_ring" else "Your point isn't on the room's floor: the farthest point is used."
-                                    if s.key == "not_on_floor" else f"From your point: {s.reason}. The farthest point is used.")
-        return got
-    except Stop as s:
-        return {"problem": f"Gordium couldn't measure it: {s.reason}."}
-    except Exception as x:                             # the route code failing is a room not measured, never a pass
-        return {"problem": f"Gordium couldn't measure it ({type(x).__name__}: {x})."}
-
-
-def _line(path, start, floor: _Floor, ways) -> dict:
-    ft = lambda p: [round(float(p[0]) / 12.0, 3), round(float(p[1]) / 12.0, 3)]
-    names = [floor.ways.get(e, "a door") for e in path.exits]
-    return {"from": ft(start), "line": [ft(p) for p in path.line], "stop": ft(path.stop) if path.stop else None,
-            "ways": [[ft(p) for p in w] for w in path.ways], "to": _hash(sorted(ways))[:8],
-            "at": "Where the ways part: one to " + " and one to ".join(names) if len(names) == 2 else None}
-
-
-def _measured(room, doors, floor, point):
-    key = _hash([floor.key, room, doors, point])
-    if key not in _MEASURED:
-        if len(_MEASURED) >= KEEP:
-            _MEASURED.clear()
-        _MEASURED[key] = _measure(room, doors, floor, point)
-    return _MEASURED[key]
-
-
-def _is_measured(room, doors, floor, point) -> bool:
-    return _hash([floor.key, room, doors, point]) in _MEASURED
-
-
 # ---- the step ----------------------------------------------------------------------------------------------------------
 
 def _building_mixed(read, rooms) -> bool | None:
@@ -591,6 +542,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
     setup_problem = next((p for p in b.get("setup_problems") or [] if "sprinkler" in p.lower()), None)
     saved = picks((read.get("building") or {}).get(MARK))
     mixed = _building_mixed(read, rooms)
+    ways_ok = set(saved.get(WAYS, {}).get("out") or [])   # the doors with no room beyond that the architect says lead to an exit
     plans = read.get("floors")
     names = {r.id: r.name for r in rooms}
     uses = {r.id: r.use.id for r in rooms if r.use}
@@ -598,7 +550,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
     for f in plans if isinstance(plans, list) else []:
         if isinstance(f, dict) and f.get("level"):
             try:
-                floors[f["level"]] = _Floor(f, uses, names)
+                floors[f["level"]] = _Floor(f, uses, names, ways_ok)
             except Exception as x:                     # a floor Gordium can't make sense of is never guessed at
                 broken[f["level"]] = f"{type(x).__name__}: {x}"
     level_ids = [l["id"] for l in levels]
@@ -619,6 +571,8 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
         return None if any(n is None for n in each) else sum(each)
 
     started, more, cards = time.monotonic(), False, []
+    exit_measure.begin()
+    deadline = started + min(budget, WAIT)
     for r in listed:
         people, group, review = own[r.id]
         f = floors.get(r.raw.get("level"))
@@ -627,7 +581,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                 "group": group, "people": people, "mechanical": bool(r.use and r.use.id == MECHANICAL), "unoccupied": False, "confirmed": False,
                 "can_confirm": False, "doors": 0, "start": "far", "used_ft": None, "far_ft": None, "mine_ft": None, "stops_at": None,
                 "stop": None, "to": None, "lines": [], "box": None, "note": None, "measuring": False}
-        problem, used, serves = None, None, []
+        problem, used, serves, handed = None, None, [], None
         try:
             if r.raw.get("level") in broken:
                 problem = f"The walls and doors of this floor couldn't be made sense of ({broken[r.raw.get('level')]})."
@@ -650,38 +604,51 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                                     if people is not None else None)
                 to_corridor = [(d, o) for d, o in mine_doors if o in f.crossed]
                 host = f.only_through(r.id)
-                if f.geo[r.id].get("open"):
+                lobby = r.id in f.crossed                  # itself part of the way out: measured on the corridors' own routes
+                unsure = [a["name"] for a in f.asks if not a["confirmed"]]
+                asked = (" Not taken as a way out until confirmed at the top of this step: " + ", ".join(unsure[:6]) + "." if unsure else "") + \
+                        (" Not read: " + "; ".join(f.notes[:3]) + "." if f.notes else "")
+                if lobby:
+                    card["doors"] = sum(1 for d in f.net_doors if d.get("exit_id") and r.id in d["sides"])
+                if f.geo[r.id].get("open") and not lobby:
                     problem = ("It is open to the next space with no wall or door between (a room separation line): which room the path "
                                "starts in isn't settled, so this version doesn't measure it.")
                 elif not mine_doors:
                     problem = "No door found: Gordium reads a door from the rooms Revit says it opens from and to."
                 elif host:
-                    problem = f"It opens only through {names.get(host, 'another room')}: rooms reached through another room are Step 07's."
+                    handed = names.get(host, "another room")
                 elif serves and people is None:
                     problem = "A room reached only through this one has no people count yet (Step 05): their people leave through here (§1004.2.1)."
-                elif not to_corridor:
+                elif not to_corridor and not lobby:
                     beyond = sorted({names.get(o, "a room") if o else "no room (outside, or a space with no room placed)" for _, o in mine_doors})
                     problem = f"Its path reaches no corridor: its door opens to {', '.join(beyond)}. This version measures to a corridor."
                 elif not f.ways:
-                    problem = "No way out of the corridors is found on this floor (a door from a corridor to a stair, or to outside)." + \
-                              (" Not read: " + "; ".join(f.notes[:3]) + "." if f.notes else "")
+                    problem = "No way out of the corridors is found on this floor (a door from a corridor to a stair, or one confirmed as leading to an exit)." + asked
                 else:
-                    room = _engine_room(r.id, r.name, shape, _fixed_in(shape, f.things), None)
                     doors, bad = [], None
-                    for d, o in to_corridor:
+                    for d, o in [] if lobby else to_corridor:
                         try:
                             doors.append({"id": d["id"], "name": f._door(d), "level": "L", "plan": _plan(d, [shape[0], f.shapes[o][0]]), "sides": [r.id, o]})
                         except ValueError as x:
                             bad = f"{f._door(d)}: {x}."
                     point = pick.get("at") if pick.get("shape") == fingerprint(shape[0]) and pick.get("at") and _inside(shape[0], pick["at"]) else None
+                    job = {"room": {"id": r.id} if lobby else _engine_room(r.id, r.name, shape, _fixed_in(shape, f.things), None),
+                           "through": lobby, "doors": doors, "rooms": f.rooms, "net_doors": f.net_doors, "passages": f.passages,
+                           "ways": f.ways, "point": list(point) if point else None}
+                    got = None
                     if bad:
                         problem = f"A door of the room couldn't be read. {bad}"
-                    elif not _is_measured(room, doors, f, point) and time.monotonic() - started > budget:
-                        problem, more, card["measuring"] = "Not measured yet: Gordium is still working through the rooms.", True, True
+                    elif exit_measure.BACKGROUND:
+                        got = exit_measure.get(job, deadline)
+                    elif exit_measure.have(job) is not None or time.monotonic() - started <= budget:
+                        got = exit_measure.get(job)
+                    if bad:
+                        pass
+                    elif got is None:
+                        problem, more, card["measuring"] = "Still measuring: Gordium is working through the rooms.", True, True
                     else:
-                        got = _measured(room, doors, f, point)
                         if got.get("problem"):
-                            problem = got["problem"]
+                            problem = got["problem"] + (asked if got.get("one_way") else "")
                         else:
                             card["far_ft"] = got["far_ft"]
                             card["lines"] = [{**got["far"], "mine": False}]
@@ -708,7 +675,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
             card.update(used_ft=None, far_ft=None, mine_ft=None, stop=None, to=None, stops_at=None, lines=[], confirmed=False, start="far")
         card["unoccupied"] = bool(card["mechanical"] and pick.get("un"))
         v = verdict(group=group, people=people, system=system, used_ft=used, doors=card["doors"], unoccupied=card["unoccupied"],
-                    confirmed=card["confirmed"], mixed=mixed, use=r.use, review=review, area=r.area, problem=problem, setup_problem=setup_problem)
+                    confirmed=card["confirmed"], mixed=mixed, use=r.use, review=review, area=r.area, problem=problem, setup_problem=setup_problem, through=handed)
         lim = v.pop("limit")
         card.update(v)
         card["can_confirm"] = card["stop"] is not None
@@ -717,22 +684,38 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
         if lim is None and group in rows():
             card["limit"] = {"most": rows()[group][1], "feet": None, "row": rows()[group][0], "column": None, "words": f"{rows()[group][1]} people"}
         cards.append(card)
+    exit_measure.finish()
     left = len(mine) - len(listed)
-    counts = {k: sum(1 for c in cards if c["filter"] == k) for k in (FAIL, NEEDS, PASS)}
+    counts = {k: sum(1 for c in cards if c["filter"] == k) for k in (FAIL, NEEDS, PASS, HANDED)}
     sprinkler = next((s for s in shown if s["key"] == "sprinkler_system"), None)
+    asks = [{**a, "level": lid, "level_name": level_names.get(lid)} for lid, f in floors.items() if lid in level_ids for a in f.asks]
+    n = counts[HANDED]
     return {"sprinkler": sprinkler, "setup_problem": setup_problem, "rooms": cards, "counts": {**counts, "all": len(cards)},
-            "more": more, "read": plans is not None,
-            "left_out": f"Not listed here: {left} corridor, lobby, stair, elevator or shaft {'room' if left == 1 else 'rooms'} (the way out itself, or where nobody is)." if left else None,
+            "more": more, "read": plans is not None, "ways": asks,
+            "ways_ask": "Which of these doors lead to an exit? Nothing is known beyond them, so none is taken as a way out until ticked." if asks else None,
+            "handed": f"{n} {'room is' if n == 1 else 'rooms are'} handed on to Step 07 or Step 09 and not checked here: not passes." if n else None,
+            "left_out": f"Not listed here: {left} corridor, stair, elevator or shaft {'room' if left == 1 else 'rooms'} (the way out itself, or where nobody is)." if left else None,
+            "not_read": "Walked round: walls, columns, casework, equipment, generic models, stairs, ramps, railings and floor openings of this "
+                        "model. Not read: loose furniture, anything in a linked model, and walls too low to bound a room.",
             "reading": "A room over a limit needs two ways out (§1006.2.1). Gordium's reading, to confirm: the table's feet are also "
                        "the most a room's path to its first choice of two ways may be.",
             "code": [{"section": k, "quote": quote(k)} for k in ("202", "1006.2.1", "1006.2.1 exception 3")],
-            "done": bool(cards) and not more and all(c["filter"] in (PASS, FAIL) for c in cards)}
+            "done": bool(cards) and not more and all(c["filter"] in (PASS, FAIL, HANDED) for c in cards)}
 
 
 def write(read: dict, action: dict, answer: dict) -> tuple:
     """What a click in Step 06 writes: a room's point (value [x, y], or null for the farthest point again), its
     "unoccupied" tick, or its "each way leads to a different exit" tick (kept with the decision point it was made at).
     `answer`: the step's own answer for this read."""
+    if action.get("key") == "way":
+        door, value = action.get("door"), action.get("value")
+        if not isinstance(value, bool) or not any(a["id"] == door for a in answer.get("ways") or []):
+            raise ValueError("that door isn't one with nothing known beyond it: check again")
+        all_ = picks((read.get("building") or {}).get(MARK))
+        out = set(all_.setdefault(WAYS, {}).get("out") or []) - {door} | ({door} if value else set())
+        all_[WAYS]["out"] = sorted(out)
+        from .actions import PROJECT
+        return "This door leads to an exit", [(PROJECT, MARK, write_picks(all_))]
     card = next((c for c in answer["rooms"] if c["room"] == action.get("room")), None)
     if card is None:
         raise ValueError("that room isn't in the model any more: check again")

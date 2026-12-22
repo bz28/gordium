@@ -50,9 +50,9 @@ internal sealed partial class DocPane
     {
         if (_exitProject != _projects)
             (_exitProject, _exitOpen, _exitFilter, _exitAsks) = (_projects, null, null, 0);
-        if (Step != 6 || _picking || Exits?["more"]?.GetValue<bool>() != true || _exitAsks++ > 60)
+        if (Step != 6 || _picking || Exits?["more"]?.GetValue<bool>() != true || _exitAsks++ > 5000)
             return;
-        Dispatcher.BeginInvoke(() => { if (Step == 6 && !_busy && !_picking && !_stale) Ask(); }, System.Windows.Threading.DispatcherPriority.Background);
+        Dispatcher.BeginInvoke(() => { if (Step == 6 && !_busy && !_picking && !_stale) { if (Plan6 is { } plan) plan.Again(); else Ask(); } }, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     /// <summary>The paths on the plan: every room's faint, the open room's strong; none off this step or with the switch off.</summary>
@@ -162,6 +162,19 @@ internal sealed partial class DocPane
         }
         if (Str(exits, "setup_problem") is { } wrong)
             body.Children.Add(Look.Words(wrong, Look.Caption, PanelTokens.StatusReview, 4));
+        if (Arr(exits["ways"]).ToList() is { Count: > 0 } ways)          // doors with nothing known beyond them: a way out only once ticked
+        {
+            body.Children.Add(Look.Words(Str(exits, "ways_ask") ?? "", Look.Caption, PanelTokens.TextMuted, 8));
+            foreach (var w in ways)
+            {
+                var (door, on) = (Str(w, "id")!, w["confirmed"]?.GetValue<bool>() == true);
+                var words = $"{Str(w, "name")}, from {Str(w, "from")}" + (ways.Select(x => Str(x, "level")).Distinct().Count() > 1 ? $" ({Str(w, "level_name")})" : "");
+                var tick = new CheckBox { Content = Look.Words(words), IsChecked = on, Margin = new Thickness(0, 4, 0, 0) };
+                AutomationProperties.SetName(tick, $"Leads to an exit: {words}");
+                tick.Click += (_, _) => Act([], new JsonObject { ["do"] = "exit", ["key"] = "way", ["door"] = door, ["value"] = !on });
+                body.Children.Add(tick);
+            }
+        }
         var paths = Switch(_pathsOn, true, "Paths on the plan", () =>
         {
             _pathsOn = !_pathsOn;
@@ -174,8 +187,12 @@ internal sealed partial class DocPane
             body.Children.Add(Look.Words("The walls and doors aren't read yet: Check again.", Look.Caption, PanelTokens.StatusReview, 4));
         else if (exits["more"]?.GetValue<bool>() == true)
             body.Children.Add(Look.Muted("Still measuring the rooms…", 4));
+        if (Str(exits, "handed") is { } handed)
+            body.Children.Add(Look.Words(handed, Look.Caption, PanelTokens.Text, 6));
         if (Str(exits, "reading") is { } reading)
             body.Children.Add(Look.Muted(reading, 6));
+        if (Str(exits, "not_read") is { } notRead)
+            body.Children.Add(Look.Muted(notRead, 6));
         return Look.Card(body);
     }
 
@@ -240,9 +257,13 @@ internal sealed partial class DocPane
             body.Children.Add(Look.Row("Starts at", start));
             if (Num(c["used_ft"]) is not null)
             {
-                body.Children.Add(Look.Row("Path to the decision point", Look.Words(Feet(mine ? c["mine_ft"] : c["far_ft"]))));
+                body.Children.Add(Look.Row("Path to the decision point", Look.Words(Feet(c["used_ft"]))));      // the longer one: what the verdict stands on
                 if (mine)
-                    body.Children.Add(Look.Row("From the farthest point", Look.Words(Feet(c["far_ft"]) + (Num(c["far_ft"]) >= Num(c["mine_ft"]) ? " · decides" : ""))));
+                {
+                    var far = Num(c["far_ft"]) >= Num(c["mine_ft"]);
+                    body.Children.Add(Look.Row("From your point", Look.Words(Feet(c["mine_ft"]) + (far ? "" : " · decides"))));
+                    body.Children.Add(Look.Row("From the farthest point", Look.Words(Feet(c["far_ft"]) + (far ? " · decides" : ""))));
+                }
             }
             if (Str(c, "stops_at") is { } at)
             {
@@ -259,7 +280,7 @@ internal sealed partial class DocPane
                 body.Children.Add(place);
             }
             if (c["mechanical"]?.GetValue<bool>() == true)
-                body.Children.Add(ExitTick(c, "unoccupied", "Unoccupied mechanical room", true));
+                body.Children.Add(ExitTick(c, "unoccupied", "Unoccupied mechanical room or penthouse (not an electrical room)", true));
             if (c["can_confirm"]?.GetValue<bool>() == true)
                 body.Children.Add(ExitTick(c, "confirmed", "Each way leads to a different exit", true));
         }

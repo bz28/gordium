@@ -108,6 +108,7 @@ internal static class Program
         public void Plan(string level, bool any) => Said.Add($"plan {level}{(any ? " if none" : "")}");
         public void Paths(IReadOnlyList<PathLine> lines) => Said.Add($"paths {lines.Count}");
         public void Zoom(string level, double x0, double y0, double x1, double y1) => Said.Add($"zoom {x0:0},{y0:0} {x1:0},{y1:0}");
+        public void Again() => Check(false);
         public void PickPoint(string room, string level) => Said.Add("pick a point in " + room);
         public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}{(outlines ? " with outlines" : "")}");
     }

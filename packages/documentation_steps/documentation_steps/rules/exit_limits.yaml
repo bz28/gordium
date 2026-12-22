@@ -23,12 +23,20 @@ table_1006_2_1:
   'U': {groups: [U], cells: '49 100 75 75', line: 'U 49 100 75 75a'}
 open_garage_ft: 100            # note f
 boiler_room_sf: 500            # 1006.2.2.1
+boiler_btu: 400000             # 1006.2.2.1
+refrigeration_machinery_sf: 1000   # 1006.2.2.2
+refrigerated_sf: 1000          # 1006.2.2.3
 # The code's own words, each read back from its page by the tests. `page` is the PDF page.
 quotes:
   '202': {page: 38, text: 'That portion of exit access travel distance measured from the most remote point of each room, area or space to that point where the occupants have separate and distinct access to two exits or exit access doorways.'}
   '1006.2.1': {page: 315, text: 'Two exits or exit access doorways from any space shall be provided where the design occupant load or the common path of egress travel distance exceeds the values listed in Table 1006.2.1.'}
   '1006.2.1 exception 3': {page: 315, text: 'Unoccupied mechanical rooms and penthouses are not required to comply with the common path of egress travel distance measurement.'}
   '1006.2.2.1': {page: 315, text: 'Two exit access doorways are required in boiler, incinerator and furnace rooms where the area is over 500 square feet'}
+  '1006.2.2.1 btu': {page: 315, text: 'and any fuel-fired equipment exceeds 400,000 British thermal units'}
+  '1006.2.2.2': {page: 315, text: 'Machinery rooms larger than 1,000 square feet'}
+  '1006.2.2.3': {page: 316, text: 'Rooms or spaces having a floor area larger than 1,000 square feet'}
+  '1006.2.2.3 two': {page: 316, text: 'shall have access to not less than two exits or exit access doorways'}
+  '1006.2.2.4': {page: 316, text: 'The location and number of exit or exit access doorways shall be provided for electrical rooms in accordance with Section 110.26 of NFPA 70'}
   'note a': {page: 315, text: 'Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2.'}
   'note b': {page: 315, text: 'Group H occupancies equipped throughout with an automatic sprinkler system in accordance with Section 903.2.5.'}
   'note c': {page: 315, text: 'For a room or space used for assembly purposes having fixed seating, see Section 1030.8.'}

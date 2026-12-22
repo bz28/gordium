@@ -15,6 +15,8 @@ internal static class ExitPlanRead
         BuiltInCategory.OST_Casework, BuiltInCategory.OST_SpecialityEquipment, BuiltInCategory.OST_MechanicalEquipment,
         BuiltInCategory.OST_PlumbingFixtures, BuiltInCategory.OST_Columns, BuiltInCategory.OST_StructuralColumns,
         BuiltInCategory.OST_Stairs, BuiltInCategory.OST_Ramps, BuiltInCategory.OST_StairsRailing,
+        BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_ElectricalEquipment,      // built-in counters and bars; switchgear
+        BuiltInCategory.OST_ShaftOpening, BuiltInCategory.OST_FloorOpening,             // a hole in the floor is walked round too
         BuiltInCategory.OST_Walls,                  // those that bound no room: a room's outline doesn't show them
     ];
     private const double Reach = 6.0 + 8.0 / 12;      // ft above the floor: what stands lower than a door's head is in the way
