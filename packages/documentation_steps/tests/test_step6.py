@@ -1007,12 +1007,35 @@ def test_a_ticked_door_at_the_head_of_a_stair_is_measured_to_not_blocked_by_the_
     rd, r = showroom(ticked=("8", "11"), walked=True)
     got = card(rd, r)
     assert got["used_ft"] and 15 <= got["used_ft"] <= 16 and got["doors"] == 2
-    assert "Door 8 opens onto existing stair, which is not taken as standing in its way" in got["note"]
+    assert "Door 8 opens onto existing stair: the path reaches it over a strip of the stair as wide as the door" in got["note"]
     rd, r = showroom(ticked=("8", "11"))                                           # not said to be a stair (an older add-in): never guessed
     got = card(rd, r)
     assert got["used_ft"] is None and "no route to the exit door Door 8" in got["why"]
-    rd, r = showroom(ticked=("11",), walked=True)                                  # a stair is still walked round by every other path
+    rd, r = showroom(ticked=("11",), walked=True)                                  # Door 8 not ticked: nothing of the stair is taken out
     assert 26.3 <= card(rd, r)["used_ft"] <= 27.3
+
+
+def test_a_stair_is_walked_round_by_every_path_even_with_a_door_at_its_foot():
+    """Review of the stack, round 6 (1): a stair 14 ft by 4 ft against the west wall, between the far corner and Door d,
+    with Door s at its foot. Taking the whole stair out let the path run straight across it: 18.4 ft where the walk
+    round it is 27.6 ft."""
+    def plan(walked, ticked=False):
+        rd, r, c = on_a_corridor(fixed=[{"id": "st", "name": "stair", "walked": walked, "outline": [[0, 8], [14, 8], [14, 12], [0, 12]]}])
+        rd["floors"][0]["doors"].append(door("s", (-0.25, 10), r, None))
+        if ticked:
+            rd["building"]["exit_limits"] = said(rd["floors"][0], "w", "e", "s")
+        return card(rd, r)
+    round_it = plan(False)["used_ft"]
+    assert 27.5 <= round_it <= 27.7 and plan(True)["used_ft"] == round_it           # Door s not ticked: nothing of the stair is taken out
+    assert plan(True, ticked=True)["used_ft"] == round_it                          # ticked, but the path here ends in the corridor: the same
+    # the doorway alone: with Door s the room's one door out, the far corner's walk to it still goes round the stair's long side
+    rd, r, c = on_a_corridor(fixed=[{"id": "st", "name": "stair", "walked": True, "outline": [[0, 8], [14, 8], [14, 12], [0, 12]]}])
+    rd["floors"][0]["doors"][0] = door("s", (-0.25, 10), r, None)
+    rd["building"]["exit_limits"] = said(rd["floors"][0], "s")
+    got = card(rd, r)
+    whole = json.loads(json.dumps(rd))
+    whole["floors"][0]["fixed"] = []
+    assert got["used_ft"] > card(whole, r)["used_ft"] + 3 and "over a strip of the stair as wide as the door" in got["note"]
 
 
 def test_a_curtain_wall_door_is_placed_on_the_nearest_edge_of_the_rooms_it_joins():
@@ -1060,3 +1083,16 @@ def test_the_add_in_says_which_things_are_walked_on_and_draws_paths_under_the_cu
     assert "if (e is Opening { Host: not null and not Floor })" in read and "Footprint(e) ?? Hole(e) ??" in read
     paths = (src / "PlanPaths.cs").read_text(encoding="utf-8")
     assert "range.GetOffset(PlanViewPlane.CutPlane) - Under" in paths and "new[] { z + Lift, top }" in paths
+
+
+def test_a_door_onto_a_court_said_to_be_not_a_room_is_asked_in_step_07s_words():
+    """Review of the stack, round 6 (2): the space is walled in, so "opens straight to the outside" isn't the question."""
+    rd, r = showroom(ticked=("11",))
+    court = rd["empty_areas"][0]
+    plain = {w["id"]: w["says"] for w in exits(rd)["ways"]}
+    assert "7" not in plain and plain["8"] == "opens straight to the outside, or into an exit stair"      # waiting for a Room: held
+    level = next(l["name"] for l in rd["levels"] if l["id"] == court["level"])
+    rd["building"]["not_rooms"] = f"{level}@{court['at'][0]:.2f},{court['at'][1]:.2f},{court['area_sf']:.1f}"
+    says = {w["id"]: w["says"] for w in exits(rd)["ways"]}
+    assert says["7"] == ('opens into an enclosed space marked "Not a room" in Step 01: an exit only if that space is outdoors and leads away '
+                         "from the building") and says["8"] == plain["8"]
