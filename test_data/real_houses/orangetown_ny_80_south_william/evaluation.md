@@ -121,7 +121,7 @@ Grouped by the part the rule repeats over. "Section" is the code section the che
 | 50 | Spiral stairway rise (`r318_7_11_1_spiral_stair_rise`) | R318.7.11.1 | stair | needs review | not applicable | no | D |
 | 51 | Spiral stairway tread depth at walkline (`r318_7_11_1_spiral_stair_tread_depth`) | R318.7.11.1 | stair | needs review | not applicable | no | D |
 | 52 | Spiral stairway walkline radius (`r318_7_11_1_spiral_stair_walkline_radius`) | R318.7.11.1 | stair | needs review | not applicable | no | D |
-| 53 | Stairway headroom over landings, 6 ft 8 in (`r318_7_2_landing_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
+| 53 | Stairway headroom over landings, 6 ft 8 in, 6 ft 6 in on a spiral (`r318_7_2_landing_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
 | 54 | Floor opening projection into stair headroom (`r318_7_2_stair_floor_opening_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
 | 55 | Minimum stairway headroom, 6 ft 8 in (`r318_7_2_stair_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
 | 56 | Maximum vertical rise of a flight of stairs (`r318_7_3_stair_vertical_rise_max`) | R318.7.3 | stair | needs review | complies | no | D |

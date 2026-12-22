@@ -1,21 +1,21 @@
 {
  "files": {
-  "A-601.svg": "c4f0315f1a04db24686d843ccd3093caa66803e47dd968d8b463ffba4dc35ca6",
-  "G-001.svg": "38baa23b267d89bb7777b782a86a02a3615116e6184330c0e50744add38bae13",
-  "G-002.svg": "3cfab51fc3352dcf926fe9c1bb21248f12df316a3d0366d52b7d7f3d40c8af07",
-  "G-003.svg": "596005d5f748fad5709ccc0f912e5044fa58a570e0615a5e8e5e6cf2c6887200",
-  "G-004.svg": "7c9c14bce7734dbce18b64e81d9e1e07b21e45a157bfd8471ac4db8dc554acbf",
-  "G-005.svg": "e1259c70e2246eb44ae133f8d02ee7def1265449d66b7d2d48c298e8dabefd4b",
-  "LS-101.svg": "6ac9d98c695440296b8798e587d9b2211e8b476f21ebd228c5e7c6ae3464ce5e",
-  "code_analysis.csv": "873a9681062f2f819a43d57a3251502fb41b91ce0ec40fba5b45eacd455524a6",
+  "A-601.svg": "5627a5a0c7a9db22d5f3b1df092c19aecc535a9d83d78758db415a391361b710",
+  "G-001.svg": "050e8b90ef22bef9fc330cb6a4d8b6fdf1dce9fa14834cabfbe957f775d2c756",
+  "G-002.svg": "eee7c707da0c61a71bd2263f718c161e07fef97010859444061008795eef496b",
+  "G-003.svg": "ab52a88a5ec1787be65272777095401c46c4e75bd88d7b0e62900ea9f0a64434",
+  "G-004.svg": "c7ea1a985336d263054c0a983c2cf7d1cc91f80fe4035fba1aeac85181d89815",
+  "G-005.svg": "e0ea21d5a588fb7c29bdea450722e3cfd423b2164d154dccac758ab46eec5dbf",
+  "LS-101.svg": "e1a5e9cbfa4e10527fa621f636e6886d28faa1994fa4f13ac1f4841a6191ca23",
+  "code_analysis.csv": "86ede0dfe1fbff4f3b2a66a08f02c535af93a03a3efaded060b21f0047d3a506",
   "escape_window_schedule.csv": "070f0c5c52dfbfd01b833c68f438d59a1cad35bc9d418da6e5e468577012f967",
-  "permit_sheets.pdf": "48b27eb1c9d8c96a4a8acacd79845a19babd795db06b8e837c792bcf500516bb"
+  "permit_sheets.pdf": "085aa79fad23a8d6dc3c2f881a36c49f79e6f833633bf606947d4cd4b694afed"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "08dc7a8c541d6cf5b01cfbee858355e490147fc0428ff769d9345735ba791a30"
+  "new_york/new_york_state": "453a8d38380786e26263065bbf2d2fc2d038bb68ad90a61013785bae918c4020"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "444175baccb8acbb000d9c72ea65e2bcab93e444e34b1c7e993d9eeda20310d5"
+  "new_york/ithaca_city": "7df97d2060ef4cd7e574fd44293634f8c33818a75b8182f52a714cd5b74d5b4b"
  },
- "worker_fingerprint": "43e9066e6da2f3fb747a284930ab34474b35babdc1d618626c5c2dfec92d99df"
+ "worker_fingerprint": "97dc0ea6df34f5e8d78da230a1cc08e16fa2dd7ab901300f83b1e1d07c622092"
 }

@@ -5397,8 +5397,7 @@ rules:
 - id: general.r318_7_2_landing_headroom
   kind: flag
   topic: means_of_egress
-  title: Stairway headroom over landings, 6 ft 8 in (R318.7.2)
-  applies_when: not stair_spiral
+  title: Stairway headroom over landings, 6 ft 8 in, 6 ft 6 in on a spiral (R318.7.2)
   for_each: stair
   when_none: not_applicable
   sources:
@@ -5410,6 +5409,20 @@ rules:
     quote: The headroom in stairways shall be not less than 6 feet 8 inches (2032 mm) measured vertically from the
       sloped line adjoining the tread nosing or from the floor surface of the landing or platform on that portion
       of the stairway.
+  - file: gov.ny.residential.2025.pdf
+    page: 101
+    lines:
+    - 36
+    - 37
+    quote: R318.7.11 Special stairways. Spiral stairways and bulkhead enclosure stairways shall comply with the requirements
+      of Section R318.7 except as specified in Sections R318.7.11.1 and R318.7.11.2.
+  - file: gov.ny.residential.2025.pdf
+    page: 101
+    lines:
+    - 40
+    - 41
+    quote: Treads shall be identical, and the rise shall be not more than 9 1/2 inches (241 mm). Head- room shall be not less
+      than 6 feet 6 inches (1982 mm).
   examples:
   - given: {}
     parts:
@@ -5424,7 +5437,7 @@ rules:
     expect: needs_review
     note: 'Every flight that isn''t spiral: at least 6 ft 8 in of headroom over its landings, measured from the
       landing''s floor. The headroom over the flight is general.r318_7_2_stair_headroom''s; landings aren''t measured
-      (docs/interior/interior_measurements.md), so a person checks them.'
+      (docs/interior/interior_measurements.md), so a person checks them; on a spiral stairway, 6 ft 6 in (R318.7.11.1).'
   - given: {}
     parts:
       stair:
@@ -5434,9 +5447,11 @@ rules:
           stair_spiral: true
     rows:
     - part: s1
-      outcome: not_applicable
-    expect: not_applicable
-    note: 'A spiral stairway''s headroom is R318.7.11.1''s (R318.7.2 exception 2), checked by its own rule.'
+      outcome: needs_review
+    expect: needs_review
+    note: 'A spiral stairway keeps R318.7.2''s landings (R318.7.11: it complies with R318.7 except as R318.7.11.1 specifies),
+      at R318.7.11.1''s 6 ft 6 in; general.r318_7_11_1_spiral_stair_headroom reads the flight only, so a person checks the
+      landings.'
   - given: {}
     parts:
       stair: []
@@ -5461,7 +5476,8 @@ rules:
       of the stairway." general.r318_7_2_stair_headroom reads the flight only (stair_headroom: from the first nosing to the
       top one), and landings aren''t measured, so nothing checked the headroom over a landing: a low beam there showed a
       pass. This flag sends landings to a person until they are measured, as the Building Code''s 1011.6 landings flag
-      does.'
+      does; a spiral stairway''s too, at R318.7.11.1''s 6 ft 6 in, since R318.7.11 keeps R318.7 for it except as
+      R318.7.11.1 specifies (the review of #604, 2026-12-22).'
 - id: general.r318_7_2_stair_floor_opening_headroom
   kind: flag
   topic: means_of_egress
@@ -7842,8 +7858,8 @@ rules:
     date: 2026-12-21
     why: 'R318.7.6 exception 2 (p.101): "At an enclosed garage, the top landing at the stair shall be permitted to be
       not more than 8 1/4 inches (209 mm) below the top of the threshold." The landing it limits is the garage stair''s
-      own top landing, on the garage side of the door into the house (with no landing there, exception 1, the floor
-      beyond the door is at the threshold). The rule applied only where the landing is beyond the door
+      own top landing, on the garage side of the door into the house, or, with none there (exception 1), the floor
+      beyond the door. The rule applied only where the landing is beyond the door
       (stair_top_door), so a garage-side landing 12 in below the threshold was not checked, and the top-landing rule
       passed it (a false pass). It now applies to every stair at an enclosed garage. Found by the citation audit
       (GOD-154, 2026-12-21).'
@@ -7852,8 +7868,8 @@ rules:
     date: 2026-12-21
     why: 'R318.7.6 exception 2 (p.101): "At an enclosed garage, the top landing at the stair shall be permitted to be
       not more than 8 1/4 inches (209 mm) below the top of the threshold." The landing it limits is the garage stair''s
-      own top landing, on the garage side of the door into the house (with no landing there, exception 1, the floor
-      beyond the door is at the threshold). The rule applied only where the landing is beyond the door
+      own top landing, on the garage side of the door into the house, or, with none there (exception 1), the floor
+      beyond the door. The rule applied only where the landing is beyond the door
       (stair_top_door), so a garage-side landing 12 in below the threshold was not checked, and the top-landing rule
       passed it (a false pass). It now applies to every stair at an enclosed garage. Found by the citation audit
       (GOD-154, 2026-12-21).'
