@@ -1294,3 +1294,23 @@ def test_a_door_out_story_not_shown_above_grade_says_what_settles_it():
     got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc), None)
     said = got["L1"][0] + got["L1"][1]
     assert any(routes.WAY_IN_UNPROVEN in g for g in said) and not any(routes.UNLISTED_LEVEL in g for g in said)
+
+
+def test_a_room_on_a_higher_level_set_lower_is_the_floor_next_above():
+    """Round 3 of the review: a room on Level 2 whose floor sits at -6 ft (lower than Level 1's 0 ft): the floor next
+    above the basement is 4 ft over the flat ground at -10 ft, so the basement isn't proven above grade plane."""
+    desc = _walk_out_only()
+    desc["rooms"].append(room("low2", rect(0, 27, 10, 35), use="other", lockable=False, level="L2",
+                              floor_elevation=-6))
+    desc["building"] = {"stories_above_grade_plane": 3}
+    assert _unlisted(desc, {"flat": -10.0})
+
+
+def test_a_level_really_missing_is_said_so_even_where_the_way_in_isnt_proven():
+    """Round 3: four stories stated over three listed, no ground: even with the basement trusted, a level is missing,
+    so the words say a level isn't listed, never that the ground would settle it."""
+    desc = _walk_out_only()
+    desc["building"] = {"stories_above_grade_plane": 4}
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc), None)
+    said = got["L1"][0] + got["L1"][1]
+    assert any(routes.UNLISTED_LEVEL in g for g in said) and not any(routes.WAY_IN_UNPROVEN in g for g in said)

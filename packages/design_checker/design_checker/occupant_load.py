@@ -153,9 +153,10 @@ DOOR_OTHER_OUTDOOR = ("; the building doesn't say none of its outdoor areas is o
                       "the building that its occupants use no outdoor areas (occupied_outdoor_areas; Revit: Gordium: "
                       "Occupied outdoor areas), or " +
                       STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
-DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out (a level with no rooms "
-                   "read among them: where it is no story at all, a roof, Gordium: Not a story says so), so the "
-                   "door's isn't either")
+DOOR_OTHER_ROOF = (" (a level with no rooms read among them: where it is no story at all, a roof, Gordium: Not a "
+                   "story says so)")
+DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out" + DOOR_OTHER_ROOF +
+                   ", so the door's isn't either")
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
 DOOR_MEZZANINE = ("the building doesn't say it has no mezzanine, whose occupants add to the room below it (1004.2.2), so "
@@ -724,7 +725,10 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         open_ = [lv for lv, v in most.items() if v is None]
         said = d["not_measured"].get(name) or ""
         if open_:
-            d["not_measured"][name] = said + DOOR_OTHER_OPEN.format(
+            words = DOOR_OTHER_OPEN
+            if all(isinstance(lv, str) and lv.startswith("(") for lv in open_):   # only the routes' own notes (a level
+                words = words.replace(DOOR_OTHER_ROOF, "")   # not listed, a way in unproven: GOD-135): no level to mark
+            d["not_measured"][name] = said + words.format(
                 levels=", ".join(level_names.get(lv, lv) for lv in open_))
             continue
         if not out_ok:                  # another story's outdoor areas' occupants may come in on it too (1004.7)
