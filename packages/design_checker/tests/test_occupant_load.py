@@ -1903,3 +1903,21 @@ def test_a_lone_room_with_a_patio_door_says_the_outdoor_area_never_others_passin
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
                                                "occupied_outdoor_areas": False})
     assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(200 / 20)
+
+
+def test_who_passes_differs_only_by_rooms_that_bring_someone_exit_rooms_left_out():
+    """Review rounds 3 and 4 of #598: the room's own load beside 1004.2's sum says whether those who may pass differ
+    from those who must (the sheets then say the two readings are who passes, not 1004.5.1's increase). A stair S
+    discharging through the room (in the routes' `may`, never their `must`; an exit, so never in the sum) and a closet
+    of no load that may pass are no difference; a loaded room that may but needn't pass is."""
+    from design_checker.occupant_load import MEZZANINES, OUTDOOR, PASSED_OWN, _passed_loads
+
+    def who(may, must, own):
+        p = {"id": "k", "measures": {}, "not_measured": {}, "more": {"passed_by": {"may": may, "must": must}}}
+        _passed_loads([p], {"k": (5.0, 14.3), **own}, {}, "no share", {MEZZANINES: False, OUTDOOR: False}, {}, None,
+                      exit_ids=frozenset({"S"}))
+        return p["more"][PASSED_OWN]["who"]
+    d = {"d": (5.0, 14.3)}
+    assert who(["S", "d"], ["d"], d) is False                       # the stair: an exit room, not who differs
+    assert who(["cl", "d"], ["d"], {**d, "cl": (0.0, 0.0)}) is False   # the closet adds no one
+    assert who(["d", "m"], ["d"], {**d, "m": (2.0, 3.0)}) is True    # m may pass, bringing 2 to 3: who differs
