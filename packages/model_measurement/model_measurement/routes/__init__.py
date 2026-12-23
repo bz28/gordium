@@ -450,10 +450,10 @@ STORIES_SHORT = ("(a story the stated story count shows: the levels drawn make f
 # the topmost level with rooms not shown more than a penthouse (BCNYS 1511.2: part of the story below), where only
 # counting it meets the stated count (#644's orchestrator review round 1)
 STORIES_PENTHOUSE = ("(a story the stated story count shows: the topmost level drawn may be a penthouse, part of the "
-                     "story below (BCNYS 1511.2), since no room on it is shown to be more than a penthouse holds (a "
-                     "stairway, a lobby or corridor, a mechanical room: 1511.2.2); marking one of its rooms' Gordium: "
-                     "Use (a kitchen, a toilet, a closet, Other for a plain room) or a sleeping room settles it, else a "
-                     "story may be missing from the model)")
+                     "story below (BCNYS 1511.2), or an attic above the top story (202 ATTIC), since no room on it is "
+                     "shown to be more than they hold (a stairway, a lobby or corridor, a mechanical room, storage or "
+                     "a closet: 1511.2.2); marking one of its rooms' Gordium: Use (a kitchen, a toilet, Other for a "
+                     "plain room) or a sleeping room settles it, else a story may be missing from the model)")
 # a level whose room floor isn't read (_floor_spans leaves it out): it may be a split level of another, so the stated
 # count is met only by counting it its own story (#644's orchestrator review round 1)
 STORIES_FLOOR_UNREAD = ("(a story the stated story count shows: a room's floor on a level isn't read, so whether that "
@@ -464,8 +464,15 @@ STORIES_FLOOR_UNREAD = ("(a story the stated story count shows: a room's floor o
 # stairways or vertical shaft openings in the roof assembly, including ancillary spaces used to access elevators and
 # stairways"): a way to its stair or elevator (Corridor, Lobby) and a mechanical room (Workroom: room_use.MECHANICAL_USE)
 PENTHOUSE_USES = ("corridor", "lobby", room_use.MECHANICAL_USE)
-# the rest no penthouse may have: a room of one (not a stair's or an exit's) shows its level more than a penthouse
+# the rest no penthouse may have: a room of one (not a stair's or an exit's) shows a level other than the topmost more
+# than a penthouse
 NOT_PENTHOUSE_USES = tuple(u for u in USES if u not in PENTHOUSE_USES)
+# the uses an attic may hold (BCNYS 202 ATTIC, p.34: "The space between the ceiling framing of the top story and the
+# underside of the roof": no story; RCNYS R316.3 counts only a habitable attic): storage under the roof (Accessory
+# storage, Closet), so neither shows the topmost level a story (#644's orchestrator review round 2)
+ATTIC_USES = ("accessory_storage", "closet")
+# the uses that show the topmost level a story: neither a penthouse's (1511.2.2) nor an attic's
+TOP_STORY_USES = tuple(u for u in NOT_PENTHOUSE_USES if u not in ATTIC_USES)
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
@@ -658,12 +665,13 @@ def _penthouse_only(story, items, holding) -> bool:
 
 
 def _more_than_penthouse(story, items, holding) -> bool:
-    """Whether a room on the level is shown more than a penthouse holds (BCNYS 202 PENTHOUSE: "An enclosed, unoccupiable
+    """Whether a room on the topmost level is shown more than a penthouse or an attic holds (BCNYS 202 PENTHOUSE: "An enclosed, unoccupiable
     rooftop structure used for sheltering mechanical and electrical equipment, tanks, elevators and related machinery,
     stairways, and vertical shaft openings"; 1511.2.2): a room neither a stair's nor an exit's, not stated unoccupied,
     whose use stated, or read from its function (room_use.read_use; never the one row a mechanical room shares,
-    room_use.MECHANICAL), is one no penthouse may have (NOT_PENTHOUSE_USES), or one stated a sleeping room. Other (a
-    plain room) shows it only where the stairs' rooms are known (a stair's room may be marked Other)."""
+    room_use.MECHANICAL), is one neither may have (TOP_STORY_USES: never storage or a closet, an attic's, 202 ATTIC),
+    or one stated a sleeping room. Other (a plain room) shows it only where the stairs' rooms are known (a stair's
+    room may be marked Other)."""
     for rid, r in story.rooms.items():
         item = items.get(rid) or {}
         if r is None or r.not_occupied or _not_a_room_of_its_own(story, rid, holding):
@@ -673,7 +681,7 @@ def _more_than_penthouse(story, items, holding) -> bool:
         fn = function_of(item)                           # (a function not a word reads none)
         use = r.use if r.use is not None else \
             (room_use.read_use(item) if isinstance(fn, str) and fn != room_use.MECHANICAL else None)
-        if use in NOT_PENTHOUSE_USES and (use != room_use.OTHER or holding is not None):
+        if use in TOP_STORY_USES and (use != room_use.OTHER or holding is not None):
             return True
     return False
 
