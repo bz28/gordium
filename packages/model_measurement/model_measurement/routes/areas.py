@@ -218,12 +218,21 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
                        else repr(fn))
         if main is None:
             raise Stop("area_main_occupancy_unknown", name=r.name)
+        words = " or ".join(room_use.FUNCTION_WORDS.get(f, f) for f in sorted(main))   # the marks' own words (round 4)
         if use == "day_care":
             # a stated use always wins (room_use.py): a Day care room is day care whatever its function (round 2)
             if "day_care" not in main:
-                raise Stop("area_day_care_not_main", name=r.name, main=" or ".join(sorted(main)).replace("_", " "))
+                raise Stop("area_day_care_not_main", name=r.name, main=words)
+            # but beside a function of another occupancy (a storeroom, a parking garage, a kitchen, Residential: a
+            # dwelling unit may be accessory to an I-4 building) the two marks disagree, and which is right decides
+            # 508.2.3, as for every other use (#596's review round 4, confirmed by two skeptics)
+            if fn is not None and not (isinstance(fn, str) and (fn == "day_care" or fn == "vestibule"
+                                                                or fn in OUTDOOR_FUNCTIONS)):
+                raise Stop("area_use_function_contradict", name=r.name, use=room_use.USE_WORDS[use],
+                           function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str)
+                           else repr(fn))
         elif not (isinstance(fn, str) and fn in main):
-            raise Stop("area_accessory_maybe", name=r.name, main=" or ".join(sorted(main)).replace("_", " "))
+            raise Stop("area_accessory_maybe", name=r.name, main=words)
     left = uncovered(story)
     if left > UNCOVERED_SF * 144.0:
         raise Stop("area_not_covered", name=story.name, sf=f"{left / 144.0:,.1f}")

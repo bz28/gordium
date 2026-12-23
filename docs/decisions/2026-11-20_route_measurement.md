@@ -173,7 +173,8 @@ area need review.
    and the areas count it as before, but for 508.2.3's two (GOD-129, #596): a room so marked with Use Other and no
    function that says otherwise is no accessory occupancy and no occupied area (the net floor area's most leaves it
    out), each such figure saying so beside it as the NFPA figures do; beside a use or a function of a used room
-   (Accessory storage, Kitchen, Workroom, Lobby; a storeroom's or a parking garage's function) the marks disagree
+   (Accessory storage, Kitchen, Workroom, Lobby; a storeroom's or a parking garage's function; a mechanical room
+   marked Workroom and a vestibule stand as they do unmarked) the marks disagree
    and the storage area waits on a person (a corridor, toilet, closet or exit so marked is in neither area anyway). With no room
    marked, the `_occupied` figures are the same numbers as the others (copied, the same walk). Refused on
    read (the room not read, so its story needs review): `not_occupied: true` on a sleeping room or a `day_care`

@@ -130,7 +130,7 @@ def test_a_room_of_another_function_or_none_may_be_an_accessory_occupancy():
     for change in ({"function": "business"}, {"function": None}):
         desc = _covered()
         desc["rooms"][0].update(change)
-        assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential"), change
+        assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="Residential"), change
 
 
 @pytest.mark.parametrize("groups", [None, (), ("B",), ("A-2",), ("S-1",), ("M",), ("R-2", "B"), ("R-2", "S-2"),
@@ -156,13 +156,13 @@ def test_a_room_holding_a_stair_is_no_exception():
     otherwise (round 2: an exit marked a lounge disagrees, BCNYS 1023.1)."""
     desc = _covered()
     desc["rooms"][0]["function"] = "assembly_unconcentrated"
-    assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+    assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="Residential")
     assert _stop(desc, exits={"L"}) == STOPS["area_exit_function"].format(
         name="L", function="Assembly unconcentrated (tables and chairs)")
     desc["rooms"][0]["function"] = None
     _only(desc, exits={"L"})
     desc["rooms"][0]["function"] = "assembly_unconcentrated"
-    assert _stop(desc, exits={"L"}, unsure={"L"}) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+    assert _stop(desc, exits={"L"}, unsure={"L"}) == STOPS["area_accessory_maybe"].format(name="L", main="Residential")
 
 
 def test_floor_inside_the_exterior_walls_in_no_room_may_be_an_unseen_accessory_occupancy():
@@ -182,9 +182,15 @@ def test_a_stated_use_wins_over_the_function():
     desc = _covered()
     desc["rooms"][0].update(use="day_care", function="residential")
     # #596's review, F3: the reason names the cause, its Use Day care, never a missing function it has
-    assert _stop(desc) == STOPS["area_day_care_not_main"].format(name="L", main="residential")
+    assert _stop(desc) == STOPS["area_day_care_not_main"].format(name="L", main="Residential")
     assert "Use Day care" in _stop(desc) and "has no Gordium: Function" not in _stop(desc)
-    _only(desc, groups=("I-4",))
+    # in a Group I-4 building, Day care beside Residential is two marks that disagree (a dwelling unit may be accessory
+    # to it: round 4); with no function, or Day care's own, it is the main occupancy
+    assert _stop(desc, groups=("I-4",)) == STOPS["area_use_function_contradict"].format(
+        name="L", use="Day care", function="Residential")
+    for fn in (None, "day_care"):
+        desc["rooms"][0]["function"] = fn
+        _only(desc, groups=("I-4",))
 
 
 def test_a_vestibule_function_beside_another_use_is_no_vestibule():
@@ -195,7 +201,7 @@ def test_a_vestibule_function_beside_another_use_is_no_vestibule():
         desc = _covered()
         desc["rooms"][0].update(use=use, function="vestibule")
         key = "area_day_care_not_main" if use == "day_care" else "area_accessory_maybe"   # (F3: its cause)
-        assert _stop(desc) == STOPS[key].format(name="L", main="residential"), use
+        assert _stop(desc) == STOPS[key].format(name="L", main="Residential"), use
         assert _net(desc)[1][1] == pytest.approx(400.0), use    # in the most (the lobby made a corridor)
     desc = _covered()
     desc["rooms"][0].update(use="lobby", function="vestibule")      # a vestibule as the floor reads one
@@ -293,7 +299,7 @@ def test_not_occupied_with_no_function_or_one_that_agrees_lets_it_stand(fn):
     _only(desc)
     if fn is None:
         desc["rooms"][0]["not_occupied"] = False
-        assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+        assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="Residential")
 
 
 @pytest.mark.parametrize("unwalled", [None, True, "no", 0])
@@ -328,7 +334,7 @@ def test_not_occupied_beside_a_use_of_a_used_room_holds_the_row(use):
     desc["rooms"][0].update(use=use, function=None, not_occupied=True)
     assert _stop(desc) == STOPS["area_not_occupied_use"].format(name="L", use=room_use.USE_WORDS[use])
     desc["rooms"][0]["not_occupied"] = False
-    assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+    assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="Residential")
 
 
 def test_an_area_resting_on_the_not_occupied_mark_says_so():
@@ -390,3 +396,26 @@ def test_an_exit_whose_use_says_it_is_used_holds_the_row(use):
     for agrees, fn in (("other", None), ("corridor", None), ("lobby", "vestibule")):
         desc["rooms"][0].update(use=agrees, function=fn)
         _only(desc, exits={"L"})
+
+
+@pytest.mark.parametrize("groups", [("I-4",), ("E",)])
+@pytest.mark.parametrize("fn", ["storage_stock_shipping", "parking_garage", "warehouse", "commercial_kitchen",
+                                "business", "residential", 7])
+def test_a_day_care_use_beside_another_occupancys_function_holds_the_row(groups, fn):
+    """#596's review round 4 (a false pass, confirmed by two skeptics): in a Group I-4 or E building, Use Day care was
+    taken as the main occupancy whatever its function, so a room also marked a storeroom, a parking garage or a kitchen
+    let 508.2.3 pass on 0 sf. The two marks disagree, as for every other use: a person checks."""
+    from model_measurement.routes import room_use
+    desc = _covered()
+    desc["rooms"][0].update(use="day_care", function=fn)
+    want = room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str) else repr(fn)
+    assert _stop(desc, groups=groups) == STOPS["area_use_function_contradict"].format(
+        name="L", use="Day care", function=want)
+
+
+def test_the_main_occupancy_is_named_in_the_marks_own_words():
+    """Round 4 (wording, confirmed): the reasons name the main occupancy's functions as Gordium: Function says them."""
+    desc = _covered()
+    desc["rooms"][0]["function"] = "business"
+    assert "(Classroom or Day care or Shop or vocational room)" in _stop(desc, groups=("E",))
+    assert "(Residential)" in _stop(desc)
