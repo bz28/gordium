@@ -188,7 +188,7 @@
      "book_page": 11,
      "counts": {
       "not_checked_yet": 1,
-      "not_for_checking": 462
+      "not_for_checking": 497
      },
      "coverage": "not_checked_yet",
      "number": "202",
@@ -459,6 +459,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:bed_joint",
+       "rules": [],
+       "title": "BED JOINT"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:bleachers",
        "rules": [],
        "title": "BLEACHERS"
@@ -519,6 +525,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:built_up_roof_covering",
+       "rules": [],
+       "title": "BUILT-UP ROOF COVERING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:canopy",
        "rules": [],
        "title": "CANOPY"
@@ -555,9 +567,27 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:cement_plaster",
+       "rules": [],
+       "title": "CEMENT PLASTER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:ceramic_fiber_blanket",
+       "rules": [],
+       "title": "CERAMIC FIBER BLANKET"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:certificate_of_occupancy",
        "rules": [],
        "title": "CERTIFICATE OF OCCUPANCY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:chimney",
+       "rules": [],
+       "title": "CHIMNEY"
       },
       {
        "coverage": "not_for_checking",
@@ -672,6 +702,12 @@
        "id": "202:continuity_head_of_wall_system",
        "rules": [],
        "title": "CONTINUITY HEAD-OF-WALL SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:continuous_insulation_ci",
+       "rules": [],
+       "title": "CONTINUOUS INSULATION (ci)"
       },
       {
        "coverage": "not_for_checking",
@@ -798,6 +834,12 @@
        "id": "202:delayed_action_closer",
        "rules": [],
        "title": "DELAYED-ACTION CLOSER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:design_earthquake_ground_motion",
+       "rules": [],
+       "title": "DESIGN EARTHQUAKE GROUND MOTION"
       },
       {
        "coverage": "not_for_checking",
@@ -963,6 +1005,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:emittance",
+       "rules": [],
+       "title": "EMITTANCE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:employee_work_area",
        "rules": [],
        "title": "EMPLOYEE WORK AREA"
@@ -1113,6 +1161,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:exterior_surfaces",
+       "rules": [],
+       "title": "EXTERIOR SURFACES"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:exterior_wall",
        "rules": [],
        "title": "EXTERIOR WALL"
@@ -1158,6 +1212,12 @@
        "id": "202:factored_load",
        "rules": [],
        "title": "FACTORED LOAD"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:fiberboard",
+       "rules": [],
+       "title": "FIBERBOARD"
       },
       {
        "coverage": "not_for_checking",
@@ -1299,6 +1359,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:fireplace",
+       "rules": [],
+       "title": "FIREPLACE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:fire_rated_glazing",
        "rules": [],
        "title": "FIRE-RATED GLAZING"
@@ -1308,6 +1374,12 @@
        "id": "202:fire_resistance_rating",
        "rules": [],
        "title": "FIRE-RESISTANCE RATING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:fire_resistant_joint_system",
+       "rules": [],
+       "title": "FIRE-RESISTANT JOINT SYSTEM"
       },
       {
        "coverage": "not_for_checking",
@@ -1410,6 +1482,12 @@
        "id": "202:floor_fire_door_assembly",
        "rules": [],
        "title": "FLOOR FIRE DOOR ASSEMBLY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:foam_plastic_insulation",
+       "rules": [],
+       "title": "FOAM PLASTIC INSULATION"
       },
       {
        "coverage": "not_for_checking",
@@ -1557,6 +1635,24 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:gypsum_plaster",
+       "rules": [],
+       "title": "GYPSUM PLASTER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:gypsum_sheathing",
+       "rules": [],
+       "title": "GYPSUM SHEATHING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:gypsum_veneer_plaster",
+       "rules": [],
+       "title": "GYPSUM VENEER PLASTER"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:gypsum_wallboard",
        "rules": [],
        "title": "GYPSUM WALLBOARD"
@@ -1578,6 +1674,12 @@
        "id": "202:handrail",
        "rules": [],
        "title": "HANDRAIL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:hardboard",
+       "rules": [],
+       "title": "HARDBOARD"
       },
       {
        "coverage": "not_for_checking",
@@ -1725,6 +1827,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:insulated_vinyl_siding",
+       "rules": [],
+       "title": "INSULATED VINYL SIDING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:intended_to_be_occupied_as_a_residence",
        "rules": [],
        "title": "INTENDED TO BE OCCUPIED AS A RESIDENCE"
@@ -1830,6 +1938,12 @@
        "id": "202:life_safety_systems",
        "rules": [],
        "title": "LIFE SAFETY SYSTEMS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:light_frame_construction",
+       "rules": [],
+       "title": "LIGHT-FRAME CONSTRUCTION"
       },
       {
        "coverage": "not_for_checking",
@@ -1953,6 +2067,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:marquee",
+       "rules": [],
+       "title": "MARQUEE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:masonry",
        "rules": [],
        "title": "MASONRY"
@@ -2022,6 +2142,12 @@
        "id": "202:mezzanine",
        "rules": [],
        "title": "MEZZANINE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:mineral_fiber",
+       "rules": [],
+       "title": "MINERAL FIBER"
       },
       {
        "coverage": "not_for_checking",
@@ -2193,6 +2319,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:particleboard",
+       "rules": [],
+       "title": "PARTICLEBOARD"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:penetration_firestop",
        "rules": [],
        "title": "PENETRATION FIRESTOP"
@@ -2202,6 +2334,12 @@
        "id": "202:penthouse",
        "rules": [],
        "title": "PENTHOUSE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:perimeter_fire_containment_system",
+       "rules": [],
+       "title": "PERIMETER FIRE CONTAINMENT SYSTEM"
       },
       {
        "coverage": "not_for_checking",
@@ -2271,6 +2409,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:polypropylene_siding",
+       "rules": [],
+       "title": "POLYPROPYLENE SIDING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:power_assisted_door",
        "rules": [],
        "title": "POWER-ASSISTED DOOR"
@@ -2280,6 +2424,12 @@
        "id": "202:power_operated_door",
        "rules": [],
        "title": "POWER-OPERATED DOOR"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:preservative_treated_wood",
+       "rules": [],
+       "title": "PRESERVATIVE-TREATED WOOD"
       },
       {
        "coverage": "not_for_checking",
@@ -2358,6 +2508,12 @@
        "id": "202:ramp_interior_exit",
        "rules": [],
        "title": "RAMP, INTERIOR EXIT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:reflective_plastic_core_insulation",
+       "rules": [],
+       "title": "REFLECTIVE PLASTIC CORE INSULATION"
       },
       {
        "coverage": "not_for_checking",
@@ -2445,6 +2601,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:running_bond",
+       "rules": [],
+       "title": "RUNNING BOND"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:sallyport",
        "rules": [],
        "title": "SALLYPORT"
@@ -2460,6 +2622,12 @@
        "id": "202:secondary_structural_members",
        "rules": [],
        "title": "SECONDARY STRUCTURAL MEMBERS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:seismic_design_category",
+       "rules": [],
+       "title": "SEISMIC DESIGN CATEGORY"
       },
       {
        "coverage": "not_for_checking",
@@ -2613,6 +2781,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:splice",
+       "rules": [],
+       "title": "SPLICE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:sport_activity_area_of",
        "rules": [],
        "title": "SPORT ACTIVITY, AREA OF"
@@ -2670,6 +2844,18 @@
        "id": "202:stairway_spiral",
        "rules": [],
        "title": "STAIRWAY, SPIRAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:steel_element_structural",
+       "rules": [],
+       "title": "STEEL ELEMENT, STRUCTURAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:steel_joist",
+       "rules": [],
+       "title": "STEEL JOIST"
       },
       {
        "coverage": "not_for_checking",
@@ -2793,6 +2979,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:tie_wall",
+       "rules": [],
+       "title": "TIE, WALL"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:tires_bulk_storage_of",
        "rules": [],
        "title": "TIRES, BULK STORAGE OF"
@@ -2901,6 +3093,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:vinyl_siding",
+       "rules": [],
+       "title": "VINYL SIDING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:walkway_pedestrian",
        "rules": [],
        "title": "WALKWAY, PEDESTRIAN"
@@ -2937,6 +3135,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:weather_exposed_surfaces",
+       "rules": [],
+       "title": "WEATHER-EXPOSED SURFACES"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:wheelchair_space",
        "rules": [],
        "title": "WHEELCHAIR SPACE"
@@ -2946,6 +3150,12 @@
        "id": "202:winder",
        "rules": [],
        "title": "WINDER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:wood_structural_panel",
+       "rules": [],
+       "title": "WOOD STRUCTURAL PANEL"
       },
       {
        "coverage": "not_for_checking",
@@ -6664,8 +6874,8 @@
   {
    "book_page": 139,
    "counts": {
-    "flag": 10,
-    "not_brought_in": 11,
+    "flag": 20,
+    "not_for_checking": 1,
     "rules": 1
    },
    "coverage": "rules",
@@ -6674,30 +6884,80 @@
    "sections": [
     {
      "book_page": 139,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_for_checking": 2
+     },
+     "coverage": "not_for_checking",
      "number": "701",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "701",
+       "rules": [],
+       "title": "GENERAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "701.1",
+       "rules": [],
+       "title": "Scope"
+      }
+     ],
      "title": "General",
-     "whole": false
-    },
-    {
-     "book_page": 139,
-     "counts": {},
-     "coverage": "not_brought_in",
-     "number": "702",
-     "pieces": [],
-     "title": "Multiple-Use Fire Assemblies",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 139,
      "counts": {
-      "flag": 2
+      "flag": 1,
+      "not_for_checking": 1
+     },
+     "coverage": "flag",
+     "number": "702",
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "702.1",
+       "rules": [
+        "general.bc_702_1_multiple_use_fire_assemblies"
+       ],
+       "title": "Multiple-use fire assemblies"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "702",
+       "rules": [],
+       "title": "MULTIPLE-USE FIRE ASSEMBLIES"
+      }
+     ],
+     "title": "Multiple-Use Fire Assemblies",
+     "whole": true
+    },
+    {
+     "book_page": 139,
+     "counts": {
+      "flag": 13,
+      "not_for_checking": 4
      },
      "coverage": "flag",
      "number": "703",
      "pieces": [
+      {
+       "coverage": "flag",
+       "id": "703.2",
+       "rules": [
+        "general.bc_703_2_how_ratings_are_found"
+       ],
+       "title": "Fire resistance"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.2.1",
+       "rules": [
+        "general.bc_703_2_1_tested_assemblies"
+       ],
+       "title": "Tested assemblies"
+      },
       {
        "coverage": "flag",
        "id": "703.2.1.1",
@@ -6708,30 +6968,310 @@
       },
       {
        "coverage": "flag",
+       "id": "703.2.1.3",
+       "rules": [
+        "general.bc_703_2_1_3_restrained_classification"
+       ],
+       "title": "Restrained classification"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.2.1.4",
+       "rules": [
+        "general.bc_703_2_1_4_supplemental_features"
+       ],
+       "title": "Supplemental features"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.2.1.5",
+       "rules": [
+        "general.bc_703_2_1_5_exterior_bearing_walls"
+       ],
+       "title": "Exterior bearing walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.2.2",
+       "rules": [
+        "general.bc_703_2_2_analytical_methods"
+       ],
+       "title": "Analytical methods"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.3",
+       "rules": [
+        "general.bc_703_3_noncombustibility"
+       ],
+       "title": "Noncombustibility tests"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.3.1",
+       "rules": [
+        "general.bc_703_3_1_noncombustible_material_tests"
+       ],
+       "title": "Noncombustible materials"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.4",
+       "rules": [
+        "general.bc_703_4_fire_resistance_rated_glazing"
+       ],
+       "title": "Fire-resistance-rated glazing"
+      },
+      {
+       "coverage": "flag",
        "id": "703.5",
        "rules": [
         "general.bc_703_5_marking"
        ],
        "title": "Marking and identification"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.6",
+       "rules": [
+        "general.bc_703_6_noncombustible_protection_time"
+       ],
+       "title": "Determination of noncombustible protection time contribution"
+      },
+      {
+       "coverage": "flag",
+       "id": "703.7",
+       "rules": [
+        "general.bc_703_7_mass_timber_sealing"
+       ],
+       "title": "Sealing of adjacent mass timber elements"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "703",
+       "rules": [],
+       "title": "FIRE-RESISTANCE RATINGS AND FIRE TESTS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "703.1",
+       "rules": [],
+       "title": "Scope"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "703.2.1.2",
+       "rules": [],
+       "title": "Combustible components"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "703.2.3",
+       "rules": [],
+       "title": "Approved alternate method"
       }
      ],
      "title": "Fire-Resistance Ratings and Fire Tests",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 140,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 18,
+      "not_for_checking": 6
+     },
+     "coverage": "flag",
      "number": "704",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "704.1",
+       "rules": [
+        "general.bc_704_1_structural_member_ratings"
+       ],
+       "title": "Requirements"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.1.1",
+       "rules": [
+        "general.bc_704_1_1_supporting_construction"
+       ],
+       "title": "Supporting construction"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.2",
+       "rules": [
+        "general.bc_704_2_primary_structural_frame"
+       ],
+       "title": "Protection of the primary structural frame"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.3",
+       "rules": [
+        "general.bc_704_3_secondary_members"
+       ],
+       "title": "Protection of secondary structural members"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.3.2",
+       "rules": [
+        "general.bc_704_3_2_membrane_protected_assemblies"
+       ],
+       "title": "Horizontal assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.4",
+       "rules": [
+        "general.bc_704_4_truss_protection"
+       ],
+       "title": "Truss protection"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.5.1",
+       "rules": [
+        "general.bc_704_5_1_secondary_attachments"
+       ],
+       "title": "Secondary attachments to structural members"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.6",
+       "rules": [
+        "general.bc_704_6_reinforcing"
+       ],
+       "title": "Reinforcing"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.7",
+       "rules": [
+        "general.bc_704_7_embedments"
+       ],
+       "title": "Embedments and enclosures"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.8",
+       "rules": [
+        "general.bc_704_8_impact_protection"
+       ],
+       "title": "Impact protection"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.9",
+       "rules": [
+        "general.bc_704_9_exterior_structural_members"
+       ],
+       "title": "Exterior structural members"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.11",
+       "rules": [
+        "general.bc_704_11_seismic_isolation_systems"
+       ],
+       "title": "Seismic isolation systems"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.12.1",
+       "rules": [
+        "general.bc_704_12_1_sfrm_rating_and_listing"
+       ],
+       "title": "Fire-resistance rating"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.12.2",
+       "rules": [
+        "general.bc_704_12_2_sfrm_installation_instructions"
+       ],
+       "title": "Manufacturer\u2019s installation instructions"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.12.3.1",
+       "rules": [
+        "general.bc_704_12_3_1_sfrm_surface_conditions"
+       ],
+       "title": "Surface conditions"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.12.3.2",
+       "rules": [
+        "general.bc_704_12_3_2_sfrm_over_primers_and_paints"
+       ],
+       "title": "Primers, paints and encapsulants"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.12.4",
+       "rules": [
+        "general.bc_704_12_4_sfrm_temperature"
+       ],
+       "title": "Temperature"
+      },
+      {
+       "coverage": "flag",
+       "id": "704.12.5",
+       "rules": [
+        "general.bc_704_12_5_sfrm_finished_condition"
+       ],
+       "title": "Finished condition"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "704",
+       "rules": [],
+       "title": "FIRE-RESISTANCE RATING OF STRUCTURAL MEMBERS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "704.3.1",
+       "rules": [],
+       "title": "Light-frame construction"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "704.5",
+       "rules": [],
+       "title": "Attachments to structural members"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "704.10",
+       "rules": [],
+       "title": "Bottom flange protection"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "704.12",
+       "rules": [],
+       "title": "Sprayed fire-resistive materials (SFRM)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "704.12.3",
+       "rules": [],
+       "title": "Substrate condition"
+      }
+     ],
      "title": "Fire-Resistance Rating of Structural Members",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 142,
      "counts": {
-      "flag": 26,
-      "not_for_checking": 2
+      "flag": 27,
+      "not_for_checking": 3
      },
      "coverage": "flag",
      "number": "705",
@@ -6783,6 +7323,14 @@
         "general.bc_705_2_3_1_balconies"
        ],
        "title": "Balconies and similar projections"
+      },
+      {
+       "coverage": "flag",
+       "id": "705.2.4",
+       "rules": [
+        "general.bc_705_2_4_bay_and_oriel_windows"
+       ],
+       "title": "Bay and oriel windows"
       },
       {
        "coverage": "flag",
@@ -6946,6 +7494,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "705",
+       "rules": [],
+       "title": "EXTERIOR WALLS"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "705.1",
        "rules": [],
        "title": "General"
@@ -6958,26 +7512,188 @@
       }
      ],
      "title": "Exterior Walls",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 147,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 18,
+      "not_for_checking": 1
+     },
+     "coverage": "flag",
      "number": "706",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "706.1",
+       "rules": [
+        "general.bc_706_1_fire_walls_general"
+       ],
+       "title": "General"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.1.1",
+       "rules": [
+        "general.bc_706_1_1_party_walls"
+       ],
+       "title": "Party walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.1.2",
+       "rules": [
+        "general.bc_706_1_2_nfpa_221_fire_walls"
+       ],
+       "title": "Deemed to comply"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.2",
+       "rules": [
+        "general.bc_706_2_structural_stability"
+       ],
+       "title": "Structural stability"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.3",
+       "rules": [
+        "general.bc_706_3_materials"
+       ],
+       "title": "Materials"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.4",
+       "rules": [
+        "general.bc_706_4_fire_resistance_rating"
+       ],
+       "title": "Fire-resistance rating"
+      },
+      {
+       "coverage": "flag",
+       "id": "Table 706.4",
+       "rules": [
+        "general.bc_table_706_4_fire_wall_ratings"
+       ],
+       "title": "FIRE WALL FIRE-RESISTANCE RATINGS"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.5",
+       "rules": [
+        "general.bc_706_5_horizontal_continuity"
+       ],
+       "title": "Horizontal continuity"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.5.1",
+       "rules": [
+        "general.bc_706_5_1_exterior_wall_intersections"
+       ],
+       "title": "Exterior walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.5.2",
+       "rules": [
+        "general.bc_706_5_2_horizontal_projecting_elements"
+       ],
+       "title": "Horizontal projecting elements"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.6",
+       "rules": [
+        "general.bc_706_6_vertical_continuity"
+       ],
+       "title": "Vertical continuity"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.6.1",
+       "rules": [
+        "general.bc_706_6_1_stepped_buildings"
+       ],
+       "title": "Stepped buildings"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.6.2",
+       "rules": [
+        "general.bc_706_6_2_sloped_roofs"
+       ],
+       "title": "Buildings with sloped roofs"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.7",
+       "rules": [
+        "general.bc_706_7_combustible_framing"
+       ],
+       "title": "Combustible framing in fire walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.8",
+       "rules": [
+        "general.bc_706_8_openings"
+       ],
+       "title": "Openings"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.9",
+       "rules": [
+        "general.bc_706_9_penetrations"
+       ],
+       "title": "Penetrations"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.10",
+       "rules": [
+        "general.bc_706_10_joints"
+       ],
+       "title": "Joints"
+      },
+      {
+       "coverage": "flag",
+       "id": "706.11",
+       "rules": [
+        "general.bc_706_11_ducts"
+       ],
+       "title": "Ducts and air transfer openings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "706",
+       "rules": [],
+       "title": "FIRE WALLS"
+      }
+     ],
      "title": "Fire Walls",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 150,
      "counts": {
-      "flag": 12,
-      "not_for_checking": 4
+      "flag": 20,
+      "not_for_checking": 5
      },
      "coverage": "flag",
      "number": "707",
      "pieces": [
+      {
+       "coverage": "flag",
+       "id": "707.2",
+       "rules": [
+        "general.bc_707_2_materials"
+       ],
+       "title": "Materials"
+      },
       {
        "coverage": "flag",
        "id": "707.3.2",
@@ -7001,6 +7717,62 @@
         "general.bc_707_3_5_horizontal_exit_separation"
        ],
        "title": "Horizontal exit"
+      },
+      {
+       "coverage": "flag",
+       "id": "707.3.6",
+       "rules": [
+        "general.bc_707_3_6_atriums"
+       ],
+       "title": "Atriums"
+      },
+      {
+       "coverage": "flag",
+       "id": "707.3.7",
+       "rules": [
+        "general.bc_707_3_7_incidental_uses"
+       ],
+       "title": "Incidental uses"
+      },
+      {
+       "coverage": "flag",
+       "id": "707.3.8",
+       "rules": [
+        "general.bc_707_3_8_control_areas"
+       ],
+       "title": "Control areas"
+      },
+      {
+       "coverage": "flag",
+       "id": "707.3.9",
+       "rules": [
+        "general.bc_707_3_9_separated_occupancies"
+       ],
+       "title": "Separated occupancies"
+      },
+      {
+       "coverage": "flag",
+       "id": "707.3.10",
+       "rules": [
+        "general.bc_707_3_10_fire_areas"
+       ],
+       "title": "Fire areas"
+      },
+      {
+       "coverage": "flag",
+       "id": "Table 707.3.10",
+       "rules": [
+        "general.bc_table_707_3_10_fire_area_separation_ratings"
+       ],
+       "title": "FIRE-RESISTANCE-RATING REQUIREMENTS FOR FIRE BARRIERS, FIRE WALLS OR HORIZONTAL ASSEMBLIES BETWEEN FIRE AREAS"
+      },
+      {
+       "coverage": "flag",
+       "id": "707.3.11",
+       "rules": [
+        "general.bc_707_3_11_horizontal_separation_offsets"
+       ],
+       "title": "Horizontal separation offsets"
       },
       {
        "coverage": "flag",
@@ -7076,6 +7848,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "707",
+       "rules": [],
+       "title": "FIRE BARRIERS"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "707.1",
        "rules": [],
        "title": "General"
@@ -7100,12 +7878,13 @@
       }
      ],
      "title": "Fire Barriers",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 152,
      "counts": {
-      "flag": 11
+      "flag": 12,
+      "not_for_checking": 1
      },
      "coverage": "flag",
      "number": "708",
@@ -7117,6 +7896,14 @@
         "general.bc_708_1_which_walls_are_fire_partitions"
        ],
        "title": "General"
+      },
+      {
+       "coverage": "flag",
+       "id": "708.2",
+       "rules": [
+        "general.bc_708_2_materials"
+       ],
+       "title": "Materials"
       },
       {
        "coverage": "flag",
@@ -7197,20 +7984,34 @@
         "general.bc_708_9_fire_partition_ducts"
        ],
        "title": "Ducts and air transfer openings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "708",
+       "rules": [],
+       "title": "FIRE PARTITIONS"
       }
      ],
      "title": "Fire Partitions",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 153,
      "counts": {
-      "flag": 9,
-      "not_for_checking": 1
+      "flag": 10,
+      "not_for_checking": 2
      },
      "coverage": "flag",
      "number": "709",
      "pieces": [
+      {
+       "coverage": "flag",
+       "id": "709.2",
+       "rules": [
+        "general.bc_709_2_materials"
+       ],
+       "title": "Materials"
+      },
       {
        "coverage": "flag",
        "id": "709.3",
@@ -7285,23 +8086,37 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "709",
+       "rules": [],
+       "title": "SMOKE BARRIERS"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "709.1",
        "rules": [],
        "title": "General"
       }
      ],
      "title": "Smoke Barriers",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 154,
      "counts": {
-      "flag": 11,
-      "not_for_checking": 4
+      "flag": 12,
+      "not_for_checking": 5
      },
      "coverage": "flag",
      "number": "710",
      "pieces": [
+      {
+       "coverage": "flag",
+       "id": "710.2",
+       "rules": [
+        "general.bc_710_2_materials"
+       ],
+       "title": "Materials"
+      },
       {
        "coverage": "flag",
        "id": "710.3",
@@ -7392,6 +8207,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "710",
+       "rules": [],
+       "title": "SMOKE PARTITIONS"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "710.1",
        "rules": [],
        "title": "General"
@@ -7416,17 +8237,25 @@
       }
      ],
      "title": "Smoke Partitions",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 155,
      "counts": {
-      "flag": 6,
-      "not_for_checking": 3
+      "flag": 13,
+      "not_for_checking": 5
      },
      "coverage": "flag",
      "number": "711",
      "pieces": [
+      {
+       "coverage": "flag",
+       "id": "711.2.1",
+       "rules": [
+        "general.bc_711_2_1_materials"
+       ],
+       "title": "Materials"
+      },
       {
        "coverage": "flag",
        "id": "711.2.2",
@@ -7453,11 +8282,43 @@
       },
       {
        "coverage": "flag",
+       "id": "711.2.4.1",
+       "rules": [
+        "general.bc_711_2_4_1_separating_mixed_occupancies"
+       ],
+       "title": "Separating mixed occupancies"
+      },
+      {
+       "coverage": "flag",
+       "id": "711.2.4.2",
+       "rules": [
+        "general.bc_711_2_4_2_separating_fire_areas"
+       ],
+       "title": "Separating fire areas"
+      },
+      {
+       "coverage": "flag",
+       "id": "711.2.4.3",
+       "rules": [
+        "general.bc_711_2_4_3_dwelling_and_sleeping_units"
+       ],
+       "title": "Dwelling units and sleeping units"
+      },
+      {
+       "coverage": "flag",
        "id": "711.2.4.4",
        "rules": [
         "general.bc_711_2_4_4_smoke_compartment_floors"
        ],
        "title": "Separating smoke compartments"
+      },
+      {
+       "coverage": "flag",
+       "id": "711.2.4.5",
+       "rules": [
+        "general.bc_711_2_4_5_separating_incidental_uses"
+       ],
+       "title": "Separating incidental uses"
       },
       {
        "coverage": "flag",
@@ -7469,11 +8330,33 @@
       },
       {
        "coverage": "flag",
+       "id": "711.2.5",
+       "rules": [
+        "general.bc_711_2_5_ceiling_panels"
+       ],
+       "title": "Ceiling panels"
+      },
+      {
+       "coverage": "flag",
+       "id": "711.3.1",
+       "rules": [
+        "general.bc_711_3_1_materials"
+       ],
+       "title": "Materials"
+      },
+      {
+       "coverage": "flag",
        "id": "711.3.2",
        "rules": [
         "general.bc_711_3_2_unrated_floor_continuity"
        ],
        "title": "Continuity"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "711",
+       "rules": [],
+       "title": "FLOOR AND ROOF ASSEMBLIES"
       },
       {
        "coverage": "not_for_checking",
@@ -7489,19 +8372,25 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "711.2.6",
+       "rules": [],
+       "title": "Unusable space"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "711.3",
        "rules": [],
        "title": "Nonfire-resistance-rated floor and roof assemblies"
       }
      ],
      "title": "Floor and Roof Assemblies",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 155,
      "counts": {
-      "flag": 2,
-      "not_for_checking": 2
+      "flag": 19,
+      "not_for_checking": 8
      },
      "coverage": "flag",
      "number": "712",
@@ -7516,11 +8405,153 @@
       },
       {
        "coverage": "flag",
+       "id": "712.1.2",
+       "rules": [
+        "general.bc_712_1_2_dwelling_unit_openings"
+       ],
+       "title": "Individual dwelling unit"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.3",
+       "rules": [
+        "general.bc_712_1_3_escalator_openings"
+       ],
+       "title": "Escalator openings"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.3.1",
+       "rules": [
+        "general.bc_712_1_3_1_escalator_opening_size"
+       ],
+       "title": "Opening size"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.3.2",
+       "rules": [
+        "general.bc_712_1_3_2_escalator_shutters"
+       ],
+       "title": "Automatic shutters"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.5.1",
+       "rules": [
+        "general.bc_712_1_5_1_joints_in_horizontal_assemblies"
+       ],
+       "title": "Joints in or between horizontal assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.5.2",
+       "rules": [
+        "general.bc_712_1_5_2_joints_in_unrated_floors"
+       ],
+       "title": "Joints in or between nonfire-resistance-rated floor assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.6",
+       "rules": [
+        "general.bc_712_1_6_ducts"
+       ],
+       "title": "Ducts and air transfer openings"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.7",
+       "rules": [
+        "general.bc_712_1_7_atriums"
+       ],
+       "title": "Atriums"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.8",
+       "rules": [
+        "general.bc_712_1_8_masonry_chimneys"
+       ],
+       "title": "Masonry chimney"
+      },
+      {
+       "coverage": "flag",
        "id": "712.1.9",
        "rules": [
         "general.bc_712_1_9_two_story_openings"
        ],
        "title": "Two-story openings"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.10",
+       "rules": [
+        "general.bc_712_1_10_parking_garages"
+       ],
+       "title": "Parking garages"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.10.1",
+       "rules": [
+        "general.bc_712_1_10_1_automobile_ramps"
+       ],
+       "title": "Automobile ramps"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.10.2",
+       "rules": [
+        "general.bc_712_1_10_2_garage_elevators"
+       ],
+       "title": "Elevators"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.10.3",
+       "rules": [
+        "general.bc_712_1_10_3_garage_ducts"
+       ],
+       "title": "Duct systems"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.11",
+       "rules": [
+        "general.bc_712_1_11_mezzanines"
+       ],
+       "title": "Mezzanine"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.13.1",
+       "rules": [
+        "general.bc_712_1_13_1_horizontal_fire_doors"
+       ],
+       "title": "Horizontal fire door assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.13.2",
+       "rules": [
+        "general.bc_712_1_13_2_ceiling_access_doors"
+       ],
+       "title": "Access doors"
+      },
+      {
+       "coverage": "flag",
+       "id": "712.1.15",
+       "rules": [
+        "general.bc_712_1_15_skylights"
+       ],
+       "title": "Skylights"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "712",
+       "rules": [],
+       "title": "VERTICAL OPENINGS"
       },
       {
        "coverage": "not_for_checking",
@@ -7530,18 +8561,49 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "712.1.4",
+       "rules": [],
+       "title": "Penetrations"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "712.1.5",
+       "rules": [],
+       "title": "Joints"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "712.1.12",
        "rules": [],
        "title": "Exit access stairways and ramps"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "712.1.13",
+       "rules": [],
+       "title": "Openings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "712.1.14",
+       "rules": [],
+       "title": "Group I-3"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "712.1.16",
+       "rules": [],
+       "title": "Openings otherwise permitted"
       }
      ],
      "title": "Vertical Openings",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 157,
      "counts": {
-      "flag": 14
+      "flag": 23,
+      "not_for_checking": 1
      },
      "coverage": "flag",
      "number": "713",
@@ -7561,6 +8623,14 @@
         "general.bc_713_2_shaft_construction"
        ],
        "title": "Construction"
+      },
+      {
+       "coverage": "flag",
+       "id": "713.3",
+       "rules": [
+        "general.bc_713_3_materials"
+       ],
+       "title": "Materials"
       },
       {
        "coverage": "flag",
@@ -7652,21 +8722,91 @@
       },
       {
        "coverage": "flag",
+       "id": "713.12.1",
+       "rules": [
+        "general.bc_713_12_1_penthouse_mechanical_rooms"
+       ],
+       "title": "Penthouse mechanical rooms"
+      },
+      {
+       "coverage": "flag",
+       "id": "713.13",
+       "rules": [
+        "general.bc_713_13_waste_and_linen_chutes"
+       ],
+       "title": "Waste, recycling and linen chutes and incinerator rooms"
+      },
+      {
+       "coverage": "flag",
+       "id": "713.13.1",
+       "rules": [
+        "general.bc_713_13_1_chute_enclosures"
+       ],
+       "title": "Waste, recycling and linen chute enclosures"
+      },
+      {
+       "coverage": "flag",
+       "id": "713.13.2",
+       "rules": [
+        "general.bc_713_13_2_chute_enclosure_materials"
+       ],
+       "title": "Materials"
+      },
+      {
+       "coverage": "flag",
+       "id": "713.13.3",
+       "rules": [
+        "general.bc_713_13_3_chute_access_rooms"
+       ],
+       "title": "Chute access rooms"
+      },
+      {
+       "coverage": "flag",
+       "id": "713.13.4",
+       "rules": [
+        "general.bc_713_13_4_chute_discharge_rooms"
+       ],
+       "title": "Chute discharge room"
+      },
+      {
+       "coverage": "flag",
+       "id": "713.13.5",
+       "rules": [
+        "general.bc_713_13_5_incinerator_rooms"
+       ],
+       "title": "Incinerator room"
+      },
+      {
+       "coverage": "flag",
+       "id": "713.13.6",
+       "rules": [
+        "general.bc_713_13_6_chute_sprinklers"
+       ],
+       "title": "Automatic sprinkler system"
+      },
+      {
+       "coverage": "flag",
        "id": "713.14",
        "rules": [
         "general.bc_713_14_hoistways"
        ],
        "title": "Elevator, dumbwaiter and other hoistways"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "713",
+       "rules": [],
+       "title": "SHAFT ENCLOSURES"
       }
      ],
      "title": "Shaft Enclosures",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 159,
      "counts": {
-      "flag": 15,
-      "not_for_checking": 2
+      "flag": 18,
+      "not_for_checking": 3
      },
      "coverage": "flag",
      "number": "714",
@@ -7792,6 +8932,36 @@
        "title": "Penetrations in smoke barriers"
       },
       {
+       "coverage": "flag",
+       "id": "714.6",
+       "rules": [
+        "general.bc_714_6_unrated_floor_penetrations"
+       ],
+       "title": "Nonfire-resistance-rated assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "714.6.1",
+       "rules": [
+        "general.bc_714_6_1_noncombustible_penetrating_items"
+       ],
+       "title": "Noncombustible penetrating items"
+      },
+      {
+       "coverage": "flag",
+       "id": "714.6.2",
+       "rules": [
+        "general.bc_714_6_2_penetrating_items"
+       ],
+       "title": "Penetrating items"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "714",
+       "rules": [],
+       "title": "PENETRATIONS"
+      },
+      {
        "coverage": "not_for_checking",
        "id": "714.1",
        "rules": [],
@@ -7805,22 +8975,132 @@
       }
      ],
      "title": "Penetrations",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 161,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 11,
+      "not_for_checking": 3
+     },
+     "coverage": "flag",
      "number": "715",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "715.2.1",
+       "rules": [
+        "general.bc_715_2_1_listed_joint_systems"
+       ],
+       "title": "List system installation"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.2.2",
+       "rules": [
+        "general.bc_715_2_2_approved_void_materials"
+       ],
+       "title": "Approved materials installation"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.3",
+       "rules": [
+        "general.bc_715_3_joints_between_rated_assemblies"
+       ],
+       "title": "Fire-resistance-rated assembly intersections"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.3.1",
+       "rules": [
+        "general.bc_715_3_1_joint_system_tests"
+       ],
+       "title": "Fire test criteria"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.4",
+       "rules": [
+        "general.bc_715_4_curtain_wall_at_rated_floors"
+       ],
+       "title": "Exterior curtain wall/fire-resistance-rated floor intersections"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.4.1",
+       "rules": [
+        "general.bc_715_4_1_perimeter_fire_containment_tests"
+       ],
+       "title": "Fire test criteria"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.5",
+       "rules": [
+        "general.bc_715_5_curtain_wall_at_unrated_floors"
+       ],
+       "title": "Exterior curtain wall/nonfire-resistance-rated floor assembly intersections"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.6",
+       "rules": [
+        "general.bc_715_6_fire_barriers_at_unrated_roofs"
+       ],
+       "title": "Fire barrier/nonfire-resistance-rated roof assembly intersections"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.7",
+       "rules": [
+        "general.bc_715_7_fire_barriers_at_exterior_walls"
+       ],
+       "title": "Exterior wall/vertical fire barrier intersections"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.8",
+       "rules": [
+        "general.bc_715_8_curtain_wall_spandrels"
+       ],
+       "title": "Curtain wall spandrels"
+      },
+      {
+       "coverage": "flag",
+       "id": "715.9",
+       "rules": [
+        "general.bc_715_9_joints_in_smoke_barriers"
+       ],
+       "title": "Joints and voids in smoke barriers"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "715",
+       "rules": [],
+       "title": "JOINTS AND VOIDS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "715.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "715.2",
+       "rules": [],
+       "title": "Installation"
+      }
+     ],
      "title": "Joints and Voids",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 163,
      "counts": {
-      "flag": 62,
-      "not_for_checking": 14,
+      "flag": 65,
+      "not_for_checking": 15,
       "rules": 1
      },
      "coverage": "rules",
@@ -8065,6 +9345,14 @@
       },
       {
        "coverage": "flag",
+       "id": "716.2.5.4.1",
+       "rules": [
+        "general.bc_716_2_5_4_1_energy_storage_door_glazing"
+       ],
+       "title": "Energy storage system separation"
+      },
+      {
+       "coverage": "flag",
        "id": "716.2.6.1",
        "rules": [
         "general.bc_716_2_6_1_door_closing"
@@ -8078,6 +9366,14 @@
         "general.bc_716_2_6_2_latch_required"
        ],
        "title": "Latch required"
+      },
+      {
+       "coverage": "flag",
+       "id": "716.2.6.3",
+       "rules": [
+        "general.bc_716_2_6_3_chute_intake_doors"
+       ],
+       "title": "Chute intake door latching"
       },
       {
        "coverage": "flag",
@@ -8233,6 +9529,14 @@
       },
       {
        "coverage": "flag",
+       "id": "716.3.2.1.1.1",
+       "rules": [
+        "general.bc_716_3_2_1_1_1_energy_storage_fire_windows"
+       ],
+       "title": "Energy storage system separation"
+      },
+      {
+       "coverage": "flag",
        "id": "716.3.2.1.2",
        "rules": [
         "general.bc_716_3_2_1_2_fire_window_area"
@@ -8337,6 +9641,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "716",
+       "rules": [],
+       "title": "OPENING PROTECTIVES"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "Table 716.1(1)",
        "rules": [],
        "title": "MARKING FIRE-RATED GLAZING ASSEMBLIES"
@@ -8421,61 +9731,1885 @@
       }
      ],
      "title": "Opening Protectives",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 170,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 44,
+      "not_for_checking": 6
+     },
+     "coverage": "flag",
      "number": "717",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "717.1.1",
+       "rules": [
+        "general.bc_717_1_1_ducts_between_shafts"
+       ],
+       "title": "Ducts and air transfer openings"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.1.2",
+       "rules": [
+        "general.bc_717_1_2_ducts_without_dampers"
+       ],
+       "title": "Ducts that penetrate fire-resistance-rated assemblies without dampers"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.1.2.1",
+       "rules": [
+        "general.bc_717_1_2_1_ducts_through_unrated_floors"
+       ],
+       "title": "Ducts that penetrate nonfire-resistance-rated assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.2",
+       "rules": [
+        "general.bc_717_2_damper_installation"
+       ],
+       "title": "Installation"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.2.1",
+       "rules": [
+        "general.bc_717_2_1_smoke_control_system"
+       ],
+       "title": "Smoke control system"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.2.2",
+       "rules": [
+        "general.bc_717_2_2_hazardous_exhaust_ducts"
+       ],
+       "title": "Hazardous exhaust ducts"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.2.3",
+       "rules": [
+        "general.bc_717_2_3_static_dampers"
+       ],
+       "title": "Static dampers"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.2.4",
+       "rules": [
+        "general.bc_717_2_4_controls_in_ducts"
+       ],
+       "title": "Mechanical, electrical and plumbing controls"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.2.4.1",
+       "rules": [
+        "general.bc_717_2_4_1_controls_through_dampers"
+       ],
+       "title": "Controls not permitted to be installed through dampers"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.1",
+       "rules": [
+        "general.bc_717_3_1_damper_testing"
+       ],
+       "title": "Damper testing"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.2.1",
+       "rules": [
+        "general.bc_717_3_2_1_fire_damper_ratings"
+       ],
+       "title": "Fire damper ratings"
+      },
+      {
+       "coverage": "flag",
+       "id": "Table 717.3.2.1",
+       "rules": [
+        "general.bc_table_717_3_2_1_fire_damper_ratings_by_assembly"
+       ],
+       "title": "FIRE DAMPER RATING"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.2.2",
+       "rules": [
+        "general.bc_717_3_2_2_smoke_damper_ratings"
+       ],
+       "title": "Smoke damper ratings"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.2.3",
+       "rules": [
+        "general.bc_717_3_2_3_combination_damper_ratings"
+       ],
+       "title": "Combination fire/smoke damper ratings"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.2.4",
+       "rules": [
+        "general.bc_717_3_2_4_corridor_damper_ratings"
+       ],
+       "title": "Corridor damper ratings"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.3.1",
+       "rules": [
+        "general.bc_717_3_3_1_fire_damper_actuation"
+       ],
+       "title": "Fire damper actuation"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.3.2",
+       "rules": [
+        "general.bc_717_3_3_2_smoke_damper_actuation"
+       ],
+       "title": "Smoke damper actuation"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.3.3",
+       "rules": [
+        "general.bc_717_3_3_3_combination_damper_actuation"
+       ],
+       "title": "Combination fire/smoke damper actuation"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.3.4",
+       "rules": [
+        "general.bc_717_3_3_4_ceiling_radiation_damper_actuation"
+       ],
+       "title": "Ceiling radiation damper actuation"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.3.3.5",
+       "rules": [
+        "general.bc_717_3_3_5_corridor_damper_actuation"
+       ],
+       "title": "Corridor damper actuation"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.4.1",
+       "rules": [
+        "general.bc_717_4_1_damper_access"
+       ],
+       "title": "Access"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.4.1.1",
+       "rules": [
+        "general.bc_717_4_1_1_access_openings"
+       ],
+       "title": "Access openings"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.4.1.2",
+       "rules": [
+        "general.bc_717_4_1_2_restricted_access"
+       ],
+       "title": "Restricted access"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.4.2",
+       "rules": [
+        "general.bc_717_4_2_damper_identification"
+       ],
+       "title": "Identification"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5",
+       "rules": [
+        "general.bc_717_5_where_dampers_are_required"
+       ],
+       "title": "Where required"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.1",
+       "rules": [
+        "general.bc_717_5_1_fire_wall_ducts"
+       ],
+       "title": "Fire walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.1.1",
+       "rules": [
+        "general.bc_717_5_1_1_fire_walls_as_horizontal_exits"
+       ],
+       "title": "Horizontal exits"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.2",
+       "rules": [
+        "general.bc_717_5_2_fire_barrier_ducts"
+       ],
+       "title": "Fire barriers"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.2.1",
+       "rules": [
+        "general.bc_717_5_2_1_fire_barriers_as_horizontal_exits"
+       ],
+       "title": "Horizontal exits"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.3",
+       "rules": [
+        "general.bc_717_5_3_shaft_ducts"
+       ],
+       "title": "Shaft enclosures"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.3.1",
+       "rules": [
+        "general.bc_717_5_3_1_continuous_upward_airflow"
+       ],
+       "title": "Continuous upward airflow"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.4",
+       "rules": [
+        "general.bc_717_5_4_fire_partition_ducts"
+       ],
+       "title": "Fire partitions"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.4.1",
+       "rules": [
+        "general.bc_717_5_4_1_corridor_ducts"
+       ],
+       "title": "Corridors"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.5",
+       "rules": [
+        "general.bc_717_5_5_smoke_barrier_ducts"
+       ],
+       "title": "Smoke barriers"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.6",
+       "rules": [
+        "general.bc_717_5_6_exterior_wall_ducts"
+       ],
+       "title": "Exterior walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.5.7",
+       "rules": [
+        "general.bc_717_5_7_smoke_partition_openings"
+       ],
+       "title": "Smoke partitions"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.6",
+       "rules": [
+        "general.bc_717_6_horizontal_assembly_ducts"
+       ],
+       "title": "Horizontal assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.6.1",
+       "rules": [
+        "general.bc_717_6_1_through_penetrations"
+       ],
+       "title": "Through penetrations"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.6.2",
+       "rules": [
+        "general.bc_717_6_2_membrane_penetrations"
+       ],
+       "title": "Membrane penetrations"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.6.2.1",
+       "rules": [
+        "general.bc_717_6_2_1_ceiling_radiation_dampers"
+       ],
+       "title": "Ceiling radiation dampers testing and installation"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.6.2.1.1",
+       "rules": [
+        "general.bc_717_6_2_1_1_dynamic_systems"
+       ],
+       "title": "Dynamic systems"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.6.2.1.2",
+       "rules": [
+        "general.bc_717_6_2_1_2_static_systems"
+       ],
+       "title": "Static systems"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.6.3",
+       "rules": [
+        "general.bc_717_6_3_unrated_floor_ducts"
+       ],
+       "title": "Nonfire-resistance-rated floor assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "717.7",
+       "rules": [
+        "general.bc_717_7_flexible_ducts"
+       ],
+       "title": "Flexible ducts and air connectors"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "717",
+       "rules": [],
+       "title": "DUCTS AND AIR TRANSFER OPENINGS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "717.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "717.3",
+       "rules": [],
+       "title": "Damper testing, ratings and actuation"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "717.3.2",
+       "rules": [],
+       "title": "Damper rating"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "717.3.3",
+       "rules": [],
+       "title": "Damper actuation"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "717.4",
+       "rules": [],
+       "title": "Access and identification"
+      }
+     ],
      "title": "Ducts and Air Transfer Openings",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 175,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 19,
+      "not_for_checking": 3
+     },
+     "coverage": "flag",
      "number": "718",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "718.1",
+       "rules": [
+        "general.bc_718_1_concealed_spaces_general"
+       ],
+       "title": "General"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2",
+       "rules": [
+        "general.bc_718_2_fireblocking"
+       ],
+       "title": "Fireblocking"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.1",
+       "rules": [
+        "general.bc_718_2_1_fireblocking_materials"
+       ],
+       "title": "Fireblocking materials"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.1.2",
+       "rules": [
+        "general.bc_718_2_1_2_unfaced_fiberglass"
+       ],
+       "title": "Unfaced fiberglass"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.1.3",
+       "rules": [
+        "general.bc_718_2_1_3_loose_fill_foam_and_caulk"
+       ],
+       "title": "Loose-fill insulation material"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.1.4",
+       "rules": [
+        "general.bc_718_2_1_4_fireblocking_integrity"
+       ],
+       "title": "Fireblocking integrity"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.2",
+       "rules": [
+        "general.bc_718_2_2_concealed_wall_spaces"
+       ],
+       "title": "Concealed wall spaces"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.3",
+       "rules": [
+        "general.bc_718_2_3_horizontal_and_vertical_connections"
+       ],
+       "title": "Connections between horizontal and vertical spaces"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.4",
+       "rules": [
+        "general.bc_718_2_4_stairways"
+       ],
+       "title": "Stairways"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.5",
+       "rules": [
+        "general.bc_718_2_5_ceiling_and_floor_openings"
+       ],
+       "title": "Ceiling and floor openings"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.5.1",
+       "rules": [
+        "general.bc_718_2_5_1_factory_built_chimneys"
+       ],
+       "title": "Factory-built chimneys and fireplaces"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.6",
+       "rules": [
+        "general.bc_718_2_6_exterior_wall_coverings"
+       ],
+       "title": "Exterior wall coverings"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.2.7",
+       "rules": [
+        "general.bc_718_2_7_concealed_sleeper_spaces"
+       ],
+       "title": "Concealed sleeper spaces"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.3",
+       "rules": [
+        "general.bc_718_3_draftstops_in_floors"
+       ],
+       "title": "Draftstops in floors"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.3.1",
+       "rules": [
+        "general.bc_718_3_1_draftstop_materials"
+       ],
+       "title": "Draftstops material"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.4",
+       "rules": [
+        "general.bc_718_4_draftstops_in_attics"
+       ],
+       "title": "Draftstops in attics"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.4.1",
+       "rules": [
+        "general.bc_718_4_1_attic_draftstop_materials"
+       ],
+       "title": "Draftstops material"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.4.1.1",
+       "rules": [
+        "general.bc_718_4_1_1_openings_in_draftstops"
+       ],
+       "title": "Openings"
+      },
+      {
+       "coverage": "flag",
+       "id": "718.5",
+       "rules": [
+        "general.bc_718_5_combustibles_in_type_i_ii"
+       ],
+       "title": "Combustible materials in concealed spaces in Type I or II construction"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "718",
+       "rules": [],
+       "title": "CONCEALED SPACES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "718.2.1.1",
+       "rules": [],
+       "title": "Batts or blankets of mineral wool or mineral fiber"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "718.2.1.5",
+       "rules": [],
+       "title": "Double stud walls"
+      }
+     ],
      "title": "Concealed Spaces",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 177,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 4,
+      "not_for_checking": 2
+     },
+     "coverage": "flag",
      "number": "719",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "719.1",
+       "rules": [
+        "general.bc_719_1_plaster_thickness"
+       ],
+       "title": "Thickness of plaster"
+      },
+      {
+       "coverage": "flag",
+       "id": "719.3",
+       "rules": [
+        "general.bc_719_3_noncombustible_furring"
+       ],
+       "title": "Noncombustible furring"
+      },
+      {
+       "coverage": "flag",
+       "id": "719.4",
+       "rules": [
+        "general.bc_719_4_double_reinforcement"
+       ],
+       "title": "Double reinforcement"
+      },
+      {
+       "coverage": "flag",
+       "id": "719.5",
+       "rules": [
+        "general.bc_719_5_plaster_for_concrete"
+       ],
+       "title": "Plaster alternatives for concrete"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "719",
+       "rules": [],
+       "title": "FIRE-RESISTANCE REQUIREMENTS FOR PLASTER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "719.2",
+       "rules": [],
+       "title": "Plaster equivalents"
+      }
+     ],
      "title": "Fire-Resistance Requirements for Plaster",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 177,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 9,
+      "not_for_checking": 1
+     },
+     "coverage": "flag",
      "number": "720",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "720.1",
+       "rules": [
+        "general.bc_720_1_insulation_general"
+       ],
+       "title": "General"
+      },
+      {
+       "coverage": "flag",
+       "id": "720.2",
+       "rules": [
+        "general.bc_720_2_concealed_insulation"
+       ],
+       "title": "Concealed installation"
+      },
+      {
+       "coverage": "flag",
+       "id": "720.2.1",
+       "rules": [
+        "general.bc_720_2_1_facings"
+       ],
+       "title": "Facings"
+      },
+      {
+       "coverage": "flag",
+       "id": "720.3",
+       "rules": [
+        "general.bc_720_3_exposed_insulation"
+       ],
+       "title": "Exposed installation"
+      },
+      {
+       "coverage": "flag",
+       "id": "720.3.1",
+       "rules": [
+        "general.bc_720_3_1_attic_floor_insulation"
+       ],
+       "title": "Attic floors"
+      },
+      {
+       "coverage": "flag",
+       "id": "720.4",
+       "rules": [
+        "general.bc_720_4_loose_fill_insulation"
+       ],
+       "title": "Loose-fill insulation"
+      },
+      {
+       "coverage": "flag",
+       "id": "720.5",
+       "rules": [
+        "general.bc_720_5_roof_insulation"
+       ],
+       "title": "Roof insulation"
+      },
+      {
+       "coverage": "flag",
+       "id": "720.6",
+       "rules": [
+        "general.bc_720_6_cellulosic_insulation"
+       ],
+       "title": "Cellulosic fiber loose-fill insulation and self-supported spray-applied cellulosic insulation"
+      },
+      {
+       "coverage": "flag",
+       "id": "720.7",
+       "rules": [
+        "general.bc_720_7_pipe_insulation"
+       ],
+       "title": "Insulation and covering on pipe and tubing"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "720",
+       "rules": [],
+       "title": "THERMAL- AND SOUND-INSULATING MATERIALS"
+      }
+     ],
      "title": "Thermal- and Sound-Insulating Materials",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 178,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 5,
+      "not_for_checking": 5
+     },
+     "coverage": "flag",
      "number": "721",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "721.1",
+       "rules": [
+        "general.bc_721_1_prescriptive_ratings"
+       ],
+       "title": "General"
+      },
+      {
+       "coverage": "flag",
+       "id": "721.1.1",
+       "rules": [
+        "general.bc_721_1_1_protective_covering_thickness"
+       ],
+       "title": "Thickness of protective coverings"
+      },
+      {
+       "coverage": "flag",
+       "id": "721.1.2",
+       "rules": [
+        "general.bc_721_1_2_unit_masonry_protection"
+       ],
+       "title": "Unit masonry protection"
+      },
+      {
+       "coverage": "flag",
+       "id": "721.1.3",
+       "rules": [
+        "general.bc_721_1_3_cast_in_place_column_protection"
+       ],
+       "title": "Reinforcement for cast-in-place concrete column protection"
+      },
+      {
+       "coverage": "flag",
+       "id": "721.1.5",
+       "rules": [
+        "general.bc_721_1_5_prestressed_tendon_cover"
+       ],
+       "title": "Bonded prestressed concrete tendons"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "721",
+       "rules": [],
+       "title": "PRESCRIPTIVE FIRE RESISTANCE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 721.1(1)",
+       "rules": [],
+       "title": "MINIMUM PROTECTION OF STRUCTURAL PARTS BASED ON TIME PERIODS FOR VARIOUS NONCOMBUSTIBLE INSULATING MATERIALS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 721.1(2)",
+       "rules": [],
+       "title": "RATED FIRE-RESISTANCE PERIODS FOR VARIOUS WALLS AND PARTITIONS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 721.1(3)",
+       "rules": [],
+       "title": "MINIMUM PROTECTION FOR FLOOR AND ROOF SYSTEMS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "721.1.4",
+       "rules": [],
+       "title": "Plaster application"
+      }
+     ],
      "title": "Prescriptive Fire Resistance",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 205,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 72,
+      "not_for_checking": 79
+     },
+     "coverage": "flag",
      "number": "722",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "722.1",
+       "rules": [
+        "general.bc_722_1_calculated_fire_resistance"
+       ],
+       "title": "General"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.1",
+       "rules": [
+        "general.bc_722_2_1_1_cast_in_place_or_precast_walls"
+       ],
+       "title": "Cast-in-place or precast walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.1.3",
+       "rules": [
+        "general.bc_722_2_1_1_3_tapered_panels"
+       ],
+       "title": "Tapered cross sections"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.1.4",
+       "rules": [
+        "general.bc_722_2_1_1_4_ribbed_panels"
+       ],
+       "title": "Ribbed or undulating surfaces"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.2.2",
+       "rules": [
+        "general.bc_722_2_1_2_2_sandwich_panel_foam"
+       ],
+       "title": "Foam plastic insulation"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.3",
+       "rules": [
+        "general.bc_722_2_1_3_joints_between_precast_panels"
+       ],
+       "title": "Joints between precast wall panels"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.3.1",
+       "rules": [
+        "general.bc_722_2_1_3_1_ceramic_fiber_joints"
+       ],
+       "title": "Ceramic fiber joint protection"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.4.1",
+       "rules": [
+        "general.bc_722_2_1_4_1_finish_on_unexposed_side"
+       ],
+       "title": "Nonfire-exposed side"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.4.2",
+       "rules": [
+        "general.bc_722_2_1_4_2_finish_on_exposed_side"
+       ],
+       "title": "Fire-exposed side"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.4.3",
+       "rules": [
+        "general.bc_722_2_1_4_3_nonsymmetrical_concrete_walls"
+       ],
+       "title": "Nonsymmetrical assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.4.4",
+       "rules": [
+        "general.bc_722_2_1_4_4_concrete_alone_minimum"
+       ],
+       "title": "Minimum concrete fire-resistance rating"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.1.4.5",
+       "rules": [
+        "general.bc_722_2_1_4_5_concrete_wall_finishes"
+       ],
+       "title": "Concrete finishes"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.2.1",
+       "rules": [
+        "general.bc_722_2_2_1_concrete_slab_thickness"
+       ],
+       "title": "Reinforced and prestressed floors and roofs"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.2.1.2",
+       "rules": [
+        "general.bc_722_2_2_1_2_sloping_soffits"
+       ],
+       "title": "Slabs with sloping soffits"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.2.1.3",
+       "rules": [
+        "general.bc_722_2_2_1_3_ribbed_soffits"
+       ],
+       "title": "Slabs with ribbed soffits"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.2.1.4",
+       "rules": [
+        "general.bc_722_2_2_1_4_voided_flat_plates"
+       ],
+       "title": "Flat plate concrete slabs with uniformly spaced hollow voids"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.2.2",
+       "rules": [
+        "general.bc_722_2_2_2_multicourse_floors"
+       ],
+       "title": "Multicourse floors"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.2.3",
+       "rules": [
+        "general.bc_722_2_2_3_multicourse_roofs"
+       ],
+       "title": "Multicourse roofs"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.2.3.1",
+       "rules": [
+        "general.bc_722_2_2_3_1_built_up_roofing"
+       ],
+       "title": "Heat transfer"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.2.4",
+       "rules": [
+        "general.bc_722_2_2_4_joints_in_precast_slabs"
+       ],
+       "title": "Joints in precast slabs"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.3.1",
+       "rules": [
+        "general.bc_722_2_3_1_slab_cover"
+       ],
+       "title": "Slab cover"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.3.2",
+       "rules": [
+        "general.bc_722_2_3_2_reinforced_beam_cover"
+       ],
+       "title": "Reinforced beam cover"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.3.3",
+       "rules": [
+        "general.bc_722_2_3_3_prestressed_beam_cover"
+       ],
+       "title": "Prestressed beam cover"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.3.3.1",
+       "rules": [
+        "general.bc_722_2_3_3_1_calculating_cover"
+       ],
+       "title": "Calculating concrete cover"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.4.1.1",
+       "rules": [
+        "general.bc_722_2_4_1_1_columns_up_to_12000_psi"
+       ],
+       "title": "Concrete strength less than or equal to 12,000 psi"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.4.1.2",
+       "rules": [
+        "general.bc_722_2_4_1_2_columns_over_12000_psi"
+       ],
+       "title": "Concrete strength greater than 12,000 psi"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.4.2",
+       "rules": [
+        "general.bc_722_2_4_2_column_cover"
+       ],
+       "title": "Minimum cover for R/C columns"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.4.3",
+       "rules": [
+        "general.bc_722_2_4_3_column_ties_over_12000_psi"
+       ],
+       "title": "Tie and spiral reinforcement"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.2.4.4",
+       "rules": [
+        "general.bc_722_2_4_4_columns_in_walls"
+       ],
+       "title": "Columns built into walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.1.1",
+       "rules": [
+        "general.bc_722_3_1_1_masonry_plus_finishes"
+       ],
+       "title": "Concrete masonry unit plus finishes"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.1.2",
+       "rules": [
+        "general.bc_722_3_1_2_ungrouted_masonry"
+       ],
+       "title": "Ungrouted or partially grouted construction"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.2",
+       "rules": [
+        "general.bc_722_3_2_concrete_masonry_walls"
+       ],
+       "title": "Concrete masonry walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.2.1",
+       "rules": [
+        "general.bc_722_3_2_1_masonry_finish_unexposed_side"
+       ],
+       "title": "Finish on nonfire-exposed side"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.2.2",
+       "rules": [
+        "general.bc_722_3_2_2_masonry_finish_exposed_side"
+       ],
+       "title": "Finish on fire-exposed side"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.2.3",
+       "rules": [
+        "general.bc_722_3_2_3_nonsymmetrical_masonry_walls"
+       ],
+       "title": "Nonsymmetrical assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.2.4",
+       "rules": [
+        "general.bc_722_3_2_4_masonry_alone_minimum"
+       ],
+       "title": "Minimum concrete masonry fire-resistance rating"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.2.5",
+       "rules": [
+        "general.bc_722_3_2_5_attachment_of_finishes"
+       ],
+       "title": "Attachment of finishes"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.4",
+       "rules": [
+        "general.bc_722_3_4_masonry_lintels"
+       ],
+       "title": "Concrete masonry lintels"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.3.5",
+       "rules": [
+        "general.bc_722_3_5_masonry_columns"
+       ],
+       "title": "Concrete masonry columns"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.4.1",
+       "rules": [
+        "general.bc_722_4_1_clay_masonry_walls"
+       ],
+       "title": "Masonry walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.4.1.1",
+       "rules": [
+        "general.bc_722_4_1_1_clay_equivalent_thickness"
+       ],
+       "title": "Equivalent thickness"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.4.1.1.1",
+       "rules": [
+        "general.bc_722_4_1_1_1_hollow_clay_units"
+       ],
+       "title": "Hollow clay units"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.4.1.2",
+       "rules": [
+        "general.bc_722_4_1_2_clay_plaster_finishes"
+       ],
+       "title": "Plaster finishes"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.4.1.3",
+       "rules": [
+        "general.bc_722_4_1_3_clay_wythes_with_airspace"
+       ],
+       "title": "Multiwythe walls with airspace"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.4.1.4",
+       "rules": [
+        "general.bc_722_4_1_4_nonsymmetrical_clay_walls"
+       ],
+       "title": "Nonsymmetrical assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.4.3",
+       "rules": [
+        "general.bc_722_4_3_clay_lintels"
+       ],
+       "title": "Reinforced clay masonry lintels"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.4.4",
+       "rules": [
+        "general.bc_722_4_4_clay_columns"
+       ],
+       "title": "Reinforced clay masonry columns"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1",
+       "rules": [
+        "general.bc_722_5_1_structural_steel_columns"
+       ],
+       "title": "Structural steel columns"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1.1.1",
+       "rules": [
+        "general.bc_722_5_1_1_1_nonload_bearing_protection"
+       ],
+       "title": "Nonload-bearing protection"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1.1.2",
+       "rules": [
+        "general.bc_722_5_1_1_2_column_embedments"
+       ],
+       "title": "Embedments"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1.1.3",
+       "rules": [
+        "general.bc_722_5_1_1_3_weight_to_perimeter"
+       ],
+       "title": "Weight-to-perimeter ratio"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1.2.1",
+       "rules": [
+        "general.bc_722_5_1_2_1_gypsum_attachment"
+       ],
+       "title": "Attachment"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1.2.2",
+       "rules": [
+        "general.bc_722_5_1_2_2_gypsum_equivalent_to_concrete"
+       ],
+       "title": "Gypsum wallboard equivalent to concrete"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1.3",
+       "rules": [
+        "general.bc_722_5_1_3_sfrm_columns"
+       ],
+       "title": "Sprayed fire-resistive materials (SFRM)"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1.3.1",
+       "rules": [
+        "general.bc_722_5_1_3_1_material_constants"
+       ],
+       "title": "Material-dependent constants"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.1.3.2",
+       "rules": [
+        "general.bc_722_5_1_3_2_sfrm_identification"
+       ],
+       "title": "Identification"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.2",
+       "rules": [
+        "general.bc_722_5_2_beams_and_girders"
+       ],
+       "title": "Structural steel beams and girders"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.2.1.1",
+       "rules": [
+        "general.bc_722_5_2_1_1_beam_weight_to_perimeter"
+       ],
+       "title": "Weight-to-heated perimeter"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.2.1.2",
+       "rules": [
+        "general.bc_722_5_2_1_2_beam_substitutions"
+       ],
+       "title": "Beam and girder substitutions"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.2.2",
+       "rules": [
+        "general.bc_722_5_2_2_sfrm_beams"
+       ],
+       "title": "Sprayed fire-resistive materials (SFRM)"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.2.2.1",
+       "rules": [
+        "general.bc_722_5_2_2_1_sfrm_beam_limits"
+       ],
+       "title": "Minimum thickness"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.5.2.3",
+       "rules": [
+        "general.bc_722_5_2_3_steel_trusses"
+       ],
+       "title": "Structural steel trusses"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.6.1.1",
+       "rules": [
+        "general.bc_722_6_1_1_one_hour_cap"
+       ],
+       "title": "Maximum fire-resistance rating"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.6.1.2",
+       "rules": [
+        "general.bc_722_6_1_2_dissimilar_membranes"
+       ],
+       "title": "Dissimilar membranes"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.6.2.1",
+       "rules": [
+        "general.bc_722_6_2_1_wood_frame_rating"
+       ],
+       "title": "Fire-resistance rating of wood frame assemblies"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.6.2.3",
+       "rules": [
+        "general.bc_722_6_2_3_wood_exterior_walls"
+       ],
+       "title": "Exterior walls"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.6.2.4",
+       "rules": [
+        "general.bc_722_6_2_4_wood_floors_and_roofs"
+       ],
+       "title": "Floors and roofs"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.6.2.6",
+       "rules": [
+        "general.bc_722_6_2_6_wood_fastening"
+       ],
+       "title": "Fastening"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.7",
+       "rules": [
+        "general.bc_722_7_mass_timber_ratings"
+       ],
+       "title": "Fire-resistance rating for mass timber"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.7.1",
+       "rules": [
+        "general.bc_722_7_1_noncombustible_protection"
+       ],
+       "title": "Minimum required protection"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.7.2.1",
+       "rules": [
+        "general.bc_722_7_2_1_interior_gypsum_layers"
+       ],
+       "title": "Interior surfaces"
+      },
+      {
+       "coverage": "flag",
+       "id": "722.7.2.2",
+       "rules": [
+        "general.bc_722_7_2_2_exterior_gypsum_layers"
+       ],
+       "title": "Exterior surfaces"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722",
+       "rules": [],
+       "title": "CALCULATED FIRE RESISTANCE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2",
+       "rules": [],
+       "title": "Concrete assemblies"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.1",
+       "rules": [],
+       "title": "Concrete walls"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.1.1",
+       "rules": [],
+       "title": "MINIMUM EQUIVALENT THICKNESS OF CAST-IN-PLACE OR PRECAST CONCRETE WALLS, LOAD-BEARING OR NONLOAD-BEARING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.1.1.1",
+       "rules": [],
+       "title": "Hollow-core precast wall panels"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.1.1.2",
+       "rules": [],
+       "title": "Core spaces filled"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.1.2",
+       "rules": [],
+       "title": "Multiwythe walls"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.1.2(1)",
+       "rules": [],
+       "title": "VALUES OF R FOR USE IN EQUATION 7-4"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.1.2(2)",
+       "rules": [],
+       "title": "FIRE-RESISTANCE RATINGS BASED ON R"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.1.2.1",
+       "rules": [],
+       "title": "Two or more wythes"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.1.4",
+       "rules": [],
+       "title": "Concrete walls with gypsum wallboard or plaster finishes"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.1.4(1)",
+       "rules": [],
+       "title": "MULTIPLYING FACTOR FOR FINISHES ON NONFIRE-EXPOSED SIDE OF CONCRETE OR CONCRETE MASONRY WALL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.1.4(2)",
+       "rules": [],
+       "title": "TIME ASSIGNED TO FINISH MATERIALS ON FIRE-EXPOSED SIDE OF WALL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.2",
+       "rules": [],
+       "title": "Concrete floor and roof slabs"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.2.1",
+       "rules": [],
+       "title": "MINIMUM SLAB THICKNESS (inches)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.2.1.1",
+       "rules": [],
+       "title": "Hollow-core prestressed slabs"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.3",
+       "rules": [],
+       "title": "Concrete cover over reinforcement"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.3(1)",
+       "rules": [],
+       "title": "COVER THICKNESS FOR REINFORCED CONCRETE FLOOR OR ROOF SLABS (inches)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.3(2)",
+       "rules": [],
+       "title": "COVER THICKNESS FOR PRESTRESSED CONCRETE FLOOR OR ROOF SLABS (inches)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.3(3)",
+       "rules": [],
+       "title": "MINIMUM COVER FOR MAIN REINFORCING BARS OF"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.3(4)",
+       "rules": [],
+       "title": "MINIMUM COVER FOR PRESTRESSED CONCRETE BEAMS 8 INCHES OR GREATER IN WIDTH"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.3(5)",
+       "rules": [],
+       "title": "MINIMUM COVER FOR PRESTRESSED CONCRETE BEAMS OF ALL WIDTHS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.4",
+       "rules": [],
+       "title": "Concrete columns"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.2.4",
+       "rules": [],
+       "title": "MINIMUM DIMENSION OF CONCRETE COLUMNS (inches)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.4.1",
+       "rules": [],
+       "title": "Minimum size"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.2.4.5",
+       "rules": [],
+       "title": "Precast cover units for steel columns"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.3",
+       "rules": [],
+       "title": "Concrete masonry"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.3.1",
+       "rules": [],
+       "title": "Equivalent thickness"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.3.1.3",
+       "rules": [],
+       "title": "Solid grouted construction"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.3.1.4",
+       "rules": [],
+       "title": "Airspaces and cells filled with loose-fill material"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.3.2",
+       "rules": [],
+       "title": "MINIMUM EQUIVALENT THICKNESS (inches) OF BEARING OR NONBEARING CONCRETE MASONRY WALLS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.3.3",
+       "rules": [],
+       "title": "Multiwythe masonry walls"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.3.4",
+       "rules": [],
+       "title": "MINIMUM COVER OF LONGITUDINAL REINFORCEMENT IN FIRE-RESISTANCE-RATED REINFORCED CONCRETE MASONRY LINTELS (inches)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.3.5",
+       "rules": [],
+       "title": "MINIMUM DIMENSION OF CONCRETE MASONRY COLUMNS (inches)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.4",
+       "rules": [],
+       "title": "Clay brick and tile masonry"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.4.1(1)",
+       "rules": [],
+       "title": "FIRE-RESISTANCE PERIODS OF CLAY MASONRY WALLS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.4.1(2)",
+       "rules": [],
+       "title": "FIRE-RESISTANCE RATINGS FOR BEARING STEEL FRAME BRICK VENEER WALLS OR PARTITIONS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.4.1(3)",
+       "rules": [],
+       "title": "VALUES OF R"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.4.1(4)",
+       "rules": [],
+       "title": "COEFFICIENTS FOR PLASTER, pl"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.4.1(5)",
+       "rules": [],
+       "title": "REINFORCED MASONRY LINTELS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.4.1(6)",
+       "rules": [],
+       "title": "REINFORCED CLAY MASONRY COLUMNS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.4.1.1.2",
+       "rules": [],
+       "title": "Solid grouted clay units"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.4.1.1.3",
+       "rules": [],
+       "title": "Units with filled cores"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.4.2",
+       "rules": [],
+       "title": "Multiwythe walls"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.4.2.1",
+       "rules": [],
+       "title": "Multiwythe walls of different material"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5",
+       "rules": [],
+       "title": "Steel assemblies"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(1)",
+       "rules": [],
+       "title": "W/D RATIOS FOR STEEL COLUMNS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(2)",
+       "rules": [],
+       "title": "PROPERTIES OF CONCRETE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(3)",
+       "rules": [],
+       "title": "THERMAL CONDUCTIVITY OF CONCRETE OR CLAY MASONRY UNITS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(4)",
+       "rules": [],
+       "title": "WEIGHT-TO-HEATED-PERIMETER RATIOS (W/D)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(5)",
+       "rules": [],
+       "title": "FIRE RESISTANCE OF CONCRETE MASONRY PROTECTED STEEL COLUMNS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(6)",
+       "rules": [],
+       "title": "FIRE RESISTANCE OF CLAY MASONRY PROTECTED STEEL COLUMNS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(7)",
+       "rules": [],
+       "title": "MINIMUM COVER (inch) FOR STEEL COLUMNS ENCASED IN NORMAL-WEIGHT CONCRETE [FIGURE 722.5.1(6)(c)]"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(8)",
+       "rules": [],
+       "title": "MINIMUM COVER (inch) FOR STEEL COLUMNS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(9)",
+       "rules": [],
+       "title": "MINIMUM COVER (inch) FOR STEEL COLUMNS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.5.1(10)",
+       "rules": [],
+       "title": "MINIMUM COVER (inch) FOR STEEL COLUMNS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.2",
+       "rules": [],
+       "title": "Gypsum wallboard protection"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.4",
+       "rules": [],
+       "title": "Concrete-protected columns"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.4.1",
+       "rules": [],
+       "title": "Reentrant space filled"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.4.2",
+       "rules": [],
+       "title": "Concrete properties unknown"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.4.3",
+       "rules": [],
+       "title": "Minimum concrete cover"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.4.4",
+       "rules": [],
+       "title": "Minimum precast concrete cover"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.4.5",
+       "rules": [],
+       "title": "Masonry protection"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.1.4.6",
+       "rules": [],
+       "title": "Equivalent concrete masonry thickness"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.5.2.1",
+       "rules": [],
+       "title": "Determination of fire resistance"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.6",
+       "rules": [],
+       "title": "Wood assemblies"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.6.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.6.2",
+       "rules": [],
+       "title": "Walls, floors and roofs"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.6.2(1)",
+       "rules": [],
+       "title": "TIME ASSIGNED TO WALLBOARD MEMBRANES ON WOOD FRAME"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.6.2(2)",
+       "rules": [],
+       "title": "TIME ASSIGNED FOR CONTRIBUTION OF WOOD FRAME"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.6.2(3)",
+       "rules": [],
+       "title": "MEMBRANE ON EXTERIOR FACE OF WOOD STUD WALLS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.6.2(4)",
+       "rules": [],
+       "title": "FLOORING OR ROOFING OVER WOOD FRAMING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.6.2(5)",
+       "rules": [],
+       "title": "TIME ASSIGNED FOR ADDITIONAL PROTECTION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.6.2.2",
+       "rules": [],
+       "title": "Time assigned to membranes"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.6.2.5",
+       "rules": [],
+       "title": "Additional protection"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.7.1(1)",
+       "rules": [],
+       "title": "PROTECTION REQUIRED FROM NONCOMBUSTIBLE COVERING MATERIAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 722.7.1(2)",
+       "rules": [],
+       "title": "PROTECTION PROVIDED BY NONCOMBUSTIBLE COVERING MATERIAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "722.7.2",
+       "rules": [],
+       "title": "Installation of gypsum board noncombustible protection"
+      }
+     ],
      "title": "Calculated Fire Resistance",
-     "whole": false
+     "whole": true
     }
    ],
    "title": "FIRE AND SMOKE PROTECTION FEATURES"
