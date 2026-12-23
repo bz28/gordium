@@ -1212,7 +1212,8 @@ def _unlisted(desc, ground, at="L1", stories=("L1", "L2", "B")):
     got = routes._arrivals(desc, routes._stair_points(desc), list(stories), None, read(desc), ground)
     said = [g for g in got[at][0] + got[at][1]]
     return any(routes.UNLISTED_LEVEL in g or routes.WAY_IN_UNPROVEN in g or routes.WAY_IN_BELOW in g
-               or routes.WAY_IN_GROUND_REFUSED in g for g in said)
+               or routes.WAY_IN_GROUND_REFUSED in g or routes.STORIES_SHORT in g or routes.STORIES_PENTHOUSE in g
+               or routes.STORIES_FLOOR_UNREAD in g for g in said)   # (a story count short in #644's words too)
 
 
 @pytest.mark.parametrize("ground", [None, {"none": "no ground stated"}, {"spots": [[0, 0, 0]]}, {"flat": 0.0}])
@@ -1451,3 +1452,238 @@ def test_spot_grades_all_round_never_prove_the_way_in_and_say_the_ground_doesnt_
     said = got["L1"][0] + got["L1"][1]
     assert any(routes.WAY_IN_BELOW in g for g in said) and not any(routes.WAY_IN_UNPROVEN in g for g in said)
     assert "spot" not in routes.WAY_IN_UNPROVEN
+
+
+def test_a_split_level_never_meets_the_stated_story_count_with_a_story_missing():
+    """GOD-183: Level 1 (0 ft), a split level Level 1B (5 ft, rooms on it) and Level 2 (10 ft) listed, three stories
+    above grade plane stated: the split level is one story with its neighbours (under 7 ft 6 in apart, _close), so
+    the levels make fewer than three stories and a level not listed (a Level 3 not drawn) may send occupants. On
+    main the three levels met the three stated, and Level 3's people were never brought to the doors below. Two
+    stories stated with only Level 1 and Level 2 drawn (10 ft apart, two stories): met, as before."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "L1B", "name": "Level 1B", "elevation": 5})
+    desc["rooms"].append(room("kL1B", rect(0, 27, 20, 40), use="other", lockable=False, level="L1B",
+                              floor_elevation=5))
+    desc["building"] = {"stories_above_grade_plane": 3}
+    got = _arrive(desc)
+    said = got["L1"][0] + got["L1"][1] + got["L1"][3]
+    assert any(routes.STORIES_SHORT in g for g in said) and not any(routes.UNLISTED_LEVEL in g for g in said)
+    plain = _two_stories()
+    got = _arrive(plain)
+    assert all(routes.UNLISTED_LEVEL not in g for g in got["L1"][0] + got["L1"][1])
+
+
+def test_a_roof_level_never_meets_the_stated_story_count():
+    """GOD-183 (a skeptic of #643): Level 1, Level 2 and a Roof (20 ft, no rooms) listed, three stories stated: the
+    roof is no story counted, so a level not listed may send occupants."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "R", "name": "Roof", "elevation": 20})
+    desc["building"] = {"stories_above_grade_plane": 3}
+    floor = read(desc)
+    got = routes._arrivals(desc, routes._stair_points(desc), floor.stories, None, floor)   # (as measure() calls it:
+    said = got["L1"][0] + got["L1"][1] + got["L1"][3]   # a Story per level)
+    assert any(routes.STORIES_SHORT in g for g in said) and not any(routes.UNLISTED_LEVEL in g for g in said)
+
+
+def _said(got, lv="L1"):
+    return [g for groups in got[lv][:2] for grp in groups for g in grp] + list(got[lv][3])
+
+
+def _with_roof_room(**more):
+    """_two_stories, three stories stated, and a Roof at 20 ft holding one room r on the stair's footprint."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "R", "name": "Roof", "elevation": 20})
+    desc["rooms"].append(room("rR", rect(30, -10.5, 40, -0.5), level="R", floor_elevation=20, **more))
+    desc["building"] = {"stories_above_grade_plane": 3}
+    return desc
+
+
+def test_a_roof_holding_only_a_stair_room_is_no_story_met_with_the_stated_count():
+    """#644's orchestrator review round 1: a stair penthouse on the roof (a flight from Level 2 up into the Roof's one
+    room) is part of the story below (BCNYS 1511.2), so Level 1, Level 2 and the Roof make two stories, three stated:
+    said short. Before, the roof's room made it a story and the count was met with a story missing."""
+    desc = _with_roof_room(use="other")
+    desc["stairs"].append({"id": "st2", "nosings": [[[31, -10 + 0.5 * n, 10 + 0.625 * (n + 1)],
+                                                     [34, -10 + 0.5 * n, 10 + 0.625 * (n + 1)]] for n in range(16)]})
+    said = _said(_arrive(desc))
+    assert routes.STORIES_SHORT in said and routes.UNLISTED_LEVEL not in said, said
+
+
+@pytest.mark.parametrize("use", [None, "corridor", "lobby", "workroom"])
+def test_a_roof_room_not_shown_more_than_a_penthouse_never_meets_the_stated_count(use):
+    """#644's orchestrator review round 1: the topmost level counts only once a room on it is shown more than a
+    penthouse holds (1511.2.2): a room with no use, or a penthouse's own (a lobby, a corridor, a mechanical room),
+    never shows it, so three stated with the roof's room the third: said, in the words that settle it."""
+    said = _said(_arrive(_with_roof_room(use=use)))
+    assert (routes.STORIES_SHORT if use else routes.STORIES_PENTHOUSE) in said, said
+    assert routes.UNLISTED_LEVEL not in said
+
+
+@pytest.mark.parametrize("more", [{"use": "kitchen"}, {"use": "toilet"}, {"use": "other"}, {"use": None, "sleeping": True},
+                                  {"use": None, "function": "residential"}])
+def test_a_roof_room_shown_more_than_a_penthouse_is_a_story(more):
+    """A kitchen, a toilet, a plain room (Other, the stairs' rooms known), a sleeping room or a residential function:
+    no penthouse holds one (1511.2.2), so the roof level is a story and three stated are met."""
+    said = _said(_arrive(_with_roof_room(**more)))
+    assert not any(w in said for w in (routes.STORIES_SHORT, routes.STORIES_PENTHOUSE, routes.UNLISTED_LEVEL)), said
+
+
+def test_a_mechanical_function_or_an_unoccupied_room_never_shows_a_level_more_than_a_penthouse():
+    """The function a storeroom and a mechanical room share reads no use here (a mechanical penthouse holds one), and
+    a room stated unoccupied is none a penthouse can't hold."""
+    for more in ({"use": None, "function": "accessory_storage_mechanical"}, {"use": "kitchen", "not_occupied": True}):
+        assert routes.STORIES_PENTHOUSE in _said(_arrive(_with_roof_room(**more))), more
+
+
+def test_a_two_story_split_level_house_meets_its_stated_count():
+    """#644's orchestrator review round 1: Level 1 (0 ft), Level 1B (5 ft, a room on it) and Level 2 (10 ft), two
+    stories stated: 0 and 10 ft are two stories whichever story Level 1B is part of, so no warning (once, _close's
+    one group said a story may be missing on every side-split house). A truly short count still warns: three stated
+    (test_a_split_level_never_meets_the_stated_story_count_with_a_story_missing), and Level 1B at 5 ft with Level 2
+    at 8 ft (under 7 ft 6 in apart from Level 1B: still at most two)."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "L1B", "name": "Level 1B", "elevation": 5})
+    desc["rooms"].append(room("kL1B", rect(0, 27, 20, 40), use="other", level="L1B", floor_elevation=5))
+    said = _said(_arrive(desc))
+    assert not any(w in said for w in (routes.STORIES_SHORT, routes.STORIES_PENTHOUSE, routes.UNLISTED_LEVEL)), said
+    assert routes._most_stories(["a", "b", "c"], {"a": (0, 0), "b": (60, 60), "c": (96, 96)}) == 2
+    assert routes._most_stories(["a", "b", "c"], {"a": (0, 0), "b": (60, 60), "c": (120, 120)}) == 2
+    assert routes._most_stories(["a", "b", "c"], {"a": (0, 0), "b": (60, 60), "c": (89, 89)}) == 1
+    assert routes._most_stories(["a", "b"], {"a": (0, 30), "b": (100, 100)}) == 1   # (a sunken room: its top)
+
+
+def test_a_level_whose_room_floor_is_not_read_is_said_so_never_a_roof_or_a_split_level():
+    """#644's orchestrator review round 1: Level 2's second room's floor can't be read, so Level 2's floors aren't
+    known (_floor_spans leaves it out) and two stated are met only by counting it its own story: said in its own
+    words, never STORIES_SHORT's roof or split level."""
+    desc = _two_stories()
+    desc["rooms"] = [dict(r, use="kitchen") if r["id"] == "kL2" else r for r in desc["rooms"]]
+    desc["rooms"].append(room("xL2", rect(0, 27, 20, 40), use="other", level="L2", floor_elevation="ten feet"))
+    said = _said(_arrive(desc))
+    assert routes.STORIES_FLOOR_UNREAD in said and routes.STORIES_SHORT not in said, said
+
+
+def test_a_plain_room_shows_no_more_than_a_penthouse_where_the_stairs_rooms_are_not_known():
+    """A room marked Other may be a stair's room: where no stairs list says which rooms hold flights, it never shows
+    the roof level more than a penthouse (a kitchen still does)."""
+    desc = _with_roof_room(use="other")
+    del desc["stairs"]
+    assert routes.STORIES_PENTHOUSE in _said(_arrive(desc))
+    desc = _with_roof_room(use="kitchen")
+    del desc["stairs"]
+    assert routes.STORIES_PENTHOUSE not in _said(_arrive(desc))
+
+
+def test_a_one_level_house_is_never_said_to_be_a_penthouse():
+    """A penthouse stands on the roof of a story below it (1511.2): one level with rooms of no use stated, one story
+    stated, is met."""
+    desc = _two_stories()
+    desc["levels"] = desc["levels"][:1]
+    desc["rooms"] = [dict(r, use=None) for r in desc["rooms"] if r["level"] == "L1"]
+    desc["doors"] = [d for d in desc["doors"] if d["level"] == "L1"]
+    desc["stairs"] = []
+    desc["building"] = {"stories_above_grade_plane": 1}
+    said = _said(_arrive(desc))
+    assert not any(w in said for w in (routes.STORIES_SHORT, routes.STORIES_PENTHOUSE, routes.UNLISTED_LEVEL)), said
+
+
+NO_BASEMENTS = [{"kind": "basement", "source": "the architect, Setup"}]   # (has_none: the way in trusted)
+
+
+def _roof_stair(desc):
+    """A stair penthouse on the roof: Roof at 20 ft holding one room on the stair's footprint, a flight from Level 2
+    up into it."""
+    desc["levels"].append({"id": "R", "name": "Roof", "elevation": 20})
+    desc["rooms"].append(room("rR", rect(30, -10.5, 40, -0.5), use="other", level="R", floor_elevation=20))
+    desc["stairs"].append({"id": "st2", "nosings": [[[31, -10 + 0.5 * n, 10 + 0.625 * (n + 1)],
+                                                     [34, -10 + 0.5 * n, 10 + 0.625 * (n + 1)]] for n in range(16)]})
+    return desc
+
+
+def _split(desc, at=5):
+    desc["levels"].append({"id": "L1B", "name": "Level 1B", "elevation": at})
+    desc["rooms"].append(room("kL1B", rect(0, 27, 20, 40), use="other", level="L1B", floor_elevation=at))
+    return desc
+
+
+def _unread_l2(desc):
+    desc["rooms"] = [dict(r, use="kitchen") if r["id"] == "kL2" else r for r in desc["rooms"]]
+    desc["rooms"].append(room("xL2", rect(0, 27, 20, 40), use="other", level="L2", floor_elevation="ten feet"))
+    return desc
+
+
+def _stated(desc, n):
+    desc["building"] = {"stories_above_grade_plane": n}
+    return desc
+
+
+STORY_WORDS = ("STORIES_SHORT", "STORIES_PENTHOUSE", "STORIES_FLOOR_UNREAD", "UNLISTED_LEVEL", "WAY_IN_UNPROVEN",
+               "WAY_IN_BELOW", "WAY_IN_GROUND_REFUSED")
+
+
+@pytest.mark.parametrize("trusted", [True, False])
+@pytest.mark.parametrize("make, trusted_says, unproven_says", [
+    (lambda: _stated(_roof_stair(_two_stories()), 3), "STORIES_SHORT", "STORIES_SHORT"),
+    (lambda: _with_roof_room(use=None), "STORIES_PENTHOUSE", "STORIES_PENTHOUSE"),
+    (lambda: _with_roof_room(use="kitchen"), None, "WAY_IN_UNPROVEN"),
+    (lambda: _split(_two_stories()), None, "WAY_IN_UNPROVEN"),
+    (lambda: _stated(_split(_two_stories()), 3), "STORIES_SHORT", "STORIES_SHORT"),
+    (lambda: _unread_l2(_two_stories()), "STORIES_FLOOR_UNREAD", "STORIES_FLOOR_UNREAD")])
+def test_the_story_count_rules_hold_with_the_way_in_trusted_or_not(make, trusted_says, unproven_says, trusted):
+    """#644 chained onto #643: a stair penthouse, a top level not shown more than a penthouse, split levels as the
+    most stories they can make and a room floor not read are read the same with the way in trusted (the architect's
+    "no basements") or not (no ground stated: GOD-135's unproven door-out story), which then says only its own words
+    where trusting it would meet the count."""
+    desc = make()
+    if trusted:
+        desc["has_none"] = NO_BASEMENTS
+    got = routes._arrivals(desc, routes._stair_points(desc), [lv["id"] for lv in desc["levels"]], None, read(desc),
+                           None)
+    said = _said(got)
+    want = trusted_says if trusted else unproven_says
+    assert [w for w in STORY_WORDS if getattr(routes, w) in said] == ([want] if want else []), said
+
+
+@pytest.mark.parametrize("make, want", [
+    (lambda: _split(_walk_out_only()), "WAY_IN_UNPROVEN"),
+    (lambda: _stated(_roof_stair(_walk_out_only()), 4), "STORIES_SHORT")])
+def test_a_walk_out_basement_reads_split_levels_and_a_stair_penthouse_as_stories_never_levels(make, want):
+    """The walk-out basement (the only door out, not shown above grade plane) under Level 1, Level 1B at 5 ft and
+    Level 2, three stated: trusting the basement, its levels make three (Level 1B a split level of Level 1 or Level
+    2), so the way in's own words, never that a level is missing (once _close's one group made it short). A stair
+    penthouse on the roof, four stated: no story, so short whichever the basement is, never the way in's words."""
+    desc = make()
+    got = routes._arrivals(desc, routes._stair_points(desc), [lv["id"] for lv in desc["levels"]], None, read(desc),
+                           None)
+    said = _said(got)
+    assert [w for w in STORY_WORDS if getattr(routes, w) in said] == [want], said
+
+
+def test_a_split_level_of_the_walk_out_basement_is_no_story_above_it():
+    """The walk-out basement at -10 ft, Level 1 at -5 ft (under 7 ft 6 in above it: a split level of the basement's
+    story) and Level 2 at 10 ft, two stated, flat ground at the basement's floor (not proving it: the floor next above
+    only 5 ft up): Level 1 may be the basement's own, so only Level 2 is surely above it: the way in's words."""
+    desc = _stated(_walk_out_only(), 2)
+    for lv in desc["levels"]:
+        if lv["id"] == "L1":
+            lv["elevation"] = -5
+    for r in desc["rooms"]:
+        if r.get("level") == "L1":
+            r["floor_elevation"] = -5
+    got = routes._arrivals(desc, routes._stair_points(desc), [lv["id"] for lv in desc["levels"]], None, read(desc),
+                           {"flat": -10.0})
+    said = _said(got)
+    assert [w for w in STORY_WORDS if getattr(routes, w) in said] == ["WAY_IN_BELOW"], said
+
+
+def test_a_walk_out_basement_whose_floor_is_not_read_proves_no_story_above_it():
+    """The walk-out basement's room floor can't be read (it may stand near Level 1, which would then be its split
+    level), two stated: no story above it is surely one of its own (_way_in_top: math.inf), so the way in's words,
+    never the count met by Level 1 and Level 2."""
+    desc = _stated(_walk_out_only(), 2)     # (Level 2's room a kitchen: shown more than a penthouse, the stairs'
+    desc["rooms"] = [dict(r, use="kitchen") if r["id"] == "kL2" else r for r in desc["rooms"]]   # rooms unread)
+    desc["rooms"].append(room("xB", rect(0, 27, 20, 40), use="other", level="B", floor_elevation="minus ten"))
+    got = routes._arrivals(desc, routes._stair_points(desc), [lv["id"] for lv in desc["levels"]], None, read(desc),
+                           None)
+    said = _said(got)
+    assert [w for w in STORY_WORDS if getattr(routes, w) in said] == ["WAY_IN_UNPROVEN"], said
