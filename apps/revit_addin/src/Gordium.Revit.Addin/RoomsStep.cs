@@ -45,7 +45,7 @@ internal sealed class RoomsStep : ISetupStep
     private readonly bool _focusTitle;
     private readonly string? _focusCard;
 
-    /// <summary>A press anywhere on the page (its head, its list, the gaps between them: a transparent background): a
+    /// <summary>A press anywhere in the page body (its list and the gaps between: a transparent background): a
     /// double click on a chip ends where it began (review rounds 1-3 of GOD-76). Its second press undoes the first wherever
     /// it lands (the chip is drawn again between the two, wider or narrower, and may wrap, leaving the pointer over another
     /// chip or over nothing), and any first press forgets an earlier chip click.</summary>
