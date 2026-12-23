@@ -117,7 +117,6 @@ def outside_inner(story: Story) -> list:
     return sorted({r.name for r in story.rooms.values() if r is not None and not inside.covers(r.outline)})
 
 
-
 WALL_SIDE = 36.0  # in: a side of the inner outline longer than this is a wall's inside face (a shorter one may be a
                   # wall's end where two walls in line stand apart, kept where it is: StoryOutlines.cs WallEnd, 2 ft on
                   # the outer outline, its inner side longer by the walls' difference in thickness, a foot here: a
