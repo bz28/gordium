@@ -342,8 +342,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured, found.get("folder"))
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
-        block = {**{k: values[k] for k in code_scope.FACTS if k in values},
-                 **(building if isinstance(building, dict) else {})}
+        # the facts stated as the law reads them: a level set aside unread (existing_work.without_level, GOD-81) is no
+        # answer, so its rows still ask and Setup's counts are those with no level (review round 1 of #616, finding A)
+        seen, seen_values = existing_work.without_level(building, values) if law.get("runs_for") else (building, values)
+        block = {**{k: seen_values[k] for k in code_scope.FACTS if k in seen_values},
+                 **(seen if isinstance(seen, dict) else {})}
         stated = {k for k, v in block.items() if k in code_scope.FACTS and v is not None}   # stated, or unreadable
         mine = _law_items(law, measured, law_values, law_allowed, rows, results, stated) \
             if not waiting or law["problems"]             else [_waiting_item(law)]
@@ -432,9 +435,13 @@ def _fact_rules(kept: dict | None) -> dict:
     facts those rules read, the most shared first}}, where any;
     `setup_fact_whole`: the facts whose answer moves the governing code, an occupant load or the routes' own measuring
     (any rule may move: never a number, as every rule of the laws run would say far more than ever moves: the eval
-    saw Assembly spaces said 907 rules where answering all 25 lines moved 200)."""
+    saw Assembly spaces said 907 rules where answering all 25 lines moved 200);
+    `setup_fact_rules_same`: {fact: the other facts whose answer alone settles exactly the same rules, sorted}, where
+    any (T10: two lines each said "settles 62 rules" where it is one set of 62, read as 124; the form says "the same 62
+    rules as ..." instead)."""
     if kept is None:
-        return {"setup_fact_rules": None, "setup_fact_rules_with": None, "setup_fact_whole": None}
+        return {"setup_fact_rules": None, "setup_fact_rules_with": None, "setup_fact_whole": None,
+                "setup_fact_rules_same": None}
     alone, with_, whole = {}, {}, []
     for fact, d in sorted(kept.items()):
         if d["any"]:
@@ -448,7 +455,19 @@ def _fact_rules(kept: dict | None) -> dict:
                 for o in others:
                     shared[o] = shared.get(o, 0) + 1
             with_[fact] = {"rules": len(more), "with": sorted(shared, key=lambda o: (-shared[o], o))}
-    return {"setup_fact_rules": alone, "setup_fact_rules_with": with_, "setup_fact_whole": whole}
+    return {"setup_fact_rules": alone, "setup_fact_rules_with": with_, "setup_fact_whole": whole,
+            "setup_fact_rules_same": _same_rules(kept) or None}
+
+
+def _same_rules(kept: dict) -> dict:
+    """{fact: the other facts whose "alone" rules are exactly its own (a set of one or more), sorted}, only facts
+    sharing one: two answers that each settle the same rules settle them once, never twice as many."""
+    by_set = {}
+    for fact, d in kept.items():
+        if not d["any"] and d["alone"]:
+            by_set.setdefault(frozenset(d["alone"]), []).append(fact)
+    return {f: sorted(o for o in facts if o != f)
+            for facts in by_set.values() if len(facts) > 1 for f in sorted(facts)}
 
 
 def _facts_unread(would: list, scope: dict | None, values: dict, building, allowed: dict, folder, interior) -> list | None:
@@ -881,6 +900,9 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
     most stories the building can have, nothing below its level of exit discharge), each only where measured."""
     is_bc = law.get("scope") == code_scope.BUILDING or bool(law.get("runs_for"))   # the EBCNYS reads the same facts
     if is_bc:
+        if law.get("runs_for"):
+            # the stated level read only under the work area method (GOD-81): set aside under another or none
+            building, values = existing_work.without_level(building, values)
         if law.get("runs_for") and existing_work.level_contradiction(building, interior, values):
             # its stated level left out where the work area drawn contradicts it, from the building block and the
             # check's values alike (review round 1 of part c2: a level sent in the values was still read)
