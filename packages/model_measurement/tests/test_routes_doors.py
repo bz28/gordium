@@ -1340,3 +1340,13 @@ def test_a_storage_attic_over_one_story_never_meets_two_stated():
     desc["stairs"] = []
     said = _said(_arrive(desc))
     assert routes.STORIES_PENTHOUSE in said, said
+
+
+def test_the_penthouse_words_cite_each_uses_own_law():
+    """#644's orchestrator review round 3: 1511.2.2 forbids storage in a penthouse, so storage or a closet is never
+    cited to it; they are an attic's (202 ATTIC, Gordium's reading)."""
+    words = routes.STORIES_PENTHOUSE
+    assert "storage or a closet: 1511.2.2" not in words
+    assert "a mechanical room: 1511.2.2" in words
+    assert "storage or a closet under the roof: an attic, 202 ATTIC" in words
+    assert set(routes.TOP_STORY_USES) == set(routes.USES) - set(routes.PENTHOUSE_USES) - set(routes.ATTIC_USES)
