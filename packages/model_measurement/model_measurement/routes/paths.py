@@ -185,7 +185,6 @@ class _Leg:
                 segs += [(*pts[i], *pts[i + 1]) for i in range(len(pts) - 1)]
         self.walls = np.array(segs, dtype=float).reshape(-1, 4)
         self._base = None
-        self._floors = {}                # each target's least distance from each ring's nodes (ring_floors)
         self._facts = {}                 # each ring's facts for _arc_clear, worked once
         self._ring_ways = {}             # each point's ways onto the graph built once (ring_ways)
         self._lines = {}                 # clear(p, t) from sampled points to targets (clear_to)
@@ -423,7 +422,6 @@ class _Leg:
         xy, adj, on, ids = self._graph(targets + self.bends)
         dists = {t: _dijkstra(adj, n) for t, n in zip(targets, ids)}
         self._base = (targets, on, dists, ids[len(targets):], xy, adj, dict(zip(targets, ids)))
-        self._floors = {}
         self._ways = None
         self._ring_ways = {}
 
@@ -470,104 +468,32 @@ class _Leg:
         the first node there (`on`, each ring's nodes by angle), each way: (length, node, ring, tangent point or
         None, tangent angle, signed sweep from it). Worked once per point on the graph built once and remembered
         (the story's travel and its common path both sample the same points): `_ways_from` and the common path's
-        `firsts` read the same list, each as it always worked it (the same float operations, in the same order).
-        Ring by ring in index order: `ways_by_ring`'s lists, joined."""
-        got = self.ways_by_ring(p, on, [k for k in range(len(self.rings)) if on[k]])
-        return [w for k in sorted(got) for w in got[k]]
-
-    def ways_by_ring(self, p, on, ks) -> dict:
-        """{k: ring k's ways from p} for each ring k of ks (each with nodes on it), as `ring_ways` lists them: each
-        ring's ways are worked from that ring alone (its tangents' tests, its arcs' tests), so a ring's list is the
-        same whichever other rings are asked with it. Remembered per point and ring on the graph built once: a
-        ring left out (`least_to`, `common_path._Prepared`: it can't give a short enough way) is worked only if
-        asked later."""
+        `firsts` read the same list, each as it always worked it (the same float operations, in the same order)."""
         mine = self._base is not None and on is self._base[1]
-        kept = self._ring_ways.get(p) if mine else None
-        if kept is None:
-            kept = {}
-            if mine:
-                if len(self._ring_ways) >= RING_WAYS_MOST:
-                    self._ring_ways.clear()
-                self._ring_ways[p] = kept
-        todo = [k for k in ks if k not in kept]
-        if todo:
-            touching = self.tangents_to(p, todo)
-            for k in todo:
-                ring, out = on[k], []
-                c = (float(self.rings[k][0]), float(self.rings[k][1]))
-                angles = [a for a, _ in ring]
-                for ang, q, length in touching[k]:
-                    i = bisect.bisect_left(angles, ang)
-                    after, before = ring[i % len(ring)], ring[(i - 1) % len(ring)]
-                    # round the ring each way to the first node met
-                    up, down = (after[0] - ang) % (2 * math.pi), (ang - before[0]) % (2 * math.pi)
-                    if self._arc_clear(k, c, ang, up):
-                        out.append((length + self.r * up, after[1], k, q, ang, up))
-                    if self._arc_clear(k, c, before[0], down):
-                        out.append((length + self.r * down, before[1], k, q, ang, -down))
-                kept[k] = out
-        return {k: kept[k] for k in ks}
-
-    def ring_floors(self, t) -> np.ndarray:
-        """For each ring, the least distance to the target t (one given to `prepare`) from any node on it (inf
-        where it has none): every way by that ring reaches t at least that far on (`low_ways`). Worked once per
-        target on the graph built once."""
-        floors, key = self._floors, tuple(map(float, t))
-        if key not in floors:
-            floors[key] = _ring_floors(self._base[1], self._base[2][key])
-        return floors[key]
-
-    def low_ways(self, p, floor) -> np.ndarray:
-        """For each ring, a figure no way from p by that ring can reach its target under: the straight distance to
-        the ring's circle (a tangent is never shorter), plus `floor` (the least from its nodes on), less PRUNE_SLACK
-        and a share of the figures' size (far above the floats' error in either sum)."""
-        if not len(self.rings):
-            return np.zeros(0)
-        # a point within EPS outside a ring's circle counts as on it (a way of length 0: `_tangents`), so the reach is
-        # taken EPS short (review round 1: without it the margin rested on PRUNE_SLACK being EPS exactly)
-        reach = np.hypot(self.rings[:, 0] - p[0], self.rings[:, 1] - p[1]) - self.r - EPS
-        low = np.maximum(reach, 0.0) + floor
-        size = abs(p[0]) + abs(p[1]) + np.where(np.isfinite(floor), np.abs(floor), 0.0) + self.r
-        return low - (PRUNE_SLACK + ROUNDING * size)
-
-    def least_to(self, p, goals) -> float:
-        """min(dist(p, t) + extra for (t, extra) of goals), exactly as that expression works it (the same float
-        sums, the least of the same numbers), working only the rings that may give the least: a ring whose every way
-        is surely longer (`low_ways`) than a way already found can't give it, nor change any sum it is the least
-        of. With no clearance (corners, not rings): `dist` itself."""
-        if not goals:
-            return math.inf
-        if self.r <= 0 or self.bends:
-            return min(self.dist(p, t) + extra for t, extra in goals)
-        on = self._base[1]
-        goals = [(tuple(map(float, t)), extra) for t, extra in goals]
-        straight = [math.dist(p, t) if self.clear_to(p, t) else math.inf for t, _ in goals]
-        low = np.full(len(self.rings), math.inf)
-        for t, extra in goals:
-            low = np.minimum(low, self.low_ways(p, self.ring_floors(t) + extra))
-        open_ = [k for k in np.argsort(low, kind="stable").tolist() if on[k] and math.isfinite(low[k])]
-        bar = min((s + extra for s, (_, extra) in zip(straight, goals)), default=math.inf)
-        worked = {}
-        while open_ and low[open_[0]] <= bar:
-            take = [k for k in open_ if low[k] <= bar] if math.isfinite(bar) else open_[:FIRST_RINGS]
-            worked.update(self.ways_by_ring(p, on, take))
-            taken = set(take)
-            open_ = [k for k in open_ if k not in taken]
-            bar = min(bar, self._least(goals, straight, worked))
-        return self._least(goals, straight, worked)
-
-    def _least(self, goals, straight, worked) -> float:
-        """min(dist + extra) over the goals, each dist the least of the straight line and the ways of the rings
-        worked, compared in `dist`'s order (ring by ring, in index order)."""
-        ways = [w for k in sorted(worked) for w in worked[k]]
+        if mine and p in self._ring_ways:
+            return self._ring_ways[p]
         out = []
-        for (t, extra), best in zip(goals, straight):
-            D = self._base[2][t]
-            for length, n, *_ in ways:
-                if length + D[n] < best:
-                    best = length + D[n]
-            out.append(best + extra)
-        return min(out)
+        touching = self.tangents_to(p, [k for k in range(len(self.rings)) if on[k]])
+        for k in range(len(self.rings)):
+            ring = on[k]
+            if not ring:
+                continue
+            c = (float(self.rings[k][0]), float(self.rings[k][1]))
+            angles = [a for a, _ in ring]
+            for ang, q, length in touching[k]:
+                i = bisect.bisect_left(angles, ang)
+                after, before = ring[i % len(ring)], ring[(i - 1) % len(ring)]
+                # round the ring each way to the first node met
+                up, down = (after[0] - ang) % (2 * math.pi), (ang - before[0]) % (2 * math.pi)
+                if self._arc_clear(k, c, ang, up):
+                    out.append((length + self.r * up, after[1], k, q, ang, up))
+                if self._arc_clear(k, c, before[0], down):
+                    out.append((length + self.r * down, before[1], k, q, ang, -down))
+        if mine:
+            if len(self._ring_ways) >= RING_WAYS_MOST:
+                self._ring_ways.clear()
+            self._ring_ways[p] = out
+        return out
 
     def _ways_from(self, p) -> list:
         """Every way a curve from p reaches the graph other than straight to a target: to a corner (no clearance),
@@ -632,11 +558,6 @@ class _Leg:
             [(c[0] + r * math.cos(mid), c[1] + r * math.sin(mid)) for mid in mids])).all())
 
 
-def _ring_floors(on, D) -> np.ndarray:
-    """For each ring (its nodes `on`), the least of D over its nodes (inf where it has none)."""
-    return np.array([min((D[n] for _, n in ring), default=math.inf) for ring in on], dtype=float)
-
-
 def _dijkstra(adj, source) -> list:
     dist = [math.inf] * len(adj)
     dist[source] = 0.0
@@ -652,8 +573,6 @@ def _dijkstra(adj, source) -> list:
     return dist
 
 
-PRUNE_SLACK = 1e-6           # in: a ring is left out (least_to) only when its every way is surely this much longer
-FIRST_RINGS = 4              # rings worked first, nearest first, when no straight line gives a figure to beat
 SURE = 1e-6                  # in: a ring this much nearer than r - EPS to a line worked in arrays surely blocks it
 ROUNDING = 1e-14             # a float's error, as a share of the largest coordinate: ~45 times a double's last bit
 
@@ -1261,8 +1180,7 @@ class StoryRoutes:
                 raise Stop("not_on_floor", x=at[0], y=at[1])
             doors = [d for d in zone.doors if math.isfinite(dist.get(d, math.inf))]
             engine.prepare([self.story.doors[d].centre for d in zone.doors])
-            best = engine.least_to(p, [(self.story.doors[d].centre, dist[d]) for d in doors])   # the least of
-            #                   dist(p, centre) + dist[d] over the doors, the rings that can't give it left out
+            best = min((engine.dist(p, self.story.doors[d].centre) + dist[d] for d in doors), default=math.inf)
             if not math.isfinite(best):
                 raise self._no_route(p, at, exit_ids, wanted, room)
             worst = max(worst, best)
