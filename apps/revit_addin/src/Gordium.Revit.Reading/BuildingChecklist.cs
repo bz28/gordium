@@ -404,7 +404,13 @@ public static class BuildingChecklist
     /// said once under <see cref="NotFoundHeading"/>, folded, never under each line (GOD-87). A suggestion (one drawn)
     /// and a read that can't be sure stay on their own line: those are left for the architect.</summary>
     public static IReadOnlyList<ChecklistItem> NotFound(IReadOnlyList<ChecklistItem> items) =>
-        (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Hint is { Drawn: false, Unsure: false }).ToList();
+        (items ?? throw new ArgumentNullException(nameof(items))).Where(FoldsAsNotFound).ToList();
+
+    /// <summary>Whether a line's model scan is said under <see cref="NotFoundHeading"/> rather than on the line: none
+    /// found and sure of it. Never a reading of none (<see cref="ChecklistHint.ReadNone"/>, GOD-97): that is offered to
+    /// confirm, on its line first under "Use what the model shows", never folded away from the button that takes it.</summary>
+    public static bool FoldsAsNotFound(ChecklistItem item) =>
+        (item ?? throw new ArgumentNullException(nameof(item))).Hint is { Drawn: false, Unsure: false, ReadNone: false };
 
     /// <summary>A line under <see cref="NotFoundHeading"/>: "Elevators or lifts: none found: …".</summary>
     public static string NotFoundLine(ChecklistItem item) =>

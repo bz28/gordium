@@ -82,6 +82,21 @@ public sealed class ChecklistCoversTests
     }
 
     [Fact]
+    public void A_reading_of_none_to_confirm_stays_on_its_line_never_folded()
+    {
+        // GOD-97 (#572) beside GOD-87: the last check's reading of none is neither drawn nor unsure, yet it is offered to
+        // confirm, first under "Use what the model shows": never folded under "Not found in model"
+        var ramps = Items(Model([])).Single(i => i.Mark == Marks.NoRamps);   // the features read, no ramp: a sure "none found"
+        Assert.True(BuildingChecklist.FoldsAsNotFound(ramps));
+        var readings = new Dictionary<Guid, string> { [Marks.NoRamps.Guid] = "no floor of a room slopes" };
+        var read = ramps with { Hint = ChecklistFromModel.WithReading(Marks.NoRamps, ramps.Hint, readings, "Yes") };
+        Assert.True(read.Hint?.ReadNone);
+        Assert.False(BuildingChecklist.FoldsAsNotFound(read));
+        Assert.Empty(BuildingChecklist.NotFound([read]));
+        Assert.StartsWith(ChecklistFromModel.ReadNoneWords, ChecklistFromModel.LineWords(read, null), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_card_names_the_covered_lines_and_folds_none_found()
     {
         var step = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
