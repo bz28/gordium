@@ -196,8 +196,8 @@ def test_every_chapter_7_flag_is_a_persons_check_for_every_building(labels, book
                                 "general.bc_705_7_1_type_iii_floor_assemblies",       # B5: the stated type
                                 "general.bc_705_9_5_vertical_separation", "general.bc_709_5_1_i2_smoke_barrier_doors", "general.bc_710_5_3_i2_pass_through_openings",
                                 "general.bc_716_2_2_3_exit_enclosure_door_temperature_rise",
-                                "general.bc_table_716_1_2__corridors",
-                                "general.bc_718_5_combustibles_in_type_i_ii", "general.bc_719_3_noncombustible_furring"]
+                                "general.bc_718_5_combustibles_in_type_i_ii", "general.bc_719_3_noncombustible_furring",
+                                "general.bc_table_716_1_2__corridors"]
 
 
 def test_716_2_2_3s_exception_needs_a_sprinkler_system_903_3_1_2_allows(book, ctx):
@@ -786,7 +786,7 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
     # flags; 716.2.6's pointer names the one hardware piece left out
     for pid, words in (("716.2.7", "readily opened from the outside"), ("716.2.8", "approved automatic-closing devices")):
         assert labels[pid]["label"] == "flag" and words in " ".join(_shown_note(_flags(book, pid)[0]).split()), pid
-    assert "716.2.6.3, chute intake doors, among them" in labels["716.2.6"]["reason"]
+    assert "716.2.6.3 (chute intake doors), which this list skips" in labels["716.2.6"]["reason"]
     # review round 2: every rolling fire shutter, wherever installed (the bracket names examples, never a limit), and
     # 716.3.2.1.3's '9 inch' recorded as UL 9's number, not a length
     rolling = " ".join(_shown_note(_flags(book, "716.2.8")[0]).split())
@@ -818,3 +818,18 @@ def test_the_plans_part_e1_counts_are_the_datas(labels):
     line = plan.split("Status, e1 drafted", 1)[1].split("Status, e2", 1)[0]
     assert f"and {len(E1_DEFINITIONS)} definitions: {len(pieces)} pieces read a second time ({numbers} numbers" in line
     assert f"{flags} flags and {pointers} pointers" in line
+
+
+def test_part_f_flags_a_feature_question_does_not_cover_show_for_every_building(book):
+    """Review round 1 of part f (P1): 703.4 was set aside by a No to Fire-rated glazing, which asks only about fire
+    windows and glass in fire doors, while 703.4 also reaches rated glazing in a wall (707; 716.1.2.3); 712.1.15's
+    skylights pierce a roof, and 712.1.8's chimneys and 712.1.10.3's ducts may not read as floor openings to an
+    architect answering Shafts or floor openings; 717.2.1's smoke control systems would have been the only flag set aside
+    by Smoke control or pressurization alone, where 909.20's flags read it only beside the facts that can require one.
+    A No there must never set these aside: each shows for every building."""
+    rules = {r["id"]: r for r in book}
+    for rid in ("general.bc_703_4_fire_resistance_rated_glazing", "general.bc_712_1_15_skylights",
+                "general.bc_712_1_8_masonry_chimneys", "general.bc_712_1_10_3_garage_ducts",
+                "general.bc_717_2_1_smoke_control_system"):
+        assert "applies_when" not in rules[rid], rid
+        assert "Shown for every building" in rules[rid]["notes"], rid

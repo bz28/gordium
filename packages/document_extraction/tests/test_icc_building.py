@@ -128,6 +128,11 @@ def test_an_italic_span_inside_a_misread_stays_within_the_printed_words():
     stacked = {"page": 2, "line": 11, "text": "n 2 2 n 2 2", "italic": [[0, 1], [6, 7]]}
     printed, _ = as_printed([{}, stacked], {"p.2 line 11": [{"ocr": "n 2 2 n 2 2", "printed": "n n", "why": "x"}]})
     assert printed[1]["italic"] == [[0, 1]]         # the first n kept; the second, past the printed words, goes
+    # review round 1 (P3): a span starting inside the change and running past it starts where its letters are
+    # printed ('2.Type' put right as '2. Type', p.242 line 25), not on the space the fix adds
+    spaced = {"page": 2, "line": 12, "text": "2.Type X wall", "italic": [[2, 13]]}
+    printed, _ = as_printed([{}, spaced], {"p.2 line 12": [{"ocr": "2.Type", "printed": "2. Type", "why": "x"}]})
+    assert printed[1]["italic"] == [[3, 14]] and printed[1]["text"][3:14] == "Type X wall"
 
 
 def test_a_terms_tag_bracket_printed_in_roman_does_not_hide_the_term():

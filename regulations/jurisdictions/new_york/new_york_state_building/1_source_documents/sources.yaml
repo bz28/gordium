@@ -117,9 +117,10 @@ documents:
       # fire barriers of shafts, exit stairways and ramps, exit access stairways, exit passageways and horizontal exits),
       # 707.4 to 707.10 (exterior walls, continuity, openings, penetrations, joints, voids, ducts), pp.171-173, with
       # SECTION 708 after (707.2 materials and 707.3.6 to 707.3.11, atriums, incidental uses, control areas, separated
-      # occupancies, fire areas and horizontal separation offsets, are not means of egress: not brought in); 713.1,
+      # occupancies, fire areas and horizontal separation offsets, are not means of egress: left out here, brought in by part f); 713.1,
       # 713.2 and 713.4 to 713.11, 713.12 alone and 713.14 (shaft enclosures, pp.178-179, with SECTION 714 after on
-      # p.180; 713.3 materials, 713.12.1 penthouse mechanical rooms and 713.13 chutes are not means of egress).
+      # p.180; 713.3 materials, 713.12.1 penthouse mechanical rooms and 713.13 chutes are not means of egress: left out here,
+      # brought in by part f).
       # Chapter 7 part b (2026-11-26, the doors and windows in exit enclosures, exit passageways, rated corridors and
       # smoke barriers, which 1020.2.1, 1023.4, 1024.5 and 713.7 send to Section 716): 716.1 whole (general, Tables
       # 716.1(1) to 716.1(3), alternative methods, glazing), 716.2 alone and 716.2.1 to 716.2.4 (fire door testing,
@@ -127,7 +128,8 @@ documents:
       # frames), pp.184-188, with 716.2.5 after (part b2). Chapter 7 part c (2026-11-26, the walls of rated corridors,
       # dwelling and sleeping unit separations, smoke compartments and areas of refuge, which 1020.2, 1009.6.4 and
       # 407.3 send to 708 to 710): 708.1, 708.3 to 708.9, 709.1, 709.3 to 709.8, 710.1 and 710.3 to 710.8, pp.173-176,
-      # with SECTION 711 after (708.2, 709.2 and 710.2, materials by type of construction, are not means of egress).
+      # with SECTION 711 after (708.2, 709.2 and 710.2, materials by type of construction, are not means of egress: left out
+      # here, brought in by part f).
       # Chapter 7 part d (2026-11-26, the floors and penetrations of exit enclosures and the vertical openings exit
       # access stairways make, which 1023.2, 1023.5, 1024.3, 1024.6, 1019.3 and 1009.4.2 send to 711, 712 and 714):
       # 711.1, 711.2, 711.2.4 and 711.3 alone, 711.2.2, 711.2.3, 711.2.4.4, 711.2.4.6 and 711.3.2 (horizontal
@@ -136,7 +138,7 @@ documents:
       # and 714.1 to 714.5 (penetrations of rated walls, and of rated floors, which top and bottom exit enclosures:
       # review round 1), pp.180-182, with 714.6 after (unrated floors' penetrations; the other 711.2.4 and 712.1
       # parts are mixed occupancies, fire areas, unit separations, incidental uses, ceiling panels, escalators,
-      # atriums, chimneys, parking garages and the like, not means of egress). 1011.1, 1011.2, 1011.3, 1011.5 alone,
+      # atriums, chimneys, parking garages and the like, not means of egress: left out here, brought in by part f). 1011.1, 1011.2, 1011.3, 1011.5 alone,
       # 1011.5.1, 1011.5.2, 1011.5.4 alone, 1011.6 and 1011.11 (stairways: scope, width, headroom, risers and treads and
       # their uniformity, landings, handrails, pp.331-334, with 1011.12 after: section group 7c, docs/decisions/
       # 2026-11-23_ny_building_egress_all_occupancies.md). Sections 1014 (handrails, pp.337-338) and 1015 (guards and
@@ -2162,10 +2164,11 @@ documents:
       (https://dos.ny.gov/system/files/documents/2025/12/rule-text_uniform-code_amended-notice-of-adoption_12-2-25_0.pdf,
       also served at https://dos.ny.gov/rule-text-uniform-code-0, read 2026-12-17, sha256
       dcfd684456631233d983a21f8e42f6dd1a89bf6623aa7faa20b75f24b99bc9f0, the file the house code's sources.yaml records).
-      None amends a brought-in egress section, nor any brought-in piece: Chapter 16 and Chapter 35 are not brought in.
+      None amends a brought-in egress section; Chapter 16 and Chapter 35 are not brought in.
       Five brought-in definitions point to an amended part, and no rule reads them for it: EXPLOSIVE ("DOTn 49 CFR Parts
       100-185", (2)(viii)), GYPSUM PANEL PRODUCT (Chapter 35), and NOMINAL LOADS, OTHER STRUCTURES and STRENGTH
-      (Chapter 16).
+      (Chapter 16). Chapter 7 part f's 722.2.4.3 names ACI 318, a Chapter 35 entry (2) corrects, and 722.1 names Chapter 16
+      of ANSI/AWC NDS (a standard's chapter, not this book's): both are flags, and their notes say so (2026-12-23).
       The Existing Building Code's 1006.2 and 1006.4 send their reader to Sections 1608 and 1609, so (1) reaches them;
       both are flags, a person's check, and their rules' notes name the amendment (the Existing Building Code's
       rules). This copy is the adopted text, not the March 2025 proposed one: 16 of

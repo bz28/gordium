@@ -328,7 +328,9 @@ def test_each_fact_says_how_it_settles_rules(core):
     assert all(counts[f] >= 1 or f in with_ for f in counts), counts          # every fact asked settles something
     assert all(w["rules"] >= 1 and w["with"] for w in with_.values()), with_
     assert "corridors_within_dwelling_units" in whole                    # read by the routes: any rule may move
-    assert counts["elevators"] == 9 and with_["elevators"] == {"rules": 13, "with": ["shafts_or_floor_openings"]}
+    # Chapter 7 part f (2026-12-23): seven more flags read `shafts_or_floor_openings or elevators` (712.1.3 and its
+    # two parts, 712.1.10, 712.1.10.2, 713.3, 713.12.1): 13 + 7 = 20
+    assert counts["elevators"] == 9 and with_["elevators"] == {"rules": 20, "with": ["shafts_or_floor_openings"]}
     assert counts["shafts_or_floor_openings"] == 0 and with_["shafts_or_floor_openings"]["with"] == ["elevators"]
     assert "areas_of_refuge" in counts and "areas_of_refuge" not in with_
 

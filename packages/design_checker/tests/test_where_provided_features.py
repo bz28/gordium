@@ -16,13 +16,17 @@ FEATURES = tuple(code_scope.WHERE_PROVIDED) + (code_scope.RAMPS,)
 # the rules a No sets aside, by the feature condition each reads (the decision record's table: its law applies only
 # where the building has the feature). Pinned here so a rule never starts or stops reading one unseen
 EXPECTED = {
-    "fire_rated_glazing": 28, "fire_rated_glazing and horizontal_exits": 1, "special_fire_protectives": 9,
-    "smoke_barriers": 11, "smoke_partitions": 8, "smoke_partitions and elevators": 1, "elevators": 7,
+    "fire_rated_glazing": 30, "fire_rated_glazing and horizontal_exits": 1, "special_fire_protectives": 9,
+    "smoke_barriers": 14, "smoke_partitions": 10, "smoke_partitions and elevators": 1, "elevators": 7,
     "elevators and special_door_hardware": 1, "areas_of_refuge": 7,
-    "shafts_or_floor_openings or elevators": 13, "exit_passageways": 11,
-    "horizontal_exits": 8, "egress_balconies": 4, "exterior_exit_stairways": 5,
+    "shafts_or_floor_openings or elevators": 23, "shafts_or_floor_openings": 10, "exit_passageways": 11,
+    "horizontal_exits": 10, "egress_balconies": 4, "exterior_exit_stairways": 5,
     "smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy": 15, "building_has_ramps": 17, "special_rooms_or_uses": 17,
     "special_interior_finishes": 16, "special_door_hardware": 8, "alternative_systems": 4, "accessory_occupancies": 3}
+# Chapter 7 part f (2026-12-23) added 29: fire_rated_glazing 2 (716.2.5.4.1, 716.3.2.1.1.1), smoke_barriers 3 (709.2,
+# 715.9, 717.5.5), smoke_partitions 2 (710.2, 717.5.7), horizontal_exits 2 (717.5.1.1, 717.5.2.1), shafts or floor
+# openings with elevators 10 (712.1.3 and its two parts, 712.1.10, 712.1.10.2, 713.3, 713.12.1, 717.1.1, 717.5.3,
+# 717.5.3.1: a hoistway is a shaft) and without 10 (floor openings, atriums and chutes, which no elevator makes)
 # the sections of the audit's feature list whose law reaches beyond the feature, so no feature fact sets them aside
 STAY = ("716_3_4_fire_window_glazing", "1009_2_1_elevators_required", "1009_7_exterior_areas_for_assisted_rescue",
         "1009_10_directional_signage", "713_1_shafts_and_exit_stairways", "705_2_3_1_balconies",
@@ -70,7 +74,7 @@ def test_the_rules_each_feature_sets_aside_are_the_decisions_and_no_more():
     for r in _reading():
         got[_feature_part(r)] = got.get(_feature_part(r), 0) + 1
     assert got == EXPECTED
-    assert sum(EXPECTED.values()) == 194
+    assert sum(EXPECTED.values()) == 223
 
 
 @pytest.mark.parametrize("rid", STAY)

@@ -19403,7 +19403,7 @@ labels:
     label: reference
     topic: means_of_egress
     reason: 'A pointer: fire door hardware and closers are installed as 716.2.6.1, 716.2.6.2 and 716.2.6.4 to 716.2.6.7 say, each
-      labeled on its own (716.2.6.3, chute intake doors, among them).'
+      labeled on its own; 716.2.6.3 (chute intake doors), which this list skips, is labeled on its own too.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 188

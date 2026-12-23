@@ -2238,7 +2238,6 @@ fire_rated_glazing:
     protected wall and stay; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   needed_by:
-  - general.bc_703_4_fire_resistance_rated_glazing
   - general.bc_716_1_2_1_safety_glazing
   - general.bc_716_1_2_2_1_glazing_identification
   - general.bc_716_1_2_2_2_fire_protection_glazing_identification
@@ -2362,6 +2361,9 @@ elevators:
   - general.bc_713_8_1_shaft_prohibited_penetrations
   - general.bc_713_8_shaft_penetrations
   - general.bc_713_9_shaft_joints
+  - general.bc_717_1_1_ducts_between_shafts
+  - general.bc_717_5_3_1_continuous_upward_airflow
+  - general.bc_717_5_3_shaft_ducts
 areas_of_refuge:
   meaning: 'The building has an area of refuge (2025 BCNYS 1009.6) or an exterior area for assisted rescue (1009.7), as the
     architect states it (a No sets aside only the rules whose law applies solely where the building has one: not applicable,
@@ -2387,16 +2389,13 @@ shafts_or_floor_openings:
   - general.bc_707_3_6_atriums
   - general.bc_712_1_10_1_automobile_ramps
   - general.bc_712_1_10_2_garage_elevators
-  - general.bc_712_1_10_3_garage_ducts
   - general.bc_712_1_10_parking_garages
   - general.bc_712_1_13_1_horizontal_fire_doors
-  - general.bc_712_1_15_skylights
   - general.bc_712_1_2_dwelling_unit_openings
   - general.bc_712_1_3_1_escalator_opening_size
   - general.bc_712_1_3_2_escalator_shutters
   - general.bc_712_1_3_escalator_openings
   - general.bc_712_1_7_atriums
-  - general.bc_712_1_8_masonry_chimneys
   - general.bc_712_1_9_two_story_openings
   - general.bc_713_10_shaft_ducts
   - general.bc_713_11_shaft_bottom
@@ -2489,7 +2488,6 @@ smoke_control_system:
     high-rise, aircraft-related): set aside only where every one is No (docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   needed_by:
-  - general.bc_717_2_1_smoke_control_system
   - general.bc_909_20_1_smokeproof_access
   - general.bc_909_20_2_1_smokeproof_door_closers
   - general.bc_909_20_2_smokeproof_construction

@@ -375,7 +375,7 @@ rules:
       where the fire separation distance is 5 feet or more. Note i: a Group R-3 building of Type II-B or V-B construction
       needs no rating where the fire separation distance is 5 feet or more. The walls, their distances and the type of construction
       aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 706.1.1 came in on 2026-12-23 (Chapter 7 part f); 415.6 and 412.3.1 aren't brought in (Table 601 came in with Chapter 6, its bearing walls and floors alone checked); of Section 406 only 406.4.3 and 406.5.7 are (Chapter 4 part f). Typed row by row from the page image (p.165);
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 706.1.1 came in on 2026-12-23 (Chapter 7 part f). 415.6 and 412.3.1 aren't brought in (Table 601 came in with Chapter 6, its bearing walls and floors alone checked); of Section 406 only 406.4.3 and 406.5.7 are (Chapter 4 part f). Typed row by row from the page image (p.165);
     the walls' ratings are a person's check, so the table is used by no rule. Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -1026,7 +1026,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 706 came in on 2026-12-23 (Chapter 7 part f); 3104 isn''t brought in; 711''s parts
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 706 came in on 2026-12-23 (Chapter 7 part f). 3104 isn''t brought in; 711''s parts
     egress uses are (Chapter 7 part d), and 1026.1 and 1026.2 are (1026 is Chapter 10''s horizontal exits, section group 9g''s
     flags). Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has a horizontal exit (Gordium: Horizontal exits), so it shows only where the
@@ -1120,7 +1120,7 @@ rules:
       at most 2 hours, but not less than Table 601 asks) and, in Types IIB, IIIB and VB, the support of 1-hour fire barriers
       that Table 509.1 asks, unless another section of the code requires it rated: the structure isn''t in the model, so a
       person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 718.2 came in on 2026-12-23 (Chapter 7 part f); 415.9.1.2 isn't brought in (Tables 601 and 509.1 came in with Chapters 5 and 6, not checked yet). Shown for every building.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 718.2 came in on 2026-12-23 (Chapter 7 part f). 415.9.1.2 isn't brought in (Tables 601 and 509.1 came in with Chapters 5 and 6, not checked yet). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_707_6_openings
@@ -1747,7 +1747,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Shafts or floor openings: No and Gordium: Elevators or lifts: No): the building
       has none, so not applicable, resting on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 718.3.1 and 713.13.4 came in on 2026-12-23 (Chapter 7 part f); 711''s
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 718.3.1 and 713.13.4 came in on 2026-12-23 (Chapter 7 part f). 711''s
     parts egress uses are (Chapter 7 part d). Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has a shaft or another opening through a floor or roof (its interior exit stairways''
     and ramps'' enclosures aside) (Gordium: Shafts or floor openings) or an elevator, escalator, moving walk or platform lift
@@ -2595,7 +2595,7 @@ rules:
       encloses energy storage systems, fire-resistance-rated glazing tested to ASTM E119 or UL 263 per 716.1.2.3 allowed instead.
       A horizontal exit''s door, a unit''s door in a rated separation and an exit door in an exterior wall are among them:
       the walls'' and doors'' ratings aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part b. 706.4 came in on 2026-12-23 (Chapter 7 part f); NFPA 221 and the Fire Code's 1207 aren't brought in; 716.2.5.1.2 is (Chapter 7 part e2). Shown for every building.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part b. 706.4 came in on 2026-12-23 (Chapter 7 part f). NFPA 221 and the Fire Code's 1207 aren't brought in; 716.2.5.1.2 is (Chapter 7 part e2). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_table_716_1_3__fire_windows
@@ -2630,7 +2630,7 @@ rules:
       hour (OH-45 or W-60); in exterior walls, 1 1/2 hours (OH-90, or W with the wall''s rating) where rated over 1 hour,
       3/4 hour (OH-45 or W-60) where 1 hour, 1/3 hour (OH-20 or W-30) where 1/2 hour; never in a party wall. Windows into
       an exit enclosure or a rated corridor are among them: not in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part b. 707.3.6, 707.3.7 and 707.3.9 came in on 2026-12-23 (Chapter 7 part f); the Fire Code's 1207 isn't brought in. Shown for every building.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part b. 707.3.6, 707.3.7 and 707.3.9 came in on 2026-12-23 (Chapter 7 part f). The Fire Code's 1207 isn't brought in. Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_716_1_2_1_safety_glazing
@@ -4105,7 +4105,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Fire-rated glazing: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e2. 707.3.6, 707.3.7 and 707.3.9 came in on 2026-12-23 (Chapter 7 part f); ASTM E119 and UL 263 aren''t brought in; 708 is (Chapter 7 part c). 716.3.2.1.1.1 (energy storage system enclosures) came in on 2026-12-23 (Chapter 7 part f), a flag of its own. Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e2. 707.3.6, 707.3.7 and 707.3.9 came in on 2026-12-23 (Chapter 7 part f). ASTM E119 and UL 263 aren''t brought in; 708 is (Chapter 7 part c). 716.3.2.1.1.1 (energy storage system enclosures) came in on 2026-12-23 (Chapter 7 part f), a flag of its own. Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has a fire window, or glass in a fire door, its sidelights or its transom (Gordium:
     Fire-rated glazing), so it shows only where the building may have one, and is set aside (not applicable, resting on the
     statement, never a pass) where the architect answers No to Gordium: Fire-rated glazing; a No the model contradicts isn''t
@@ -6502,7 +6502,6 @@ rules:
   kind: flag
   topic: fire_separation
   title: Fire-resistance-rated glazing and its label (BCNYS 703.4)
-  applies_when: fire_rated_glazing
   sources:
   - file: gov.ny.building.2025.pdf
     page: 161
@@ -6518,20 +6517,8 @@ rules:
     note: 'Fire-resistance-rated glazing is permitted where it is tested per ASTM E119 or UL 263 and meets Section 707; it
       carries a label marked per Table 716.1(1), issued by an agency and permanently identified on the glazing: fire tests
       and listings aren''t in the model, so a person''s check.'
-  - given:
-      fire_rated_glazing: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      fire_rated_glazing: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Fire-rated glazing: No): the building has none, so not applicable, resting on
-      that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
-    The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has a fire window, or glass in a fire door, its sidelights or its transom (Gordium: Fire-rated glazing), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Fire-rated glazing; a No the model contradicts isn''t taken.'
+    Shown for every building: 703.4 reaches fire-resistance-rated glazing used as part of a wall (707; 716.1.2.3), which Gordium: Fire-rated glazing doesn''t ask about, so a No there never sets it aside (review round 1).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_703_6_noncombustible_protection_time
@@ -8309,7 +8296,6 @@ rules:
   kind: flag
   topic: fire_separation
   title: Masonry chimneys through floors (BCNYS 712.1.8)
-  applies_when: shafts_or_floor_openings
   sources:
   - file: gov.ny.building.2025.pdf
     page: 177
@@ -8323,21 +8309,8 @@ rules:
     expect: needs_review
     note: 'An approved vertical opening for a masonry chimney is permitted where the space around it is fireblocked at each
       floor level per 718.2.5: what each opening is and how it is protected isn''t in the model, so a person''s check.'
-  - given:
-      shafts_or_floor_openings: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      shafts_or_floor_openings: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Shafts or floor openings: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
-    The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has a shaft or another opening through a floor or roof (its interior exit stairways'' and ramps'' enclosures aside) (Gordium:
-    Shafts or floor openings), so it shows only where the building may have one, and is set aside (not applicable, resting
-    on the statement, never a pass) where the architect answers No to Gordium: Shafts or floor openings; a No the model contradicts
-    isn''t taken.'
+    Shown for every building: an architect may not count a chimney''s way through a floor as a floor opening, so a No to Gordium: Shafts or floor openings never sets it aside (review round 1).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_712_1_10_parking_garages
@@ -8456,7 +8429,6 @@ rules:
   kind: flag
   topic: fire_separation
   title: Duct systems within a parking garage (BCNYS 712.1.10.3)
-  applies_when: shafts_or_floor_openings
   sources:
   - file: gov.ny.building.2025.pdf
     page: 178
@@ -8472,21 +8444,8 @@ rules:
     note: 'Vertical openings for mechanical exhaust or supply ducts in a parking garage complying with Sections 406.5 and
       406.6 may be unenclosed where the duct system is within the garage and serves only it: ducts and dampers aren''t in
       the model, so a person''s check.'
-  - given:
-      shafts_or_floor_openings: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      shafts_or_floor_openings: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Shafts or floor openings: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
-    The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has a shaft or another opening through a floor or roof (its interior exit stairways'' and ramps'' enclosures aside) (Gordium:
-    Shafts or floor openings), so it shows only where the building may have one, and is set aside (not applicable, resting
-    on the statement, never a pass) where the architect answers No to Gordium: Shafts or floor openings; a No the model contradicts
-    isn''t taken.'
+    Shown for every building: an architect may not count a duct''s way through a floor as a floor opening, so a No to Gordium: Shafts or floor openings never sets it aside (review round 1).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_712_1_11_mezzanines
@@ -8576,7 +8535,6 @@ rules:
   kind: flag
   topic: fire_separation
   title: Skylights in rated roofs (BCNYS 712.1.15)
-  applies_when: shafts_or_floor_openings
   sources:
   - file: gov.ny.building.2025.pdf
     page: 178
@@ -8595,21 +8553,8 @@ rules:
       its structural integrity; unprotected skylights aren''t permitted in a roof required to be rated per 705.9.6; and the
       supporting construction is protected to give the rating of the horizontal assembly it supports: what each opening is
       and how it is protected isn''t in the model, so a person''s check.'
-  - given:
-      shafts_or_floor_openings: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      shafts_or_floor_openings: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Shafts or floor openings: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
-    The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has a shaft or another opening through a floor or roof (its interior exit stairways'' and ramps'' enclosures aside) (Gordium:
-    Shafts or floor openings), so it shows only where the building may have one, and is set aside (not applicable, resting
-    on the statement, never a pass) where the architect answers No to Gordium: Shafts or floor openings; a No the model contradicts
-    isn''t taken.'
+    Shown for every building: a skylight is an opening through a roof, which Gordium: Shafts or floor openings doesn''t ask about, so a No there never sets it aside (review round 1).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_713_3_materials
@@ -9418,7 +9363,7 @@ rules:
   kind: flag
   topic: fire_separation
   title: Ducts crossing between shafts (BCNYS 717.1.1)
-  applies_when: shafts_or_floor_openings
+  applies_when: shafts_or_floor_openings or elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 191
@@ -9435,19 +9380,22 @@ rules:
       shaft is protected with dampers complying with Section 717: ducts and dampers aren''t in the model, so a person''s check.'
   - given:
       shafts_or_floor_openings: true
+      elevators: true
     expect: needs_review
     note: 'The building has it, as stated: as before, a person''s check.'
   - given:
       shafts_or_floor_openings: false
+      elevators: false
     expect: not_applicable
-    note: 'The architect answers No (Gordium: Shafts or floor openings: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
+    note: 'The architect answers No (Gordium: Shafts or floor openings: No and Gordium: Elevators or lifts: No): the building
+      has none, so not applicable, resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
     The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
     has a shaft or another opening through a floor or roof (its interior exit stairways'' and ramps'' enclosures aside) (Gordium:
-    Shafts or floor openings), so it shows only where the building may have one, and is set aside (not applicable, resting
-    on the statement, never a pass) where the architect answers No to Gordium: Shafts or floor openings; a No the model contradicts
-    isn''t taken.'
+    Shafts or floor openings) or an elevator, escalator, moving walk or platform lift (Gordium: Elevators or lifts: a hoistway
+    is a shaft), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Shafts or floor openings and Gordium: Elevators or lifts; a No
+    the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_717_1_2_ducts_without_dampers
@@ -9522,7 +9470,6 @@ rules:
   kind: flag
   topic: fire_separation
   title: Fire dampers and smoke control systems (BCNYS 717.2.1)
-  applies_when: smoke_control_system
   sources:
   - file: gov.ny.building.2025.pdf
     page: 191
@@ -9541,21 +9488,8 @@ rules:
       protection is used; where ordinary ventilation systems with their ducts and dampers serve as part of the smoke control
       system, the rational analysis Section 909.4 requires covers how they are expected to perform in smoke control: ducts
       and dampers aren''t in the model, so a person''s check.'
-  - given:
-      smoke_control_system: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No): the building has none, so not applicable,
-      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
-    The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway (Gordium: Smoke control or
-    pressurization), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
-    never a pass) where the architect answers No to Gordium: Smoke control or pressurization; a No the model contradicts isn''t
-    taken.'
+    Shown for every building: Gordium sets a flag aside on Smoke control or pressurization only beside the facts under which a section can require one (Smokeproof enclosures, underground, high-rise, aircraft-related: 909.20''s flags), so a No to it alone never sets this aside (review round 1).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_717_2_2_hazardous_exhaust_ducts
@@ -10163,7 +10097,7 @@ rules:
   kind: flag
   topic: fire_separation
   title: Ducts through shaft enclosures (BCNYS 717.5.3)
-  applies_when: shafts_or_floor_openings
+  applies_when: shafts_or_floor_openings or elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 193
@@ -10208,26 +10142,29 @@ rules:
       State prohibits dampers: ducts and dampers aren''t in the model, so a person''s check.'
   - given:
       shafts_or_floor_openings: true
+      elevators: true
     expect: needs_review
     note: 'The building has it, as stated: as before, a person''s check.'
   - given:
       shafts_or_floor_openings: false
+      elevators: false
     expect: not_applicable
-    note: 'The architect answers No (Gordium: Shafts or floor openings: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
+    note: 'The architect answers No (Gordium: Shafts or floor openings: No and Gordium: Elevators or lifts: No): the building
+      has none, so not applicable, resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
     The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
     has a shaft or another opening through a floor or roof (its interior exit stairways'' and ramps'' enclosures aside) (Gordium:
-    Shafts or floor openings), so it shows only where the building may have one, and is set aside (not applicable, resting
-    on the statement, never a pass) where the architect answers No to Gordium: Shafts or floor openings; a No the model contradicts
-    isn''t taken.'
+    Shafts or floor openings) or an elevator, escalator, moving walk or platform lift (Gordium: Elevators or lifts: a hoistway
+    is a shaft), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Shafts or floor openings and Gordium: Elevators or lifts; a No
+    the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_717_5_3_1_continuous_upward_airflow
   kind: flag
   topic: fire_separation
   title: No dampers where a shaft must keep air flowing up (BCNYS 717.5.3.1)
-  applies_when: shafts_or_floor_openings
+  applies_when: shafts_or_floor_openings or elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 193
@@ -10243,19 +10180,22 @@ rules:
       damper closing would stop the flow: ducts and dampers aren''t in the model, so a person''s check.'
   - given:
       shafts_or_floor_openings: true
+      elevators: true
     expect: needs_review
     note: 'The building has it, as stated: as before, a person''s check.'
   - given:
       shafts_or_floor_openings: false
+      elevators: false
     expect: not_applicable
-    note: 'The architect answers No (Gordium: Shafts or floor openings: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
+    note: 'The architect answers No (Gordium: Shafts or floor openings: No and Gordium: Elevators or lifts: No): the building
+      has none, so not applicable, resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
     The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
     has a shaft or another opening through a floor or roof (its interior exit stairways'' and ramps'' enclosures aside) (Gordium:
-    Shafts or floor openings), so it shows only where the building may have one, and is set aside (not applicable, resting
-    on the statement, never a pass) where the architect answers No to Gordium: Shafts or floor openings; a No the model contradicts
-    isn''t taken.'
+    Shafts or floor openings) or an elevator, escalator, moving walk or platform lift (Gordium: Elevators or lifts: a hoistway
+    is a shaft), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Shafts or floor openings and Gordium: Elevators or lifts; a No
+    the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_717_5_4_fire_partition_ducts
@@ -11684,7 +11624,7 @@ rules:
       precast and precast, prestressed concrete assemblies; Chapter 5 of ASCE 29 for steel assemblies; or Chapter 16 of ANSI/AWC
       NDS for exposed wood members and wood decking: the calculation isn''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
-    Shown for every building.
+    Shown for every building. Its "Chapter 16" is Chapter 16 of ANSI/AWC NDS, a standard, not this book's Chapter 16 that 19 NYCRR §1221.2(e)(1) amends (Figure 1608.2(5)).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_722_2_1_1_cast_in_place_or_precast_walls
@@ -12374,7 +12314,7 @@ rules:
       each hook''s extension the larger of six bar diameters and that Section 25.3.2 of ACI 318 requires, the hooks projecting
       into the column''s core: the calculation isn''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
-    Shown for every building.
+    Shown for every building. Its ACI 318 is a Chapter 35 entry, among those 19 NYCRR §1221.2(e)(2) corrects for New York (DOS's rule text, pp.11-14; the book's sources.yaml notes), so a person checking it reads that entry as amended.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_722_2_4_4_columns_in_walls
@@ -12691,7 +12631,7 @@ rules:
     expect: needs_review
     note: 'Where fire resistance is calculated per Section 722, a wall or partition of solid or hollow clay masonry units
       takes its rating from Table 722.4.1(1) or Table 722.4.1(2); with Table 722.4.1(1), the unit''s equivalent thickness
-      is Te = Vn/LH (Equation 7-8: net volume over specified length times height), and its rating may be used in 722.4.2''s
+      is its net volume over its specified length times its height (Equation 7-8), and its rating may be used in 722.4.2''s
       calculation: the calculation isn''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
     Shown for every building.
@@ -13261,7 +13201,7 @@ rules:
     expect: needs_review
     note: 'Where fire resistance is calculated per Section 722, a larger or smaller beam may be substituted for one in an
       approved restrained or unrestrained assembly protected by sprayed fire-resistive material (SFRM) where the SFRM''s thickness
-      is adjusted by Equation 7-17, h2 = h1[(W1/D1) + 0.60]/[(W2/D2) + 0.60]; beams and girders protected by intumescent fire-resistive
+      is adjusted by Equation 7-17 (from each beam''s weight per foot over its heated perimeter); beams and girders protected by intumescent fire-resistive
       material are rated by fire-resistance tests per Section 703.2: the calculation isn''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
     Shown for every building.
