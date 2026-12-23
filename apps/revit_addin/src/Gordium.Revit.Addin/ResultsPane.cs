@@ -25,30 +25,12 @@ internal sealed class ResultsPane : IDockablePaneProvider
     public void SetupDockablePane(DockablePaneProviderData data)
     {
         data.FrameworkElement = View();
-        _focus ??= new PaneFocus(View(), Activated);
         data.VisibleByDefault = false;
         data.InitialState = new DockablePaneState
         {
             DockPosition = DockPosition.Tabbed,
             TabBehind = DockablePanes.BuiltInDockablePanes.PropertiesPalette,
         };
-    }
-
-    /// <summary>The pane shown, and the keyboard back in it after a second or more away, each logged with its time
-    /// (setup_pane_activated): <see cref="PaneFocus"/>, which the pane renders drive with real WPF focus.</summary>
-    private static PaneFocus? _focus;
-
-    private static void Activated(string how, double? away)
-    {
-        try
-        {
-            Trial.Log("pane", new Dictionary<string, object?>
-            {
-                ["setup_pane_activated"] = DateTimeOffset.Now.ToString("o"), ["how"] = how,
-                ["away_s"] = away is { } s ? Math.Round(s, 1) : null, ["shows_setup"] = ShowsSetup(),
-            });
-        }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Whether a check waits for Revit or runs: the pane's own busy state (from Save and check's or Check
