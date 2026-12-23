@@ -115,6 +115,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     public string AgainWords => _again.Content as string ?? CheckWords.Check;
 
     private readonly C.TextBlock _status = Small("");
+
+    /// <summary>The line under the header's frame: it scrolls past <see cref="CheckAgainState.WholeLines"/> while the line
+    /// holds Save's warning (any other line is trimmed at three lines).</summary>
+    private readonly C.ScrollViewer _statusScroll = new()
+    {
+        VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled,
+    };
     // GOD-12 item 5: "Model changed after 14:32" pinned under the header while the results are out of date (the banner in
     // the list scrolls away with it)
     private readonly C.Border _staleStrip = new() { Visibility = W.Visibility.Collapsed, Tag = StaleStripTag };
@@ -431,13 +438,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _status.Visibility = W.Visibility.Collapsed;
         _status.FontStyle = W.FontStyles.Italic;
         // the panel's one channel for problems and what to do about them, which comes last ("...: click Check again"):
-        // wrapped, at most three lines (so it never pushes the list off), the last trimmed, the whole on hover
+        // wrapped, at most three lines (so it never pushes the list off), the last trimmed, the whole on hover; a line
+        // holding Save's warning whole, up to CheckAgainState.WholeLines, then it scrolls (never pushing the list off
+        // a short dock: the orchestrator's round 2 on #616)
         _status.TextWrapping = W.TextWrapping.Wrap;
         _status.TextTrimming = W.TextTrimming.CharacterEllipsis;
         _status.MaxHeight = 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
         // a live region (GOD-12 item 1): a screen reader says "Checking…" and "Checked 14:32 · no result changed" as they come
         W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);
-        head.Children.Add(_status);
+        _statusScroll.Content = _status;
+        head.Children.Add(_statusScroll);
         // out of date (GOD-12 item 5): one line pinned here, the clock and "Model changed after 14:32", never scrolled away
         _staleWords.FontWeight = W.FontWeights.SemiBold;
         // the redesign: one banner over everything greyed, its one button Check again (the header's hidden meanwhile)
@@ -1938,9 +1948,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _statusWhole = whole;
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
-        // Save's warning whole, never trimmed, however narrow the pane (review rounds of #616); any other line at most
-        // three lines
-        _status.MaxHeight = whole || _checkAgainState.Shows(words, shown) ? double.PositiveInfinity : 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
+        // Save's warning whole, never trimmed, however narrow the pane (review rounds of #616), its frame bounded at
+        // CheckAgainState.WholeLines and scrolling past it; any other line at most three lines
+        var lineHeight = 1.4 * PanelTokens.TypeOf(Caption).Size;
+        whole |= _checkAgainState.Shows(words, shown);
+        _status.MaxHeight = whole ? double.PositiveInfinity : 3 * lineHeight;
+        _statusScroll.MaxHeight = whole ? CheckAgainState.WholeLines * lineHeight : double.PositiveInfinity;
+        _statusScroll.ScrollToTop();
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
         if (announce && changed && words.Length > 0
             && (W.Automation.Peers.UIElementAutomationPeer.FromElement(_status)

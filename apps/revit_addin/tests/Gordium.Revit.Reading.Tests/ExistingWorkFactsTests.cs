@@ -369,7 +369,23 @@ public sealed class ExistingWorkFactsTests
         Assert.DoesNotContain("ResultsPane.Say(said);", refreshed, StringComparison.Ordinal);
         Assert.Contains("ResultsPane.Say(SaveWords.With(refused, warning), warning is not null);", refreshed, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs"));
-        Assert.Contains("_status.MaxHeight = whole || _checkAgainState.Shows(words, shown) ? double.PositiveInfinity : 3 * ", view, StringComparison.Ordinal);
+        // whole, yet bounded: the frame scrolls past WholeLines, which fits the longest warning in the narrowest pane
+        // (the orchestrator's round 2 on 556969a: no limit, so a long list of refusals pushed the form off a short dock)
+        Assert.Contains("_status.MaxHeight = whole ? double.PositiveInfinity : 3 * lineHeight;", view, StringComparison.Ordinal);
+        Assert.Contains("_statusScroll.MaxHeight = whole ? CheckAgainState.WholeLines * lineHeight : double.PositiveInfinity;", view, StringComparison.Ordinal);
+        Assert.Contains("_statusScroll.Content = _status;", view, StringComparison.Ordinal);
+        Assert.InRange(CheckAgainState.WholeLines, 4, 24);                    // finite: never the whole pane
+        var all = Model(new()
+        {
+            [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ExistingBuildingMethod.Guid] = Text("Work area"),
+            [Marks.AlterationLevel.Guid] = Text("Level 2"), [Marks.ChangeOfOccupancy.Guid] = new(true, 1),
+            [Marks.BedAndBreakfast.Guid] = new(true, 1), [Marks.PreviousOccupancyGroups.Guid] = Text("R-3"),
+        });
+        var longest = ExistingWorkFacts.SaveWarning(Screen(all, new SetupDraft()), new SetupDraft())!;
+        Assert.Equal(ExistingWorkFacts.Signs.Count, ExistingWorkFacts.HeldBesideNew(Screen(all, new SetupDraft()), new SetupDraft()).Count);
+        var line = SaveWords.With(SaveWords.With("Saved as one undo step (Ctrl+Z undoes it).", ScreenOne.ConfirmZoneFirst), longest);
+        // each line's last word wrapped whole: a line holds a word fewer, about 10 characters, than its width
+        Assert.True(line.Length <= CheckAgainState.WholeLines * (CheckAgainState.NarrowLineChars - 10), $"{line.Length} characters");
         // said again as it is (a check's end, Save's end), the line stays whole (the full-PR round on f26c25d)
         Assert.Contains("whole |= _statusWhole && words.Length > 0 && string.Equals(_status.Text, words, StringComparison.Ordinal);", view, StringComparison.Ordinal);
         // no check sent: the form first, then the line (the form shown anew clears the line said before it)

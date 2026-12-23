@@ -145,8 +145,19 @@ public sealed class CheckAgainState
         return line.Length == 0 ? _notice : $"{line} {_notice}";
     }
 
+    /// <summary>The most lines the panel's line takes while it holds Save's warning (three otherwise), then it scrolls:
+    /// room for the longest warning (every fact only existing work has held, each with how to settle it) after what
+    /// Save did and "Confirm or change the zoning district to continue.", at <see cref="NarrowLineChars"/> a line, so it
+    /// reads whole in the narrowest pane, yet a long list of refused writes never pushes the form or the results off a
+    /// short dock (the orchestrator's round 2 on #616 at 556969a: the line had no limit).</summary>
+    public const int WholeLines = 22;
+
+    /// <summary>The characters a caption line holds in the narrowest pane (340 px, Gordium's renders and the dock's
+    /// least: about 6.5 px a character of the italic caption type, less the pane's margins), for <see cref="WholeLines"/>.</summary>
+    public const int NarrowLineChars = 45;
+
     /// <summary>Whether <paramref name="line"/> carries the kept notice for the project on screen (<paramref name="shown"/>):
-    /// the panel then gives its line room for it whole.</summary>
+    /// the panel then gives its line room for it whole (<see cref="WholeLines"/>).</summary>
     public bool Shows(string line, string? shown) =>
         _notice.Length > 0 && shown == _noticeFor && line.Contains(_notice, StringComparison.Ordinal);
 }
