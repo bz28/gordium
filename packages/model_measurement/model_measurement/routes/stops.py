@@ -286,7 +286,7 @@ STOPS = {
     "area_no_rooms": "no indoor room is drawn on {name}, so the areas its rooms count in aren't known",
     "area_main_occupancy_unknown": "the room {name} may be an accessory occupancy (508.2), and which occupancy is the "
                                    "building's main one isn't settled by its stated groups (Gordium reads it for Groups R, "
-                                   "I-4 and E only, and for one group or groups of the same use), "
+                                   "I-4 and E only, and only where one group is stated), "
                                    "so the story's accessory area isn't known",
     "area_accessory_maybe": "the room {name} has no Gordium: Function of the building's main occupancy ({main}), so it may "
                             "be an accessory occupancy (508.2) besides the storage rooms: the story's accessory area "
@@ -301,6 +301,10 @@ STOPS = {
     "area_not_occupied_use": "the room {name} is marked Gordium: Not occupied but Gordium: Use {use}: a room nobody "
                              "occupies isn't used as one, so the two marks disagree, and whether it is an accessory "
                              "occupancy (508.2) turns on which is right: the story's accessory area isn't known",
+    "area_exit_function": "the room {name} is an exit (a stair enclosure or an exit passageway, used for nothing but "
+                          "egress, 1023.1) but is marked Gordium: Function {function}: the two disagree, and whether it "
+                          "is an accessory occupancy (508.2) turns on which is right: the story's accessory area isn't "
+                          "known",
     "area_unwalled_covered": "whether the building has covered areas with no walls (a carport, or parking under the floor "
                              "above, open on a side) isn't stated as No (Gordium: Covered areas without walls): such an "
                              "area lies outside {name}'s exterior walls, so no room shows it, and it may be an "

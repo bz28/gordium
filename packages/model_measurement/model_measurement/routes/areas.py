@@ -28,17 +28,18 @@ it is then never claimed on too small an area.
 
 The storage area stands for every accessory occupancy on the story (508.2: "occupancies ancillary to the main
 occupancy", storage rooms among them) only where no other room may be one (only_storage_accessory, GOD-129): every
-room is storage, a corridor, toilet or closet by its use, an exit, a vestibule (Gordium: Function Vestibule with Use
-Lobby: with no use it never reaches this, stopping on its missing use first), stated occupied by nobody (Use Other,
-with no function that says otherwise), or holds a function of the building's main occupancy (Group R: residential); the rooms
-cover the story inside its exterior walls (an open area, such as parking under the building, is no room and would go
-unseen: GOD-112); and the building states it has no covered area without walls (`unwalled_covered_areas` false: a
-carport or parking under the floor above with no wall on its open side lies outside the story's outline, so neither
-a room nor the coverage check sees it). A use and a function that disagree (a corridor marked Assembly standing space
-or Parking garage), Not occupied beside a use or a function of a room that is used (a kitchen, a workroom, a storeroom, a
-warehouse, a parking garage: the marks disagree), or Use Other beside Accessory storage or
-mechanical equipment room (it may be a storeroom: the Dec 2 reading of it as a mechanical room is the exit routes'
-alone), hold it for a person. Otherwise the storage area isn't the story's accessory area, and it isn't measured.
+room is storage, a corridor, toilet or closet by its use, an exit with no function that says otherwise, a vestibule
+(Gordium: Function Vestibule with Use Lobby: with no use it never reaches this, stopping on its missing use first),
+stated occupied by nobody (Use Other, with no function that says otherwise), or holds a function of the building's
+main occupancy (one group stated; Group R: residential); the rooms cover the story inside its exterior walls (an open
+area, such as parking under the building, is no room and would go unseen: GOD-112); and the building states it has
+no covered area without walls (`unwalled_covered_areas` false: a carport or parking under the floor above with no
+wall on its open side lies outside the story's outline, so neither a room nor the coverage check sees it). A use and
+a function that disagree (a corridor marked Assembly standing space or Parking garage, a stair enclosure marked
+Storage), Not occupied beside a use or a function of a room that is used (a kitchen, a workroom, a storage room, a
+warehouse, a parking garage: the marks disagree), or Use Other beside Accessory storage or mechanical equipment room
+(it may be a storeroom: the Dec 2 reading of it as a mechanical room is the exit routes' alone), hold it for a
+person. Otherwise the storage area isn't the story's accessory area, and it isn't measured.
 
 Day-care net area: the rooms marked `day_care`, inside their walls (Table 1004.1.1 "net"); the computed occupant load
 is that divided by 35 (shown beside a stated one).
@@ -68,8 +69,9 @@ NOT_NET_USES = ("corridor", "toilet", "closet")
 # its use): Group R is "the use of a building ... for sleeping purposes" (310.1; R-2 to R-4, 310.3 to 310.5; R-1,
 # 310.2), Table 1004.5's "Residential"; Group I-4 is "day care facilities" (308.5), "Day care" (which the use Day care
 # says too); Group E is "educational purposes" and its "day care facilities" (305.1, 305.2), "Classroom", "Vocational
-# shop" and "Day care". Any other group, groups whose functions differ (a mixed building: which is main isn't stated),
-# or none stated, settles none: every room that isn't storage or unoccupied keeps the storage area from standing
+# shop" and "Day care". Any other group, two or more groups (a mixed building, 508.1: which is main isn't stated, and
+# an R-1 part may be accessory to an R-2 building's, its rooms Residential too: #596's review round 2), or none
+# stated, settles none: every room that isn't storage or unoccupied keeps the storage area from standing
 MAIN_FUNCTIONS = {**{g: frozenset({"residential"}) for g in ("R-1", "R-2", "R-3", "R-4")},
                   "I-4": frozenset({"day_care"}), "E": frozenset({"day_care", "classroom", "vocational_shop"})}
 OUTDOOR_FUNCTIONS = ("porch", "balcony", "deck", "terrace")   # read by routes/outdoor.py: never a room's occupancy here
@@ -140,13 +142,14 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
     is a corridor, toilet or closet by its use (its function never saying otherwise), an exit, a vestibule (Use Lobby,
     Function Vestibule), stated occupied by nobody (Use Other, with no function or one of the main occupancy, Vestibule
     or an outdoor word: any other use or function, a kitchen's, a workroom's, a storeroom's, a warehouse's or a parking
-    garage's among them, says it is used, so the two marks disagree and a person checks), a mechanical room stated Workroom, or holds a function of the main
-    occupancy (MAIN_FUNCTIONS); a room holding a stair is no exception (an open stair may stand in a lounge: review
-    round 1); the rooms cover the story; and `unwalled` (building.unwalled_covered_areas) is stated false."""
+    garage's among them, says it is used, so the two marks disagree and a person checks; a storage room so marked
+    too), a mechanical room stated Workroom, or holds a function of the main occupancy (MAIN_FUNCTIONS, one group
+    stated); an exit only with no function or one of those (a storeroom's on a stair enclosure disagrees); a room
+    holding a stair is no exception (an open stair may stand in a lounge: review round 1); the rooms cover the
+    story; and `unwalled` (building.unwalled_covered_areas) is stated false."""
     _rooms_known(story, uses, list(unknown_spaces))
-    main = {MAIN_FUNCTIONS.get(g) for g in groups} if isinstance(groups, list) and groups and \
-        all(isinstance(g, str) for g in groups) else {None}
-    main = None if None in main or len(main) != 1 else main.pop()
+    one = set(groups) if isinstance(groups, list) and groups and all(isinstance(g, str) for g in groups) else set()
+    main = MAIN_FUNCTIONS.get(one.pop()) if len(one) == 1 else None      # one group stated (round 2), else none
     for r in sorted(story.rooms.values(), key=lambda r: r.id):
         use, fn = uses[r.id], r.function
         # a function beside a use of no occupancy that says otherwise: any word but the main occupancy's, a vestibule,
@@ -154,6 +157,20 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
         # mall, a warehouse), a word it doesn't know, a value that isn't a word, or a storeroom's beside a closet or
         # toilet (left out of the storage area, so it may be uncounted storage) is no exception (rounds 4 and 5)
         fn = None if fn == "" else fn                 # a blank function is none (round 5)
+        if use == "accessory_storage" and r.not_occupied:
+            # storage marked occupied by nobody ("not a room visited for storage", interior_description_format.md):
+            # counted it may fail on a shaft, left out pass on a storeroom; a person checks (#596's review round 2)
+            raise Stop("area_not_occupied_use", name=r.name, use=room_use.USE_WORDS[use])
+        if r.id in exits and r.id not in unsure and fn is not None and not (isinstance(fn, str) and (
+                fn == "vestibule" or fn in OUTDOOR_FUNCTIONS or (main is not None and fn in main))):
+            # an exit used "for any purpose other than as a means of egress and a circulation path" (BCNYS 1023.1,
+            # 1024.1) is what its function says: a storeroom or a shop marked on a stair enclosure is two marks that
+            # disagree, and which is right decides 508.2.3 (#596's review round 2)
+            if main is None:                          # which occupancy is main decides it first (round 5)
+                raise Stop("area_main_occupancy_unknown", name=r.name)
+            raise Stop("area_exit_function", name=r.name,
+                       function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str)
+                       else repr(fn))
         storeroom = fn in (room_use.MECHANICAL, "storage_stock_shipping") and use == "accessory_storage"
         # anything stated that isn't text reads as none of the list's words (floor.function_of), never no function
         occupied = fn is not None and (not isinstance(fn, str) or (fn != "vestibule" and fn not in OUTDOOR_FUNCTIONS

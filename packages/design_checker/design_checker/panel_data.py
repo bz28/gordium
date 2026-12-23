@@ -1323,8 +1323,8 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # review is said, not the question: review round 3)
         tags = sorted({t for m in missing if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
-        if tags:      # no question among the measures it waits on: nothing to decide (a story's 508.2.3 row waiting
-            #           on its accessory area, its net area's two bounds no question: #596's review round 1)
+        if tags:      # no measure it waits on is given as readings: no question to decide (a story's 508.2.3 row
+            #           waiting on its accessory area alone: #596's review round 1)
             add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
                  "questions": tags})
     elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always and \

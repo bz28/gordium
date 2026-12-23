@@ -134,14 +134,15 @@ def test_a_room_of_another_function_or_none_may_be_an_accessory_occupancy():
 
 
 @pytest.mark.parametrize("groups", [None, (), ("B",), ("A-2",), ("S-1",), ("M",), ("R-2", "B"), ("R-2", "S-2"),
-                                    ("R-2", "E"), ("I-1",), (7,)])
+                                    ("R-2", "E"), ("I-1",), (7,), ("R-1", "R-2"), ("R-2", "R-3"), ("R-2", "R-4")])
 def test_any_other_group_mixed_groups_or_none_settle_no_main_occupancy(groups):
-    """508.2's main occupancy is read only from Groups R (310.1), I-4 (308.5) and E (305.1, 305.2), one group or
-    groups of the same use: any other group, a building of two uses, or none stated stays in review."""
+    """508.2's main occupancy is read only from Groups R (310.1), I-4 (308.5) and E (305.1, 305.2), one
+    group stated: any other group, two or more groups (an R-1 part may be accessory to an R-2 building's, its rooms
+    Residential too: #596's review round 2, confirmed by two skeptics), or none stated stays in review."""
     assert _stop(_covered(), groups=groups) == STOPS["area_main_occupancy_unknown"].format(name="L")
 
 
-@pytest.mark.parametrize("groups, fn", [(("R-1",), "residential"), (("R-2", "R-3"), "residential"),
+@pytest.mark.parametrize("groups, fn", [(("R-1",), "residential"), (("R-2", "R-2"), "residential"),
                                         (("I-4",), "day_care"), (("E",), "classroom"), (("E",), "day_care")])
 def test_the_groups_read_settle_their_own_functions(groups, fn):
     desc = _covered()
@@ -151,11 +152,16 @@ def test_the_groups_read_settle_their_own_functions(groups, fn):
 
 def test_a_room_holding_a_stair_is_no_exception():
     """Review round 1 (finding 2, confirmed by two skeptics): an open stair may stand in a lounge, so a room a flight
-    stands in is judged by its function like any other; only an exit is left out."""
+    stands in is judged by its function like any other; only an exit is left out, and only with no function that says
+    otherwise (round 2: an exit marked a lounge disagrees, BCNYS 1023.1)."""
     desc = _covered()
     desc["rooms"][0]["function"] = "assembly_unconcentrated"
     assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+    assert _stop(desc, exits={"L"}) == STOPS["area_exit_function"].format(
+        name="L", function="Assembly unconcentrated (tables and chairs)")
+    desc["rooms"][0]["function"] = None
     _only(desc, exits={"L"})
+    desc["rooms"][0]["function"] = "assembly_unconcentrated"
     assert _stop(desc, exits={"L"}, unsure={"L"}) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
 
 
@@ -340,3 +346,31 @@ def test_an_area_resting_on_the_not_occupied_mark_says_so():
     assert [r["value"] for r in story["readings"]["story_accessory_area"]] == [0.0, 0.0]
     assert story["architect_stated"]["story_accessory_area"] == words
     assert story["architect_stated"]["story_net_floor_area"] == words
+
+
+@pytest.mark.parametrize("fn", ["storage_stock_shipping", "mercantile", "business", 5])
+def test_an_exit_whose_function_says_it_is_used_holds_the_row(fn):
+    """#596's review round 2 (a false pass, confirmed by two skeptics): an exit room was left out before its function
+    was read, so a stair enclosure marked Storage, stock or shipping area (or Mercantile) let 508.2.3 pass on 0 sf. An
+    exit is used for nothing but egress (BCNYS 1023.1, 1024.1): such a function disagrees, and a person checks. With
+    no function, the main occupancy's, or a vestibule's, it stands as before."""
+    from model_measurement.routes import room_use
+    desc = _covered()
+    desc["rooms"][0].update(use="other", function=fn)
+    want = room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str) else repr(fn)
+    assert _stop(desc, exits={"L"}) == STOPS["area_exit_function"].format(name="L", function=want)
+    assert _stop(desc, exits={"L"}, groups=None) == STOPS["area_main_occupancy_unknown"].format(name="L")
+    for agrees in (None, "residential", "vestibule"):
+        desc["rooms"][0]["function"] = agrees
+        _only(desc, exits={"L"})
+
+
+def test_a_storage_room_marked_not_occupied_holds_the_row():
+    """#596's review round 2 (confirmed by two skeptics): Use Accessory storage beside Not occupied ("not a room
+    visited for storage") was counted in the storage area while the net area left it out, a fail on marks that
+    disagree. A person checks."""
+    desc = _covered()
+    desc["rooms"][0].update(use="accessory_storage", function=None, not_occupied=True)
+    assert _stop(desc) == STOPS["area_not_occupied_use"].format(name="L", use="Accessory storage")
+    desc["rooms"][0]["not_occupied"] = False
+    _only(desc)                                          # counted as storage, as stated
