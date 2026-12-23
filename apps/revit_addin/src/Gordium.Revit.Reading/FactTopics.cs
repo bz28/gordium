@@ -106,8 +106,8 @@ public static class FactTopics
         answered > 0 ? $"{answered} answered" : facts.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Whether a field holds an answer, chosen here or saved (a blank is not answered). A field with choices
-    /// holds one only as one of its choices (<see cref="ChooseMenu.Held"/>, what its toggle or menu shows: review round
-    /// 1, words Revit holds that match no choice counted as answered beside a toggle saying "Not answered"); a typed
+    /// holds one only as one of its choices (<see cref="ChooseMenu.Held"/>, what its switch or menu shows: review round
+    /// 1, words Revit holds that match no choice counted as answered beside a blank toggle); a typed
     /// field (a number, a length, words) holds what it says.</summary>
     public static bool Answered(SetupField field, SetupDraft draft)
     {
