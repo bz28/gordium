@@ -427,7 +427,8 @@ CLOSE_LEVELS = 90.0                 # in: 7 ft 6 in, levels nearer than this may
 UNLISTED_LEVEL = "(a level the stairs reach or the stated story count shows that isn't listed)"
 STORIES_SHORT = ("(a story the stated story count shows: the levels drawn make fewer stories, a level with no rooms "
                  "(a roof) counted as none and levels under 7 ft 6 in apart (a split level) as one, so a story may be "
-                 "missing from the model; where none is, the door's load is worked out by hand)")   # (GOD-183)
+                 "missing from the model, or the stated stories above grade plane may be too many; where neither, the "
+                 "door's load is worked out by hand)")   # (GOD-183)
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
