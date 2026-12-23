@@ -1042,9 +1042,11 @@ def test_a_side_rooms_use_not_on_the_list_may_be_a_corridor(use):
 
 # ---- GOD-19: the levels whose occupants may arrive (routes._arrivals), review round 1 ------------------------------
 
-def _arrive(desc):
+def _arrive(desc, ground={"flat": 0.0}):
+    """The levels' arrivals, the ground stated flat at Level 1's floor (GOD-135: the one door-out story is the way in
+    only where the ground shows it above grade plane)."""
     stairs = routes._stair_points(desc)
-    return routes._arrivals(desc, stairs, [lv["id"] for lv in desc["levels"]], None, read(desc))
+    return routes._arrivals(desc, stairs, [lv["id"] for lv in desc["levels"]], None, read(desc), ground)
 
 
 def test_the_levels_a_flight_reaches_send_occupants_and_a_roomless_level_beyond_them_none():
@@ -1064,7 +1066,7 @@ def test_a_level_with_rooms_is_never_left_out_by_the_flights_reach():
     desc["levels"].append({"id": "L3", "name": "Level 3", "elevation": 20})
     desc["rooms"].append(room("kL3", rect(0, 6.5, 20, 26.5), use="other", lockable=False, level="L3",
                               floor_elevation=20))
-    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "L3"], None, read(desc))
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "L3"], None, read(desc), {"flat": 0.0})
     assert got["L1"][0] == [["L2"], ["L3"]]
 
 
@@ -1237,3 +1239,33 @@ def test_a_door_out_story_the_ground_or_a_stated_no_basements_shows_above_grade_
         if r.get("level") == "L1":
             r["floor_elevation"] = -5
     assert _unlisted(near, {"flat": -10.0})
+
+
+def test_finished_ground_at_an_opening_above_the_flat_ground_never_proves_the_way_in():
+    """Round 1 of the review: flat ground stated at the basement's floor (-10 ft), but an opening on Level 1 states the
+    finished ground outside it at 0 ft: the ground disagrees (story_place's ground_disagrees), the basement may be
+    buried, so it is never the way in."""
+    desc = _walk_out_only()
+    desc["openings"] = [{"id": "o1", "level": "L1", "ground_outside": 0}]
+    assert _unlisted(desc, {"flat": -10.0})
+
+
+def test_the_floor_next_above_is_the_next_storys_lowest_room_floor_never_its_levels_elevation():
+    """Round 1: flat ground at the basement's floor (-10 ft); Level 1's level at -3 ft (7 ft up) but a sunken room on it
+    at -5.5 ft, 4.5 ft up: item 1 ("more than 6 feet") isn't met, so the basement isn't the way in."""
+    desc = _walk_out_only()
+    for lv in desc["levels"]:
+        if lv["id"] == "L1":
+            lv["elevation"] = -3
+    for r in desc["rooms"]:
+        if r.get("level") == "L1":
+            r["floor_elevation"] = -3
+    desc["rooms"].append(room("sunk", rect(0, 27, 10, 35), use="other", lockable=False, level="L1",
+                              floor_elevation=-5.5))
+    assert _unlisted(desc, {"flat": -10.0})
+
+
+def test_a_no_basements_given_as_a_reading_to_confirm_never_proves_the_way_in():
+    """Round 1: the model's own reading of no basements, not yet confirmed (`reading` true), is no statement."""
+    desc = {**_walk_out_only(), "has_none": [{"kind": "basement", "source": "the model", "reading": True}]}
+    assert _unlisted(desc, None)

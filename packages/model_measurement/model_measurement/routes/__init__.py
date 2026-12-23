@@ -534,12 +534,17 @@ def _entrance_elevation(floor, elev, spans=None, ground=None, description=None):
     room, and counting the basement as a story above grade plane would meet a stated count with a story missing (its
     people never brought down). So it is taken only where
     - the architect states the house has no basements (`has_none`, as has_none.read takes the claim beside the
-      description: no floor more than 4 ft below the way in, no space of unknown use), or
-    - the ground stated shows it above grade plane (BCNYS 202 STORY ABOVE GRADE PLANE: "Any story having its finished
+      description: no floor more than 4 ft below the way in, no space of unknown use; never one given as a reading
+      to confirm, round 1), or
+    - the ground stated shows it above grade plane at every grade plane it allows, as the story places read it
+      (story_place._plane and _certainly_above; BCNYS 202 STORY ABOVE GRADE PLANE: "Any story having its finished
       floor surface entirely above grade plane, or in which the finished surface of the floor next above is: 1. More
-      than 6 feet (1829 mm) above grade plane"): flat ground (the grade plane and the finished ground everywhere,
-      story_place.py) with the story's lowest floor at it or above, and its floor above it or the next level's more
-      than 6 ft above it. Spot grades, existing or assumed ground, no ground: never (a walk-out stands on a slope).
+      than 6 feet (1829 mm) above grade plane; 2. More than 12 feet (3658 mm) above the finished ground level at any
+      point"): the grade plane's top from flat ground or finished spot grades, refused where finished ground stated at
+      an opening stands above the flat ground (round 1 of the review); the story's lowest room floor, and the floor
+      next above the nearest level's lowest room floor (never a level's own elevation: a sunken room, round 1; a
+      nearest level with no rooms may be a roof, so no floor next above). Existing or assumed ground, no ground:
+      never (a walk-out stands on a slope).
     Else None, as for two."""
     got = {lv: elev[lv] for lv, st in (floor.stories.items() if floor is not None else []) if elev.get(lv) is not None
            and any(OUTSIDE in d.sides for d in st.doors.values())}
@@ -548,20 +553,23 @@ def _entrance_elevation(floor, elev, spans=None, ground=None, description=None):
     here = next(iter(got.values()))
     if _no_basements(description):
         return here
-    flat = ground.get("flat") if isinstance(ground, dict) else None
-    if not isinstance(flat, (int, float)) or isinstance(flat, bool) or not math.isfinite(flat):
+    try:                                                 # the grade plane's top end as the story places read it
+        plane, _ = story_place._plane(ground, floor.stories, description, Reader(description["units"]))
+    except (TypeError, KeyError, ValueError, AttributeError):
+        plane = None                                     # (finished ground at an opening above flat ground: none)
+    if not isinstance(plane, dict) or plane.get("high") is None:
         return None
-    grade, slack = float(flat) * FOOT, 1 / 16
     lows = [(spans or {}).get(lv) for lv in got]
     if any(x is None for x in lows):
         return None                                      # a floor not read on it: may be below the ground
     low = min(x[0] for x in lows)
-    if low < grade - slack:
-        return None                                      # its floor below the ground: it may be a basement
-    if low > grade + slack:
-        return here                                      # entirely above grade plane
-    nexts = [e for e in elev.values() if e is not None and e > here + TOUCH_LEVEL]
-    return here if nexts and min(nexts) > grade + 6 * FOOT + slack else None
+    above = sorted((e, lv) for lv, e in elev.items() if e is not None and e > here + TOUCH_LEVEL)
+    nxt = None                                           # the floor next above: the nearest level's lowest room floor;
+    if above and above[0][1] in floor.stories:           # a level with no rooms nearest (a roof, or a story drawn
+        nxt = (spans or {}).get(above[0][1])             # bare) is no floor proven (story_place: a roof isn't one)
+        if nxt is None:
+            return None
+    return here if story_place._certainly_above(low, nxt, plane["high"], plane.get("point")) else None
 
 
 def _no_basements(description) -> bool:
@@ -573,7 +581,8 @@ def _no_basements(description) -> bool:
         claims, _ = has_none(description)
     except (TypeError, AttributeError, ValueError):
         return False
-    return "basement" in claims
+    got = claims.get("basement")
+    return isinstance(got, dict) and got.get("reading") is False   # a reading to confirm: never settled (round 1)
 
 
 def _floor_spans(description, elev) -> dict:
