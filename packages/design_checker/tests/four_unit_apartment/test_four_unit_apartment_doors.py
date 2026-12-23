@@ -45,6 +45,24 @@ def test_a_door_with_no_stated_clear_opening_is_never_sized_from_its_leaf(got):
     assert stated["results"][WIDTH] == present.REVIEW and stated["results"][HEIGHT] == present.REVIEW
 
 
+def test_a_door_on_a_test_stamp_is_never_sized_from_its_made_up_size(got):
+    """GOD-74 live re-check: a door type stamped by the Revit trial's Record houses (a made-up size, not an
+    architect's) gave "Door clear width at least 32 in (BCNYS 1010.1.1): complies". The add-in says so (`test_stamp`),
+    and both size rows need review, naming the test stamp, never a pass; the same door without it complies."""
+    desc = build.interior_of()
+    for d in desc["doors"]:
+        d["leaves"] = 1
+    door = desc["doors"][0]
+    sized = _check(desc, egress.measure_routes(desc, ground=FLAT))
+    assert {r["outcome"] for r in sized["rows"] if r["rule"] in (WIDTH, HEIGHT) and r["id"] == door["id"]} == {"pass"}
+    door["stated_clear"] = {**door["stated_clear"], "test_stamp": True}
+    stamped = _check(desc, egress.measure_routes(desc, ground=FLAT))
+    mine = [r for r in stamped["rows"] if r["rule"] in (WIDTH, HEIGHT) and r["id"] == door["id"]]
+    assert len(mine) == 2 and {r["outcome"] for r in mine} == {"needs_review"}
+    assert all("test stamp" in str(r) for r in mine), mine
+    assert stamped["results"][WIDTH] == present.REVIEW and stamped["results"][HEIGHT] == present.REVIEW
+
+
 # ---- section group 6b (2026-11-25): door kind and swing --------------------------------------------------------------
 
 KIND, SWING = "general.bc_1010_1_2_door_types", "general.bc_1010_1_2_1_direction_of_swing"

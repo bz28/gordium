@@ -22,9 +22,9 @@ public sealed class GroundTests
     private static string? Why(InteriorReadResult read, string id) =>
         read.Notes.SingleOrDefault(n => n.Part == FakeHouse.Uid(id) && n.Field == "ground_outside")?.Why;
 
-    private static FakeHouse Drawn(string house, Func<double, double, double> z, bool? finished = true)
+    private static FakeHouse Drawn(string house, Func<double, double, double> z, bool? finished = true, string by = "Fake Architect")
     {
-        var h = FakeHouse.Draw(house);
+        var h = FakeHouse.Draw(house, by: by);
         h.Grounds = [h.Toposolid(z)];
         h.FinishedGround(finished);
         return h;
@@ -308,6 +308,25 @@ public sealed class GroundTests
             Around = [new NearbyElement("room-box", category, "Bedroom", Box: new RevitBox(house.Fake.Place(-20, -20, -10), house.Fake.Place(20, 20, 10)))],
         };
         Assert.NotNull(Ground(InteriorReader.Read(house.Model()), "we1"));
+    }
+
+    [Fact]
+    public void A_test_stamps_clear_height_never_bounds_a_doors_clear_bottom()
+    {
+        // GOD-74 live re-check: a test stamp's size is made up, so never a bound on where the door's clear bottom is
+        var house = Drawn("1_ranch_compliant", (_, _) => 1.0, by: ClearStamp.TestBy);
+        var i = house.OpeningIndex("d1");
+        house.Openings[i] = house.Openings[i] with
+        {
+            WallSides = [new WallFace(house.Fake.Place(7.666666666666666, 25.5, 0), house.Fake.Place(0, 1, 0) - house.Fake.Place(0, 0, 0)),
+                         new WallFace(house.Fake.Place(7.666666666666666, 25, 0), house.Fake.Place(0, -1, 0) - house.Fake.Place(0, 0, 0))],
+            Around = [],
+        };
+        SetMark(house, "d1", Marks.EscapeOpening, new(true, 1));
+        SetMark(house, "living", Marks.SleepingRoom, new(true, 1));
+        var read = InteriorReader.Read(house.Model());
+        Assert.Null(Opening(read, "d1")["clear_bottom_between"]);
+        Assert.StartsWith("its clear height rests on a test stamp", Why(read, "d1"));
     }
 
     /// <summary>A door's threshold isn't drawn, so its clear bottom is bounded (InteriorReader.DoorBottom): at least the

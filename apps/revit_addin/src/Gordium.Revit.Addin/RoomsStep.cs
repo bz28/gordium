@@ -441,7 +441,7 @@ internal sealed class RoomsStep : ISetupStep
             row.Children.Add(Muted("Based on: " + sug.Basis, wrap: true));
             inside.Children.Add(row);
         }
-        foreach (var n in l.Notes)
+        foreach (var n in l.Notes.Concat(l.Sources))      // each set one's source after the notes (GOD-74)
             inside.Children.Add(Muted(n, top: 4, wrap: true));
         // what a blank leaves (the Why fold's words; each suggestion's caveats are in its basis above: never listed twice)
         if (!l.Done)
@@ -456,14 +456,24 @@ internal sealed class RoomsStep : ISetupStep
     {
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = MarkWhyTag };
         inside.Children.Add(Muted(l.WhyAsked, top: 0, wrap: true));
-        foreach (var n in l.Notes)
+        foreach (var n in l.Notes.Concat(l.Sources))      // each set one's source after the notes (GOD-74)
             inside.Children.Add(Muted(n, top: 4, wrap: true));
         // what its count counts, named (never a count over an empty page)
-        foreach (var name in l.UnsetNames)
+        for (var n = 0; n < l.UnsetNames.Count; n++)
         {
-            var row = Words(name, Body, wrap: true, top: 4);
+            var row = Words(l.UnsetNames[n], Body, wrap: true, top: 4);
             row.Tag = UnsetNameTag;
-            inside.Children.Add(row);
+            if (n < l.UnsetTags.Count && l.UnsetTags[n] is { } said)
+            {
+                // its tag beside it, where the architect reads the type ("Test stamp", "To confirm": GOD-74 live re-check)
+                var named = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+                row.Margin = new W.Thickness(0, 0, 8, 0);
+                named.Children.Add(row);
+                named.Children.Add(TypeTag(said));
+                inside.Children.Add(named);
+            }
+            else
+                inside.Children.Add(row);
         }
         inside.Children.Add(Muted(l.IfBlank, top: 8, wrap: true));
         if (l.Unset.Count > 0)
@@ -471,6 +481,17 @@ internal sealed class RoomsStep : ISetupStep
                 l.PerType ? $"Selects every element of the types not set ({l.Unset.Count}): set it once per type with Edit Type in Properties"
                           : $"Selects the {l.Unset.Count} not set in Revit: set them together in Properties"));
         return inside;
+    }
+
+    /// <summary>A small tag beside an unset type's name (<see cref="ChecklistLine.UnsetTags"/>), as a done line's saved tags look.</summary>
+    internal const string UnsetTypeTag = "unset-type-tag";
+
+    private static C.Border TypeTag(string said)
+    {
+        var tag = new C.Border { CornerRadius = new W.CornerRadius(10), Padding = new W.Thickness(8, 1, 8, 1), Child = Words(said, Caption),
+                                 VerticalAlignment = W.VerticalAlignment.Center, Tag = UnsetTypeTag };
+        tag.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+        return tag;
     }
 
     /// <summary>"Show in model": selects <paramref name="ids"/> in Revit, then says what it selected at the foot of
@@ -497,6 +518,10 @@ internal sealed class RoomsStep : ISetupStep
     {
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = SavedTag };
         inside.Children.Add(Muted(l.WhyAsked, top: 0, wrap: true));
+        // its notes too, as on the needs page: each confirmed clear opening's source, seen once every type is confirmed
+        // (GOD-74: "each confirmed type shows its source")
+        foreach (var n in l.Notes.Concat(l.Sources))      // each set one's source after the notes (GOD-74)
+            inside.Children.Add(Muted(n, top: 4, wrap: true));
         var tags = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0) };
         foreach (var v in l.Saved)
         {
@@ -1147,7 +1172,7 @@ internal sealed class RoomsStep : ISetupStep
         if (select.Count > 0)
             _foot.Children.Add(ShowButton(select, drop, n => needs ? RoomsMarks.SelectedLine(line, n) : RoomsMarks.SelectedSavedLine(line, n),
                 needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit"));
-        foreach (var n in line.Notes)
+        foreach (var n in line.Notes.Concat(line.Sources))      // each set one's source after the notes (GOD-74)
             drop.Children.Add(Muted(n, top: 3, wrap: true));
         inside.Children.Add(drop);                            // on its page, no drop-down (Ben, 2026-12-19)
         if (list.NotAnswered > 0)

@@ -29,7 +29,11 @@ STOP_LAP_WORDS = "3/4"
 
 # what draws each clear size: given any of these, the size is measured from the drawing (and must be measurable)
 DRAWN = {"width": ("stops", "hinge_pin", "leaf_closed"), "height": ("threshold_top", "head_stop_bottom")}
-STATED_KEYS = ("width", "height", "source")
+STATED_KEYS = ("width", "height", "source", "test_stamp")
+# the host's word that a maker's clear opening rests on a test stamp (the Revit trial's Record houses: a size made up
+# for a hand-worked house, not an architect's; GOD-74): never measured from, so every rule that needs it is
+# needs review, never a pass (principle 4, "never a false pass")
+TEST_STAMP = "test_stamp"
 
 
 def _hinged_only(d: dict) -> None:
@@ -118,6 +122,8 @@ def stated_clear(d: dict, reader):
     unknown = sorted(str(said(k)) for k in s if k not in STATED_KEYS)
     if unknown:
         raise Stop("door_stated_keys", keys=", ".join(unknown))
+    if TEST_STAMP in s:                                # any value: only the word is sent, and never on a guess
+        raise Stop("clear_test_stamp", what="door")
     source = s.get("source")
     if not isinstance(source, str) or not source.strip():
         raise Stop("door_stated_no_source")

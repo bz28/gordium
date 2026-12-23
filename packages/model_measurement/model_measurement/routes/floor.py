@@ -21,6 +21,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
+from model_measurement.interior.doors import TEST_STAMP
 from model_measurement.interior.read import FORMAT, INCHES, Reader, choice, name_of, number, tidy, yes_no
 from model_measurement.interior.stops import Stop as InteriorStop, counted, given_text, items
 from model_measurement.routes.stops import DRAWN, HUNG, Stop
@@ -1120,6 +1121,10 @@ def _door(item, reader, story, unknown_ids, stories, raw=((), ())) -> Door:
         size = math.hypot(ax, ay)
         if not (size > 0 and math.isfinite(size)):
             raise InteriorStop("not_positive", what="the length of the door's direction along its wall", value=size)
+        # a plan's width beside a test-stamped maker's clear opening is made up too (GOD-74): never where a route
+        # passes, whatever the host sends (the Revit add-in sends no plan for one)
+        if isinstance(item.get("stated_clear"), dict) and TEST_STAMP in item["stated_clear"]:
+            raise InteriorStop("clear_test_stamp", what="door")
         width = reader.size(plan.get("clear_width"), "the door's clear width")
         thickness = reader.size(plan.get("wall_thickness"), "the door's wall thickness")
         if not isinstance(sides, list) or len(sides) != 2:
