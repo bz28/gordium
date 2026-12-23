@@ -158,6 +158,8 @@ def test_the_test_buildings_answer_as_worked_by_hand_and_never_pass_otherwise(ru
         block = dict(json.loads((REPO / b["request"]).read_text(encoding="utf-8"))["interior"].get("building") or {})
         if b["type_stated"]:
             block["construction_type"] = b["type_stated"]
+        else:                     # the key's "states none" (worked before the twelve-unit's marks stated V-A, GOD-105)
+            block.pop("construction_type", None)
         block.update(b.get("extra") or {})
         given = code_scope.building_measures(block)
         group = given.get("occupancy_group")
@@ -557,6 +559,9 @@ def test_the_test_buildings_areas_answer_as_worked_by_hand(rules, ctx, measured_
         block = dict(request["interior"].get("building") or {})
         if b["type_stated"]:
             block["construction_type"] = b["type_stated"]
+        else:                     # the key's "no type of construction stated ... nor whether it has covered areas
+            block.pop("construction_type", None)          # without walls" (worked before the twelve-unit's marks
+            block.pop("unwalled_covered_areas", None)     # stated both, GOD-105)
         block.update(b.get("extra") or {})
         values = code_scope.building_measures(block, request["interior"])
         rows = parts.rows(rules[b["rule"]], measured_routes(b["request"])["parts"], values, ctx.allowed())

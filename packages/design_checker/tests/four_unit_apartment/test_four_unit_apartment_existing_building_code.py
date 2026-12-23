@@ -174,7 +174,8 @@ def test_804_8_passes_the_apartments_corridors_and_reads_the_building_codes_occu
     rows = {(r["rule"], r["id"]): r for r in got["rows"]}
     assert rows[("general.ebc_804_8_dead_end_corridors", "L1C")]["outcome"] == "pass"
     assert rows[("general.ebc_804_8_dead_end_corridors", "L2C")]["outcome"] == "pass"
-    assert "occupant load area" in rows[("general.ebc_804_6_1_1_two_egress_doorways", "L1N")]["reason"]
+    # the apartment's 690 / 200 against 690 / 7: the readings differ by 1004.5.1's increase alone, not stated (GOD-140)
+    assert "whether the design takes 1004.5.1's increased occupant load" in rows[("general.ebc_804_6_1_1_two_egress_doorways", "L1N")]["reason"]
 
 
 def test_804_8_fails_a_long_dead_end_only_where_the_story_surely_needs_two_exits():
