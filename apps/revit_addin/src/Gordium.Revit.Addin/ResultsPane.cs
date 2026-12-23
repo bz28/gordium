@@ -619,6 +619,21 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }
         try
         {
+            // the readings of none rest on the model as checked: any change to it drops them (GOD-162), before the
+            // form is read again below (its own try: never in the way of greying the results; a document not known
+            // drops every project's, fail closed)
+            try
+            {
+                if (e.GetDocument() is { } changed)
+                    SetupRun.ModelChanged(changed, e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted);
+                else
+                    SetupRun.ForgetReadings();
+            }
+            catch (Exception x)
+            {
+                SetupRun.ForgetReadings();
+                Trial.Log("results_panel", new Dictionary<string, object?> { ["readings_dropped"] = $"{x.GetType().Name}: {x.Message}" });
+            }
             var doc = e.GetDocument();
             if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
                 return;
@@ -726,7 +741,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// floor plans of the level most of them are on, then the 3D views, the first one that shows an element), so Revit's
     /// ShowElements zooms there at once instead of asking to search its closed views. The active view kept when it shows
     /// one, or when no view does (Revit's own search then, as before). Never changes the model.</summary>
-    private static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
+    internal static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
     {
         try
         {

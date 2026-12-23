@@ -5063,7 +5063,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Smoke barriers: No): the building has none, so not applicable, resting on that
       statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part c. 1010.3.3 isn''t brought in; 709.5.1 and 716''s
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part c. 1010.3.3 is brought in (GOD-132, its own flag); 709.5.1 and 716''s
     door ratings are (their own flags). Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has a smoke barrier (Gordium: Smoke barriers), so it shows only where the building
     may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No

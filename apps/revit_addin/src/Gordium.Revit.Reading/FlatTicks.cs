@@ -142,10 +142,11 @@ public static class FlatTicks
     /// <summary>What needs one: "bedroom" or "unit".</summary>
     private static string Needer(string key, int n) => key == TickBoxes.ExitDoorKey ? n == 1 ? "unit" : "units" : n == 1 ? "bedroom" : "bedrooms";
 
-    /// <summary>What a needer needs: "an escape window", "an exit door".</summary>
-    private static string Needed(string key) => key == TickBoxes.ExitDoorKey ? "an exit door" : "an escape window";
+    /// <summary>What a needer needs: "an escape opening" (a window or a door: the one Escape openings page lists both,
+    /// review round 1 of #569), "an exit door".</summary>
+    private static string Needed(string key) => key == TickBoxes.ExitDoorKey ? "an exit door" : "an escape opening";
 
-    /// <summary>The page's header line: "4 of 6 bedrooms have an escape window ticked" (a pre-tick counts: it is shown
+    /// <summary>The page's header line: "4 of 6 bedrooms have an escape opening ticked" (a pre-tick counts: it is shown
     /// ticked), "1 of 2 units have an exit door ticked"; with nothing that needs one, null (the page counts what is not
     /// answered instead).</summary>
     public static string? Header(ChecklistLine line, SetupDraft? draft)
@@ -178,7 +179,7 @@ public static class FlatTicks
     /// <summary>The line under the list: what Save does with an unticked box, and what a blank leaves until then.</summary>
     public static string SaveRule(string key) => key == TickBoxes.ExitDoorKey
         ? "When you save, every door left unticked is saved as No. Until then a door marked “not answered” is blank in the model, so its rules need review."
-        : "When you save, every window or door left unticked is saved as No. Until then one marked “not answered” is blank in the model, so its rules need review.";
+        : "When you save, every window or door left unticked is saved as No. Until then a pre-tick, and one marked “not answered”, is blank in the model, so its rules need review.";
 
     /// <summary>The rows as the page shows them now, for the confirmation to hold (<see cref="SaveWrites"/>).</summary>
     public static IReadOnlyList<SeenRow> Seen(IReadOnlyList<FlatRow> rows)
@@ -231,7 +232,7 @@ public static class FlatTicks
     }
 
     /// <summary>What Save will do, in words, before it does it (Ben, 2026-12-20), what would fail first: "2 bedrooms have
-    /// no escape window ticked (Bedroom 2, Apt 304; Bedroom 1, Apt 201): they can't pass, and fail wherever the code
+    /// no escape opening ticked (Bedroom 2, Apt 304; Bedroom 1, Apt 201): they can't pass, and fail wherever the code
     /// requires one once every room's sleeping room answer is saved. 2 windows will be saved as No: WN33 in Bedroom 2,
     /// Apt 304; WN40 in Living, Apt 304. 3 will be saved as Yes; 2 of those ticks are Gordium's and weren't changed. Save
     /// anyway?" Every No and every bedroom (or unit) left without one is named, none cut short: more than
@@ -278,7 +279,7 @@ public static class FlatTicks
     /// however many bedrooms it names (review round 8 of #546).</summary>
     public const double WordsMaxHeight = 200;
 
-    /// <summary>The bedrooms (or units) left with none, named: "2 bedrooms have no escape window ticked (…): they can't
+    /// <summary>The bedrooms (or units) left with none, named: "2 bedrooms have no escape opening ticked (…): they can't
     /// pass, and fail wherever the code requires one once every room's sleeping room answer is saved."</summary>
     private static string WithoutWords(ChecklistLine line, IReadOnlyList<NeedsOne> without) =>
         $"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
@@ -369,6 +370,72 @@ public static class FlatTicks
         var progress = need > 0 ? $"{need} of {total} not answered yet" : "All answered";
         return Header(line, draft) is { } head ? need > 0 ? $"{head} · {need} not answered yet" : head : progress;
     }
+
+    // ---- the Escape openings page's two drop-down tick lists (Ben, 2026-12-21; the design pass, screen 4: "Review on
+    // Escape openings opens two tick-list drop-downs, styled like Groups: Windows on top, Doors below, each with its size,
+    // and 'None of these'"). Whole-model lists, never per room: the line's own rows (Setup: every window and door asked,
+    // the ones between two rooms left out, MootMarks.EscapeWhy), split by kind. Unit entry doors keep their own page.
+
+    /// <summary>The two lists' names, and the row that clears a list's ticks.</summary>
+    public const string WindowsList = "Windows", DoorsList = "Doors", NoneOfThese = "None of these";
+
+    /// <summary>Whether a line's page is drawn as the two drop-down lists: the escape openings only.</summary>
+    public static bool Split(ChecklistLine? line) => Applies(line) && line!.Key == EscapeKey;
+
+    /// <summary>The escape openings' rows as the two lists, Windows then Doors, each in the line's order (by apartment and
+    /// room); a list with no row left out. Every row is in exactly one list.</summary>
+    public static IReadOnlyList<(string Name, IReadOnlyList<FlatRow> Rows)> Lists(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var lists = new List<(string, IReadOnlyList<FlatRow>)>();
+        if (rows.Where(r => !r.E.Door).ToList() is { Count: > 0 } windows)
+            lists.Add((WindowsList, windows));
+        if (rows.Where(r => r.E.Door).ToList() is { Count: > 0 } doors)
+            lists.Add((DoorsList, doors));
+        return lists;
+    }
+
+    /// <summary>A list's closed box, as the Groups box says its ticks: the marks ticked, joined ("WN32, WN33"), else
+    /// "None ticked".</summary>
+    public static string ListSays(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return ListTicked(rows) + (ListBlank(rows) is { } blank ? $" · {blank}" : "");
+    }
+
+    /// <summary>The box's first part: the ticked marks ("WN01, WN07"), or "None ticked".</summary>
+    public static string ListTicked(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var ticked = rows.Where(r => r.Ticked).Select(r => Mark(r.E)).ToList();
+        return ticked.Count == 0 ? NoneTicked : string.Join(", ", ticked);
+    }
+
+    /// <summary>The box's count of rows not answered ("12 not answered"), or null: counted as the page head and the card
+    /// count them (<see cref="Counts"/>: blank in the model, a pre-tick too, as it is not saved yet), so the two boxes add
+    /// up to the head (review round 2 of #569). A folded list still says them (round 1: Save writes each, unseen),
+    /// drawn apart from the marks so a long list of them never cuts it off (round 2: "WN01, WN02, … WN1…" live).</summary>
+    public static string? ListBlank(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var blank = rows.Count(r => r.Needs);
+        return blank > 0 ? $"{blank} {NotAnsweredWord}" : null;
+    }
+
+    /// <summary>A list's box with nothing ticked (then " · 3 not answered" while any is).</summary>
+    public const string NoneTicked = "None ticked";
+
+    /// <summary>What "None of these" unticks: every row of the list shown ticked (the architect's own tick, a pre-tick, or a
+    /// Yes saved in the model), each by its id and the name it is shown under. Nothing is written: Save says it first, as
+    /// any untick (every one then No, and every bedroom left with none named).</summary>
+    public static IReadOnlyList<(string Id, string Name)> NoneOf(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return [.. rows.Where(r => r.Ticked).Select(r => (r.E.Id, r.E.Name))];
+    }
+
+    /// <summary>"None of these"' hover.</summary>
+    public const string NoneOfTheseTip = "Unticks every one in this list. Nothing is saved yet: Save says first what becomes No, and any bedroom left with none.";
 
     /// <summary>The page's Save button: one word, the confirmation saying the rest.</summary>
     public const string SaveWord = "Save";

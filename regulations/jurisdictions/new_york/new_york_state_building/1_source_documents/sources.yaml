@@ -19,6 +19,7 @@ documents:
     publisher: International Code Council, for the New York State Department of State (publication date July 2025)
     edition: 2025   # ISBN 978-1-967590-70-7 (PDF download), as its page 3 prints
     url: https://archive.org/details/gov.ny.building.2025
+    pdf_url: https://archive.org/download/gov.ny.building.2025/gov.ny.building.2025.pdf   # the PDF itself: Open the law opens it at the page
     downloaded_on: 2026-11-21   # https://archive.org/download/gov.ny.building.2025/gov.ny.building.2025.pdf
     sha256: 729d2db7ca361764cc8ce131f89a42a5fef5b22ce819fa96f428865aaacc4ca9
     pages: 813
@@ -236,7 +237,7 @@ documents:
       # pp.154-158, with Chapter 7 after on p.160 (508.2, brought in alone on 2026-11-21, is now part of 508 whole).
       # The 2025 code prints no Table 602: exterior walls' ratings by fire separation distance are Table 705.5 (602.1).
       pages: 32-68, 79, 84, 86-88, 90-93, 95-96, 98-103, 105-111, 122-123, 127-129, 133, 136-161, 163-168, 171-182, 184-191,
-             262-267, 269-275, 279-280, 284-290, 293-294, 296, 301-303, 305, 310-329, 331-362
+             262-267, 269-275, 279-280, 284-290, 293-294, 296, 301-303, 305, 310-362
       sections: ['308.5', '402.1', '402.8', '403.1', '403.2.2', '403.5', '403.6', '404.1', '404.9', '404.10', '404.11',
                  '405.1', '405.4', '405.7', '407.1', '407.2', '407.3', '407.4', '407.5', '407.6', '407.10', '408.1',
                  '408.2', '408.3', '408.4', '408.6', '408.8', '420.1', '420.2', '420.3', '420.6', '420.7', '420.8',
@@ -259,8 +260,10 @@ documents:
                  Table 1006.3.4(1), Table 1006.3.4(2), '1007.1', '1008', '1009', '1010.1.1', '1010.1.2', '1010.1.3',
                  '1010.1.4', '1010.1.5', '1010.1.6', '1010.1.7', '1010.2.1', '1010.2.2', '1010.2.3', '1010.2.4',
                  Table 1010.2.4, '1010.2.5', '1010.2.6', '1010.2.7', '1010.2.8', '1010.2.9', '1010.2.10', '1010.2.11',
-                 '1010.2.12', '1010.2.13', '1010.2.14', '1010.2.15', '1011.1', '1011.2', '1011.3',
-                 '1011.5.1', '1011.5.2', '1011.6', '1011.11', '1012', '1013', '1014', '1015', '1016.2', '1017', Table 1017.2,
+                 '1010.2.12', '1010.2.13', '1010.2.14', '1010.2.15', '1010.3', Table 1010.3.1(1), Table 1010.3.1(2),
+                 '1010.4', '1010.5', '1011.1', '1011.2', '1011.3', '1011.4',
+                 '1011.5.1', '1011.5.2', '1011.5.3', '1011.5.5', '1011.6', '1011.7', '1011.8', '1011.9', '1011.10', '1011.11',
+                 '1011.12', '1011.13', '1011.14', '1011.15', '1011.16', '1012', '1013', '1014', '1015', '1016.2', '1017', Table 1017.2,
                  '1018', '1019', '1020.1', '1020.2', Table 1020.2, '1020.3', Table 1020.3, '1020.4', '1020.5',
                  '1020.6', '1020.7', '1021', '1022', '1023', '1024', '1025', '1026', '1027', '1028', '1029', '1030',
                  Table 1030.6.2, Table 1030.13.2.1, '1031.1', '1031.2', '1031.3', '1031.4', '1031.5', '1031.6']
@@ -1071,6 +1074,17 @@ documents:
           hospital: 'The book prints "Group I-2 hospital" with "hospital" in italics (p.328, line 43); the defined term
             is HOSPITALS AND PSYCHIATRIC HOSPITALS (p.50, lines 16-17), which the singular doesn''t name; brought in by
             name (brought_in.definitions). Read by 1010.2.13''s flag (section group 6e).'
+        '1010.3.1':
+          power-operated: 'The book prints "automatic or power-operated revolving doors" with "power-operated" in
+            italics (p.329): the term is POWER-OPERATED DOOR (p.57, line 47), which the hyphenated adjective alone
+            doesn''t name. Not brought in: read by no rule, 1010.3''s special doors being a person''s check (GOD-132).'
+        '1010.3.2':
+          power-operated: 'The book prints "Power-operated swinging doors, power-operated sliding doors and
+            power-operated folding doors" with the adjective and "doors" in separate italic runs (p.330, lines 25-28):
+            the terms are POWER-OPERATED DOOR and LOW-ENERGY POWER-OPERATED DOOR (p.57, line 47; p.52, line 53), which
+            the runs alone don''t name. Not brought in: read by no rule, 1010.3.2 being a person''s check (GOD-132).'
+          power-assisted: 'As "power-operated" under 1010.3.2: the term is POWER-ASSISTED DOOR (p.57, line 44).'
+          doors: As "power-operated" under 1010.3.2.
         '1024.9':
           standpipes: As "standpipes" under 1023.13 ("Standpipes", p.349, line 5); read by 1024.9''s flag (section
             group 9f).
