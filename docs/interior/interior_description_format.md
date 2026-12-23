@@ -85,7 +85,7 @@ One entry per **flight** (a run of treads between landings; R318 calls it a flig
 | `spiral` | optional, true or false: whether the flight is a spiral stairway (R202), from the host's own record of its shape (a Revit run's style). `false` is taken only for a flight whose nosings make it straight; `true` isn't taken yet (nothing measured shows R202's closed circular form around a column, and a curved stair isn't one); left out, it is not known (the rules that turn on it need review) |
 | `nosings` | the leading edge of each tread, bottom to top, then the leading edge of the floor or landing at the top: each `[[x, y, z], [x, y, z]]`, its two ends across the stair's width |
 | `sides` | `{left, right}`, looking up the stair: the plan line of what bounds the flight above handrail height (a finished wall face, a guard's inside face), from before the first nosing to past the top one, standing at the tread ends (no more than 1 1/2 in, a skirt or stringer, out beyond them; the treads may run past it into the wall); or `open` for a side with neither (then the tread ends bound it) |
-| `handrails` | a list (empty for none) of `{side: left|right, inner_edge}`: the plan line of the handrail's edge nearest the middle of the stair, as far as it runs |
+| `handrails` | a list (empty for none) of `{side: left|right, inner_edge, top_faces}`: the plan line of the handrail's edge nearest the middle of the stair, as far as it runs; `top_faces` (optional, GOD-101): each upward-facing flat face of the handrail over the flight's plan, a loop of its corners `[x, y, z]` (left out: its height isn't measured) |
 | `overhead` | the underside of everything above the flight (ceiling, the floor above and its framing, a beam, a soffit), as flat pieces of 3D points, together covering the whole flight seen from above (an empty list is refused: nothing above can't be told from nothing sent) |
 
 ### doors
@@ -428,7 +428,9 @@ fire_ratings:
   floors:                    # every floor, by id
   - {id: f-1, fire_rating: null, level: L1, faces: [[[[0, 0], [30, 0], [30, 27], [0, 27]]]], type: "Slab 6in"}
   roofs:                     # every roof, by id (optional: not read, no story's floors pass)
-  - {id: r-1, level: ROOF}
+  - {id: r-1, level: ROOF, fire_rating: "1 hr", type: "Roof 1hr", faces: [[[[0, 0], [30, 0], [30, 27], [0, 27]]]]}
+  roofs_other: 0             # Roofs-category elements that aren't Revit roofs (in-place, imported) (optional: not
+                             # read, the roofs' rating isn't measured)
   generic_or_mass: [g-1]     # Generic Models and Masses 6 ft tall or more, by id (optional: not read, no every-wall
                              # rating; a count is read as before)
 ```
@@ -461,11 +463,22 @@ fire_ratings:
   fixes). A level with no inner outline, or more than one, or any floor with no faces (an add-in before them) leaves
   it unmeasured.
 - `roofs`: a roof on a level below the top story may be part of a story's floor, so every floor's rating isn't measured
-  while one stands, or while the roofs aren't sent.
+  while one stands, or while the roofs aren't sent. Each roof's `fire_rating` is its type's Gordium: Roof fire rating
+  (Revit's roof types have no Fire Rating: `FIRE_RATING` is null on every RoofType, checked live in Revit 2027.4), read
+  as a wall's is; `faces` its top faces in plan, as a floor's (GOD-100). Table 601's roof construction is measured
+  (`table_601_roofs_least_hours`: the least of every roof and every floor above the lowest level that may be a story)
+  only where every one of them is read, `roofs_other` is 0, the Generic Models and Masses
+  were counted and none 6 ft tall stands (`generic_or_mass`: one may be roof construction), and over each level
+  that may be a story the rated roofs on its level or above and the rated floors of the stories above it (never a floor on a level marked Not a story: an unread
+  roof may stand over it), joined and cut to its `inner` outline, cover 99.5% of it with no uncovered piece wider
+  than 1 in (`ROOF_GAP_INCHES`: a curved edge's faceting is thinner; on a big story 0.5% can be a whole dormer);
+  openings are never filled (under a skylight, a dormer or a courtyard, the roof there isn't read: a person checks).
+- `roofs_other`: how many Roofs-category elements aren't Revit roofs (an in-place roof, a DirectShape from an import),
+  whose ratings aren't read: any, or not sent, and the roofs' rating isn't measured.
 - `generic_or_mass`: the Generic Models and Masses at least 6 ft tall in the design, by id (the row's card lists them;
   an add-in before them sent how many). One may be a bearing wall
-  whose rating isn't read, so neither every-wall rating is measured while any stands, or while it isn't sent (the
-  eval's probe: "bearing elements not drawn as walls").
+  whose rating isn't read, so neither every-wall rating nor the roofs' rating is measured while any stands, or while
+  it isn't sent (the eval's probe: "bearing elements not drawn as walls").
 - `type` (walls and floors): the type's name, for the row's words only: a row in review names up to 3 types to fix and
   lists the walls or floors as its objects (the Stack B eval's P2).
 

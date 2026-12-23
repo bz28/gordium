@@ -483,6 +483,25 @@ rules:
     corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
     limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
     (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1005_7_1_door_encroachment
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'How far a door reaches into the required width (walked 2026-12-21, GOD-106): none of 1011.5.1''s eight exceptions
+    reaches it (exception 5 sends existing corridor doorways to 804.7.1 to 804.7.3, which ask how the doors are built,
+    not how far they reach), so the Building Code''s limit is the law for the existing doors too. A historic building''s
+    relaxations need the code official''s judgment (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1010_1_4_floor_elevation
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'The floor or landing on each side of a door (walked 2026-12-21, GOD-106): a door may open onto an existing stairway''s
+    landing, and an existing stairway complying with Chapter 9 may stay with the code official''s approval (exception 2),
+    so a Building Code fail may be accepted: a person checks.'
 - id: general.bc_1010_1_2_1_direction_of_swing
   higher: stands
   ebcnys:
@@ -670,6 +689,16 @@ rules:
   why: 'An existing stairway complying with Chapter 9 may stay, with the code official''s approval (exception 2); one replacing
     an existing stairway where the pitch can''t be reduced needn''t meet the riser and tread limits (exception 3); existing
     stairways'' handrails meet 804.13 (1011.5.4): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1014_2_stair_handrail_height
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.4
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'A stair handrail''s height (walked 2026-12-21, GOD-101): an existing stairway with its handrails complying with
+    Chapter 9 may stay, with the code official''s approval (exception 2), and existing stairways'' handrails meet 804.13
+    (1011.5.4): a Building Code fail may be accepted, a person checks.'
 - id: general.bc_1015_3_guard_height
   higher: review
   ebcnys:

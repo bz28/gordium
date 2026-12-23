@@ -665,6 +665,158 @@ def test_a_handrail_part_way_gives_no_side_count():
     assert "stair_handrail_sides" not in more and "right" in stopped["stair_handrail_sides"]
 
 
+def _rail(side, a, rise, top_z=None, s0=0.0, s1=30.0, width=1.5):
+    """A handrail on `side` whose inner edge is at a across the run, its top a flat sloped face `rise` in over the
+    base stair's line of nosings (7 in at s = 0, 0.7 in per inch up the run) unless `top_z` (z at s0, z at s1) says."""
+    z0, z1 = top_z or (7 + 0.7 * s0 + rise, 7 + 0.7 * s1 + rise)
+    far = a + width if side == "left" else a - width
+    return {"side": side, "inner_edge": [[s0, a], [s1, a]],
+            "top_faces": [[[s0, a, z0], [s1, a, z1], [s1, far, z1], [s0, far, z0]]]}
+
+
+def heights(d):
+    """The flight's handrail height measures as the Building Code's check gives them (routes/stair_rooms.apply: the
+    house code's rules don't take them): (measures, not measured)."""
+    from model_measurement.routes.stair_rooms import HANDRAIL_HEIGHTS, apply
+    p = one(d, "stair")
+    apply([p], d, [])
+    return ({k: v for k, v in p["measures"].items() if k in HANDRAIL_HEIGHTS},
+            {k: v for k, v in p["not_measured"].items() if k in HANDRAIL_HEIGHTS})
+
+
+def test_the_house_code_isnt_given_the_handrail_heights():
+    d = base()
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 36)]
+    got, stopped, _ = stair(d)
+    # declared for the stair, so not measured on the house path with the format's "not measured yet" (a gap, never
+    # a fact found about the flight that would keep its other rules with the architect)
+    assert not [k for k in got if k.startswith("stair_handrail_height")]
+    assert stopped["stair_handrail_height_most"] == STOPS["not_measured_yet"]
+    assert heights(d)[0]["stair_handrail_height_most"] == 36.0
+
+
+def test_handrail_height_is_read_over_the_line_of_nosings():
+    """BCNYS 1014.2 (GOD-101): each handrail's top over the line connecting the nosings, least and greatest over the
+    flight, and whether each is uniform."""
+    d = base()
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 36), _rail("right", 2, 35)]
+    got, stopped = heights(d)
+    assert (got["stair_handrail_height_least"], got["stair_handrail_height_most"]) == (35.0, 36.0)
+    assert got["stair_handrail_height_uniform"] is True
+    # a top rising from 36 in at the foot to 38 in at the head: within 34 to 38, but not uniform
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 0, top_z=(7 + 36, 28 + 38))]
+    got, _ = heights(d)
+    assert (got["stair_handrail_height_least"], got["stair_handrail_height_most"]) == (36.0, 38.0)
+    assert got["stair_handrail_height_uniform"] is False
+    # 1/16 in of drift is the reading's precision: still uniform
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 0, top_z=(7 + 36, 28 + 36.0625))]
+    got, _ = heights(d)
+    assert got["stair_handrail_height_uniform"] is True
+
+
+def test_handrail_height_is_read_where_the_line_of_nosings_bends():
+    """A face's corners alone would miss a low point over a nosing: a tall third riser (the line bends up at s = 20),
+    a straight rail 36 in over the line at both ends is only 33 in over it there."""
+    d = base()
+    d["stairs"][0]["nosings"] = [[[0, 0, 7], [0, 36, 7]], [[10, 0, 14], [10, 36, 14]],
+                                 [[20, 0, 24], [20, 36, 24]], [[30, 0, 28], [30, 36, 28]]]
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 36)]
+    got, _ = heights(d)
+    assert got["stair_handrail_height_least"] == 33.0 and got["stair_handrail_height_most"] == 36.0
+    assert got["stair_handrail_height_uniform"] is False
+
+
+def test_handrail_height_is_uniform_only_along_a_whole_side():
+    """Review round 1: one side's handrail drawn as two railings end to end, each level with the nosings but 4 in
+    apart, isn't uniform (each alone is): a side's handrails are judged together."""
+    d = base()
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 34, s0=0, s1=15), _rail("left", 34, 38, s0=15, s1=30)]
+    got, _ = heights(d)
+    assert (got["stair_handrail_height_least"], got["stair_handrail_height_most"]) == (34.0, 38.0)
+    assert got["stair_handrail_height_uniform"] is False
+    # a handrail on each side at its own uniform height: each side uniform
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 34), _rail("right", 2, 37)]
+    assert heights(d)[0]["stair_handrail_height_uniform"] is True
+
+
+def test_a_side_whose_every_top_is_low_is_its_own_low_side():
+    """Review round 4's to-do (the to-dos of PR #583): the lower of the sides' greatest tops. One side's handrail 30 in
+    all along, the other's 36: the greatest is 36, but the left side's greatest is 30 (1011.11 asks for one on each
+    side). A side of two railings counts its higher: a low second rail on a side with a 36 in one isn't that side's."""
+    d = base()
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 30), _rail("right", 2, 36)]
+    got, _ = heights(d)
+    assert (got["stair_handrail_height_least"], got["stair_handrail_height_most"]) == (30.0, 36.0)
+    assert got["stair_handrail_height_low_side"] == 30.0
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 30), _rail("left", 30, 36), _rail("right", 2, 35)]
+    assert heights(d)[0]["stair_handrail_height_low_side"] == 35.0
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 31)]           # one side drawn: its own greatest
+    assert heights(d)[0]["stair_handrail_height_low_side"] == 31.0
+    # each nosing's right end 1/16 in higher (within LEVEL): a side's greatest is read over the lowest line, as the
+    # greatest is, so a side 34 in over the higher ends is never read under 34
+    d["stairs"][0]["nosings"] = [[[10 * j, 0, 7 * (j + 1) + 0.0625], [10 * j, 36, 7 * (j + 1)]] for j in range(4)]
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 34.0625), _rail("right", 2, 36)]
+    assert heights(d)[0]["stair_handrail_height_low_side"] >= 34
+
+
+def test_a_handrails_side_must_be_left_or_right_for_its_height():
+    """Review round 2: a piece sent as "Left" (or no side) would be judged as its own side, its 4 in jump uniform; a
+    list as its side crashed. Each stops: no height measured."""
+    for side in ("Left", None, ["left"]):
+        d = base()
+        odd = _rail("left", 34, 38, s0=15, s1=30)
+        odd["side"] = side
+        d["stairs"][0]["handrails"] = [_rail("left", 34, 34, s0=0, s1=15), odd]
+        got, stopped = heights(d)
+        assert not got and "not left or right" in stopped["stair_handrail_height_uniform"], side
+
+
+def test_handrail_height_is_read_over_both_lines_a_nosing_allows():
+    """Review round 1: each nosing's right end 1/16 in higher than its left (within LEVEL): the line connecting the
+    nosings may be anywhere between, so the greatest is read over the lowest it can be and the least over the
+    highest. A rail 38.05 in over the lower ends reads its greatest 38.05 (over 38: never a pass), and a rail 34 in
+    over the higher ends reads its greatest at least 34 (never a fail)."""
+    d = base()
+    d["stairs"][0]["nosings"] = [[[10 * j, 0, 7 * (j + 1) + 0.0625], [10 * j, 36, 7 * (j + 1)]] for j in range(4)]
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 38.05)]
+    got, _ = heights(d)
+    assert got["stair_handrail_height_most"] == pytest.approx(38.05, abs=1e-9)
+    assert got["stair_handrail_height_least"] == pytest.approx(38.05 - 0.0625, abs=1e-9)
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 34.0625)]
+    got, _ = heights(d)
+    assert got["stair_handrail_height_most"] >= 34
+
+
+def test_handrail_height_counts_a_lower_upward_face_as_a_top():
+    """A rail with a ledge (a second upward face 2 in under its top): the least read is the ledge's, an understatement
+    the rule never fails on; the greatest is the top's."""
+    d = base()
+    rail = _rail("left", 34, 36)
+    rail["top_faces"] += _rail("left", 32.5, 34)["top_faces"]
+    d["stairs"][0]["handrails"] = [rail]
+    got, _ = heights(d)
+    assert (got["stair_handrail_height_least"], got["stair_handrail_height_most"]) == (34.0, 36.0)
+    assert got["stair_handrail_height_uniform"] is False
+
+
+def test_handrail_height_isnt_measured_without_every_handrails_top():
+    d = base()                                            # none drawn
+    got, stopped = heights(d)
+    for k in ("stair_handrail_height_least", "stair_handrail_height_most", "stair_handrail_height_uniform",
+              "stair_handrail_height_low_side"):
+        assert k not in got and "no handrail is drawn" in stopped[k]
+    d["stairs"][0].pop("handrails")                      # not sent (the tick isn't set)
+    got, stopped = heights(d)
+    assert "stair_handrail_height_most" not in got and "handrails" in stopped["stair_handrail_height_most"]
+    rail = _rail("right", 2, 36)
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 36), {k: v for k, v in rail.items() if k != "top_faces"}]
+    got, stopped = heights(d)                            # one handrail's top missing: none is measured
+    assert "stair_handrail_height_least" not in got and "handrail 2" in stopped["stair_handrail_height_least"]
+    d["stairs"][0]["handrails"][1]["top_faces"] = []
+    got, stopped = heights(d)
+    assert "stair_handrail_height_most" not in got and "no top face" in stopped["stair_handrail_height_most"]
+
+
 def test_a_handrail_outside_the_stairs_sides_never_counts():
     """Review round 6: only checked along the run, rails 14 in past each wall (in the next room) made 2 sides."""
     d = base()
@@ -2115,6 +2267,9 @@ STOP_CASES = {
     "handrails_cross": _stair(handrails=[{"side": "left", "inner_edge": [[0, -2], [30, -2]]}]),
     "handrail_side": _stair(handrails=[{"side": "up", "inner_edge": [[0, 4], [30, 4]]}]),
     "handrail_part_way": _stair(handrails=[{"side": "left", "inner_edge": [[10, 32], [20, 32]]}]),
+    "handrails_none": base,
+    "handrail_top_not_sent": _stair(handrails=[{"side": "left", "inner_edge": [[0, 34], [30, 34]]}]),
+    "handrail_top_not_over": _stair(handrails=[{"side": "left", "inner_edge": [[0, 34], [30, 34]], "top_faces": []}]),
     "guard_kind": _guard(stair="s"),
     "guard_top_not_drawn": _guard(members=[]),
     "sash_outside_frame": lambda: sliding([{"left": 0, "right": 30, "bottom": 60, "top": 90}]),
@@ -2192,6 +2347,10 @@ def test_every_stop_has_a_case():
     assert set(STOP_CASES) == set(STOPS)
 
 
+# stops of the measures the Building Code's check alone is given (routes/stair_rooms.apply): their output is that path's
+BUILDING_ONLY = {"handrails_none", "handrail_top_not_sent", "handrail_top_not_over"}
+
+
 @pytest.mark.parametrize("key", sorted(STOP_CASES))
 def test_each_stop_happens_and_reaches_the_output(key, monkeypatch):
     made, init = [], Stop.__init__
@@ -2202,7 +2361,7 @@ def test_each_stop_happens_and_reaches_the_output(key, monkeypatch):
 
     monkeypatch.setattr(Stop, "__init__", recording)
     STOP_SETUP.get(key, lambda mp: None)(monkeypatch)
-    got = measure(STOP_CASES[key]())
+    got = heights(STOP_CASES[key]()) if key in BUILDING_ONLY else measure(STOP_CASES[key]())
     reasons = [r for w, r in made if w == key]
     assert reasons, f"{key} didn't happen"
     # the reason is in the output (a part's not_measured, or the description's problems), never swallowed

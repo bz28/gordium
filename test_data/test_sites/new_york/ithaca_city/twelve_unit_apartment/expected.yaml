@@ -112,6 +112,20 @@ results:
   general.bc_1010_1_1_door_height:
     truth: complies                  # 83.25 in clear
     gordium: {pass: 60}
+  general.bc_1010_1_4_floor_elevation:
+    truth: complies                  # every interior door between two rooms on one slab, same level (GOD-106)
+    except:                          # NOT PLANTED (not_planted below): they swing out over ground 6 in down, no landing
+      "(D20)": does_not_comply       # Level 1's west entrance
+      "(D21)": does_not_comply       # Level 1's east entrance
+      "(D22)": does_not_comply       # Stair 1's outside door
+    gordium: {pass: 51, needs_review: 9}
+    why: "each door's floors either side are compared where both are rooms on the door's level, each on one confirmed slab, level, with no flight standing in it, and no ramp, alternating tread device or ship's ladder not ruled out (routes/doors.py floor_steps). The 2026-12-21 re-save (PR #571) ticks all three ruled out, so the 51 doors between two such rooms pass at 0 in; the 6 stair doors open onto a stair room's floor landing and the 3 doors out (D20, D21, D22, the not-planted fails) face ground that isn't read at a door: needs review, never a pass"
+  general.bc_1005_7_1_door_encroachment:
+    truth: complies                  # doors within the units don't apply (exception 2); the rest as below
+    except:                          # NOT PLANTED (found in review): open 90 degrees, D06 takes about 12 in of the corridor's required 36
+      "(D06)": does_not_comply
+    gordium: {not_applicable: 39, needs_review: 21}
+    why: "the 39 doors with a room of one unit on each side (Gordium: Unit) don't apply in Group R-2 (exception 2); the 12 unit entry doors, 6 stair doors and 3 doors out are swinging doors whose leaf, hinge side and how far they open (90 or 180 degrees) aren't sent, so how far each reaches into the width beside it is a person's check (GOD-106)"
   general.bc_1010_1_2_1_direction_of_swing:
     truth: complies                  # every door serves under 50 (hand_work.story_occupant_load)
     gordium: {pass: 60}
@@ -193,7 +207,7 @@ results:
 #   and Stair 1's outside door swing out over finished ground 6 in below the floor, no landing drawn. Exception 2 (R-2
 #   exterior doors, up to 7 in lower) holds only where the door "does not swing over the landing"; exception 3 is for
 #   a unit's own doors. So 1003.5 (a step under 12 in) and 1010.1.5 (a 44 in landing) aren't met either. Gordium's
-#   bc_1010_1_4_floor_elevation is a person's check (needs review).
+#   bc_1010_1_4_floor_elevation rows for these three doors need review: the ground outside a door isn't read (GOD-106).
 # - 1015.8 (p. 340): R-2 operable windows whose opening's bottom is under 36 in above the floor and over 72 in above
 #   the ground need a 4 in sphere limit or ASTM F2090 devices; every window has a 24 in sill, so the 22 on Levels 2
 #   and 3 (12.5 and 22.5 ft above the ground) need them, and none is stated. Gordium: needs review on every window's
@@ -205,7 +219,7 @@ not_planted:
 
 # ---- whole-building flags (one answer for the building, no rows) -----------------------------------------------
 whole_building:
-  general.bc_1005_7_1_door_encroachment:
+  general.bc_1005_7_1_door_encroachment:    # per door since GOD-106 (results above); the building's one answer
     # NOT PLANTED, found in review: Stair 2's Level 1 door (D06, a 36 in leaf) swings into the 5 ft corridor (Stair 2
     # discharges there). Open 90 degrees it leaves about 24 in of the corridor, whose required width is 36 in (Table
     # 1020.3, under 50 occupants): it takes about 12 in, and 1005.7.1 allows 7 ("Doors, when fully opened, shall not
@@ -213,7 +227,7 @@ whole_building:
     # comply only opening 180 degrees flat to the wall, which the model doesn't show. (The stair doors swinging onto
     # their 56 in landings depend on the hinge side, which the data leaves to Revit: not worked out here.)
     truth: does_not_comply
-    gordium: needs_review            # a person's check: Gordium doesn't measure a door's encroachment yet
+    gordium: needs_review            # a person's check: how far a swinging door reaches isn't sent (GOD-106)
   general.bc_1015_2_guards_where_required:
     # NOT PLANTED (review round 2): Level 3's landing edges and the 6 in wells between the flights, no guard (above)
     truth: does_not_comply

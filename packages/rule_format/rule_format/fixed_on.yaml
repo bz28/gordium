@@ -100,6 +100,7 @@ qualifiers:
   - moe_door_required_rating_hours
   - moe_door_wall_rating_hours
   - moe_door_corridor_rating_hours
+  - moe_door_within_dwelling_unit
   - egress_door_given_as_exterior_door
   - exterior_door_is_egress_door
   - window_operable

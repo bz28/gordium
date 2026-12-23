@@ -9375,9 +9375,9 @@
   {
    "book_page": 289,
    "counts": {
-    "flag": 18,
+    "flag": 17,
     "not_brought_in": 2,
-    "rules": 11
+    "rules": 12
    },
    "coverage": "rules",
    "kind": "chapter",
@@ -9617,9 +9617,9 @@
     {
      "book_page": 292,
      "counts": {
-      "flag": 7,
+      "flag": 6,
       "not_for_checking": 4,
-      "rules": 1
+      "rules": 2
      },
      "coverage": "rules",
      "number": "1005",
@@ -9665,7 +9665,7 @@
        "title": "Egress convergence"
       },
       {
-       "coverage": "flag",
+       "coverage": "rules",
        "id": "1005.7.1",
        "rules": [
         "general.bc_1005_7_1_door_encroachment"
@@ -10266,9 +10266,9 @@
     {
      "book_page": 301,
      "counts": {
-      "flag": 44,
+      "flag": 43,
       "not_for_checking": 4,
-      "rules": 3
+      "rules": 4
      },
      "coverage": "rules",
      "number": "1010",
@@ -10332,7 +10332,7 @@
        "title": "Manual horizontal sliding doors"
       },
       {
-       "coverage": "flag",
+       "coverage": "rules",
        "id": "1010.1.4",
        "rules": [
         "general.bc_1010_1_4_floor_elevation"
@@ -11246,10 +11246,11 @@
     {
      "book_page": 316,
      "counts": {
-      "flag": 12,
-      "not_for_checking": 1
+      "flag": 11,
+      "not_for_checking": 1,
+      "rules": 1
      },
-     "coverage": "flag",
+     "coverage": "rules",
      "number": "1014",
      "pieces": [
       {
@@ -11261,10 +11262,11 @@
        "title": "Where required"
       },
       {
-       "coverage": "flag",
+       "coverage": "rules",
        "id": "1014.2",
        "rules": [
-        "general.bc_1014_2_handrail_height"
+        "general.bc_1014_2_handrail_height",
+        "general.bc_1014_2_stair_handrail_height"
        ],
        "title": "Height"
       },

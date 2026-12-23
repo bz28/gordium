@@ -14,7 +14,7 @@ flight unknown (Stop), never in an enclosure. Definitions: docs/interior/interio
 from shapely.geometry import Point
 
 from model_measurement.interior.read import Reader, flights_given, tidy
-from model_measurement.interior.stairs import Flight, headroom_past_bottom
+from model_measurement.interior.stairs import Flight, handrail_heights, headroom_past_bottom
 from model_measurement.interior.rooms import floor_elevation
 from model_measurement.interior import STAIRS_LEFT_OUT
 from model_measurement.interior.stops import Stop as Unread
@@ -183,9 +183,33 @@ def apply(stairs, description, spaces) -> None:
         else:
             p["not_measured"]["stair_handrail_each_side"] = p["not_measured"].get(
                 "stair_handrail_sides", "the flight's handrail sides aren't worked out")
+        _handrail_heights(description, p)
         if isinstance(p.get("more", {}).get("stair_risers"), int):
             p["measures"]["stair_riser_count"] = p["more"]["stair_risers"]
             p["not_measured"].pop("stair_riser_count", None)
+
+
+HANDRAIL_HEIGHTS = ("stair_handrail_height_least", "stair_handrail_height_most", "stair_handrail_height_uniform",
+                    "stair_handrail_height_low_side")
+
+
+def _handrail_heights(description: dict, p: dict) -> None:
+    """BCNYS 1014.2 (GOD-101): the flight's handrails' tops over the line connecting the nosings (interior/stairs.py
+    handrail_heights), given to the Building Code's rules alone: the house code's handrail rules stay as they are."""
+    for m in HANDRAIL_HEIGHTS:
+        p["not_measured"].pop(m, None)
+    try:
+        same = [st for st in flights_given(description) or [] if isinstance(st, dict) and st.get("id") == p["id"]]
+        if len(same) != 1:
+            raise Stop("stair_no_nosings")
+        reader = Reader(description["units"])
+        flight = Flight(same[0], reader)
+        flight.plan()
+        least, most, uniform, low_side = handrail_heights(same[0], flight, reader)
+        p["measures"].update(zip(HANDRAIL_HEIGHTS, (tidy(least), tidy(most), uniform, tidy(low_side))))
+    except (Stop, Unread) as s:
+        for m in HANDRAIL_HEIGHTS:
+            p["not_measured"][m] = s.reason
 
 
 def _past_bottom(description: dict, sid: str) -> float:
