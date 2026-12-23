@@ -510,8 +510,9 @@ def check(texts: dict, folder: Path = FOLDER, only: str = "", shaped: list | Non
 
 
 def _dropped_in(texts: dict) -> list:
-    """The answers among `texts` (name: canonical text) that list a law dropped (recorders.DROPPED), read whole."""
-    return [json.loads(t) for t in texts.values() if f'"{recorders.DROPPED}"' in t]
+    """The answers among `texts` (name: canonical text) that list a law dropped (recorders.DROPPED), each text one
+    whole JSON document (never JSON lines: rulebook.read_jsonl's job, test_shared)."""
+    return [json.loads(texts[name]) for name in texts if f'"{recorders.DROPPED}"' in texts[name]]
 
 
 def main(argv: list[str]) -> int:
