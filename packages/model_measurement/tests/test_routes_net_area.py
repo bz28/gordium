@@ -526,3 +526,16 @@ def test_a_not_occupied_room_of_the_main_occupancy_doesnt_rest_on_the_mark():
     assert "story_accessory_area" in story["readings"]
     assert "story_accessory_area" not in (story.get("architect_stated") or {})
     assert story["architect_stated"]["story_net_floor_area"] == LEFT_OUT_WORDS.format(n=1, s="", names="L")
+
+
+@pytest.mark.parametrize("groups", [("R-2", "B"), None])
+@pytest.mark.parametrize("fn", ["residential", "storage_stock_shipping"])
+def test_not_occupied_beside_a_function_says_the_main_occupancy_unknown_first(groups, fn):
+    """#596's review round 7 (confirmed by two skeptics): every other branch says first that the groups don't settle
+    the main occupancy (round 5); under Not occupied, Use Other with a function said "the two marks disagree"
+    instead, even beside Residential, which a Group R building would take as its own."""
+    desc = _covered()
+    desc["rooms"][0].update(use="other", function=fn, not_occupied=True)
+    assert _stop(desc, groups=groups) == STOPS["area_main_occupancy_unknown"].format(name="L")
+    desc["rooms"][0]["function"] = None                     # no function: the mark alone, the groups never asked
+    _only(desc, groups=groups)

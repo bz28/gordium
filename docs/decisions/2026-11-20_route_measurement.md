@@ -172,7 +172,10 @@ area need review.
    through, its own points simply aren't start points), its own `space` part is measured as before (IBC 1015.1),
    and the areas count it as before, but for 508.2.3's two (GOD-129, #596): a room so marked with Use Other and no
    function that says otherwise is no accessory occupancy and no occupied area (the net floor area's most leaves it
-   out), each such figure saying so beside it as the NFPA figures do; beside a use or a function of a used room
+   out); the net area says so beside it as the NFPA figures do, and the storage area too where the mark is what lets
+   the room stand (no function, Vestibule or an outdoor word: a room of the main occupancy's function stands unmarked,
+   so the storage area doesn't rest on the mark; where the groups don't settle the main occupancy, that is said
+   first); beside a use or a function of a used room
    (Accessory storage, Kitchen, Workroom, Lobby; a storeroom's or a parking garage's function; a mechanical room
    marked Workroom and a vestibule stand as they do unmarked) the marks disagree
    and the storage area waits on a person (a corridor, toilet, closet or exit so marked is in neither area anyway). With no room

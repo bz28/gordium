@@ -213,16 +213,20 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
             # Not occupied says nobody visits it, not even for storage, maintenance or inspection
             # (interior_description_format.md: a shaft, a chase, an abandoned space), so it is taken as no accessory
             # occupancy only beside Use Other and a function that says nothing else (none, the main occupancy's,
-            # Vestibule or an outdoor word), and the row says it rests on the mark (routes/__init__.py
-            # architect_stated, decision 1b). Beside a use of a used room (a kitchen, a workroom, a lobby: #596's
-            # review round 1) or a function of one (a storeroom, a warehouse, a parking garage, an office: F1) the two
-            # marks disagree and which is right decides 508.2.3, so a person checks
+            # Vestibule or an outdoor word). The storage area says it rests on the mark (routes/__init__.py
+            # architect_stated, decision 1b) only where the mark is what lets the room stand: no function, Vestibule
+            # or an outdoor word (one of the main occupancy stands unmarked too: #596's review round 6). Beside a use
+            # of a used room (a kitchen, a workroom, a lobby: #596's review round 1) or a function of one (a storeroom,
+            # a warehouse, a parking garage, an office: F1) the two marks disagree and which is right decides 508.2.3,
+            # so a person checks; which occupancy is main is said first, where it isn't settled (round 7)
             if use != room_use.OTHER:
                 raise Stop("area_not_occupied_use", name=r.name, use=_use_mark(r, use, read))
             if fn is None or (isinstance(fn, str) and (fn in OUTDOOR_FUNCTIONS or fn == "vestibule")):
                 on_mark.append(r.id)                  # taken as no accessory occupancy on the mark alone (unmarked,
                 continue                              # it would stop: area_accessory_maybe)
-            if isinstance(fn, str) and main is not None and fn in main:
+            if isinstance(fn, str) and main is None:  # which occupancy is main decides it first (rounds 5, 7)
+                raise Stop("area_main_occupancy_unknown", name=r.name)
+            if isinstance(fn, str) and fn in main:
                 continue                              # the main occupancy's own: stands with or without the mark
             raise Stop("area_not_occupied_function", name=r.name, function=room_use.function_words(fn))
         if main is None:
