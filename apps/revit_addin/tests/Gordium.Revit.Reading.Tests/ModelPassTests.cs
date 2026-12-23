@@ -107,13 +107,78 @@ public sealed class ModelPassTests
     {
         var fresh = Shown("""{"shown": {"features": {}, "none_readings": {"ramp": "no Ramp element and every floor flat"}}}""");
         var stale = new Dictionary<Guid, string> { [Marks.NoBasements.Guid] = "read at the last check" };
-        var s = SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: new(ModelPassState.Read, fresh));
+        var all = Model(new() { [Marks.AllStairs.Guid] = new(true, Integer: 1) });
+        var s = SetupScreen.Build(all, [], null, null, noneReadings: stale, pass: ModelPass.Answered(fresh, all, "read"), readingsContext: "read");
         Assert.Equal([Marks.NoRamps.Guid], s.NoneReadings.Keys);
         // while reading (or when it couldn't), the last check's are of a model that may have changed: none offered
         Assert.Empty(SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: ModelPass.Started).NoneReadings);
         Assert.Empty(SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: new(ModelPassState.Unread)).NoneReadings);
         // with no pass asked (a screen made outside the pane), as before
         Assert.Equal([Marks.NoBasements.Guid], SetupScreen.Build(Model(), [], null, null, noneReadings: stale).NoneReadings.Keys);
+    }
+
+    private const string EveryReading = """
+        {"shown": {"features": {}, "none_readings": {"basement": "the lowest floor of rooms is above the ground read outside 3 openings",
+                   "ramp": "every room's floor is flat", "alternating_tread_device": "each flight is a stairway",
+                   "ships_ladder": "each flight is a stairway"}}}
+        """;
+
+    private static RevitModel AllStairsAndGround() => Model(new()
+    {
+        [Marks.AllStairs.Guid] = new(true, Integer: 1), [Marks.NoStairs.Guid] = new(true, Integer: 0),
+        [Marks.ToposolidFinished.Guid] = new(true, Integer: 1),
+    });
+
+    private static IReadOnlyCollection<Guid> Offered(RevitModel model, SetupDraft? draft, string? contextNow = "read", string? contextRead = "read") =>
+        SetupScreen.Build(model, [], null, draft, pass: ModelPass.Answered(Shown(EveryReading), model, contextRead), readingsContext: contextNow)
+                   .NoneReadings.Keys.ToList();
+
+    /// <summary>Review of #607's merge (P1): the pass's readings were offered as the worker sent them, so with These are
+    /// all the stairs set to No in the form (not saved) the card still offered no ramps, no alternating tread devices and
+    /// no ship's ladders, one click from setting 1011.14, 1011.15 and the ramp rules aside (#572's fix lost). The pass
+    /// reads none of the answers they rest on (DraftFacts.Read), so they are held and offered by the check's own rules
+    /// (NoneReadings.Kinds' RestsOn).</summary>
+    [Fact]
+    public void The_pass_readings_rest_on_these_are_all_the_stairs_as_the_form_holds_it()
+    {
+        var model = AllStairsAndGround();
+        var ramps = new[] { Marks.NoRamps.Guid, Marks.NoAlternatingTreadDevices.Guid, Marks.NoShipLadders.Guid };
+        Assert.Superset(ramps.ToHashSet(), Offered(model, null).ToHashSet());
+        Assert.Superset(ramps.ToHashSet(), Offered(model, new SetupDraft()).ToHashSet());
+        var no = new SetupDraft();
+        no.Choose(Marks.AllStairs, "No");
+        Assert.Equal([Marks.NoBasements.Guid], Offered(model, no));
+        var blank = new SetupDraft();
+        blank.Choose(Marks.AllStairs, "");
+        Assert.DoesNotContain(Marks.NoRamps.Guid, Offered(model, blank));
+    }
+
+    [Fact]
+    public void The_pass_readings_rest_on_no_stairs_and_on_the_toposolid_taken_as_finished_ground()
+    {
+        var model = AllStairsAndGround();
+        Assert.Contains(Marks.NoBasements.Guid, Offered(model, null));
+        var noStairs = new SetupDraft();
+        noStairs.Choose(Marks.NoStairs, "Yes");
+        Assert.Empty(Offered(model, noStairs));                 // the basement's too: it reads the stairs' feet
+        var notGround = new SetupDraft();
+        notGround.Choose(Marks.ToposolidFinished, "No");
+        var offered = Offered(model, notGround);
+        Assert.DoesNotContain(Marks.NoBasements.Guid, offered);  // the ground at the openings is read from that Toposolid
+        Assert.Contains(Marks.NoRamps.Guid, offered);            // the stairs' readings don't rest on it
+    }
+
+    [Fact]
+    public void The_pass_readings_are_offered_only_in_the_context_they_were_read_in_never_where_it_is_unknown()
+    {
+        var model = AllStairsAndGround();
+        Assert.NotEmpty(Offered(model, null));
+        Assert.Empty(Offered(model, null, contextNow: null));                       // workshared or links now
+        Assert.Empty(Offered(model, null, contextNow: null, contextRead: null));    // and when read: never offered
+        Assert.Empty(Offered(model, null, contextNow: "read", contextRead: null));
+        Assert.Empty(Offered(model, null, contextNow: "a design option switched"));
+        // a pass read with nothing held (made by hand, not answered): none offered, never the raw words
+        Assert.Empty(SetupScreen.Build(model, [], null, null, pass: new(ModelPassState.Read, Shown(EveryReading)), readingsContext: "read").NoneReadings);
     }
 
     [Fact]

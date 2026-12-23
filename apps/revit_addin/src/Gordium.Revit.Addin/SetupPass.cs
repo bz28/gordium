@@ -24,7 +24,8 @@ internal static class SetupPass
     private static readonly Dictionary<string, Kept> Held = new(StringComparer.Ordinal);
     /// <summary>A read that couldn't be made, for the model as it was (said with why, whatever the form's choices).</summary>
     private static readonly Dictionary<string, (long Edits, ModelPass Pass)> Failed = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, (long Edits, RevitModel Inside)> Read = new(StringComparer.Ordinal);
+    /// <summary>The model as each pass read it, with its readings' context then (CheckProjectCommand.ReadingsContext).</summary>
+    private static readonly Dictionary<string, (long Edits, RevitModel Inside, string? Context)> Read = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, long> Edits = new(StringComparer.Ordinal);
     /// <summary>What was settled (CheckRead.SettledWhole) when the pass last looked at each project.</summary>
     private static readonly Dictionary<string, string> SettledAt = new(StringComparer.Ordinal);
@@ -83,7 +84,7 @@ internal static class SetupPass
         if (Read.TryGetValue(key, out var r) && r.Edits == edits)
         {
             if (_asking != (key, edits, facts))
-                Ask(key, edits, facts, DraftFacts.Over(r.Inside, chosen is null ? null : new Dictionary<Guid, string>(chosen)));
+                Ask(key, edits, facts, r.Inside, DraftFacts.Over(r.Inside, chosen is null ? null : new Dictionary<Guid, string>(chosen)), r.Context);
         }
         else if (_running is null && !CheckRead.Running)
             Begin(doc);                                // nothing read for the model as it is: read (no Revit call here)
@@ -109,7 +110,7 @@ internal static class SetupPass
         run.Next();
     }
 
-    private static void Ask(string key, long edits, string facts, RevitModel inside)
+    private static void Ask(string key, long edits, string facts, RevitModel readFrom, RevitModel inside, string? context)
     {
         _asking = (key, edits, facts);
         var place = SetupRun.Place;
@@ -126,7 +127,7 @@ internal static class SetupPass
                 if (_asking == (key, edits, facts))
                     _asking = null;
                 var pass = made.Status == TaskStatus.RanToCompletion && made.Result is { } shown
-                    ? new ModelPass(ModelPassState.Read, shown)
+                    ? ModelPass.Answered(shown, readFrom, context)   // its readings held as a check's (NoneReadings.Hold)
                     : new ModelPass(ModelPassState.Unread, Why: made.Exception is { } failed ? Unwrapped(failed) : "the checker's answer couldn't be read");
                 if (Edits.GetValueOrDefault(key) == edits)            // an edit since: of the model before it, not kept
                     Held[key] = new(edits, facts, pass);
@@ -144,7 +145,7 @@ internal static class SetupPass
             ? "the checker is older than this add-in"
             : CheckFailures.Unwrap(e).Message;
 
-    private static void Ended(Run run, RevitModel? inside, string? why)
+    private static void Ended(Run run, RevitModel? inside, string? why, string? context = null)
     {
         if (!ReferenceEquals(_running, run))
             return;                                    // another began since, or Check stopped it: let go
@@ -160,7 +161,7 @@ internal static class SetupPass
             return;
         }
         if (inside is not null)
-            Read[run.Key] = (run.EditsAt, inside);
+            Read[run.Key] = (run.EditsAt, inside, context);
         else
             Failed[run.Key] = (run.EditsAt, new ModelPass(ModelPassState.Unread, Why: why));
         SetupRun.PassAnswered(run.Key);                // drawn again: Of asks the worker for the choices now
@@ -232,7 +233,9 @@ internal static class SetupPass
                 return;
             }
             Stop();
-            Ended(this, _inside, null);
+            // the readings' context as the read ends (Revit's thread): null for a workshared project or one with links,
+            // whose readings are never offered (NoneReadings.Current, as a check's)
+            Ended(this, _inside, null, CheckProjectCommand.ReadingsContext(_doc));
         }
     }
 }

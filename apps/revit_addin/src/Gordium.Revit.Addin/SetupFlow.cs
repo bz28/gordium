@@ -81,7 +81,9 @@ internal static class SetupRun
                                                              _doc is not null && Readings.TryGetValue(Key(_doc), out var none)
                                                                  ? NoneReadings.Current(none, _model!, Draft,
                                                                        none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null,
-                                                             _doc is null ? null : SetupPass.Of(_doc, Draft.AllChosen));
+                                                             _doc is null ? null : SetupPass.Of(_doc, Draft.AllChosen),
+                                                             // the pass's readings offered only in the context they were read in (as a check's)
+                                                             readingsContext: _doc is null ? null : CheckProjectCommand.ReadingsContext(_doc));
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>

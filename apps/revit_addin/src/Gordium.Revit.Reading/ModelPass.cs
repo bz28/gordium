@@ -125,6 +125,23 @@ public sealed record ModelPass(ModelPassState State, ModelShown? Shown = null, s
 {
     public static readonly ModelPass Started = new(ModelPassState.Reading);
 
+    /// <summary>The pass's readings of none (<see cref="ModelShown.NoneReadings"/>) held as a check's are
+    /// (<see cref="Reading.NoneReadings.Hold"/>): with each answer its kind rests on, as the model the pass read held it,
+    /// and the model's context then. Offered only through <see cref="Reading.NoneReadings.Current"/>, so the same rules
+    /// hold as for a check's (review of #607's merge: the pass reads none of the answers they rest on, These are all the
+    /// stairs, No stairs, Toposolid is finished ground, so a choice of them not saved, or a workshared project or one with
+    /// links, offers none). Null: none offered.</summary>
+    public NoneReadings.Held? Readings { get; init; }
+
+    /// <summary>The pass read: <paramref name="shown"/> for the model <paramref name="readFrom"/> (its own marks, before
+    /// the form's choices), its readings held with what they rest on there and the <paramref name="context"/> it was read
+    /// in (null where it can't be relied on: never offered).</summary>
+    public static ModelPass Answered(ModelShown shown, RevitModel readFrom, string? context)
+    {
+        ArgumentNullException.ThrowIfNull(shown);
+        return new(ModelPassState.Read, shown) { Readings = Reading.NoneReadings.Hold(shown.NoneReadings, readFrom, context) };
+    }
+
     /// <summary>Said beside the building checklist while "None of the others" waits for the pass, or null once read.</summary>
     public string? NoneWaitsWords => State switch
     {

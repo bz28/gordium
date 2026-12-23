@@ -426,7 +426,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
                                     CheckSetChoice? sets = null, bool setsAsked = false, IReadOnlySet<string>? unread = null,
                                     BasementShown? basement = null, SettleCounts? settleRules = null,
-                                    IReadOnlyDictionary<Guid, string>? noneReadings = null, ModelPass? pass = null)
+                                    IReadOnlyDictionary<Guid, string>? noneReadings = null, ModelPass? pass = null,
+                                    string? readingsContext = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -478,10 +479,14 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement,
-            // the pass's readings of none are of the model as it is now: they stand over the last check's (GOD-124)
-            // while it reads (or couldn't), the last check's are of a model that may have changed: none offered (round 1)
+            // the pass's readings of none are of the model as it is now: they stand over the last check's (GOD-124), by
+            // the check's own rules (NoneReadings.Current: each only while the answers it rests on stand, in the model and
+            // the form, and only in the context it was read in, readingsContext now, never where that is
+            // null: review of #607's merge). While it reads (or couldn't), the last check's are of a model that may have
+            // changed: none offered (round 1). With no pass asked, the last check's as the caller kept them (Current too)
             NoneReadings = pass is null ? noneReadings ?? new Dictionary<Guid, string>()
-                : pass is { State: ModelPassState.Read, Shown: { } fresh } ? fresh.NoneReadings : new Dictionary<Guid, string>(),
+                : pass.State == ModelPassState.Read ? Gordium.Revit.Reading.NoneReadings.Current(pass.Readings, model, draft, readingsContext)
+                : new Dictionary<Guid, string>(),
             Pass = pass, Rooms = SleepingRooms.Rows(model, draft),
             ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
