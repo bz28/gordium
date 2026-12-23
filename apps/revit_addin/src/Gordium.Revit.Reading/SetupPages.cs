@@ -499,8 +499,8 @@ public static class ScreenOne
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
         var field = screen.Fields.FirstOrDefault(f => f.Mark == Marks.Address);
-        if (field is null)
-            return true;                                   // no address asked: nothing to wait for
+        if (field is null || !ZoningSwitch.On)
+            return true;                                   // no address asked, or zoning off (no Look up): nothing to wait for
         var now = AddressNow(screen, draft);
         if (string.IsNullOrWhiteSpace(now))
             return false;
