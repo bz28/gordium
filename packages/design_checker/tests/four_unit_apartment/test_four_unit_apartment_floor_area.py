@@ -69,7 +69,8 @@ def test_a_room_outside_the_outline_sends_the_area_rules_to_review_naming_it():
     # the occupant loads were worked out before the areas were withheld: the story's load says the rooms lie outside
     # (GOD-172's words, given only where the gross floor area was there to read), never that it isn't measured
     load = stories["L1"]["not_measured"]["story_occupant_load"]
-    assert load.startswith("Apartment North L1 lies partly or wholly outside the story's inner outline"), load
+    assert load.startswith("a room or enclosed space lies partly or wholly outside the story's inner outline"), load
+    assert "(Apartment North L1)" in load, load
 
 
 def test_the_areas_are_withheld_only_where_a_room_lies_outside():
@@ -85,13 +86,16 @@ def test_the_areas_are_withheld_only_where_a_room_lies_outside():
     named, unread, kept = parts["story"]
     for s in (named, unread):
         assert not s["measures"] and not s["readings"]
-    assert named["not_measured"]["story_building_area"].startswith("a, b, c and 1 more lie partly or wholly outside")
+    assert named["not_measured"]["story_building_area"].startswith("rooms or enclosed spaces lie partly or wholly outside")
+    assert "inside faces (a, b, c and 1 more), so" in named["not_measured"]["story_building_area"]
+    assert "check where they are drawn" in named["not_measured"]["story_building_area"]
     assert named["not_measured"]["story_gross_floor_area"] == named["not_measured"]["story_building_area"]
     assert unread["not_measured"]["story_gross_floor_area"].startswith(OUTSIDE_UNREAD + ", so the story's area, measured from that outline")
     assert kept["measures"] == {"story_gross_floor_area": 100.0} and len(kept["readings"]["story_building_area"]) == 2
     one = {"story": [story(["a"])]}
     outline_areas.withhold(one)
-    assert one["story"][0]["not_measured"]["story_gross_floor_area"].startswith("a lies partly")
+    assert one["story"][0]["not_measured"]["story_gross_floor_area"].startswith("a room or enclosed space lies partly")
+    assert "check where it is drawn" in one["story"][0]["not_measured"]["story_gross_floor_area"]
     # a room whose shape isn't read (GOD-173 round 1): withheld too, named; with rooms outside as well, both said
     shape = story(None)
     shape["more"][ROOMS_SHAPE_UNREAD] = ["s"]
@@ -100,10 +104,10 @@ def test_the_areas_are_withheld_only_where_a_room_lies_outside():
     two = {"story": [shape, both]}
     outline_areas.withhold(two)
     assert not shape["measures"] and not shape["readings"]
-    assert shape["not_measured"]["story_building_area"].startswith("s has no outline that can be read")
+    assert shape["not_measured"]["story_building_area"].startswith("a room or enclosed space has no outline that can be read (s)")
     assert "whether the story's inner outline holds it isn't known" in shape["not_measured"]["story_building_area"]
     said = both["not_measured"]["story_gross_floor_area"]
-    assert said.startswith("a lies partly") and "; s, t have no outline that can be read" in said and "holds them" in said
+    assert said.startswith("a room or enclosed space lies partly") and "; rooms or enclosed spaces have no outline that can be read (s, t)" in said and "holds them" in said
 
 
 def test_a_room_whose_shape_isnt_read_sends_the_area_rules_to_review_naming_it():
@@ -126,7 +130,7 @@ def test_a_room_whose_shape_isnt_read_sends_the_area_rules_to_review_naming_it()
         assert not l1["more"].get(ROOMS_OUTSIDE), floor
         row = _rows(got, AREA_ROW)["L1"]
         assert row["outcome"] == "needs_review", (floor, row)
-        assert "Apartment North L1 has no outline that can be read" in row["line"], row["line"]
+        assert "no outline that can be read (Apartment North L1)" in row["line"], row["line"]
 
 
 def test_an_enclosed_space_with_no_room_drawn_in_it_is_checked_against_the_outline_too():

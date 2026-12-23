@@ -4,11 +4,12 @@ The routes measure a story's building area (`story_building_area`, 202 AREA, BUI
 its gross floor area (`story_gross_floor_area`, 202 FLOOR AREA, GROSS: within the inside perimeter of its exterior
 walls) from the story's outlines. Where a room lies partly or wholly outside the inner outline (the routes'
 `rooms_outside_outline`, GOD-172), or where a room on the plan or an enclosed space with no room drawn in it has no
-outline that can be read (`rooms_shape_unread`, GOD-173), the outline may not hold the whole story, so either area may be too small, and an area limit could pass on a story that doesn't fit it:
-the 2025 Building Code of New York State's Table 506.2 (the allowable area per story, against the building area) and
-508.2.3 (accessory occupancies at most 10 percent of the story, against the gross floor area), and IBC 2009 508.2.1
-(the same, against the building area: Maine's flag). Neither area is given then: each is not measured, its reason
-naming the rooms, so every rule reading it needs review (never a pass).
+outline that can be read (`rooms_shape_unread`, GOD-173), the outline may not hold the whole story, so either area
+may be too small, and an area limit could pass on a story that doesn't fit it: the 2025 Building Code of New York
+State's Table 506.2 (the allowable area per story, against the building area) and 508.2.3 (accessory occupancies at
+most 10 percent of the story, against the gross floor area), and IBC 2009 508.2.1 (the same, against the building
+area: Maine's flag). Neither area is given then: each is not measured, its reason naming the rooms, so every rule
+reading it needs review (never a pass).
 
 The occupant loads are worked out first (occupant_load.apply, which reads the gross floor area beside the same signal and
 withholds its own figures, GOD-172), so this runs after them, on the parts the rules read."""
@@ -20,12 +21,17 @@ AREAS = ("story_building_area", "story_gross_floor_area")
 # story's upper occupant load is 1004.5.1's 7 sq ft over its gross floor area), never for a rule
 WITHHELD = "areas_withheld"
 
+# the rooms and enclosed spaces named in brackets: an enclosed space's name is a sentence of its own ("An enclosed area
+# on L1 has no Room (12.0 sq ft, around ...)", the Revit reader's), never the subject of this one (round 3)
 TOO_SMALL = "the story's area, measured from that outline, may be too small"
-WORDS = ("{names} {lie} partly or wholly outside the story's inner outline (its exterior walls' inside faces), so "
-         + TOO_SMALL + ": draw the outline at the exterior walls' inside faces, or check {its} boundary")
-SHAPE_WORDS = ("{names} {has} no outline that can be read, so whether the story's inner outline holds {them} isn't "
-               "known and " + TOO_SMALL + ": check {its} boundary")
+WORDS = ("{a_room} partly or wholly outside the story's inner outline, its exterior walls' inside faces ({names}), so "
+         + TOO_SMALL + " (draw the outline at those faces, or check where {it_is} drawn)")
+SHAPE_WORDS = ("{a_room} no outline that can be read ({names}), so whether the story's inner outline holds {them} "
+               "isn't known and " + TOO_SMALL + " (redraw a room's floor as one closed shape; place a Room in an enclosed "
+               "space)")
 UNREAD_WORDS = "{why}, so " + TOO_SMALL
+ONE_OUTSIDE, MANY_OUTSIDE = "a room or enclosed space lies", "rooms or enclosed spaces lie"
+ONE_UNREAD, MANY_UNREAD = "a room or enclosed space has", "rooms or enclosed spaces have"
 
 
 def named(names) -> str:
@@ -42,11 +48,12 @@ def words(outside, unread=()) -> str:
         said.append(UNREAD_WORDS.format(why=outside))
     elif outside:
         many = len(outside) > 1
-        said.append(WORDS.format(names=named(outside), lie="lie" if many else "lies", its="their" if many else "its"))
+        said.append(WORDS.format(names=named(outside), a_room=MANY_OUTSIDE if many else ONE_OUTSIDE,
+                                 it_is="they are" if many else "it is"))
     if unread:
         many = len(unread) > 1
-        said.append(SHAPE_WORDS.format(names=named(unread), has="have" if many else "has",
-                                       them="them" if many else "it", its="their" if many else "its"))
+        said.append(SHAPE_WORDS.format(names=named(unread), a_room=MANY_UNREAD if many else ONE_UNREAD,
+                                       them="them" if many else "it"))
     return "; ".join(said)
 
 

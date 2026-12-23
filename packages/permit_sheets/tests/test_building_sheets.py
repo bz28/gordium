@@ -704,18 +704,25 @@ def test_g001_gives_the_construction_type_only_as_stated_and_one_of_602s(kind, s
 
 def test_g001_says_why_a_storys_gross_floor_area_isnt_measured():
     """GOD-173: a story whose gross floor area the check withholds (a room outside its outline) is said not measured
-    with the check's own reason, naming the room, and NEEDS REVIEW; the stories measured keep their figures."""
+    with the check's own reason, naming the room, and NEEDS REVIEW; the stories measured keep their figures. Stories
+    not measured for one reason are named together, the reason said once (Europa: none of its six has an outline)."""
     g = got(FOUR)
     stories = [s for s in g["measured"]["parts"]["story"] if isinstance(s, dict)]
-    first, why = stories[0], "Apartment North L1 lies partly or wholly outside the story's inner outline"
+    first, why = stories[0], "a room or enclosed space lies partly or wholly outside the story's inner outline"
     first["measures"].pop("story_gross_floor_area")
     first.setdefault("not_measured", {})["story_gross_floor_area"] = why
     rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
     label, value, status = next(r for r in rows if r[0] == "Gross floor area")
     said = value.split("; ")
-    assert said[0] == f"{first.get('name')} not measured: {why}" and status == building.NR, value
+    assert said[0] == f"{first.get('name')} not measured ({why})" and status == building.NR, value
     assert len(said) == len(stories) and all(x.startswith(f"{s.get('name')} ") and x.endswith("(measured)")
                                              for x, s in zip(said[1:], stories[1:])), value
+    for s in stories:
+        s["measures"].pop("story_gross_floor_area", None)
+        s.setdefault("not_measured", {})["story_gross_floor_area"] = why
+    rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
+    value = next(r for r in rows if r[0] == "Gross floor area")[1]
+    assert value == ", ".join(s.get("name") for s in stories) + f" not measured ({why})", value
 
 
 def test_g001_reads_a_withheld_gross_floor_area_for_the_increase_note():

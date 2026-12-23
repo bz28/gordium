@@ -636,7 +636,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
-                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED", "ROOMS_OUTSIDE"}   # `more` keys; the lower reading's words (added to a reason)
+                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED", "ROOMS_OUTSIDE",   # `more` keys; the lower reading's words (added to a reason)
+                 "ONE_OUTSIDE", "MANY_OUTSIDE"}          # ROOMS_OUTSIDE_WORDS' subject (outline_areas, GOD-173)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1255,7 +1256,8 @@ def test_a_room_outside_the_storys_outline_leaves_no_door_bound_and_no_share():
     x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
     assert not _values(x, "moe_door_occupant_load"), x
     why = x["not_measured"]["moe_door_occupant_load"]
-    assert why.startswith("k2 lies partly or wholly outside the story's inner outline"), why
+    assert why.startswith("a room or enclosed space lies partly or wholly outside the story's inner outline"), why
+    assert "inside faces (k2)" in why, why
     spaces = {s["id"]: s for s in parts["space"]}
     for k in ("k1", "k2"):
         assert "space_occupant_load" not in spaces[k]["measures"], k

@@ -155,17 +155,21 @@ def project_data(got: dict, project: dict, schedule: tuple[bool, str]) -> list[t
     out.append(("Stories", f"{len(stories)} read as stories by the check: " + ", ".join(s.get("name") or s["id"]
                                                                                        for s in stories)
                 if stories else "no story read", None if stories else NR))
-    areas, all_measured = [], True
-    for s in stories:
+    areas, unmeasured = [], {}       # the stories not measured, together by the check's reason (GOD-173: a room
+    for s in stories:                # outside the outline; most often one reason for every story), each said once
         a = (s.get("measures") or {}).get("story_gross_floor_area")
         if type(a) in (int, float):
             areas.append(f"{s.get('name')} {words.area(a, 'up')} (measured)")
             continue
-        all_measured = False
-        why = (s.get("not_measured") or {}).get("story_gross_floor_area")     # why not, as the check says it (GOD-173:
-        areas.append(f"{s.get('name')} not measured" + (f": {why}" if why else ""))   # a room outside the outline)
+        why = (s.get("not_measured") or {}).get("story_gross_floor_area") or ""
+        if why not in unmeasured:
+            unmeasured[why] = []
+            areas.append((why,))     # its place, filled below
+        unmeasured[why].append(s.get("name") or s["id"])
+    areas = [f"{', '.join(unmeasured[a[0]])} not measured" + (f" ({a[0]})" if a[0] else "") if isinstance(a, tuple)
+             else a for a in areas]
     if areas:
-        out.append(("Gross floor area", "; ".join(areas), None if all_measured else NR))
+        out.append(("Gross floor area", "; ".join(areas), NR if unmeasured else None))
     wanted, why = schedule
     out.append(("Sheets", "G-001 code analysis; LS-101 life-safety plans" + ("; A-601 escape-window schedule" if wanted
                                                                          else f". No A-601 escape-window schedule: {why}"),
