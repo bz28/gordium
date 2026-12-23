@@ -387,6 +387,15 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>A line in the panel (a click's result, a problem), when the panel exists. From any thread.</summary>
     internal static void Say(string words) => Ui(() => _view?.Say(words));
 
+    /// <summary>Save's warning (null: none) for the project <paramref name="project"/> (its key), kept through the check
+    /// the Save begins and said with the line it ends on while that project is shown (CheckAgainState.Notice: review
+    /// round 1 of #616). From any thread.</summary>
+    internal static void Notice(string? words, string? project) => Ui(() => _view?.Notice(words, project));
+
+    /// <summary>A line holding Save's warning (<paramref name="whole"/>): room for it whole (ResultsView.Say). From any
+    /// thread.</summary>
+    internal static void Say(string words, bool whole) => Ui(() => _view?.Say(words, whole));
+
     /// <summary>While Revit waits for the street edge's click: the pane says so, with Cancel (UI polish change 9: the
     /// status bar alone is easy to miss, and the pane looked frozen); drawn at once (the pick runs on Revit's thread).</summary>
     internal static void Picking(bool on)
