@@ -1279,6 +1279,15 @@ public static class Marks
         "applies and its words. A result whose rule, place or words change is no longer ticked. Gordium's checker never reads " +
         "it: a tick is the architect's own review, never a pass. Blank: nothing ticked.");
 
+    /// <summary>The use the occupancy groups were last confirmed for in Gordium's Project details (GOD-64:
+    /// <see cref="GroupsFollowUse"/>): while the use is another, the groups step asks to confirm them again. Never a fact:
+    /// it is not in <see cref="All"/> and never sent to the checker; Save adds it the first time the groups are ticked.</summary>
+    public static readonly MarkDefinition GroupsSetForUse = new(
+        "Gordium: Groups set for use", new("c6b0d1c4-3f7e-4a52-9b8e-6e1f2a7d9c35"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "",
+        "Written by Gordium when you tick the occupancy groups in Gordium's Project details: the use they were ticked for. " +
+        "When Gordium: Use changes, Project details asks you to confirm the groups for the new use. Don't type in it.");
+
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =
     [

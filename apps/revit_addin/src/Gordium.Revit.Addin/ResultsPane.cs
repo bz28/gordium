@@ -190,6 +190,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
             Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return;
         }
+        // groups ticked here are confirmed for the project's use, kept beside them as Setup's Save keeps it (GOD-64)
+        var use = doc.ProjectInformation?.get_Parameter(Marks.Use.Guid) is { StorageType: StorageType.String } u ? u.AsString() : null;
+        writes = GroupsUseMark.Ready(doc, ui.Application, GroupsFollowUse.WithUse(writes, use));
         var (applied, refused, status) = RevitMarks.Write(doc, SetupWrites.FactsTransaction, writes);
         Trial.Log("answers", new Dictionary<string, object?>
         {

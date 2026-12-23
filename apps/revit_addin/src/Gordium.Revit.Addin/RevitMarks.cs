@@ -63,7 +63,7 @@ internal static class RevitMarks
         Marked = Marked.SelectMany(c => new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType())
             .Select(e => Element(doc, e)).ToList(),
         Bindings = Bindings(doc),
-        ProjectMarks = doc.ProjectInformation is { } info ? Values(info) : new Dictionary<Guid, MarkValue>(),
+        ProjectMarks = doc.ProjectInformation is { } info ? Values(info, Marks.GroupsSetForUse) : new Dictionary<Guid, MarkValue>(),
         // the Setup form shows and takes a length in the project's units, as Revit's own dialogs do
         DisplayUnits = doc.GetUnits().GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId,
         AreaDisplayUnits = doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId,
@@ -497,10 +497,10 @@ internal static class RevitMarks
     }
 
     /// <summary>Every Gordium mark the element has, by GUID (never by name), as Revit gives it.</summary>
-    internal static Dictionary<Guid, MarkValue> Values(Element e)
+    internal static Dictionary<Guid, MarkValue> Values(Element e, params MarkDefinition[] more)
     {
         var values = new Dictionary<Guid, MarkValue>();
-        foreach (var m in Marks.All)
+        foreach (var m in Marks.All.Concat(more))
         {
             if (e.get_Parameter(m.Guid) is not { } p)
                 continue;

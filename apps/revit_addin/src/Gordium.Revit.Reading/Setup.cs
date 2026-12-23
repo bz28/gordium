@@ -38,7 +38,14 @@ public enum FieldKind
 }
 
 /// <summary>One choice of a <see cref="FieldKind.Choice"/> field: the word written to the mark, and its label.</summary>
-public sealed record FieldChoice(string Value, string Label);
+public sealed record FieldChoice(string Value, string Label)
+{
+    /// <summary>The choice's plain name, without the notes the dropdown adds to its label (a use's zoning note: "(Not
+    /// permitted by right in B-2a: …)", "— not allowed in R-1a"): what a sentence naming it says (GOD-64 live eval: the
+    /// groups' confirm line repeated the whole zoning note). The label itself when the choice has no note. Taken from the
+    /// label only when the choice is made: a copy <c>with { Label = … }</c> keeps the old name (set Name too).</summary>
+    public string Name { get; init; } = Label;
+}
 
 /// <summary>One project fact in the form: a mark on Project Information, how it is entered, its allowed values, what it
 /// holds now, and the law it answers (the mark's own tooltip, in the building's words).</summary>
@@ -285,6 +292,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// (<see cref="ChecklistItem.UsesModel"/>; review of #491: Snowdon's Shafts dropped off the card after a check).</summary>
     public IReadOnlySet<string> ModelSettled { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>The use the occupancy groups were last confirmed for (<see cref="Marks.GroupsSetForUse"/>), or null: none
+    /// kept (a project set up before GOD-64; <see cref="GroupsFollowUse"/>).</summary>
+    public string? GroupsSetFor { get; init; }
+
     /// <summary>The street edge kept on Project Information in words ("the south edge, 100'-0\""), when the Revit
     /// layer could say it; null otherwise.</summary>
     public string? StreetWords { get; init; }
@@ -341,6 +352,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The key <see cref="Needed"/> lists while the district shown is one the address lookup isn't sure of and the
     /// architect hasn't confirmed or changed (<see cref="ScreenOne.Doubt"/>).</summary>
     public const string ZoneDoubtKey = "zone_unconfirmed";
+
+    /// <summary>The key <see cref="Needed"/> holds while the occupancy groups held aren't confirmed for the use now
+    /// (<see cref="GroupsFollowUse.Stale"/>): never sent until they are, as a doubted district (GOD-64).</summary>
+    public const string GroupsStaleKey = "groups_unconfirmed";
 
     /// <summary>The lookup's doubt about the district, said on the district field (<see cref="ScreenOne.Doubt"/> with the
     /// draft the screen was built with), or null.</summary>
@@ -454,6 +469,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
+            GroupsSetFor = model.ProjectMarks.TryGetValue(Marks.GroupsSetForUse.Guid, out var setFor) && Marks.Text(setFor)?.Trim() is { Length: > 0 } kept ? kept : null,
             ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
             PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
             AddressSaved = ProjectFacts.Address(model),
@@ -463,6 +479,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // anyway or not (SetupGate.NeverSent: never a pass resting on a district nobody confirmed)
         var doubt = ScreenOne.Doubt(screen, draft);
         screen = screen with { ZoneDoubt = doubt, Needed = doubt is { Shown: true } ? [.. needed, ZoneDoubtKey] : needed };
+        // occupancy groups held for another use (or none kept): the form waits for them to be confirmed, and no check is
+        // sent on them, anyway or not (GOD-64: a bed and breakfast was checked as the A-1 set for the use before)
+        if (GroupsFollowUse.Stale(screen, draft) is not null)
+            screen = screen with { Needed = [.. screen.Needed, GroupsStaleKey] };
         var steps = SetupSteps.Of(screen, draft);
         return screen with
         {
@@ -633,8 +653,30 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(screen);
         var (writes, problems) = draft.Writes(screen.Fields);
+        // the use the groups are ticked (or kept) for, beside them (GOD-64), worked out before the draft forgets the ticks
+        var groupsFor = writes.Any(w => w.Mark == Marks.OccupancyGroups) || draft.Chosen(Marks.OccupancyGroups) is not null
+            ? GroupsFollowUse.Write(screen, draft) : null;
+        // groups ticked here and confirmed for the use now (kept beside them now, or already): saved, so the form's own
+        // ticks go, never left to hide a use changed later in Properties (review rounds 1 and 3)
+        var groupsKept = draft.Chosen(Marks.OccupancyGroups) is not null && GroupsFollowUse.Stale(screen, draft) is null
+                         && screen.Fields.FirstOrDefault(f => f.Mark == Marks.OccupancyGroups) is { } gf && draft.Writes([gf]).Problems.Count == 0;
+        if (groupsFor is not null)
+            writes = [.. writes, groupsFor];
+        // groups written while they wait to be confirmed for the use now: the use kept beside them is cleared, so they
+        // are asked again, never taken as confirmed for a use they weren't ticked under (review round 2)
+        else if (writes.Any(w => w.Mark == Marks.OccupancyGroups) && GroupsFollowUse.Stale(screen, draft) is not null
+                 && screen.GroupsSetFor is not null)
+            writes = [.. writes, new MarkWrite(ProjectInformation, false, Marks.GroupsSetForUse, new MarkValue(true, Text: ""), "Project Information")];
         foreach (var w in writes)
             draft.Forget(w.Mark);
+        // confirmed and kept: the form's own ticks go too, so a use changed later (in Properties) asks for them again,
+        // never hidden behind a choice left in the form (review round 1)
+        if (groupsKept)
+            draft.Forget(Marks.OccupancyGroups);
+        // the use the ticks were made under goes with them, never before them: ticks left in the form (waiting to be
+        // confirmed for the use now) keep it, so they stay waiting (review round 4)
+        if (draft.Chosen(Marks.OccupancyGroups) is null)
+            draft.Forget(Marks.GroupsSetForUse);
         if (writes.Any(w => w.Mark == Marks.StreetEdge))
             draft.PickedWords = null;
         // the address the project holds once written: the one written, else the one it holds (a refused one isn't)
@@ -1031,10 +1073,10 @@ public static class SetupFacts
             var district = zone is not null && options.DistrictUses.TryGetValue(zone, out var d) ? d : null;
             if (district is not { Count: > 0 })
                 return options.Uses.Select(u => new FieldChoice(u.Id, u.Name)).ToList();
-            var listed = district.Select(u => new FieldChoice(u.Id, u.Permitted == false && u.Note is { } note ? $"{u.Name} ({note})" : u.Name)).ToList();
+            var listed = district.Select(u => new FieldChoice(u.Id, u.Permitted == false && u.Note is { } note ? $"{u.Name} ({note})" : u.Name) { Name = u.Name }).ToList();
             var ids = district.Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
             return listed.Concat(options.Uses.Where(u => !ids.Contains(u.Id))
-                .Select(u => new FieldChoice(u.Id, $"{u.Name} — not allowed in {zone}"))).ToList();
+                .Select(u => new FieldChoice(u.Id, $"{u.Name} — not allowed in {zone}") { Name = u.Name })).ToList();
         }
         return Listed.TryGetValue(m.Guid, out var list) ? list() : null;
     }
@@ -1523,7 +1565,8 @@ public static class SetupGate
     public static bool NeverSent(IReadOnlyCollection<string> needed) =>
         (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey)
         || needed.Contains(Marks.Address.Name)        // nor with no address: it decides the place (Ben, 2026-12-08)
-        || needed.Contains(SetupScreen.ZoneDoubtKey);  // nor on a district the lookup doubts, unconfirmed (GOD-21 walkthrough)
+        || needed.Contains(SetupScreen.ZoneDoubtKey)   // nor on a district the lookup doubts, unconfirmed (GOD-21 walkthrough)
+        || needed.Contains(SetupScreen.GroupsStaleKey); // nor on occupancy groups set for another use (GOD-64)
 
     /// <summary>Whether Check project shows the form: something needed is missing, unless the architect already chose
     /// "Check now anyway" for exactly what is missing (or more) in this session: a fact newly missing shows it again.</summary>
