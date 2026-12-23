@@ -1256,8 +1256,7 @@ def test_a_room_outside_the_storys_outline_leaves_no_door_bound_and_no_share():
     x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
     assert not _values(x, "moe_door_occupant_load"), x
     why = x["not_measured"]["moe_door_occupant_load"]
-    assert why.startswith("a room or enclosed space lies partly or wholly outside the story's inner outline"), why
-    assert "inside faces (k2)" in why, why
+    assert why.startswith("a room or enclosed space (k2) lies partly or wholly outside the story's inner outline"), why
     spaces = {s["id"]: s for s in parts["space"]}
     for k in ("k1", "k2"):
         assert "space_occupant_load" not in spaces[k]["measures"], k

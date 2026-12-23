@@ -104,8 +104,8 @@ STORY_EMPTY = "no indoor room is drawn on the story, so no occupant load of its 
 GROSS_NOT_MEASURED = "the story's gross floor area isn't measured, so the gross-function rooms' share of it can't be"
 # GOD-172: a room the story's inner outline doesn't hold isn't in its gross floor area, so the area left outside every
 # room reads too small (a door's most, and the gross rooms' share, would undercount): neither is worked out
-ROOMS_OUTSIDE_WORDS = ("{a_room} partly or wholly outside the story's inner outline, its exterior walls' inside faces "
-                       "({names}), so the story's gross floor area doesn't take {them} in and the gross-function rooms' "
+ROOMS_OUTSIDE_WORDS = ("{who} ({names}) {lie} partly or wholly outside the story's inner outline (its exterior walls' "
+                       "inside faces), so the story's gross floor area doesn't take {them} in and the gross-function rooms' "
                        "share of it can't be worked out")
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
@@ -616,8 +616,8 @@ def _outside_words(outside) -> str:
     if isinstance(outside, str):
         return outside + ", so the gross-function rooms' share of the story's gross floor area can't be worked out"
     said, many = named(outside), len(outside) > 1
-    return ROOMS_OUTSIDE_WORDS.format(names=said, a_room=MANY_OUTSIDE if many else ONE_OUTSIDE,
-                                      them="them" if many else "it")
+    return ROOMS_OUTSIDE_WORDS.format(names=said, who=MANY_OUTSIDE if many else ONE_OUTSIDE,
+                                      lie="lie" if many else "lies", them="them" if many else "it")
 
 
 def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: dict | None = None,

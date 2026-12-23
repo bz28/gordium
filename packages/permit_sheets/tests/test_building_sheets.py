@@ -708,7 +708,8 @@ def test_g001_says_why_a_storys_gross_floor_area_isnt_measured():
     not measured for one reason are named together, the reason said once (Europa: none of its six has an outline)."""
     g = got(FOUR)
     stories = [s for s in g["measured"]["parts"]["story"] if isinstance(s, dict)]
-    first, why = stories[0], "a room or enclosed space lies partly or wholly outside the story's inner outline"
+    first = stories[0]
+    why = "a room or enclosed space (Apartment North L1) lies partly or wholly outside the story's inner outline"
     first["measures"].pop("story_gross_floor_area")
     first.setdefault("not_measured", {})["story_gross_floor_area"] = why
     rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))

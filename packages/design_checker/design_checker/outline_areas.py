@@ -24,14 +24,13 @@ WITHHELD = "areas_withheld"
 # the rooms and enclosed spaces named in brackets: an enclosed space's name is a sentence of its own ("An enclosed area
 # on L1 has no Room (12.0 sq ft, around ...)", the Revit reader's), never the subject of this one (round 3)
 TOO_SMALL = "the story's area, measured from that outline, may be too small"
-WORDS = ("{a_room} partly or wholly outside the story's inner outline, its exterior walls' inside faces ({names}), so "
+WORDS = ("{who} ({names}) {lie} partly or wholly outside the story's inner outline (its exterior walls' inside faces), so "
          + TOO_SMALL + " (draw the outline at those faces, or check where {it_is} drawn)")
-SHAPE_WORDS = ("{a_room} no outline that can be read ({names}), so whether the story's inner outline holds {them} "
+SHAPE_WORDS = ("{who} ({names}) {has} no outline that can be read, so whether the story's inner outline holds {them} "
                "isn't known and " + TOO_SMALL + " (redraw a room's floor as one closed shape; place a Room in an enclosed "
                "space)")
 UNREAD_WORDS = "{why}, so " + TOO_SMALL
-ONE_OUTSIDE, MANY_OUTSIDE = "a room or enclosed space lies", "rooms or enclosed spaces lie"
-ONE_UNREAD, MANY_UNREAD = "a room or enclosed space has", "rooms or enclosed spaces have"
+ONE_OUTSIDE, MANY_OUTSIDE = "a room or enclosed space", "rooms or enclosed spaces"
 
 
 def named(names) -> str:
@@ -48,12 +47,12 @@ def words(outside, unread=()) -> str:
         said.append(UNREAD_WORDS.format(why=outside))
     elif outside:
         many = len(outside) > 1
-        said.append(WORDS.format(names=named(outside), a_room=MANY_OUTSIDE if many else ONE_OUTSIDE,
-                                 it_is="they are" if many else "it is"))
+        said.append(WORDS.format(names=named(outside), who=MANY_OUTSIDE if many else ONE_OUTSIDE,
+                                 lie="lie" if many else "lies", it_is="they are" if many else "it is"))
     if unread:
         many = len(unread) > 1
-        said.append(SHAPE_WORDS.format(names=named(unread), a_room=MANY_UNREAD if many else ONE_UNREAD,
-                                       them="them" if many else "it"))
+        said.append(SHAPE_WORDS.format(names=named(unread), who=MANY_OUTSIDE if many else ONE_OUTSIDE,
+                                       has="have" if many else "has", them="them" if many else "it"))
     return "; ".join(said)
 
 
