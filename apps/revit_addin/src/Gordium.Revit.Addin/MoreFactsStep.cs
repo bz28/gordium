@@ -378,13 +378,13 @@ internal sealed class MoreFactsStep : ISetupStep
         ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
         row.Children.Add(control);
-        // what its answer can settle, beside its answers (plan A3: the biggest first; C6: alone, and with which others)
-        if (BuildingChecklist.RulesWords(i) is { } count)
+        // what its answer can settle (plan A3: the biggest first; C6: alone, and with which others): the count beside its
+        // answers, what it settles only with other answers under its title, so the title keeps its width
+        if (BuildingChecklist.RulesBeside(i) is { } count)
         {
             var settles = Muted(count);
             settles.Margin = new W.Thickness(8, 0, 0, 0);
             settles.VerticalAlignment = W.VerticalAlignment.Center;
-            settles.MaxWidth = 190;                       // "9 rules; 13 more with Shafts or floor openings" wraps
             settles.TextAlignment = W.TextAlignment.Right;
             settles.Tag = ChecklistRulesTag;
             C.DockPanel.SetDock(settles, C.Dock.Right);
@@ -393,12 +393,21 @@ internal sealed class MoreFactsStep : ISetupStep
         var words = Words(i.Title, Body, wrap: true);
         words.VerticalAlignment = W.VerticalAlignment.Center;
         words.ToolTip = Tip(i.Field.Law);
-        if (i.Shows is { } shows)
+        var under = BuildingChecklist.RulesUnder(i);
+        if (i.Shows is not null || under is not null)
         {
-            // what the model shows of it (U2: a floor of rooms below the way in), said under the title
+            // what the model shows of it (U2: a floor of rooms below the way in), and what it settles only with other
+            // answers, said under the title
             var both = new C.StackPanel { VerticalAlignment = W.VerticalAlignment.Center };
             both.Children.Add(words);
-            both.Children.Add(Muted(shows, top: 2, wrap: true));
+            if (under is not null)
+            {
+                var more = Muted(under, top: 1, wrap: true);
+                more.Tag = ChecklistRulesUnderTag;
+                both.Children.Add(more);
+            }
+            if (i.Shows is { } shows)
+                both.Children.Add(Muted(shows, top: 2, wrap: true));
             row.Children.Add(both);
         }
         else

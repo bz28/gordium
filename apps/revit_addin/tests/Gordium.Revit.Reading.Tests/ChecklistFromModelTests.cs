@@ -575,6 +575,139 @@ public sealed class ChecklistFromModelTests
         Assert.Contains((Marks.NoShipLadders, "Yes"), BuildingChecklist.NoneOfTheOthersChoices(items, draft));
     }
 
+    /// <summary>Review of #572: a reading is kept until the next check, but the three read from the stairs rest on
+    /// Gordium: These are all the stairs (the add-in sends every stair only while it is Yes). Set to No after the check
+    /// (in the form, or in Revit), the card dropped none of them, and one click stated 1011.14's, 1011.15's and the ramp
+    /// rules' "none". Each reading is now held with the answers its kind rests on and offered only while they stand.</summary>
+    [Fact]
+    public void A_reading_is_dropped_once_an_answer_it_rested_on_changes()
+    {
+        var yes = new MarkValue(true, Integer: 1);
+        var placed = Model();
+        var all = placed with { ProjectMarks = new Dictionary<Guid, MarkValue>(placed.ProjectMarks) { [Marks.AllStairs.Guid] = yes } };
+        var read = new Dictionary<Guid, string>
+        {
+            [Marks.NoBasements.Guid] = "above the ground",
+            [Marks.NoShipLadders.Guid] = "each flight is a stairway",
+            [Marks.NoAlternatingTreadDevices.Guid] = "each flight is a stairway",
+            [Marks.NoRamps.Guid] = "each room's floor is flat",
+        };
+        var held = NoneReadings.Hold(read, all, "read");
+        // as at the check: every reading offered
+        Assert.Equal(read.Keys.Order(), NoneReadings.Current(held, all, new SetupDraft(), "read").Keys.Order());
+        // These are all the stairs set to No in the form (not yet saved): the three read from the stairs are dropped,
+        // so the card offers them nowhere and the click can't state them; the basement's (the drawing's) stays
+        var draft = new SetupDraft();
+        draft.Choose(Marks.AllStairs, "No");
+        var now = NoneReadings.Current(held, all, draft, "read");
+        Assert.Equal([Marks.NoBasements.Guid], now.Keys);
+        var items = Read(all, draft, now);
+        foreach (var m in new[] { Marks.NoShipLadders, Marks.NoAlternatingTreadDevices, Marks.NoRamps })
+        {
+            Assert.DoesNotContain(ChecklistFromModel.Suggested(items, draft), x => x.Mark == m);
+            Assert.False(items.Single(i => i.Mark == m).Hint is { ReadNone: true });
+        }
+        // the same set in Revit and the form reopened (no draft), or cleared, or Gordium: No stairs stated: dropped too
+        // (review round 3: No stairs drops the basement's as well)
+        var no = all with { ProjectMarks = new Dictionary<Guid, MarkValue>(all.ProjectMarks) { [Marks.AllStairs.Guid] = new(true, Integer: 0) } };
+        Assert.Equal([Marks.NoBasements.Guid], NoneReadings.Current(held, no, null, "read").Keys);
+        Assert.Equal([Marks.NoBasements.Guid], NoneReadings.Current(held, placed, null, "read").Keys);
+        var noStairs = new SetupDraft();
+        noStairs.Choose(Marks.NoStairs, "Yes");
+        Assert.Empty(NoneReadings.Current(held, all, noStairs, "read"));     // the basement's too: it reads stair feet
+        // chosen back as it was: offered again (the answers are compared, not "touched")
+        var back = new SetupDraft();
+        back.Choose(Marks.AllStairs, "Yes");
+        Assert.Equal(4, NoneReadings.Current(held, all, back, "read").Count);
+        // its own line answered since, either way (the click: Yes, none; by hand: No, has one): kept only to hold the
+        // line's place first on the card, offered nowhere (the line isn't blank)
+        var clicked = new SetupDraft();
+        clicked.Choose(Marks.NoShipLadders, "Yes");
+        Assert.Contains(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, clicked, "read").Keys);
+        var clickedItems = Read(all, clicked, NoneReadings.Current(held, all, clicked, "read"));
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(clickedItems, clicked), x => x.Mark == Marks.NoShipLadders);
+        Assert.False(ChecklistFromModel.HintWords(clickedItems.Single(i => i.Mark == Marks.NoShipLadders), clicked)?
+                         .StartsWith(ChecklistFromModel.ReadNoneWords, StringComparison.Ordinal) ?? false);
+        // a line already answered in the model at the check (No saved: the add-in sends only a Yes, so the worker read
+        // it): its reading isn't held, so it neither shows nor lifts the line first
+        var savedNo = all with { ProjectMarks = new Dictionary<Guid, MarkValue>(all.ProjectMarks) { [Marks.NoShipLadders.Guid] = new(true, Integer: 0) } };
+        Assert.DoesNotContain(Marks.NoShipLadders.Guid, NoneReadings.Current(NoneReadings.Hold(read, savedNo, "read"), savedNo, null, "read").Keys);
+        Assert.Equal(3, NoneReadings.Current(NoneReadings.Hold(read, savedNo, "read"), savedNo, null, "read").Count);
+        var hasOne = new SetupDraft();
+        hasOne.Choose(Marks.NoShipLadders, "No");
+        Assert.Contains(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, hasOne, "read").Keys);
+        var hasOneItems = Read(all, hasOne, NoneReadings.Current(held, all, hasOne, "read"));
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(hasOneItems, hasOne), x => x.Mark == Marks.NoShipLadders);
+        Assert.Null(ChecklistFromModel.HintWords(hasOneItems.Single(i => i.Mark == Marks.NoShipLadders), hasOne));
+        Assert.Equal(Marks.NoShipLadders, hasOneItems.First(i => i.Mark == Marks.NoShipLadders || i.Mark == Marks.NoBasements).Mark);
+        // nothing held: nothing offered; no kind rests on its own tick, every stair-read one on These are all the stairs
+        Assert.Empty(NoneReadings.Current(null, all, null, "read"));
+        Assert.All(NoneReadings.Kinds, k => Assert.DoesNotContain(k.Mark, k.RestsOn));   // never its own: it holds its place
+        Assert.All(NoneReadings.Kinds.Where(k => k.Kind != "basement"), k => Assert.Contains(Marks.AllStairs, k.RestsOn));
+        // the basement's reading compares floors with the ground read, read only from a Toposolid taken as finished
+        // ground: that answer set to No (or cleared) since drops it, and only it (review round of GOD-162)
+        var topo = new SetupDraft();
+        topo.Choose(Marks.ToposolidFinished, "No");
+        Assert.DoesNotContain(Marks.NoBasements.Guid, NoneReadings.Current(held, all, topo, "read").Keys);
+        Assert.Equal(3, NoneReadings.Current(held, all, topo, "read").Count);
+        var finished = all with { ProjectMarks = new Dictionary<Guid, MarkValue>(all.ProjectMarks) { [Marks.ToposolidFinished.Guid] = yes } };
+        var heldFinished = NoneReadings.Hold(read, finished, "read");
+        Assert.Contains(Marks.NoBasements.Guid, NoneReadings.Current(heldFinished, finished, null, "read").Keys);
+        Assert.DoesNotContain(Marks.NoBasements.Guid, NoneReadings.Current(heldFinished, all, null, "read").Keys);
+    }
+
+    /// <summary>Review round of GOD-162: a reading also rests on what it read from the drawing (an element's Gordium: Not
+    /// a stair, a level's No rooms on this level, the phases), which no Setup answer records. Any change to the model
+    /// other than the check's own drops every reading (the form's own Save too: it checks again, which reads them again);
+    /// an undo or redo drops them whatever it undid.</summary>
+    [Fact]
+    public void Every_reading_is_dropped_once_the_model_changes_after_its_check()
+    {
+        var held = NoneReadings.Hold(new Dictionary<Guid, string> { [Marks.NoShipLadders.Guid] = "each flight is a stairway" }, Model(), "read");
+        Assert.Same(held, NoneReadings.AfterChange(held, [ResultRows.MarksTransaction], committed: true));
+        Assert.Same(held, NoneReadings.AfterChange(held, [ResultRows.AreasTransaction, ResultRows.SwingsTransaction], committed: true));
+        Assert.Null(NoneReadings.AfterChange(held, ["Modify element attributes"], committed: true));     // Not a stair un-ticked
+        Assert.Null(NoneReadings.AfterChange(held, [ResultRows.MarksTransaction, "Phase"], committed: true));
+        Assert.Null(NoneReadings.AfterChange(held, [SetupWrites.FactsTransaction], committed: true));
+        Assert.Null(NoneReadings.AfterChange(held, [ResultRows.MarksTransaction], committed: false));    // an undo
+        Assert.Null(NoneReadings.AfterChange(held, [], committed: false));
+        Assert.Null(NoneReadings.AfterChange(null, [ResultRows.MarksTransaction], committed: true));
+    }
+
+    /// <summary>Review round of GOD-162: a design option switched, a link loaded or a workset opened raises no change
+    /// event, yet changes what is read (the option being edited is what's read). The readings are held with the state
+    /// the check read the model in (the add-in's ReadingsContext), offered only while it is the same, and never where it
+    /// isn't known (a workshared project, one with links).</summary>
+    [Fact]
+    public void A_reading_is_offered_only_in_the_state_the_model_was_read_in()
+    {
+        var read = new Dictionary<Guid, string> { [Marks.NoShipLadders.Guid] = "each flight is a stairway" };
+        var model = Model();
+        var held = NoneReadings.Hold(read, model, "option 1|phases 1,2");
+        Assert.Single(NoneReadings.Current(held, model, null, "option 1|phases 1,2"));
+        Assert.Empty(NoneReadings.Current(held, model, null, "option 2|phases 1,2"));       // another design option
+        Assert.Empty(NoneReadings.Current(held, model, null, null));                        // not known now
+        Assert.Empty(NoneReadings.Current(NoneReadings.Hold(read, model, null), model, null, null));   // never known
+    }
+
+    /// <summary>Review round of GOD-162: the button keeps the answers it was drawn with; a model change drops the
+    /// readings at once but the form is redrawn later (Revit idle), so a click in between stated a dropped reading. The
+    /// click now states only what the form offers as it is then.</summary>
+    [Fact]
+    public void The_click_states_only_what_the_form_still_offers()
+    {
+        var model = Model();
+        var reading = new Dictionary<Guid, string> { [Marks.NoShipLadders.Guid] = "each flight is a stairway" };
+        var drawnWith = ChecklistFromModel.Suggested(Read(model, null, reading), null);
+        Assert.Contains(drawnWith, x => x.Mark == Marks.NoShipLadders);
+        // as drawn: stated
+        Assert.Contains(ChecklistFromModel.StillOffered(drawnWith, Read(model, null, reading), null, foldOpen: true),
+                        x => x.Mark == Marks.NoShipLadders);
+        // the reading dropped since (the model changed): not stated, whatever the button was drawn with
+        Assert.DoesNotContain(ChecklistFromModel.StillOffered(drawnWith, Read(model, null, new Dictionary<Guid, string>()), null, foldOpen: true),
+                              x => x.Mark == Marks.NoShipLadders);
+    }
+
     [Fact]
     public void The_readings_are_read_from_the_answer_and_the_kinds_are_the_workers()
     {

@@ -111,8 +111,8 @@ def _basement(description: dict, ft: float) -> str | None:
 
 # what each device is, said after the stairs' reading (review round 3: a ship's ladder isn't defined by an angle)
 _DEVICE_WORDS = {
-    "alternating_tread_device": f"BCNYS 202: an alternating tread device is {ATD_LEAST_DEGREES:g} to 70 degrees",
-    "ships_ladder": "a ship's ladder's treads may be 5 in, under a stairway's least, RCNYS R318.7.13.1",
+    "alternating_tread_device": f"an alternating tread device is {ATD_LEAST_DEGREES:g} to 70 degrees (BCNYS 202)",
+    "ships_ladder": "a ship's ladder's treads may be 5 in, under a stairway's least (RCNYS R318.7.13.1)",
 }
 
 
@@ -124,7 +124,7 @@ def _stairs(description: dict) -> str | None:
     if not isinstance(stairs, list) or not stairs:
         return None                                    # no complete list of stairs (stairs_found, or none drawn)
     reader = Reader(description["units"])
-    steepest = 0.0
+    steepest, highest, shallowest = 0.0, 0.0, math.inf
     for st in stairs:
         if not isinstance(st, dict):
             return None
@@ -137,12 +137,18 @@ def _stairs(description: dict) -> str | None:
         if riser > RISER_MOST + 1e-9 or tread < TREAD_LEAST - 1e-9:
             return None
         steepest = max(steepest, math.degrees(math.atan2(riser, tread)))
+        highest, shallowest = max(highest, riser), min(shallowest, tread)
     if steepest >= ATD_LEAST_DEGREES:
         return None
     n = len(stairs)
-    return (f"each of the {n} {'flight' if n == 1 else 'flights'} drawn (every stair, as stated) is a stairway: risers "
-            f"at most {RISER_MOST:g} in, treads at least {TREAD_LEAST:g} in, at most {steepest:.0f} degrees "
-            "(a stairway's limits, RCNYS R318.7.5")
+    # the law's limits and what was measured said apart (Revit eval of #572: "at most 34 degrees" beside the two limits
+    # read as a third limit; it is the steepest flight measured)
+    return (("the only flight drawn (every stair, as stated) is" if n == 1 else
+             f"each of the {n} flights drawn (every stair, as stated) is") + " within a stairway's "
+            f"limits (RCNYS R318.7.5: risers at most {RISER_MOST:g} in, treads at least {TREAD_LEAST:g} in); measured: "
+            + (f"its highest riser {round(highest, 2):g} in, its shallowest tread {round(shallowest, 2):g} in, its slope {steepest:.0f} degrees" if n == 1 else
+               f"the highest riser {round(highest, 2):g} in, the shallowest tread {round(shallowest, 2):g} in, the steepest flight "
+               f"{steepest:.0f} degrees"))
 
 
 def _ramp(description: dict) -> str | None:
@@ -178,7 +184,7 @@ def readings(description) -> dict:
         out["ramp"] = why
     open_stairs = [k for k in ("alternating_tread_device", "ships_ladder") if k not in claimed and _taken(description, k)]
     if open_stairs and (why := _stairs(description)):
-        out.update({k: f"{why}; {_DEVICE_WORDS[k]})" for k in open_stairs})
+        out.update({k: f"{why}; {_DEVICE_WORDS[k]}" for k in open_stairs})
     return out
 
 
