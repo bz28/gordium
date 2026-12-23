@@ -270,6 +270,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// or null: the checklist's Basements line then says it, and "None of the others" never states it none.</summary>
     public BasementShown? BasementShown { get; init; }
 
+    /// <summary>What the last check read the model to show none of, by tick (<see cref="Gordium.Revit.Reading.NoneReadings"/>):
+    /// the checklist offers each on its line, taken only by the architect's click. Empty: none read, or no check held.</summary>
+    public IReadOnlyDictionary<Guid, string> NoneReadings { get; init; } = new Dictionary<Guid, string>();
+
     /// <summary>A Residential Code check is held: its answer's <c>setup_facts_unread</c> kept and still current (Build's
     /// <c>unread</c>, dropped the moment the form may say another code). Such a check counts no line, and the next one
     /// like it wouldn't either (<see cref="BuildingChecklist.CountsLaterWords"/>).</summary>
@@ -392,7 +396,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null,
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
                                     CheckSetChoice? sets = null, bool setsAsked = false, IReadOnlySet<string>? unread = null,
-                                    BasementShown? basement = null, SettleCounts? settleRules = null)
+                                    BasementShown? basement = null, SettleCounts? settleRules = null,
+                                    IReadOnlyDictionary<Guid, string>? noneReadings = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -443,7 +448,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var governing = GoverningCode.Of(options, checkedUnder, decidingChangedSince, use, follows, edition);
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
-            BuildingCode = governs, StreetWords = streetWords, BasementShown = basement, Rooms = SleepingRooms.Rows(model, draft),
+            BuildingCode = governs, StreetWords = streetWords, BasementShown = basement,
+            NoneReadings = noneReadings ?? new Dictionary<Guid, string>(), Rooms = SleepingRooms.Rows(model, draft),
             ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
@@ -773,7 +779,7 @@ public static class SetupFacts
             if (Marks.Count(Get(model, m)) is not null && read.Facts[key] is null)
                 left.Add(m);
         // the house's own facts (UI design change 20): one holding what Gordium can't send
-        left.AddRange(ProjectFacts.HouseFacts(model).Select(p => p.Mark));
+        left.AddRange(ProjectFacts.HouseFacts(model, null, read.LotFactsInUse).Select(p => p.Mark));
         return left;
     }
 
@@ -840,12 +846,18 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(model);
         var zone = draft?.Chosen(Marks.Zone) ?? Marks.Text(Get(model, Marks.Zone));
         var fields = new List<SetupField>();
-        var unsendable = ProjectFacts.HouseFacts(model).ToDictionary(p => p.Mark.Guid, p => p.Problem);
+        // zoning off (GOD-109): only the lot facts a code book in use reads (the worker's facts_read, over the books ticked)
+        var inUse = ZoningSwitch.LotFactsInUse(options?.FactsRead, CodeBookTicks.SentNow(model, options, draft) ?? CodeBookTicks.Keys(options?.Codes));
+        var unsendable = ProjectFacts.HouseFacts(model, null, inUse).ToDictionary(p => p.Mark.Guid, p => p.Problem);
         foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
         {
             // the district only where Gordium has the place's zoning (the address decides: Ben's adjustment 6); at a place
             // with none (New York State outside Ithaca) it isn't asked, so it is no step and nothing waits for it
             if (m == Marks.Zone && (options?.Place is { Zoning: false } || CodeBookTicks.ZoningLeftOut(model, options, draft)))
+                continue;
+            // zoning off (GOD-109, ZoningSwitch): no district and none of the lot's own facts, which zoning alone reads
+            // (yards, lot width); kept in the model, unread
+            if (!ZoningSwitch.On && (m == Marks.Zone || !ZoningSwitch.Reads(inUse, m)))
                 continue;
             // the code books are ticked in the Codes tab, never typed (review round 1 of the ticks: as a field the raw
             // text showed under More facts and Save counted one untick twice)
@@ -1583,7 +1595,9 @@ public static class SetupWords
 {
     /// <summary>The Codes tab's lead while no place is known (no address, one Gordium can't place, or its answer not
     /// back yet): never a state's or a city's codes named (cold review of the blank address).</summary>
-    public const string CodesLeadNowhere = "Which codes apply depends on where the project is: the list shows once Gordium can tell where its address is.";
+    public static string CodesLeadNowhere => ZoningSwitch.On
+        ? "Which codes apply depends on where the project is: the list shows once Gordium can tell where its address is."
+        : "Which codes apply depends on where the project is: the list shows once its state and ZIP code are typed in step 1.";
 
     /// <summary>Which lead the Codes tab says: no place known (the worker placed no address: none given, or one it can't
     /// place), or none asked yet with no list → null; else whether the place has zoning (a list with no place answer is

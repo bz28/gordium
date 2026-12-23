@@ -25,6 +25,8 @@ internal static class Program
 {
     private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
     private static readonly StringBuilder Numbers = new();
+    // the least width a checklist line's title keeps at the default 340 px pane (render 03f; about two words a line)
+    private const double TitleLeast = 80;
     private static string _out = "";
 
     [STAThread]
@@ -32,6 +34,9 @@ internal static class Program
     {
         _out = args[0];
         Directory.CreateDirectory(_out);
+        // every screen drawn with zoning on, as before (the zoning code stays: GOD-109); the zoning-off screens turn it off
+        // for themselves (02z)
+        ZoningSwitch.ForProcess(true);
         var here = AppContext.BaseDirectory;
         var fix = Path.Combine(here, "fixtures");
         var answers = Path.Combine(here, "answers");
@@ -252,9 +257,11 @@ internal static class Program
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
                         scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
-                    // plan A3: the checklist biggest first, from the twelve-unit's real answer (its setup_facts and
-                    // setup_fact_rules: the facts that can still settle a row and how many rules each)
-                    if (File.Exists(twelvePath) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(twelvePath)).RootElement.GetProperty("result").Clone() is var twelveRaw
+                    // plan A3: the checklist biggest first, from the twelve-unit's real answer with its checklist left
+                    // blank (make_apartment_answer.py twelve_unit_unstated: its setup_facts and setup_fact_rules, the
+                    // facts that can still settle a row and how many rules each)
+                    var twelveUnstatedPath = Path.Combine(answers, "twelve_unit_apartment_unstated_check_answer.json");
+                    if (File.Exists(twelveUnstatedPath) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(twelveUnstatedPath)).RootElement.GetProperty("result").Clone() is var twelveRaw
                         && SetupSettles.ReadRules(twelveRaw) is { } twelveRules && SetupSettles.Read(twelveRaw) is { } twelveSettles)
                     {
                         var rankedScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules);
@@ -271,13 +278,58 @@ internal static class Program
                             var ranked = BuildingChecklist.Items(rankedScreen);
                             var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesTag)) is { } t ? TextOf(t) : null).ToList();
                             var alone = ranked.Where(i => i.Rules is > 0).Select(i => i.Rules!.Value).ToList();
-                            Check(rows.Count > 0 && said.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesWords))
+                            var saidUnder = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesUnderTag)) is { } t ? TextOf(t) : null).ToList();
+                            Check(rows.Count > 0 && said.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesBeside))
+                                  && saidUnder.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesUnder))
                                   && alone.Count > 0 && alone.SequenceEqual(alone.OrderByDescending(n => n))
                                   && ranked.TakeWhile(i => i.Rules is > 0).Count() == alone.Count,
                                   $"03f: the checklist's lines biggest first by what each settles alone, each saying it ({string.Join(" | ", said)})");
                             Check(rows.All(r => BuildingChecklist.Items(rankedScreen).Any(i => System.Windows.Automation.AutomationProperties.GetName(r).StartsWith(i.Title, StringComparison.Ordinal)
                                                                                           && (i.Rules is null || twelveSettles.Contains(i.Mark.Feeds["building.".Length..])))),
                                   "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
+                            // each line's title keeps a readable width beside its count and answers (a long count once
+                            // left the Elevators line's title a letter wide)
+                            var titles = rows.SelectMany(r => FindAll<TextBlock>(r).Where(t => ranked.Any(i => i.Title == TextOf(t)))).ToList();
+                            Check(titles.Count == rows.Count && titles.All(t => t.ActualWidth >= TitleLeast),
+                                  $"03f: every line's title at least {TitleLeast} px wide ({string.Join(", ", titles.Where(t => t.ActualWidth < TitleLeast).Select(t => $"{TextOf(t)} {t.ActualWidth:0}"))})");
+                            scrollTo(p, card);
+                        });
+                        // GOD-97: what the twelve-unit's check read the model to show none of, offered on its lines as readings
+                        // to confirm, taken only by "Use what the model shows"
+                        var readings = NoneReadings.Read(twelveRaw);
+                        var readScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules,
+                                                           noneReadings: readings);
+                        Step(make(theme, []), "03g_setup_building_checklist_readings_apartment", 1150, dark, p =>
+                        {
+                            // the "N more" fold closed, as the card opens (Revit eval of #572: the twelve-unit's four
+                            // readings sat under "17 more", unseen): each line carrying a reading is shown above it
+                            p.Setup(title, readScreen, new SetupDraft(), [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            Check(BuildingChecklist.Items(readScreen).TakeWhile(i => i.Hint is { ReadNone: true }).Count()
+                                  == BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true }),
+                                  "03g: the lines carrying a reading come first, right under Use what the model shows");
+                            var said = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var offered = BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true });
+                            Check(readings.Count > 0 && offered > 0
+                                  && said.Count(t => t.StartsWith(ChecklistFromModel.ReadNoneWords, StringComparison.Ordinal)) == offered,
+                                  $"03g: each reading of none said on its line, to confirm ({offered} of {readings.Count} read)");
+                            Check(BuildingChecklist.Items(readScreen).All(i => i.Blank(null) && !i.ModelUsed),
+                                  "03g: nothing answered or used without the click");
+                            // review round 3: a search hides lines, so the button that would state a reading's "none"
+                            // hides with them, said; cleared, it is back
+                            bool UseShown() => card is not null && FindAll<Button>(card).Any(b => Equals(b.Tag, SetupView.UseModelTag) && b.IsVisible);
+                            bool HiddenSaid() => card is not null && FindAll<TextBlock>(card).Any(t => t.IsVisible && TextOf(t) == FactTopics.UseHiddenWords);
+                            var search = FindAll<TextBox>(form).Single(b => Equals(b.Tag, MoreFactsStep.SearchTag));
+                            var before = UseShown();
+                            search.Text = "glazing";
+                            Settle(p.View);
+                            var searching = (UseShown(), HiddenSaid());
+                            search.Text = "";
+                            Settle(p.View);
+                            Check(before && searching == (false, true) && UseShown() && !HiddenSaid(),
+                                  $"03g: Use what the model shows hides while a search hides lines (shown {before}, searching {searching})");
                             scrollTo(p, card);
                         });
                         // GOD-21 More facts: every optional fact with what its answer settles as the twelve-unit's check
@@ -326,6 +378,16 @@ internal static class Program
                             scrollTo(p, card);
                         });
                     }
+                    else
+                    {
+                        const string missingUnstated = "no twelve-unit answer with its checklist left blank, so renders 03f and 03m are left out (make it " +
+                                                       "from the repository folder: python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit_unstated)";
+                        // on CI its pictures are wanted: a missing answer fails, never passes quietly (as the twelve-unit's)
+                        if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                            Check(false, missingUnstated);
+                        else
+                            Console.WriteLine(missingUnstated);
+                    }
                     // plan A2: the checklist pre-ticked from the model: an elevator and a ramp drawn (as a model would
                     // list them), suggested with what was found, a shaft none drawn said; "None of the others" never
                     // answers a drawn line none
@@ -372,6 +434,8 @@ internal static class Program
                         held.Choose(Marks.ElevatorsOrLifts, "No");
                         held.Choose(Marks.NoRamps, "Yes");          // the ticks always on the card (never hidden by a check),
                         held.Choose(Marks.NoBasements, "Yes");      // answered too, so only the shafts line is left blank
+                        held.Choose(Marks.NoAlternatingTreadDevices, "Yes");   // (on the card since GOD-97)
+                        held.Choose(Marks.NoShipLadders, "Yes");
                         var takenMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
                         // the fields of the form as filled (the Building Code's, so the checklist's lines among them)
                         var (heldWrites, heldProblems) = held.Writes(SetupScreen.Build(model, sides, options, held).Fields);
@@ -443,6 +507,24 @@ internal static class Program
                         foreach (var (m, v, src) in ScreenOne.Fills(SetupScreen.Build(hm, hs, real, typed, lookup: lookup106), typed))
                             typed.Choose(m, v, src);
                         var found = SetupScreen.Build(hm, hs, real, typed, lookup: lookup106);
+                        // GOD-109: the same project with zoning off (as shipped): its state and ZIP code, one zoning line,
+                        // no street address, Look up or district
+                        Step(make(theme, []), "02z_setup_zoning_off", 740, dark, p =>
+                        {
+                            using var off = ZoningSwitch.Scoped(false);
+                            var offDraft = new SetupDraft();
+                            offDraft.Choose(Marks.Address, "NY 14850");
+                            p.Setup(title, SetupScreen.Build(hm, hs, real, offDraft), offDraft);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(FindAll<TextBox>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ProjectStep.StateZipTag) && b.Text == "NY 14850"),
+                                  "02z: the state and ZIP code box, holding NY 14850");
+                            Check(said.Any(t => t.StartsWith(ZoningSwitch.NotChecked, StringComparison.Ordinal)), "02z: one 'Zoning: not checked' line");
+                            Check(!FindAll<TextBox>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupView.AddressTag)), "02z: no street address box");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && b.Content is string c && c.StartsWith("Look up", StringComparison.Ordinal)), "02z: no Look up");
+                            Check(!said.Any(t => t.Contains("district", StringComparison.OrdinalIgnoreCase)), "02z: no district asked");
+                            Check(!said.Any(t => t.Contains("by hand", StringComparison.OrdinalIgnoreCase)), "02z: never 'by hand'");
+                        });
                         Step(make(theme, []), "02d_setup_address_found_house", 740, dark, p =>
                         {
                             p.Setup(title, found, typed);

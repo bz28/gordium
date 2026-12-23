@@ -344,6 +344,22 @@ results:
   general.bc_1010_2_13_controlled_egress: not_applicable
   general.bc_1010_2_14_elevator_lobby_doors: needs_review
   general.bc_1010_2_15_correctional_facilities: needs_review
+  # GOD-132 (Stack E): 1010.3 to 1010.5.4, special doors, gates and turnstiles (PDF pages 329 to 331), each a person's
+  # check: none is in the model. Security grilles (1010.3.4) only in Groups B, F, M and S: not applicable to an R-2
+  general.bc_1010_3_1_revolving_doors: needs_review
+  general.bc_1010_3_1_1_egress_component: needs_review
+  general.bc_1010_3_1_2_other_than_egress_component: needs_review
+  general.bc_1010_3_2_power_operated_doors: needs_review
+  general.bc_1010_3_3_special_purpose_horizontal_sliding_accor: needs_review
+  general.bc_1010_3_4_security_grilles: not_applicable
+  general.bc_1010_4_gates: needs_review
+  general.bc_1010_4_1_stadiums: needs_review
+  general.bc_1010_5_turnstiles_and_similar_devices: needs_review
+  general.bc_1010_5_1_capacity: needs_review
+  general.bc_1010_5_1_1_clear_width: needs_review
+  general.bc_1010_5_2_security_access_turnstiles: needs_review
+  general.bc_1010_5_3_high_turnstile: needs_review
+  general.bc_1010_5_4_additional_door: needs_review
   # section group 8a: each apartment is one room said not to be a sleeping room, so no sleeping room is read: 1031.2's
   # escape opening rule needs review (a dwelling's bedrooms aren't drawn), never a pass; Group R-2, so its three flags
   # (basements, opening to a public way, operable from inside) are person's checks
@@ -1021,6 +1037,34 @@ results:
   general.bc_1011_5_4_tread_uniformity: needs_review
   general.bc_1011_6_stair_landings: needs_review
   general.bc_1011_11_stair_handrails: needs_review
+  # GOD-132: the rest of Section 1011, each a person's check (the stair ones on each flight): winders, nosings and
+  # risers, construction, the 12 ft rise, curved and spiral stairways, guards at stairs (1015's own rows check them),
+  # the stairway to the roof (four or more stories above grade plane: the count isn't stated here, so it shows), and
+  # alternating tread devices, ship's ladders and ladders (none drawn, a person checks)
+  general.bc_1011_5_3_winder_treads: needs_review
+  general.bc_1011_5_5_nosing_and_riser_profile: needs_review
+  general.bc_1011_5_5_1_nosing_projection_size: needs_review
+  general.bc_1011_5_5_2_nosing_projection_uniformity: needs_review
+  general.bc_1011_5_5_3_solid_risers: needs_review
+  general.bc_1011_7_stairway_construction: needs_review
+  general.bc_1011_7_1_stairway_walking_surface: needs_review
+  general.bc_1011_7_2_outdoor_conditions: needs_review
+  general.bc_1011_7_3_enclosures_under_interior_stairways: needs_review
+  general.bc_1011_7_4_enclosures_under_exterior_stairways: needs_review
+  general.bc_1011_8_vertical_rise: needs_review
+  general.bc_1011_9_curved_stairways: needs_review
+  general.bc_1011_10_spiral_stairways: needs_review
+  general.bc_1011_12_stairway_to_roof: needs_review
+  general.bc_1011_12_1_stairway_to_elevator_equipment: needs_review
+  general.bc_1011_12_2_roof_access: needs_review
+  general.bc_1011_13_guards: needs_review
+  general.bc_1011_14_alternating_tread_devices: needs_review
+  general.bc_1011_14_1_handrails_of_alternating_tread_devices: needs_review
+  general.bc_1011_14_2_treads_of_alternating_tread_devices: needs_review
+  general.bc_1011_15_ship_s_ladders: needs_review
+  general.bc_1011_15_1_handrails_of_ship_s_ladders: needs_review
+  general.bc_1011_15_2_treads_of_ship_s_ladders: needs_review
+  general.bc_1011_16_ladders: needs_review
   # section group 7f: 1014's handrails and 1015.2, 1015.2.1 and 1015.5 to 1015.7, each a person's check (handrails,
   # open sides, glazing, equipment and roof hatches aren't in the model); 1015.3's and 1015.4's rules read the open
   # sides, not read yet (no guards are described to stand in), and 1015.8's every window, but the description gives

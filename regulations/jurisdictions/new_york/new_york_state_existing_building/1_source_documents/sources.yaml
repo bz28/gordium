@@ -18,6 +18,7 @@ documents:
     publisher: International Code Council, for the New York State Department of State (publication date July 2025)
     edition: 2025   # ISBN 978-1-967590-95-7 (PDF download), as its page 3 prints
     url: https://archive.org/details/gov.ny.existing.2025
+    pdf_url: https://archive.org/download/gov.ny.existing.2025/gov.ny.existing.2025.pdf   # the PDF itself: Open the law opens it at the page
     downloaded_on: 2026-11-29   # https://archive.org/download/gov.ny.existing.2025/gov.ny.existing.2025.pdf
     sha256: 92b60daa729e00d8247b46f117a7cff1a728c96c759daaa45752467e334593ad
     pages: 309

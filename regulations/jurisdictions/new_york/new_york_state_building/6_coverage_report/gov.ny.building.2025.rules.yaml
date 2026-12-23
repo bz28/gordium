@@ -3719,6 +3719,76 @@ pieces:
     heading: Door operations › Locking arrangements in buildings within correctional facilities
     rules:
     - general.bc_1010_2_15_correctional_facilities
+  1010.3.1:
+    label: flag
+    heading: Special doors › Revolving doors
+    rules:
+    - general.bc_1010_3_1_revolving_doors
+  1010.3.1.1:
+    label: flag
+    heading: Revolving doors › Egress component
+    rules:
+    - general.bc_1010_3_1_1_egress_component
+  1010.3.1.2:
+    label: flag
+    heading: Revolving doors › Other than egress component
+    rules:
+    - general.bc_1010_3_1_2_other_than_egress_component
+  1010.3.2:
+    label: flag
+    heading: Special doors › Power-operated doors
+    rules:
+    - general.bc_1010_3_2_power_operated_doors
+  1010.3.3:
+    label: flag
+    heading: Special doors › Special purpose horizontal sliding, accordion or folding doors
+    rules:
+    - general.bc_1010_3_3_special_purpose_horizontal_sliding_accor
+  1010.3.4:
+    label: flag
+    heading: Special doors › Security grilles
+    rules:
+    - general.bc_1010_3_4_security_grilles
+  '1010.4':
+    label: flag
+    heading: Gates
+    rules:
+    - general.bc_1010_4_gates
+  1010.4.1:
+    label: flag
+    heading: Gates › Stadiums
+    rules:
+    - general.bc_1010_4_1_stadiums
+  '1010.5':
+    label: flag
+    heading: Turnstiles and similar devices
+    rules:
+    - general.bc_1010_5_turnstiles_and_similar_devices
+  1010.5.1:
+    label: flag
+    heading: Turnstiles and similar devices › Capacity
+    rules:
+    - general.bc_1010_5_1_capacity
+  1010.5.1.1:
+    label: flag
+    heading: Capacity › Clear width
+    rules:
+    - general.bc_1010_5_1_1_clear_width
+  1010.5.2:
+    label: flag
+    heading: Turnstiles and similar devices › Security access turnstiles
+    rules:
+    - general.bc_1010_5_2_security_access_turnstiles
+  1010.5.3:
+    label: flag
+    heading: Turnstiles and similar devices › High turnstile
+    rules:
+    - general.bc_1010_5_3_high_turnstile
+  1010.5.4:
+    label: flag
+    heading: Turnstiles and similar devices › Additional door
+    rules:
+    - general.bc_1010_5_4_additional_door
   '1011.1':
     label: flag
     heading: General
@@ -3740,22 +3810,142 @@ pieces:
     rules:
     - general.bc_1011_5_2_riser_height
     - general.bc_1011_5_2_tread_depth
+  1011.5.3:
+    label: flag
+    heading: Stair treads and risers › Winder treads
+    rules:
+    - general.bc_1011_5_3_winder_treads
   1011.5.4:
     label: rule
     heading: Stair treads and risers › Dimensional uniformity
     rules:
     - general.bc_1011_5_4_riser_uniformity
     - general.bc_1011_5_4_tread_uniformity
+  1011.5.5:
+    label: flag
+    heading: Stair treads and risers › Nosing and riser profile
+    rules:
+    - general.bc_1011_5_5_nosing_and_riser_profile
+  1011.5.5.1:
+    label: flag
+    heading: Nosing and riser profile › Nosing projection size
+    rules:
+    - general.bc_1011_5_5_1_nosing_projection_size
+  1011.5.5.2:
+    label: flag
+    heading: Nosing and riser profile › Nosing projection uniformity
+    rules:
+    - general.bc_1011_5_5_2_nosing_projection_uniformity
+  1011.5.5.3:
+    label: flag
+    heading: Nosing and riser profile › Solid risers
+    rules:
+    - general.bc_1011_5_5_3_solid_risers
   '1011.6':
     label: flag
     heading: Stairway landings
     rules:
     - general.bc_1011_6_stair_landings
+  '1011.7':
+    label: flag
+    heading: Stairway construction
+    rules:
+    - general.bc_1011_7_stairway_construction
+  1011.7.1:
+    label: flag
+    heading: Stairway construction › Stairway walking surface
+    rules:
+    - general.bc_1011_7_1_stairway_walking_surface
+  1011.7.2:
+    label: flag
+    heading: Stairway construction › Outdoor conditions
+    rules:
+    - general.bc_1011_7_2_outdoor_conditions
+  1011.7.3:
+    label: flag
+    heading: Stairway construction › Enclosures under interior stairways
+    rules:
+    - general.bc_1011_7_3_enclosures_under_interior_stairways
+  1011.7.4:
+    label: flag
+    heading: Stairway construction › Enclosures under exterior stairways
+    rules:
+    - general.bc_1011_7_4_enclosures_under_exterior_stairways
+  '1011.8':
+    label: flag
+    heading: Vertical rise
+    rules:
+    - general.bc_1011_8_vertical_rise
+  '1011.9':
+    label: flag
+    heading: Curved stairways
+    rules:
+    - general.bc_1011_9_curved_stairways
+  '1011.10':
+    label: flag
+    heading: Spiral stairways
+    rules:
+    - general.bc_1011_10_spiral_stairways
   '1011.11':
     label: rule
     heading: Handrails
     rules:
     - general.bc_1011_11_stair_handrails
+  '1011.12':
+    label: flag
+    heading: Stairway to roof
+    rules:
+    - general.bc_1011_12_stairway_to_roof
+  1011.12.1:
+    label: flag
+    heading: Stairway to roof › Stairway to elevator equipment
+    rules:
+    - general.bc_1011_12_1_stairway_to_elevator_equipment
+  1011.12.2:
+    label: flag
+    heading: Stairway to roof › Roof access
+    rules:
+    - general.bc_1011_12_2_roof_access
+  '1011.13':
+    label: flag
+    heading: Guards
+    rules:
+    - general.bc_1011_13_guards
+  '1011.14':
+    label: flag
+    heading: Alternating tread devices
+    rules:
+    - general.bc_1011_14_alternating_tread_devices
+  1011.14.1:
+    label: flag
+    heading: Alternating tread devices › Handrails of alternating tread devices
+    rules:
+    - general.bc_1011_14_1_handrails_of_alternating_tread_devices
+  1011.14.2:
+    label: flag
+    heading: Alternating tread devices › Treads of alternating tread devices
+    rules:
+    - general.bc_1011_14_2_treads_of_alternating_tread_devices
+  '1011.15':
+    label: flag
+    heading: Ship’s ladders
+    rules:
+    - general.bc_1011_15_ship_s_ladders
+  1011.15.1:
+    label: flag
+    heading: Ship’s ladders › Handrails of ship’s ladders
+    rules:
+    - general.bc_1011_15_1_handrails_of_ship_s_ladders
+  1011.15.2:
+    label: flag
+    heading: Ship’s ladders › Treads of ship’s ladders
+    rules:
+    - general.bc_1011_15_2_treads_of_ship_s_ladders
+  '1011.16':
+    label: flag
+    heading: Ladders
+    rules:
+    - general.bc_1011_16_ladders
   '1012.2':
     label: flag
     heading: Ramps › Slope
