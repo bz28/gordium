@@ -66,3 +66,18 @@ def test_the_pane_says_a_rooms_ratio_as_lengths():
     assert got["words"] == ("doorways 21 ft apart, needs ≥ 18.73 ft (1/2 of the room's 37.45 ft diagonal, grown by "
                             "the thickest wall read on its story (Gordium's reading))")
     assert "outer faces" not in got["words"]       # what is done, never a claim of the room's own walls (#633 round 1)
+
+
+def test_a_lobby_whose_doorways_reach_stairs_merging_below_never_passes():
+    """#633's round 3 (the coordinator, 2 skeptics, a P0): a lobby's two doorways onto stairs that merge into one exit
+    below were read 0.955 of its diagonal apart and the rule passed on what is one exit. The ratio is withheld, so the
+    row needs review, never a pass."""
+    from test_routes_exits_reached import merged_stairs
+    m = merged_stairs()
+    next(r for r in m["rooms"] if r["id"] == "c")["use"] = "lobby"
+    rule = next(r for r in load(NY / "5_building_code_rules/drafted/general.yaml")["rules"] if r["id"] == RULE)
+    parts = measure(m)["parts"]
+    parts = {"space": [p for p in parts["space"] if p["id"] == "c"]}
+    parts["space"][0]["measures"]["space_is_exit"] = False
+    row, = check_parts([rule], parts, VALUES, Context.for_jurisdiction(NY).allowed())["rows"]
+    assert row["outcome"] == "needs_review", row
