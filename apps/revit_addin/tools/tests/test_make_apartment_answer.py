@@ -186,6 +186,8 @@ def test_ci_draws_the_pane_for_every_pr_that_changes_it_from_both_buildings_answ
     drawn = _steps_running(job, "dotnet run -c Release --project tools/pane_renders")
     installed = _steps_running(job, "pip install")
     assert installed and four and twelve and built and drawn
+    # the twelve-unit's checklist left blank too, which renders 03f and 03m rank (GOD-105)
+    assert any("twelve_unit_unstated" in job["steps"][n]["run"] for n in twelve)
     assert installed[0] < four[0] <= built[0] and twelve[0] < drawn[0] and built[0] < drawn[0]
     upload = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact")]
     assert len(upload) == 1 and upload[0]["if"] == "always()"
@@ -265,3 +267,26 @@ def test_the_tool_fails_the_job_with_any_failed_check_never_a_count_a_shell_cuts
     program = (REPO / "apps/revit_addin/tools/pane_renders/Program.cs").read_text(encoding="utf-8")
     assert "return Failures == 0 ? 0 : 1;" in program
     assert "return Failures;" not in program
+
+
+def test_the_unstated_twelve_unit_building_leaves_the_checklist_blank_and_nothing_else(tmp_path):
+    """Renders 03f and 03m rank the checklist by what each blank line settles: the twelve-unit's request with the
+    facts its 2026-12-21 re-save stated (UNSTATED) and its "has none" ticks taken off, every other fact and part as
+    sent; the request on disk is never changed."""
+    request, out = tool.BUILDINGS["twelve_unit_unstated"]
+    assert request == tool.BUILDINGS["twelve_unit"][0]
+    assert out == REPO / "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_unstated_check_answer.json"
+    before = request.read_text(encoding="utf-8")
+    was = json.loads(before)
+    assert set(tool.UNSTATED) <= set(was["interior"]["building"]) and was["interior"]["has_none"]   # stated as sent
+    sent = []
+    tool.write(tmp_path / "a.json", request, answer=lambda r: sent.append(r) or {"ok": True, "result": {}},
+               publish=lambda: [], change=tool.CHANGES["twelve_unit_unstated"])
+    got = sent[0]
+    assert not set(tool.UNSTATED) & set(got["interior"]["building"]) and "has_none" not in got["interior"]
+    assert got["interior"]["building"] == {k: v for k, v in was["interior"]["building"].items() if k not in tool.UNSTATED}
+    assert got["interior"]["building"]["occupancy_groups"] == was["interior"]["building"]["occupancy_groups"]
+    assert {k: v for k, v in got["interior"].items() if k != "building"} == {
+        k: v for k, v in was["interior"].items() if k not in ("building", "has_none")}
+    assert {k: v for k, v in got.items() if k != "interior"} == {k: v for k, v in was.items() if k != "interior"}
+    assert request.read_text(encoding="utf-8") == before

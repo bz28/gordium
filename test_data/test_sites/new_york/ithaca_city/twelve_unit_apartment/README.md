@@ -2,7 +2,8 @@
 
 Gordium's own test building, drawn in Revit the way a careful architect would draw it, so we can count how few
 questions Gordium still asks of a well-drawn model and see what it still fails to read. **Not a real project**: the
-lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and checked in Revit 2027.4 on 2026-11-29.
+lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and checked in Revit 2027.4 on 2026-11-29,
+and again on 2026-12-21 ("Re-saved 2026-12-21" below).
 
 ## The files
 
@@ -11,7 +12,8 @@ lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and
 | `lot.yaml` | The lot: the State tax map's outline, its local frame (x along Floral Ave), ground levels, where the building sits | the site lookup, 2026-11-29 |
 | `revit_build_data.json` | What the add-in draws: walls with typed Fire Ratings, doors (types rated, swing set), windows, 60 rooms, floors with stairwell openings, 4 component stairs, the lot, spot grades, a Toposolid | `apps/revit_addin/tools/evals/make_twelve_unit_building.py` |
 | `eval_marks.yaml` | Every Gordium mark the architect sets, with why | the same script |
-| `revit_check_site_request.json` | What Check my project sent the checker from the marked model | the add-in (Revit 2027.4) |
+| `revit_check_site_request.json` | What Check my project sent the checker from the marked model | the add-in (Revit 2027.4), re-saved 2026-12-21 |
+| `broken_face_wall.json` | One wall's faces as the 2026-11-29 reader sent them (finding 9), kept so the eval still pins that a broken face sends zoning to review | the 2026-11-29 request |
 | `expected.yaml` | The measured egress rules worked by hand (the truth), beside what Gordium answered | by hand |
 
 `apps/revit_addin/tools/tests/test_twelve_unit_building.py` checks the plan draws what it says (every opening in its
@@ -24,10 +26,52 @@ To build it again (Revit closed, `revit.lock` taken): the Building Code eval's s
 `$n = "twelve_unit_apartment"`. The build draws 93 walls, 60 doors (each swinging as the data says), 33 windows, 4
 floors, 4 stairs, 60 rooms all enclosed, with nothing failed (rebuilt in Revit 2027.4 at review round 3 with the
 build's later checks: each floor's area with its stairwell openings exact, each stair's widths, landings and warnings,
-the Toposolid's top). The committed check request is from a check of the first build's marked model (again since the
-stair rooms are read: "What the pane showed"); the rebuild's data differs only in three
+the Toposolid's top). The committed check request is from the 2026-12-21 build of today's data ("Re-saved 2026-12-21");
+until then it was the first build's marked model (again since the stair rooms are read: "What the pane showed"), whose
+data differs from today's only in three
 lot corners left out of the Toposolid (each within 1 ft of the line between its neighbours; the build's check of the Toposolid's top caught Revit dropping one,
 the rear jog, the highest; it checks only the top), far from the building and outside every place Gordium reads the ground.
+
+## Re-saved 2026-12-21 (GOD-105)
+
+The committed request was the first build's, checked on 2026-11-29 by the add-in of that day. On 2026-12-21 the model
+was built, marked and checked again in Revit 2027.4 with that day's add-in (protocol 1.4), so the request is what
+today's reader sends. The build was the same: 93 walls, 60 doors, 33 windows, 4 floors, 4 stairs, 60 rooms all
+enclosed, nothing failed. `eval_marks.yaml` gained what a careful architect would state and the first marking left out:
+
+- **Stair 1's door out (D22) marked an exterior exit door at discharge.** It is Stair 1's own door straight outside from
+  its Level 1 floor landing. With it, Stair 1 traces to its door out (README finding 12), so Level 1's exit count, exit
+  separation (Gordium 0.769 of the diagonal, 0.7745 by hand: both well over the 1/3 needed), corridor dead ends and bedrooms' reach to two exits are measured again and
+  pass. Levels 2 and 3 still wait on Stair 2, which empties into the Level 1 corridor (BCNYS 1028.2 exception 1, not
+  credited yet): their rows stay in review, never a pass.
+- **The address and the place** (`Gordium: Address`, and `Gordium: Place` as Look up writes it once the City's parcel
+  map finds the lot). Today's add-in checks the City's zoning only for a lot placed that way (Ben, 2026-12-08), never
+  from the address's words.
+- **The type of construction (V-A)**, which Tables 504.4 and 506.2 read.
+- **The building checklist**: each "does it have X?" line answered as the building is (no fire-rated glazing, no
+  elevators, no shafts or floor openings, no exit passageways ...), and four "this house has none" ticks (basements,
+  ramps, alternating tread devices, ship's ladders).
+
+Today's reader also sends each face cut in two by openings as two faces (finding 9), so every wall is a closed solid
+as sent: the checker measures the front, side and rear yards at the hand-worked figures and finds them within the
+limits, without the eval's old stand-in split. The pane still shows them to review, not complying: "21 objects
+touching the building isn't measured" with it, and a porch or deck would be part of the building (§325-18A). So the zoning summary below keeps 3 complying; the 13th row to review that left is the
+accessory buildings, which don't apply (the lot has none).
+
+What moved, checked by today's checker on both requests (keyed by rule and element name, since a rebuild gives every
+element a new id):
+
+| | 2026-11-29 request | 2026-12-21 request |
+|---|---|---|
+| Egress | 3 do not comply · 626 to review · 320 comply | 3 do not comply · 381 to review · 430 comply |
+| Zoning | 13 need review · 3 comply | 12 need review · 3 comply |
+
+198 results went from "needs review" to "doesn't apply", each resting on a checklist answer or a "none" tick stated in
+the marks (never a pass). 110 went from "needs review" to "complies": the swing of 57 doors, Level 1's spaces' exit
+remoteness (36: 18 of its spaces newly comply under each of 1007.1.1 and 1007.1.2), 7 bedrooms' escape openings (1031.2), Tables 504.4 and 506.2 (6, from the construction type), Level
+1's exit count and exit separation (Table 1006.3.4(1), 1007.1.1: 2), and Level 1's corridor dead ends (1020.5) and its
+spaces through intervening spaces (1016.2), one each. None moved away from a pass, and none of the hand-worked rules
+reads kinder than its truth (`test_twelve_unit_eval.py`).
 
 ## The building
 
@@ -55,8 +99,8 @@ needs review (no frame is sent, so no sill is measured, and no device is stated)
 
 **Marks set** (as a careful architect would): each room's Sleeping room, Use, Can be locked, Pass through, Function
 (Residential on bedrooms and living rooms) and Unit; each corridor's Corridor rating minutes (60); each door type's
-clear opening, Operation and Leaves; each door's Hardware; Exit on the stair doors and the two entrances; Escape
-opening and Operation on bedroom windows (Operation on the others); and 48 Project Information facts (zone, use,
+clear opening, Operation and Leaves; each door's Hardware; Exit on the stair doors, the two entrances and Stair 1's door out (D22, since 2026-12-21); Escape
+opening and Operation on bedroom windows (Operation on the others); and 75 Project Information facts (since 2026-12-21: address, place, zone, use,
 stories, occupancy R-2, NFPA 13R, 13R heights within limits, new building, all dwelling units, the many "this
 building has none" answers, these are all the stairs and guards, the Toposolid is the finished ground...). **Not set:**
 Stream within 20 ft (not ours to say in the architect's place), each window type's clear opening (the trial's marks
@@ -90,10 +134,12 @@ The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor r
 Corridor rating minutes mark (60; the walls are typed 1 hr too, but the rule reads the mark); 59 door widths and all 60
 door heights comply from the stamped clear openings; three of the four stairs' second flights read their 6 2/3 in
 risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
-the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) and 7 doors' swings (1010.1.2.1) comply.
-Each story's exit count and exit separation (1007.1.1), the travel (1017.2), the single-exit limits (1006.3.4.1), the
-dead ends (1020.5), the other spaces' common paths and the bedrooms' escape opening rule (1031.2) need review while no
-stair is traced to its door out (finding 12; they complied, the planted dead ends failed, before merge train 2).
+the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) comply; since the 2026-12-21 re-save all 60
+doors' swings (1010.1.2.1) comply, and on Level 1, Stair 1 traced to its door out, the exit count and exit separation
+(1006.3.4.1, 1007.1.1), the corridor's dead ends (1020.5) and the bedrooms' escape opening rule (1031.2) comply; its
+travel (1017.2, finding 1) and its other spaces' common paths (Table 1006.2.1: an assembly use not ruled out, some
+occupant loads left to a person) need review. On Levels 2 and 3 all of those need review while Stair 2 isn't traced
+(finding 12; they complied, the planted dead ends failed, before merge train 2).
 **No false pass**
 among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
@@ -111,7 +157,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    diagonal; travel 57.6 ft by Gordium, about 55 by hand), the figures the stand-in (the six floors given by hand)
    gave before. Level 1's travel figure still isn't measured: behind each stair's landing (3 ft 9 in deep, Revit's
    automatic landing) a 3 in slot runs down to the floor, closed in by the landing and the walls, and no walk reaches
-   it (the route code's `walk_shut`); so 1017.2 and 1006.3.4.1 need review on Level 1, and so does Stair 2's Level 1
+   it (the route code's `walk_shut`); so 1017.2 needs review on Level 1 (1006.3.4.1 passes there since the 2026-12-21
+   re-save: three exits, no single-exit limit to meet), and so does Stair 2's Level 1
    room's common path (S2-1, not itself an exit: Stair 2 discharges through the corridor; S1-1, an exit enclosure,
    complies as one with its common path not measured).
 2. **Fixed: a stair with a landing has its sides and headroom read.** They were left out ("its runs, landings and
@@ -149,16 +196,18 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    all three set (the committed request) it asks nothing more.
 7. **A door's occupant load wasn't measured** (fixed since: `routes/serves.py` finds the rooms whose egress may, and
    must, pass through each door, and `design_checker/occupant_load.py` adds their loads), so 1010.1.2.1 needed
-   review on 53 of the 60 doors (all 60 before the stair rooms were read) although none serves 50. Those 53 still
-   need review, for a stated reason: ramps, alternating tread devices and ship's ladders aren't ruled out, so one may
-   stand in any room and another story's occupants may pass through every door (the 7 doors that swing with egress
-   comply whatever their load). With them ruled out, each door's load is the rooms' it serves, none 50
+   review on 53 of the 60 doors (all 60 before the stair rooms were read) although none serves 50. Those 53 then
+   needed review for a stated reason: ramps, alternating tread devices and ship's ladders weren't ruled out, so one
+   might stand in any room and another story's occupants pass through every door. The 2026-12-21 re-save's marks rule
+   them out, so every door's load is bounded: each serves at most about 42 at its upper reading, under 50, but D22,
+   Stair 1's door out (about 63), which swings with egress; all 60 swings comply
    (`test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50`).
 8. **1023.2** read 2 hr and left a 1 hr enclosure (all a building under four stories needs) to a person (fixed since:
    it asks 2 hr only where four stories or more may connect, `stories_connected_most`: the model's levels holding
    rooms where every level holds rooms or is marked Gordium: Not a story, or the stated stories above grade plane with
    Gordium: This house has no basements and ... no habitable attics ticked. Here the Roof level holds nothing and
-   isn't marked, and neither tick is set, so the stories connected aren't known; and even once they are, the floors'
+   isn't marked, and only the no-basements tick is set (since the 2026-12-21 re-save; no habitable attics isn't), so
+   the stories connected aren't known; and even once they are, the floors'
    ratings, which 1023.2 also asks the enclosure to match, aren't read: never a pass at 1 hr yet; `test_1023_2_asks_one_hour...`); and while
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
    top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell
@@ -173,8 +222,9 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    pass at the hand-worked 12.08, 7.77 and 155.42, and 34.93 ft, and the building's area is 4,337.375 sq ft (its
    exterior doors' frames stand 1 in out of the walls); coverage
    still waits on a survey of the lot, and height, stories and eaves on the grade plane; the eighth, accessory
-   buildings, doesn't apply (the lot has none). The committed request is
-   re-recorded at the next Revit build.
+   buildings, doesn't apply (the lot has none). The request re-saved on 2026-12-21 is what the fixed reader sends; the
+   old shape stays pinned (`broken_face_wall.json`, one wall's faces as the old reader sent them: the eval's
+   `_faces_joined` sends the 8 rows to review, never a pass).
 10. **The common path stopped short inside a dead end** (fixed since: decision 5 of
    `docs/decisions/2026-11-20_route_measurement.md`, amended 2026-11-29, "a dead end is one path"): unit x02's
    entry is in the dead end east of Stair 2 on the corridor's south wall, so its routes to the two stairs part a few
@@ -185,7 +235,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
 11. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
    stair isn't said; before the stair rooms were read, the cause card "Mark the exit count in the model (102 results)"
    asked for a mark that doesn't exist (the cause was finding 1).
-12. **No stair is traced to its door out, so every figure that routes to an exit needs review** (since PR #345 met
+12. **Until the 2026-12-21 re-save no stair was traced to its door out, so every figure that routes to an exit needed
+   review; since then Stair 1 is (D22 marked), and Levels 2 and 3 still wait on Stair 2** (since PR #345 met
    the stair rooms read, merge train 2026-11-30, for Levels 2 and 3's bedrooms' escape opening rule (1031.2); on every
    story and for every routed figure since PR #355, merge train 2): a stair counts as an exit only where it is traced,
    story by story, to its own door out (an exterior exit door at the level of exit discharge, marked or, since PR #357,
@@ -198,7 +249,7 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    1017.2, 1020.5, Table 1006.2.1 (all but the 5 stair rooms) and 1031.2 need review. The planted 30.75 ft dead ends
    need review, never a pass, and fail again once the stairs trace: Stair 1 traces on every level once D22 is marked
    Gordium: Exit (or derived: #357 asks the stated ground within 1/2 in of the stair room's floor, and here the ground
-   is 6 in lower), which brings Level 1's figures back; Stair 2, and so Levels 2 and 3's, waits on crediting 1028.1
+   is 6 in lower), which brings Level 1's figures back; Stair 2, and so Levels 2 and 3's, waits on crediting 1028.2
    exception 1 (checked by the merge's review: with D22 marked, only Levels 2 and 3 stay at needs review). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read
    yet.
 
