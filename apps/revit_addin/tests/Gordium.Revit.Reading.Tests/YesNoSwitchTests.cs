@@ -120,6 +120,32 @@ public sealed class YesNoSwitchTests
         Assert.Contains("case FieldKind.YesNo:\n                return Segmented(f, SetupSteps.Choices(f), stretch: f.Required);", ui, StringComparison.Ordinal);
     }
 
+    /// <summary>Review of GOD-54: the selected side's hover says the switch's own words, for every (chosen, held) pair
+    /// and either side's labels (a "has none" line's Yes side writes No), never a second copy of them that can drift.</summary>
+    [Fact]
+    public void The_selected_side_says_the_switch_s_own_words_for_every_pair()
+    {
+        string?[] values = [null, "Yes", "No"];
+        Func<string, string>[] labels = [v => v, v => v == "Yes" ? "No" : "Yes"];
+        var selected = 0;
+        foreach (var labelOf in labels)
+            foreach (var chosen in values)
+                foreach (var held in values)
+                    foreach (var side in new[] { "Yes", "No" })
+                    {
+                        var words = YesNoSwitchState.SideWords(chosen, held, side, labelOf);
+                        if (YesNoSwitchState.IsSelected(chosen, held, side))
+                        {
+                            selected++;
+                            Assert.Equal(YesNoAnswer.Words(chosen, held, labelOf), words);
+                        }
+                        else
+                            Assert.NotEqual(YesNoAnswer.Words(chosen, held, labelOf), words);
+                    }
+        Assert.Equal(16, selected);                                  // 8 answered pairs, 2 label sets: each one selected side
+        Assert.Contains("Clicking Yes again changes nothing: click the other side", YesNoAnswer.Words(null, "Yes", v => v), StringComparison.Ordinal);
+    }
+
     /// <summary>Review round 1: the hover words say "click" as the rest of the pane does (Revit is used with a mouse).</summary>
     [Fact]
     public void The_switch_words_say_click()
@@ -129,6 +155,11 @@ public sealed class YesNoSwitchTests
         {
             YesNoAnswer.Words(null, null, Same), YesNoAnswer.Words("Yes", null, Same), YesNoAnswer.Words(null, "No", Same),
             YesNoAnswer.Words("Yes", "No", Same), YesNoAnswer.Words("No", "No", Same),
+            // GOD-54: each side's own hover, and the undo arrow's
+            YesNoSwitchState.SideWords(null, null, "Yes", Same), YesNoSwitchState.SideWords("Yes", null, "Yes", Same),
+            YesNoSwitchState.SideWords("Yes", null, "No", Same), YesNoSwitchState.SideWords(null, "No", "No", Same),
+            YesNoSwitchState.SideWords("Yes", "No", "Yes", Same), YesNoSwitchState.SideWords("No", "No", "No", Same),
+            YesNoSwitchState.UndoWords(null, Same), YesNoSwitchState.UndoWords("No", Same),
         };
         Assert.All(said, w => Assert.DoesNotContain("Tap", w, StringComparison.OrdinalIgnoreCase));
         Assert.Contains(said, w => w.Contains("Click", StringComparison.Ordinal));

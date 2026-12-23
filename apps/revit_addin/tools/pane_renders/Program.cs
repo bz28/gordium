@@ -467,20 +467,25 @@ internal static class Program
                             var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, MoreFactsStep.MoreRulesTag)) is { } t ? TextOf(t) : null).ToList();
                             Check(first is not null && rows.Count == first.Facts.Count && said.SequenceEqual(first.Facts.Select(MoreFacts.RulesWords)),
                                   $"03m: the open topic's facts in order, each saying what it settles ({string.Join(" | ", said)})");
-                            // each blank yes/no fact a toggle that starts blank ("Not answered"), never a side selected; a yes/no
-                            // fact whose answers aren't Yes and No (the lot's survey: Survey or Tax map) is a menu, blank as
-                            // "Choose…" (Decision 5: any other single answer is a menu)
+                            // each blank yes/no fact the No | Yes switch with neither side selected ("Not answered",
+                            // GOD-54: never a toggle whose blank looks like No) and no undo arrow; a yes/no fact whose answers
+                            // aren't Yes and No (the lot's survey: Survey or Tax map) is a menu, blank as "Choose…" (Decision 5:
+                            // any other single answer is a menu)
                             var blank = rows.Select((r, k) => (r, f: first!.Facts[k].Field))
                                 .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null && moreDraft.Chosen(x.f.Mark) is null).ToList();
-                            var toggleSaid = blank.Where(x => YesNoToggle.Fits(SetupSteps.Choices(x.f)))
-                                .Select(x => (x.f.Mark.Name, Said: FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.ToggleTag)) is { } b
-                                    ? System.Windows.Automation.AutomationProperties.GetItemStatus(b) : "no toggle")).ToList();
-                            Check(toggleSaid.Count > 0 && toggleSaid.All(x => x.Said == YesNoToggle.NotAnswered),
-                                  $"03m: every blank fact's toggle starts blank ({string.Join(", ", toggleSaid.Select(x => $"{x.Name}: {x.Said}"))})");
-                            var menuSaid = blank.Where(x => !YesNoToggle.Fits(SetupSteps.Choices(x.f)))
+                            var switchSaid = blank.Where(x => YesNoSwitchState.Fits(SetupSteps.Choices(x.f)))
+                                .Select(x => (x.f.Mark.Name, Said: Switches.All(x.r).SingleOrDefault() is { } w
+                                    ? $"{Switches.Status(w)}, sides {string.Join(" | ", Switches.Sides(w).Select(t => $"{t.Content}{(t.IsChecked == true ? " (selected)" : "")}"))}"
+                                      + (Switches.Undo(w) is null ? "" : ", undo arrow")
+                                    : "no switch",
+                                    Ok: Switches.All(x.r).SingleOrDefault() is { } v && Switches.Status(v) == ChooseMenu.NotAnswered && Switches.NeitherSelected(v)
+                                        && Switches.Sides(v).Select(t => t.Content as string).SequenceEqual(["No", "Yes"]) && Switches.Undo(v) is null)).ToList();
+                            Check(switchSaid.Count > 0 && switchSaid.All(x => x.Ok),
+                                  $"03m: every blank fact's switch reads No | Yes with neither side selected and no undo arrow ({string.Join("; ", switchSaid.Select(x => $"{x.Name}: {x.Said}"))})");
+                            var menuSaid = blank.Where(x => !YesNoSwitchState.Fits(SetupSteps.Choices(x.f)))
                                 .Select(x => (x.f.Mark.Name, Said: FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.MenuTag)) is { } m
                                     ? System.Windows.Automation.AutomationProperties.GetItemStatus(m) : "no menu")).ToList();
-                            Check(menuSaid.All(x => x.Said == YesNoToggle.NotAnswered),
+                            Check(menuSaid.All(x => x.Said == ChooseMenu.NotAnswered),
                                   $"03m: every blank yes/no fact with other answers is a menu, not answered ({string.Join(", ", menuSaid.Select(x => $"{x.Name}: {x.Said}"))})");
                             Check(FindAll<TextBox>(form).Any(b => b.IsVisible && Equals(b.Tag, MoreFactsStep.SearchTag)), "03m: the search over the facts");
                             // T10: R101.2's "Designed to the Building Code" asked once: on the code books step once the books
@@ -2246,13 +2251,14 @@ internal static class Program
                         // the occupancy groups' question is a box of ticks (Europa, 2026-12-02): a list control like a dropdown
                         var combos = FindAll<ComboBox>(p.View).Count(c => c.IsVisible)
                                      + FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
-                        // answered in place (GOD-29, Decision 6): each yes/no question its toggle, blank ("Not answered"), any
-                        // other single answer its "Choose… ▾" menu
-                        var toggles = FindAll<Button>(p.View).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag)).ToList();
+                        // answered in place (GOD-29, Decision 6): each yes/no question its No | Yes switch with neither side
+                        // selected ("Not answered", GOD-54), any other single answer its "Choose… ▾" menu
+                        var switches = Switches.All(p.View).ToList();
                         combos += FindAll<Button>(p.View).Count(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.MenuTag));
-                        Check(combos >= 2 && toggles.Count >= 2, $"16 questions: asked in the card ({combos} menus and lists, {toggles.Count} Yes/No toggles)");
-                        Check(toggles.All(t => System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NotAnswered),
-                              "16 questions: every toggle starts blank, \"Not answered\" (never a No nobody gave)");
+                        Check(combos >= 2 && switches.Count >= 2, $"16 questions: asked in the card ({combos} menus and lists, {switches.Count} No | Yes switches)");
+                        Check(switches.All(w => Switches.NeitherSelected(w) && Switches.Status(w) == ChooseMenu.NotAnswered && Switches.Undo(w) is null
+                                                && Switches.Sides(w).Select(t => t.Content as string).SequenceEqual(["No", "Yes"])),
+                              "16 questions: every switch reads No | Yes with neither side selected, \"Not answered\", no undo arrow (never a No nobody gave)");
                         // no Save of the card's own: the pane foot's one Save, shown only once something is chosen
                         ToAnswerFoot(p.View);
                         Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string)?.StartsWith("Save", StringComparison.Ordinal) == true),
@@ -2260,32 +2266,47 @@ internal static class Program
                         var cardScoped = answerGroup.Rows.Any(r => views.Scoped.Contains(r.Id));
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)) == cardScoped, $"16 questions: the scope note is in the card only when its own results say it ({cardScoped})");
                     });
-                    // GOD-29: a question answered on its card (Y on its toggle), then the pane foot's one Save counts it; a
-                    // click with no side (Space, Enter: no half) answers nothing
+                    // GOD-29, GOD-54: a question answered on its card (its Yes side clicked): the side filled, the undo arrow
+                    // beside it, the keyboard kept on the side; the pane foot's one Save counts it. The selected side clicked
+                    // again, or the undo arrow, drops the choice: neither side selected again, nothing to save
                     Step(make(theme, []), "16t_questions_answered_in_place_apartment", 1100, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
-                        Button Toggle(int k) => FindAll<Button>(p.View).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag)).ElementAt(k);
-                        var name = System.Windows.Automation.AutomationProperties.GetName(Toggle(0));
-                        Toggle(0).Focus();
-                        Toggle(0).RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(Toggle(0))!, 0, Key.Y) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
-                        Settle(p.View);
-                        var answered = FindAll<Button>(p.View).First(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && System.Windows.Automation.AutomationProperties.GetName(t) == name);
-                        Check(System.Windows.Automation.AutomationProperties.GetItemStatus(answered) == YesNoToggle.YesLabel,
-                              $"16t: Y answers Yes on the card ({System.Windows.Automation.AutomationProperties.GetItemStatus(answered)})");
+                        var name = Switches.Name(Switches.All(p.View).First());
+                        StackPanel Now(string n) => Switches.All(p.View).First(w => Switches.Name(w) == n);
                         Button? Save() => FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.SaveFootTag));
+                        Switches.Click(Switches.Side(Now(name), "Yes"));
+                        Settle(p.View);
+                        var focused = Keyboard.FocusedElement as FrameworkElement;
+                        Check(Switches.Status(Now(name)) == "Yes" && Switches.Selected(Now(name)) == "Yes" && Switches.Undo(Now(name)) is not null
+                              && focused is not null && System.Windows.Automation.AutomationProperties.GetName(focused) == $"{name}: Yes",
+                              $"16t: clicking Yes fills the Yes side, the undo arrow beside it, the keyboard on Yes ({Switches.Status(Now(name))}, " +
+                              $"keyboard on {(focused is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(focused))})");
+                        Check(Switches.Undo(Now(name)) is { } arrow && System.Windows.Automation.AutomationProperties.GetName(arrow) == YesNoSwitchState.UndoName(name),
+                              "16t: the undo arrow is named for its question");
                         Check(Save() is { IsEnabled: true } one && one.Content as string == ProjectQuestions.SaveWords(1),
                               $"16t: the pane foot says {ProjectQuestions.SaveWords(1)} ({Save()?.Content})");
-                        var other = FindAll<Button>(p.View).First(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag)
-                            && System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NotAnswered);
-                        var otherName = System.Windows.Automation.AutomationProperties.GetName(other);
-                        other.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, other));
+                        // the selected side again: the choice dropped, neither side selected, no Save
+                        Switches.Click(Switches.Side(Now(name), "Yes"));
                         Settle(p.View);
-                        Check(FindAll<Button>(p.View).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && System.Windows.Automation.AutomationProperties.GetName(t) == otherName)
-                                  .All(t => System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NotAnswered)
-                              && Save()?.Content as string == ProjectQuestions.SaveWords(1),
-                              "16t: a click with no side clicked answers nothing (still blank, still 1 to save)");
+                        Check(Switches.NeitherSelected(Now(name)) && Switches.Status(Now(name)) == ChooseMenu.NotAnswered && Switches.Undo(Now(name)) is null
+                              && Save() is null or { IsVisible: false },
+                              $"16t: clicking the selected Yes again drops it: neither side selected, no undo arrow, nothing to save ({Switches.Status(Now(name))}, {Save()?.Content})");
+                        // No, then the undo arrow: back to not answered, nothing written
+                        Switches.Click(Switches.Side(Now(name), "No"));
+                        Settle(p.View);
+                        Check(Switches.Selected(Now(name)) == "No" && Switches.Undo(Now(name)) is not null, "16t: clicking No fills the No side, the undo arrow beside it");
+                        Switches.Click(Switches.Undo(Now(name))!);
+                        Settle(p.View);
+                        focused = Keyboard.FocusedElement as FrameworkElement;
+                        Check(Switches.NeitherSelected(Now(name)) && Switches.Undo(Now(name)) is null && Save() is null or { IsVisible: false }
+                              && focused is not null && System.Windows.Automation.AutomationProperties.GetName(focused) == $"{name}: No",
+                              $"16t: the undo arrow drops the No: neither side selected, nothing to save, the keyboard on the side it was on " +
+                              $"({Switches.Status(Now(name))}, keyboard on {(focused is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(focused))})");
+                        // answered again for the picture: Yes, its arrow beside it
+                        Switches.Click(Switches.Side(Now(name), "Yes"));
+                        Settle(p.View);
                     });
                     // GOD-21 walkthrough (53_recheck_64s): an answer chosen, then a check begun: Save, Summary and Excel greyed
                     // while it runs, the foot saying "Checking…", never "Stale: run the check again" over the check it asked for
@@ -2515,33 +2536,31 @@ internal static class Program
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: back on the list, still under Check by hand");
                         });
                     }
-                    // GOD-29: a question answered on its result's page (Y on its toggle): the pane foot's one Save counts it,
-                    // and back on the list the same question shows the same answer (one draft)
+                    // GOD-29: a question answered on its result's page (its No side clicked): the pane foot's one Save counts
+                    // it, and back on the list the same question shows the same answer (one draft)
                     Step(make(theme, []), "18_detail_answered_in_place_apartment", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment), questions);
                         p.OpenResult(exits.Id);
                         Settle(p.View);
                         var box = FindAll<StackPanel>(p.View).Single(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag));
-                        var toggle = FindAll<Button>(box).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag));
-                        Check(toggle is not null, "18: the page holds a Yes / No toggle for its question");
-                        if (toggle is null)
+                        var onPage = Switches.All(box).FirstOrDefault();
+                        Check(onPage is not null, "18: the page holds a No | Yes switch for its question");
+                        if (onPage is null)
                             return;
-                        var name = System.Windows.Automation.AutomationProperties.GetName(toggle);
-                        Check(System.Windows.Automation.AutomationProperties.GetItemStatus(toggle) == YesNoToggle.NotAnswered, "18: it starts blank");
-                        toggle.Focus();
-                        toggle.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(toggle)!, 0, Key.N) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                        var name = Switches.Name(onPage);
+                        Check(Switches.NeitherSelected(onPage) && Switches.Status(onPage) == ChooseMenu.NotAnswered, "18: neither side selected to start");
+                        Switches.Click(Switches.Side(onPage, "No"));
                         Settle(p.View);
                         box = FindAll<StackPanel>(p.View).Single(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag));
-                        Check(FindAll<Button>(box).Any(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && System.Windows.Automation.AutomationProperties.GetName(t) == name
-                                                         && System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NoLabel),
-                              "18: N answers No on the page");
+                        Check(Switches.All(box).Any(w => Switches.Name(w) == name && Switches.Selected(w) == "No" && Switches.Status(w) == "No" && Switches.Undo(w) is not null),
+                              "18: clicking No answers No on the page, the undo arrow beside it");
                         var save = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.SaveFootTag));
                         Check(save is { IsEnabled: true } && save.Content as string == ProjectQuestions.SaveWords(1), $"18: the pane foot says {ProjectQuestions.SaveWords(1)} ({save?.Content})");
                         p.BackToList();
                         Settle(p.View);
-                        var copies = FindAll<Button>(p.View).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && System.Windows.Automation.AutomationProperties.GetName(t) == name).ToList();
-                        Check(copies.All(t => System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NoLabel),
+                        var copies = Switches.All(p.View).Where(w => Switches.Name(w) == name).ToList();
+                        Check(copies.All(w => Switches.Selected(w) == "No"),
                               $"18: back on the list, the same question says No ({copies.Count} shown)");
                         p.OpenResult(exits.Id);
                         Settle(p.View);
@@ -4039,6 +4058,8 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
+            Switches.ScreenReaderToggle();
         }
         // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
         foreach (var dark in new[] { false, true })
