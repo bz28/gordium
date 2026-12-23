@@ -27,8 +27,8 @@
 <text x="518.6" y="257.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">EXIT Stair East door L2</text>
 <polygon points="148.2,396.1 293.17,396.1 293.17,406.1 148.2,406.1" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
 <text x="152.2" y="403.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Most remote point: travel 53'-11 1/2&quot; (measured)</text>
-<polygon points="148.2,126.1 258.49,126.1 258.49,136.1 148.2,136.1" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
-<text x="152.2" y="133.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Common path 32'-6 1/2&quot; (measured)</text>
+<polygon points="148.2,126.1 284.83,126.1 284.83,136.1 148.2,136.1" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
+<text x="152.2" y="133.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Common path 32'-6 1/2&quot; sampled, not proved</text>
 <text x="68" y="746.4" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">SCALE: 1/8&quot; = 1'-0&quot;</text>
 <polygon points="268,743.4 304,743.4 304,746.4 268,746.4" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.5"/>
 <polygon points="304,743.4 340,743.4 340,746.4 304,746.4" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.5"/>
@@ -60,8 +60,8 @@
 <text x="766.4" y="311.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Table 1006.3.4(2)) and 1 more)</text>
 <text x="766.4" y="322.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Travel distance: 53'-11 1/2&quot; (NEEDS REVIEW: Exit access travel distance, A,</text>
 <text x="766.4" y="330.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">E, F-1, M, R, S-1 (BCNYS Table 1017.2) and 2 more)</text>
-<text x="766.4" y="341.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">Common path: 32'-6 1/2&quot; (DOES NOT COMPLY: A space's one exit, R-2</text>
-<text x="766.4" y="349.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">(BCNYS Table 1006.2.1))</text>
+<text x="766.4" y="341.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">Common path: 32'-6 1/2&quot; sampled, not proved (DOES NOT COMPLY: A</text>
+<text x="766.4" y="349.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">space's one exit, R-2 (BCNYS Table 1006.2.1))</text>
 <text x="766.4" y="360.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Exit Stair West door L2: Stair West door L2, 2'-10&quot; clear</text>
 <text x="766.4" y="370.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Exit Stair East door L2: Stair East door L2, 2'-10&quot; clear</text>
 <text x="766.4" y="387.1" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">NOTES</text>
@@ -90,17 +90,17 @@
 <text x="1016" y="234.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULEBOOK</text>
 <text x="1016" y="243.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">regulations/jurisdictions/new_york/new_york_state_building/5_building_c</text>
 <text x="1016" y="251.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">ode_rules/drafted/general.yaml · status: draft · sha256</text>
-<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">7b3a153cb70a2d9840fb19b7869849d3b12e69ecba6357270e50ee83a93</text>
-<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">711ec</text>
+<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">e329472186ea5a9e5ccdca2806c7c74065fa3b41b8ab8b80585515ca98f</text>
+<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">2d312</text>
 <line x1="1008" y1="277.1" x2="1202.4" y2="277.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="285.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
 <text x="1016" y="294.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">99c317223b95a05259c8f90fb50246fef81044cb595a585dff71cba583229</text>
-<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">cea</text>
+<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">481711729ec2e7420f11b246395d92bfb087b01d7867d87c4245a2ff39e4</text>
+<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">3c89</text>
 <line x1="1008" y1="320.1" x2="1202.4" y2="320.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="328.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">043a3fe2614ae9040a37ce037dd389d043ac9b71e4c20a7f752f26bbaebc</text>
-<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9b26</text>
+<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">4dbe72b65eab5f4103818cf20322fe000853a098b3fc4e839e34588a8660</text>
+<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">711b</text>
 <line x1="1008" y1="355.1" x2="1202.4" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="363.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="372.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

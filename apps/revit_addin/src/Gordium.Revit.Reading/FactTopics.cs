@@ -115,6 +115,11 @@ public static class FactTopics
     /// lines on screen, and a search hides some.</summary>
     public const string NoneHiddenWords = "Clear the search to use \"None of the others\".";
 
+    /// <summary>Said in place of "Use what the model shows" while a search hides lines and the button would answer a
+    /// reading of none: a "none" is stated only over lines on screen (GOD-97 review round 3, as "None of the
+    /// others").</summary>
+    public const string UseHiddenWords = "Clear the search to use what the model shows.";
+
     /// <summary>Said when no fact matches the search.</summary>
     public const string NoMatchWords = "No fact matches the search.";
 }

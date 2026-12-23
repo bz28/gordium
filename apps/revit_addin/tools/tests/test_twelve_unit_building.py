@@ -179,5 +179,5 @@ def test_the_marks_name_every_room_door_type_and_exit_of_the_data():
     doors = {f"D{k + 1:02d}" for k in range(len(DATA["doors"]))}
     assert {d for t in MARKS["door_types"] for d in t["doors"]} == doors
     assert sorted((t["leaf_in"], t["clear_width_in"]) for t in MARKS["door_types"]) == [(32, 29.5), (36, 33.5), (36, 33.5), (36, 33.5)]
-    assert len(MARKS["exits"]) == 3 + 2 + 2
+    assert len(MARKS["exits"]) == 3 + 2 + 3        # the stairs on each story; both entrances and Stair 1's door out (D22)
     assert sum(r["sleeping"] for r in MARKS["rooms"]) == 3 * 7

@@ -24,6 +24,16 @@ sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside th
 from routes_layouts import description, door, rect, room  # noqa: E402
 
 
+def _sampled(p):
+    """A space's sampled common path (in `more`); the rules read only what is proved of it (GOD-152)."""
+    return p["more"]["space_common_path"]["figure"]
+
+
+def _read(p):
+    """Whether the rules read the space's common path: its value, or the most it can be (GOD-152)."""
+    return "space_common_path" in p["measures"] or "space_common_path" in (p.get("bounds") or {})
+
+
 def _corridor(u_marks=None, unread=True, extra_rooms=(), extra_doors=()):
     """A corridor c (0-60 by 10.5-14) with an exit at each end (A west, B east); off its south side office a (0-10),
     the room u (10.5-20.5) and office b (21-31), each by one door. Routes from a to exit B pass u's door. `u_marks`:
@@ -63,7 +73,7 @@ def test_one_unread_room_off_a_corridor_leaves_the_other_rooms_their_verdicts():
     # all read: a's and b's figures, the story's too
     story0, spaces0, corridors0 = _parts(_corridor(unread=False))
     for rid in ("a", "b"):
-        assert "space_common_path" in spaces0[rid]["measures"] and "space_exit_count" in spaces0[rid]["measures"]
+        assert _read(spaces0[rid]) and "space_exit_count" in spaces0[rid]["measures"]
     # u not read (stated end-only, lockable): before, every route figure of the story needed review; now a's and b's
     # are measured round u's closed door, exactly as when u is read (no route crosses a room that can be locked)
     floor = read(_corridor()).stories["L1"]
@@ -72,13 +82,13 @@ def test_one_unread_room_off_a_corridor_leaves_the_other_rooms_their_verdicts():
     assert held is not None and held.exact and set(held.gone) == {"u"} and held.beside == {"c"}
     story, spaces, corridors = _parts(_corridor())
     for rid in ("a", "b"):
-        for m in ("space_common_path", "space_exit_count"):
-            assert spaces[rid]["measures"][m] == spaces0[rid]["measures"][m], (rid, m)
-        assert "bounds" not in spaces[rid]
-    # a fail is as sound as a pass (exact)
-    a = spaces["a"]["measures"]["space_common_path"]
-    assert _outcome(_rule(f"space_common_path <= {a + 1}"), spaces["a"]) == "pass"
-    assert _outcome(_rule(f"space_common_path <= {a - 1}"), spaces["a"]) == "fail"
+        assert spaces[rid]["measures"]["space_exit_count"] == spaces0[rid]["measures"]["space_exit_count"], rid
+        assert _sampled(spaces[rid]) == _sampled(spaces0[rid]), rid           # the same figure, the same bound
+        assert spaces[rid]["bounds"] == spaces0[rid]["bounds"], rid            # (at most its travel: GOD-152)
+    # as sound as with u read: a pass at every value up to the bound; under it, not proved either way (GOD-152)
+    most = spaces["a"]["bounds"]["space_common_path"]["at_most"]
+    assert _outcome(_rule(f"space_common_path <= {most + 1}"), spaces["a"]) == "pass"
+    assert _outcome(_rule(f"space_common_path <= {_sampled(spaces['a']) - 1}"), spaces["a"]) == "needs_review"
     # the corridor's dead ends too (u has no other door: the dead ends' second reading can't change)
     assert corridors["c"]["measures"] == corridors0["c"]["measures"]
     # the story says how it was measured, and u's own part needs review, naming why
@@ -92,14 +102,17 @@ def test_one_unread_room_off_a_corridor_leaves_the_other_rooms_their_verdicts():
 def test_a_room_that_may_be_crossed_gives_ceilings_a_pass_holds_and_a_fail_needs_review():
     # u marked a corridor (a route may cross it) and not read: a's common path is only the most it can be
     _, spaces0, _ = _parts(_corridor(u_marks={"use": "corridor", "lockable": False}, unread=False))
-    a0 = spaces0["a"]["measures"]["space_common_path"]
+    a0 = _sampled(spaces0["a"])
     floor = read(_corridor(u_marks={"use": "corridor", "lockable": False})).stories["L1"]
     assert solid(floor).exact is False
     story, spaces, corridors = _parts(_corridor(u_marks={"use": "corridor", "lockable": False}))
     a = spaces["a"]
     assert "space_common_path" not in a["measures"] and a["bounds"]["space_common_path"]["at_most"] >= a0 - 1e-9
     assert "may cross u" in a["not_measured"]["space_common_path"]
-    assert _outcome(_rule(f"space_common_path <= {a0 + 1}"), a) == "pass"          # holds at every value up to it
+    most = a["bounds"]["space_common_path"]["at_most"]                             # its travel figure (GOD-152)
+    assert "no longer than this space's travel distance" in a["bounds"]["space_common_path"]["why"]
+    assert most > a0 + 1                     # never the sampled figure: the travel figure (review round 3 of #606)
+    assert _outcome(_rule(f"space_common_path <= {most + 1}"), a) == "pass"        # holds at every value up to it
     assert _outcome(_rule(f"space_common_path <= {a0 - 1}"), a) == "needs_review"  # a real route may be shorter
     # its exits: every door of a reaches one among the rooms read, so its count stands (more floor never takes a
     # route away); the rooms it passes through, not known (a route may cross u)
@@ -107,6 +120,17 @@ def test_a_room_that_may_be_crossed_gives_ceilings_a_pass_holds_and_a_fail_needs
     assert "space_egress_through_other_room" not in a["measures"]
     # the corridor beside u: its dead ends as without routes (u may be the way out of one)
     assert "corridor_dead_end_length" not in corridors["c"]["measures"]
+
+
+def test_a_solid_storys_ceiling_under_a_point_measured_is_never_sent(monkeypatch):
+    """A travel figure under the common path's greatest sample (a real point's) can't bound it: no ceiling on the
+    solid story either, the room's common path then needs review (review round 3 of #606)."""
+    import model_measurement.routes as routes_module
+    monkeypatch.setattr(routes_module, "_proved_at_most", lambda routes, rid: {"at_most": 0.5})
+    _, spaces, _ = _parts(_corridor(u_marks={"use": "corridor", "lockable": False}))
+    a = spaces["a"]
+    assert "space_common_path" not in (a.get("bounds") or {}) and "space_common_path" not in a["measures"]
+    assert _outcome(_rule("space_common_path <= 1000"), a) == "needs_review"
 
 
 def test_the_storys_farthest_point_may_be_in_the_unread_room_so_story_figures_stay_review_naming_it():
@@ -133,7 +157,7 @@ def test_a_room_whose_way_out_must_cross_the_unread_room_needs_review_never_a_pa
                                       door("dh", (20.75, -7), (0, 1), ("d", "h"))])
         return desc
     _, spaces0, _ = _parts(layout(False))
-    assert "space_common_path" in spaces0["d"]["measures"]          # read: d's route runs through h and u
+    assert _read(spaces0["d"])                                        # read: d's route runs through h and u
     _, spaces, _ = _parts(layout(True))
     d = spaces["d"]
     assert "space_common_path" not in d["measures"] and "space_common_path" not in (d.get("bounds") or {})
@@ -232,7 +256,7 @@ def test_a_reading_to_confirm_on_the_story_still_holds_every_figure_measured_rou
         return desc
     _, spaces, _ = _parts(layout(None))                       # exact
     a = spaces["a"]
-    figure = a["measures"]["space_common_path"]
+    figure = _sampled(a)
     assert "1/8 in step" in a["confirm"]["space_common_path"]
     assert _outcome(_rule(f"space_common_path <= {figure + 1}"), a) == "needs_review"
     # a ceiling is never sent beside a reading to confirm (rule_format's bounds read no `confirm`)
@@ -253,7 +277,7 @@ def test_a_high_top_reading_on_the_story_holds_its_figures_and_sends_no_ceiling(
     _, spaces, _ = _parts(layout(None))                       # exact
     a = spaces["a"]
     assert "flat top 90 in" in a["confirm"]["space_common_path"]
-    assert _outcome(_rule(f"space_common_path <= {a['measures']['space_common_path'] + 1}"), a) == "needs_review"
+    assert _outcome(_rule(f"space_common_path <= {_sampled(a) + 1}"), a) == "needs_review"
     _, spaces, _ = _parts(layout({"use": "corridor", "lockable": False}))
     assert "bounds" not in spaces["a"] and "space_common_path" not in spaces["a"]["measures"]
     assert _outcome(_rule("space_common_path <= 1000"), spaces["a"]) == "needs_review"
@@ -286,7 +310,7 @@ def test_a_closet_whose_way_out_is_through_the_unread_room_needs_review_never_a_
     assert "has a door onto u" in s["not_measured"]["space_exit_count"]
     assert _outcome(_rule("space_exit_count >= 1"), s) == "needs_review"
     # the other rooms keep their exact figures
-    assert spaces["a"]["measures"]["space_common_path"] == spaces0["a"]["measures"]["space_common_path"]
+    assert _sampled(spaces["a"]) == _sampled(spaces0["a"]) and spaces["a"].get("bounds") == spaces0["a"].get("bounds")
 
 
 def test_a_lobby_left_out_joined_to_a_stair_through_an_opening_between_rooms_read_is_refused():
@@ -362,7 +386,7 @@ def test_a_closet_behind_a_closet_beside_the_unread_room_needs_review_never_a_co
     assert s2["not_measured"]["space_exit_count"].startswith("s2 reaches no exit among the rooms read but by way of u (which isn't read) "
                                                          "or a room beside it")
     assert _outcome(_rule("space_exit_count >= 1"), s2) == "needs_review"
-    assert spaces["a"]["measures"]["space_common_path"] == spaces0["a"]["measures"]["space_common_path"]
+    assert _sampled(spaces["a"]) == _sampled(spaces0["a"]) and spaces["a"].get("bounds") == spaces0["a"].get("bounds")
     # the story says so in plain words (review round 2 of #498)
     label = _parts(layout(True))[0]["more"][SOLID]["label"]
     assert "a room reached only through such a closet" in label and "a room with a door or opening that reaches no exit among the rooms read" in label

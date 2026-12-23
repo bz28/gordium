@@ -31,6 +31,9 @@ apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.four_unit_apartment_
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_check_answer.json
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/near_limit_check_answer.json
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.twelve_unit_apartment_check_answer.json.*.tmp
+# and the twelve-unit building with its checklist left blank (make_apartment_answer.py twelve_unit_unstated; renders 03f, 03m)
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_unstated_check_answer.json
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.twelve_unit_apartment_unstated_check_answer.json.*.tmp
 # and the four-unit building stated as a house of Group A-1 (make_apartment_answer.py four_unit_use_conflict; GOD-12 item 4)
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_use_conflict_check_answer.json
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.four_unit_use_conflict_check_answer.json.*.tmp
