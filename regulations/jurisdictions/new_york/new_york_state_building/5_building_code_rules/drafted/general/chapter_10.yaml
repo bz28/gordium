@@ -16313,8 +16313,7 @@ rules:
       space''s door (not required to be accessible by 1103.2.9, five occupants or fewer) up to 7 inches above or below: floor
       levels at each door and landings aren''t in the model, so a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 6c. The routes read each story as one level; the
-    floor on each side of a door, a landing''s slope and steps at a door aren''t measured. 1103.2.9 (Chapter 11) isn''t brought
-    in: whether an equipment space must be accessible is part of the person''s check.'
+    floor on each side of a door, a landing''s slope and steps at a door aren''t measured. 1103.2.9 (Chapter 11) is brought in, not checked yet: whether an equipment space must be accessible is part of the person''s check.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_1_5_landings
@@ -16473,8 +16472,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Handles, pulls, latches, locks and other operating devices of doors Chapter 11 requires to be accessible operate
-      without tight grasping, tight pinching or twisting of the wrist: hardware, and which doors Chapter 11 (not brought in)
-      requires to be accessible, aren''t in the model, so a person''s check.'
+      without tight grasping, tight pinching or twisting of the wrist: hardware, and which doors Chapter 11 (not checked yet) requires to be accessible, aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-25), section group 6d. A New York amendment ([NY]).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -25164,7 +25162,7 @@ rules:
   notes: 'Measured (2026-12-01): each room''s least ceiling height over its whole floor, read as the house code''s rooms
     read it (a flat ceiling height, or the ceiling pieces the model sends, every beam, duct and soffit drawn under the
     ceiling included). At or over 90 inches it complies; under it, each of the eight exceptions only loosens the 7 feet
-    6 inches and the model can''t settle any of them, so it needs review, never a fail. 1208.2 and 406.2.2 aren''t brought in, and 505.2 came in with Chapter 5, not checked yet. Every room is checked, those marked not occupied too: the means of egress runs from any occupied portion
+    6 inches and the model can''t settle any of them, so it needs review, never a fail. 406.2.2 isn''t brought in, and 505.2 and 1208.2 came in with Chapters 5 and 12, not checked yet. Every room is checked, those marked not occupied too: the means of egress runs from any occupied portion
     (202 MEANS OF EGRESS, EXIT ACCESS), and a room no one occupies may still be one others'' way out passes through, which
     isn''t settled here, so it stays a person''s check (1006.2.1 exception 3 frees unoccupied mechanical rooms from the
     common path only). Corridors: the rule after this one; the exterior means of egress (porches, balconies, the exit
@@ -25298,7 +25296,7 @@ rules:
     of egress, the exit discharge too (202 EXIT DISCHARGE), and a porch, balcony, deck or terrace drawn as a room is read
     as the outside (no space or corridor of those rules), while an exterior walk, canopy or stair isn''t drawn as a room
     at all: without this flag a 6 ft 6 in porch roof outside an exit door went unchecked while the rooms passed.
-    1208.2 and 406.2.2 aren''t brought in, and 505.2 came in with Chapter 5, not checked yet: each exception only loosens the 7 feet 6 inches, and the flag never
+    406.2.2 isn''t brought in, and 505.2 and 1208.2 came in with Chapters 5 and 12, not checked yet: each exception only loosens the 7 feet 6 inches, and the flag never
     passes.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -25468,8 +25466,7 @@ rules:
       in elevation in the means of egress serving nonambulatory persons is a ramp or sloped walkway: the routes read each
       story as one level; a change in floor level over 1/4 in leaves its room out of them and one of 1/4 in or less is walked
       only as a reading to confirm (said here where it is), so changes in floor level are a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Chapter 11 isn''t
-    brought in here (1011.5 is, alone, section group 7c''s; 1014 is section group 7f''s flags; 1030.14 and 1030.16 are 1030.14''s and 1030.16''s flags,
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Chapter 11 is brought in, not checked yet (1011.5 alone is section group 7c''s; 1014 is section group 7f''s flags; 1030.14 and 1030.16 are 1030.14''s and 1030.16''s flags,
     section group 9i): the exceptions only loosen, and the flag never passes.
     Its Group I-2 sentence is part of the same check.'
   drafted_by: claude_code/claude-opus-5-5
@@ -25957,7 +25954,7 @@ rules:
     review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
     vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
     parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
-    flags never pass. 1108 (which units must be Accessible, Type A or Type B) isn''t brought in. Updated 2026-12-01, the where-provided
+    flags never pass. 1108 (which units must be Accessible, Type A or Type B) is brought in, not checked yet. Updated 2026-12-01, the where-provided
     features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a ramp (Gordium:
     This house has no ramps), so it shows only where the building may have one, and is set aside (not applicable, resting
     on the statement, never a pass) where the architect ticks Gordium: This house has no ramps; a No the model contradicts
@@ -26000,7 +25997,7 @@ rules:
     review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
     vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
     parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
-    flags never pass. 1108 (which units must be Accessible, Type A or Type B) isn''t brought in. Updated 2026-12-01, the where-provided
+    flags never pass. 1108 (which units must be Accessible, Type A or Type B) is brought in, not checked yet. Updated 2026-12-01, the where-provided
     features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a ramp (Gordium:
     This house has no ramps), so it shows only where the building may have one, and is set aside (not applicable, resting
     on the statement, never a pass) where the architect ticks Gordium: This house has no ramps; a No the model contradicts
@@ -28299,8 +28296,7 @@ rules:
       mezzanine (1009.3, 1009.4 or 1009.5) and in assembly areas with ramped or stepped aisles where the common path is accessible
       and meets 1030.8: which spaces must be accessible (Chapter 11) and their accessible means of egress aren''t in the model,
       so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units must
-    be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009 is a person's
     check, never a pass or a fail. 1006.2 and 1006.3 aren't brought in whole (only parts of them are), so how many means of
     egress a space needs is part of the check.
@@ -28332,10 +28328,9 @@ rules:
       and 1027) serving levels other than the level of exit discharge, elevators (1009.4), platform lifts (1009.5), horizontal
       exits (1026), ramps (1012), areas of refuge (1009.6) or exterior areas for assisted rescue (1009.7) serving exits at
       the level of exit discharge: accessible means of egress aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units must
-    be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means of egress,
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means of egress,
     areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009 is a person's check,
-    never a pass or a fail. 1104 isn't brought in; 1026 and 1027 are flags of their own; 1023 is section group 9e's flags; 1019.3
+    never a pass or a fail. 1104 is brought in, not checked yet; 1026 and 1027 are flags of their own; 1023 is section group 9e's flags; 1019.3
     and 1019.4 are section group 9d's flags.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -28384,7 +28379,7 @@ rules:
     note: 'Four stories: the top one is three above the lowest, so an accessible occupiable roof over it would need the elevator:
       a person checks.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
     means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
     is a person's check, never a pass or a fail. Set aside (2026-11-29, the needs-review audit's nothing-below-exit-discharge
     fix) where Gordium's measuring of the model's levels shows at most three stories, so no story more than two above another
@@ -28419,7 +28414,7 @@ rules:
       the level of exit discharge whose enclosure has no area of refuge: maneuvering clearances aren''t measured, so a person''s
       check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
     means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
     is a person's check, never a pass or a fail.
   drafted_by: claude_code/claude-opus-5-5
@@ -28451,7 +28446,7 @@ rules:
       exit access stairways connecting levels in the same story don''t count (stairways from mezzanines do): which stairways
       the accessible means of egress relies on isn''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
     means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
     is a person's check, never a pass or a fail.
   drafted_by: claude_code/claude-opus-5-5
@@ -28611,7 +28606,7 @@ rules:
     note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
     person''s check, never a pass or a fail. ASME A17.1, Chapter 27 and 3003 aren''t brought in. Updated 2026-12-01, the where-provided
     features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an elevator,
@@ -28705,9 +28700,9 @@ rules:
     note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
-    person''s check, never a pass or a fail. 1110.11 and Chapter 27 aren''t brought in. Updated 2026-12-01, the where-provided
+    person''s check, never a pass or a fail. Chapter 27 isn''t brought in; 1110.11 is, not checked yet. Updated 2026-12-01, the where-provided
     features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an elevator,
     escalator, moving walk or platform lift (Gordium: Elevators or lifts), so it shows only where the building may have one,
     and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Elevators
@@ -28763,7 +28758,7 @@ rules:
     note: 'Group R-2 not sprinklered: 1009.3.3 exception 5 spares the stairways, but an accessible egress elevator still
       needs one (1009.4.2): a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and
-    units must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet.
+    units must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet.
     Accessible means of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each
     requirement of 1009 is a person''s check, never a pass or a fail. Set aside where no section can require an area of
     refuge (the needs-review audit, 2026-11-29): only 1009.3.3 (stairways) and 1009.4.2 (elevators) require one (3006.1
@@ -28800,7 +28795,7 @@ rules:
     note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
       statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
     person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
@@ -28859,7 +28854,7 @@ rules:
     note: 'Group R-2 not sprinklered: 1009.3.3 exception 5 spares the stairways, but an accessible egress elevator still
       needs one (1009.4.2): a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and
-    units must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet.
+    units must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet.
     Accessible means of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each
     requirement of 1009 is a person''s check, never a pass or a fail. 1023 (interior exit stairways) is section group
     9e''s flags. Set aside where no section can require an area of refuge (the needs-review audit, 2026-11-29): only
@@ -28900,7 +28895,7 @@ rules:
     note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
       statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
     person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
@@ -28939,7 +28934,7 @@ rules:
     note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
       statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
     person''s check, never a pass or a fail. 709 (smoke barriers) isn''t brought in whole (only 709.1 and 709.3 to 709.8,
     Chapter 7 part c''s flags); 1026 is flags of its own; 1023 is section group 9e''s flags. Updated 2026-12-01, the where-provided
@@ -28977,7 +28972,7 @@ rules:
     note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
       statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
     person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
@@ -29006,7 +29001,7 @@ rules:
       on the exterior landing (1009.7.1 to 1009.7.4) where the exit discharge has no accessible route from an exit on the
       level of exit discharge to a public way: the site''s accessible routes aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
     means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
     is a person's check, never a pass or a fail.
   drafted_by: claude_code/claude-opus-5-5
@@ -29039,7 +29034,7 @@ rules:
     note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
       statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
     person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
@@ -29132,7 +29127,7 @@ rules:
     note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
       statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
     person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
@@ -29333,7 +29328,7 @@ rules:
     note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
       statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
     person''s check, never a pass or a fail. 19 NYCRR Part 300 (the International Symbol of Accessibility) isn''t brought
     in. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
@@ -29362,7 +29357,7 @@ rules:
       accessible space that don''t give an approved accessible means of egress, at elevator landings and within areas of refuge:
       signs aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
     means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
     is a person's check, never a pass or a fail.
   drafted_by: claude_code/claude-opus-5-5
@@ -29391,7 +29386,7 @@ rules:
       unless assisting others, the planned help with stairs or supervised elevators and how to summon it, and how to use the
       two-way communication system where provided: signs aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
+    must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
     means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
     is a person's check, never a pass or a fail.
   drafted_by: claude_code/claude-opus-5-5
@@ -29462,7 +29457,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'The occupancy isn''t stated: a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9d. Chapter 11 isn't brought in. The routes measure
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9d. Chapter 11 is brought in, not checked yet. The routes measure
     corridors (Table 1020.3's rule), not aisles between furniture or fixtures.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -29500,7 +29495,7 @@ rules:
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9d. Not shown for a building stated Group B or M
     alone (1018.3 covers it). Shown for every other group, two or more groups or none stated: a Group A building may hold spaces
     not used for assembly (a kitchen, offices), whose aisles are this section''s, and which rooms are used for assembly (their
-    aisles 1030''s) is part of the check. Chapter 11 isn''t brought in.'
+    aisles 1030''s) is part of the check. Chapter 11 is brought in, not checked yet.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1019_3_exit_access_stairway_enclosure
@@ -34889,7 +34884,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1109.2 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1109.2 is brought in, not checked yet.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_14_1_1_cross_slope

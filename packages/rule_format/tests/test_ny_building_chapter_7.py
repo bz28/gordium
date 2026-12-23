@@ -532,7 +532,8 @@ def test_no_chapter_7_note_calls_a_brought_in_section_not_brought_in(book):
             continue
         for clause in re.split(r"[;.] ", " ".join(str(r.get("notes", "")).split())):
             if re.search(r"\b(?:isn't|aren't) brought in", clause):
-                said = clause.split(" brought in")[0]
+                # the Fire Code's 1207 is another book's: this book's Chapter 12 has a 1207 too
+                said = re.sub(r"Fire Code's \d+", "Fire Code", clause.split(" brought in")[0])
                 bad += [(r["id"], t) for t in _named(said) if _brought_in(t, pieces_all)]
     assert not bad, bad
 

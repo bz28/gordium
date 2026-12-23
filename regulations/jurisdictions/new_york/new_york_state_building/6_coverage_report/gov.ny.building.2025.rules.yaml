@@ -5365,6 +5365,1252 @@ pieces:
     heading: Bars, grilles, covers and screens
     rules:
     - general.bc_1031_6_bars_grilles_covers_screens
+  '1102.1':
+    label: flag
+    heading: Compliance › Design
+    rules: []
+  '1103.1':
+    label: flag
+    heading: Scoping requirements › Where required
+    rules: []
+  1103.2.2:
+    label: rule
+    heading: General exceptions › Employee work areas
+    rules: []
+  1103.2.3:
+    label: rule
+    heading: General exceptions › Detached dwellings
+    rules: []
+  1103.2.4:
+    label: flag
+    heading: General exceptions › Utility buildings
+    rules: []
+  1103.2.5:
+    label: flag
+    heading: General exceptions › Construction sites
+    rules: []
+  1103.2.6:
+    label: flag
+    heading: General exceptions › Raised areas
+    rules: []
+  1103.2.7:
+    label: flag
+    heading: General exceptions › Limited access spaces
+    rules: []
+  1103.2.8:
+    label: rule
+    heading: General exceptions › Areas in places of religious worship
+    rules: []
+  1103.2.9:
+    label: flag
+    heading: General exceptions › Equipment spaces
+    rules: []
+  1103.2.10:
+    label: flag
+    heading: General exceptions › Highway tollbooths
+    rules: []
+  1103.2.11:
+    label: rule
+    heading: General exceptions › Residential Group R-1 or R-3
+    rules: []
+  1103.2.12:
+    label: flag
+    heading: General exceptions › Day care facilities
+    rules: []
+  1103.2.13:
+    label: flag
+    heading: General exceptions › Detention and correctional facilities
+    rules: []
+  1103.2.14:
+    label: flag
+    heading: General exceptions › Walk-in coolers and freezers
+    rules: []
+  '1104.1':
+    label: flag
+    heading: Accessible route › Site arrival points
+    rules: []
+  '1104.2':
+    label: flag
+    heading: Accessible route › Within a site
+    rules: []
+  '1104.3':
+    label: flag
+    heading: Accessible route › Connected spaces
+    rules: []
+  1104.3.1:
+    label: rule
+    heading: Connected spaces › Employee work areas
+    rules: []
+  1104.3.2:
+    label: rule
+    heading: Connected spaces › Press boxes
+    rules: []
+  '1104.4':
+    label: rule
+    heading: Accessible route › Multistory buildings and facilities
+    rules: []
+  '1104.5':
+    label: flag
+    heading: Accessible route › Location
+    rules: []
+  '1104.6':
+    label: flag
+    heading: Accessible route › Security barriers
+    rules: []
+  '1105.1':
+    label: rule
+    heading: Accessible entrances › Public entrances
+    rules: []
+  1105.1.1:
+    label: rule
+    heading: Public entrances › Power-operated doors at public entrances
+    rules: []
+  Table 1105.1.1:
+    label: rule
+    heading: Public entrance with power-operated door
+    rules: []
+  1105.1.2:
+    label: flag
+    heading: Public entrances › Parking garage entrances
+    rules: []
+  1105.1.3:
+    label: rule
+    heading: Public entrances › Entrances from tunnels or elevated walkways
+    rules: []
+  1105.1.4:
+    label: rule
+    heading: Public entrances › Restricted entrances
+    rules: []
+  1105.1.5:
+    label: rule
+    heading: Public entrances › Entrances for incarcerated or detained individuals
+    rules: []
+  1105.1.6:
+    label: flag
+    heading: Public entrances › Service entrances
+    rules: []
+  1105.1.7:
+    label: rule
+    heading: Public entrances › Tenant spaces
+    rules: []
+  1105.1.8:
+    label: rule
+    heading: Public entrances › Dwelling units and sleeping units
+    rules: []
+  '1106.1':
+    label: rule
+    heading: Parking and passenger loading facilities › General
+    rules: []
+  '1106.2':
+    label: rule
+    heading: Parking and passenger loading facilities › Required
+    rules: []
+  Table 1106.2(1):
+    label: rule
+    heading: Accessible parking spaces
+    rules: []
+  Table 1106.2(2):
+    label: rule
+    heading: Accessible parking spaces - shopping center or facility
+    rules: []
+  1106.2.1:
+    label: rule
+    heading: Required › Access aisles
+    rules: []
+  '1106.3':
+    label: rule
+    heading: Parking and passenger loading facilities › Groups R-2, R-3 and R-4
+    rules: []
+  '1106.4':
+    label: rule
+    heading: Parking and passenger loading facilities › Hospital outpatient facilities
+    rules: []
+  '1106.5':
+    label: rule
+    heading: Parking and passenger loading facilities › Rehabilitation facilities and outpatient physical therapy facilities
+    rules: []
+  '1106.6':
+    label: rule
+    heading: Parking and passenger loading facilities › Van spaces
+    rules: []
+  '1106.7':
+    label: flag
+    heading: Parking and passenger loading facilities › Location
+    rules: []
+  1106.7.1:
+    label: rule
+    heading: Location › Parking located beneath a building
+    rules: []
+  '1106.8':
+    label: flag
+    heading: Parking and passenger loading facilities › Parking meters and pay stations
+    rules: []
+  '1106.9':
+    label: flag
+    heading: Parking and passenger loading facilities › Passenger loading zones
+    rules: []
+  1106.9.1:
+    label: rule
+    heading: Passenger loading zones › Continuous loading zones
+    rules: []
+  1106.9.2:
+    label: flag
+    heading: Passenger loading zones › Medical facilities
+    rules: []
+  1106.9.3:
+    label: flag
+    heading: Passenger loading zones › Valet parking
+    rules: []
+  1106.9.4:
+    label: rule
+    heading: Passenger loading zones › Mechanical access parking garages
+    rules: []
+  '1107.1':
+    label: rule
+    heading: Motor-vehicle-related facilities › General
+    rules: []
+  '1107.2':
+    label: rule
+    heading: Motor-vehicle-related facilities › Electrical vehicle charging stations
+    rules: []
+  1107.2.1:
+    label: rule
+    heading: Electrical vehicle charging stations › Number of accessible vehicle spaces
+    rules: []
+  1107.2.2:
+    label: rule
+    heading: Electrical vehicle charging stations › Vehicle space size
+    rules: []
+  1107.2.3:
+    label: flag
+    heading: Electrical vehicle charging stations › Electrical vehicle charging station equipment
+    rules: []
+  1107.2.3.1:
+    label: flag
+    heading: Electrical vehicle charging station equipment › Cord and cable length
+    rules: []
+  '1107.3':
+    label: flag
+    heading: Motor-vehicle-related facilities › Fuel-dispensing systems
+    rules: []
+  '1108.1':
+    label: rule
+    heading: Dwelling units and sleeping units › General
+    rules: []
+  '1108.2':
+    label: flag
+    heading: Dwelling units and sleeping units › Design
+    rules: []
+  '1108.3':
+    label: rule
+    heading: Dwelling units and sleeping units › Accessible spaces
+    rules: []
+  '1108.4':
+    label: rule
+    heading: Dwelling units and sleeping units › Accessible route
+    rules: []
+  '1108.5':
+    label: rule
+    heading: Dwelling units and sleeping units › Group I
+    rules: []
+  1108.5.1:
+    label: rule
+    heading: Group I › Group I-1
+    rules: []
+  1108.5.1.1:
+    label: rule
+    heading: Group I-1 › Accessible units
+    rules: []
+  1108.5.1.2:
+    label: rule
+    heading: Group I-1 › Accessible units in Group I-1, Condition 2
+    rules: []
+  1108.5.1.3:
+    label: rule
+    heading: Group I-1 › Type B units
+    rules: []
+  1108.5.2:
+    label: rule
+    heading: Group I › Group I-2 nursing homes
+    rules: []
+  1108.5.2.1:
+    label: rule
+    heading: Group I-2 nursing homes › Accessible units
+    rules: []
+  1108.5.2.2:
+    label: rule
+    heading: Group I-2 nursing homes › Type B units
+    rules: []
+  1108.5.3:
+    label: rule
+    heading: Group I › Group I-2 hospitals
+    rules: []
+  1108.5.3.1:
+    label: rule
+    heading: Group I-2 hospitals › Accessible units
+    rules: []
+  1108.5.3.2:
+    label: rule
+    heading: Group I-2 hospitals › Type B units
+    rules: []
+  1108.5.4:
+    label: rule
+    heading: Group I › Group I-2 rehabilitation facilities
+    rules: []
+  1108.5.5:
+    label: rule
+    heading: Group I › Group I-3
+    rules: []
+  1108.5.5.1:
+    label: rule
+    heading: Group I-3 › Group I-3 sleeping units
+    rules: []
+  1108.5.5.2:
+    label: rule
+    heading: Group I-3 › Special holding cells and special housing cells or rooms
+    rules: []
+  1108.5.5.3:
+    label: rule
+    heading: Group I-3 › Medical care facilities
+    rules: []
+  '1108.6':
+    label: rule
+    heading: Dwelling units and sleeping units › Group R
+    rules: []
+  1108.6.1:
+    label: rule
+    heading: Group R › Group R-1
+    rules: []
+  1108.6.1.1:
+    label: rule
+    heading: Group R-1 › Accessible units
+    rules: []
+  Table 1108.6.1.1:
+    label: rule
+    heading: Accessible dwelling units and sleeping units
+    rules: []
+  1108.6.1.2:
+    label: rule
+    heading: Group R-1 › Type B units
+    rules: []
+  1108.6.2:
+    label: rule
+    heading: Group R › Group R-2
+    rules: []
+  1108.6.2.1:
+    label: rule
+    heading: Group R-2 › Live/work units
+    rules: []
+  1108.6.2.2:
+    label: rule
+    heading: Group R-2 › Apartment houses, monasteries and convents
+    rules: []
+  1108.6.2.2.1:
+    label: rule
+    heading: Apartment houses, monasteries and convents › Type A units
+    rules: []
+  1108.6.2.2.2:
+    label: rule
+    heading: Apartment houses, monasteries and convents › Type B units
+    rules: []
+  1108.6.2.3:
+    label: rule
+    heading: Group R-2 › Group R-2 other than live/work units, apartment houses, monasteries and convents
+    rules: []
+  1108.6.2.3.1:
+    label: rule
+    heading: Group R-2 other than live/work units, apartment houses, monasteries and convents › Accessible units
+    rules: []
+  1108.6.2.3.2:
+    label: rule
+    heading: Group R-2 other than live/work units, apartment houses, monasteries and convents › Type B units
+    rules: []
+  1108.6.3:
+    label: rule
+    heading: Group R › Group R-3
+    rules: []
+  1108.6.3.1:
+    label: rule
+    heading: Group R-3 › Accessible units
+    rules: []
+  1108.6.3.2:
+    label: rule
+    heading: Group R-3 › Type B units
+    rules: []
+  1108.6.4:
+    label: rule
+    heading: Group R › Group R-4
+    rules: []
+  1108.6.4.1:
+    label: rule
+    heading: Group R-4 › Accessible units
+    rules: []
+  1108.6.4.2:
+    label: rule
+    heading: Group R-4 › Type B units
+    rules: []
+  '1108.7':
+    label: rule
+    heading: Dwelling units and sleeping units › General exceptions
+    rules: []
+  1108.7.1:
+    label: rule
+    heading: General exceptions › Structures without elevator service
+    rules: []
+  1108.7.1.1:
+    label: rule
+    heading: Structures without elevator service › One story with Type B units required
+    rules: []
+  1108.7.1.2:
+    label: rule
+    heading: Structures without elevator service › Additional stories with Type B units
+    rules: []
+  1108.7.2:
+    label: rule
+    heading: General exceptions › Multistory units
+    rules: []
+  1108.7.3:
+    label: rule
+    heading: General exceptions › Elevator service to the lowest story with units
+    rules: []
+  1108.7.4:
+    label: rule
+    heading: General exceptions › Site impracticality
+    rules: []
+  1108.7.5:
+    label: rule
+    heading: General exceptions › Flood hazard areas
+    rules: []
+  '1109.1':
+    label: rule
+    heading: Special occupancies › General
+    rules: []
+  '1109.2':
+    label: rule
+    heading: Special occupancies › Assembly area seating
+    rules: []
+  1109.2.1:
+    label: flag
+    heading: Assembly area seating › Services
+    rules: []
+  1109.2.2:
+    label: rule
+    heading: Assembly area seating › Wheelchair spaces
+    rules: []
+  1109.2.2.1:
+    label: rule
+    heading: Wheelchair spaces › General seating
+    rules: []
+  Table 1109.2.2.1:
+    label: rule
+    heading: Accessible wheelchair spaces
+    rules: []
+  1109.2.2.2:
+    label: rule
+    heading: Wheelchair spaces › Luxury boxes, club boxes and suites
+    rules: []
+  1109.2.2.3:
+    label: rule
+    heading: Wheelchair spaces › Other boxes
+    rules: []
+  1109.2.3:
+    label: rule
+    heading: Assembly area seating › Companion seats
+    rules: []
+  1109.2.4:
+    label: rule
+    heading: Assembly area seating › Dispersion of wheelchair spaces in multilevel assembly seating areas
+    rules: []
+  1109.2.5:
+    label: rule
+    heading: Assembly area seating › Designated aisle seats
+    rules: []
+  1109.2.6:
+    label: flag
+    heading: Assembly area seating › Lawn seating
+    rules: []
+  1109.2.7:
+    label: flag
+    heading: Assembly area seating › Assistive listening systems
+    rules: []
+  1109.2.7.1:
+    label: rule
+    heading: Assistive listening systems › Receivers
+    rules: []
+  Table 1109.2.7.1:
+    label: rule
+    heading: Receivers for assistive listening systems
+    rules: []
+  1109.2.7.2:
+    label: rule
+    heading: Assistive listening systems › Ticket windows
+    rules: []
+  1109.2.7.3:
+    label: rule
+    heading: Assistive listening systems › Public address systems
+    rules: []
+  1109.2.8:
+    label: flag
+    heading: Assembly area seating › Performance areas
+    rules: []
+  1109.2.9:
+    label: rule
+    heading: Assembly area seating › Dining and drinking areas
+    rules: []
+  1109.2.9.1:
+    label: rule
+    heading: Dining and drinking areas › Dining surfaces
+    rules: []
+  '1109.3':
+    label: rule
+    heading: Special occupancies › Self-service storage facilities
+    rules: []
+  Table 1109.3:
+    label: rule
+    heading: Accessible self-service storage facilities
+    rules: []
+  1109.3.1:
+    label: rule
+    heading: Self-service storage facilities › Dispersion
+    rules: []
+  '1109.4':
+    label: rule
+    heading: Special occupancies › Judicial facilities
+    rules: []
+  1109.4.1:
+    label: rule
+    heading: Judicial facilities › Courtrooms
+    rules: []
+  1109.4.1.1:
+    label: rule
+    heading: Courtrooms › Jury box
+    rules: []
+  1109.4.1.2:
+    label: rule
+    heading: Courtrooms › Gallery seating
+    rules: []
+  1109.4.1.3:
+    label: rule
+    heading: Courtrooms › Assistive listening systems
+    rules: []
+  1109.4.1.4:
+    label: flag
+    heading: Courtrooms › Employee work stations
+    rules: []
+  1109.4.1.5:
+    label: flag
+    heading: Courtrooms › Other work stations
+    rules: []
+  1109.4.2:
+    label: rule
+    heading: Judicial facilities › Holding cells
+    rules: []
+  1109.4.2.1:
+    label: rule
+    heading: Holding cells › Central holding cells
+    rules: []
+  1109.4.2.2:
+    label: rule
+    heading: Holding cells › Court-floor holding cells
+    rules: []
+  '1110.1':
+    label: rule
+    heading: Other features and facilities › General
+    rules: []
+  '1110.2':
+    label: rule
+    heading: Other features and facilities › Toilet and bathing facilities
+    rules: []
+  1110.2.1:
+    label: rule
+    heading: Toilet and bathing facilities › Family or assisted-use toilet and bathing rooms
+    rules: []
+  1110.2.1.1:
+    label: rule
+    heading: Family or assisted-use toilet and bathing rooms › Standard
+    rules: []
+  1110.2.1.2:
+    label: rule
+    heading: Family or assisted-use toilet and bathing rooms › Family or assisted-use toilet rooms
+    rules: []
+  1110.2.1.3:
+    label: rule
+    heading: Family or assisted-use toilet and bathing rooms › Family or assisted-use bathing rooms
+    rules: []
+  1110.2.1.4:
+    label: rule
+    heading: Family or assisted-use toilet and bathing rooms › Location
+    rules: []
+  1110.2.1.5:
+    label: flag
+    heading: Family or assisted-use toilet and bathing rooms › Prohibited location
+    rules: []
+  1110.2.1.6:
+    label: flag
+    heading: Family or assisted-use toilet and bathing rooms › Privacy
+    rules: []
+  1110.2.2:
+    label: rule
+    heading: Toilet and bathing facilities › Water closets designed for assisted toileting
+    rules: []
+  1110.2.2.1:
+    label: rule
+    heading: Water closets designed for assisted toileting › Location
+    rules: []
+  1110.2.2.2:
+    label: rule
+    heading: Water closets designed for assisted toileting › Clearance
+    rules: []
+  1110.2.2.2.1:
+    label: rule
+    heading: Clearance › Clearance width
+    rules: []
+  1110.2.2.2.2:
+    label: rule
+    heading: Clearance › Clearance depth
+    rules: []
+  1110.2.2.2.3:
+    label: flag
+    heading: Clearance › Clearance overlap
+    rules: []
+  1110.2.2.3:
+    label: flag
+    heading: Water closets designed for assisted toileting › Height
+    rules: []
+  1110.2.2.4:
+    label: rule
+    heading: Water closets designed for assisted toileting › Swing-up grab bars
+    rules: []
+  1110.2.2.5:
+    label: flag
+    heading: Water closets designed for assisted toileting › Flush controls
+    rules: []
+  1110.2.2.6:
+    label: rule
+    heading: Water closets designed for assisted toileting › Dispensers
+    rules: []
+  1110.2.3:
+    label: rule
+    heading: Toilet and bathing facilities › Standard roll-in-type shower compartment designed for assisted bathing
+    rules: []
+  1110.2.3.1:
+    label: rule
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Size
+    rules: []
+  1110.2.3.2:
+    label: rule
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Clearance
+    rules: []
+  1110.2.3.3:
+    label: rule
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Grab bars
+    rules: []
+  1110.2.3.3.1:
+    label: rule
+    heading: Grab bars › Back-wall grab bar
+    rules: []
+  1110.2.3.3.2:
+    label: rule
+    heading: Grab bars › Sidewall grab bars
+    rules: []
+  1110.2.3.4:
+    label: flag
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Seats
+    rules: []
+  1110.2.3.5:
+    label: rule
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Controls and hand showers
+    rules: []
+  1110.2.3.6:
+    label: flag
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Hand showers
+    rules: []
+  1110.2.3.7:
+    label: flag
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Thresholds
+    rules: []
+  1110.2.3.8:
+    label: flag
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Shower enclosures
+    rules: []
+  1110.2.3.9:
+    label: flag
+    heading: Standard roll-in-type shower compartment designed for assisted bathing › Water temperature
+    rules: []
+  1110.2.4:
+    label: rule
+    heading: Toilet and bathing facilities › Water closet compartment
+    rules: []
+  1110.2.5:
+    label: rule
+    heading: Toilet and bathing facilities › Lavatories
+    rules: []
+  '1110.3':
+    label: rule
+    heading: Other features and facilities › Sinks
+    rules: []
+  '1110.4':
+    label: rule
+    heading: Other features and facilities › Adult changing stations
+    rules: []
+  1110.4.1:
+    label: rule
+    heading: Adult changing stations › Where required
+    rules: []
+  1110.4.2:
+    label: rule
+    heading: Adult changing stations › Room
+    rules: []
+  1110.4.3:
+    label: flag
+    heading: Adult changing stations › Prohibited location
+    rules: []
+  1110.4.4:
+    label: rule
+    heading: Adult changing stations › Travel distance
+    rules: []
+  '1110.5':
+    label: flag
+    heading: Other features and facilities › Kitchens and kitchenettes
+    rules: []
+  '1110.6':
+    label: rule
+    heading: Other features and facilities › Laundry equipment
+    rules: []
+  1110.6.1:
+    label: rule
+    heading: Laundry equipment › Washing machines
+    rules: []
+  1110.6.2:
+    label: rule
+    heading: Laundry equipment › Clothes dryers
+    rules: []
+  '1110.7':
+    label: rule
+    heading: Other features and facilities › Drinking fountains
+    rules: []
+  1110.7.1:
+    label: rule
+    heading: Drinking fountains › Minimum number
+    rules: []
+  1110.7.2:
+    label: rule
+    heading: Drinking fountains › More than the minimum number
+    rules: []
+  '1110.8':
+    label: flag
+    heading: Other features and facilities › Bottle-filling stations
+    rules: []
+  '1110.9':
+    label: rule
+    heading: Other features and facilities › Saunas and steam rooms
+    rules: []
+  '1110.10':
+    label: flag
+    heading: Other features and facilities › Elevators
+    rules: []
+  '1110.11':
+    label: rule
+    heading: Other features and facilities › Lifts
+    rules: []
+  '1110.12':
+    label: rule
+    heading: Other features and facilities › Storage
+    rules: []
+  1110.12.1:
+    label: flag
+    heading: Storage › Equity
+    rules: []
+  1110.12.2:
+    label: flag
+    heading: Storage › Shelving and display units
+    rules: []
+  '1110.13':
+    label: flag
+    heading: Other features and facilities › Detectable warnings
+    rules: []
+  '1110.14':
+    label: rule
+    heading: Other features and facilities › Seating and standing spaces at dining surfaces and work surfaces
+    rules: []
+  1110.14.1:
+    label: rule
+    heading: Seating and standing spaces at dining surfaces and work surfaces › Dining surfaces
+    rules: []
+  1110.14.2:
+    label: rule
+    heading: Seating and standing spaces at dining surfaces and work surfaces › Work surfaces
+    rules: []
+  1110.14.3:
+    label: flag
+    heading: Seating and standing spaces at dining surfaces and work surfaces › Dispersion
+    rules: []
+  '1110.15':
+    label: rule
+    heading: Other features and facilities › Visiting areas
+    rules: []
+  1110.15.1:
+    label: rule
+    heading: Visiting areas › Cubicles and counters
+    rules: []
+  1110.15.2:
+    label: rule
+    heading: Visiting areas › Partitions
+    rules: []
+  '1110.16':
+    label: rule
+    heading: Other features and facilities › Service facilities
+    rules: []
+  1110.16.1:
+    label: rule
+    heading: Service facilities › Checkout aisles
+    rules: []
+  Table 1110.16.1:
+    label: rule
+    heading: Accessible checkout aisles
+    rules: []
+  1110.16.2:
+    label: rule
+    heading: Service facilities › Sales and service counters and windows
+    rules: []
+  1110.16.3:
+    label: rule
+    heading: Service facilities › Food service lines
+    rules: []
+  1110.16.4:
+    label: flag
+    heading: Service facilities › Queue and waiting lines
+    rules: []
+  '1110.17':
+    label: rule
+    heading: Other features and facilities › Dressing, fitting and locker rooms
+    rules: []
+  '1110.18':
+    label: flag
+    heading: Other features and facilities › Controls, operating mechanisms and hardware
+    rules: []
+  '1110.19':
+    label: rule
+    heading: Other features and facilities › Gaming machines and gaming tables
+    rules: []
+  '1111.1':
+    label: rule
+    heading: Recreational facilities › General
+    rules: []
+  '1111.2':
+    label: rule
+    heading: Recreational facilities › Facilities serving Group R-2, R-3 and R-4 occupancies
+    rules: []
+  1111.2.1:
+    label: flag
+    heading: Facilities serving Group R-2, R-3 and R-4 occupancies › Facilities serving Accessible units
+    rules: []
+  1111.2.2:
+    label: rule
+    heading: Facilities serving Group R-2, R-3 and R-4 occupancies › Facilities serving Type A and Type B units in a single
+      building
+    rules: []
+  1111.2.3:
+    label: rule
+    heading: Facilities serving Group R-2, R-3 and R-4 occupancies › Facilities serving Type A and Type B units in multiple
+      buildings
+    rules: []
+  '1111.3':
+    label: flag
+    heading: Recreational facilities › Other occupancies
+    rules: []
+  '1111.4':
+    label: rule
+    heading: Recreational facilities › Recreational facilities
+    rules: []
+  1111.4.1:
+    label: flag
+    heading: Recreational facilities › Area of sport activity
+    rules: []
+  1111.4.2:
+    label: rule
+    heading: Recreational facilities › Team or player seating
+    rules: []
+  1111.4.3:
+    label: rule
+    heading: Recreational facilities › Bowling lanes
+    rules: []
+  1111.4.4:
+    label: flag
+    heading: Recreational facilities › Court sports
+    rules: []
+  1111.4.5:
+    label: flag
+    heading: Recreational facilities › Raised boxing or wrestling rings
+    rules: []
+  1111.4.6:
+    label: flag
+    heading: Recreational facilities › Raised refereeing, judging and scoring areas
+    rules: []
+  1111.4.7:
+    label: flag
+    heading: Recreational facilities › Animal containment areas
+    rules: []
+  1111.4.8:
+    label: rule
+    heading: Recreational facilities › Amusement rides
+    rules: []
+  1111.4.8.1:
+    label: rule
+    heading: Amusement rides › Load and unload areas
+    rules: []
+  1111.4.8.2:
+    label: flag
+    heading: Amusement rides › Wheelchair spaces, ride seats designed for transfer and transfer devices
+    rules: []
+  1111.4.8.3:
+    label: rule
+    heading: Amusement rides › Minimum number
+    rules: []
+  1111.4.9:
+    label: rule
+    heading: Recreational facilities › Recreational boating facilities
+    rules: []
+  1111.4.9.1:
+    label: rule
+    heading: Recreational boating facilities › Boat slips
+    rules: []
+  Table 1111.4.9.1:
+    label: rule
+    heading: Boat slips
+    rules: []
+  1111.4.9.2:
+    label: flag
+    heading: Recreational boating facilities › Dispersion
+    rules: []
+  1111.4.9.3:
+    label: rule
+    heading: Recreational boating facilities › Boarding piers at boat launch ramps
+    rules: []
+  1111.4.10:
+    label: rule
+    heading: Recreational facilities › Exercise machines and equipment
+    rules: []
+  1111.4.11:
+    label: flag
+    heading: Recreational facilities › Fishing piers and platforms
+    rules: []
+  1111.4.12:
+    label: rule
+    heading: Recreational facilities › Miniature golf facilities
+    rules: []
+  1111.4.12.1:
+    label: rule
+    heading: Miniature golf facilities › Minimum number
+    rules: []
+  1111.4.12.2:
+    label: flag
+    heading: Miniature golf facilities › Miniature golf course configuration
+    rules: []
+  1111.4.12.3:
+    label: flag
+    heading: Miniature golf facilities › Accessible route
+    rules: []
+  1111.4.13:
+    label: flag
+    heading: Recreational facilities › Play areas
+    rules: []
+  1111.4.14:
+    label: rule
+    heading: Recreational facilities › Swimming pools, wading pools, cold baths, hot tubs and spas
+    rules: []
+  1111.4.14.1:
+    label: flag
+    heading: Swimming pools, wading pools, cold baths, hot tubs and spas › Raised diving boards and diving platforms
+    rules: []
+  1111.4.14.2:
+    label: flag
+    heading: Swimming pools, wading pools, cold baths, hot tubs and spas › Water slides
+    rules: []
+  1111.4.15:
+    label: rule
+    heading: Recreational facilities › Shooting facilities with firing positions
+    rules: []
+  '1112.1':
+    label: flag
+    heading: Signage › Signs
+    rules: []
+  '1112.2':
+    label: flag
+    heading: Signage › Signs identifying toilet or bathing rooms
+    rules: []
+  '1112.3':
+    label: flag
+    heading: Signage › Directional signage
+    rules: []
+  '1112.4':
+    label: flag
+    heading: Signage › Other signs
+    rules: []
+  '1112.5':
+    label: flag
+    heading: Signage › Variable message signs
+    rules: []
+  1112.5.1:
+    label: flag
+    heading: Variable message signs › Transportation facilities
+    rules: []
+  1112.5.2:
+    label: flag
+    heading: Variable message signs › Emergency shelters
+    rules: []
+  '1112.6':
+    label: flag
+    heading: Signage › Designations
+    rules: []
+  '1112.7':
+    label: flag
+    heading: Signage › Accessible parking space access aisle signs
+    rules: []
+  '1202.1':
+    label: rule
+    heading: Ventilation › General
+    rules: []
+  '1202.2':
+    label: rule
+    heading: Ventilation › Roof ventilation
+    rules: []
+  1202.2.1:
+    label: rule
+    heading: Roof ventilation › Ventilated attics and rafter spaces
+    rules: []
+  1202.2.2:
+    label: rule
+    heading: Roof ventilation › Openings into attic
+    rules: []
+  '1202.3':
+    label: rule
+    heading: Ventilation › Unvented attic and unvented enclosed rafter assemblies
+    rules: []
+  Table 1202.3:
+    label: rule
+    heading: Insulation for condensation control
+    rules: []
+  '1202.4':
+    label: rule
+    heading: Ventilation › Under-floor ventilation
+    rules: []
+  1202.4.1:
+    label: rule
+    heading: Under-floor ventilation › Ventilation openings
+    rules: []
+  1202.4.1.1:
+    label: rule
+    heading: Ventilation openings › Ventilation area for crawl spaces with open earth floors
+    rules: []
+  1202.4.1.2:
+    label: rule
+    heading: Ventilation openings › Ventilation area for crawl spaces with covered floors
+    rules: []
+  1202.4.2:
+    label: flag
+    heading: Under-floor ventilation › Ventilation in cold climates
+    rules: []
+  1202.4.3:
+    label: rule
+    heading: Under-floor ventilation › Mechanical ventilation
+    rules: []
+  1202.4.3.1:
+    label: rule
+    heading: Mechanical ventilation › Continuous mechanical ventilation
+    rules: []
+  1202.4.3.2:
+    label: flag
+    heading: Mechanical ventilation › Conditioned space
+    rules: []
+  1202.4.4:
+    label: flag
+    heading: Under-floor ventilation › Flood hazard areas
+    rules: []
+  '1202.5':
+    label: flag
+    heading: Ventilation › Natural ventilation
+    rules: []
+  1202.5.1:
+    label: rule
+    heading: Natural ventilation › Ventilation area required
+    rules: []
+  1202.5.1.1:
+    label: rule
+    heading: Ventilation area required › Adjoining spaces
+    rules: []
+  1202.5.1.2:
+    label: rule
+    heading: Ventilation area required › Openings below grade
+    rules: []
+  1202.5.2:
+    label: flag
+    heading: Natural ventilation › Contaminants exhausted
+    rules: []
+  1202.5.2.1:
+    label: rule
+    heading: Contaminants exhausted › Bathrooms
+    rules: []
+  1202.5.3:
+    label: rule
+    heading: Natural ventilation › Openings on yards or courts
+    rules: []
+  '1202.6':
+    label: flag
+    heading: Ventilation › Other ventilation and exhaust systems
+    rules: []
+  '1203.1':
+    label: rule
+    heading: Temperature control › Equipment and systems
+    rules: []
+  '1204.1':
+    label: rule
+    heading: Lighting › General
+    rules: []
+  '1204.2':
+    label: rule
+    heading: Lighting › Natural light
+    rules: []
+  1204.2.1:
+    label: rule
+    heading: Natural light › Adjoining spaces
+    rules: []
+  1204.2.2:
+    label: rule
+    heading: Natural light › Exterior openings
+    rules: []
+  '1204.3':
+    label: rule
+    heading: Lighting › Artificial light
+    rules: []
+  '1204.4':
+    label: rule
+    heading: Lighting › Stairway illumination
+    rules: []
+  1204.4.1:
+    label: flag
+    heading: Stairway illumination › Controls
+    rules: []
+  '1204.5':
+    label: rule
+    heading: Lighting › Emergency egress lighting
+    rules: []
+  '1205.1':
+    label: rule
+    heading: Yards or courts › General
+    rules: []
+  '1205.2':
+    label: rule
+    heading: Yards or courts › Yards
+    rules: []
+  '1205.3':
+    label: rule
+    heading: Yards or courts › Courts
+    rules: []
+  1205.3.1:
+    label: flag
+    heading: Courts › Court access
+    rules: []
+  1205.3.2:
+    label: rule
+    heading: Courts › Air intake
+    rules: []
+  1205.3.3:
+    label: flag
+    heading: Courts › Court drainage
+    rules: []
+  '1206.2':
+    label: rule
+    heading: Sound transmission › Airborne sound
+    rules: []
+  1206.2.1:
+    label: flag
+    heading: Airborne sound › Masonry
+    rules: []
+  '1206.3':
+    label: rule
+    heading: Sound transmission › Structure-borne sound
+    rules: []
+  '1208.1':
+    label: rule
+    heading: Interior space dimensions › Minimum room widths
+    rules: []
+  '1208.2':
+    label: rule
+    heading: Interior space dimensions › Minimum ceiling heights
+    rules: []
+  1208.2.1:
+    label: rule
+    heading: Minimum ceiling heights › Furred ceiling
+    rules: []
+  '1208.3':
+    label: rule
+    heading: Interior space dimensions › Dwelling unit size
+    rules: []
+  '1208.4':
+    label: rule
+    heading: Interior space dimensions › Room area
+    rules: []
+  '1208.5':
+    label: rule
+    heading: Interior space dimensions › Efficiency dwelling units
+    rules: []
+  '1209.1':
+    label: rule
+    heading: Access to unoccupied spaces › Crawl spaces
+    rules: []
+  '1209.2':
+    label: rule
+    heading: Access to unoccupied spaces › Attic spaces
+    rules: []
+  '1209.3':
+    label: flag
+    heading: Access to unoccupied spaces › Mechanical appliances
+    rules: []
+  '1210.1':
+    label: rule
+    heading: Toilet and bathroom requirements › Required fixtures
+    rules: []
+  '1210.2':
+    label: rule
+    heading: Toilet and bathroom requirements › Finish materials
+    rules: []
+  1210.2.1:
+    label: rule
+    heading: Finish materials › Floors and wall bases
+    rules: []
+  1210.2.2:
+    label: rule
+    heading: Finish materials › Walls and partitions
+    rules: []
+  1210.2.3:
+    label: rule
+    heading: Finish materials › Adult changing table surround
+    rules: []
+  1210.2.4:
+    label: rule
+    heading: Finish materials › Showers
+    rules: []
+  1210.2.5:
+    label: flag
+    heading: Finish materials › Waterproof joints
+    rules: []
+  '1210.3':
+    label: flag
+    heading: Toilet and bathroom requirements › Privacy
+    rules: []
+  1210.3.1:
+    label: rule
+    heading: Privacy › Water closet compartment
+    rules: []
+  1210.3.2:
+    label: rule
+    heading: Privacy › Urinal partitions
+    rules: []
+  '1211.1':
+    label: flag
+    heading: Uv germicidal irradiation systems › General
+    rules: []
 not_checked_yet:
 - 202:higher_education_laboratory
 - '302.1'
@@ -5573,3 +6819,314 @@ not_checked_yet:
 - 603.1.1
 - 603.1.2
 - 603.1.3
+- '1102.1'
+- '1103.1'
+- 1103.2.2
+- 1103.2.3
+- 1103.2.4
+- 1103.2.5
+- 1103.2.6
+- 1103.2.7
+- 1103.2.8
+- 1103.2.9
+- 1103.2.10
+- 1103.2.11
+- 1103.2.12
+- 1103.2.13
+- 1103.2.14
+- '1104.1'
+- '1104.2'
+- '1104.3'
+- 1104.3.1
+- 1104.3.2
+- '1104.4'
+- '1104.5'
+- '1104.6'
+- '1105.1'
+- 1105.1.1
+- Table 1105.1.1
+- 1105.1.2
+- 1105.1.3
+- 1105.1.4
+- 1105.1.5
+- 1105.1.6
+- 1105.1.7
+- 1105.1.8
+- '1106.1'
+- '1106.2'
+- Table 1106.2(1)
+- Table 1106.2(2)
+- 1106.2.1
+- '1106.3'
+- '1106.4'
+- '1106.5'
+- '1106.6'
+- '1106.7'
+- 1106.7.1
+- '1106.8'
+- '1106.9'
+- 1106.9.1
+- 1106.9.2
+- 1106.9.3
+- 1106.9.4
+- '1107.1'
+- '1107.2'
+- 1107.2.1
+- 1107.2.2
+- 1107.2.3
+- 1107.2.3.1
+- '1107.3'
+- '1108.1'
+- '1108.2'
+- '1108.3'
+- '1108.4'
+- '1108.5'
+- 1108.5.1
+- 1108.5.1.1
+- 1108.5.1.2
+- 1108.5.1.3
+- 1108.5.2
+- 1108.5.2.1
+- 1108.5.2.2
+- 1108.5.3
+- 1108.5.3.1
+- 1108.5.3.2
+- 1108.5.4
+- 1108.5.5
+- 1108.5.5.1
+- 1108.5.5.2
+- 1108.5.5.3
+- '1108.6'
+- 1108.6.1
+- 1108.6.1.1
+- Table 1108.6.1.1
+- 1108.6.1.2
+- 1108.6.2
+- 1108.6.2.1
+- 1108.6.2.2
+- 1108.6.2.2.1
+- 1108.6.2.2.2
+- 1108.6.2.3
+- 1108.6.2.3.1
+- 1108.6.2.3.2
+- 1108.6.3
+- 1108.6.3.1
+- 1108.6.3.2
+- 1108.6.4
+- 1108.6.4.1
+- 1108.6.4.2
+- '1108.7'
+- 1108.7.1
+- 1108.7.1.1
+- 1108.7.1.2
+- 1108.7.2
+- 1108.7.3
+- 1108.7.4
+- 1108.7.5
+- '1109.1'
+- '1109.2'
+- 1109.2.1
+- 1109.2.2
+- 1109.2.2.1
+- Table 1109.2.2.1
+- 1109.2.2.2
+- 1109.2.2.3
+- 1109.2.3
+- 1109.2.4
+- 1109.2.5
+- 1109.2.6
+- 1109.2.7
+- 1109.2.7.1
+- Table 1109.2.7.1
+- 1109.2.7.2
+- 1109.2.7.3
+- 1109.2.8
+- 1109.2.9
+- 1109.2.9.1
+- '1109.3'
+- Table 1109.3
+- 1109.3.1
+- '1109.4'
+- 1109.4.1
+- 1109.4.1.1
+- 1109.4.1.2
+- 1109.4.1.3
+- 1109.4.1.4
+- 1109.4.1.5
+- 1109.4.2
+- 1109.4.2.1
+- 1109.4.2.2
+- '1110.1'
+- '1110.2'
+- 1110.2.1
+- 1110.2.1.1
+- 1110.2.1.2
+- 1110.2.1.3
+- 1110.2.1.4
+- 1110.2.1.5
+- 1110.2.1.6
+- 1110.2.2
+- 1110.2.2.1
+- 1110.2.2.2
+- 1110.2.2.2.1
+- 1110.2.2.2.2
+- 1110.2.2.2.3
+- 1110.2.2.3
+- 1110.2.2.4
+- 1110.2.2.5
+- 1110.2.2.6
+- 1110.2.3
+- 1110.2.3.1
+- 1110.2.3.2
+- 1110.2.3.3
+- 1110.2.3.3.1
+- 1110.2.3.3.2
+- 1110.2.3.4
+- 1110.2.3.5
+- 1110.2.3.6
+- 1110.2.3.7
+- 1110.2.3.8
+- 1110.2.3.9
+- 1110.2.4
+- 1110.2.5
+- '1110.3'
+- '1110.4'
+- 1110.4.1
+- 1110.4.2
+- 1110.4.3
+- 1110.4.4
+- '1110.5'
+- '1110.6'
+- 1110.6.1
+- 1110.6.2
+- '1110.7'
+- 1110.7.1
+- 1110.7.2
+- '1110.8'
+- '1110.9'
+- '1110.10'
+- '1110.11'
+- '1110.12'
+- 1110.12.1
+- 1110.12.2
+- '1110.13'
+- '1110.14'
+- 1110.14.1
+- 1110.14.2
+- 1110.14.3
+- '1110.15'
+- 1110.15.1
+- 1110.15.2
+- '1110.16'
+- 1110.16.1
+- Table 1110.16.1
+- 1110.16.2
+- 1110.16.3
+- 1110.16.4
+- '1110.17'
+- '1110.18'
+- '1110.19'
+- '1111.1'
+- '1111.2'
+- 1111.2.1
+- 1111.2.2
+- 1111.2.3
+- '1111.3'
+- '1111.4'
+- 1111.4.1
+- 1111.4.2
+- 1111.4.3
+- 1111.4.4
+- 1111.4.5
+- 1111.4.6
+- 1111.4.7
+- 1111.4.8
+- 1111.4.8.1
+- 1111.4.8.2
+- 1111.4.8.3
+- 1111.4.9
+- 1111.4.9.1
+- Table 1111.4.9.1
+- 1111.4.9.2
+- 1111.4.9.3
+- 1111.4.10
+- 1111.4.11
+- 1111.4.12
+- 1111.4.12.1
+- 1111.4.12.2
+- 1111.4.12.3
+- 1111.4.13
+- 1111.4.14
+- 1111.4.14.1
+- 1111.4.14.2
+- 1111.4.15
+- '1112.1'
+- '1112.2'
+- '1112.3'
+- '1112.4'
+- '1112.5'
+- 1112.5.1
+- 1112.5.2
+- '1112.6'
+- '1112.7'
+- '1202.1'
+- '1202.2'
+- 1202.2.1
+- 1202.2.2
+- '1202.3'
+- Table 1202.3
+- '1202.4'
+- 1202.4.1
+- 1202.4.1.1
+- 1202.4.1.2
+- 1202.4.2
+- 1202.4.3
+- 1202.4.3.1
+- 1202.4.3.2
+- 1202.4.4
+- '1202.5'
+- 1202.5.1
+- 1202.5.1.1
+- 1202.5.1.2
+- 1202.5.2
+- 1202.5.2.1
+- 1202.5.3
+- '1202.6'
+- '1203.1'
+- '1204.1'
+- '1204.2'
+- 1204.2.1
+- 1204.2.2
+- '1204.3'
+- '1204.4'
+- 1204.4.1
+- '1204.5'
+- '1205.1'
+- '1205.2'
+- '1205.3'
+- 1205.3.1
+- 1205.3.2
+- 1205.3.3
+- '1206.2'
+- 1206.2.1
+- '1206.3'
+- '1208.1'
+- '1208.2'
+- 1208.2.1
+- '1208.3'
+- '1208.4'
+- '1208.5'
+- '1209.1'
+- '1209.2'
+- '1209.3'
+- '1210.1'
+- '1210.2'
+- 1210.2.1
+- 1210.2.2
+- 1210.2.3
+- 1210.2.4
+- 1210.2.5
+- '1210.3'
+- 1210.3.1
+- 1210.3.2
+- '1211.1'

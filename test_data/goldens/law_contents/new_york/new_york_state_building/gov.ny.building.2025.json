@@ -188,7 +188,7 @@
      "book_page": 11,
      "counts": {
       "not_checked_yet": 1,
-      "not_for_checking": 434
+      "not_for_checking": 462
      },
      "coverage": "not_checked_yet",
      "number": "202",
@@ -258,6 +258,12 @@
        "id": "202:agricultural_building",
        "rules": [],
        "title": "AGRICULTURAL BUILDING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:air_impermeable_insulation",
+       "rules": [],
+       "title": "AIR-IMPERMEABLE INSULATION"
       },
       {
        "coverage": "not_for_checking",
@@ -348,6 +354,24 @@
        "id": "202:area_of_refuge",
        "rules": [],
        "title": "AREA OF REFUGE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:area_of_sport_activity",
+       "rules": [],
+       "title": "AREA OF SPORT ACTIVITY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:assembly_seating_multilevel",
+       "rules": [],
+       "title": "ASSEMBLY SEATING, MULTILEVEL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:assistive_listening_system",
+       "rules": [],
+       "title": "ASSISTIVE LISTENING SYSTEM"
       },
       {
        "coverage": "not_for_checking",
@@ -540,6 +564,12 @@
        "id": "202:circulation_path",
        "rules": [],
        "title": "CIRCULATION PATH"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:climate_zone",
+       "rules": [],
+       "title": "CLIMATE ZONE"
       },
       {
        "coverage": "not_for_checking",
@@ -771,9 +801,21 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:design_professional_registered",
+       "rules": [],
+       "title": "DESIGN PROFESSIONAL, REGISTERED"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:detached_building",
        "rules": [],
        "title": "DETACHED BUILDING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:detectable_warning",
+       "rules": [],
+       "title": "DETECTABLE WARNING"
       },
       {
        "coverage": "not_for_checking",
@@ -867,9 +909,27 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:dwelling_unit_efficiency",
+       "rules": [],
+       "title": "DWELLING UNIT, EFFICIENCY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:dwelling_unit_or_sleeping_unit_multistory",
+       "rules": [],
+       "title": "DWELLING UNIT OR SLEEPING UNIT, MULTISTORY"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:egress_court",
        "rules": [],
        "title": "EGRESS COURT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:electric_vehicle_charging_station",
+       "rules": [],
+       "title": "ELECTRIC VEHICLE CHARGING STATION"
       },
       {
        "coverage": "not_for_checking",
@@ -900,6 +960,18 @@
        "id": "202:emergency_voice_alarm_communications",
        "rules": [],
        "title": "EMERGENCY VOICE/ALARM COMMUNICATIONS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:employee_work_area",
+       "rules": [],
+       "title": "EMPLOYEE WORK AREA"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:energy_conservation_construction_code_of_new_york_state",
+       "rules": [],
+       "title": "ENERGY CONSERVATION CONSTRUCTION CODE OF NEW YORK STATE"
       },
       {
        "coverage": "not_for_checking",
@@ -1317,6 +1389,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:flood_hazard_area",
+       "rules": [],
+       "title": "FLOOD HAZARD AREA"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:floor_area_gross",
        "rules": [],
        "title": "FLOOR AREA, GROSS"
@@ -1374,6 +1452,18 @@
        "id": "202:gaming_area",
        "rules": [],
        "title": "GAMING AREA"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:gaming_machine_type",
+       "rules": [],
+       "title": "GAMING MACHINE TYPE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:gaming_table_type",
+       "rules": [],
+       "title": "GAMING TABLE TYPE"
       },
       {
        "coverage": "not_for_checking",
@@ -1632,6 +1722,12 @@
        "id": "202:initiating_device",
        "rules": [],
        "title": "INITIATING DEVICE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:intended_to_be_occupied_as_a_residence",
+       "rules": [],
+       "title": "INTENDED TO BE OCCUPIED AS A RESIDENCE"
       },
       {
        "coverage": "not_for_checking",
@@ -1941,9 +2037,21 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:multilevel_assembly_seating",
+       "rules": [],
+       "title": "MULTILEVEL ASSEMBLY SEATING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:multiple_station_smoke_alarm",
        "rules": [],
        "title": "MULTIPLE-STATION SMOKE ALARM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:multistory_unit",
+       "rules": [],
+       "title": "MULTISTORY UNIT"
       },
       {
        "coverage": "not_for_checking",
@@ -1986,6 +2094,12 @@
        "id": "202:occupiable_roof",
        "rules": [],
        "title": "OCCUPIABLE ROOF"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:occupiable_space",
+       "rules": [],
+       "title": "OCCUPIABLE SPACE"
       },
       {
        "coverage": "not_for_checking",
@@ -2247,6 +2361,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:registered_design_professional",
+       "rules": [],
+       "title": "REGISTERED DESIGN PROFESSIONAL"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:religious_worship_place_of",
        "rules": [],
        "title": "RELIGIOUS WORSHIP, PLACE OF"
@@ -2310,6 +2430,12 @@
        "id": "202:roof_deck",
        "rules": [],
        "title": "ROOF DECK"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:roof_ventilation",
+       "rules": [],
+       "title": "ROOF VENTILATION"
       },
       {
        "coverage": "not_for_checking",
@@ -2469,6 +2595,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:soft_contained_play_equipment_structure",
+       "rules": [],
+       "title": "SOFT CONTAINED PLAY EQUIPMENT STRUCTURE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:solid",
        "rules": [],
        "title": "SOLID"
@@ -2478,6 +2610,12 @@
        "id": "202:special_amusement_area",
        "rules": [],
        "title": "SPECIAL AMUSEMENT AREA"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:sport_activity_area_of",
+       "rules": [],
+       "title": "SPORT ACTIVITY, AREA OF"
       },
       {
        "coverage": "not_for_checking",
@@ -2577,6 +2715,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:sunroom",
+       "rules": [],
+       "title": "SUNROOM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:supervising_station",
        "rules": [],
        "title": "SUPERVISING STATION"
@@ -2628,6 +2772,12 @@
        "id": "202:terminated_stops",
        "rules": [],
        "title": "TERMINATED STOPS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:thermal_isolation",
+       "rules": [],
+       "title": "THERMAL ISOLATION"
       },
       {
        "coverage": "not_for_checking",
@@ -2712,6 +2862,24 @@
        "id": "202:use_material",
        "rules": [],
        "title": "USE (MATERIAL)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:vapor_diffusion_port",
+       "rules": [],
+       "title": "VAPOR DIFFUSION PORT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:vapor_permeable",
+       "rules": [],
+       "title": "VAPOR PERMEABLE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:vapor_retarder_class",
+       "rules": [],
+       "title": "VAPOR RETARDER CLASS"
       },
       {
        "coverage": "not_for_checking",
@@ -14070,119 +14238,1757 @@
   {
    "book_page": 341,
    "counts": {
-    "not_brought_in": 12
+    "not_checked_yet": 11,
+    "not_for_checking": 1
    },
-   "coverage": "not_brought_in",
+   "coverage": "not_checked_yet",
    "kind": "chapter",
    "number": "11",
    "sections": [
     {
      "book_page": 341,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_for_checking": 2
+     },
+     "coverage": "not_for_checking",
      "number": "1101",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "1101",
+       "rules": [],
+       "title": "GENERAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1101.1",
+       "rules": [],
+       "title": "Scope"
+      }
+     ],
      "title": "General",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 341,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1102",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1102.1",
+       "rules": [],
+       "title": "Design"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1102",
+       "rules": [],
+       "title": "COMPLIANCE"
+      }
+     ],
      "title": "Compliance",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 341,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 14,
+      "not_for_checking": 3
+     },
+     "coverage": "not_checked_yet",
      "number": "1103",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.1",
+       "rules": [],
+       "title": "Where required"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.2",
+       "rules": [],
+       "title": "Employee work areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.3",
+       "rules": [],
+       "title": "Detached dwellings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.4",
+       "rules": [],
+       "title": "Utility buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.5",
+       "rules": [],
+       "title": "Construction sites"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.6",
+       "rules": [],
+       "title": "Raised areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.7",
+       "rules": [],
+       "title": "Limited access spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.8",
+       "rules": [],
+       "title": "Areas in places of religious worship"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.9",
+       "rules": [],
+       "title": "Equipment spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.10",
+       "rules": [],
+       "title": "Highway tollbooths"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.11",
+       "rules": [],
+       "title": "Residential Group R-1 or R-3"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.12",
+       "rules": [],
+       "title": "Day care facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.13",
+       "rules": [],
+       "title": "Detention and correctional facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1103.2.14",
+       "rules": [],
+       "title": "Walk-in coolers and freezers"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1103",
+       "rules": [],
+       "title": "SCOPING REQUIREMENTS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1103.2",
+       "rules": [],
+       "title": "General exceptions"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1103.2.1",
+       "rules": [],
+       "title": "Specific requirements"
+      }
+     ],
      "title": "Scoping Requirements",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 342,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 8,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1104",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1104.1",
+       "rules": [],
+       "title": "Site arrival points"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1104.2",
+       "rules": [],
+       "title": "Within a site"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1104.3",
+       "rules": [],
+       "title": "Connected spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1104.3.1",
+       "rules": [],
+       "title": "Employee work areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1104.3.2",
+       "rules": [],
+       "title": "Press boxes"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1104.4",
+       "rules": [],
+       "title": "Multistory buildings and facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1104.5",
+       "rules": [],
+       "title": "Location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1104.6",
+       "rules": [],
+       "title": "Security barriers"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1104",
+       "rules": [],
+       "title": "ACCESSIBLE ROUTE"
+      }
+     ],
      "title": "Accessible Route",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 343,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 10,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1105",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1",
+       "rules": [],
+       "title": "Public entrances"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1.1",
+       "rules": [],
+       "title": "Power-operated doors at public entrances"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1105.1.1",
+       "rules": [],
+       "title": "PUBLIC ENTRANCE WITH POWER-OPERATED DOOR"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1.2",
+       "rules": [],
+       "title": "Parking garage entrances"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1.3",
+       "rules": [],
+       "title": "Entrances from tunnels or elevated walkways"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1.4",
+       "rules": [],
+       "title": "Restricted entrances"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1.5",
+       "rules": [],
+       "title": "Entrances for incarcerated or detained individuals"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1.6",
+       "rules": [],
+       "title": "Service entrances"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1.7",
+       "rules": [],
+       "title": "Tenant spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1105.1.8",
+       "rules": [],
+       "title": "Dwelling units and sleeping units"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1105",
+       "rules": [],
+       "title": "ACCESSIBLE ENTRANCES"
+      }
+     ],
      "title": "Accessible Entrances",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 344,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 17,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1106",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.2",
+       "rules": [],
+       "title": "Required"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1106.2(1)",
+       "rules": [],
+       "title": "ACCESSIBLE PARKING SPACES"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1106.2(2)",
+       "rules": [],
+       "title": "ACCESSIBLE PARKING SPACES - SHOPPING CENTER OR FACILITY"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.2.1",
+       "rules": [],
+       "title": "Access aisles"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.3",
+       "rules": [],
+       "title": "Groups R-2, R-3 and R-4"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.4",
+       "rules": [],
+       "title": "Hospital outpatient facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.5",
+       "rules": [],
+       "title": "Rehabilitation facilities and outpatient physical therapy facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.6",
+       "rules": [],
+       "title": "Van spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.7",
+       "rules": [],
+       "title": "Location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.7.1",
+       "rules": [],
+       "title": "Parking located beneath a building"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.8",
+       "rules": [],
+       "title": "Parking meters and pay stations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.9",
+       "rules": [],
+       "title": "Passenger loading zones"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.9.1",
+       "rules": [],
+       "title": "Continuous loading zones"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.9.2",
+       "rules": [],
+       "title": "Medical facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.9.3",
+       "rules": [],
+       "title": "Valet parking"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1106.9.4",
+       "rules": [],
+       "title": "Mechanical access parking garages"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1106",
+       "rules": [],
+       "title": "PARKING AND PASSENGER LOADING FACILITIES"
+      }
+     ],
      "title": "Parking and Passenger Loading Facilities",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 346,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 7,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1107",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1107.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1107.2",
+       "rules": [],
+       "title": "Electrical vehicle charging stations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1107.2.1",
+       "rules": [],
+       "title": "Number of accessible vehicle spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1107.2.2",
+       "rules": [],
+       "title": "Vehicle space size"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1107.2.3",
+       "rules": [],
+       "title": "Electrical vehicle charging station equipment"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1107.2.3.1",
+       "rules": [],
+       "title": "Cord and cable length"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1107.3",
+       "rules": [],
+       "title": "Fuel-dispensing systems"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1107",
+       "rules": [],
+       "title": "MOTOR-VEHICLE-RELATED FACILITIES"
+      }
+     ],
      "title": "Motor-Vehicle-Related Facilities",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 346,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 47,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1108",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.2",
+       "rules": [],
+       "title": "Design"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.3",
+       "rules": [],
+       "title": "Accessible spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.4",
+       "rules": [],
+       "title": "Accessible route"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5",
+       "rules": [],
+       "title": "Group I"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.1",
+       "rules": [],
+       "title": "Group I-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.1.1",
+       "rules": [],
+       "title": "Accessible units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.1.2",
+       "rules": [],
+       "title": "Accessible units in Group I-1, Condition 2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.1.3",
+       "rules": [],
+       "title": "Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.2",
+       "rules": [],
+       "title": "Group I-2 nursing homes"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.2.1",
+       "rules": [],
+       "title": "Accessible units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.2.2",
+       "rules": [],
+       "title": "Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.3",
+       "rules": [],
+       "title": "Group I-2 hospitals"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.3.1",
+       "rules": [],
+       "title": "Accessible units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.3.2",
+       "rules": [],
+       "title": "Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.4",
+       "rules": [],
+       "title": "Group I-2 rehabilitation facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.5",
+       "rules": [],
+       "title": "Group I-3"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.5.1",
+       "rules": [],
+       "title": "Group I-3 sleeping units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.5.2",
+       "rules": [],
+       "title": "Special holding cells and special housing cells or rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.5.5.3",
+       "rules": [],
+       "title": "Medical care facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6",
+       "rules": [],
+       "title": "Group R"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.1",
+       "rules": [],
+       "title": "Group R-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.1.1",
+       "rules": [],
+       "title": "Accessible units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1108.6.1.1",
+       "rules": [],
+       "title": "ACCESSIBLE DWELLING UNITS AND SLEEPING UNITS"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.1.2",
+       "rules": [],
+       "title": "Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.2",
+       "rules": [],
+       "title": "Group R-2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.2.1",
+       "rules": [],
+       "title": "Live/work units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.2.2",
+       "rules": [],
+       "title": "Apartment houses, monasteries and convents"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.2.2.1",
+       "rules": [],
+       "title": "Type A units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.2.2.2",
+       "rules": [],
+       "title": "Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.2.3",
+       "rules": [],
+       "title": "Group R-2 other than live/work units, apartment houses, monasteries and convents"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.2.3.1",
+       "rules": [],
+       "title": "Accessible units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.2.3.2",
+       "rules": [],
+       "title": "Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.3",
+       "rules": [],
+       "title": "Group R-3"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.3.1",
+       "rules": [],
+       "title": "Accessible units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.3.2",
+       "rules": [],
+       "title": "Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.4",
+       "rules": [],
+       "title": "Group R-4"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.4.1",
+       "rules": [],
+       "title": "Accessible units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.6.4.2",
+       "rules": [],
+       "title": "Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.7",
+       "rules": [],
+       "title": "General exceptions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.7.1",
+       "rules": [],
+       "title": "Structures without elevator service"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.7.1.1",
+       "rules": [],
+       "title": "One story with Type B units required"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.7.1.2",
+       "rules": [],
+       "title": "Additional stories with Type B units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.7.2",
+       "rules": [],
+       "title": "Multistory units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.7.3",
+       "rules": [],
+       "title": "Elevator service to the lowest story with units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.7.4",
+       "rules": [],
+       "title": "Site impracticality"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1108.7.5",
+       "rules": [],
+       "title": "Flood hazard areas"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1108",
+       "rules": [],
+       "title": "DWELLING UNITS AND SLEEPING UNITS"
+      }
+     ],
      "title": "Dwelling Units and Sleeping Units",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 350,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 33,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1109",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2",
+       "rules": [],
+       "title": "Assembly area seating"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.1",
+       "rules": [],
+       "title": "Services"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.2",
+       "rules": [],
+       "title": "Wheelchair spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.2.1",
+       "rules": [],
+       "title": "General seating"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1109.2.2.1",
+       "rules": [],
+       "title": "ACCESSIBLE WHEELCHAIR SPACES"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.2.2",
+       "rules": [],
+       "title": "Luxury boxes, club boxes and suites"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.2.3",
+       "rules": [],
+       "title": "Other boxes"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.3",
+       "rules": [],
+       "title": "Companion seats"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.4",
+       "rules": [],
+       "title": "Dispersion of wheelchair spaces in multilevel assembly seating areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.5",
+       "rules": [],
+       "title": "Designated aisle seats"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.6",
+       "rules": [],
+       "title": "Lawn seating"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.7",
+       "rules": [],
+       "title": "Assistive listening systems"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.7.1",
+       "rules": [],
+       "title": "Receivers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1109.2.7.1",
+       "rules": [],
+       "title": "RECEIVERS FOR ASSISTIVE LISTENING SYSTEMS"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.7.2",
+       "rules": [],
+       "title": "Ticket windows"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.7.3",
+       "rules": [],
+       "title": "Public address systems"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.8",
+       "rules": [],
+       "title": "Performance areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.9",
+       "rules": [],
+       "title": "Dining and drinking areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.2.9.1",
+       "rules": [],
+       "title": "Dining surfaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.3",
+       "rules": [],
+       "title": "Self-service storage facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1109.3",
+       "rules": [],
+       "title": "ACCESSIBLE SELF-SERVICE STORAGE FACILITIES"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.3.1",
+       "rules": [],
+       "title": "Dispersion"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4",
+       "rules": [],
+       "title": "Judicial facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.1",
+       "rules": [],
+       "title": "Courtrooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.1.1",
+       "rules": [],
+       "title": "Jury box"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.1.2",
+       "rules": [],
+       "title": "Gallery seating"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.1.3",
+       "rules": [],
+       "title": "Assistive listening systems"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.1.4",
+       "rules": [],
+       "title": "Employee work stations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.1.5",
+       "rules": [],
+       "title": "Other work stations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.2",
+       "rules": [],
+       "title": "Holding cells"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.2.1",
+       "rules": [],
+       "title": "Central holding cells"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1109.4.2.2",
+       "rules": [],
+       "title": "Court-floor holding cells"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1109",
+       "rules": [],
+       "title": "SPECIAL OCCUPANCIES"
+      }
+     ],
      "title": "Special Occupancies",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 352,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 70,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1110",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2",
+       "rules": [],
+       "title": "Toilet and bathing facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.1",
+       "rules": [],
+       "title": "Family or assisted-use toilet and bathing rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.1.1",
+       "rules": [],
+       "title": "Standard"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.1.2",
+       "rules": [],
+       "title": "Family or assisted-use toilet rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.1.3",
+       "rules": [],
+       "title": "Family or assisted-use bathing rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.1.4",
+       "rules": [],
+       "title": "Location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.1.5",
+       "rules": [],
+       "title": "Prohibited location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.1.6",
+       "rules": [],
+       "title": "Privacy"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2",
+       "rules": [],
+       "title": "Water closets designed for assisted toileting"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.1",
+       "rules": [],
+       "title": "Location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.2",
+       "rules": [],
+       "title": "Clearance"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.2.1",
+       "rules": [],
+       "title": "Clearance width"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.2.2",
+       "rules": [],
+       "title": "Clearance depth"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.2.3",
+       "rules": [],
+       "title": "Clearance overlap"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.3",
+       "rules": [],
+       "title": "Height"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.4",
+       "rules": [],
+       "title": "Swing-up grab bars"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.5",
+       "rules": [],
+       "title": "Flush controls"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.2.6",
+       "rules": [],
+       "title": "Dispensers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3",
+       "rules": [],
+       "title": "Standard roll-in-type shower compartment designed for assisted bathing"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.1",
+       "rules": [],
+       "title": "Size"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.2",
+       "rules": [],
+       "title": "Clearance"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.3",
+       "rules": [],
+       "title": "Grab bars"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.3.1",
+       "rules": [],
+       "title": "Back-wall grab bar"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.3.2",
+       "rules": [],
+       "title": "Sidewall grab bars"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.4",
+       "rules": [],
+       "title": "Seats"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.5",
+       "rules": [],
+       "title": "Controls and hand showers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.6",
+       "rules": [],
+       "title": "Hand showers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.7",
+       "rules": [],
+       "title": "Thresholds"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.8",
+       "rules": [],
+       "title": "Shower enclosures"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.3.9",
+       "rules": [],
+       "title": "Water temperature"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.4",
+       "rules": [],
+       "title": "Water closet compartment"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.2.5",
+       "rules": [],
+       "title": "Lavatories"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.3",
+       "rules": [],
+       "title": "Sinks"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.4",
+       "rules": [],
+       "title": "Adult changing stations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.4.1",
+       "rules": [],
+       "title": "Where required"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.4.2",
+       "rules": [],
+       "title": "Room"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.4.3",
+       "rules": [],
+       "title": "Prohibited location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.4.4",
+       "rules": [],
+       "title": "Travel distance"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.5",
+       "rules": [],
+       "title": "Kitchens and kitchenettes"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.6",
+       "rules": [],
+       "title": "Laundry equipment"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.6.1",
+       "rules": [],
+       "title": "Washing machines"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.6.2",
+       "rules": [],
+       "title": "Clothes dryers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.7",
+       "rules": [],
+       "title": "Drinking fountains"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.7.1",
+       "rules": [],
+       "title": "Minimum number"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.7.2",
+       "rules": [],
+       "title": "More than the minimum number"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.8",
+       "rules": [],
+       "title": "Bottle-filling stations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.9",
+       "rules": [],
+       "title": "Saunas and steam rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.10",
+       "rules": [],
+       "title": "Elevators"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.11",
+       "rules": [],
+       "title": "Lifts"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.12",
+       "rules": [],
+       "title": "Storage"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.12.1",
+       "rules": [],
+       "title": "Equity"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.12.2",
+       "rules": [],
+       "title": "Shelving and display units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.13",
+       "rules": [],
+       "title": "Detectable warnings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.14",
+       "rules": [],
+       "title": "Seating and standing spaces at dining surfaces and work surfaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.14.1",
+       "rules": [],
+       "title": "Dining surfaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.14.2",
+       "rules": [],
+       "title": "Work surfaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.14.3",
+       "rules": [],
+       "title": "Dispersion"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.15",
+       "rules": [],
+       "title": "Visiting areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.15.1",
+       "rules": [],
+       "title": "Cubicles and counters"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.15.2",
+       "rules": [],
+       "title": "Partitions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.16",
+       "rules": [],
+       "title": "Service facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.16.1",
+       "rules": [],
+       "title": "Checkout aisles"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1110.16.1",
+       "rules": [],
+       "title": "ACCESSIBLE CHECKOUT AISLES"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.16.2",
+       "rules": [],
+       "title": "Sales and service counters and windows"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.16.3",
+       "rules": [],
+       "title": "Food service lines"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.16.4",
+       "rules": [],
+       "title": "Queue and waiting lines"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.17",
+       "rules": [],
+       "title": "Dressing, fitting and locker rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.18",
+       "rules": [],
+       "title": "Controls, operating mechanisms and hardware"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1110.19",
+       "rules": [],
+       "title": "Gaming machines and gaming tables"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1110",
+       "rules": [],
+       "title": "OTHER FEATURES AND FACILITIES"
+      }
+     ],
      "title": "Other Features and Facilities",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 357,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 34,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1111",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.2",
+       "rules": [],
+       "title": "Facilities serving Group R-2, R-3 and R-4 occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.2.1",
+       "rules": [],
+       "title": "Facilities serving Accessible units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.2.2",
+       "rules": [],
+       "title": "Facilities serving Type A and Type B units in a single building"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.2.3",
+       "rules": [],
+       "title": "Facilities serving Type A and Type B units in multiple buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.3",
+       "rules": [],
+       "title": "Other occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4",
+       "rules": [],
+       "title": "Recreational facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.1",
+       "rules": [],
+       "title": "Area of sport activity"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.2",
+       "rules": [],
+       "title": "Team or player seating"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.3",
+       "rules": [],
+       "title": "Bowling lanes"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.4",
+       "rules": [],
+       "title": "Court sports"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.5",
+       "rules": [],
+       "title": "Raised boxing or wrestling rings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.6",
+       "rules": [],
+       "title": "Raised refereeing, judging and scoring areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.7",
+       "rules": [],
+       "title": "Animal containment areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.8",
+       "rules": [],
+       "title": "Amusement rides"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.8.1",
+       "rules": [],
+       "title": "Load and unload areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.8.2",
+       "rules": [],
+       "title": "Wheelchair spaces, ride seats designed for transfer and transfer devices"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.8.3",
+       "rules": [],
+       "title": "Minimum number"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.9",
+       "rules": [],
+       "title": "Recreational boating facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.9.1",
+       "rules": [],
+       "title": "Boat slips"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1111.4.9.1",
+       "rules": [],
+       "title": "BOAT SLIPS"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.9.2",
+       "rules": [],
+       "title": "Dispersion"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.9.3",
+       "rules": [],
+       "title": "Boarding piers at boat launch ramps"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.10",
+       "rules": [],
+       "title": "Exercise machines and equipment"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.11",
+       "rules": [],
+       "title": "Fishing piers and platforms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.12",
+       "rules": [],
+       "title": "Miniature golf facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.12.1",
+       "rules": [],
+       "title": "Minimum number"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.12.2",
+       "rules": [],
+       "title": "Miniature golf course configuration"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.12.3",
+       "rules": [],
+       "title": "Accessible route"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.13",
+       "rules": [],
+       "title": "Play areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.14",
+       "rules": [],
+       "title": "Swimming pools, wading pools, cold baths, hot tubs and spas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.14.1",
+       "rules": [],
+       "title": "Raised diving boards and diving platforms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.14.2",
+       "rules": [],
+       "title": "Water slides"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1111.4.15",
+       "rules": [],
+       "title": "Shooting facilities with firing positions"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1111",
+       "rules": [],
+       "title": "RECREATIONAL FACILITIES"
+      }
+     ],
      "title": "Recreational Facilities",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 360,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 9,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1112",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.1",
+       "rules": [],
+       "title": "Signs"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.2",
+       "rules": [],
+       "title": "Signs identifying toilet or bathing rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.3",
+       "rules": [],
+       "title": "Directional signage"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.4",
+       "rules": [],
+       "title": "Other signs"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.5",
+       "rules": [],
+       "title": "Variable message signs"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.5.1",
+       "rules": [],
+       "title": "Transportation facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.5.2",
+       "rules": [],
+       "title": "Emergency shelters"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.6",
+       "rules": [],
+       "title": "Designations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1112.7",
+       "rules": [],
+       "title": "Accessible parking space access aisle signs"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1112",
+       "rules": [],
+       "title": "SIGNAGE"
+      }
+     ],
      "title": "Signage",
-     "whole": false
+     "whole": true
     }
    ],
    "title": "ACCESSIBILITY"
@@ -14190,110 +15996,597 @@
   {
    "book_page": 363,
    "counts": {
-    "not_brought_in": 11
+    "not_checked_yet": 9,
+    "not_for_checking": 2
    },
-   "coverage": "not_brought_in",
+   "coverage": "not_checked_yet",
    "kind": "chapter",
    "number": "12",
    "sections": [
     {
      "book_page": 363,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_for_checking": 2
+     },
+     "coverage": "not_for_checking",
      "number": "1201",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "1201",
+       "rules": [],
+       "title": "GENERAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1201.1",
+       "rules": [],
+       "title": "Scope"
+      }
+     ],
      "title": "General",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 363,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 23,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1202",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.2",
+       "rules": [],
+       "title": "Roof ventilation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.2.1",
+       "rules": [],
+       "title": "Ventilated attics and rafter spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.2.2",
+       "rules": [],
+       "title": "Openings into attic"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.3",
+       "rules": [],
+       "title": "Unvented attic and unvented enclosed rafter assemblies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 1202.3",
+       "rules": [],
+       "title": "INSULATION FOR CONDENSATION CONTROL"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4",
+       "rules": [],
+       "title": "Under-floor ventilation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4.1",
+       "rules": [],
+       "title": "Ventilation openings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4.1.1",
+       "rules": [],
+       "title": "Ventilation area for crawl spaces with open earth floors"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4.1.2",
+       "rules": [],
+       "title": "Ventilation area for crawl spaces with covered floors"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4.2",
+       "rules": [],
+       "title": "Ventilation in cold climates"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4.3",
+       "rules": [],
+       "title": "Mechanical ventilation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4.3.1",
+       "rules": [],
+       "title": "Continuous mechanical ventilation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4.3.2",
+       "rules": [],
+       "title": "Conditioned space"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.4.4",
+       "rules": [],
+       "title": "Flood hazard areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.5",
+       "rules": [],
+       "title": "Natural ventilation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.5.1",
+       "rules": [],
+       "title": "Ventilation area required"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.5.1.1",
+       "rules": [],
+       "title": "Adjoining spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.5.1.2",
+       "rules": [],
+       "title": "Openings below grade"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.5.2",
+       "rules": [],
+       "title": "Contaminants exhausted"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.5.2.1",
+       "rules": [],
+       "title": "Bathrooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.5.3",
+       "rules": [],
+       "title": "Openings on yards or courts"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1202.6",
+       "rules": [],
+       "title": "Other ventilation and exhaust systems"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1202",
+       "rules": [],
+       "title": "VENTILATION"
+      }
+     ],
      "title": "Ventilation",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 366,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1203",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1203.1",
+       "rules": [],
+       "title": "Equipment and systems"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1203",
+       "rules": [],
+       "title": "TEMPERATURE CONTROL"
+      }
+     ],
      "title": "Temperature Control",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 366,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 8,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1204",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1204.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1204.2",
+       "rules": [],
+       "title": "Natural light"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1204.2.1",
+       "rules": [],
+       "title": "Adjoining spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1204.2.2",
+       "rules": [],
+       "title": "Exterior openings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1204.3",
+       "rules": [],
+       "title": "Artificial light"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1204.4",
+       "rules": [],
+       "title": "Stairway illumination"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1204.4.1",
+       "rules": [],
+       "title": "Controls"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1204.5",
+       "rules": [],
+       "title": "Emergency egress lighting"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1204",
+       "rules": [],
+       "title": "LIGHTING"
+      }
+     ],
      "title": "Lighting",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 366,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 6,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1205",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1205.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1205.2",
+       "rules": [],
+       "title": "Yards"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1205.3",
+       "rules": [],
+       "title": "Courts"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1205.3.1",
+       "rules": [],
+       "title": "Court access"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1205.3.2",
+       "rules": [],
+       "title": "Air intake"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1205.3.3",
+       "rules": [],
+       "title": "Court drainage"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1205",
+       "rules": [],
+       "title": "YARDS OR COURTS"
+      }
+     ],
      "title": "Yards or Courts",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 367,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 3,
+      "not_for_checking": 2
+     },
+     "coverage": "not_checked_yet",
      "number": "1206",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1206.2",
+       "rules": [],
+       "title": "Airborne sound"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1206.2.1",
+       "rules": [],
+       "title": "Masonry"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1206.3",
+       "rules": [],
+       "title": "Structure-borne sound"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1206",
+       "rules": [],
+       "title": "SOUND TRANSMISSION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1206.1",
+       "rules": [],
+       "title": "Scope"
+      }
+     ],
      "title": "Sound Transmission",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 367,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_for_checking": 1
+     },
+     "coverage": "not_for_checking",
      "number": "1207",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "1207",
+       "rules": [],
+       "title": "RESERVED"
+      }
+     ],
      "title": "Reserved",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 367,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 6,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1208",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1208.1",
+       "rules": [],
+       "title": "Minimum room widths"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1208.2",
+       "rules": [],
+       "title": "Minimum ceiling heights"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1208.2.1",
+       "rules": [],
+       "title": "Furred ceiling"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1208.3",
+       "rules": [],
+       "title": "Dwelling unit size"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1208.4",
+       "rules": [],
+       "title": "Room area"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1208.5",
+       "rules": [],
+       "title": "Efficiency dwelling units"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1208",
+       "rules": [],
+       "title": "INTERIOR SPACE DIMENSIONS"
+      }
+     ],
      "title": "Interior Space Dimensions",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 368,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 3,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1209",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1209.1",
+       "rules": [],
+       "title": "Crawl spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1209.2",
+       "rules": [],
+       "title": "Attic spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1209.3",
+       "rules": [],
+       "title": "Mechanical appliances"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1209",
+       "rules": [],
+       "title": "ACCESS TO UNOCCUPIED SPACES"
+      }
+     ],
      "title": "Access to Unoccupied Spaces",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 368,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 10,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1210",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.1",
+       "rules": [],
+       "title": "Required fixtures"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.2",
+       "rules": [],
+       "title": "Finish materials"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.2.1",
+       "rules": [],
+       "title": "Floors and wall bases"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.2.2",
+       "rules": [],
+       "title": "Walls and partitions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.2.3",
+       "rules": [],
+       "title": "Adult changing table surround"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.2.4",
+       "rules": [],
+       "title": "Showers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.2.5",
+       "rules": [],
+       "title": "Waterproof joints"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.3",
+       "rules": [],
+       "title": "Privacy"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.3.1",
+       "rules": [],
+       "title": "Water closet compartment"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "1210.3.2",
+       "rules": [],
+       "title": "Urinal partitions"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1210",
+       "rules": [],
+       "title": "TOILET AND BATHROOM REQUIREMENTS"
+      }
+     ],
      "title": "Toilet and Bathroom Requirements",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 369,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "1211",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "1211.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1211",
+       "rules": [],
+       "title": "UV GERMICIDAL IRRADIATION SYSTEMS"
+      }
+     ],
      "title": "UV Germicidal Irradiation Systems",
-     "whole": false
+     "whole": true
     }
    ],
    "title": "INTERIOR ENVIRONMENT"
