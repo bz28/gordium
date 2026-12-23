@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "bcd3cfbf8f69d379e9f6b539795865eb5f5d5efd32649c785483a0c5244dcff4",
-  "G-001.svg": "24523e9201edf658a03e0891f7839b1e07c1fa43e4aac59847f85dec17b98f6e",
-  "G-002.svg": "26c8c6527cb55dd6621e829b80be60cd5233836e68b5eb1f526e8bfa359500a8",
-  "LS-101.svg": "0d116c5da6685c2fc6061a7a41c2bf12ee6abaef1b81535c0b833d12e2ab4d88",
-  "LS-102.svg": "38472b1822876fc385267f776afcea5afdd6a0af90e664bff914ddbe6a516e25",
-  "code_analysis.csv": "efcddff3d894ddf4c271fd6dd0446a69df16cc05e8e49041bcbb498e8415e468",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "c03f324bdcf53aaaf2cded8ef7afd24d551e0d364fa7abf4ecdc38cfe8c45194"
+  "A-601.svg": "e347ab15ad910d818e9652da404340b6bea911f2b31de6769f9554f9f87e288e",
+  "G-001.svg": "dde8521ef77d926b08156c7d3944ad6313b45b2fa8a78151add4c4e592c9cb1e",
+  "G-002.svg": "42f8d7fa85e1c8f508d03608be2b54b86d483126e966b4f45bacbae869b91ef2",
+  "LS-101.svg": "d878d524e999157231faaab1bdcbb8ff2ae86d0e704b6260e745631a740826bf",
+  "LS-102.svg": "530043922134a172a8b93e7ebddaa049b76b2685d33d26f172f0456bd3c19500",
+  "code_analysis.csv": "4432631de95fb006a5c004f5a9be3d0e9ba1bf580b2a1928334a1635caed2533",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "be829b7a041258197077c9ab2ef5c9a5bf523e8dc8105feabf10c81f9acbeab0"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "453a8d38380786e26263065bbf2d2fc2d038bb68ad90a61013785bae918c4020"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "e802232f8db9f4b4cfc57ad7858c943d2a32770b3dded08726645f2138a6f91b"
+  "new_york/ithaca_city": "1f7fe64dff13457b24f3498b8738b9d9cc24a42960e0d7bd99767d9808c78121"
  },
- "worker_fingerprint": "d0e3bda7c24e5df5d8495725b203179a922b3f4e25a0477490c5c17a91ec6785"
+ "worker_fingerprint": "35dad3cf524d393237edfca124e10bda90bd3eba4a4d53aa16eeca426dc650c0"
 }
