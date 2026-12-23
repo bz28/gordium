@@ -16787,9 +16787,9 @@ rules:
   kind: rule
   topic: means_of_egress
   title: Panic hardware on latched swinging doors, Groups A, E, H (BCNYS 1010.2.8)
+  applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "E", "H-1", "H-2", "H-3", "H-4", "H-5", "mixed"]
   check: not moe_door_swinging or not moe_door_latched or (moe_door_panic_hardware and not moe_door_electric_lock) or
-    occupancy_group not in ["A-1", "A-2", "A-3", "A-4", "A-5", "E", "H-1", "H-2", "H-3", "H-4", "H-5", "mixed"] or (moe_door_occupant_load
-    < 50 and occupancy_group not in ["H-1", "H-2", "H-3", "H-4", "H-5", "mixed"])
+    (moe_door_occupant_load < 50 and occupancy_group not in ["H-1", "H-2", "H-3", "H-4", "H-5", "mixed"])
   review_when:
   - when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5"] and moe_door_swinging and moe_door_latched and (not moe_door_panic_hardware or moe_door_electric_lock)
       and not moe_door_occupant_load < 50
@@ -16973,7 +16973,8 @@ rules:
     - part: p1
       outcome: pass
     expect: pass
-    note: Under 50 in Group E.
+    note: 'Under 50 in Group E: 1010.2.8 reaches only rooms or spaces of 50 or more in Group A or E (a door serves at least
+      the whole load of each room whose egress passes through it, 1004.2.1, so a door under 50 serves no such room).'
   - given:
       occupied_outdoor_areas: false
       occupancy_group: E
@@ -17043,9 +17044,99 @@ rules:
           moe_door_occupant_load: 120
     rows:
     - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 1010.2.8 asks nothing of a building of one group other than A, E or H.
+  - given:
+      occupied_outdoor_areas: false
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Apartment entry door with a lever latch, serving 4
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: false
+          moe_door_occupant_load: 4
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'Group R-2 is none of A, E or H: not applicable, never a pass (the correctness audit, 2026-12-21: 60 apartment
+      doors read "complies").'
+  - given:
+      occupied_outdoor_areas: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Door with panic hardware, the building's group not stated
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: true
+          moe_door_electric_lock: false
+          moe_door_occupant_load: 120
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The occupancy group not stated: whether 1010.2.8 reaches the door can''t be told, so a person checks (never a
+      pass or not applicable).'
+  - given:
+      occupied_outdoor_areas: false
+      occupancy_group: A-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Restaurant door with panic hardware, how many it serves not worked out
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: true
+          moe_door_electric_lock: false
+    rows:
+    - part: p1
       outcome: pass
     expect: pass
-    note: 1010.2.8 asks nothing of a building of one group other than A, E or H.
+    note: 'Group A with the load not worked out: panic hardware its only latch complies whatever it serves (never not
+      applicable: whether it serves a room or space of 50 or more isn''t known).'
+  - given:
+      occupied_outdoor_areas: false
+      occupancy_group: A-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Restaurant door with a lever latch, how many it serves not worked out
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: false
+          moe_door_electric_lock: false
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group A, a lever latch, the load not worked out: whether it serves a room or space of 50 or more can''t be told,
+      so a person checks (never a pass or not applicable).'
+  - given:
+      occupied_outdoor_areas: false
+      occupancy_group: A-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Restaurant door with panic hardware, serving 80
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: true
+          moe_door_electric_lock: false
+          moe_door_occupant_load: 80
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: Group A, 50 or more, panic hardware its only latch.
   - given:
       occupied_outdoor_areas: false
       occupancy_group: mixed
@@ -17107,9 +17198,10 @@ rules:
     note: 'No door read: a person checks.'
   notes: 'Section group 6e: every door the model gives. What latches or locks it is the description''s door hardware (panic
     hardware, panic hardware with an electric lock it releases, another latch, or none; no Revit mark yet). It complies not
-    swinging, with no latch or lock, with panic or fire exit hardware as its only latch or lock, or in a building of one stated
-    group other than A, E and H; under 50 in Group A or E only where that load is stated by hand (how many people each door
-    serves isn''t worked out, as for 1010.1.2.1). The load is counted as 1004.2 counts it: the rooms, areas or spaces whose
+    swinging, with no latch or lock, with panic or fire exit hardware as its only latch or lock, or under 50 in Group A or E
+    (a door serves at least the whole load of each room whose egress passes through it, so a door under 50 serves no room or
+    space of 50 or more); it is not applicable in a building of one stated group other than A, E and H, and with the group
+    not stated it needs review (a door is never set aside by its own load, so under 50 in A or E stays a pass). The load is counted as 1004.2 counts it: the rooms, areas or spaces whose
     egress passes through the door combined (1004.2.1: a corridor door behind two classrooms of 30 serves 60), and where more
     than one story''s occupants pass through it, at least the largest of those stories'' loads, no story left out (1005.4),
     the stories added only where egress from above and below converges at it (1004.2.3, 1005.6). It fails a latched swinging
@@ -17122,6 +17214,19 @@ rules:
     nothing a fail rests on. Hand-drafted in a Claude Code session (2026-11-26).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: applies_when
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): 1010.2.8 reaches only "swinging doors serving a Group H occupancy and swinging
+      doors serving rooms or spaces with an occupant load of 50 or more in a Group A or E occupancy" (p.326), yet the check
+      passed every latched door in other groups (60 apartment doors of a Group R-2 building read "complies"). The groups and
+      the stated group now decides whether it applies: not applicable outside A, E and H, resting on the statement; with the
+      group not stated, needs review, never a pass or not applicable.'
+  - field: check
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The groups moved to applies_when (above); the check keeps what complies where the section applies.'
 - id: general.bc_1010_2_8_1_refrigeration_machinery_rooms
   kind: flag
   topic: means_of_egress
