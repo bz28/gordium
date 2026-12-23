@@ -192,6 +192,7 @@ NONE_IF_NO_FUNCTION = (re.compile(re.escape(occupant_load.IS_EXIT.split(":")[0])
                        re.compile("an? [a-z ]+" + re.escape(occupant_load.NO_LOAD.split("{use}")[1].split(" (")[0])))
 VESTIBULE = re.compile(re.escape(occupant_load.VESTIBULE_LOAD.split(",")[0]))
 CLASH = "it is itself an exit, yet states a function: which it is isn't known, so its load isn't either"
+STORY_READ = " as Gordium counts it (its reading, to confirm: net-factor rooms beside a gross use)"
 LOWER = ("{low} by Table 1004.5 from the room's own area; {high} with the story's share of corridors, stairs and walls "
          "added (a gross factor). The higher is shown: confirm which applies")
 # the higher reading is 1004.5.1's increased load (one occupant per 7 sq ft), which the building doesn't rule out
@@ -340,7 +341,12 @@ def occupant_loads(got: dict) -> list[dict]:
             else:
                 two = len(readings) > 1 and min(readings) != max(readings)
                 seven = two and _increased(max(readings), (s.get("measures") or {}).get("story_gross_floor_area"))
-                words_ = str(total) + (f" (the higher of the check's two readings, {persons(min(readings))} and "
+                # a class B story (occupant_load._give_story: net-factor rooms beside a gross use) is Gordium's
+                # reading, to confirm, as the check says it (review round 5 of #602), never the law's count
+                read = bool((s.get("rests_on") or {}).get("story_occupant_load")) if isinstance(
+                    s.get("rests_on"), dict) else False
+                words_ = str(total) + (STORY_READ if read else "") + (
+                                       f" (the higher of the check's two readings, {persons(min(readings))} and "
                                        f"{own}" + (": one occupant per 7 sq ft, 1004.5.1's increased load, which "
                                                    "the building doesn't rule out" if seven else "") + ")"
                                        if two else "") + (": NEEDS REVIEW" if two else "")

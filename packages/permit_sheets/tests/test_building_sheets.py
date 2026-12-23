@@ -700,3 +700,16 @@ def test_g001_gives_the_construction_type_only_as_stated_and_one_of_602s(kind, s
         block["construction_type"] = kind
     rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
     assert ("Construction type", shown, status) in rows
+
+
+def test_a_class_b_storys_load_is_said_as_gordiums_reading_to_confirm_as_the_check_says_it():
+    """Review round 5 of #602: a story whose net-factor rooms sit beside a gross use is Gordium's reading, to confirm
+    (occupant_load._give_story's `rests_on`); the sheet says so beside its total, as the check does, and a story of one
+    gross use alone (the four-unit's) stays the law's count, plain. No golden house has such a story yet, so the
+    four-unit's stories are given the check's words."""
+    g = got(FOUR)
+    assert all(building.STORY_READ not in s["total_words"] for s in building.occupant_loads(g))
+    for s in g["measured"]["parts"]["story"]:
+        s.setdefault("rests_on", {})["story_occupant_load"] = occupant_load.STORY_READING
+    loads = building.occupant_loads(g)
+    assert loads and all(building.STORY_READ in s["total_words"] and s["status"] == present.REVIEW for s in loads)

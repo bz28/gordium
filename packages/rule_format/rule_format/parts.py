@@ -677,6 +677,17 @@ READING_QUESTIONS = {
         "answers": {"room_area": "the room's own area",
                     "grossed_up_or_increased": "its area grossed up by its share of the story's corridors, stairs and "
                                                "walls"}},
+    # a story's occupant load with net-factor rooms beside a gross use (occupant_load._give_story, research note §1a,
+    # class B): 1004.3 doesn't say who gets the net rooms' walls or a shared corridor, so Gordium counts them at the
+    # gross factor, never fewer people than the law's: a reading to confirm, one answer (it holds no pass)
+    "story_occupant_load_count": {
+        "question": "how a story's occupants are counted where rooms with a net factor sit beside a gross use",
+        "reading": "rest_at_gross",
+        "source": "docs/research/2026-12-21_floor_area_readings.md §1a: 1004.3 doesn't say who gets the net rooms' "
+                  "walls or a shared corridor; counted at the gross factor, never fewer people than the law's",
+        "shows": {"measure": "story_occupant_load", "words": "{v} occupants"},
+        "answers": {"rest_at_gross": "each net-factor room at its own area, everything else on the story (their walls "
+                                     "and the corridors included) at the gross factor"}},
     # a story's occupant load (occupant_load._give_story): the law's count, or 1004.5.1's increase, which the building
     # doesn't state it doesn't take (Gordium: Occupant load increased): a fact to state, not a reading of the law
     "occupant_load_increase": {

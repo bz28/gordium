@@ -648,7 +648,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",   # `more` keys; the lower reading's words
-                 "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN"}   # the increase readings' names (GOD-140)
+                 "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
+                 "STORY_COUNT", "REST_AT_GROSS", "STORY_READING"}   # a class B story's reading, said beside its rows
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1774,13 +1775,16 @@ def test_a_load_whose_readings_differ_by_the_increase_alone_is_named_by_it_never
             # the classroom's own area (net) is the law's count: the increase alone; the residential room's own area
             # is Gordium's reading (research note §1b), still said to confirm beside the increase (round 3 of #602)
             gross = p.get("name") == "Room 1"
-            want = {tag, occupant_load.QUESTION} if gross else {tag}
+            # the story (a classroom's net area beside a residential gross use) is class B, Gordium's reading to
+            # confirm, never the law's count (review round 5 of #602; this assert pinned the gap before)
+            story = p in parts["story"]
+            want = {tag, occupant_load.QUESTION} if gross else {tag, occupant_load.STORY_COUNT} if story else {tag}
             assert got and {t for r in got for t in r["named"]} == want, (building, p["id"], got)
             said = p["not_measured"][name]
             assert ("states it takes" in said) == (tag == occupant_load.INCREASE_TAKEN), said
             answers = [r["named"] for r in got]
             words = part_rules.reading_words(answers, answers[:1], answers[1:])
-            assert ("Gordium's reading, to confirm" in words) == gross and part_rules.is_reading_words(words), words
+            assert ("Gordium's reading, to confirm" in words) == (gross or story) and                 part_rules.is_reading_words(words), words
             assert "as Table 1004.5 counts them" not in words or not gross or "the room's own area" in words, words
             assert ("isn't stated" in words) == (building is None), words
             if gross:   # every answer pair one value: the own area, the gross-up, and the increase under either
@@ -1791,3 +1795,37 @@ def test_a_load_whose_readings_differ_by_the_increase_alone_is_named_by_it_never
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
     got = parts["space"][0]["readings"]["space_occupant_load"]
     assert {t for r in got for t in r["named"]} == {occupant_load.QUESTION}
+
+
+def test_a_story_with_net_rooms_beside_a_gross_use_is_gordiums_reading_to_confirm_never_the_laws_count():
+    """Review round 5 of #602: a story whose net-factor rooms sit beside a gross use (research note §1a, class B) is
+    Gordium's conservative reading, said to confirm with its source beside its rows, one value (the increase ruled
+    out) or two (not stated, or stated taken), never "as Table 1004.5 counts it"; its value is kept, and a pass on it
+    stays a pass (never fewer people than the law's). A story of one gross use alone is the law's count, plain."""
+    from rule_format import parts as part_rules
+    for building in ({"occupant_load_increased": False}, None, {"occupant_load_increased": True}):
+        parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("classroom", "residential"))
+        occupant_load.apply(parts, desc, FACTORS, building)
+        story = parts["story"][0]
+        assert part_rules.TO_CONFIRM in story["rests_on"]["story_occupant_load"], story
+        assert "floor_area_readings.md" in story["rests_on"]["story_occupant_load"]
+        law = 690 / 20 + (1800 - 1380) / 200 + 690 / 200          # the classroom net, the rest at the gross factor
+        if building == {"occupant_load_increased": False}:
+            assert story["measures"]["story_occupant_load"] == pytest.approx(law)
+            row = part_rules.rows({"id": "r", "for_each": "story", "check": "story_occupant_load <= 1000",
+                                   "when_none": "needs_review", "kind": "check"},
+                                  {"story": [story]}, {}, Context.for_jurisdiction(NY).allowed())[0]
+            assert row["outcome"] == "pass" and part_rules.TO_CONFIRM in " ".join(row["rests_on"]), row
+        else:
+            said = story["not_measured"]["story_occupant_load"]
+            assert "as Gordium counts it (its reading, to confirm" in said and "as Table 1004.5 counts it" not in said
+            assert sorted(r["value"] for r in story["readings"]["story_occupant_load"])[0] == pytest.approx(law)
+    for building in ({"occupant_load_increased": False}, None):   # one gross use alone: the law's count, plain
+        parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("residential", "residential"))
+        occupant_load.apply(parts, desc, FACTORS, building)
+        story = parts["story"][0]
+        assert "story_occupant_load" not in (story.get("rests_on") or {}), story
+        assert all(occupant_load.STORY_COUNT not in r["named"]
+                   for r in (story.get("readings") or {}).get("story_occupant_load") or [])
+        said = (story.get("not_measured") or {}).get("story_occupant_load") or ""
+        assert "to confirm" not in said
