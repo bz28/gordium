@@ -219,10 +219,11 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
             # marks disagree and which is right decides 508.2.3, so a person checks
             if use != room_use.OTHER:
                 raise Stop("area_not_occupied_use", name=r.name, use=_use_mark(r, use, read))
-            if fn is None or (isinstance(fn, str) and (fn in OUTDOOR_FUNCTIONS or fn == "vestibule"
-                                                       or (main is not None and fn in main))):
-                on_mark.append(r.id)                  # taken as no accessory occupancy on the mark alone
-                continue
+            if fn is None or (isinstance(fn, str) and (fn in OUTDOOR_FUNCTIONS or fn == "vestibule")):
+                on_mark.append(r.id)                  # taken as no accessory occupancy on the mark alone (unmarked,
+                continue                              # it would stop: area_accessory_maybe)
+            if isinstance(fn, str) and main is not None and fn in main:
+                continue                              # the main occupancy's own: stands with or without the mark
             raise Stop("area_not_occupied_function", name=r.name, function=room_use.function_words(fn))
         if main is None:
             raise Stop("area_main_occupancy_unknown", name=r.name)
@@ -230,7 +231,7 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
         if use == "day_care":
             # a stated use always wins (room_use.py): a Day care room is day care whatever its function (round 2)
             if "day_care" not in main:
-                raise Stop("area_day_care_not_main", name=r.name, main=words)
+                raise Stop("area_day_care_not_main", name=r.name, use=_use_mark(r, use, read), main=words)
             # but beside a function of another occupancy (a storeroom, a parking garage, a kitchen, Residential: a
             # dwelling unit may be accessory to an I-4 building) the two marks disagree, and which is right decides
             # 508.2.3, as for every other use (#596's review round 4, confirmed by two skeptics)

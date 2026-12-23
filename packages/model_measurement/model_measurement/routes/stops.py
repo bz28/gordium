@@ -291,7 +291,7 @@ STOPS = {
     "area_accessory_maybe": "the room {name} has no Gordium: Function of the building's main occupancy ({main}), so it may "
                             "be an accessory occupancy (508.2) besides the storage rooms: the story's accessory area "
                             "isn't known",
-    "area_day_care_not_main": "the room {name} is marked Gordium: Use Day care, and day care isn't the building's main "
+    "area_day_care_not_main": "the room {name} is marked {use}, and day care isn't the building's main "
                               "occupancy ({main}), so it may be an accessory occupancy (508.2) besides the storage "
                               "rooms: the story's accessory area isn't known",
     "area_not_occupied_function": "the room {name} is marked Gordium: Not occupied but Gordium: Function {function}: "

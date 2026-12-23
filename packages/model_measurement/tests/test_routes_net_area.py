@@ -182,7 +182,8 @@ def test_a_stated_use_wins_over_the_function():
     desc = _covered()
     desc["rooms"][0].update(use="day_care", function="residential")
     # #596's review, F3: the reason names the cause, its Use Day care, never a missing function it has
-    assert _stop(desc) == STOPS["area_day_care_not_main"].format(name="L", main="Residential")
+    assert _stop(desc) == STOPS["area_day_care_not_main"].format(name="L", use="Gordium: Use Day care",
+                                                                 main="Residential")
     assert "Use Day care" in _stop(desc) and "has no Gordium: Function" not in _stop(desc)
     # in a Group I-4 building, Day care beside Residential is two marks that disagree (a dwelling unit may be accessory
     # to it: round 4); with no function, or Day care's own, it is the main occupancy
@@ -201,7 +202,7 @@ def test_a_vestibule_function_beside_another_use_is_no_vestibule():
         desc = _covered()
         desc["rooms"][0].update(use=use, function="vestibule")
         key = "area_day_care_not_main" if use == "day_care" else "area_accessory_maybe"   # (F3: its cause)
-        assert _stop(desc) == STOPS[key].format(name="L", main="Residential"), use
+        assert _stop(desc) == STOPS[key].format(name="L", use="Gordium: Use Day care", main="Residential"), use
         assert _net(desc)[1][1] == pytest.approx(400.0), use    # in the most (the lobby made a corridor)
     desc = _covered()
     desc["rooms"][0].update(use="lobby", function="vestibule")      # a vestibule as the floor reads one
@@ -485,3 +486,43 @@ def test_the_reasons_name_every_function_in_the_marks_own_words(fn, words):
     assert _stop(desc) == STOPS["area_not_occupied_function"].format(name="L", function=words)
     desc["rooms"][0]["not_occupied"] = False
     assert _stop(desc, exits={"L"}) == STOPS["area_exit_function"].format(name="L", function=words)
+
+
+def test_a_day_care_use_read_from_the_function_is_named_by_its_function():
+    """#596's review round 6 (confirmed by two skeptics): area_day_care_not_main still said "marked Gordium: Use Day
+    care" where the use was read from Function Day care: it names the Function and the use read from it."""
+    desc = _covered()
+    desc["rooms"][0].update(use="day_care", function="day_care")
+    assert _stop(desc, read={"L"}) == STOPS["area_day_care_not_main"].format(
+        name="L", use="Gordium: Function Day care, read as Use Day care", main="Residential")
+
+
+@pytest.mark.parametrize("groups", [("R-2",), ("E",), ("I-4",), None])
+@pytest.mark.parametrize("place", ["room", "not_occupied", "exit"])
+def test_no_reason_names_a_gordium_use_the_architect_never_set(groups, place):
+    """#596's review round 6 (the sweep): for every function a use is read from, in every building the gate reads and
+    wherever the room stands, any reason it gives names the Function the use was read from, never "Gordium: Use"
+    as a mark (the reasons that can't be reached by a read use included, so a new one can't slip in)."""
+    import re
+    from model_measurement.routes import room_use
+    for fn, use in room_use.READ_AS.items():
+        desc = _covered()
+        desc["rooms"][0].update(use=use, function=fn, not_occupied=place == "not_occupied")
+        try:
+            _only(desc, groups=groups, read={"L"}, exits={"L"} if place == "exit" else set())
+        except Stop as e:
+            assert not re.search(r"(marked|but) Gordium: Use", e.reason), (fn, e.reason)
+
+
+def test_a_not_occupied_room_of_the_main_occupancy_doesnt_rest_on_the_mark():
+    """#596's review round 6 (confirmed by two skeptics): a room of Use Other and Function Residential in a Group R
+    building stands with or without Not occupied, so the storage area doesn't say it rests on the mark; the net
+    area's most, which leaves the room out on the mark, still does."""
+    from model_measurement.routes import LEFT_OUT_WORDS
+    desc = _covered()
+    desc["building"] = {"occupancy_groups": ["R-2"], "unwalled_covered_areas": False}
+    desc["rooms"][0].update(use="other", function="residential", not_occupied=True)
+    story = measure(desc)["parts"]["story"][0]
+    assert "story_accessory_area" in story["readings"]
+    assert "story_accessory_area" not in (story.get("architect_stated") or {})
+    assert story["architect_stated"]["story_net_floor_area"] == LEFT_OUT_WORDS.format(n=1, s="", names="L")
