@@ -159,7 +159,7 @@ area need review.
    occupancy (7.6.1(1); the sheet's abandoned spaces, "DOOR PERMANENTLY FIXED SHUT"): decision 1b.
 1b. **A space the architect marks not occupied** (added 2026-11-22). A room may carry `not_occupied: true`: the
    architect's statement that nobody occupies it (an abandoned space, a room whose door is permanently fixed shut, a
-   shaft or chase). It changes exactly one thing: **NFPA 101's travel and common path are not measured from points
+   shaft or chase). It changes one thing in the routes: **NFPA 101's travel and common path are not measured from points
    in it**, because NFPA's own words measure them only from points subject to occupancy; **the IBC's are measured
    from every point of the story as before**, because its words have no such carve-out. Concretely, the story part
    gives `egress_travel_distance_occupied` and `common_path_of_travel_occupied` (decision 11), the greatest over the
@@ -170,10 +170,18 @@ area need review.
    room marked so. Nothing else changes: the room is crossed only where decision 1a already lets a route cross it
    (the mark never makes a room crossable, nor stops one being crossed: a corridor marked so is still walked
    through, its own points simply aren't start points), its own `space` part is measured as before (IBC 1015.1),
-   and the areas count it as before. With no room marked, the `_occupied` figures are the same numbers as the
-   others (copied, the same walk). Refused on read (the room not read, so its story needs review):
-   `not_occupied: true` on a sleeping room or a `day_care` room (their use is occupancy), or a value that isn't true
-   or false. Left out or false: the room is occupied and measured; **an unmarked room is never left out**. Every
+   and the areas count it as before, but for 508.2.3's two (GOD-129, #596): the net floor area's most leaves out
+   every room so marked (one that is a corridor, toilet, closet, exit or vestibule is out anyway), naming each beside
+   it as the NFPA figures do (`areas.net_left_on_mark`: the one list it leaves out and names). The storage area takes
+   a room so marked as no accessory occupancy only with Use Other and no function that says otherwise, saying so
+   beside it where the mark is what lets the room stand (no function, Vestibule or an outdoor word: a room of the main
+   occupancy's function stands unmarked, so the storage area doesn't rest on the mark; where the groups don't settle
+   the main occupancy, that is said first); beside a used room's use or function (Accessory storage, Kitchen,
+   Workroom, Lobby; a storeroom's or a parking garage's function; a mechanical room marked Workroom and a vestibule
+   stand as they do unmarked) the marks disagree and it waits on a person. With no room
+   marked, the `_occupied` figures are the same numbers as the others (copied, the same walk). Refused on
+   read (the room not read, so its story needs review): `not_occupied: true` on a sleeping room or a `day_care`
+   room (their use is occupancy), or a value that isn't true or false. Left out or false: the room is occupied and measured; **an unmarked room is never left out**. Every
    figure that leaves rooms out says so beside it: the story part's `architect_stated` ({measure: words}: "measured leaving
    out 2 spaces marked not occupied by the architect: SPRINKLERED ABANDONED SPACE (32), SPRINKLERED ABANDONED SPACE
    (33)"), which the checker puts in each row that reads it, and `more` lists them (`left_out`). It is the

@@ -37,9 +37,27 @@ def test_one_reading_passing_and_one_failing_needs_review_naming_them(maine):
     result, why = outcome(rules["general.nfpa_16_2_5_2_dead_end"], dead_end(30.0, 5.0), NEW_DAY_CARE, allowed)
     assert result == "needs_review"                                   # 30 > 20 fails, 5 passes (test 8)
     assert why == ("whether a door into a room with another way out ends a dead end is an open question (question 7): "
-                   "under one reading it complies (the door ends the dead end), under the other it doesn't comply or "
-                   "can't be told (the door doesn't end it)")
+                   "under one reading it complies (the door ends the dead end), under the other it doesn't comply "
+                   "(the door doesn't end it)")      # it fails there: said so, never "or can't be told"
     assert parts.is_reading_words(why)
+
+
+def test_a_reading_that_doesnt_pass_is_said_as_what_it_gives():
+    """The 2026-12-21 correctness audit: a story that complies under every construction type read "under either
+    reading it doesn't comply or can't be told" while no reading failed. Each reading's own result is said: "can't
+    be told" where none fails, "doesn't comply" where all fail, both only where both happen; and without the
+    results, as before (never kinder)."""
+    both = [{Q7: "with_door"}, {Q7: "without_door"}]
+    head = ("whether a door into a room with another way out ends a dead end is an open question (question 7): under "
+            "either reading it ")
+    tail = " (the door ends the dead end; the door doesn't end it)"
+    assert parts.reading_words(both, [], both, None, ["needs_review", "needs_review"]) == head + "can't be told" + tail
+    assert parts.reading_words(both, [], both, None, ["fail", "fail"]) == head + "doesn't comply" + tail
+    assert parts.reading_words(both, [], both, None, ["fail", "needs_review"]) == (
+        head + "doesn't comply or can't be told" + tail)
+    assert parts.reading_words(both, [], both) == head + "doesn't comply or can't be told" + tail
+    assert parts.reading_words(both, [], both, None, ["fail"]) == head + "doesn't comply or can't be told" + tail
+    assert parts.is_reading_words(head + "can't be told" + tail)
 
 
 def test_both_readings_passing_pass_and_both_failing_fail(maine):
@@ -85,10 +103,14 @@ def test_15_the_10_percent_rule_is_worked_under_all_four_pairs_of_readings(maine
     rule["kind"] = "rule"
     result, why = outcome(rule, areas(5000, 5151, 490, 535.811), {}, allowed)
     assert result == "needs_review"
-    assert why.startswith("whether a storage room's area is measured inside its walls or to their outer faces and "
-                          "whether a story's area is measured inside its exterior walls or to their outer faces are "
-                          "open questions (question 3): it complies if ")
-    assert ("doesn't comply or can't be told if the storage rooms' area is measured to the walls' outer faces and the "
+    # the story's area is researched to Gordium's reading (GOD-140): said to confirm, its source with it; the storage
+    # room's area is still the open question 3
+    assert why.startswith("whether a storage room's area is measured inside its walls or to their outer faces is an "
+                          "open question (question 3); whether a story's area is measured inside its exterior walls "
+                          "or to their outer faces: Gordium's reading, to confirm, the story's area is measured inside "
+                          "its walls (ICC's commentary on 202 AREA, BUILDING")
+    assert ": it complies if " in why
+    assert ("it doesn't comply if the storage rooms' area is measured to the walls' outer faces and the "
             "story's area is measured inside its walls") in why
     assert "_" not in why and " = " not in why and parts.is_reading_words(why)
     assert outcome(rule, areas(5000, 5151, 490, 500), {}, allowed)[0] == "pass"
@@ -493,3 +515,46 @@ def test_a_doors_readings_say_their_figures_the_least_down_the_most_up():
     words = parts.reading_words([a, b], [a], [b], {id(a): {"moe_door_occupant_load": 49.96},
                                                     id(b): {"moe_door_occupant_load": 50.01}})
     assert ": 49.9 occupants" in words and ": 50.1 occupants" in words, words
+
+
+def test_a_question_researched_to_gordiums_reading_is_said_to_confirm_with_its_figures():
+    """GOD-140 (docs/research/2026-12-21_floor_area_readings.md): the story's area face and a room's own occupant load
+    are Gordium's readings, said to confirm with their source and each reading's figure, never as an open question of
+    the law; a story's 1004.5.1 increase is a fact not stated. Each is still a reading the row is worked under (a
+    pass only under both): words only."""
+    a = [{"story_area_face": "inside"}, {"story_area_face": "outer_faces"}]
+    shown = {id(a[0]): {"story_building_area": 4205.0}, id(a[1]): {"story_building_area": 4336.5}}
+    why = parts.reading_words(a, [a[0]], [a[1]], shown)
+    assert why.startswith("whether a story's area is measured inside its exterior walls or to their outer faces: "
+                          "Gordium's reading, to confirm, the story's area is measured inside its walls (")
+    assert "Oregon's interpretation 05-02" in why and "open question" not in why
+    assert "(the story's area is measured inside its walls: 4,205.0 sq ft)" in why
+    assert "(the story's area is measured to the walls' outer faces: 4,336.5 sq ft)" in why
+    assert parts.is_reading_words(why) and "_" not in why and "; " not in why.split(": under")[0]
+    b = [{"occupant_load_area": "room_area"}, {"occupant_load_area": "grossed_up_or_increased"}]
+    why = parts.reading_words(b, [b[0]], [b[1]], {id(b[0]): {"space_occupant_load": 8.5},
+                                                   id(b[1]): {"space_occupant_load": 11.9}})
+    assert "Gordium's reading, to confirm, the room's own area" in why and "8.5 occupants" in why
+    assert "11.9 occupants" in why and parts.is_reading_words(why)
+    c = [{"occupant_load_increase": "as_table"}, {"occupant_load_increase": "increased"}]
+    why = parts.reading_words(c, [c[0]], [c[1]])
+    assert why.startswith("whether the design takes 1004.5.1's increased occupant load (up to one occupant per 7 sq "
+                          "ft) isn't stated: under one reading it complies")
+    assert parts.is_reading_words(why)
+
+
+def test_two_questions_naming_one_figure_say_it_once_for_the_pair():
+    """Review round 4 of #602: a gross room's four readings, under its own-area question and the increase's, each one
+    figure; said once after both answers, so the grossed-up area never reads as 98.6 occupants, and the gross-up's
+    words name no 1004.5.1 increase (round 3: the increase is its own question now)."""
+    q, i = "occupant_load_area", "occupant_load_increase"
+    combos = [({q: "room_area", i: "as_table"}, 3.45), ({q: "grossed_up_or_increased", i: "as_table"}, 4.5),
+              ({q: "room_area", i: "increased"}, 98.57), ({q: "grossed_up_or_increased", i: "increased"}, 98.57)]
+    answers = [a for a, _ in combos]
+    shown = {id(a): {"space_occupant_load": v} for a, v in combos}
+    words = parts.reading_words(answers, answers[:1], answers[1:], shown)
+    assert words.count("3.5 occupants") == 1 and words.count("4.5 occupants") == 1, words
+    assert "walls: 98.6" not in words and "the room's own area: 98.6" not in words, words
+    assert "the room's own area and the occupants as Table 1004.5 counts them: 3.5 occupants" in words, words
+    assert parts.READING_QUESTIONS[q]["answers"]["grossed_up_or_increased"] == (
+        "its area grossed up by its share of the story's corridors, stairs and walls")

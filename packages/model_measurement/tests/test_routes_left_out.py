@@ -55,7 +55,7 @@ def _outcome(rule, part, kind="space"):
 def test_a_room_left_out_never_stops_the_rest_and_nothing_traced_is_a_verdict():
     # all read: a has two ways out (through y, and along c), its common path measured
     story, spaces = _parts(_layout())
-    assert "space_common_path" in spaces["a"]["measures"] and LEFT_OUT not in story["more"]
+    assert "space_common_path" in spaces["a"]["bounds"] and LEFT_OUT not in story["more"]    # (at most: GOD-152)
 
     # y's floor has no slab under it: y is left out, never walked, so a's one way out is along c to the far exit; the
     # rooms read are traced and shown, every figure still not measured, and no bound is sent

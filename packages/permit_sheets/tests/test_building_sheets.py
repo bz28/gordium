@@ -430,7 +430,7 @@ def test_a_route_tag_is_its_measured_figure_alone_never_read_as_its_result():
     loads = building.occupant_loads(g)
     for level in plan.building_levels(g, loads, building.exits(g, loads))["levels"]:
         for m in level["markers"]:
-            assert m["status"] is None and m["text"].endswith("(measured)")
+            assert m["status"] is None and (m["text"].endswith("(measured)") or "sampled" in m["text"])   # (GOD-152)
             assert not any(w in m["text"] for w in ("COMPLY", "COMPLIES", "REVIEW")), m["text"]
     side = " ".join(texts(p) for n, _, p in pages(FOUR) if n == "LS-101")
     assert "DOES NOT COMPLY: A space's one exit, R-2" in side
@@ -737,3 +737,58 @@ def test_g001_reads_a_withheld_gross_floor_area_for_the_increase_note():
     assert building._gross({"measures": {}, "more": {}}) is None
     assert building._increased(1800.0 / 7, building._gross(
         {"measures": {}, "more": {outline_areas.WITHHELD: {"story_gross_floor_area": 1800.0}}}))
+
+
+def test_a_sampled_common_path_is_shown_only_where_the_rules_read_it_as_at_most():
+    """GOD-152: "at most X (sampled Y)" where a ceiling is sent; "Y sampled, not proved" where none is; and nothing
+    where the figure was withheld for another reason (exits joined, merging below, untraced: its figure is wrong),
+    never the withheld figure (review round 3 of #606)."""
+    m = "common_path_of_travel"
+    bounded = {"more": {m: {"figure": 30.0, "proved": {"at_most": 40.0}}}, "bounds": {m: {"at_most": 40.0}}}
+    assert building.sampled_common(bounded, m) == f"at most {building.feet(40.0)} (sampled {building.feet(30.0)})"
+    unproved = {"more": {m: {"figure": 30.0, "proved": {"not_proved": "why"}}}}
+    assert building.sampled_common(unproved, m) == f"{building.feet(30.0)} sampled, not proved"
+    withheld = {"more": {m: {"figure": 13.4}}}                     # no `proved`: withheld before the last step
+    assert building.sampled_common(withheld, m) is None
+
+
+def _class_b_words() -> str:
+    """The words occupant_load.apply gives a real class B story (a classroom's net area beside a residential gross
+    use) for the reading its count stands on (`rests_on`)."""
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    factors = occupant_load.factors_of(goldens.REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+                                       / OCCUPANT_LOAD_FACTORS)
+    parts = {"story": [{"id": "L1", "measures": {"story_gross_floor_area": 1800.0}, "not_measured": {}}],
+             "space": [{"id": f"r{i}", "name": f"Room {i}", "within": "L1", "not_measured": {},
+                        "measures": {"space_floor_area": 690.0, "space_is_exit": False}} for i in range(2)]}
+    desc = {"rooms": [{"id": "r0", "function": "classroom"}, {"id": "r1", "function": "residential"}]}
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False})
+    words = parts["story"][0]["rests_on"]["story_occupant_load"]
+    assert "Gordium's reading, to confirm" in words
+    return words
+
+
+def test_a_class_b_storys_load_is_said_as_gordiums_reading_to_confirm_as_the_check_says_it():
+    """Review round 5 of #602: a story whose net-factor rooms sit beside a gross use is Gordium's reading, to confirm
+    (occupant_load._give_story's `rests_on`); the sheet says so beside its total, as the check does, and a story of one
+    gross use alone (the four-unit's) stays the law's count, plain. No golden house has such a story yet, so the
+    four-unit's stories are given the check's words."""
+    g = got(FOUR)
+    assert all(building.STORY_READ not in s["total_words"] for s in building.occupant_loads(g))
+    for s in g["measured"]["parts"]["story"]:
+        s.setdefault("rests_on", {})["story_occupant_load"] = _class_b_words()
+    loads = building.occupant_loads(g)
+    assert loads and all(building.STORY_READ in s["total_words"] and s["status"] == present.REVIEW for s in loads)
+
+
+def test_a_storys_reading_is_said_when_its_rooms_loads_add_to_more_too():
+    """Review round 6 of #602: where the rooms' printed loads add to more than the check's story figure, the sheet's
+    total still says the story's count is Gordium's reading, to confirm."""
+    g = got(FOUR)
+    for s in g["measured"]["parts"]["story"]:
+        s.setdefault("rests_on", {})["story_occupant_load"] = _class_b_words()
+        s.pop("readings", None)
+        s["measures"]["story_occupant_load"] = 1.0           # less than its rooms' printed loads
+    loads = building.occupant_loads(g)
+    assert loads and all("its rooms' loads" in s["total_words"] and building.STORY_READ in s["total_words"]
+                         for s in loads), [s["total_words"] for s in loads]

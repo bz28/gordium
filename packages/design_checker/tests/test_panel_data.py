@@ -97,12 +97,15 @@ def test_how_far_words(status, margins, maximum, want):
 
 def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(maine):
     """day_care(branch=26): the branch's dead end is 26 + 11 - 11 = 30 ft... measured by the route code; NFPA 101
-    16.2.5.2 allows 20 ft unsprinklered: 10 ft over. Its common path complies with room the worker's figures give."""
+    16.2.5.2 allows 20 ft unsprinklered: 10 ft over. Its common path complies, proved at every value up to the story's
+    travel distance (GOD-152: the sampled common path reaches the rules only as at most that), so no "to spare" is
+    given: the figure the rule read is a ceiling, not a measure."""
     items = _items(maine, day_care(branch=26))
     dead, = _of(items, "general.nfpa_16_2_5_2_dead_end")
     assert dead["status"] == present.FAILS and dead["how_far"] == "10 ft over"
     common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
-    assert common["status"] == present.COMPLIES and common["how_far"].endswith(" ft to spare")
+    assert common["status"] == present.COMPLIES and "at any value up to the most it can be" in common["reason"]
+    assert "travel distance" in common["reason"]
 
 
 P, F, R = present.COMPLIES, present.FAILS, present.REVIEW
@@ -282,10 +285,11 @@ def test_a_pass_whose_margin_reads_short_says_nothing():
 
 
 def test_a_door_that_complies_carries_its_measured_figure(maine):
-    """day_care(branch=26): its common path complies with room; its item carries the figure measured against the
-    limit, the numbers its how-far was worked from (the margin is limit minus measured, the room its how-far says)."""
+    """day_care(branch=26): its travel from any point to an exit complies with room; its item carries the figure
+    measured against the limit, the numbers its how-far was worked from (the margin is limit minus measured, the room
+    its how-far says). (Its common path was the example until GOD-152: the rules now read it as a ceiling, no figure.)"""
     items = _items(maine, day_care(branch=26))
-    common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
+    common, = _of(items, "general.nfpa_16_2_6_2_point_in_room_to_exit")
     f = common["figure"]
     assert common["status"] == present.COMPLIES and f["sign"] == "≤" and f["unit"] == "ft"
     assert f["words"].endswith(" ft allowed") and " ft measured · ≤ " in f["words"]
@@ -1135,3 +1139,180 @@ def test_about_follows_the_worst_reading_as_the_figure_does():
     near = [panel_data._near(v, l) for v, l in zip(values, limits)]
     assert panel_data.how_far_words(present.COMPLIES, margins, "in", True, near).startswith("about at the limit")
     assert panel_data.figure(values, limits, ast.LtE, "in", present.COMPLIES)["words"].startswith("worst about")
+
+
+def test_a_researched_readings_card_asks_to_confirm_it_and_an_unstated_facts_card_asks_the_fact(maine):
+    """GOD-140, review round 1: a row whose measure is a reading researched to Gordium's reading (a story's area face)
+    gets the card "Confirm the reading Gordium used", and a story's 1004.5.1 increase reading the building fact's own
+    card (Gordium: Occupant load increased), never "An open question about the law decides this"; a true open question
+    (a dead end's door) keeps that headline. The card is keyed by the row's questions (never "question:" alone)."""
+    from design_checker import ui_data
+    from rule_format import parts as part_rules
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 30"}
+    for tag, answers, kind, head in (
+            ("story_area_face", ("inside", "outer_faces"), ui_data.DECIDE, "Confirm the reading Gordium used"),
+            ("occupant_load_increase", ("as_table", "increased"), ui_data.MARK,
+             ui_data.FIELD_HEADLINES["building.occupant_load_increased"]),
+            ("door_ends_dead_end", ("with_door", "without_door"), ui_data.OPEN_QUESTION,
+             "An open question about the law decides this")):
+        a, b = ({tag: answers[0]}, {tag: answers[1]})
+        part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 20.0, "named": a},
+                                                                 {"value": 40.0, "named": b}]}}
+        row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": part_rules.reading_words([a, b], [a], [b])}
+        got = [c for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
+               if c["key"].startswith("question:")]
+        assert [c["key"] for c in got] == [f"question:{tag}"], (tag, got)
+        ask = ui_data._from_cause(got[0], "rule")
+        assert (ask["kind"], ask["headline"]) == (kind, head), (tag, ask)
+
+
+def test_a_readings_card_is_keyed_by_its_question_when_the_row_waits_on_another_measure(maine):
+    """GOD-140, review round 1: the twelve-unit's bedrooms wait on their exit count beside their occupant load's
+    readings (parts.WAITS_ON); the readings' card was keyed "question:" with no question, so every such row, whatever
+    its question, shared one card headed "An open question about the law". Now keyed by its own question."""
+    from rule_format import parts as part_rules
+    # Table 1006.2.1's R-2 row as the rulebook words it (general.bc_table_1006_2_1_r2), its exits and common path
+    # waiting, its occupant load two readings (0.72 and 0.99 occupants: a twelve-unit bedroom)
+    rule = {"id": "r", "kind": "rule", "for_each": "space", "applies_when": 'occupancy_group in ["R-2"]',
+            "check": 'space_is_exit or space_exit_count >= 2 or (space_occupant_load <= 20 and (sprinklered_903_3_1_1 '
+                     'or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and '
+                     'space_common_path <= 125)'}
+    a, b = {"occupant_load_area": "room_area"}, {"occupant_load_area": "grossed_up_or_increased"}
+    part = {"id": "S1", "readings": {"space_occupant_load": [{"value": 0.72, "named": a}, {"value": 0.99, "named": b}]}}
+    row = {"outcome": "needs_review", "id": "S1", part_rules.WAITS_ON: ["space_exit_count", "space_common_path"],
+           "values": {"space_is_exit": False, "space_exit_count": None, "space_common_path": None,
+                      "space_occupant_load": None},
+           "reason": part_rules.reading_words([a, b], [], [a, b])}
+    got = [c["key"] for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
+           if c["key"].startswith("question:")]
+    assert got == ["question:occupant_load_area"], got
+
+
+def test_a_stated_increase_is_never_asked_again_its_load_a_persons_check(maine):
+    """Review round 2 of #602: where the building states the design takes 1004.5.1's increase, the story's two
+    readings (as Table 1004.5 counts it, at most one per 7 sq ft) ask a person to check the design's load, never the
+    Yes/No mark it already answered."""
+    from design_checker import occupant_load, ui_data
+    from rule_format import parts as part_rules
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 30"}
+    a, b = {occupant_load.INCREASE_TAKEN: "as_table"}, {occupant_load.INCREASE_TAKEN: "increased"}
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 21.0, "named": a}, {"value": 257.1, "named": b}]}}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": part_rules.reading_words([a, b], [a], [b])}
+    assert "isn't stated" not in row["reason"] and "isn't given" in row["reason"]
+    got = [c for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ()) if c["key"].startswith("question:")]
+    ask = ui_data._from_cause(got[0], "rule")
+    assert (ask["kind"], ask["headline"]) == (ui_data.DECIDE, ui_data.INCREASE_TAKEN_HEADLINE), ask
+    assert "by hand" not in ask["headline"], ask   # the pane says review, never "by hand" (review round 5 of #602)
+
+
+# ---- the 2026-12-21 correctness audit: links, own sections, how far, fractions, broken words ----------------------
+
+def test_a_building_code_quote_opens_its_pdf_at_its_page():
+    """No Building or Residential Code row could open the law (detail.cited empty): each quote now links the PDF
+    itself (sources.yaml pdf_url) at its page, searching its first words, and the row's links are its quotes', its
+    own first. A book kept outside the repo that names no pdf_url gets no link (never its repo address, which holds
+    no copy), and a row's quotes are shown with words the PDF broke across lines joined."""
+    laws = {law["key"]: law for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]}
+    bc = laws["new_york/new_york_state_building"]
+    rule = next(r for r in bc["rules"] if r["id"] == "general.bc_1012_2_slope")
+    item = egress._decorated(each_part._item("x", "general.bc_1012_2_slope", "Ramps", present.REVIEW, ""), bc, rule)
+    d = item["detail"]
+    pdf = "https://archive.org/download/gov.ny.building.2025/gov.ny.building.2025.pdf#page=335"
+    assert item["code"]["section"] == "1012.2" and d["citation"].startswith("1012.2, ")
+    assert d["quotes"][0]["link"].startswith(pdf + "&search=") and "Slope" in d["quotes"][0]["link"]
+    assert [c["citation"] for c in d["cited"]] == ["1012.2, PDF p.335", "1012.1, PDF p.335"]
+    assert d["links"] == [c["link"] for c in d["cited"]]
+    riser = next(r for r in bc["rules"] if r["id"] == "general.bc_1011_5_2_riser_height")   # 4 quotes, 1 section, 1 page
+    r = egress._decorated(each_part._item("y", riser["id"], "Stair", present.REVIEW, ""), bc, riser)["detail"]
+    assert len(r["quotes"]) > 1 and [c["citation"] for c in r["cited"]] == ["1011.5.2, PDF p.332"]   # said once
+    assert r["cited"][0]["link"] == r["quotes"][0]["link"] != r["quotes"][1]["link"]
+    assert "horizontal" in d["quotes"][0]["text"] and "horizon- tal" in rule["sources"][0]["quote"]
+    # the book's own words stay word for word where they are checked against the rulebook (permit_sheets.source)
+    assert item["code"]["quote"] == " ".join(rule["sources"][0]["quote"].split())
+    house = laws["new_york/new_york_state"]
+    rule = house["rules"][0]
+    item = egress._decorated(each_part._item("h", rule["id"], "r", present.REVIEW, ""), house, rule)
+    assert item["detail"]["links"][0].startswith(
+        "https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=")
+    entry = {"file": "a.pdf", "kept_outside_repo": True}
+    assert present.law_link("a.pdf", 3, "words", entry, REPO) is None                 # no PDF to open: no link
+    assert present.law_link("a.pdf", None, "words", {**entry, "pdf_url": "https://x.org/a.pdf"}, REPO) is None
+    assert present.law_link("a.pdf", 3, "", {**entry, "pdf_url": "https://x.org/a.pdf"}, REPO) ==         "https://x.org/a.pdf#page=3"
+
+
+def test_a_riser_that_fails_one_of_two_gated_limits_says_how_far_over():
+    """BCNYS 1011.5.2 (riser at most 7 in; 7 3/4 in Group R-3, exception 3) is one check with two limits behind an
+    `or`, so a fail had no one comparison and said no how-far (the audit: Stair 2's 7.5 in risers). The branch its
+    gate shuts (not R-3) is no way to comply, so the other decides: 0.5 in over. In R-3 both are open, and the
+    loosest limit is the least that would comply (7.75); a gate not worked out says nothing."""
+    rule = next(r for r in load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/"
+                                       "5_building_code_rules/drafted/general.yaml")["rules"]
+                if r["id"] == "general.bc_1011_5_2_riser_height")
+    from rule_format.rulebook import _kinds
+    kinds = _kinds({"occupancy_group": ["R-2", "R-3"]}, parts.measure_kinds("stair"))
+    at = lambda riser, group=None: panel_data._one_compare(rule["check"], {
+        "stair_riser_height": riser, "stair_riser_variation": 0, **({"occupancy_group": group} if group else {})}, kinds)
+    assert at(7.5, "R-2")[:3] == ("stair_riser_height", ast.LtE, 7.0)
+    assert at(8, "R-3")[:3] == ("stair_riser_height", ast.LtE, 7.75)
+    assert at(6.5, "R-2")[:3] == ("stair_riser_height", ast.LtE, 7.0)       # a pass, as before
+    assert at(7.5) is None                                                     # the group not known: no figure
+    assert panel_data.figure([7.5], [7.0], ast.LtE, "in", present.FAILS)["words"] == "7.5 in measured · ≤ 7 in allowed"
+    assert panel_data.how_far_words(present.FAILS, [panel_data._margin(7.5, ast.LtE, 7.0)], "in", True) == "0.5 in over"
+    # an `or` whose branches compare different measures has no one limit: nothing is made up
+    two = "a_len <= 7 or b_len <= 3"
+    assert panel_data._one_compare(two, {"a_len": 8, "b_len": 4}, {"a_len": "number", "b_len": "number"}) is None
+    # a false term that reads the measure is no gate (review round 1): never "1 in over" for a 0.25 in miss
+    for shape in ('x <= 7 or (g == "R-3" and 7.75 >= x)', 'x <= 7 or (g == "R-3" and (x <= 7.75 or x <= 7.5))'):
+        got = panel_data._one_compare(shape, {"x": 8, "g": "R-3"}, _kinds({"g": ["R-2", "R-3"]}, {"x": "number"}))
+        assert got is None or got[2] == 7.75, (shape, got)
+    gated = panel_data._one_compare('x <= 7 or (g == "R-3" and x <= 7.75)', {"x": 8, "g": "R-2"},
+                                    _kinds({"g": ["R-2", "R-3"]}, {"x": "number"}))
+    assert gated[2] == 7.0                                                    # a real gate still sets its branch aside
+
+
+@pytest.mark.parametrize("value, want", [(0.375, "3/8"), (1.125, "1 1/8"), (0.3125, "5/16"), (0.5, None),
+                                         (7.75, None), (0.37, None), (0.0, None), (1 / 3, None), (2, None)])
+def test_a_fraction_of_an_inch_two_decimals_cant_say_is_written_as_the_law_writes_it(value, want):
+    assert panel_data.inch_fraction(value) == want
+
+
+def test_three_eighths_is_never_printed_as_point_three_seven():
+    """BCNYS 1011.5.4 and RCNYS R318.7.5.1: riser and tread variation at most 3/8 in, printed "0.37 in" (a limit
+    the law doesn't write) and "0.37 in to spare"."""
+    f = panel_data.figure([0.0], [0.375], ast.LtE, "in", present.COMPLIES)
+    assert f["words"] == "0 in measured · ≤ 3/8 in allowed"
+    assert panel_data.how_far_words(present.COMPLIES, [panel_data._margin(0.0, ast.LtE, 0.375)], "in",
+                                    True) == "3/8 in to spare"
+    assert panel_data.how_far_words(present.REVIEW, [panel_data._margin(1.5, ast.LtE, 0.375)], "in",
+                                    True) == "1 1/8 in over; see why"
+    fail = panel_data.figure([0.38], [0.375], ast.LtE, "in", present.FAILS)
+    assert fail["words"] == "0.38 in measured · ≤ 3/8 in allowed"         # reads as missing it, as it does
+    assert panel_data.said_number("1 1/8 in") == Fraction(9, 8) and panel_data.said_number("3/8 in") == Fraction(3, 8)
+    # feet keep decimals: no fraction of a foot is the law's way
+    assert "3/8" not in panel_data.figure([0.0], [0.375], ast.LtE, "ft", present.COMPLIES)["words"]
+    # every phrasing, not only one reading's (review round 1): room here, at least over, up to over
+    hf = panel_data.how_far_words
+    assert hf(present.FAILS, [0.375], "in", True) == "3/8 in room here; see why"
+    assert hf(present.FAILS, [-0.375, -0.5], "in", True) == "at least 3/8 in over"
+    assert hf(present.REVIEW, [0.375, -0.375], "in", True) == "up to 3/8 in over under some reading; see why"
+    assert hf(present.FAILS, [0.375, 0.5], "in", True) == "at least 3/8 in room here; see why"
+
+
+def test_a_word_the_pdf_broke_across_lines_is_joined_only_where_the_law_writes_it_whole():
+    words = frozenset({"minimum", "occupant", "horizontal"})
+    assert egress.unbroken("a mini- mum of occu- pant load, horizon- tal", words) == \
+        "a minimum of occupant load, horizontal"
+    # never a made-up word: a compound the law writes hyphenated kept so, a number's hyphen kept, and a word the
+    # book never writes whole left as printed (review round 1: "audi- torium" read "audi-torium")
+    assert egress.unbroken("self- closing at 12.5- percent", words | {"self-closing"}) == "self-closing at 12.5-percent"
+    assert egress.unbroken("each audi- torium, cellu- lose", words) == "each audi- torium, cellu- lose"
+    assert egress.unbroken("Group R-2 and 1- 1/2 in", words) == "Group R-2 and 1- 1/2 in"
+    # an occupancy group the PDF broke at its hyphen (907.2.8.1's "Group R- 1 occupancies")
+    assert egress.unbroken("in Group R- 1 occupancies and H- 2", words) == "in Group R-1 occupancies and H-2"
+    # a compound's last part broken ("fire-resis- tance-rated"), and a suspended hyphen kept ("1-inch- to 2-inch")
+    assert egress.unbroken("fire-resis- tance-rated, Fire-retardant- treated",
+                           words | {"resistance", "retardant-treated"}) == "fire-resistance-rated, Fire-retardant-treated"
+    # the words a law's quotes give: its whole words and each hyphenated pair it writes
+    got = egress._quote_words({"rules": [{"sources": [{"quote": "fire-retardant-treated wood, mini- mum"}]}]})
+    assert {"fire-retardant", "retardant-treated", "wood"} <= got and "minimum" not in got and "mini" not in got
+    assert egress.unbroken("1-inch- to 2-inch", words) == "1-inch- to 2-inch"

@@ -161,7 +161,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var summary = new C.MenuItem { Header = ExportHeader(PaneWords.SummaryItem, PaneWords.SummaryCaption(sets)), ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
         W.Automation.AutomationProperties.SetName(summary, PaneWords.SummaryItem);
         summary.Click += (_, _) => SaveSummary();
-        var excel = new C.MenuItem { Header = ExportHeader(PaneWords.ExcelItem, PaneWords.ExcelCaption), ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result",
+        var excel = new C.MenuItem { Header = ExportHeader(PaneWords.ExcelItem, PaneWords.ExcelCaption), ToolTip = PaneWords.ExcelTip,
                                      Tag = ExportExcelTag };
         W.Automation.AutomationProperties.SetName(excel, PaneWords.ExcelItem);
         excel.Click += (_, _) => ExportExcel();

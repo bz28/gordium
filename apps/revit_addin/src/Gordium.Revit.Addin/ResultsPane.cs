@@ -190,6 +190,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
             Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return;
         }
+        // groups ticked here are confirmed for the project's use, kept beside them as Setup's Save keeps it (GOD-64)
+        var use = doc.ProjectInformation?.get_Parameter(Marks.Use.Guid) is { StorageType: StorageType.String } u ? u.AsString() : null;
+        writes = GroupsUseMark.Ready(doc, ui.Application, GroupsFollowUse.WithUse(writes, use));
         var (applied, refused, status) = RevitMarks.Write(doc, SetupWrites.FactsTransaction, writes);
         Trial.Log("answers", new Dictionary<string, object?>
         {
@@ -619,6 +622,21 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }
         try
         {
+            // the readings of none rest on the model as checked: any change to it drops them (GOD-162), before the
+            // form is read again below (its own try: never in the way of greying the results; a document not known
+            // drops every project's, fail closed)
+            try
+            {
+                if (e.GetDocument() is { } changed)
+                    SetupRun.ModelChanged(changed, e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted);
+                else
+                    SetupRun.ForgetReadings();
+            }
+            catch (Exception x)
+            {
+                SetupRun.ForgetReadings();
+                Trial.Log("results_panel", new Dictionary<string, object?> { ["readings_dropped"] = $"{x.GetType().Name}: {x.Message}" });
+            }
             var doc = e.GetDocument();
             if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
                 return;

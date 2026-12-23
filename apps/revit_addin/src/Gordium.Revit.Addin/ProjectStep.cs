@@ -60,17 +60,17 @@ internal sealed class ProjectStep : ISetupStep
     {
         foreach (var part in _stepParts)
         {
-            if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || now.Done == part.Done)
+            if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || SetupSteps.Tag(now) == part.Word)
                 continue;
-            part.Done = now.Done;
-            NeededLook((C.TextBlock)part.Set, now.Done);
-            W.Automation.AutomationProperties.SetName(part.Row, $"{part.Title}{(now.Done ? ", set" : "")}");
+            part.Word = SetupSteps.Tag(now);
+            NeededLook((C.TextBlock)part.Set, now);
+            W.Automation.AutomationProperties.SetName(part.Row, RowName(part.Title, now));
         }
         // the address's "needed" line goes once one is typed (review of screen 1: it stayed under a typed address)
         if (_addressAsk is not null)
             _addressAsk.Visibility = live.Any(s => s.Section == SetupSteps.Where && !s.Done) ? W.Visibility.Visible : W.Visibility.Collapsed;
         foreach (var (mark, chip) in _chips)
-            chip.Visibility = _draft.SourceOf(mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
+            chip.Visibility = SetupSources.Shown(_screen, _draft, mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
     }
 
     // ---- the head: the address and what was found (GOD-21) ----------------------------------------------------------
@@ -78,12 +78,15 @@ internal sealed class ProjectStep : ISetupStep
     private void Head()
     {
         var card = new C.StackPanel();
-        Address(card);
+        if (ZoningSwitch.On)
+            Address(card);
+        else
+            StateZipField(card);                          // zoning off (GOD-109): the state and ZIP code alone
         // GOD-21 (the design's screen 1): no headline nor count line here; the frame's step bar is the progress, and the
         // footer says what the check waits for (Start's words). The address, when the check waits for it, says why
         if (SetupSteps.AddressStep(_screen) is { } where && !SetupSteps.Done(where, _draft))
         {
-            _addressAsk = Muted(SetupSteps.AddressAsk, top: 4, wrap: true);
+            _addressAsk = Muted(ZoningSwitch.On ? SetupSteps.AddressAsk : StateZip.Needed, top: 4, wrap: true);
             card.Children.Add(_addressAsk);
         }
         // the suggestions together: one Accept (Ben's tweak: only ever a suggestion until the architect accepts it)
@@ -218,6 +221,50 @@ internal sealed class ProjectStep : ISetupStep
         card.Children.Add(lines);
     }
 
+    /// <summary>The tag of the state and ZIP code box, and of the line saying zoning isn't checked (zoning off).</summary>
+    internal const string StateZipTag = "setup.state_zip", ZoningOffTag = "setup.zoning_off";
+
+    /// <summary>Zoning off (GOD-109, <see cref="ZoningSwitch"/>): the project's state and ZIP code, the one thing that
+    /// decides which codes apply, in place of the address and Look up; typed into the saved address's ending (a street
+    /// saved before is kept: <see cref="StateZip.Into"/>), written on Save. Then one line: zoning isn't checked.</summary>
+    private void StateZipField(C.StackPanel card)
+    {
+        var f = _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address);
+        if (f is null)
+            return;
+        var saved = f.Current ?? _screen.ProjectAddress;
+        var row = new C.DockPanel();
+        var label = Words(StateZip.Label, Body, semibold: true);
+        label.Margin = new W.Thickness(0, 0, 8, 0);
+        label.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(label, C.Dock.Left);
+        row.Children.Add(label);
+        var shown = StateZip.Shown(_draft.Chosen(f.Mark), saved);
+        var box = new C.TextBox { Text = shown, VerticalContentAlignment = W.VerticalAlignment.Center, Tag = StateZipTag, MaxWidth = 160,
+                                  HorizontalAlignment = W.HorizontalAlignment.Left, MinWidth = 110 };
+        W.Automation.AutomationProperties.SetName(box, StateZip.Label);
+        box.ToolTip = Tip("The project's state and ZIP code decide which building codes apply (and keep a New York City project off the State's code).");
+        box.TextChanged += (_, _) =>
+        {
+            _do.Type(f.Mark, StateZip.Into(saved, box.Text));
+            SaveWords();
+        };
+        var hint = Muted(StateZip.Hint);
+        hint.IsHitTestVisible = false;
+        hint.Margin = new W.Thickness(6, 0, 0, 0);
+        hint.VerticalAlignment = W.VerticalAlignment.Center;
+        hint.Visibility = shown.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        var field = new C.Grid { HorizontalAlignment = W.HorizontalAlignment.Left };
+        field.Children.Add(box);
+        field.Children.Add(hint);
+        row.Children.Add(field);
+        card.Children.Add(row);
+        var off = Muted(ZoningSwitch.NotChecked + ". " + ZoningSwitch.Why, top: 6, wrap: true);
+        off.Tag = ZoningOffTag;
+        card.Children.Add(off);
+    }
+
     /// <summary>The address box's narrowest: wide enough for its "Address of the lot" hint and a short street number and name; the docked default (340 px) keeps one line.</summary>
     internal const double AddressMinWidth = 120;
 
@@ -254,11 +301,10 @@ internal sealed class ProjectStep : ISetupStep
         var open = ScreenOne.Settled(_screen, _draft);
         var facts = _screen.Steps.Where(SetupSteps.IsFact).ToList();
         var zone = facts.FirstOrDefault(s => s.Field?.Mark == Marks.Zone);
-        if (zone is not null)
-            Children.Add(Locked(Step(zone), open));
-        else
-            Children.Add(Locked(ZonePlaceholder(), open));
-        if (ScreenOne.ZoneAsk(_screen, _draft) is { } ask && !_c.Open.Contains(AskKey + ask.Value))
+        // zoning off (GOD-109): no district row, placeholder or ask (the zoning line is under the state and ZIP code)
+        if (ZoningSwitch.On)
+            Children.Add(Locked(zone is not null ? Step(zone) : ZonePlaceholder(), open));
+        if (ZoningSwitch.On && ScreenOne.ZoneAsk(_screen, _draft) is { } ask && !_c.Open.Contains(AskKey + ask.Value))
             Children.Add(Locked(Ask(ask.Value, ask.Words, ask.Source), open));
         var building = facts.Where(s => s.Field?.Mark is { } m && m != Marks.Zone && m != Marks.Address).ToList();
         if (building.Count > 0)
@@ -292,7 +338,7 @@ internal sealed class ProjectStep : ISetupStep
         // "Set" follows what is typed (SaveWords): made always, shown as the step stands; not set yet, "Needed" in the
         // amber of what waits on the architect (Decision 4, Ben 2026-12-20: amber for needed facts in setup)
         var set = Muted("");
-        NeededLook(set, step.Done);
+        NeededLook(set, step);
         C.DockPanel.SetDock(set, C.Dock.Right);
         title.Children.Add(set);
         // each fact's help sentence and the law's words on its title's hover, and said to a screen reader with its step
@@ -319,9 +365,9 @@ internal sealed class ProjectStep : ISetupStep
         name.Margin = new W.Thickness(0, 0, 6, 0);
         named.Children.Add(name);
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
-        if (helps.FirstOrDefault(f => _draft.SourceOf(f.Mark) is not null) is { } sourced)
+        if (helps.FirstOrDefault(f => SetupSources.Shown(_screen, _draft, f.Mark) is not null) is { } sourced)
         {
-            var source = _draft.SourceOf(sourced.Mark)!;
+            var source = SetupSources.Shown(_screen, _draft, sourced.Mark)!;
             var chip = SetupFrame.Chip(sourced.Mark == Marks.Zone ? ScreenOne.ChipWords(source, ScreenOne.Doubt(_screen, _draft)) : source);
             chip.Margin = new W.Thickness(0, 1, 6, 1);
             named.Children.Add(chip);
@@ -357,10 +403,10 @@ internal sealed class ProjectStep : ISetupStep
         }
         else
             row.Children.Add(body);
-        W.Automation.AutomationProperties.SetName(row, $"{step.Title}{(step.Done ? ", set" : "")}");
+        W.Automation.AutomationProperties.SetName(row, RowName(step.Title, step));
         if (help is not null)
             W.Automation.AutomationProperties.SetHelpText(row, help);
-        _stepParts.Add(new StepParts(step.Key, step.Title, row, set, step.Done));
+        _stepParts.Add(new StepParts(step.Key, step.Title, row, set, SetupSteps.Tag(step)));
         return row;
     }
 
@@ -369,11 +415,18 @@ internal sealed class ProjectStep : ISetupStep
     /// <summary>The tag of a needed fact's "Needed" (the renders find it by it).</summary>
     internal const string NeededTag = "setup.needed";
 
-    /// <summary>A step's mark beside its title: "Set" muted once answered, else "Needed" in the needs-input amber (never a
-    /// status's pass green: a fact set is no result).</summary>
-    private static void NeededLook(C.TextBlock mark, bool done)
+    /// <summary>A step's name as a screen reader says it: its title, with ", set" once answered or ", to confirm" over a
+    /// value waiting to be confirmed (GOD-64).</summary>
+    private static string RowName(string title, SetupTask step) =>
+        title + (step.Done ? ", set" : step.ToConfirm ? ", " + SetupSteps.ConfirmWord.ToLowerInvariant() : "");
+
+    /// <summary>A step's mark beside its title: "Set" muted once answered, else "Needed" (or "To confirm" over a value
+    /// shown and waiting to be confirmed: GOD-64 live eval) in the needs-input amber (never a status's pass green: a fact
+    /// set is no result).</summary>
+    private static void NeededLook(C.TextBlock mark, SetupTask step)
     {
-        mark.Text = done ? "Set" : SetupSteps.NeededWord;
+        var done = step.Done;
+        mark.Text = SetupSteps.Tag(step);
         mark.Tag = done ? null : NeededTag;
         mark.FontWeight = done ? W.FontWeights.Normal : W.FontWeights.SemiBold;
         mark.SetResourceReference(C.TextBlock.ForegroundProperty, done ? PanelTokens.TextMuted : PanelTokens.StatusReview);
@@ -516,12 +569,12 @@ internal sealed class ProjectStep : ISetupStep
     private readonly List<(MarkDefinition Mark, W.UIElement Chip)> _chips = [];
 
     /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its "Set".</summary>
-    private sealed class StepParts(string key, string title, C.DockPanel row, W.UIElement set, bool done)
+    private sealed class StepParts(string key, string title, C.DockPanel row, W.UIElement set, string word)
     {
         public string Key { get; } = key;
         public string Title { get; } = title;
         public C.DockPanel Row { get; } = row;
         public W.UIElement Set { get; } = set;
-        public bool Done { get; set; } = done;
+        public string Word { get; set; } = word;
     }
 }

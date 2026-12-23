@@ -30,8 +30,11 @@ def test_a_room_with_a_quarter_inch_change_in_level_has_every_figure_of_its_stor
     said = LEVEL_READING.format(where=f"r: {SAID}")
     assert story["measures"] == before["measures"]               # walked as one floor: the same figures
     for m in ("egress_travel_distance", "common_path_of_travel"):
-        assert m in story["measures"]
+        assert m in story["measures"] or m in story["not_measured"]
         assert story["confirm"][m] == said, m
+    # the sampled common path (two exits) stands on the reading: not measured, the reading said (GOD-152)
+    assert "common_path_of_travel" not in story["measures"] and "bounds" not in story
+    assert said in story["not_measured"]["common_path_of_travel"]
     for m in story["measures"]:                                  # every figure of the story, the work area's too
         assert story["confirm"][m] == said, m
     spaces = [p for p in got["parts"]["space"] if p["id"] == "r"]
