@@ -150,6 +150,12 @@ def test_a_package_from_a_worktree_nested_inside_this_checkouts_folder_is_named(
     mine.__file__ = str(main / "packages/design_checker/design_checker/__init__.py")
     assert own_checkout.other_checkouts(None, tmp_path, repo=main, pythonpath="",
                                         modules={"rule_format": ours, "design_checker": mine}) == []
-    # the worktree's packages on PYTHONPATH don't make a run from inside the worktree this checkout's choice
+    # a run from inside the worktree, its own packages on PYTHONPATH (outside main/packages): the folder is asked
     assert own_checkout.other_checkouts(None, wt, repo=main, pythonpath=str(wt / "packages/rule_format"),
                                         modules={"rule_format": ours, "design_checker": mine}) != []
+    # review round 4: a worktree nested inside main/packages itself. Its packages' paths start with main/packages,
+    # but they are another checkout's, so they don't make the run this checkout's choice: the folder is still asked
+    wt2 = _checkout(main / "packages" / "wt2", worktree=True)
+    got = own_checkout.other_checkouts(None, wt2, repo=main, pythonpath=str(wt2 / "packages/rule_format"),
+                                       modules={"rule_format": ours})
+    assert got and any("it was run from" in w for w in got), got
