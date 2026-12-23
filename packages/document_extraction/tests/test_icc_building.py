@@ -117,6 +117,19 @@ def test_a_raised_footnote_letter_run_into_a_cell_is_put_right_by_line_and_read_
     assert bad                                                             # a stale line never rewrites another
 
 
+def test_an_italic_span_inside_a_misread_stays_within_the_printed_words():
+    """Chapter 7's rest (2026-12-22): a stray raised mark printed in italics before a table's title (p.253, line 3,
+    "[fn]] TABLE 722.5.1(7)") is taken out by a misread; its italic span used to end before it began (b + delta < a),
+    so the whole title read as italic. A span inside the change now stays only where the printed words keep its
+    letters; a span after it moves with the text, as before."""
+    row = {"page": 2, "line": 10, "text": "[fn]] TABLE 7 COVER a", "italic": [[3, 4], [20, 21]]}
+    printed, problems = as_printed([{}, row], {"p.2 line 10": [{"ocr": "[fn]] TABLE", "printed": "TABLE", "why": "x"}]})
+    assert problems == [] and printed[1]["text"] == "TABLE 7 COVER a" and printed[1]["italic"] == [[14, 15]]
+    stacked = {"page": 2, "line": 11, "text": "n 2 2 n 2 2", "italic": [[0, 1], [6, 7]]}
+    printed, _ = as_printed([{}, stacked], {"p.2 line 11": [{"ocr": "n 2 2 n 2 2", "printed": "n n", "why": "x"}]})
+    assert printed[1]["italic"] == [[0, 1]]         # the first n kept; the second, past the printed words, goes
+
+
 def test_a_terms_tag_bracket_printed_in_roman_does_not_hide_the_term():
     # "[BG" bold, "] " roman, "OCCUPIABLE ROOF." bold (the book's p.55, line 23): still a term of its own
     row = {"page": 1, "line": 8, "text": "[BG] TOXIC ROOF. An exterior space.", "bold": [[0, 3], [5, 16]]}

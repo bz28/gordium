@@ -349,8 +349,7 @@ def split(rows: list[dict], brought_in: dict, style: str | None = None) -> dict:
     # A brought-in part must end where the book's next part begins, on a page read: else it may run on unread.
     for code in sections + alone:
         if code in ids:
-            after = [u for u in units[ids.index(code) + 1:] if not in_sections(u)]
-            if not after:
+            if all(in_sections(u) for u in units[ids.index(code) + 1:]):   # stops at the first piece after it
                 problems.append(f"{code}: its end is not on the pages read (read one more page)")
 
     terms = {u["id"]: u for u in units if u["kind"] == "definition"}

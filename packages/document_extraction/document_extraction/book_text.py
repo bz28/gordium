@@ -63,7 +63,8 @@ def as_printed(rows: list[dict], misreads: dict | None) -> tuple[list[dict], lis
     the OCR's own (it is the same for every branch, and --check compares it with a fresh reading); every check of
     this branch reads it through here. Each `ocr` must occur exactly once in its line: anything else is a problem,
     never applied (a stale line number must never rewrite whatever is printed there now). Returns (rows, problems).
-    Italic and bold offsets after a change move with the text."""
+    Italic and bold offsets after a change move with the text; one inside the change stays only where the
+    printed words keep its letters."""
     if not misreads:
         return rows, []
     problems, out = [], [rows[0]]
@@ -83,9 +84,20 @@ def as_printed(rows: list[dict], misreads: dict | None) -> tuple[list[dict], lis
                 continue
             at, delta = r["text"].index(ocr), len(printed) - len(ocr)
             r["text"] = r["text"][:at] + printed + r["text"][at + len(ocr):]
+            end, stop = at + len(ocr), at + len(printed)
+
+            def kept(a, b, at=at, end=end, stop=stop, delta=delta, ocr=ocr, printed=printed):
+                """A span after the change moves with the text; one inside it stays only where the printed words keep
+                its letters there (a span on a stray mark the fix takes out goes); one ending inside it ends within
+                the printed words."""
+                if a >= end:
+                    return [a + delta, b + delta]
+                if a >= at and b <= end:
+                    return [a, b] if printed[a - at:b - at] == ocr[a - at:b - at] else None
+                return [a, b + delta if b >= end else min(b, stop)]
             for k in ("italic", "bold"):
                 if k in r:
-                    r[k] = [[a + (delta if a >= at + len(ocr) else 0), b + (delta if b > at else 0)] for a, b in r[k]]
+                    r[k] = [m for m in (kept(a, b) for a, b in r[k]) if m and m[1] > m[0]]
         out.append(r)
     problems += [f"brought_in.misread names {w}, which is not a line read" for w in named]
     return out, problems
