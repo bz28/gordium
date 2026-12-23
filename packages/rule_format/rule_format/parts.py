@@ -874,6 +874,57 @@ def _stop(rule: dict, values: dict, kinds: dict) -> tuple:
         return UNREADABLE, "needs_review"
 
 
+# _stop's answers kept by everything they are worked from (docs/decisions/2026-12-06_check_speed.md, kind 1): the
+# rule's formula texts and whether it is a flag, and of each measure those texts name (and of no other), its value,
+# its type and its kind. formula.evaluate reads a measure only by a name in the text (`_measure`, `_fixed`'s names,
+# `_typed`'s kinds), so two calls equal on this key work every formula on the same numbers and give the same answer.
+# _waits asks the same rule of the same facts many times (each reading of an open question the rule doesn't read,
+# each part with the same measures): the twelve-unit's re-check asked it 16,770 times, 24 s of 30.
+STOPS_KEPT = 1 << 16          # answers kept (each a few hundred bytes): more, and all are let go
+_STOPS: dict = {}
+_ABSENT = object()            # a field the rule doesn't have (never equal to any text)
+
+
+def _stop_key(rule: dict, values: dict, kinds: dict):
+    """_stop's key (above), or None where one can't be made (a formula that isn't text or can't be read, a value or
+    a kind that can't be a key): then _stop is worked afresh."""
+    reviews = rule.get("review_when", [])
+    texts = (rule["applies_when"] if "applies_when" in rule else _ABSENT,
+             tuple(r["when"] if isinstance(r, dict) else _ABSENT for r in reviews) if isinstance(reviews, list)
+             else _ABSENT,
+             rule["check"] if "check" in rule else _ABSENT)
+    if not all(isinstance(t, str) or t is _ABSENT for t in (texts[0], texts[2], *(texts[1] if isinstance(
+            texts[1], tuple) else (None,)))):
+        return None
+    try:
+        names = set()
+        for t in (texts[0], texts[2], *texts[1]):
+            if t is not _ABSENT:
+                names |= set(formula._fixed(t)[2])     # every name evaluate reads (formula.names leaves out one
+                #                                        written as a measure and called as a function too: min, max)
+        read = tuple((n, type(v), repr(v) if type(v) is float else v, kinds.get(n))
+                     for n in sorted(names) for v in (values.get(n),))
+        key = (texts, rule.get("kind") == "flag", read)
+        hash(key)
+    except (FormulaError, TypeError):
+        return None
+    return key
+
+
+def _stop_kept(rule: dict, values: dict, kinds: dict) -> tuple:
+    """_stop(rule, values, kinds), worked once per key (_stop_key) and kept: the very same answer."""
+    key = _stop_key(rule, values, kinds)
+    if key is None:
+        return _stop(rule, values, kinds)
+    got = _STOPS.get(key)
+    if got is None:
+        got = _stop(rule, values, kinds)
+        if len(_STOPS) >= STOPS_KEPT:
+            _STOPS.clear()
+        _STOPS[key] = got
+    return got
+
+
 def _settings(kind):
     """Every value a missing fact of this kind can be stated as, or None where they can't all be tried (a number)."""
     if kind == "boolean":
@@ -924,7 +975,7 @@ def _waits(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
             break
         given = queue.pop(0)
         tried += len(combos)
-        got = [_stop(rule, {**known, **values, **given}, kinds) for _, values in combos]
+        got = [_stop_kept(rule, {**known, **values, **given}, kinds) for _, values in combos]
         unreadable = any(n == UNREADABLE for n, _ in got)
         complete = complete and not unreadable
         if not given and not unreadable and len({o for n, o in got if n is None}) > 1:
