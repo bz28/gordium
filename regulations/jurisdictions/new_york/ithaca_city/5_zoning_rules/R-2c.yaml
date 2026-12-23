@@ -2309,7 +2309,19 @@ rules:
     examples:
       - given: {use: one_family_attached, dwelling_units: 1, attached_units_in_building: 3, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
         expect: needs_review
-        note: a middle unit's walls and eaves on its side lot lines; a row on one lot would fail (citation audit)
+        note: one unit of a three-unit row on this lot, its walls and eaves on its side lot lines; a middle unit has no unattached side, an end unit needs 10 less 2 ft (citation audit)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
+        expect: fail
+        note: the whole row on this lot; both ends are unattached sides, their eaves held to 10 ft less 2 (review round 1)
+      - given: {use: one_family_attached, dwelling_units: 1, attached_units_in_building: 3, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 37}
+        expect: needs_review
+        note: 37 ft, the band's edge (35 ft plus the 2 ft an eave may project); front eaves 12 against 10 + 2 - 2, rear 48 against 25 + 2 - 2 (review round 1)
+      - given: {use: one_family_attached, dwelling_units: 1, attached_units_in_building: 3, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 37.01}
+        expect: fail
+        note: just over 37 ft; a 0 ft side raised by §325-16C (Gordium's reading, §5.25) keeps the eaves 0.01 ft off the line (review round 1)
+      - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
+        expect: needs_review
+        note: the units on this lot and in the building not stated, so a whole row on one lot can't be told from a middle unit (review round 1)
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0.5, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
         expect: fail
         note: a side with any yard is unattached, its eaves held to 10 ft less 2 (citation audit)
@@ -2607,7 +2619,8 @@ rules:
         attached_units_in_building, as R-2c.lot_area_one_family_attached reads it), has both end walls as unattached
         sides, so walls (or eaves) on both side lot lines do not comply under every reading. The row-house review now
         holds only when this lot has fewer units than the building; a count not stated still gives needs review.
-        Pinned by a 3 of 3 example that fails; the row-house examples now state 1 unit of 3. The band's 37 ft edge is
+        Pinned by a 3 of 3 example that fails and one with the counts not stated that needs review; the row-house
+        examples now state 1 unit of 3. The band's 37 ft edge is
         pinned at 37 ft (needs review) and 37.01 ft (fails), and the 38.5 ft note names the reading it rests on.
     - field: open_questions
       by: Claude for Ben (review round 1, GOD-157)

@@ -2349,8 +2349,9 @@ def follow_up_facts(rules: list, use: str | None, uses: dict, read: set | None =
     """The facts the box asks after the use, derived from the rulebook (Ben, 2026-10-25: no hand-kept list): every
     stated fact (rhino_logic.STATED_FACTS: what only the architect can say) that a rule of this district reads, in
     its applies_when, check or review_when, when that rule can apply to this use (its applies_when not false for
-    it). Never the stories (measured), never the interior's (bedrooms, parking: on hold), never one the use itself
-    says (one-family: one dwelling unit). `read`: _read_for(rules, use, uses), when the caller has it already
+    it), and, for a review_when, only when it isn't false for the use whatever the rest turns out to be. Never the
+    stories (measured), never the interior's (bedrooms, parking: on hold), never one the use itself says (one-family:
+    one dwelling unit). `read`: _read_for(rules, use, uses), when the caller has it already
     (options works it out once per district and use, for this and implied_for)."""
     read = _read_for(rules, use, uses) if read is None else read
     implied = logic.implied_facts(use)
@@ -2367,7 +2368,8 @@ def implied_for(rules: list, use: str | None, uses: dict, read: set | None = Non
 
 
 def _read_for(rules: list, use: str | None, uses: dict, memo: dict | None = None) -> set:
-    """Every name the district's rules read when they can apply to this use (applies_when not false for it). `memo`:
+    """Every name the district's rules read when they can apply to this use (applies_when not false for it), and, for
+    a review_when, only when it isn't false for the use whatever the rest turns out to be. `memo`:
     kept for one options answer (_options), the same `uses` throughout: each applies_when text's verdict for a use and
     each rule's names, worked out once rather than once per district and use (21 districts × 37 uses)."""
     from rule_format import formula
