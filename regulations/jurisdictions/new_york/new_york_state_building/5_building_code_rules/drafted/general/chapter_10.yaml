@@ -15233,9 +15233,20 @@ rules:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1005_7_1_door_encroachment
-  kind: flag
+  kind: rule
   topic: means_of_egress
   title: Doors take at most 7 in, or half, of the width (BCNYS 1005.7.1)
+  applies_when: not (moe_door_within_dwelling_unit and occupancy_group in ["R-2", "R-3"])
+  check: moe_door_encroachment_most <= 7
+  review_when:
+  - when: not (moe_door_encroachment_most <= 7)
+    reason: 'How far the door reaches into the width beside it isn''t measured: a swinging door''s leaf, its hinge side and
+      whether it opens 90 or 180 degrees aren''t in the model (open 90 degrees, a 36 in leaf takes about 36 in; flat against
+      the wall at 180 degrees, about 4 in), and how much of the corridor''s or room''s width is required isn''t worked out
+      here, so whether it takes more than 7 inches fully open, or more than half in any position, is a person''s check.'
+  for_each: means_of_egress_door
+  fixed_on: placement
+  when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
     page: 314
@@ -15263,15 +15274,82 @@ rules:
       to doors within individual dwelling units and sleeping units of Group R-2 occupancies and dwelling units of Group R-3
       occupancies.'
   examples:
-  - given: {}
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Pocket door between a unit's living room and its kitchen corridor
+        measures:
+          moe_door_within_dwelling_unit: false
+          moe_door_encroachment_most: 0
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: A pocket door slides into its wall, so open or part open it takes none of the width beside it.
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Stair door swinging into the corridor
+        measures:
+          moe_door_within_dwelling_unit: false
+          moe_door_encroachment_most: 12
+    rows:
+    - part: p1
+      outcome: needs_review
     expect: needs_review
-    note: 'A door fully open takes at most 7 inches of the required width, in any position at most half (latch hardware 34
-      to 48 inches up aside; not inside an R-2 dwelling or sleeping unit or an R-3 dwelling unit): the doors'' swing into
-      a corridor isn''t drawn, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-25), section group 5c. The corridor width rules read the least clear
-    width between the walls and what is drawn; a door swinging into the corridor isn't in the interior description (route
-    measuring decision 6), so its encroachment, and exception 1's latch hardware, are a person's check. Exception 2 (doors
-    within R-2 dwelling or sleeping units and R-3 dwelling units) only loosens it.
+    note: Taking more than 7 inches fails the check, but this rule never fails on its own figure (the encroachment is a
+      most over every position, not the fully open one), so a person checks.
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Bedroom door within apartment 101
+        measures:
+          moe_door_within_dwelling_unit: true
+      - id: p2
+        name: Unit entry door, its hinge and swing not drawn
+        measures:
+          moe_door_within_dwelling_unit: false
+    rows:
+    - part: p1
+      outcome: not_applicable
+    - part: p2
+      outcome: needs_review
+    expect: needs_review
+    note: Exception 2 lifts the restriction for a door within an R-2 dwelling unit; the unit's entry door isn't within it,
+      and how far it reaches into the corridor isn't measured.
+  - given:
+      occupancy_group: B
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Office door between two rooms marked one unit
+        measures:
+          moe_door_within_dwelling_unit: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: Exception 2 is for Groups R-2 and R-3 only.
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No door, nothing to check.
+  notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 5c; measured per door since GOD-106 (2026-12-21).
+    Exception 2 (doors within R-2 dwelling or sleeping units and R-3 dwelling units) takes a door out where both its rooms
+    carry one unit mark (Gordium: Unit) in a Group R-2 or R-3 building. A pocket door passes (it slides into its wall). Any
+    other door needs review, never a pass or a fail: its leaf, hinge side and how far it opens aren''t sent, and a door
+    fully open at 180 degrees may take as little as its thickness and hardware. Exception 1''s latch hardware only loosens
+    the 7 inches.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
   revised:
@@ -16308,9 +16386,21 @@ rules:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_1_4_floor_elevation
-  kind: flag
+  kind: rule
   topic: means_of_egress
   title: A floor or landing at the same level on each side of a door (BCNYS 1010.1.4)
+  check: moe_door_floor_step == 0
+  review_when:
+  - when: moe_door_floor_step > 0 and moe_door_floor_step <= 7.75
+    reason: 'The floors either side of the door are drawn at different heights, 7 3/4 inches or less apart: exception 4 allows
+      up to 1/2 inch from different finish materials, exception 6 up to 7 inches at a door serving an equipment space (not
+      required to be accessible, five occupants or fewer), exception 5 up to 4 inches to a Type B unit''s deck, patio or
+      balcony, and exceptions 2 and 3 up to 7 and 7 3/4 inches at an exterior
+      door, where the room beyond may be a porch, balcony or stoop Gordium can''t tell is outdoors; whether one applies isn''t
+      in the model, so a person checks.'
+  for_each: means_of_egress_door
+  fixed_on: placement
+  when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
     page: 323
@@ -16342,19 +16432,86 @@ rules:
       mm) above or below the landing on the egress side of the door.
   examples:
   - given: {}
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Bedroom door, both floors on one slab at Level 2
+        measures:
+          moe_door_floor_step: 0
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: The floor on each side of the door is at the same elevation, and each is level.
+  - given: {}
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Door from a corridor down to a sunken room 14 in below, no stair in either room
+        measures:
+          moe_door_floor_step: 14
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'A step of more than 7 3/4 inches at a door with no stair beside it: no exception allows it (the largest, exception
+      3 at an exterior door, is 7 3/4 inches; exception 1 needs a flight of stairs the door opens at the top of).'
+  - given: {}
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Door from a corridor down to a room 7 1/2 in below, no stair in either room
+        measures:
+          moe_door_floor_step: 7.5
+    rows:
+    - part: p1
+      outcome: needs_review
     expect: needs_review
-    note: 'A floor or landing on each side of every door, at the same elevation, level (an exterior landing at most 2 percent);
-      the exceptions allow a dwelling or sleeping unit''s door at the top step of an interior stair it doesn''t swing over
-      (Groups R-2 and R-3), an exterior landing up to 7 inches lower (Groups F, H, R-2 and S, off an accessible route, the
-      door, other than an exterior storm or screen door, not swinging over it) or 7 3/4 inches lower (Group U, and Group R-2 and
-      R-3 dwelling or sleeping units not required to be Accessible, Type A or Type B; such doors, storm and screen doors included, may swing over
-      either landing), 1/2 inch for finish materials, a Type B unit''s deck, patio or balcony with an impervious surface
-      up to 4 inches lower, and an equipment
-      space''s door (not required to be accessible by 1103.2.9, five occupants or fewer) up to 7 inches above or below: floor
-      levels at each door and landings aren''t in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 6c. The routes read each story as one level; the
-    floor on each side of a door, a landing''s slope and steps at a door aren''t measured. 1103.2.9 (Chapter 11) isn''t brought
-    in: whether an equipment space must be accessible is part of the person''s check.'
+    note: 'A step of 7 1/2 inches: exception 3 allows up to 7 3/4 inches at an exterior door of a dwelling unit, and the room
+      beyond may be a porch Gordium can''t tell is outdoors, so a person checks (review round 1).'
+  - given: {}
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Door between a corridor and a room 3/8 in higher
+        measures:
+          moe_door_floor_step: 0.375
+      - id: p2
+        name: Door to the outside, the ground outside not read
+    rows:
+    - part: p1
+      outcome: needs_review
+    - part: p2
+      outcome: needs_review
+    expect: needs_review
+    note: 'A small step may be finish materials (exception 4, 1/2 inch); outside a door the ground or landing isn''t read yet.
+      What a person checks there: a floor or landing on each side of the door, at the same elevation, level (an exterior
+      landing at most 2 percent); the exceptions allow a dwelling or sleeping unit''s door at the top step of an interior stair
+      it doesn''t swing over (Groups R-2 and R-3), an exterior landing up to 7 inches lower (Groups F, H, R-2 and S, off an
+      accessible route, the door, other than an exterior storm or screen door, not swinging over it) or 7 3/4 inches lower
+      (Group U, and Group R-2 and R-3 dwelling or sleeping units not required to be Accessible, Type A or Type B; such doors,
+      storm and screen doors included, may swing over either landing), 1/2 inch for finish materials, a Type B unit''s deck,
+      patio or balcony with an impervious surface up to 4 inches lower, and an equipment space''s door (not required to be
+      accessible by 1103.2.9, five occupants or fewer) up to 7 inches above or below.'
+  - given: {}
+    parts:
+      means_of_egress_door: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No door, nothing to check.
+  notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 6c; measured per door since GOD-106 (2026-12-21).
+    A door passes where the floors on its two sides are rooms on its own level, each at one elevation the Revit host confirmed
+    against the slab under the whole room, level, wholly on a slab, with no flight of stairs standing in it, and the two
+    within 1/16 inch: the floors as drawn are read as the finished floors (as every ceiling height and sill is). It fails
+    only where they are more than 7 3/4 inches apart (exception 3''s most, at an exterior door of a dwelling unit: a room
+    beyond the door may be a porch or stoop the outdoor reading can''t tell, review round 1; exception 1 needs a flight in
+    one of the rooms, which then isn''t measured). Every other door needs review: any door while a ramp, alternating tread device or ship''s ladder isn''t
+    ruled out (one may stand at it) or where the flights stand isn''t known, a door to
+    the outside (the ground or landing outside a door isn''t read yet, so exceptions 2 and 3 and the 2 percent exterior
+    slope are a person''s check), a door beside a stair''s room (it may open onto a step or landing), or a floor not so
+    read. 1103.2.9 (Chapter 11) isn''t brought in: whether an equipment space must be accessible is part of the person''s
+    check.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_1_5_landings
@@ -26943,10 +27100,286 @@ rules:
     expect: needs_review
     note: 'Handrail height, from the line connecting the nosings or the ramp''s surface, uniform, 34 to 38 inches (30 to 34
       at alternating tread devices and ship''s ladders), fittings and bendings at transitions excepted (and within Group R-3
-      and R-2 dwelling units at winders, guards and the start of a flight): the Building Code check measures no handrail of
-      a flight but its sides (1011.11), so a person''s check.'
+      and R-2 dwelling units at winders, guards and the start of a flight): each flight''s handrails over the flight are
+      measured in the flight''s own row (Handrail height over a flight); a ramp''s handrails, an alternating tread device''s or ship''s
+      ladder''s, and a handrail over a landing between flights aren''t measured, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
-    Shown for every building.
+    Shown for every building. Since GOD-101 (2026-12-21) the flights' handrails are measured in the
+    rule Handrail height over a flight, and this flag keeps the rest (ramps, alternating tread devices and ship's ladders,
+    landings).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_2_stair_handrail_height
+  kind: rule
+  topic: means_of_egress
+  title: Handrail height over a flight (BCNYS 1014.2)
+  check: stair_handrail_height_most >= 34 and stair_handrail_height_low_side >= 34
+  review_when:
+  - when: stair_handrail_height_low_side >= 34 and stair_handrail_height_most > 38
+    reason: 'A handrail''s top is more than 38 inches over the line connecting the nosings somewhere over the flight: exceptions
+      1 and 2 let fittings or bendings exceed it at a transition (between flights; within Group R-2 and R-3 dwelling units
+      also at winders, to a guard or at the start of a flight), and where the high point stands isn''t read, so a person
+      checks.'
+  - when: stair_handrail_height_low_side >= 34 and stair_handrail_height_least < 34
+    reason: 'The lowest top read is under 34 inches, but it may be a ledge of the rail''s profile below its top (every upward
+      face of a handrail is read as a top), so a person checks the handrail''s top there.'
+  - when: stair_handrail_height_low_side >= 34 and not stair_handrail_height_uniform
+    reason: 'A handrail''s top over the line connecting the nosings varies more than the reading''s precision over the flight
+      (or a ledge of its profile is read as a top): whether its height is uniform, as 1014.2 asks, a person checks.'
+  - when: stair_handrail_height_low_side < 34 and not stair_in_exit_enclosure
+    reason: 'Every top of a side''s handrails is under 34 inches, but 1014.1 holds to 1014.2 only the handrails 1011.11
+      requires, and a flight not shown to stand in an exit stair enclosure may need none (1011.11 exceptions 2 and 4: a single change in elevation on
+      a deck, patio or walkway; three or fewer risers within a Group R-2 or R-3 dwelling unit) or be a stepped aisle: a
+      person checks whether this handrail is a required one.'
+  - when: stair_handrail_height_low_side < 34 and stair_riser_count <= 2
+    reason: 'Every top of a side''s handrails is under 34 inches, but a flight of one or two risers may need no handrail
+      (1011.11 exception 3, a single riser at a Group R-3 entrance or egress door; exception 5, a platform lift''s floor as its upper landing), and
+      1014.1 holds to 1014.2 only the handrails 1011.11 requires: a person checks.'
+  - when: stair_handrail_height_low_side < 34 and stair_handrail_height_most >= 34 and stair_spiral
+    reason: 'Every top of one side''s handrails is under 34 inches while the other side''s reaches 34, but a spiral stairway
+      may have a handrail on one side only (1011.11 exception 1), and 1014.1 holds to 1014.2 only the handrails 1011.11
+      requires; the flight isn''t shown to be other than a spiral stairway, so a person checks.'
+  for_each: stair
+  fixed_on: placement
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 32
+    - 44
+    quote: '1014.2 Height. Handrail height, measured from a line connecting the nosings of flights of stairs or finish surface
+      of ramp slope, shall be uniform, not less than 34 inches (864 mm) and not more than 38 inches (965 mm). Handrail height
+      of alternating tread devices and ship’s ladders, measured from a line connecting the nosings, shall be uniform, not
+      less than 30 inches (762 mm) and not more than 34 inches (864 mm). Exceptions: 1. Where handrail fittings or bendings
+      are used to provide continuous transition between flights, the fittings or bendings shall be permitted to exceed the
+      maximum height. 2. In Group R-3 occupancies; within dwelling units in Group R-2 occupancies; and in Group U occupancies
+      that are associ- ated with a Group R-3 occupancy or associated with individual dwelling units in Group R-2 occupancies;
+      where handrail fittings or bendings are used to provide continuous transition between flights, transition at winder
+      treads, transition from handrail to guard, or where used at the start of a flight, the handrail height at the fittings
+      or bendings shall be permitted to exceed the maximum height. 3. Handrails on top of a guard where permitted along stepped
+      aisles and ramped aisles in accordance with Section 1030.16.'
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 28
+    - 31
+    quote: 1014.1 Where required. Handrails serving flights of stairways, ramps, stepped aisles and ramped aisles shall be
+      adequate in strength and attachment in accordance with Section 1607.9. Handrails required for flights of stairways by
+      Section 1011.11 shall comply with Sections 1014.2 through 1014.10. Handrails required for ramps by Section 1012.8 shall
+      comply with Sections 1014.2 through 1014.9. Handrails for stepped aisles and ramped aisles required by Section 1030.16
+      shall comply with Sections 1014.2 through 1014.9.
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 12
+    - 13
+    quote: 1011.11 Handrails. Flights of stairways shall have handrails on each side and shall comply with Section 1014.
+      Where glass is used to provide the handrail, the handrail shall comply with Section 2407.
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 14
+    - 29
+    quote: 'Exceptions: 1. Flights of stairways within dwelling units and flights of spiral stairways are permitted to have
+      a handrail on one side only. 2. Decks, patios and walkways that have a single change in elevation where the landing
+      depth on each side of the change of elevation is greater than what is required for a landing do not require handrails.
+      3. In Group R-3 occupancies, a change in elevation consisting of a single riser at an entrance or egress door does
+      not require handrails. 4. Changes in room elevations of three or fewer risers within dwelling units and sleeping units
+      in Groups R-2 and R-3 do not require handrails. 5. Where a platform lift is in a stationary position and the floor
+      of the platform lift serves as the upper landing of a stairway, handrails shall not be required on the stairway, provided
+      that all of the following criteria are met: 5.1. The stairway contains not more than two risers. 5.2. A handhold,
+      positioned horizontally or vertically, is located on one side of the stairway adjacent to the top landing. 5.3. The
+      handhold is located not less than 34 inches (864 mm) and not more than 42 inches (1067 mm) above the bottom landing
+      of the stairway. 5.4. The handhold gripping surface complies with Section 1014.4, and is not less than 4.5 inches
+      (114 mm) in length.'
+  examples:
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 34.5
+          stair_handrail_height_most: 36
+          stair_handrail_height_low_side: 34.5
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: pass
+    expect: pass
+    note: 'Every handrail''s top 34 1/2 to 36 in over the nosings, uniform: within 34 to 38 in.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 36
+          stair_handrail_height_most: 36
+          stair_handrail_height_low_side: 36
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: pass
+    expect: pass
+    note: 'A handrail 36 in high all along the flight.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 29.5
+          stair_handrail_height_most: 31
+          stair_handrail_height_low_side: 29.5
+          stair_handrail_height_uniform: true
+          stair_in_exit_enclosure: true
+          stair_riser_count: 9
+    rows:
+    - part: s1
+      outcome: fail
+    expect: fail
+    note: 'In an exit stair enclosure, nine risers: a required handrail (1011.11, so 1014.1 holds it to 1014.2). Even the highest top of every handrail over the flight is 31 in, under 34 in: no exception lowers it (30 to 34 in is for alternating tread devices and ship''s ladders, which a flight of stairs isn''t).'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 30
+          stair_handrail_height_most: 31
+          stair_handrail_height_low_side: 30
+          stair_handrail_height_uniform: true
+          stair_in_exit_enclosure: false
+          stair_riser_count: 2
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Two risers, not shown in an exit stair enclosure, its handrail 31 in high: the flight may need no handrail (1011.11
+      exceptions 3 to 5), and 1014.2 binds only a required one (1014.1), so a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 32.5
+          stair_handrail_height_most: 34
+          stair_handrail_height_low_side: 34
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Highest top 34 in, lowest read 32 1/2 in: the low reading may be a ledge of the rail below its top, so a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 35
+          stair_handrail_height_most: 37
+          stair_handrail_height_low_side: 36
+          stair_handrail_height_uniform: false
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Within 34 to 38 in, but a handrail varies 2 in over the flight: whether it is uniform, a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 36
+          stair_handrail_height_most: 38.5
+          stair_handrail_height_low_side: 36
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A top 38 1/2 in high somewhere: a fitting at a transition may exceed 38 in (exceptions 1 and 2), so a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 30
+          stair_handrail_height_most: 36
+          stair_handrail_height_low_side: 30
+          stair_handrail_height_uniform: true
+          stair_in_exit_enclosure: true
+          stair_riser_count: 9
+          stair_spiral: false
+    rows:
+    - part: s1
+      outcome: fail
+    expect: fail
+    note: 'In an exit stair enclosure, nine risers, a straight flight (not a spiral stairway): 1011.11 requires a handrail
+      on each side, and no exception reaches it. The right handrail is 36 in high, but every top of the left one is 30 in,
+      under 34 in: that side''s required handrail is too low, whatever the other side''s is.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 30
+          stair_handrail_height_most: 36
+          stair_handrail_height_low_side: 30
+          stair_handrail_height_uniform: true
+          stair_in_exit_enclosure: true
+          stair_riser_count: 9
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The same flight, but not shown to be other than a spiral stairway, which may have a handrail on one side only
+      (1011.11 exception 1): the low side''s handrail may not be a required one, so a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The handrails aren''t sent (the architect hasn''t ticked that every guard and handrail is drawn as a railing), or
+      none is drawn: no height to measure, so a person checks (1011.11 asks for the handrails themselves).'
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: no flight''s handrail to measure (a ramp''s stays the flag Handrail height''s check).'
+  notes: GOD-101 (2026-12-21). 1014.1 holds to 1014.2 the handrails 1011.11 requires, so a low handrail fails only on a
+    flight shown in an exit stair enclosure with more than two risers, where no exception of 1011.11 reaches; one side's
+    handrail alone fails there (1011.11 asks for one on each side) where the flight is shown not to be a spiral stairway,
+    whose exception 1 asks for one side only. Each flight's handrails, from the railings the add-in reads as its handrails (StairReader.cs
+    Handrails, only on the tick that every guard and handrail is drawn as a railing), measured from their drawn top faces
+    over the flight's plan (the stair measuring in Gordium's model reading). The least top read may understate the true least (a lower
+    upward face of the rail counts), so it never fails; only a side whose greatest top is under 34 inches fails. A stair flight in the
+    format's stairs list is a stair, never an alternating tread device or ship's ladder (their own lists), so 34 to 38
+    inches applies. Ramps and landings between flights stay with the flag Handrail height (BCNYS 1014.2).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1014_3_handrail_lateral_location

@@ -86,7 +86,10 @@ def test_apply_gives_the_rules_the_room_and_the_risers():
     assert part["measures"] == {"stair_handrail_sides": 1, "stair_in_exit_enclosure": True, "stair_riser_count": 3,
                                 "stair_handrail_each_side": False}
     # no foot or overhead given: the headroom past the bottom riser isn't measured, with the interior measuring's reason
-    assert set(part["not_measured"]) == {"stair_headroom_past_bottom"}
+    # nor the handrails' height (BCNYS 1014.2, GOD-101), for the same reason
+    assert set(part["not_measured"]) == {"stair_headroom_past_bottom", "stair_handrail_height_least",
+                                         "stair_handrail_height_most", "stair_handrail_height_uniform",
+                                         "stair_handrail_height_low_side"}
     assert "bottom elevation" in part["not_measured"]["stair_headroom_past_bottom"]
 
 

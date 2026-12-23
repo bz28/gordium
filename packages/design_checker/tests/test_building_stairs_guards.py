@@ -30,7 +30,10 @@ def _law(*rules):
 STAIR_RULE = {"id": "t.stair", "for_each": "stair"}
 GUARD_RULE = {"id": "t.guard", "for_each": "open_side"}
 STORY_RULE = {"id": "t.story", "for_each": "story"}
-BUILDING_OWN = ("stair_in_exit_enclosure", "stair_riser_count", "stair_headroom_past_bottom", "stair_handrail_each_side")
+from model_measurement.routes.stair_rooms import HANDRAIL_HEIGHTS                     # GOD-101's 1014.2 heights
+
+BUILDING_OWN = ("stair_in_exit_enclosure", "stair_riser_count", "stair_headroom_past_bottom", "stair_handrail_each_side",
+                *HANDRAIL_HEIGHTS)
 
 
 def _without_own(stairs):

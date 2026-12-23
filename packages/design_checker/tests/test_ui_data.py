@@ -647,7 +647,7 @@ def test_the_contents_list_every_chapter_and_never_hide_a_rows_section(apartment
     assert sections["1018"]["whole"] is True and sections["1019"]["whole"] is True   # group 9d review round 1
     assert all(sections[s]["whole"] is True for s in ("1021", "1022", "1023", "1024", "1025", "1026", "1027", "1028", "1029"))   # groups 9e to 9g
     assert sections["1006"]["coverage"] == "rules" and sections["1006"]["whole"] is False
-    assert sections["1017"]["whole"] is True and sections["1014"]["coverage"] == "flag"   # handrails: 7f's flags
+    assert sections["1017"]["whole"] is True and sections["1014"]["coverage"] == "rules"   # handrails: 1014.2's height, measured (GOD-101)
     assert sections["1015"]["whole"] is True and sections["1015"]["coverage"] == "rules"   # guards, windows: 7f's
     assert sections["1011"]["coverage"] == "rules" and sections["1011"]["whole"] is False          # group 7c's stairs
     assert sections["1010"]["coverage"] == "rules" and sections["1010"]["whole"] is True   # group 6a: 1010.1, 1010.1.1;

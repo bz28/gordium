@@ -3252,7 +3252,7 @@ pieces:
     rules:
     - general.bc_1005_6_convergence
   1005.7.1:
-    label: flag
+    label: rule
     heading: Encroachment › Doors
     rules:
     - general.bc_1005_7_1_door_encroachment
@@ -3582,7 +3582,7 @@ pieces:
     rules:
     - general.bc_1010_1_3_2_sliding_door_latch
   1010.1.4:
-    label: flag
+    label: rule
     heading: General › Floor elevation
     rules:
     - general.bc_1010_1_4_floor_elevation
@@ -4074,10 +4074,11 @@ pieces:
     rules:
     - general.bc_1014_1_handrails_strength
   '1014.2':
-    label: flag
+    label: rule
     heading: Handrails › Height
     rules:
     - general.bc_1014_2_handrail_height
+    - general.bc_1014_2_stair_handrail_height
   '1014.3':
     label: flag
     heading: Handrails › Lateral location
