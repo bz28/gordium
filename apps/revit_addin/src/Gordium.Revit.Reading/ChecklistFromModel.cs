@@ -337,7 +337,7 @@ public static class ChecklistFromModel
     public static string? LineWords(ChecklistItem item, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return BuildingChecklist.FoldsAsNotFound(item) ? null : HintWords(item, draft);
+        return BuildingChecklist.FoldsAsNotFound(item, draft) ? null : HintWords(item, draft);
     }
 
     /// <summary>How <see cref="HintWords"/> begins a reading of none: the architect's to confirm, as of the last check.</summary>

@@ -370,13 +370,13 @@ internal sealed class MoreFactsStep : ISetupStep
         if (folded > 0)
             card.Children.Add(Muted(BuildingChecklist.FoldedBlankWords(folded, items.Count - BuildingChecklist.Shown), top: 4, wrap: true));
         // what the model scan found none of, folded under one short heading (GOD-87), never under each line
-        var notFound = BuildingChecklist.NotFound(items);
+        var notFound = BuildingChecklist.NotFound(items, _draft);
         if (notFound.Count > 0)
         {
             var list = new C.StackPanel();
             foreach (var i in notFound)
             {
-                var t = Muted(BuildingChecklist.NotFoundLine(i), top: 2, wrap: true);
+                var t = Muted(BuildingChecklist.NotFoundLine(i, _draft), top: 2, wrap: true);
                 t.Tag = NotFoundLineTag;
                 list.Children.Add(t);
             }

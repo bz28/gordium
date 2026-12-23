@@ -402,19 +402,32 @@ public static class BuildingChecklist
 
     /// <summary>The lines whose model scan found none, sure of it (the "none found: …" words with where it looked):
     /// said once under <see cref="NotFoundHeading"/>, folded, never under each line (GOD-87). A suggestion (one drawn)
-    /// and a read that can't be sure stay on their own line: those are left for the architect.</summary>
-    public static IReadOnlyList<ChecklistItem> NotFound(IReadOnlyList<ChecklistItem> items) =>
-        (items ?? throw new ArgumentNullException(nameof(items))).Where(FoldsAsNotFound).ToList();
+    /// and a read that can't be sure stay on their own line: those are left for the architect. <paramref name="draft"/>:
+    /// the form's answers, which decide the hint a line shows (<see cref="ShownHint"/>).</summary>
+    public static IReadOnlyList<ChecklistItem> NotFound(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
+        (items ?? throw new ArgumentNullException(nameof(items))).Where(i => FoldsAsNotFound(i, draft)).ToList();
 
-    /// <summary>Whether a line's model scan is said under <see cref="NotFoundHeading"/> rather than on the line: none
-    /// found and sure of it. Never a reading of none (<see cref="ChecklistHint.ReadNone"/>, GOD-97): that is offered to
-    /// confirm, on its line first under "Use what the model shows", never folded away from the button that takes it.</summary>
-    public static bool FoldsAsNotFound(ChecklistItem item) =>
-        (item ?? throw new ArgumentNullException(nameof(item))).Hint is { Drawn: false, Unsure: false, ReadNone: false };
+    /// <summary>The hint a line shows as the form stands (<see cref="ChecklistFromModel.HintWords"/>'s): a reading of none
+    /// (<see cref="ChecklistHint.ReadNone"/>, GOD-97) while the line is blank, and once the architect has answered it the
+    /// line's own hint the reading stood over (<see cref="ChecklistHint.Instead"/>, the Ramps line's "none found: …").</summary>
+    public static ChecklistHint? ShownHint(ChecklistItem item, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Hint is { ReadNone: true } h && !item.Blank(draft) ? h.Instead : item.Hint;
+    }
 
-    /// <summary>A line under <see cref="NotFoundHeading"/>: "Elevators or lifts: none found: …".</summary>
-    public static string NotFoundLine(ChecklistItem item) =>
-        $"{(item ?? throw new ArgumentNullException(nameof(item))).Title}: {item.Hint?.Words}";
+    /// <summary>Whether a line's model scan is said under <see cref="NotFoundHeading"/> rather than on the line: the hint
+    /// it shows (<see cref="ShownHint"/>) is none found and sure of it. Never a reading of none still waiting to be
+    /// confirmed (GOD-97): that is offered on its line, first under "Use what the model shows", never folded away from
+    /// the button that takes it. Once its line is answered, its own sure "none found" folds like any other (review round
+    /// 2 of #611: Ramps' was said on its line while Shafts' sat in the fold).</summary>
+    public static bool FoldsAsNotFound(ChecklistItem item, SetupDraft? draft) =>
+        ShownHint(item, draft) is { Drawn: false, Unsure: false, ReadNone: false };
+
+    /// <summary>A line under <see cref="NotFoundHeading"/>: "Elevators or lifts: none found: …", in the words of the hint
+    /// it shows (<see cref="ShownHint"/>).</summary>
+    public static string NotFoundLine(ChecklistItem item, SetupDraft? draft) =>
+        $"{(item ?? throw new ArgumentNullException(nameof(item))).Title}: {ShownHint(item, draft)?.Words}";
 
     /// <summary>What ticking "None of the others" chooses: each blank line's "none" value, and nothing else (a line
     /// answered, in the model or the form, keeps its answer), never a line the model shows one on (plan A2: never "none"
