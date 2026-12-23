@@ -15,6 +15,7 @@ import pytest
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
 from model_measurement.routes import measure
+from model_measurement import routes as routes_module
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -1698,8 +1699,18 @@ def test_a_split_level_beside_the_doors_own_is_always_added():
     assert _values(d, "moe_door_occupant_load") == pytest.approx([0, 60])
 
 
-@pytest.mark.parametrize("levels, roof", [([routes_notes] , False) for routes_notes in occupant_load.ROUTES_NOTES]
-                         + [(["L3"], True), (["L3", occupant_load.ROUTES_NOTES[0]], True)])
+# every note the routes put among a door's other levels, read from the routes module itself (never from
+# occupant_load.ROUTES_NOTES, which this pins: a note left out of it would lose its case, #643's review round 3)
+ROUTES_OWN_NOTES = [v for k, v in sorted(vars(routes_module).items())
+                    if (k == "UNLISTED_LEVEL" or k.startswith("WAY_IN_")) and isinstance(v, str)]
+
+
+def test_every_routes_note_is_one_of_occupant_loads_routes_notes():
+    assert len(ROUTES_OWN_NOTES) >= 4 and set(ROUTES_OWN_NOTES) == set(occupant_load.ROUTES_NOTES)
+
+
+@pytest.mark.parametrize("levels, roof", [([note], False) for note in ROUTES_OWN_NOTES]
+                         + [(["L3"], True), (["L3", routes_module.UNLISTED_LEVEL], True)])
 def test_a_doors_other_levels_ask_for_not_a_story_only_where_a_real_level_is_open(levels, roof):
     """GOD-135 (round 4 of #643's review): a door whose other levels not worked out are only the routes' own notes (a
     level not listed, a way in not proven) is never told Gordium: Not a story settles it; with a real level among
