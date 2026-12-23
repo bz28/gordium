@@ -2760,7 +2760,7 @@ rules:
   topic: means_of_egress
   title: Stories without exterior wall openings (BCNYS 903.2.11.1)
   applies_when: not occupancy_group in ["U"]
-  met_when: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1 or sprinklered_903_3_1_2
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2789,15 +2789,21 @@ rules:
       sprinklered_903_3_1_1: true
     expect: met_as_stated
     note: 'Sprinklered throughout per 903.3.1.1 (NFPA 13), as the building states it: what this section requires is there, met as stated.'
+  - given:
+      sprinklered_903_3_1_2: true
+    expect: met_as_stated
+    note: 'Sprinklered throughout per 903.3.1.2 (NFPA 13R), as the building states it, in a Group R building within that
+      section''s limits: "automatic sprinkler systems in Group R occupancies shall be permitted to be installed throughout
+      in accordance with NFPA 13R", so what this section requires is there, met as stated.'
   notes: '903.2.11.1: in every group but U; met as stated in a building stated sprinklered throughout per 903.3.1.1, set aside in a
-    building stated Group U. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.'
+    building stated Group U. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass. Met as stated too where the building is stated sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits (GOD-94, 2026-12-21): 903.3.1 lets a Group R building within 903.3.1.2''s limits have its system installed per NFPA 13R in place of 903.3.1.1 ("unless otherwise permitted by Sections 903.3.1.2 and 903.3.1.3"), and 903.2.11.1 names no standard.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_1_1_opening_dimensions
   kind: flag
   topic: means_of_egress
   title: Those openings' size and fire department access (BCNYS 903.2.11.1.1)
-  applies_when: not sprinklered_903_3_1_1 and not occupancy_group in ["U"]
+  applies_when: not (sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and not occupancy_group in ["U"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2816,8 +2822,17 @@ rules:
       sprinklered_903_3_1_1: true
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
+  - given:
+      sprinklered_903_3_1_2: true
+    expect: not_applicable
+    note: 'Sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits, as the building states it: the openings
+      903.2.11.1 counts are not needed, so their size and access are set aside: not applicable.'
+  - given:
+      sprinklered_903_3_1_1: false
+    expect: needs_review
+    note: 'No NFPA 13 system, and NFPA 13R not known to count: the openings may be needed, a person''s check.'
   notes: '903.2.11.1.1: the openings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    c).'
+    c). Set aside too where the building is stated sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits (GOD-94, 2026-12-21): such a building meets 903.2.11.1 (903.3.1), so the openings are not needed.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_1_2_openings_on_one_side
@@ -2825,7 +2840,7 @@ rules:
   topic: means_of_egress
   title: Openings on one side only (BCNYS 903.2.11.1.2)
   applies_when: not occupancy_group in ["U"]
-  met_when: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1 or sprinklered_903_3_1_2
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2844,8 +2859,14 @@ rules:
       sprinklered_903_3_1_1: true
     expect: met_as_stated
     note: 'Sprinklered throughout per 903.3.1.1 (NFPA 13), as the building states it: what this section requires is there, met as stated.'
+  - given:
+      sprinklered_903_3_1_2: true
+    expect: met_as_stated
+    note: 'Sprinklered throughout per 903.3.1.2 (NFPA 13R), as the building states it, in a Group R building within that
+      section''s limits: "automatic sprinkler systems in Group R occupancies shall be permitted to be installed throughout
+      in accordance with NFPA 13R", so what this section requires is there, met as stated.'
   notes: '903.2.11.1.2: the openings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.'
+    c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass. Met as stated too where the building is stated sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits (GOD-94, 2026-12-21): 903.3.1 lets a Group R building within 903.3.1.2''s limits have its system installed per NFPA 13R in place of 903.3.1.1 ("unless otherwise permitted by Sections 903.3.1.2 and 903.3.1.3"), and 903.2.11.1 names no standard.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_1_3_basements
@@ -2853,7 +2874,7 @@ rules:
   topic: means_of_egress
   title: Basements far from openings (BCNYS 903.2.11.1.3)
   applies_when: not occupancy_group in ["U"]
-  met_when: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1 or sprinklered_903_3_1_2
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2872,8 +2893,14 @@ rules:
       sprinklered_903_3_1_1: true
     expect: met_as_stated
     note: 'Sprinklered throughout per 903.3.1.1 (NFPA 13), as the building states it: what this section requires is there, met as stated.'
+  - given:
+      sprinklered_903_3_1_2: true
+    expect: met_as_stated
+    note: 'Sprinklered throughout per 903.3.1.2 (NFPA 13R), as the building states it, in a Group R building within that
+      section''s limits: "automatic sprinkler systems in Group R occupancies shall be permitted to be installed throughout
+      in accordance with NFPA 13R", so what this section requires is there, met as stated.'
   notes: '903.2.11.1.3: the openings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.'
+    c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass. Met as stated too where the building is stated sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits (GOD-94, 2026-12-21): 903.3.1 lets a Group R building within 903.3.1.2''s limits have its system installed per NFPA 13R in place of 903.3.1.1 ("unless otherwise permitted by Sections 903.3.1.2 and 903.3.1.3"), and 903.2.11.1 names no standard.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_2_chutes

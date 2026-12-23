@@ -1,21 +1,21 @@
 {
  "files": {
-  "A-601.svg": "86e578ebde0bdf077daf67d38c9760757af84204da41d98d7d62a525fb60bf4d",
-  "G-001.svg": "7818df1ebe5bc4c75c5198bf8846f81a7a58fa6a0b8c1db5f2b85b128f79c0fa",
-  "G-002.svg": "6a37ab5e8691a9daa1de80440b0bc06258a25f62d59941c1545b0d4eb02dafc3",
-  "G-003.svg": "c35b76834a52821338c08d4a15f1761826c14c1c983fdb2691a934802844d25b",
-  "G-004.svg": "d36d595f4f55325ff69fb1d7469bc9997c67581c0cdb3c726cca5847a0759447",
-  "G-005.svg": "55fb9f74cb5c4d41246a74f844f21b1e76e80af73d22b16bfdfae304c5694c71",
-  "LS-101.svg": "ad6dbfa6c0cacc891912dd5b62475179d963874e63d1dea0202ee0810d74a6ab",
-  "code_analysis.csv": "3a6d64115fc1705eec1f1cc223f4df862e2f33675148eaef87dd520598633542",
-  "escape_window_schedule.csv": "070f0c5c52dfbfd01b833c68f438d59a1cad35bc9d418da6e5e468577012f967",
-  "permit_sheets.pdf": "718e07cd77b16d18c7fba70ece7fbb7b7ffd6b42e31195ee2a1a80eb8a060886"
+  "A-601.svg": "5e7ff6b18708c3bc4d5956143f908bda62fffbd6b725887346708fd48b163a82",
+  "G-001.svg": "ace0e1167aeaf70e5339f96be808321c8ce1ef813df747af4d7f57d1306031de",
+  "G-002.svg": "2da4ded6f41e881ff5a51c16ebf565e7ada9291b57771fb4cbe3dc9cc8efb5b8",
+  "G-003.svg": "8c982a6149e3d0042a8a4e2c65a08c637e8b85d9ebf001ca7d8d68a654d93bb9",
+  "G-004.svg": "6ed332642f94a3ee6a05db0198b5fa9d6a29a4b83373f68dea54ea330ffdf1a9",
+  "G-005.svg": "fe4cae97b147c95db49df77a1a59a6665ba2bb7196df86362d49a9e21ad61b2d",
+  "LS-101.svg": "5786fc19e10ca8e7589de4a733f5b76bae0e8c55aae2ff4b268971376130fba8",
+  "code_analysis.csv": "6985fc8b2dfbb22d0b95ed6b11aef1976d8e4123ce66d7483985fdc8e26f969a",
+  "escape_window_schedule.csv": "fa4bd76188aabb938595589e0a68f8dc8fa45c195dc399b5e1ef04b988c3b5b9",
+  "permit_sheets.pdf": "deb0c4188a916bef1f32ef4613d0d6241ab7d8a9cca5d828fe92c3acf1285df9"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "453a8d38380786e26263065bbf2d2fc2d038bb68ad90a61013785bae918c4020"
+  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "4469b5c08389546ccecbaff524a2803992992da2331731b9fa63c5f8900f700e"
+  "new_york/ithaca_city": "e802232f8db9f4b4cfc57ad7858c943d2a32770b3dded08726645f2138a6f91b"
  },
- "worker_fingerprint": "b636133f68fc3b1d2232ece8c79816ac9f0e61d1afc9fca2dea052f97c2cca83"
+ "worker_fingerprint": "d0e3bda7c24e5df5d8495725b203179a922b3f4e25a0477490c5c17a91ec6785"
 }
