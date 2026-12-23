@@ -81,7 +81,7 @@ by the same test (its law applies only where the building has the feature): Fire
 716.3.2.1.1.1), smoke barriers 3 (709.2, 715.9, 717.5.5), smoke partitions 2 (710.2, 717.5.7), horizontal exits 2
 (717.5.1.1, 717.5.2.1), shafts or floor openings 20: 10 with Elevators or lifts too, where the shaft may be a hoistway
 (712.1.3 to 712.1.3.2, 712.1.10, 712.1.10.2, 713.3, 713.12.1, 717.1.1, 717.5.3, 717.5.3.1), and 10 alone (floor
-openings, atriums and chutes: 707.3.6, 712.1.2, 712.1.7, 712.1.10.1, 712.1.13.1, 713.13.1 to 713.13.6, 716.2.6.3). It
+openings, atriums and chutes: 707.3.6, 712.1.2, 712.1.7, 712.1.10.1, 712.1.13.1, 713.13.1 to 713.13.3, 713.13.6, 716.2.6.3). It
 sets five aside from none: 703.4 (rated glazing may be part of a wall, which Fire-rated glazing doesn't ask), 712.1.8,
 712.1.10.3 and 712.1.15 (a chimney, a duct or a skylight may not read as a floor opening), and 717.2.1 (Smoke control
 or pressurization is read only beside the facts that can require one). 223 in all.

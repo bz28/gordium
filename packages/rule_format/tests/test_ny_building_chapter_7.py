@@ -786,7 +786,7 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
     # flags; 716.2.6's pointer names the one hardware piece left out
     for pid, words in (("716.2.7", "readily opened from the outside"), ("716.2.8", "approved automatic-closing devices")):
         assert labels[pid]["label"] == "flag" and words in " ".join(_shown_note(_flags(book, pid)[0]).split()), pid
-    assert "716.2.6.3 (chute intake doors), which this list skips" in labels["716.2.6"]["reason"]
+    assert "716.2.6.3's chute intake doors among them" in labels["716.2.6"]["reason"]
     # review round 2: every rolling fire shutter, wherever installed (the bracket names examples, never a limit), and
     # 716.3.2.1.3's '9 inch' recorded as UL 9's number, not a length
     rolling = " ".join(_shown_note(_flags(book, "716.2.8")[0]).split())
@@ -822,8 +822,7 @@ def test_the_plans_part_e1_counts_are_the_datas(labels):
 
 def test_part_f_flags_a_feature_question_does_not_cover_show_for_every_building(book):
     """Review round 1 of part f (P1): 703.4 was set aside by a No to Fire-rated glazing, which asks only about fire
-    windows and glass in fire doors, while 703.4 also reaches rated glazing in a wall (707; 716.1.2.3); 712.1.15's
-    skylights pierce a roof, and 712.1.8's chimneys and 712.1.10.3's ducts may not read as floor openings to an
+    windows and glass in fire doors, while 703.4 also reaches rated glazing in a wall (707; 716.1.2.3); 712.1.15's skylights pierce a roof (the Setup form asks only of a floor), and 712.1.8's chimneys and 712.1.10.3's ducts may not read as floor openings to an
     architect answering Shafts or floor openings; 717.2.1's smoke control systems would have been the only flag set aside
     by Smoke control or pressurization alone, where 909.20's flags read it only beside the facts that can require one.
     A No there must never set these aside: each shows for every building."""
@@ -833,3 +832,31 @@ def test_part_f_flags_a_feature_question_does_not_cover_show_for_every_building(
                 "general.bc_717_2_1_smoke_control_system"):
         assert "applies_when" not in rules[rid], rid
         assert "Shown for every building" in rules[rid]["notes"], rid
+
+
+def test_the_plans_part_f_counts_are_the_datas(book):
+    """Review round 2 of part f: the plan's part f status line (pieces, definitions, flags, pointers, headings,
+    where-provided flags) is worked out from the data, as part e1's is, so it can't drift (round 1 found a
+    placeholder there)."""
+    part_f = {p: v for p, v in load(LABELS)["labels"].items() if "Chapter 7 part f" in v.get("notes", "")}
+    definitions = sum(p.startswith("202:") for p in part_f)
+    by = {k: sum(v["label"] == k for v in part_f.values()) for k in ("flag", "reference", "not_for_checking")}
+    flags = {v["reason"].rsplit("(", 1)[1].rstrip(").") for v in part_f.values() if v["label"] == "flag"}
+    where = sum(1 for r in book if r["id"] in flags and "applies_when" in r and "construction_type" not in r["applies_when"])
+    plan = " ".join((REPO / "docs/decisions/2026-11-26_ny_building_chapter_7.md").read_text(encoding="utf-8").split())
+    line = plan.split("**f: the rest of the chapter", 1)[1]
+    assert f"and {definitions} definitions: {len(part_f)} pieces" in line
+    assert f"{by['flag']} flags, {by['reference']} references" in line
+    assert f"and {by['not_for_checking']} section headings" in line
+    assert f"{where} are where-provided" in line
+    assert "APT" not in line
+
+
+def test_sources_comments_call_no_part_f_section_not_brought_in():
+    """Review round 1 of part f: sources.yaml's comments for parts a to e2 each named the Chapter 7 pieces they left
+    out as 'not brought in' or 'not means of egress'; part f brings them in, so each such clause now says so."""
+    text = (NY / "1_source_documents/sources.yaml").read_text(encoding="utf-8")
+    comments = " ".join(line.split("#", 1)[1].strip() for line in text.splitlines() if line.lstrip().startswith("#"))
+    for clause in re.findall(r"\(([^()]*(?:\([^()]*\)[^()]*)*)\)", comments):
+        if re.search(r"\b7(0[1-9]|1\d|2[0-2])\.", clause) and re.search(r"not means of egress|not brought in", clause):
+            assert "brought in by part f" in clause, clause

@@ -799,7 +799,7 @@ results:
   # the walls, floors, shafts, joints, ducts, concealed spaces and plaster these parts left out, Sections 720 to 722's
   # ratings by listing or calculation): nothing they ask is in the model, so each is a person's check; the ones that
   # turn on a feature (shafts or floor openings, elevators, fire-rated glazing, smoke barriers, smoke partitions,
-  # horizontal exits, a smoke control system) or a construction type the eval doesn't state need review too
+  # horizontal exits) or a construction type the eval doesn't state need review too
   general.bc_702_1_multiple_use_fire_assemblies: needs_review
   general.bc_703_2_1_3_restrained_classification: needs_review
   general.bc_703_2_1_4_supplemental_features: needs_review

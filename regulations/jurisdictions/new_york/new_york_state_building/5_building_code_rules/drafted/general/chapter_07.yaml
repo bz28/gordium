@@ -8554,7 +8554,8 @@ rules:
       supporting construction is protected to give the rating of the horizontal assembly it supports: what each opening is
       and how it is protected isn''t in the model, so a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-12-22), Chapter 7 part f (the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md).
-    Shown for every building: a skylight is an opening through a roof, which Gordium: Shafts or floor openings doesn''t ask about, so a No there never sets it aside (review round 1).'
+    Shown for every building: the Setup form asks Shafts or floor openings as an opening through a floor, and an architect may not count a skylight
+    as one, so a No there never sets it aside (review rounds 1 and 2).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_713_3_materials
