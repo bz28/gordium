@@ -1047,7 +1047,10 @@ def _pages_of(data: bytes, sha: str, only: list[int] | None = None, misreads: di
 SOURCE_FIELDS = {"file", "title", "publisher", "url", "downloaded_on", "sha256", "pages", "contents", "notes",
                  "adopted_on", "created_on", "quotable", "not_quotable_because", "layout", "chart_pages",
                  "kept_outside_repo", "copy", "terms", "edition", "in_force", "brought_in", "style",
-                 "short_title"}   # short_title: the name the Setup form and the results line say it by
+                 "short_title", "pdf_url"}   # short_title: the name the Setup form and the results line say it by
+# pdf_url: where the very PDF is served (https, ending .pdf), for a document whose `url` is a page about it rather than
+# the PDF (an archive.org item page): the results pane's Open the law and the spreadsheet's links open it at the page
+# cited (rule_export.workbook.pdf_url). The 2026-12-21 correctness audit: no Building Code row could open its page
 # Document layouts the section splitters know: ecode360 (document_extraction/sections.py), icc (an ICC code book,
 # document_extraction/icc_sections.py), two_column (a book in two columns read from its text layer, with its `style`:
 # document_extraction/columns.py and columns_sections.py)
@@ -1285,6 +1288,9 @@ def _source_entry_problems(entry: dict) -> list[str]:
         p.append("marked not quotable but 'not_quotable_because' is missing")
     if "layout" in entry and entry["layout"] not in LAYOUTS:
         p.append(f"'layout' must be one of {sorted(LAYOUTS)}")
+    if "pdf_url" in entry and not (isinstance(entry["pdf_url"], str) and re.fullmatch(r"https://\S+\.pdf",
+                                                                                       entry["pdf_url"])):
+        p.append("'pdf_url' must be an https address of the PDF itself, ending .pdf")
     chart_pages = entry.get("chart_pages", [])
     if not (isinstance(chart_pages, list) and all(type(n) is int and n >= 1 for n in chart_pages)
             and len(set(chart_pages)) == len(chart_pages)
@@ -2107,6 +2113,8 @@ _repo_file_names: set[str] | None = None
 # make that certificate stale.
 GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rulebooks", "venv", "dist", "build",
                    "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json",
+                   # and the twelve-unit with nothing stated (make_apartment_answer.py, the pane renders' "unstated" answer)
+                   "twelve_unit_apartment_unstated_check_answer.json",
                    # and the four-unit stated as a house of Group A-1 (make_apartment_answer.py four_unit_use_conflict)
                    "four_unit_use_conflict_check_answer.json",
                    # and its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
