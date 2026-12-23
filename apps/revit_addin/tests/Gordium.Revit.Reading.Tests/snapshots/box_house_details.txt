@@ -546,11 +546,15 @@ THE LAW'S WORDS:
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.2, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The headroom in stairways shall be not less than 6 feet 8 inches (2032 mm) measured vertically from the sloped line adjoining the tread nosing or from the floor surface of the landing or platform on that portion of the stairway." (R318.7.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "R318.7.11 Special stairways. Spiral stairways and bulkhead enclosure stairways shall comply with the requirements of Section R318.7 except as specified in Sections R318.7.11.1 and R318.7.11.2." (R318.7.11, 2025 Residential Code of New York State (RCNYS), PDF p.101)
-  "Treads shall be identical, and the rise shall be not more than 9 1/2 inches (241 mm). Head- room shall be not less than 6 feet 6 inches (1982 mm)." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  "Treads shall be identical, and the rise shall be not more than 9 1/2 inches (241 mm). Headroom shall be not less than 6 feet 6 inches (1982 mm)." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.2, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20headroom%20in%20stairways%20shall%22>
+  OPEN THE LAW: R318.7.11, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22R318.7.11%20Special%20stairways.%20Spiral%20stairways%22>
+  OPEN THE LAW: R318.7.11.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Treads%20shall%20be%20identical%2C%20and%22>
 
 [37 of 173] needs review · Stairs · Floor opening projection into stair headroom (R318.7.2 exc. 1) · R318.7.2
 WHY: the stairs aren't read yet
