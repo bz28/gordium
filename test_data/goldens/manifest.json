@@ -385,17 +385,17 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "51abacdb2a9c0bbbf21279616123db4d86f17076acc0a4b4d1af42307ac682bd",
     "sections": "e6b5e3d10041657c405d2b9952f313610709ae08325ec7fe75e1e53bcb00768e",
-    "setup_fact_rules": "8e42f8d6f4c3b7261949d7f5706cfcf7cb81f94c5201deaf7d557ef620914386",
-    "setup_fact_rules_with": "6b83686e571a2cc68ab3343217b132dd01a31b24a44802a082743ab2bb95b68f",
-    "setup_fact_sets": "fb721621b8dc375d8773d1650f32bac4bc80397bc7361705f9ba90aac3ee7749",
+    "setup_fact_rules": "b9eff2194330449933b8a71662c8c721a1cba6ad0aafd95e48b037d52eeef62e",
+    "setup_fact_rules_with": "510e13fd0dba71e4aa190e9aa85d4479e040d2b82b79c9f5c7da10b417b17bad",
+    "setup_fact_sets": "879c7ad146b9f9c53ba9e0b5d8f0b848e8e0bcd121a8191a9c0d70c0d70acb35",
     "setup_fact_whole": "7e81f03360dbaf0c13eeb1b655d0f41661ca5bf44c5633448870ac3ab76efcfe",
     "setup_facts": "76e0dd49ba1aba1209984e67e77d0c192b249b60e11d9c1446809a632e4e12cc",
     "statuses": "9702d26b75ca1bbde1dcb4b3ac08eb33ee8d37f90e1d9d0a168d4f793a1a3894",
-    "summary": "3a9b84e4b5775b882b4b39fa977829bbdc4b16f65c133f9b2a4ced2294266cc7",
-    "view": "8fd41dd76d9905ecbd7962d9feca5281b32fcfabf6a1d2e12290df529b7cf392",
+    "summary": "4c201b0d43d274f16444cdfdfb7470d9ff327442616694f5a0c56a262c14b9b6",
+    "view": "b18c792a9852c2c6e72cdd4ec0387dbfe4ffe3585ae6661dbf1b2a4040672bd4",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "ca82afd610f5a9b7c60154e30f466afa2d6370acd1a78c89d9941287aa9017a8"
+   "sha256": "d4b6a597ce5d539ae9e5fc29df4632cb272fa2d746b9b58c055a20a685abf36c"
   },
   "permit_models/365_connecticut/as_received": {
    "parts": {
@@ -412,17 +412,17 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "25c5ef2634b092e19a7137ac2e0b8102a652fcaad5667268f76fd83bc406a522",
     "sections": "4f25857b58b7bd5ffea432c01e4997bfa723d2043c1ab527e02c5636f59aa85c",
-    "setup_fact_rules": "902218b73953a460e3cf0dd3fa46d8fa015c1940cf96f14b809811c669bf5053",
-    "setup_fact_rules_with": "2a46c11d4e55170e281f5f67af07a6633e5fbe34c535ba96d4dcc74ec517b089",
-    "setup_fact_sets": "1c26f45c7475f28ece917649f14c2894a6e5efec7be940c7bc4bc7b672cf8586",
+    "setup_fact_rules": "008263cb52fca49fc1c62442515b4ffcf9e75e9da9850cfa5f053fee83420001",
+    "setup_fact_rules_with": "f2d6c7dcc7e5940b5e0288be25428ab9317bd7a722e24f3b83f261bf7a87731d",
+    "setup_fact_sets": "33ed064d95ebc0283dd1f81d5ed8a755a047456c559546629810fa9cb8717095",
     "setup_fact_whole": "3844a73116a4576f5a996f5b8bfe3f768a509aa63c5a9c34e3e76d0c24bc6faa",
     "setup_facts": "9c7bf8e9c6dae66a6699efea7c0d5679738ef0dc9ae94eda41d247cfcf878761",
     "statuses": "9d0df846cb1f8b92b9e74590985876d30ce731d96ad389786ea42704663533b6",
-    "summary": "f36a20e230d114bef1af19caf4846c65411ab430eaccbd44294bda3bae99523e",
-    "view": "7ae036e39a79382a22254f30bf01f340d9f1a52c6ee7529f9ffcf59daa288402",
+    "summary": "0d2d47c1c6049fa1dc054a05eacf61848032cead1b0efc5bda027a483c26d9ef",
+    "view": "819b0726ad24d4e7e2ab73cf0efc5b2b52feb868b9e3072be7cb37c97a1e73cb",
     "which_code": "251fa4c8ee39ee8954f86cf3e7ebfeb5b4f41bfc5d7c3a986bf17ca7bbceda2a"
    },
-   "sha256": "1c2fb7950dacf18a75e9aa8e6061b8695cd6e830a0318841b87bf350cda5cad3"
+   "sha256": "413b6349c501caddfc33a952d3e2ac6a3c2d7b6e829300e66decdb8a0620cf01"
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {
@@ -440,17 +440,17 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "51abacdb2a9c0bbbf21279616123db4d86f17076acc0a4b4d1af42307ac682bd",
     "sections": "6b46ea8ced43e4dc32307a7fd66526c6c135d522ea98f2aed8c4c5c03dbea420",
-    "setup_fact_rules": "c0508431e5799eb7b56d31018a26d8829a3ba92848a48a15bd3341244e02778e",
-    "setup_fact_rules_with": "492ea6facfbbdb46a896664345fe1910780b112e09c5aff50b018b549c435bfb",
-    "setup_fact_sets": "9e7fdc6e7c528f194804cbc2685f32dace4713a5771c248251880f25e6cb0eba",
+    "setup_fact_rules": "4d1f64ac2c36c8559cf218713adc5166749a7d4b1caab3bd9e8d7188175ec7b6",
+    "setup_fact_rules_with": "57a94f4ba7934a5927b84ee8e863b17b4c445b7dd00c12eb4b6911d24cd0bd3c",
+    "setup_fact_sets": "7b7b5ac3160f59d39ef7b6add072e3b8e25c9c8ed9e1e0d0c700dcc5486a0dd9",
     "setup_fact_whole": "7e81f03360dbaf0c13eeb1b655d0f41661ca5bf44c5633448870ac3ab76efcfe",
     "setup_facts": "2186fdcdbbc71d906d4129ca0b91687cf514a7b467b1711e0779d813bfdadeab",
     "statuses": "d8684c3658b9dbd1d4563d8560d82cf1260e38d5b852783ebf061457b94f2906",
-    "summary": "e9deec4b0764217e17c3838451dc38bedfd997f9dc773dfd2684716c1651685f",
-    "view": "3918115d7a476b1b9829ceebee1ed4ed1a1880f3958729b7f48533cda4304f6d",
+    "summary": "f167d98030ead61f5ca8e6a1952dd9e44c04670b1dce8df165e6e44835856eed",
+    "view": "784f6d48a82339f5089391a979aea338b4806d8e7a0cb59e25bfd209128ba4e1",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "a2e5493fee5b4dc29b70bdbbf6c2541a61cc789d0f72ba4e7c347b2505968a6b"
+   "sha256": "909239acf3f4a3f272d95444d7340ba6f63f7a3bb5134b859aebc60f0db6f88c"
   },
   "scenarios/01_every_limit_at_the_line/check_as_drawn": {
    "parts": {
