@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 31558 >>
+<< /Length 31604 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -364,9 +364,9 @@ BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 323.4 Td (32'-6 1/2") Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 591.22 315.9 Td (DOES NOT COMPLY: A space's one exit, R-2 \(BCNYS Table 1006.2.1\)) Tj ET
 0.5 w [] 0 d
 1 0.95 0.84 rg 765.1 331.4 m 994 331.4 l 994 271.4 l 765.1 271.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 768.1 323.4 Td (Stair West door L1 2'-10" clear; Stair East door L1 2'-10" clear; capacity: a) Tj ET
-BT /F2 6 Tf 0.54 0.33 0 rg 768.1 315.4 Td (person's check \(1005.3\)) Tj ET
-BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 307.9 Td (NEEDS REVIEW: Stairway capacity, 0.3 or 0.2 in per occupant \(BCNYS 1005.3.1\)) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 768.1 323.4 Td (Stair West door L1 2'-10" clear; Stair East door L1 2'-10" clear; capacity:) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 768.1 315.4 Td (checked on each door's own row \(1005.3.2\)) Tj ET
+BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 307.9 Td (NEEDS REVIEW: Door capacity for the occupants it serves \(BCNYS 1005.3.2\) and 1 more) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 271.4 m 994 271.4 l S
 0.3 w [] 0 d
@@ -409,9 +409,9 @@ BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 263.4 Td (32'-6 1/2") Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 591.22 255.9 Td (DOES NOT COMPLY: A space's one exit, R-2 \(BCNYS Table 1006.2.1\)) Tj ET
 0.5 w [] 0 d
 1 0.95 0.84 rg 765.1 271.4 m 994 271.4 l 994 211.4 l 765.1 211.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 768.1 263.4 Td (Stair West door L2 2'-10" clear; Stair East door L2 2'-10" clear; capacity: a) Tj ET
-BT /F2 6 Tf 0.54 0.33 0 rg 768.1 255.4 Td (person's check \(1005.3\)) Tj ET
-BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 247.9 Td (NEEDS REVIEW: Stairway capacity, 0.3 or 0.2 in per occupant \(BCNYS 1005.3.1\)) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 768.1 263.4 Td (Stair West door L2 2'-10" clear; Stair East door L2 2'-10" clear; capacity:) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 768.1 255.4 Td (checked on each door's own row \(1005.3.2\)) Tj ET
+BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 247.9 Td (NEEDS REVIEW: Door capacity for the occupants it serves \(BCNYS 1005.3.2\) and 1 more) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 211.4 m 994 211.4 l S
 0.3 w [] 0 d
@@ -632,8 +632,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (bb18c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (eb638fdf16cd5d4706c40619b966c6cfeef34effb3d2e475968d07babb1ea) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (03c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (bff2bde96d9bd1b100510de108fbb32a78162e11b9269cdfe73e6120f0d4f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (dd4) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1345,8 +1345,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (bb18c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (eb638fdf16cd5d4706c40619b966c6cfeef34effb3d2e475968d07babb1ea) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (03c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (bff2bde96d9bd1b100510de108fbb32a78162e11b9269cdfe73e6120f0d4f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (dd4) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1582,8 +1582,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (bb18c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (eb638fdf16cd5d4706c40619b966c6cfeef34effb3d2e475968d07babb1ea) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (03c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (bff2bde96d9bd1b100510de108fbb32a78162e11b9269cdfe73e6120f0d4f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (dd4) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1728,8 +1728,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (bb18c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (eb638fdf16cd5d4706c40619b966c6cfeef34effb3d2e475968d07babb1ea) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (03c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (bff2bde96d9bd1b100510de108fbb32a78162e11b9269cdfe73e6120f0d4f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (dd4) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1876,8 +1876,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (bb18c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (eb638fdf16cd5d4706c40619b966c6cfeef34effb3d2e475968d07babb1ea) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (03c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (bff2bde96d9bd1b100510de108fbb32a78162e11b9269cdfe73e6120f0d4f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (dd4) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1972,8 +1972,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (bb18c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (eb638fdf16cd5d4706c40619b966c6cfeef34effb3d2e475968d07babb1ea) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (03c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (bff2bde96d9bd1b100510de108fbb32a78162e11b9269cdfe73e6120f0d4f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (dd4) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2006,20 +2006,20 @@ xref
 0000000155 00000 n 
 0000000252 00000 n 
 0000000354 00000 n 
-0000031964 00000 n 
-0000032101 00000 n 
-0000068583 00000 n 
-0000068720 00000 n 
-0000083658 00000 n 
-0000083796 00000 n 
-0000093457 00000 n 
-0000093596 00000 n 
-0000103393 00000 n 
-0000103532 00000 n 
-0000109305 00000 n 
-0000109444 00000 n 
+0000032010 00000 n 
+0000032147 00000 n 
+0000068629 00000 n 
+0000068766 00000 n 
+0000083704 00000 n 
+0000083842 00000 n 
+0000093503 00000 n 
+0000093642 00000 n 
+0000103439 00000 n 
+0000103578 00000 n 
+0000109351 00000 n 
+0000109490 00000 n 
 trailer
 << /Size 18 /Root 1 0 R /Info 17 0 R >>
 startxref
-109593
+109639
 %%EOF
