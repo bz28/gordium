@@ -1921,3 +1921,20 @@ def test_who_passes_differs_only_by_rooms_that_bring_someone_exit_rooms_left_out
     assert who(["S", "d"], ["d"], d) is False                       # the stair: an exit room, not who differs
     assert who(["cl", "d"], ["d"], {**d, "cl": (0.0, 0.0)}) is False   # the closet adds no one
     assert who(["d", "m"], ["d"], {**d, "m": (2.0, 3.0)}) is True    # m may pass, bringing 2 to 3: who differs
+
+
+def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ruled_out():
+    """Review round 5 of #598: a classroom marked passed through (200 sq ft, 20 net: 10), nobody else passing, and
+    1004.5.1's increased load not ruled out: the higher reading, 200 / 7 = 28.6, is the increase, and the room has no
+    gross factor. Its reason says so, never only "the story's area outside every room its gross factor counts"."""
+    desc = description([room("k", rect(0, 0, 20, 10), use="other", lockable=False, function="classroom",
+                             name="Classroom 101", pass_through=True)],
+                       [door("x", (-0.25, 5), (0, 1), ("k", "outside"), exit_id="A")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert _values(k, "space_occupant_load") == pytest.approx([10, 200 / 7])
+    said = k["not_measured"]["space_occupant_load"]
+    assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: at one occupant per "
+                           "7 sq ft where 1004.5.1's increase isn't ruled out"), said

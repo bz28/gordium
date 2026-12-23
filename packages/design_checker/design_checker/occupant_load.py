@@ -73,13 +73,15 @@ SERVED = ("{names} egress{es} through it (1004.2: {their} occupant load adds to 
           + LOAD_STATED)
 # a room others pass through, its load summed with theirs (GOD-130, _passed_loads)
 PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose every way out passes through it ({must}), "
-                   "at their least; {high}, with every room whose way out may ({names}), at their most, and where a "
-                   "gross factor counts it, the story's area outside every room as theirs): 1004.2's cumulative "
+                   "at their least; {high}, with every room whose way out may ({names}), at their most: at one occupant "
+                   "per 7 sq ft where 1004.5.1's increase isn't ruled out, and where a gross factor counts it, the "
+                   "story's area outside every room as theirs): 1004.2's cumulative "
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
-PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most, with the story's area "
-                       "outside every room its gross factor counts): a rule reading it complies only if it complies at "
-                       "the most, fails only if it fails at the least")
+PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: at one occupant per 7 "
+                       "sq ft where 1004.5.1's increase isn't ruled out, or with the story's area outside every room "
+                       "where its gross factor counts it): a rule reading it complies only if it complies at the most, "
+                       "fails only if it fails at the least")   # (review round 5 of #598: the most's cause, said)
 PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant loads add to its own), and the sum isn't "
                "worked out ({why})")
 # a room's cumulative load's two readings (_passed_loads): their own names, never the room's own area readings'
