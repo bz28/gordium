@@ -461,6 +461,9 @@ internal sealed class SetupView : C.StackPanel
             p.Children.Add(confirming);
         var save = Button(PaneWords.SaveAndCheck(0), primary: true, SaveTip);
         _save = save;
+        // its tooltip says what it waits for, so it shows while greyed too (GOD-64 live re-check: "Confirm the occupancy
+        // groups for the use to start the check" sat on a disabled button and was never seen)
+        C.ToolTipService.SetShowOnDisabled(save, true);
         save.Click += (_, _) => Confirmed(open, FlatTicks.SaveCheckConfirmKey, _do.Save);
         // a slim button (GOD-6: "a lot smaller in vertical size"): the foot keeps more of the form in view
         save.Padding = new W.Thickness(10, 0, 10, 1);
@@ -627,7 +630,7 @@ internal sealed class SetupView : C.StackPanel
         if (_undo is not null)
             _undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
-        _save.Content = !SetupSteps.CanStart(_screen, _draft) ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
+        _save.Content = !SetupSteps.CanStart(_screen, _draft) ? PaneWords.StartWaits(live, _screen.Edition.Blocked)
             : confirm ? PaneWords.ConfirmBooksFirst
             : PaneWords.SetupCheck(changes, _checkedBefore);
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);

@@ -483,6 +483,8 @@ internal static class SetupRun
         Choose: (mark, value) =>
         {
             Draft.Choose(mark, value);
+            if (mark == Marks.OccupancyGroups && _model is not null)
+                GroupsFollowUse.Confirm(Screen(), Draft);        // the use they're ticked under (GOD-64)
             // the rooms are no longer the step after "New building or existing": they are asked in the topics that use
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();
@@ -595,6 +597,8 @@ internal static class SetupRun
         AcceptFacts = accepted =>
         {
             FactSuggestions.Accept(Draft, accepted);
+            if (accepted.Any(g => g.Mark == Marks.OccupancyGroups) && _model is not null)
+                GroupsFollowUse.Confirm(Screen(), Draft);        // the use they're accepted under (GOD-64)
             Redraw();
         },
         Edition = words => ResultsPane.Post("Code edition", ui =>
@@ -829,6 +833,7 @@ internal static class SetupRun
             return;
         }
         var (writes, problems) = make();
+        writes = GroupsUseMark.Ready(doc, ui.Application, writes);
         var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
         if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
             Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)

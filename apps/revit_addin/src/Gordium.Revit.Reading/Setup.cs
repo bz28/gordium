@@ -38,7 +38,14 @@ public enum FieldKind
 }
 
 /// <summary>One choice of a <see cref="FieldKind.Choice"/> field: the word written to the mark, and its label.</summary>
-public sealed record FieldChoice(string Value, string Label);
+public sealed record FieldChoice(string Value, string Label)
+{
+    /// <summary>The choice's plain name, without the notes the dropdown adds to its label (a use's zoning note: "(Not
+    /// permitted by right in B-2a: …)", "— not allowed in R-1a"): what a sentence naming it says (GOD-64 live eval: the
+    /// groups' confirm line repeated the whole zoning note). The label itself when the choice has no note. Taken from the
+    /// label only when the choice is made: a copy <c>with { Label = … }</c> keeps the old name (set Name too).</summary>
+    public string Name { get; init; } = Label;
+}
 
 /// <summary>One project fact in the form: a mark on Project Information, how it is entered, its allowed values, what it
 /// holds now, and the law it answers (the mark's own tooltip, in the building's words).</summary>
@@ -145,6 +152,16 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     /// listed on its page so it shows what its count counts (Revit walkthrough test16: "33 of 93" over an empty page).
     /// Empty when not named.</summary>
     public IReadOnlyList<string> UnsetNames { get; init; } = [];
+
+    /// <summary>The tag shown beside each unset name on its page, in <see cref="UnsetNames"/>' order, null for none (the
+    /// clear opening: "Test stamp", "To confirm", "Not confirmed now", "The check decides": GOD-74 live re-check). By
+    /// position, never by name: two types of one name keep their own (review round 2). Empty for every other line.</summary>
+    public IReadOnlyList<string?> UnsetTags { get; init; } = [];
+
+    /// <summary>Where each set one's value came from, one line each, said on the line's page after its notes, never in its
+    /// card's tooltip (the clear opening: each confirmed type, who confirmed it and its Clear source; GOD-74). Empty for
+    /// every other line.</summary>
+    public IReadOnlyList<string> Sources { get; init; } = [];
 
     /// <summary>A line whose blank has its own meaning says when it is done itself (the exits: once one is marked).</summary>
     public bool? DoneWhen { get; init; }
@@ -285,6 +302,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// (<see cref="ChecklistItem.UsesModel"/>; review of #491: Snowdon's Shafts dropped off the card after a check).</summary>
     public IReadOnlySet<string> ModelSettled { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>The use the occupancy groups were last confirmed for (<see cref="Marks.GroupsSetForUse"/>), or null: none
+    /// kept (a project set up before GOD-64; <see cref="GroupsFollowUse"/>).</summary>
+    public string? GroupsSetFor { get; init; }
+
     /// <summary>The street edge kept on Project Information in words ("the south edge, 100'-0\""), when the Revit
     /// layer could say it; null otherwise.</summary>
     public string? StreetWords { get; init; }
@@ -341,6 +362,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The key <see cref="Needed"/> lists while the district shown is one the address lookup isn't sure of and the
     /// architect hasn't confirmed or changed (<see cref="ScreenOne.Doubt"/>).</summary>
     public const string ZoneDoubtKey = "zone_unconfirmed";
+
+    /// <summary>The key <see cref="Needed"/> holds while the occupancy groups held aren't confirmed for the use now
+    /// (<see cref="GroupsFollowUse.Stale"/>): never sent until they are, as a doubted district (GOD-64).</summary>
+    public const string GroupsStaleKey = "groups_unconfirmed";
 
     /// <summary>The lookup's doubt about the district, said on the district field (<see cref="ScreenOne.Doubt"/> with the
     /// draft the screen was built with), or null.</summary>
@@ -454,6 +479,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
+            GroupsSetFor = model.ProjectMarks.TryGetValue(Marks.GroupsSetForUse.Guid, out var setFor) && Marks.Text(setFor)?.Trim() is { Length: > 0 } kept ? kept : null,
             ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
             PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
             AddressSaved = ProjectFacts.Address(model),
@@ -463,6 +489,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // anyway or not (SetupGate.NeverSent: never a pass resting on a district nobody confirmed)
         var doubt = ScreenOne.Doubt(screen, draft);
         screen = screen with { ZoneDoubt = doubt, Needed = doubt is { Shown: true } ? [.. needed, ZoneDoubtKey] : needed };
+        // occupancy groups held for another use (or none kept): the form waits for them to be confirmed, and no check is
+        // sent on them, anyway or not (GOD-64: a bed and breakfast was checked as the A-1 set for the use before)
+        if (GroupsFollowUse.Stale(screen, draft) is not null)
+            screen = screen with { Needed = [.. screen.Needed, GroupsStaleKey] };
         var steps = SetupSteps.Of(screen, draft);
         return screen with
         {
@@ -624,6 +654,123 @@ public static class SetupFacts
         return text == held ? null : new MarkWrite(ProjectInformation, false, Marks.CodeBooks, new MarkValue(true, Text: text), "Project Information");
     }
 
+    /// <summary>Whether a window or door type's clear opening is confirmed (GOD-74): its stamp holds for the type's values
+    /// now (<see cref="ClearStamp.Why"/>, as InteriorReader.ClearNow reads them), and it isn't a test stamp
+    /// (<see cref="ClearStamp.IsTest"/>: neither the check nor Setup takes it), nor one set on an eval's assumption
+    /// (<see cref="ClearStamp.IsAssumption"/>: To confirm, though the check takes its size). A stamp naming
+    /// a maker's parameter is checked against no value here (the type's parameters are read with the inside of the
+    /// model): never "confirmed" on a guess.</summary>
+    public static bool ClearConfirmedNow(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed)) is not null && ClearStampWhy(e) is null;
+    }
+
+    /// <summary>A type's <c>Gordium: Clear source</c> in quotes, as the line shows it beside each stamp (GOD-74: the
+    /// architect sees where each confirmed size came from), or "blank".</summary>
+    public static string SourceWords(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return Marks.Text(MarkReading.Value(e, Marks.ClearSource))?.Trim() is { Length: > 0 } source ? $"“{source}”" : "blank";
+    }
+
+    /// <summary>A confirmed type's note: who confirmed it and when, as its stamp says, and the Clear source confirmed
+    /// ("confirmed by An Architect on 2026-12-21, Clear source “…”"): a stamp written by an eval says so in its own words
+    /// (review round 1 of the GOD-74 fix).</summary>
+    public static string ConfirmedWords(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        return $"confirmed{ByAt(stamp)}, Clear source {SourceWords(e)}";
+    }
+
+    /// <summary>" by {who} on {when}", as the stamp says them (either left out when the stamp has none).</summary>
+    private static string ByAt(string? stamp) =>
+        (ClearStamp.By(stamp)?.Trim() is { Length: > 0 } b ? $" by {b}" : "") + (ClearStamp.At(stamp)?.Trim() is { Length: > 0 } a ? $" on {a}" : "");
+
+    /// <summary>A type's clear-opening tag, as the line's page shows it beside the type: "Confirmed", "To confirm" (an eval's
+    /// assumption still holding), "Test stamp", "The check decides" (a stamp against a maker's parameter), "Not confirmed
+    /// now" (a stamp that no longer holds); null with no stamp (GOD-74 live re-check: the tags stood only on a done line,
+    /// which a type holding any of them never is).</summary>
+    public static string? ClearTag(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        if (stamp is null)
+            return null;
+        if (ClearConfirmedNow(e))
+            return ConfirmedTag;
+        if (ClearStamp.IsTest(stamp))
+            return TestStampTag;
+        if (InteriorReader.MappedName(stamp) is not null)
+            return CheckDecidesTag;
+        return ClearStamp.IsAssumption(stamp) && StampHolds(e) is null ? ToConfirmTag : NotConfirmedTag;
+    }
+
+    public const string ConfirmedTag = "Confirmed", ToConfirmTag = "To confirm", TestStampTag = "Test stamp",
+                        CheckDecidesTag = "The check decides", NotConfirmedTag = "Not confirmed now";
+
+    /// <summary>Why a type's stamp doesn't confirm its clear opening now (<see cref="ClearConfirmedNow"/>), or null.</summary>
+    public static string? ClearStampWhy(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var why = StampHolds(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        // set on an eval's assumption, never an architect's confirmation: To confirm (docs/revit/ui_design_pass.md, "The
+        // marking checklist"; GOD-74 live re-check: four eval-stamped door types counted as answered). The check takes its
+        // size while it holds
+        if (ClearStamp.IsAssumption(stamp))
+            return why is null
+                ? $"to confirm: set{ByAt(stamp)}, not confirmed by an architect, Clear source {SourceWords(e)}: the check takes this size " +
+                  "(where it fits the opening as drawn) until the type is confirmed; confirm this type's clear opening"
+                // no longer holding, or against a maker's parameter: tagged as the check reads it, never "To confirm", and
+                // never "since … was confirmed" of a stamp no architect confirmed (review round 2)
+                : $"set{ByAt(stamp)} on an assumption, not by an architect, Clear source {SourceWords(e)}; " +
+                  NoArchitectsWords(why);
+        // a test stamp (the trial's Record houses): its sizes are the trial's, made up, never an architect's confirmation,
+        // so never counted confirmed here (GOD-74: two door types read "confirmed" over a Clear source saying "made up"),
+        // and never measured from by the check either (InteriorReader.TestStamped; GOD-74 live re-check: four doors
+        // "complied" with BCNYS 1010.1.1 on one)
+        if (ClearStamp.IsTest(stamp))
+            return $"test stamp (written by the trial's Record houses, not an architect), Clear source {SourceWords(e)}" + (why is null
+                ? ": the check takes no size from it, so this type's size rules need review; confirm this type's clear opening"
+                : $"; {NoArchitectsWords(why)}");
+        return why;
+    }
+
+    /// <summary>A stamp's reason (<see cref="ClearStamp.Why"/>, <see cref="StampHolds"/>) said of a stamp no architect
+    /// confirmed (an eval's assumption, a test stamp): never "confirmed", "who confirmed it" or "confirm … again" (review
+    /// rounds 2 to 4).</summary>
+    private static string NoArchitectsWords(string why) =>
+        why.Replace("since its clear opening was confirmed", "since it was set", StringComparison.Ordinal)
+           .Replace("who confirmed it and when", "who set it and when", StringComparison.Ordinal)
+           .Replace(": confirm it again", ": confirm this type's clear opening", StringComparison.Ordinal)
+           .Replace(": confirm the clear opening again", ": confirm this type's clear opening", StringComparison.Ordinal)
+           .Replace("confirmed against the maker's parameter", "set against the maker's parameter", StringComparison.Ordinal);
+
+    /// <summary>Whether a type's stamp is set on an eval's assumption and still holds (<see cref="ClearStamp.IsAssumption"/>):
+    /// To confirm, though the check takes its size.</summary>
+    public static bool AssumptionTaken(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        return ClearStamp.IsAssumption(stamp) && InteriorReader.MappedName(stamp) is null && StampHolds(e) is null;
+    }
+
+    /// <summary>Why the stamp doesn't hold as the check reads it (<see cref="ClearStamp.Why"/>, on the values
+    /// InteriorReader.ClearNow reads), or null; a stamp against a maker's parameter: the check decides.</summary>
+    private static string? StampHolds(MarkedElement e)
+    {
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        if (InteriorReader.MappedName(stamp) is { } maker)
+            return $"confirmed against the maker's parameter {maker}, which Project details can't read: the check decides";
+        var door = MarkReading.KindOf(e) == MarkedKind.Door;
+        return ClearStamp.Why(stamp, new ClearValues(e.TypeUniqueId, e.TypeWidth, e.TypeHeight, Marks.Text(MarkReading.Value(e, Marks.Operation)),
+                                  Marks.Length(MarkReading.Value(e, Marks.ClearWidth)), Marks.Length(MarkReading.Value(e, Marks.ClearHeight)),
+                                  door ? null : Marks.Length(MarkReading.Value(e, Marks.ClearOffset)), Marks.Text(MarkReading.Value(e, Marks.ClearSource)),
+                                  InteriorReader.MappedName(stamp), null, door), new Dictionary<string, double>());
+    }
+
     /// <summary>What Save and check writes, in one undo: the facts chosen (each forgotten once written), the place for
     /// the address saved with them, the code books ticked, and the Sleeping rooms tab's ticks; with what it refuses. The one list the pane
     /// writes and the place's action test replays.</summary>
@@ -633,8 +780,30 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(screen);
         var (writes, problems) = draft.Writes(screen.Fields);
+        // the use the groups are ticked (or kept) for, beside them (GOD-64), worked out before the draft forgets the ticks
+        var groupsFor = writes.Any(w => w.Mark == Marks.OccupancyGroups) || draft.Chosen(Marks.OccupancyGroups) is not null
+            ? GroupsFollowUse.Write(screen, draft) : null;
+        // groups ticked here and confirmed for the use now (kept beside them now, or already): saved, so the form's own
+        // ticks go, never left to hide a use changed later in Properties (review rounds 1 and 3)
+        var groupsKept = draft.Chosen(Marks.OccupancyGroups) is not null && GroupsFollowUse.Stale(screen, draft) is null
+                         && screen.Fields.FirstOrDefault(f => f.Mark == Marks.OccupancyGroups) is { } gf && draft.Writes([gf]).Problems.Count == 0;
+        if (groupsFor is not null)
+            writes = [.. writes, groupsFor];
+        // groups written while they wait to be confirmed for the use now: the use kept beside them is cleared, so they
+        // are asked again, never taken as confirmed for a use they weren't ticked under (review round 2)
+        else if (writes.Any(w => w.Mark == Marks.OccupancyGroups) && GroupsFollowUse.Stale(screen, draft) is not null
+                 && screen.GroupsSetFor is not null)
+            writes = [.. writes, new MarkWrite(ProjectInformation, false, Marks.GroupsSetForUse, new MarkValue(true, Text: ""), "Project Information")];
         foreach (var w in writes)
             draft.Forget(w.Mark);
+        // confirmed and kept: the form's own ticks go too, so a use changed later (in Properties) asks for them again,
+        // never hidden behind a choice left in the form (review round 1)
+        if (groupsKept)
+            draft.Forget(Marks.OccupancyGroups);
+        // the use the ticks were made under goes with them, never before them: ticks left in the form (waiting to be
+        // confirmed for the use now) keep it, so they stay waiting (review round 4)
+        if (draft.Chosen(Marks.OccupancyGroups) is null)
+            draft.Forget(Marks.GroupsSetForUse);
         if (writes.Any(w => w.Mark == Marks.StreetEdge))
             draft.PickedWords = null;
         // the address the project holds once written: the one written, else the one it holds (a refused one isn't)
@@ -1031,10 +1200,10 @@ public static class SetupFacts
             var district = zone is not null && options.DistrictUses.TryGetValue(zone, out var d) ? d : null;
             if (district is not { Count: > 0 })
                 return options.Uses.Select(u => new FieldChoice(u.Id, u.Name)).ToList();
-            var listed = district.Select(u => new FieldChoice(u.Id, u.Permitted == false && u.Note is { } note ? $"{u.Name} ({note})" : u.Name)).ToList();
+            var listed = district.Select(u => new FieldChoice(u.Id, u.Permitted == false && u.Note is { } note ? $"{u.Name} ({note})" : u.Name) { Name = u.Name }).ToList();
             var ids = district.Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
             return listed.Concat(options.Uses.Where(u => !ids.Contains(u.Id))
-                .Select(u => new FieldChoice(u.Id, $"{u.Name} — not allowed in {zone}"))).ToList();
+                .Select(u => new FieldChoice(u.Id, $"{u.Name} — not allowed in {zone}") { Name = u.Name })).ToList();
         }
         return Listed.TryGetValue(m.Guid, out var list) ? list() : null;
     }
@@ -1523,7 +1692,8 @@ public static class SetupGate
     public static bool NeverSent(IReadOnlyCollection<string> needed) =>
         (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey)
         || needed.Contains(Marks.Address.Name)        // nor with no address: it decides the place (Ben, 2026-12-08)
-        || needed.Contains(SetupScreen.ZoneDoubtKey);  // nor on a district the lookup doubts, unconfirmed (GOD-21 walkthrough)
+        || needed.Contains(SetupScreen.ZoneDoubtKey)   // nor on a district the lookup doubts, unconfirmed (GOD-21 walkthrough)
+        || needed.Contains(SetupScreen.GroupsStaleKey); // nor on occupancy groups set for another use (GOD-64)
 
     /// <summary>Whether Check project shows the form: something needed is missing, unless the architect already chose
     /// "Check now anyway" for exactly what is missing (or more) in this session: a fact newly missing shows it again.</summary>
@@ -1741,6 +1911,21 @@ public static class SetupChecklist
 
     private static string OpeningName(MarkedElement e) =>
         ElementNames.Of(MarkReading.KindOf(e) == MarkedKind.Door ? "Doors" : "Windows", e.Name, null, e.Number, 0);
+
+    /// <summary>What an unconfirmed clear opening leaves, true of every type <paramref name="unconfirmed"/> holds: none is
+    /// measured (a test stamp's included: the check refuses it), except one set on an eval's assumption while it holds (the
+    /// check takes it: To confirm) and a stamp against a maker's parameter (the check decides): never "none is measured"
+    /// over a size the check uses (review round 1 of the GOD-74 fix).</summary>
+    internal static string ClearIfBlank(IReadOnlyList<MarkedElement> unconfirmed)
+    {
+        var stamps = unconfirmed.Select(e => Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))).ToList();
+        var words = "Not confirmed: the check takes no clear opening, so the opening's size rules need review.";
+        if (unconfirmed.Any(SetupFacts.AssumptionTaken))     // only one that still holds (review round 2)
+            words += " Except one set on an assumption (To confirm): the check takes its size, where it fits the opening as drawn.";
+        if (stamps.Any(s => !ClearStamp.IsTest(s) && InteriorReader.MappedName(s) is not null))
+            words += " A stamp against a maker's parameter: the check decides.";
+        return words;
+    }
 
     private static string TypeName(MarkedElement e) =>
         string.Join(": ", new[] { e.Family, e.Name }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } l ? l : e.TypeUniqueId ?? e.UniqueId;
@@ -1962,9 +2147,25 @@ public static class SetupChecklist
         }
 
         // ---- the makers' clear openings, per type: confirmed by the architect's stamp only
-        var clearSet = types.Count(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is not null);
-        var clearUnset = types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is null).SelectMany(t => t.Select(e => e.UniqueId)).ToList();
+        // confirmed only where the check confirms it: the stamp holding for the type's values now (ClearStamp.Why), and
+        // never a test stamp (which the check refuses too) or an eval's assumption (To confirm: the check takes it, said on
+        // the line), never any stamp at all
+        // (GOD-74: a stamp for another size, a copied type or a test stamp read "confirmed" here while the check said the
+        // clear opening needs review)
+        var clearSet = types.Count(t => SetupFacts.ClearConfirmedNow(t.First()));
+        var clearUnset = types.Where(t => !SetupFacts.ClearConfirmedNow(t.First())).SelectMany(t => t.Select(e => e.UniqueId)).ToList();
         var clearNotes = ClearPrefills.Plan(model).Select(p => p.Line).ToList();
+        // a type whose stamp no longer holds: said why, so it is confirmed again (GOD-74, review round 1)
+        clearNotes.AddRange(types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is not null
+                                             && !SetupFacts.ClearConfirmedNow(t.First()))
+                                 .Select(t => $"{TypeName(t.First())}: {SetupFacts.ClearStampWhy(t.First())}")
+                                 .OrderBy(n => n, StringComparer.Ordinal));   // by type name, before the confirmed ones (review round 1)
+        // each type confirmed, with the Clear source its stamp confirmed, so a size taken from a made-up or wrong source is
+        // seen (GOD-74, agreed in the Dec 21 review: "each confirmed type shows its source"); on the page, never in the
+        // card's tooltip (one line a type: review round 2)
+        var clearSources = types.Where(t => SetupFacts.ClearConfirmedNow(t.First()))
+                                .Select(t => $"{TypeName(t.First())}: {SetupFacts.ConfirmedWords(t.First())}")
+                                .OrderBy(n => n, StringComparer.Ordinal).ToList();
 
         string Blank(MarkDefinition m) => SetupWords.InBuildingWords(m.Description, noun);
         // each window and door asked, with the room it serves (sleeping rooms first), its size and what its mark holds, for
@@ -2092,10 +2293,13 @@ public static class SetupChecklist
                 clearUnset, true, false,
                 "The law needs the clear opening; Revit stores the frame size. Gordium fills a maker's published clear opening as a " +
                 "draft only where it holds that maker's data for the exact product; otherwise take it from the maker's tables.",
-                "Not confirmed: no clear opening is sent, so the opening's size rules need review.", [], clearNotes)
+                ClearIfBlank(types.Select(t => t.First()).Where(e => !SetupFacts.ClearConfirmedNow(e)).ToList()), [], clearNotes)
             {
-                UnsetNames = [.. types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is null)
+                UnsetNames = [.. types.Where(t => !SetupFacts.ClearConfirmedNow(t.First()))
                                       .Select(t => $"{TypeName(t.First())} ({t.Count()})")],
+                // each unconfirmed type's tag beside its name, where the architect looks: never only on a done line
+                UnsetTags = [.. types.Where(t => !SetupFacts.ClearConfirmedNow(t.First())).Select(t => SetupFacts.ClearTag(t.First()))],
+                Sources = clearSources,
             },
         };
         if (routes)
@@ -2172,7 +2376,12 @@ public static class SetupChecklist
                 return l.Mark == Marks.SleepingRoom ? (yes ? "Sleeping" : "Not sleeping") : yes ? "Yes" : "No";
             if (Marks.Text(v) is not { } text)
                 return null;
-            return l.Mark == Marks.ClearConfirmed ? "Confirmed" : char.ToUpperInvariant(text[0]) + text[1..];
+            // the clear opening's stamp "Confirmed" only where it holds as the check reads it, a test stamp "Test stamp", an
+            // eval's assumption "To confirm",
+            // any other "Not confirmed now" (GOD-74: never "Confirmed" over a stamp the check doesn't take)
+            if (l.Mark == Marks.ClearConfirmed)
+                return SetupFacts.ClearTag(e);                // as its note says (review round 4)
+            return char.ToUpperInvariant(text[0]) + text[1..];
         }
         var groups = l.PerType
             ? elements.Where(o => o.TypeUniqueId is not null).GroupBy(o => o.TypeUniqueId!, StringComparer.Ordinal)
