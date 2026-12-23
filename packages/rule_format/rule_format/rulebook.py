@@ -2113,6 +2113,8 @@ _repo_file_names: set[str] | None = None
 # make that certificate stale.
 GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rulebooks", "venv", "dist", "build",
                    "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json",
+                   # and the twelve-unit with nothing stated (make_apartment_answer.py, the pane renders' "unstated" answer)
+                   "twelve_unit_apartment_unstated_check_answer.json",
                    # and the four-unit stated as a house of Group A-1 (make_apartment_answer.py four_unit_use_conflict)
                    "four_unit_use_conflict_check_answer.json",
                    # and its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
