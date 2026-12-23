@@ -53,6 +53,9 @@ def test_the_words_are_the_marks_own():
     assert room_use.USE_WORDS == _marks_table("RoomUses")
     functions = _marks_table("RoomFunctions")
     assert room_use.FUNCTION_WORDS == {f: functions[f] for f in room_use.READ_AS}
+    # and every other word it takes, so no reason says an id (#596's review round 5)
+    assert room_use.NEVER_READ_WORDS == {f: functions[f] for f in room_use.NEVER_READ}
+    assert all(room_use.function_words(f) == functions[f] for f in FUNCTIONS)
 
 
 @pytest.mark.parametrize("item, want", [

@@ -139,8 +139,17 @@ def accessory_area(story: Story, uses: dict, unknown_spaces=()) -> list[Reading]
             Reading(max(outer, inside), ACCESSORY_AREA_QUESTION, "outer_faces")]
 
 
+def _use_mark(r, use: str, read) -> str:
+    """The marks a room's use comes from, as a reason names them: its Gordium: Use where stated, else the function it
+    was read from (#596's review round 5: never a Gordium: Use the architect didn't set)."""
+    words = room_use.USE_WORDS.get(use, use)
+    if r.id in read:
+        return f"Gordium: Function {room_use.function_words(r.function)}, read as Use {words}"
+    return f"Gordium: Use {words}"
+
+
 def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=(), unsure=(), groups=None,
-                           unwalled=None) -> None:
+                           unwalled=None, read=()) -> list[str]:
     """Stop unless the story's storage rooms are all of its accessory occupancies (the module's note): every other room
     is a corridor, toilet or closet by its use (its function never saying otherwise), an exit, a vestibule (Use Lobby,
     Function Vestibule), stated occupied by nobody (Use Other, with no function or one of the main occupancy, Vestibule
@@ -150,7 +159,10 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
     stated); an exit only with Use Other or Corridor (EXIT_USES) and no function or one of those (a storeroom's on a
     stair enclosure, or Use Day care, disagrees); a room
     holding a stair is no exception (an open stair may stand in a lounge: review round 1); the rooms cover the
-    story; and `unwalled` (building.unwalled_covered_areas) is stated false."""
+    story; and `unwalled` (building.unwalled_covered_areas) is stated false. `read`: the rooms whose use was read
+    from their function (the reasons name the function, never a Gordium: Use not set). Returns the rooms it takes as
+    no accessory occupancy on their Not occupied mark alone (what the storage area says it rests on)."""
+    on_mark = []
     _rooms_known(story, uses, list(unknown_spaces))
     one = set(groups) if isinstance(groups, list) and groups and all(isinstance(g, str) for g in groups) else set()
     main = MAIN_FUNCTIONS.get(one.pop()) if len(one) == 1 else None      # one group stated (round 2), else none
@@ -164,11 +176,11 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
         if use == "accessory_storage" and r.not_occupied:
             # storage marked occupied by nobody ("not a room visited for storage", interior_description_format.md):
             # counted it may fail on a shaft, left out pass on a storeroom; a person checks (#596's review round 2)
-            raise Stop("area_not_occupied_use", name=r.name, use=room_use.USE_WORDS[use])
+            raise Stop("area_not_occupied_use", name=r.name, use=_use_mark(r, use, read))
         if r.id in exits and r.id not in unsure and use not in EXIT_USES and not _vestibule(fn, use):
             # a used room's Gordium: Use on an exit (Day care, Kitchen, Workroom, Lobby): a stated use wins over the
             # function (room_use.py), so it disagrees with the exit as a used function does (#596's review round 3)
-            raise Stop("area_exit_use", name=r.name, use=room_use.USE_WORDS.get(use, use))
+            raise Stop("area_exit_use", name=r.name, use=_use_mark(r, use, read))
         if r.id in exits and r.id not in unsure and fn is not None and not (isinstance(fn, str) and (
                 fn == "vestibule" or fn in OUTDOOR_FUNCTIONS or (main is not None and fn in main))):
             # an exit used "for any purpose other than as a means of egress and a circulation path" (BCNYS 1023.1,
@@ -176,9 +188,7 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
             # disagree, and which is right decides 508.2.3 (#596's review round 2)
             if main is None:                          # which occupancy is main decides it first (round 5)
                 raise Stop("area_main_occupancy_unknown", name=r.name)
-            raise Stop("area_exit_function", name=r.name,
-                       function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str)
-                       else repr(fn))
+            raise Stop("area_exit_function", name=r.name, function=room_use.function_words(fn))
         storeroom = fn in (room_use.MECHANICAL, "storage_stock_shipping") and use == "accessory_storage"
         # anything stated that isn't text reads as none of the list's words (floor.function_of), never no function
         occupied = fn is not None and (not isinstance(fn, str) or (fn != "vestibule" and fn not in OUTDOOR_FUNCTIONS
@@ -190,8 +200,7 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
             # a function of people beside a use that says no occupancy (a corridor marked Assembly standing space):
             # which it is decides the row, so a person checks (orchestrator, 2026-12-21: never a false pass)
             raise Stop("area_use_function_contradict", name=r.name, use=room_use.USE_WORDS.get(use, use),
-                       function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str)
-                       else repr(fn))
+                       function=room_use.function_words(fn))
         if fn == room_use.MECHANICAL and use == "other":
             # Accessory storage or mechanical equipment room with Use Other may be a storeroom: for 508.2.3 it may
             # be storage (the Dec 2 reading of it as a mechanical room stands for the exit routes alone, room_use.py),
@@ -209,13 +218,12 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
             # review round 1) or a function of one (a storeroom, a warehouse, a parking garage, an office: F1) the two
             # marks disagree and which is right decides 508.2.3, so a person checks
             if use != room_use.OTHER:
-                raise Stop("area_not_occupied_use", name=r.name, use=room_use.USE_WORDS.get(use, use))
+                raise Stop("area_not_occupied_use", name=r.name, use=_use_mark(r, use, read))
             if fn is None or (isinstance(fn, str) and (fn in OUTDOOR_FUNCTIONS or fn == "vestibule"
                                                        or (main is not None and fn in main))):
+                on_mark.append(r.id)                  # taken as no accessory occupancy on the mark alone
                 continue
-            raise Stop("area_not_occupied_function", name=r.name,
-                       function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str)
-                       else repr(fn))
+            raise Stop("area_not_occupied_function", name=r.name, function=room_use.function_words(fn))
         if main is None:
             raise Stop("area_main_occupancy_unknown", name=r.name)
         words = " or ".join(room_use.FUNCTION_WORDS.get(f, f) for f in sorted(main))   # the marks' own words (round 4)
@@ -226,11 +234,13 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
             # but beside a function of another occupancy (a storeroom, a parking garage, a kitchen, Residential: a
             # dwelling unit may be accessory to an I-4 building) the two marks disagree, and which is right decides
             # 508.2.3, as for every other use (#596's review round 4, confirmed by two skeptics)
-            if fn is not None and not (isinstance(fn, str) and (fn == "day_care" or fn == "vestibule"
+            # a function of the main occupancy itself (an E building's Classroom or Shop) agrees: neither mark makes
+            # the room an accessory occupancy (#596's review round 5); an I-4 building's main is Day care alone, so
+            # Residential or Classroom there still disagrees
+            if fn is not None and not (isinstance(fn, str) and (fn in main or fn == "vestibule"
                                                                 or fn in OUTDOOR_FUNCTIONS)):
                 raise Stop("area_use_function_contradict", name=r.name, use=room_use.USE_WORDS[use],
-                           function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")) if isinstance(fn, str)
-                           else repr(fn))
+                           function=room_use.function_words(fn))
         elif not (isinstance(fn, str) and fn in main):
             raise Stop("area_accessory_maybe", name=r.name, main=words)
     left = uncovered(story)
@@ -242,6 +252,7 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
         # accessory occupancy (508.2; 202 FLOOR AREA, GROSS counts "the usable area under the horizontal projection of
         # the roof or floor above"): the storage area stands only where the building states it has none
         raise Stop("area_unwalled_covered", name=story.name)
+    return on_mark
 
 
 def _vestibule(fn, use) -> bool:

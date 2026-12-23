@@ -298,7 +298,7 @@ STOPS = {
                                   "a room nobody occupies isn't used for storage or anything else, so the two marks "
                                   "disagree, and whether it is an accessory occupancy (508.2) turns on which is right: "
                                   "the story's accessory area isn't known",
-    "area_not_occupied_use": "the room {name} is marked Gordium: Not occupied but Gordium: Use {use}: a room nobody "
+    "area_not_occupied_use": "the room {name} is marked Gordium: Not occupied but {use}: a room nobody "
                              "occupies isn't used as one, so the two marks disagree, and whether it is an accessory "
                              "occupancy (508.2) turns on which is right: the story's accessory area isn't known",
     "area_exit_function": "the room {name} is an exit (a stair enclosure or an exit passageway, used for nothing but "
@@ -306,7 +306,7 @@ STOPS = {
                           "it is an accessory occupancy (508.2) turns on which is right: the story's accessory area "
                           "isn't known",
     "area_exit_use": "the room {name} is an exit (a stair enclosure or an exit passageway, used for nothing but egress, "
-                     "1023.1, 1024.1) but is marked Gordium: Use {use}: the two disagree, and whether it is an "
+                     "1023.1, 1024.1) but is marked {use}: the two disagree, and whether it is an "
                      "accessory occupancy (508.2) turns on which is right: the story's accessory area isn't known",
     "area_unwalled_covered": "whether the building has covered areas with no walls (a carport, or parking under the floor "
                              "above, open on a side) isn't stated as No (Gordium: Covered areas without walls): such an "

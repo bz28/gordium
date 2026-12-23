@@ -1630,8 +1630,10 @@ def _story_areas(sp, story, uses, unknown, items=None, building=None) -> None:
     # Gordium: Covered areas without walls (a carport, open parking under the floor above): outside the outline
     unwalled = building.get("unwalled_covered_areas") if isinstance(building, dict) else None
 
+    on_mark = []                                # the rooms the storage area takes as none on Not occupied alone
+
     def accessory():                            # GOD-129: only where no room may be an accessory occupancy but storage
-        areas.only_storage_accessory(story, told, unknown, exits, unsure, groups, unwalled)
+        on_mark.extend(areas.only_storage_accessory(story, told, unknown, exits, unsure, groups, unwalled, read))
         return areas.accessory_area(story, told, unknown)
     got = _try(sp, "story_accessory_area", accessory)
     # a room read Accessory storage from Accessory storage or mechanical equipment room may be a mechanical room,
@@ -1656,12 +1658,13 @@ def _story_areas(sp, story, uses, unknown, items=None, building=None) -> None:
     left = sorted(k for k, v in story.rooms.items() if v is not None and v.not_occupied
                   and told.get(k) not in areas.NOT_NET_USES + ("accessory_storage",)
                   and not (k in exits and k not in unsure) and not areas._vestibule(v.function, told.get(k)))
-    if left:
-        names = [story.rooms[k].name for k in left]
-        words = LEFT_OUT_WORDS.format(n=len(names), s="" if len(names) == 1 else "s", names=", ".join(names))
-        for name in ("story_accessory_area", "story_net_floor_area"):
-            if name in sp["measures"] or name in (sp.get("readings") or {}):
-                sp.setdefault("architect_stated", {})[name] = words
+    # each figure names only the rooms its own value rests on the mark for (#596's review round 5: a mechanical room
+    # stated Workroom is no storage whatever the mark, so the storage area doesn't rest on it)
+    for name, rooms in (("story_accessory_area", sorted(on_mark)), ("story_net_floor_area", left)):
+        if rooms and (name in sp["measures"] or name in (sp.get("readings") or {})):
+            names = [story.rooms[k].name for k in rooms]
+            sp.setdefault("architect_stated", {})[name] = LEFT_OUT_WORDS.format(
+                n=len(names), s="" if len(names) == 1 else "s", names=", ".join(names))
     got = _try(sp, "story_day_care_net_area", lambda: areas.day_care_net_area(story, told, unknown))
     if got is not None:
         sp["measures"]["story_day_care_net_area"] = got / SF
