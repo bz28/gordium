@@ -53,9 +53,9 @@ internal sealed record SetupHandlers(
     /// drawn or renamed since is never written), written now as one undo step; step 3 says what was saved.</summary>
     public Action<string, string, IReadOnlyList<SeenRow>> SavePage { get; init; } = (_, _, _) => { };
 
-    /// <summary>A flat tick list's row hovered: its window or door selected in Revit, the view not moved, nothing said
-    /// (Ben, 2026-12-20: hovering a row highlights it in the model).</summary>
-    public Action<IReadOnlyList<string>> Highlight { get; init; } = _ => { };
+    /// <summary>"None of these" on an Escape openings list (the design pass, screen 4): every box it lists unticked by the
+    /// architect (the mark, each element's UniqueId and the name it was shown under), the draft only, written on Save.</summary>
+    public Action<MarkDefinition, IReadOnlyList<(string Id, string Name)>> UntickMarks { get; init; } = (_, _) => { };
 
     /// <summary>A row's name clicked on a list page: its elements selected in Revit and shown (zoomed to), as Revit's own
     /// Show does; said at the pane's top only when it can't be done.</summary>
@@ -367,6 +367,7 @@ internal sealed class SetupView : C.StackPanel
     internal const string NoneOfTheOthersTag = "setup.checklist.none";
     internal const string ChecklistMoreKey = "checklist_more";
     internal const string ChecklistRulesTag = "setup.checklist.rules";
+    internal const string ChecklistRulesUnderTag = "setup.checklist.rules_under";
     internal const string ChecklistCountsLaterTag = "setup.checklist.counts_later";
 
     internal const string MoreKey = "more";

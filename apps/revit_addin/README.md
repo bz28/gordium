@@ -931,9 +931,13 @@ before the drawing, the pictures kept even when a check fails).
 ## The add-in in Revit (Windows only)
 
 `src/Gordium.Revit.Addin` is the part that runs inside Revit. It needs Revit's own `RevitAPI.dll` and
-`RevitAPIUI.dll`, so it builds only on a Windows machine with Revit installed, and it is left out of
+`RevitAPIUI.dll`, so its install build runs only on a Windows machine with Revit installed, and it is left out of
 `Gordium.Worker.slnx` (which CI and the Mac build and test). It is built once per Revit version installed:
-`net10.0-windows` against Revit 2027, `net8.0-windows` against Revit 2026.
+`net10.0-windows` against Revit 2027, `net8.0-windows` against Revit 2026. CI compiles every one of its files on
+every push all the same (ci.yml, `revit add-in compiles (Revit 2027)`, GOD-119): on Linux, against Revit 2027's API
+files from NuGet (`-p:GordiumRevitFromNuGet=true`; compile-only reference files, nothing of Revit's is copied or run),
+warnings as errors. The Revit 2026 build no longer compiles (it calls .NET 10 and Revit 2027 APIs; GOD-123), so CI
+compiles the Revit 2027 build only.
 
 **The Gordium tab** (`Ribbon.cs`, built from `RibbonPlan` in `Gordium.Revit.Reading`; design pass section 2.2; UI
 polish change 48, Ben 2026-11-23; the GOD-21 ribbon, Ben 2026-12-19):

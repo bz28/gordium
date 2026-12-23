@@ -157,13 +157,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // while a check runs it waits for its results (GOD-21 walkthrough, 53_recheck_64s), saying why on hover
         var open = PaneWords.ActionsOpen(CheckRuns);
         var menu = new C.ContextMenu();
-        var summary = new C.MenuItem { Header = PaneWords.SummaryItem, ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
+        // each item its name over a caption (the design pass, screen 14), then Permit sheets greyed, "later"
+        var summary = new C.MenuItem { Header = ExportHeader(PaneWords.SummaryItem, PaneWords.SummaryCaption(sets)), ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
+        W.Automation.AutomationProperties.SetName(summary, PaneWords.SummaryItem);
         summary.Click += (_, _) => SaveSummary();
-        var excel = new C.MenuItem { Header = PaneWords.ExcelItem, ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result",
+        var excel = new C.MenuItem { Header = ExportHeader(PaneWords.ExcelItem, PaneWords.ExcelCaption), ToolTip = PaneWords.ExcelTip,
                                      Tag = ExportExcelTag };
+        W.Automation.AutomationProperties.SetName(excel, PaneWords.ExcelItem);
         excel.Click += (_, _) => ExportExcel();
+        var permit = new C.MenuItem { Header = ExportHeader(PaneWords.PermitSheetsItem, null, PaneWords.Later), IsEnabled = false, Tag = ExportPermitTag };
+        W.Automation.AutomationProperties.SetName(permit, $"{PaneWords.PermitSheetsItem}, {PaneWords.Later}");
         menu.Items.Add(summary);
         menu.Items.Add(excel);
+        menu.Items.Add(permit);
         string? from = null;
         if (_content is { Model: { } m } c)
         {
@@ -293,6 +299,32 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The tags of the foot's Export button, its menu's items and its hint (the renders find them by them).</summary>
     internal const string ExportButtonTag = "pane.export_button";
     internal const string ExportSummaryTag = "pane.export_summary";
+    internal const string ExportPermitTag = "pane.export_permit";
+
+    /// <summary>An Export item's header: its name, then its caption muted under it, or a small "later" chip beside a name
+    /// not offered yet (the design pass, screen 14).</summary>
+    private static C.StackPanel ExportHeader(string name, string? caption, string? chip = null)
+    {
+        var head = new C.StackPanel { MaxWidth = 300 };
+        var line = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        line.Children.Add(new C.TextBlock { Text = name, FontWeight = W.FontWeights.SemiBold });
+        if (chip is not null)
+        {
+            var later = new C.TextBlock { Text = chip, FontSize = 11, Margin = new W.Thickness(0) };
+            later.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
+            var pill = new C.Border { Child = later, CornerRadius = new W.CornerRadius(8), Padding = new W.Thickness(6, 0, 6, 1), Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center };
+            pill.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
+            line.Children.Add(pill);
+        }
+        head.Children.Add(line);
+        if (caption is not null)
+        {
+            var said = new C.TextBlock { Text = caption, FontSize = 11, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 1, 0, 0) };
+            said.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
+            head.Children.Add(said);
+        }
+        return head;
+    }
     internal const string ExportExcelTag = "pane.export_excel";
     internal const string ExportFromTag = "pane.export_from";
     internal const string FootHintTag = "pane.foot_hint";
@@ -1674,7 +1706,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _preview.Forget();                                      // a pick made while it ran applies to no later check
         _ended = false;                                         // no results of this check: nothing says "Checked"
         _failed = true;
-        _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
+        _title.Text = PaneWords.HeaderTitle(failure?.Project);  // the failed project's own name (screen 15), never the last one's
         _content = null;
         _last = null;                                           // the rows taken down: the Results tab never shows them again
         UpdateTabs();

@@ -98,17 +98,21 @@ public static class RibbonPlan
     // 2026-11-30, kept): both open the Gordium pane, so there is no Show pane button. A project not set up is sent to
     // Project details by Check itself, before any progress is drawn (SetupGate.ShowBeforeRead), and Save and check runs it
     private static readonly RibbonButton DetailsButton = new(MarkFacts, "Project\ndetails",
-        "The address, and what Gordium can't read: lot, use, escape openings, exits",
+        ZoningSwitch.On ? "The address, and what Gordium can't read: lot, use, escape openings, exits"
+                        : "The state and ZIP code, and what Gordium can't read: use, escape openings, exits",
         ["Opens Project details in the Gordium pane: what you choose is written when you click Save (or Accept).",
-         "Steps: the project's facts, the codes in force at the address, its sleeping rooms, more facts.",
+         ZoningSwitch.On ? "Steps: the project's facts, the codes in force at the address, its sleeping rooms, more facts."
+                         : "Steps: the project's facts, the codes in force there, its sleeping rooms, more facts.",
          "Adds Gordium's fields if missing (and a maker's clear opening as a draft)."],
         RibbonIcons.MarkFacts);
 
     private static readonly RibbonButton CheckButton = new(CheckProject, "Check",
-        "Check this design's egress, and zoning where Gordium has it, at its address",
+        ZoningSwitch.On ? "Check this design's egress, and zoning where Gordium has it, at its address"
+                        : "Check this design's egress against the building codes in force there",
         ["Results open in the Gordium pane.",
          "Adds Gordium's fields if missing (and a maker's clear opening as a draft), then reads the model.",
-         "If a fact is missing (zone, use…), the pane asks for it first, in Project details."],
+         ZoningSwitch.On ? "If a fact is missing (zone, use…), the pane asks for it first, in Project details."
+                         : "If a fact is missing (use…), the pane asks for it first, in Project details."],
         RibbonIcons.CheckProject);
 
     /// <summary>The Gordium panel's pull-down, after Check (GOD-30, the pane design pass: one panel in work order, Project
@@ -122,8 +126,9 @@ public static class RibbonPlan
              "Opens in your browser to print or save as PDF; every needs review is for you to resolve.",
              "Only for results that still stand: after a change to the model, check again first."],
             RibbonIcons.Summary, WaitsForCheck: true),
-        new(ExportExcel, "Excel workbook", "Last check as Excel: code tabs, and a zoning worksheet where zoning is checked",
-            ["Where zoning is checked, its worksheet: measured values, the district's limits, what doesn't conform.",
+        new(ExportExcel, "Excel workbook", ZoningSwitch.On ? "Last check as Excel: code tabs, and a zoning worksheet where zoning is checked"
+                                                           : "Last check as Excel: one tab per building code chapter",
+            [.. (ZoningSwitch.On ? new[] { "Where zoning is checked, its worksheet: measured values, the district's limits, what doesn't conform." } : []),
              "One tab per building code chapter checked, one row per clause; every needs review is for you.",
              "Only for results that still stand: after a change to the model, check again first."],
             RibbonIcons.Excel, WaitsForCheck: true),

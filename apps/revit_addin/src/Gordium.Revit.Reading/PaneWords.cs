@@ -191,10 +191,19 @@ public static class PaneWords
     /// <summary>The welcome's one sentence on what Gordium does: true at every place, since it shows before a project
     /// is read (the demo filming, 2026-12-08: "against Ithaca zoning" on a Buffalo house); the Code books step names the
     /// place's own books (GOD-21: the Code books step, step 2 of Setup).</summary>
-    public const string WelcomeIntro =
+    public static string WelcomeIntro => ZoningSwitch.On ? WelcomeIntroZoning : WelcomeIntroNoZoning;
+
+    /// <summary>The welcome's sentence with zoning on.</summary>
+    public const string WelcomeIntroZoning =
         "Gordium measures your model and checks it, rule by rule, against parts of the codes at the project's address: " +
         "egress in New York State's building codes (outside New York City), and zoning where Gordium has that city's or town's " +
         "rulebook (so far, the City of Ithaca). Project details' Code books step lists what it checks and what it doesn't.";
+
+    /// <summary>The welcome's sentence with zoning off (GOD-109, <see cref="ZoningSwitch"/>): the building codes only.</summary>
+    public const string WelcomeIntroNoZoning =
+        "Gordium measures your model and checks it, rule by rule, against parts of the building codes at the project's " +
+        "state and ZIP code: egress in New York State's building codes (outside New York City). Zoning isn't checked for now. " +
+        "Project details' Code books step lists what it checks and what it doesn't.";
 
     /// <summary>The welcome's three lines, each with its icon (<see cref="PaneIcon"/>): the code's own words, never a
     /// false pass, nothing written without a click.</summary>
@@ -221,8 +230,9 @@ public static class PaneWords
     public const string WelcomeAlso = "Also on the ribbon: Gordium › Check";
 
     /// <summary>Check on a project never set up (Ben, 2026-12-19): one short screen before Project details.</summary>
-    public const string FirstTimeWords =
-        "Before the first check, Gordium needs this project's details: address, codes, rooms, a few facts. About 2 minutes.";
+    public static string FirstTimeWords => ZoningSwitch.On
+        ? "Before the first check, Gordium needs this project's details: address, codes, rooms, a few facts. About 2 minutes."
+        : "Before the first check, Gordium needs this project's details: state and ZIP code, codes, rooms, a few facts. About 2 minutes.";
 
     /// <summary>The first-time screen's one button: Project details at step 1.</summary>
     public const string FirstTimeButton = "Fill in project details";
@@ -291,7 +301,10 @@ public static class PaneWords
 
     /// <summary>The footer while the address is missing: the line under the address box says why it is needed, the
     /// footer says it once, short (Ben's walkthrough, 2026-12-19).</summary>
-    public const string NoAddress = "Add the address to continue.";
+    public static string NoAddress => ZoningSwitch.On ? "Add the address to continue." : NoStateZip;
+
+    /// <summary>The footer while the state and ZIP code is missing, with zoning off (GOD-109).</summary>
+    public const string NoStateZip = "Add the state and ZIP code to continue.";
 
     /// <summary>What the footer says while the street edge kept is no longer an edge of the lot.</summary>
     public const string NoStreet = "Pick the street edge again: nothing can be checked until then.";
@@ -405,6 +418,22 @@ public static class PaneWords
     /// <summary>The Export menu's items, as the ribbon's pull-down names them (RibbonPlan).</summary>
     public const string SummaryItem = "Summary (print or save as PDF)";
     public const string ExcelItem = "Excel workbook";
+
+    /// <summary>Each Export item's caption under its name (the design pass, screen 14), and the item not built yet,
+    /// shown greyed with "later" so the menu says what is coming without offering it.</summary>
+    public static string SummaryCaption(CheckSetsShown? sets) =>
+        sets is { IsAll: false }
+            ? "Verdict, the topics on and every fail, with the code's words. Stamped “Partial check”. Not a permit or an approval."
+            : "Verdict, every result and the code's words. Not a permit or an approval.";
+    public static string ExcelCaption => ZoningSwitch.On
+        ? "The zoning worksheet where zoning is checked, one tab per code chapter, one row per result."
+        : "One tab per code chapter, one row per result.";       // zoning off (GOD-109): no zoning worksheet
+
+    /// <summary>The Excel item's tooltip.</summary>
+    public static string ExcelTip => ZoningSwitch.On
+        ? "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result"
+        : "The check's workbook: one tab per code chapter, every result";
+    public const string PermitSheetsItem = "Permit sheets", Later = "later";
 
     /// <summary>The foot's hint, where a second button was (one primary a screen: the header's): "Fixed something? Run the
     /// check again." (CheckWords.RunAgain: no words but the button's own label name it).</summary>
