@@ -1199,7 +1199,8 @@ def test_a_split_level_never_meets_the_stated_story_count_with_a_story_missing()
                               floor_elevation=5))
     desc["building"] = {"stories_above_grade_plane": 3}
     got = _arrive(desc)
-    assert any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1] + got["L1"][3])
+    said = got["L1"][0] + got["L1"][1] + got["L1"][3]
+    assert any(routes.STORIES_SHORT in g for g in said) and not any(routes.UNLISTED_LEVEL in g for g in said)
     plain = _two_stories()
     got = _arrive(plain)
     assert all(routes.UNLISTED_LEVEL not in g for g in got["L1"][0] + got["L1"][1])
@@ -1213,4 +1214,4 @@ def test_a_roof_level_never_meets_the_stated_story_count():
     desc["building"] = {"stories_above_grade_plane": 3}
     floor = read(desc)
     got = routes._arrivals(desc, routes._stair_points(desc), floor.stories, None, floor)   # (as measure() calls it:
-    assert any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1] + got["L1"][3])   # a Story per level)
+    assert any(routes.STORIES_SHORT in g for g in got["L1"][0] + got["L1"][1] + got["L1"][3])   # a Story per level)

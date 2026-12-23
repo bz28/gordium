@@ -425,6 +425,9 @@ def _ways_not_ruled_out(description) -> list:
 
 CLOSE_LEVELS = 90.0                 # in: 7 ft 6 in, levels nearer than this may be one story (occupant_load.CLOSE_FT)
 UNLISTED_LEVEL = "(a level the stairs reach or the stated story count shows that isn't listed)"
+STORIES_SHORT = ("(a story the stated story count shows: the levels drawn make fewer stories, a level with no rooms "
+                 "(a roof) counted as none and levels under 7 ft 6 in apart (a split level) as one, so a story may be "
+                 "missing from the model; where none is, the door's load is worked out by hand)")   # (GOD-183)
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
@@ -481,12 +484,13 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
         n = n[0]
     if stated is not None and not (isinstance(n, (int, float)) and not isinstance(n, bool)):
         n = math.inf                                         # a count not read: never taken as met
-    # stories, never levels (GOD-183): only levels with rooms read (`roomed`: a level with none may be a roof, a skeptic of
-    # #643; #644's review), and levels near enough to be one story (a split level, one within a foot below the way in: _close) one,
+    # stories, never levels (GOD-183): only levels whose story has rooms (`roomed`: a level with none may be a roof),
+    # and levels near enough to be one story (a split level, one within a foot below the way in: _close) counted once,
     # so neither a roof nor a split level drawn as its own level meets the count with a story missing
     stories_counted = _close([x for x in counted if x in roomed], spans)
     if n is not None and n > len(stories_counted) and UNLISTED_LEVEL not in unlisted:
-        unlisted.append(UNLISTED_LEVEL)
+        # every level the count needs drawn, but fewer stories made of them: said so, never that a level is missing
+        unlisted.append(STORIES_SHORT if n <= len(counted) else UNLISTED_LEVEL)
     out = {}
     for lv in listed:
         here = elev.get(lv)
