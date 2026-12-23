@@ -1216,3 +1216,105 @@ def test_a_roof_level_never_meets_the_stated_story_count():
     got = routes._arrivals(desc, routes._stair_points(desc), floor.stories, None, floor)   # (as measure() calls it:
     said = got["L1"][0] + got["L1"][1] + got["L1"][3]   # a Story per level)
     assert any(routes.STORIES_SHORT in g for g in said) and not any(routes.UNLISTED_LEVEL in g for g in said)
+
+
+def _said(got, lv="L1"):
+    return [g for groups in got[lv][:2] for grp in groups for g in grp] + list(got[lv][3])
+
+
+def _with_roof_room(**more):
+    """_two_stories, three stories stated, and a Roof at 20 ft holding one room r on the stair's footprint."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "R", "name": "Roof", "elevation": 20})
+    desc["rooms"].append(room("rR", rect(30, -10.5, 40, -0.5), level="R", floor_elevation=20, **more))
+    desc["building"] = {"stories_above_grade_plane": 3}
+    return desc
+
+
+def test_a_roof_holding_only_a_stair_room_is_no_story_met_with_the_stated_count():
+    """#644's orchestrator review round 1: a stair penthouse on the roof (a flight from Level 2 up into the Roof's one
+    room) is part of the story below (BCNYS 1511.2), so Level 1, Level 2 and the Roof make two stories, three stated:
+    said short. Before, the roof's room made it a story and the count was met with a story missing."""
+    desc = _with_roof_room(use="other")
+    desc["stairs"].append({"id": "st2", "nosings": [[[31, -10 + 0.5 * n, 10 + 0.625 * (n + 1)],
+                                                     [34, -10 + 0.5 * n, 10 + 0.625 * (n + 1)]] for n in range(16)]})
+    said = _said(_arrive(desc))
+    assert routes.STORIES_SHORT in said and routes.UNLISTED_LEVEL not in said, said
+
+
+@pytest.mark.parametrize("use", [None, "corridor", "lobby", "workroom"])
+def test_a_roof_room_not_shown_more_than_a_penthouse_never_meets_the_stated_count(use):
+    """#644's orchestrator review round 1: the topmost level counts only once a room on it is shown more than a
+    penthouse holds (1511.2.2): a room with no use, or a penthouse's own (a lobby, a corridor, a mechanical room),
+    never shows it, so three stated with the roof's room the third: said, in the words that settle it."""
+    said = _said(_arrive(_with_roof_room(use=use)))
+    assert (routes.STORIES_SHORT if use else routes.STORIES_PENTHOUSE) in said, said
+    assert routes.UNLISTED_LEVEL not in said
+
+
+@pytest.mark.parametrize("more", [{"use": "kitchen"}, {"use": "toilet"}, {"use": "other"}, {"use": None, "sleeping": True},
+                                  {"use": None, "function": "residential"}])
+def test_a_roof_room_shown_more_than_a_penthouse_is_a_story(more):
+    """A kitchen, a toilet, a plain room (Other, the stairs' rooms known), a sleeping room or a residential function:
+    no penthouse holds one (1511.2.2), so the roof level is a story and three stated are met."""
+    said = _said(_arrive(_with_roof_room(**more)))
+    assert not any(w in said for w in (routes.STORIES_SHORT, routes.STORIES_PENTHOUSE, routes.UNLISTED_LEVEL)), said
+
+
+def test_a_mechanical_function_or_an_unoccupied_room_never_shows_a_level_more_than_a_penthouse():
+    """The function a storeroom and a mechanical room share reads no use here (a mechanical penthouse holds one), and
+    a room stated unoccupied is none a penthouse can't hold."""
+    for more in ({"use": None, "function": "accessory_storage_mechanical"}, {"use": "kitchen", "not_occupied": True}):
+        assert routes.STORIES_PENTHOUSE in _said(_arrive(_with_roof_room(**more))), more
+
+
+def test_a_two_story_split_level_house_meets_its_stated_count():
+    """#644's orchestrator review round 1: Level 1 (0 ft), Level 1B (5 ft, a room on it) and Level 2 (10 ft), two
+    stories stated: 0 and 10 ft are two stories whichever story Level 1B is part of, so no warning (once, _close's
+    one group said a story may be missing on every side-split house). A truly short count still warns: three stated
+    (test_a_split_level_never_meets_the_stated_story_count_with_a_story_missing), and Level 1B at 5 ft with Level 2
+    at 8 ft (under 7 ft 6 in apart from Level 1B: still at most two)."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "L1B", "name": "Level 1B", "elevation": 5})
+    desc["rooms"].append(room("kL1B", rect(0, 27, 20, 40), use="other", level="L1B", floor_elevation=5))
+    said = _said(_arrive(desc))
+    assert not any(w in said for w in (routes.STORIES_SHORT, routes.STORIES_PENTHOUSE, routes.UNLISTED_LEVEL)), said
+    assert routes._most_stories(["a", "b", "c"], {"a": (0, 0), "b": (60, 60), "c": (96, 96)}) == 2
+    assert routes._most_stories(["a", "b", "c"], {"a": (0, 0), "b": (60, 60), "c": (120, 120)}) == 2
+    assert routes._most_stories(["a", "b", "c"], {"a": (0, 0), "b": (60, 60), "c": (89, 89)}) == 1
+    assert routes._most_stories(["a", "b"], {"a": (0, 30), "b": (100, 100)}) == 1   # (a sunken room: its top)
+
+
+def test_a_level_whose_room_floor_is_not_read_is_said_so_never_a_roof_or_a_split_level():
+    """#644's orchestrator review round 1: Level 2's second room's floor can't be read, so Level 2's floors aren't
+    known (_floor_spans leaves it out) and two stated are met only by counting it its own story: said in its own
+    words, never STORIES_SHORT's roof or split level."""
+    desc = _two_stories()
+    desc["rooms"] = [dict(r, use="kitchen") if r["id"] == "kL2" else r for r in desc["rooms"]]
+    desc["rooms"].append(room("xL2", rect(0, 27, 20, 40), use="other", level="L2", floor_elevation="ten feet"))
+    said = _said(_arrive(desc))
+    assert routes.STORIES_FLOOR_UNREAD in said and routes.STORIES_SHORT not in said, said
+
+
+def test_a_plain_room_shows_no_more_than_a_penthouse_where_the_stairs_rooms_are_not_known():
+    """A room marked Other may be a stair's room: where no stairs list says which rooms hold flights, it never shows
+    the roof level more than a penthouse (a kitchen still does)."""
+    desc = _with_roof_room(use="other")
+    del desc["stairs"]
+    assert routes.STORIES_PENTHOUSE in _said(_arrive(desc))
+    desc = _with_roof_room(use="kitchen")
+    del desc["stairs"]
+    assert routes.STORIES_PENTHOUSE not in _said(_arrive(desc))
+
+
+def test_a_one_level_house_is_never_said_to_be_a_penthouse():
+    """A penthouse stands on the roof of a story below it (1511.2): one level with rooms of no use stated, one story
+    stated, is met."""
+    desc = _two_stories()
+    desc["levels"] = desc["levels"][:1]
+    desc["rooms"] = [dict(r, use=None) for r in desc["rooms"] if r["level"] == "L1"]
+    desc["doors"] = [d for d in desc["doors"] if d["level"] == "L1"]
+    desc["stairs"] = []
+    desc["building"] = {"stories_above_grade_plane": 1}
+    said = _said(_arrive(desc))
+    assert not any(w in said for w in (routes.STORIES_SHORT, routes.STORIES_PENTHOUSE, routes.UNLISTED_LEVEL)), said
