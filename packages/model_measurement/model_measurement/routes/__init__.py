@@ -593,7 +593,8 @@ def _stories_made(levels, floor, description, spans, elev, below=None) -> "_Made
     sure = [x for x in kept if x not in unproven]
 
     def most(xs, unread):
-        return _most_stories([x for x in xs if x in spans], spans, below) +             (len([x for x in xs if x not in spans]) if unread else 0)
+        return _most_stories([x for x in xs if x in spans], spans, below) + \
+            (len([x for x in xs if x not in spans]) if unread else 0)
     return _Made((most(sure, False), most(sure, True), most(kept, True)))
 
 
@@ -634,12 +635,13 @@ def _more_than_penthouse(story, items, holding) -> bool:
     plain room) shows it only where the stairs' rooms are known (a stair's room may be marked Other)."""
     for rid, r in story.rooms.items():
         item = items.get(rid) or {}
-        if r is None or r.not_occupied or (holding is None and rid not in items) or                 _not_a_room_of_its_own(story, rid, holding):
+        if r is None or r.not_occupied or _not_a_room_of_its_own(story, rid, holding):
             continue
         if item.get("sleeping") is True:
             return True
         fn = function_of(item)                           # (a function not a word reads none)
-        use = r.use if r.use is not None else             (room_use.read_use(item) if isinstance(fn, str) and fn != room_use.MECHANICAL else None)
+        use = r.use if r.use is not None else \
+            (room_use.read_use(item) if isinstance(fn, str) and fn != room_use.MECHANICAL else None)
         if use in NOT_PENTHOUSE_USES and (use != room_use.OTHER or holding is not None):
             return True
     return False
