@@ -60,7 +60,7 @@ If a measurement is missing or unusable (no value, not a real number, negative, 
 
 | Method | What it shows | Status |
 |---|---|---|
-| **Tests**: mostly "take a good rule, break one thing, confirm it is rejected", plus "confirm good rules pass" | The checks do their job | All passing; GitHub re-runs them on every change (counts are in each PR) |
+| **Tests**: mostly "take a good rule, break one thing, confirm it is rejected", plus "confirm good rules pass" | The checks do their job | All passing; GitHub re-runs them before every merge, the full suite on every pull request before it is marked ready (counts are in each PR) |
 | **Repeated independent review**: a fresh reviewer who didn't write the code looks for holes, skeptics try to disprove each one (two for anything that could give a false pass, one for wording), survivors get fixed, and it repeats until a round finds nothing | Catches what the author didn't think of, including problems the fixes themselves created | Recorded per round in the PR |
 | **Breaking each fix on purpose** ("pins"): undo a fix and confirm a test notices | No fix is unguarded | Every fix pinned; recorded per review round in the PR |
 | **Planted mistakes in real rules**: wrong numbers, wrong pages, invented quotes in copies of the real R-1b | How many real-world mistakes get caught | Planned with R-1b |
@@ -78,7 +78,7 @@ It can tell whether a rule is **well-formed and traceable**, not whether it **re
 
 ## What approval records can and can't prove (today)
 
-The approval lines say *who* approved and *when*, and the fingerprint shows whether the rule changed afterwards. They do **not** prove the named architect really clicked "approve": anyone who can edit the files could type those lines and compute the fingerprint. Until approvals come through the architects' own accounts (GitHub approvals or the planned review app), approvals are trusted only because every change is reviewed in a pull request that Ben merges.
+The approval lines say *who* approved and *when*, and the fingerprint shows whether the rule changed afterwards. They do **not** prove the named architect really clicked "approve": anyone who can edit the files could type those lines and compute the fingerprint. Until approvals come through the architects' own accounts (GitHub approvals or the planned review app), approvals are trusted only because every change is reviewed in a pull request: the review loop, then a merge by the cloud orchestrator for a pull request with no live Revit checks, or by the Windows orchestrator after its live Revit eval for one with them (CLAUDE.md, Git workflow, Ben 2026-12-22). A change to an approval line needs Ben's own review.
 
 ## Choices for the architects to confirm
 

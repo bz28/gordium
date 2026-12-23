@@ -48,7 +48,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none
+from model_measurement.interior import has_none, none_readings
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -413,6 +413,10 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                and (shown := has_none.below_entrance(interior)) else {}),
             **({"has_none_not_used": refused} if isinstance(interior, dict)
                and (refused := has_none.not_taken(interior)) else {}),
+            # what the model shows none of, where nothing is claimed (none_readings.py; GOD-97): readings the Revit
+            # checklist offers beside each tick, stated only by the architect's click. Words only: no row reads them
+            **({"none_readings": offered} if isinstance(interior, dict)
+               and (offered := none_readings.readings(interior)) else {}),
             # how each Setup fact settles rules (setup_facts.settling_detail; eval 2026-12-15, C6): the Revit Setup
             # form asks the building checklist's biggest first (plan A3) by the rules an answer settles on its own;
             # words only: an order, never part of a verdict (_fact_rules)
@@ -1349,19 +1353,78 @@ def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
     for s in sources:
         lines = s.get("lines") if isinstance(s.get("lines"), list) else []
         section = law["section_of"](s.get("file"), s.get("page"), lines[0]) if law["section_of"] and lines else ""
+        quote = " ".join(str(s.get("quote", "")).split())
         where.append({"section": section, "document": doc(s), "page": s.get("page"),
-                      "quote": " ".join(str(s.get("quote", "")).split())})
-    first = where[0] if where else {"section": "", "document": "", "page": None, "quote": ""}
+                      "quote": unbroken(quote, _quote_words(law)), "exact": quote,
+                      "link": present.law_link(s.get("file"), s.get("page"), quote,
+                                               (law.get("documents") or {}).get(s.get("file")),
+                                               law.get("folder") or REPO)})
+    first = where[0] if where else {"section": "", "document": "", "page": None, "quote": "", "exact": ""}
     citation = ", ".join(str(x) for x in (first["section"], first["document"],
                                           f"PDF p.{first['page']}" if first["page"] is not None else "") if x)
+    # "Open the law": each section and page the quotes are on, once (at its first quote), the rule's own first (a
+    # rule lists its own quote first: own_section.py); every quote keeps its own link
+    cited = {}
+    for w in where:
+        if w["link"]:
+            cited.setdefault(", ".join(str(x) for x in (w["section"], f"PDF p.{w['page']}") if x), w["link"])
+    cited = list(cited.items())
     return {**item, "name": f"{item['name']} · {title}", "group": present.LAW_GROUP, "law": law["title"],
             "law_short": law["short"], "law_key": law["key"],
-            "code": {"section": first["section"], "quote": first["quote"]},
+            # the book's words exactly (the permit sheets check them against the rulebook word for word); the
+            # quotes shown below read as the architect reads them (unbroken)
+            "code": {"section": first["section"], "quote": first["exact"]},
             "detail": {**item["detail"], "citation": citation,
-                       "quotes": [{"text": w["quote"], "where": ", ".join(
+                       **({"links": list(dict.fromkeys(u for _, u in cited)),
+                           "cited": [{"citation": c, "link": u} for c, u in cited]} if cited else {}),
+                       "quotes": [{"text": w["quote"], "section": w["section"], "link": w["link"], "where": ", ".join(
                            str(x) for x in (w["section"], w["document"],
                                             f"PDF p.{w['page']}" if w["page"] is not None else "") if x)}
                            for w in where]}}
+
+
+# a word a code book's PDF broke across two lines, as its quote keeps it ("mini- mum", "fire-resis- tance";
+# "12.5- percent"), never a suspended hyphen ("1-inch- to 2-inch")
+_BROKEN = re.compile(r"(?<![\w.])([A-Za-z0-9][\w.]*?)- (?!(?:to|and|or|nor|through)\b)([a-z]+)\b")
+_GROUP = re.compile(r"\b([A-Z]{1,2})- (\d+)\b")   # an occupancy group broken at its hyphen ("Group R- 1": R-1)
+_WORDS: dict = {}               # id of a law's rules -> (the rules, the words of their quotes): read once per rulebook
+_WORDS_LOCK = threading.Lock()
+
+
+def _quote_words(law: dict) -> frozenset:
+    """Every word (lower case) the law's quotes write whole, and every pair of words they write joined by a hyphen
+    ("retardant-treated" from "fire-retardant-treated"): what a word broken across a line is read against."""
+    rules = law.get("rules") or []
+    with _WORDS_LOCK:
+        got = _WORDS.get(id(rules))
+        if got is not None and got[0] is rules:
+            return got[1]
+    quotes = [str(s.get("quote", "")) for r in rules if isinstance(r, dict) for s in r.get("sources") or []
+              if isinstance(s, dict)]
+    words = frozenset(w.lower() for q in quotes for w in re.findall(r"(?<![\w-])[A-Za-z]+(?![\w-])", q)) | frozenset(
+        f"{x}-{y}".lower() for q in quotes for c in re.findall(r"[A-Za-z]+(?:-[A-Za-z]+)+", q)   # each hyphenated pair
+        for x, y in zip(c.split("-"), c.split("-")[1:]))                                         # the law writes whole
+    with _WORDS_LOCK:
+        _WORDS[id(rules)] = (rules, words)
+        while len(_WORDS) > 8:
+            _WORDS.pop(next(iter(_WORDS)))
+    return words
+
+
+def unbroken(text: str, words) -> str:
+    """A quote as the architect reads it: a word the PDF broke at a line end ("mini- mum") joined where the law writes
+    it whole elsewhere ("minimum"), a hyphenated word kept with its hyphen where the law writes it so elsewhere
+    ("retardant-treated") or it starts with a figure ("12.5-percent"), and anything else left as the book prints it
+    ("audi- torium", a word this book never writes whole): never a word made up. Display only: the rule's quote stays
+    word for word as the book has it."""
+    def join(m):
+        whole, hyphened = m[1] + m[2], f"{m[1]}-{m[2]}"
+        if whole.lower() in words and m[1].isalpha():
+            return whole
+        if hyphened.lower() in words or any(ch.isdigit() for ch in m[1]):
+            return hyphened
+        return m[0]
+    return _GROUP.sub(r"\1-\2", _BROKEN.sub(join, text))
 
 
 def _own_item(law: dict, item_id: str, name: str, status: str, reason: str, **more) -> dict:
