@@ -224,7 +224,7 @@ public sealed record CheckStep(string Words, StepState State, string? Time);
 public static class CheckSteps
 {
     public const string Read = "Read the model";
-    public const string Check = "Checking zoning and egress rules";
+    public static string Check => ZoningSwitch.On ? "Checking zoning and egress rules" : "Checking egress rules";   // zoning off: GOD-109
     public const string Show = "Showing results";
 
     /// <summary>The line under the steps while Gordium reads (in slices, Revit free between them: GOD-6).</summary>
