@@ -539,3 +539,30 @@ def test_not_occupied_beside_a_function_says_the_main_occupancy_unknown_first(gr
     assert _stop(desc, groups=groups) == STOPS["area_main_occupancy_unknown"].format(name="L")
     desc["rooms"][0]["function"] = None                     # no function: the mark alone, the groups never asked
     _only(desc, groups=groups)
+
+
+def test_a_storeroom_marked_not_occupied_is_named_beside_the_net_area():
+    """#596's review round 8 (traceability, confirmed by two skeptics): the net area's most left out every room
+    marked Not occupied, a storeroom included, but the words beside it named only the others: a storeroom so marked
+    shrank the figure unnamed. One list (areas.net_left_on_mark) now does both."""
+    from model_measurement.routes import LEFT_OUT_WORDS
+    desc = _covered()
+    desc["building"] = {"occupancy_groups": ["R-2"], "unwalled_covered_areas": False}
+    desc["rooms"][0].update(use="accessory_storage", function=None, not_occupied=True)
+    story = measure(desc)["parts"]["story"][0]
+    assert story["architect_stated"]["story_net_floor_area"] == LEFT_OUT_WORDS.format(n=1, s="", names="L")
+
+
+def test_the_net_area_leaves_out_exactly_the_rooms_it_names():
+    """The same list both ways: every room left out on the mark is named, and none named is counted."""
+    for use, kw in (("accessory_storage", {}), ("other", {}), ("kitchen", {}), ("corridor", {}), ("other",
+                                                                                                    {"exits": {"L"}})):
+        desc = _covered()
+        desc["rooms"][0].update(use=use, function=None, not_occupied=True)
+        story = read(desc).stories["L1"]
+        uses = {r["id"]: r.get("use") for r in desc["rooms"]}
+        left = areas.net_left_on_mark(story, uses, **kw)
+        most = areas.net_floor_area(story, uses, **kw)[1].value
+        desc["rooms"][0]["not_occupied"] = False
+        unmarked = areas.net_floor_area(read(desc).stories["L1"], uses, **kw)[1].value
+        assert (left == ["L"]) == (unmarked - most > 1.0), (use, kw, left)

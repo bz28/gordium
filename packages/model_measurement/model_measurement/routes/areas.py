@@ -285,16 +285,31 @@ def day_care_net_area(story: Story, uses: dict, unknown_spaces=()) -> float:
     return sum(r.outline.area for r in story.rooms.values() if uses[r.id] == "day_care")
 
 
+def _no_net_area(r, uses: dict, exits=(), unsure=()) -> bool:
+    """A room surely holding no occupied area, whatever its marks: a corridor, toilet or closet by its use, an exit
+    (one that can't be told stays in), or a vestibule."""
+    use = uses.get(r.id)
+    return use in NOT_NET_USES or (r.id in exits and r.id not in unsure) or _vestibule(r.function, use)
+
+
+def net_left_on_mark(story: Story, uses: dict, exits=(), unsure=()) -> list[str]:
+    """The rooms the net area's most leaves out on their Not occupied mark alone (by id, sorted): every room so marked
+    that isn't surely without occupied area anyway. The one list the most leaves out and the figure names beside it
+    (routes/__init__.py architect_stated: #596's review round 8, a storeroom so marked left out but never named)."""
+    return sorted(k for k, r in story.rooms.items()
+                  if r is not None and r.not_occupied and not _no_net_area(r, uses, exits, unsure))
+
+
 def net_floor_area(story: Story, uses: dict, unknown_spaces=(), exits=(), unsure=()) -> list[Reading]:
     """The story's net floor area as two bounds (the module's note), square inches: none, and every area that may be
     occupied. `exits`: the rooms that are themselves exits; `unsure`: those whose being one can't be told (in the
     most)."""
     _rooms_known(story, uses, list(unknown_spaces))
+    left = set(net_left_on_mark(story, uses, exits, unsure))
     most = 0.0
     for r in story.rooms.values():
-        if uses[r.id] in NOT_NET_USES or (r.id in exits and r.id not in unsure) or r.not_occupied \
-                or _vestibule(r.function, uses[r.id]):
-            continue                                       # surely no occupied area
+        if _no_net_area(r, uses, exits, unsure) or r.id in left:
+            continue                                       # surely no occupied area, or none on the mark
         most += r.outline.area
     most += uncovered(story)                               # floor in no room may be occupied area
     return [Reading(0.0, NET_AREA_QUESTION, NET_LEAST), Reading(most, NET_AREA_QUESTION, NET_MOST)]

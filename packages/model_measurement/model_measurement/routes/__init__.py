@@ -1655,9 +1655,7 @@ def _story_areas(sp, story, uses, unknown, items=None, building=None) -> None:
     # the rooms the architect marks not occupied that the two areas take as no occupancy (the storage area as no
     # accessory occupancy, the net area's most as no occupied area): said beside every row reading them, as decision
     # 1b's NFPA figures are (#596's review round 1: a 508.2.3 pass resting on the mark, never hidden)
-    left = sorted(k for k, v in story.rooms.items() if v is not None and v.not_occupied
-                  and told.get(k) not in areas.NOT_NET_USES + ("accessory_storage",)
-                  and not (k in exits and k not in unsure) and not areas._vestibule(v.function, told.get(k)))
+    left = areas.net_left_on_mark(story, told, exits, unsure)     # the very rooms the most leaves out on the mark
     # each figure names only the rooms its own value rests on the mark for (#596's review round 5: a mechanical room
     # stated Workroom is no storage whatever the mark, so the storage area doesn't rest on it)
     for name, rooms in (("story_accessory_area", sorted(on_mark)), ("story_net_floor_area", left)):
