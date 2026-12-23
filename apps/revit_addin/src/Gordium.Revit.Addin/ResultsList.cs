@@ -1541,6 +1541,14 @@ public sealed class EntryView : C.Border
     private static W.UIElement HiddenBookView(HiddenBookItem item)
     {
         var line = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 2), Tag = HiddenBookTag };
+        if (item.Entry is { ZoningOff: true })
+        {
+            // zoning off (GOD-109): its one plain line, no "Hidden" chip (nothing of it was checked, nothing is hidden)
+            line.Children.Add(Ink(Typed(new C.TextBlock { Text = item.Entry.Words, TextWrapping = W.TextWrapping.Wrap }, Caption), PanelTokens.TextMuted));
+            var plain = new C.Border { Child = line, Padding = new W.Thickness(8, 6, 8, 6), Margin = new W.Thickness(0, 4, 0, 2) };
+            plain.MouseLeftButtonDown += (_, a) => a.Handled = true;
+            return plain;
+        }
         var chip = Typed(new C.TextBlock { Text = PaneTree.NotCheckedMark + " Hidden", FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
         Ink(chip, PanelTokens.StatusNa);
         var face = new C.Border { Child = chip, CornerRadius = new W.CornerRadius(8), Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Top };

@@ -112,8 +112,8 @@ public sealed class RoomsMarksTests
             new(key, Marks.EscapeOpening, "Escape opening", "windows and doors", set, total, ["a"], false, true, "why", "blank",
                 [.. Enumerable.Range(0, suggestions).Select(i => new Suggestion($"e{i}", false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", $"W{i}", "big enough"))], []);
         var escape = Line("escape_opening", 0, 15, suggestions: 15);
-        Assert.Equal("Escape windows", RoomsMarks.PlainName(escape));
-        Assert.Equal("15 suggested · which window each bedroom escapes by", RoomsMarks.NeedsLine(escape));
+        Assert.Equal("Escape openings", RoomsMarks.PlainName(escape));
+        Assert.Equal("15 suggested · which window or door each bedroom escapes by", RoomsMarks.NeedsLine(escape));
         Assert.Equal("Unit entry doors", RoomsMarks.PlainName(Line("exit_door", 0, 3)));
         Assert.Equal("2 of 3 windows and doors not set · each dwelling’s own exit door", RoomsMarks.NeedsLine(Line("exit_door", 1, 3)));
         // a line the table doesn't know keeps its title, never a made-up name
