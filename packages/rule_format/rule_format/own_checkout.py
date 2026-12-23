@@ -40,6 +40,13 @@ def _inside(path: Path, root: Path) -> bool:
     return p == r or p.startswith(r + os.sep) or p.startswith(r + "/")
 
 
+def _of(path: Path, repo: Path) -> bool:
+    """Whether `path` is the code of checkout `repo`: the checkout it is in is `repo` (a worktree nested inside
+    `repo`'s folder is another checkout), or, in no checkout at all (a copy without .git), it sits inside `repo`."""
+    root = checkout_of(path)
+    return _same(root, repo) if root is not None else _inside(Path(path).resolve(), repo)
+
+
 def checkout_of(path) -> Path | None:
     """The Gordium checkout a file or folder is in (the nearest folder above it with a .git, a file in a worktree, and
     packages/rule_format/rule_format/), or None."""
@@ -82,7 +89,8 @@ def other_checkouts(tool_file=None, cwd=None, repo: Path | None = None, modules:
     repo = Path(rulebook.REPO if repo is None else repo).resolve()
     modules = sys.modules if modules is None else modules
     pythonpath = os.environ.get("PYTHONPATH", "") if pythonpath is None else pythonpath
-    chosen = any(_inside(Path(p).resolve(), repo / "packages") for p in pythonpath.split(os.pathsep) if p.strip())
+    chosen = any(_of(Path(p), repo) and _inside(Path(p).resolve(), repo / "packages")
+                 for p in pythonpath.split(os.pathsep) if p.strip())
     out = []
     for what, where in (("the tool {} is in {}", tool_file), ("it was run from {} in {}", None if chosen else
                                                                  cwd or os.getcwd())):
@@ -94,11 +102,11 @@ def other_checkouts(tool_file=None, cwd=None, repo: Path | None = None, modules:
     own = _own_packages(repo)
     for name in own:              # each package, imported yet or not (a script imports design_checker later)
         found = _where_found(name, modules)
-        if found is not None and not _inside(found.resolve(), repo):
+        if found is not None and not _of(found, repo):
             out.append(f"its {name} is imported from {found.resolve()}")
     for name, module in sorted(modules.items()):        # and every part of one already imported
         f = getattr(module, "__file__", None)
-        if "." in name and name.split(".")[0] in own and f and not _inside(Path(f).resolve(), repo):
+        if "." in name and name.split(".")[0] in own and f and not _of(Path(f), repo):
             out.append(f"its {name} is imported from {Path(f).resolve()}")
     return out
 

@@ -126,3 +126,30 @@ def test_the_imported_code_s_checkout_is_read_at_each_call(monkeypatch, tmp_path
     from rule_format import rulebook
     monkeypatch.setattr(rulebook, "REPO", tmp_path / "elsewhere")
     assert own_checkout.other_checkouts(__file__, tmp_path, pythonpath="") != []
+
+
+def test_a_package_from_a_worktree_nested_inside_this_checkouts_folder_is_named(tmp_path):
+    """Review round 3: a worktree can sit inside the main clone's folder (gordium/gordium_fix632). Its files are under
+    the main clone's path but are another checkout's code: named, and its packages on PYTHONPATH aren't taken as
+    this checkout's chosen code."""
+    main = _checkout(tmp_path / "main")
+    wt = _checkout(main / "wt", worktree=True)
+    (main / "packages/design_checker/design_checker").mkdir(parents=True)
+    ours = types.ModuleType("rule_format")
+    ours.__file__ = str(main / "packages/rule_format/rule_format/__init__.py")
+    stray = types.ModuleType("design_checker")
+    stray.__file__ = str(wt / "packages/design_checker/design_checker/__init__.py")
+    part = types.ModuleType("design_checker.egress")
+    part.__file__ = str(wt / "packages/design_checker/design_checker/egress.py")
+    got = own_checkout.other_checkouts(None, tmp_path, repo=main, pythonpath="",
+                                       modules={"rule_format": ours, "design_checker": stray,
+                                                "design_checker.egress": part})
+    assert got == [f"its design_checker is imported from {Path(stray.__file__).resolve()}",
+                   f"its design_checker.egress is imported from {Path(part.__file__).resolve()}"]
+    mine = types.ModuleType("design_checker")
+    mine.__file__ = str(main / "packages/design_checker/design_checker/__init__.py")
+    assert own_checkout.other_checkouts(None, tmp_path, repo=main, pythonpath="",
+                                        modules={"rule_format": ours, "design_checker": mine}) == []
+    # the worktree's packages on PYTHONPATH don't make a run from inside the worktree this checkout's choice
+    assert own_checkout.other_checkouts(None, wt, repo=main, pythonpath=str(wt / "packages/rule_format"),
+                                        modules={"rule_format": ours, "design_checker": mine}) != []
