@@ -1131,8 +1131,8 @@ def test_a_basement_doesnt_stand_in_for_a_story_above_grade_plane_not_listed():
     got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc))
     assert any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1])
     desc["building"] = {"stories_above_grade_plane": 2}
-    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc))
-    assert all(routes.UNLISTED_LEVEL not in g for g in got["L1"][0] + got["L1"][1])
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc), {"flat": 0.0})
+    assert all(routes.UNLISTED_LEVEL not in g for g in got["L1"][0] + got["L1"][1])   # (GOD-135: the ground says so)
 
 
 def test_a_walk_out_basement_never_meets_the_stated_story_count_and_split_levels_read_the_levels_own_height():
@@ -1185,3 +1185,55 @@ def test_a_stair_not_placed_is_named_with_the_tick_that_settles_it_wherever_it_m
         why = d["not_measured"].get("moe_door_occupant_load") or ""
         if why.startswith("another story's"):
             assert "Gordium: These are all the stairs" in why, why
+
+
+def _walk_out_only():
+    """GOD-135: the round-2 case with the only door to outside in the basement B (-10 ft, a walk-out): Level 1's west
+    door opens onto a porch drawn as a room (p, use "other": not read as outdoors) and the stair's door out is gone.
+    Two stories above grade plane stated, three levels listed."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "B", "name": "Basement", "elevation": -10})
+    desc["rooms"].append(room("kB", rect(0, 6.5, 20, 26.5), use="other", lockable=False, level="B",
+                              floor_elevation=-10))
+    desc["rooms"].append(room("pL1", rect(-10, 0, -0.5, 6), use="other", lockable=False, level="L1",
+                              floor_elevation=0))
+    desc["doors"] = [d for d in desc["doors"] if d["id"] not in ("out", "w")]
+    desc["doors"] += [door("w", (-0.25, 3), (0, 1), ("cL1", "pL1"), level="L1"),
+                      door("wo", (-0.25, 16), (0, 1), ("kB", "outside"), level="B")]
+    return desc
+
+
+def _unlisted(desc, ground):
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc), ground)
+    return any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1])
+
+
+@pytest.mark.parametrize("ground", [None, {"none": "no ground stated"}, {"spots": [[0, 0, 0]]}, {"flat": 0.0}])
+def test_a_walk_out_basement_with_the_only_door_out_never_meets_the_stated_story_count(ground):
+    """GOD-135 (GOD-19's known limit): the basement's walk-out door is the only door to outside, so it was read as the
+    way in, the basement counted a story above grade plane and the stated two met by it and Level 1, Level 2's people
+    (or a third story's) left out. With no ground, spot grades, or flat ground at Level 1 (the basement 10 ft below
+    it): the basement may be a basement, so no level meets the count, and an unlisted level may send occupants."""
+    assert _unlisted(_walk_out_only(), ground)
+
+
+def test_a_door_out_story_the_ground_or_a_stated_no_basements_shows_above_grade_is_the_way_in():
+    """GOD-135: flat ground at the basement's own floor (-10 ft, its floor at grade, Level 1 10 ft above: BCNYS 202
+    STORY ABOVE GRADE PLANE item 1) or 1 ft under it (its floor entirely above grade plane): a story above grade
+    plane, the way in, so the three levels meet the two stated. The architect's "no basements" (has_none, taken) does
+    too. Flat ground 6 ft under Level 1 with the door-out story's floor at it and the next floor only 5 ft up: not
+    proven (item 1 needs more than 6 ft)."""
+    desc = _walk_out_only()
+    assert not _unlisted(desc, {"flat": -10.0}) and not _unlisted(desc, {"flat": -11.0})
+    said = {**desc, "has_none": [{"kind": "basement", "source": "the architect, Setup"}]}
+    from model_measurement.interior.has_none import read as has_none
+    assert "basement" in has_none(said)[0]                # the claim taken beside the description
+    assert not _unlisted(said, None)
+    near = _walk_out_only()
+    for lv in near["levels"]:
+        if lv["id"] == "L1":
+            lv["elevation"] = -5
+    for r in near["rooms"]:
+        if r.get("level") == "L1":
+            r["floor_elevation"] = -5
+    assert _unlisted(near, {"flat": -10.0})
