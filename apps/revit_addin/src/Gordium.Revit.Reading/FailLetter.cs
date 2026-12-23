@@ -73,7 +73,12 @@ public sealed record OverlineEntry(string Words) : ListEntry
 
 /// <summary>A book a filter shows nothing of, said in one grey line ("City of Ithaca Zoning: no fails · 14 rules under
 /// other filters"), so a filter never hides a book silently (Ben, 2026-12-20).</summary>
-public sealed record HiddenBookEntry(string Book, string Words, bool Stale) : ListEntry;
+public sealed record HiddenBookEntry(string Book, string Words, bool Stale) : ListEntry
+{
+    /// <summary>Zoning while it is off (GOD-109, <see cref="ZoningSwitch"/>): said as its one plain line, never as a book
+    /// "Hidden" by the filter (nothing of it was checked).</summary>
+    public bool ZoningOff { get; init; }
+}
 
 public static class FailLetter
 {

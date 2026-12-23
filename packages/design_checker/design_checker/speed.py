@@ -60,6 +60,7 @@ GEOMETRY_KEPT = [*{(f"model_measurement.places.{p.adapter('measurement')}.measur
                  ("model_measurement.routes.remote", "_REACH"),                     # a ring set's reach answers
                  ("model_measurement.routes.paths", "_INDEX"),                      # a ring set's neighbours
                  ("design_checker.panel_data", "_WORKED"),                          # a row's asks, by its values
+                 ("rule_format.parts", "_STOPS"),                                   # a rule's stop, by its values
                  ("design_checker.egress", "_ROUTES_KEPT"),                         # a model's routes
                  ("design_checker.blockers", "stop_of")]                            # an ask's why, the model's names in it
 

@@ -29,6 +29,9 @@ internal static class SetupFrame
     internal const string EditTag = "setup.summary.edit";
     internal const string ConfirmRowTag = "setup.summary.confirm";
 
+    /// <summary>A summary row's dot: filled when its step is done, hollow when partly (the design pass, screen 6).</summary>
+    internal const string DoneDotTag = "setup.summary.dot_done", PartlyDotTag = "setup.summary.dot_partly";
+
     /// <summary>The Summary's rules-are-drafts line.</summary>
     internal const string DraftsTag = "setup.summary.drafts";
 
@@ -152,6 +155,16 @@ internal static class SetupFrame
         W.Automation.AutomationProperties.SetName(link, (confirm ? "Confirm " : "Edit ") + step.Name);
         C.DockPanel.SetDock(link, C.Dock.Right);
         line.Children.Add(link);
+        // a dot per row, neutral (the design pass, screen 6): filled in the accent when the step is done, a hollow ring when
+        // partly; never green or a ✓, a step done is no pass
+        var dot = new W.Shapes.Ellipse { Width = 8, Height = 8, Margin = new W.Thickness(0, 4, 8, 0), VerticalAlignment = W.VerticalAlignment.Top,
+                                         StrokeThickness = 1.5, Tag = step.Done ? DoneDotTag : PartlyDotTag };
+        if (step.Done)
+            dot.SetResourceReference(W.Shapes.Shape.FillProperty, PanelTokens.Accent);
+        dot.SetResourceReference(W.Shapes.Shape.StrokeProperty, step.Done ? PanelTokens.Accent : PanelTokens.TextMuted);
+        W.Automation.AutomationProperties.SetName(dot, step.Done ? "done" : "partly done");
+        C.DockPanel.SetDock(dot, C.Dock.Left);
+        line.Children.Add(dot);
         var words = new C.StackPanel();
         words.Children.Add(Overline(step.Name.ToUpperInvariant(), top: 0));
         words.Children.Add(Words(step.SummaryLine, Body, wrap: true));
@@ -174,7 +187,7 @@ internal static class SetupFrame
             row.CornerRadius = new W.CornerRadius(0);
             row.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         }
-        W.Automation.AutomationProperties.SetName(row, step.Name + ": " + step.SummaryLine + (confirm ? ". " + SetupSummary.ConfirmWords : ""));
+        W.Automation.AutomationProperties.SetName(row, step.Name + (step.Done ? ", done: " : ", partly done: ") + step.SummaryLine + (confirm ? ". " + SetupSummary.ConfirmWords : ""));
         return row;
     }
 }

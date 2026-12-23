@@ -58,9 +58,9 @@ Other documents link here the first time they use a term. The legal meaning of z
 | <a id="repository"></a>**Repository (repo)** | The project's folder of files with its full history, kept on GitHub |
 | <a id="commit"></a>**Commit** | One saved change to the repository, with a message saying what and why |
 | <a id="branch"></a>**Branch** | A separate line of changes, worked on without touching the main version until it is merged |
-| <a id="pr"></a>**PR (pull request)** | A proposed set of changes on a branch, with a description, waiting for review. Ben merges every PR |
+| <a id="pr"></a>**PR (pull request)** | A proposed set of changes on a branch, with a description, waiting for review. The cloud orchestrator merges a PR that needs no live Revit check; the Windows orchestrator (the Claude session on Ben's laptop) merges one that does, after its live Revit eval. No PR merges with a confirmed review finding open (CLAUDE.md, Git workflow) |
 | <a id="stack"></a>**Stack** | PRs built on top of each other: each one's starting point is the PR below it |
-| <a id="ci"></a>**CI (continuous integration)** | GitHub re-running every test and check automatically on every change; a red result blocks the merge |
+| <a id="ci"></a>**CI (continuous integration)** | GitHub re-running the tests and checks automatically on every push (a draft pull request runs only its own packages' tests; the full suite runs before it is marked ready and before any merge); a red result blocks the merge |
 | <a id="test"></a>**Test** | A small program that checks one behaviour and fails loudly if it breaks |
 | <a id="fingerprint"></a>**Fingerprint (SHA-256)** | A short code computed from a file's exact contents; any change to the file changes it |
 | <a id="package"></a>**Package** | A folder of code that does one job (e.g. `model_measurement`) |

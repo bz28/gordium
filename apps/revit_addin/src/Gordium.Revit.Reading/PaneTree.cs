@@ -957,7 +957,9 @@ public static class PaneTree
         // a filter never hides a book silently (Ben, 2026-12-20): each book it shows nothing of, one grey line
         if (filtered)
             foreach (var book in model.Code)
-                if (!NodeShows(book) || book.Greyed)
+                if ((!NodeShows(book) || book.Greyed) && !ZoningSwitch.On && FailLetter.BookName(book.Title) == ResultViews.ZoningOffTitle)
+                    entries.Add(new HiddenBookEntry(ResultViews.ZoningOffTitle, ZoningSwitch.NotCheckedLine, stale) { ZoningOff = true });
+                else if (!NodeShows(book) || book.Greyed)
                     entries.Add(new HiddenBookEntry(FailLetter.BookName(book.Title), FailLetter.HiddenWords(FailLetter.BookName(book.Title), filter,
                         tally.Counts.TryGetValue(book, out var bc) ? bc.Fail + bc.NeedsYou + bc.ByHand + bc.Pass : 0,
                         tally.NotChecked.TryGetValue(book, out var bn) ? bn : 0, tally.LawsDown.TryGetValue(book, out var bl) ? bl : 0), stale));
