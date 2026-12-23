@@ -2389,11 +2389,25 @@ def _read_for(rules: list, use: str | None, uses: dict, memo: dict | None = None
                     memo[key] = False             # depends on what isn't known yet: it may apply, so asked
             if memo[key]:
                 continue                          # not this use's rule: nothing it reads is asked
-        key = ("names", id(rule))                 # the rule dicts live as long as the memo (one _options)
+        key = ("names", id(rule), use)            # the rule dicts live as long as the memo (one _options)
         if key in memo:
             wanted |= memo[key]
             continue
-        names = reading_set.rule_names(rule)
+        names = reading_set.rule_names({k: v for k, v in rule.items() if k != "review_when"})
+        for entry in rule.get("review_when") or []:
+            # a review_when false for this use whatever the rest turns out to be never fires for it, so what only
+            # it reads is never asked (R-2c's row-house review reads the attached building's units: a bank isn't
+            # asked them); one that may hold is asked, as its rule is
+            if use is not None:
+                when = ("review_when", entry["when"], use)
+                if when not in memo:
+                    try:
+                        memo[when] = formula.evaluate(entry["when"], {"use": use}, kinds) is False
+                    except (formula.MissingMeasure, formula.EvaluationError):
+                        memo[when] = False
+                if memo[when]:
+                    continue
+            names |= formula.names(entry["when"])
         if parts.is_part_rule(rule):
             # a rule for each part: its parts' own measures come from the parts (the interior), never asked in the
             # box; the building facts it reads (stories, use) are asked like any rule's, so its rows aren't left
