@@ -125,7 +125,7 @@ internal static class YesNoSwitch
                 grid.Children.Add(line);
             }
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = stretch ? new W.GridLength(1, W.GridUnitType.Star) : W.GridLength.Auto });
-            var side = new C.Primitives.ToggleButton
+            var side = new Side
             {
                 Content = c.Label, IsChecked = selected == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(12, 3, 12, 3),
                 Margin = new W.Thickness(2), BorderThickness = new W.Thickness(1), BorderBrush = M.Brushes.Transparent,
@@ -137,8 +137,8 @@ internal static class YesNoSwitch
             var value = c.Value;
             side.Click += (_, _) =>
             {
-                // a ToggleButton flips itself on a click: the sides are set to what the tap means first, so nothing on
-                // screen ever shows an answer the draft doesn't hold, even before the form is drawn again
+                // a side never flips itself (Side.OnToggle): it shows what the tap means, so nothing on screen ever shows
+                // an answer the draft doesn't hold, even before the form is drawn again
                 switch (YesNoAnswer.Tap(chosen, held, value))
                 {
                     case YesNoTap.Choose:
@@ -228,6 +228,35 @@ internal static class YesNoSwitch
         row.Children.Add(undo);
         row.Children.Add(frame);
         return row;
+    }
+
+    /// <summary>A switch's side: a ToggleButton (the panel's style) that never flips itself. Its Click alone sets what it
+    /// shows (Make's handler, from <see cref="YesNoAnswer.Tap"/>), whether the tap came from the mouse, the keyboard
+    /// (Space, Enter) or a screen reader: its automation peer's Toggle presses it as a click does (review of #617: a
+    /// screen reader's Toggle flipped IsChecked with no Click, so the pane showed an answer it wouldn't save, or hid one
+    /// it would, and the switch's status went stale).</summary>
+    internal sealed class Side : C.Primitives.ToggleButton
+    {
+        internal Side() => SetResourceReference(StyleProperty, typeof(C.Primitives.ToggleButton));   // the panel's ToggleButton style
+
+        /// <summary>Never flips itself: Click's handler shows the side the tap chose.</summary>
+        protected override void OnToggle() { }
+
+        /// <summary>A press, as a click: the same tap a mouse or the keyboard makes.</summary>
+        internal void Press() => OnClick();
+
+        protected override W.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+        /// <summary>The ToggleButton's peer (its name, its toggle state read from IsChecked), with Toggle pressing the side.</summary>
+        private sealed class Peer(Side side) : W.Automation.Peers.ToggleButtonAutomationPeer(side), W.Automation.Provider.IToggleProvider
+        {
+            void W.Automation.Provider.IToggleProvider.Toggle()
+            {
+                if (!IsEnabled())
+                    throw new W.Automation.ElementNotEnabledException();
+                side.Press();
+            }
+        }
     }
 
     /// <summary>The sides of a switch (<see cref="Make"/> or <see cref="Answer"/>), left to right.</summary>

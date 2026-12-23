@@ -3742,6 +3742,8 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
+            Switches.ScreenReaderToggle();
         }
         // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
         foreach (var dark in new[] { false, true })
