@@ -432,8 +432,8 @@ WAY_IN_UNPROVEN = ("(a story the stated story count shows above the one with the
                    "the house has no basements, settles it)")
 WAY_IN_BELOW = ("(a story the stated story count shows above the one with the only door to outside, which the stated "
                 "ground doesn't show above grade plane: it may be a basement, so the stories above it alone are "
-                "counted; where it is a basement, a story above is missing from the model, and where it is the first "
-                "story above grade plane, the door's load is worked out by hand)")
+                "counted; where it is a basement, a story above it is missing from the model; where it isn't, saying "
+                "the house has no basements, or the finished ground that shows it above grade plane, settles it)")
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
@@ -485,10 +485,17 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None, 
     unproven = entrance if isinstance(entrance, Unproven) else None   # one door-out story, not shown above grade
     entrance = None if unproven is not None else entrance            # plane
     counted = [x for x in listed if entrance is not None and elev.get(x) is not None and elev[x] >= entrance - TOUCH_LEVEL]
-    if unproven is not None:                             # a basement or the first story above grade plane: the levels
-        counted = [x for x in listed if elev.get(x) is not None and elev[x] > unproven + TOUCH_LEVEL]   # above it are
-        # stories above grade plane either way, so the count is met by them alone (round 4: a real walk-out basement
-        # with every story above it drawn clears, never only by a "no basements" that isn't true)
+    could = 0                                            # the stories trusting the unproven door-out story would count
+    if unproven is not None:                             # a basement or the first story above grade plane: the stories
+        # above it are stories above grade plane either way, so the count is met by them alone (round 4: a real
+        # walk-out basement with every story above it drawn clears, never only by a "no basements" that isn't true).
+        # Stories, never levels (the focused review after round 4): only levels with rooms read (a roof may be a level
+        # with none), levels near enough to be one story one (_close: a split level, a mezzanine), and the story
+        # holding the door-out story left out (a split level of the basement's own)
+        groups = _close([x for x in listed if x in read and elev.get(x) is not None
+                         and elev[x] >= unproven - TOUCH_LEVEL], spans)
+        counted = [g for g in groups if all(elev[x] > unproven + TOUCH_LEVEL for x in g)]
+        could = len(groups)
     n = stated[0] if stated is not None else None
     if isinstance(n, (list, tuple)) and n:                   # a count sent as [n, words] (a list, not a tuple)
         n = n[0]
@@ -496,9 +503,7 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None, 
         n = math.inf                                         # a count not read: never taken as met
     if n is not None and n > len(counted) and UNLISTED_LEVEL not in unlisted:
         # its own words only where trusting it would meet the count; else a level is missing whatever it is (round 3)
-        could = [x for x in listed if unproven is not None and elev.get(x) is not None
-                 and elev[x] >= unproven - TOUCH_LEVEL]
-        if unproven is not None and n <= len(could):     # met only if the door-out story is above grade plane
+        if unproven is not None and n <= could:          # met only if the door-out story is above grade plane
             unlisted.append(WAY_IN_BELOW if unproven.ground_read else WAY_IN_UNPROVEN)
         else:
             unlisted.append(UNLISTED_LEVEL)

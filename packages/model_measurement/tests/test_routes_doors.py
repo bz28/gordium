@@ -1333,3 +1333,18 @@ def test_ground_stated_that_doesnt_show_the_way_in_says_so_never_to_state_it():
     got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc), {"flat": 0.0})
     said = got["L1"][0] + got["L1"][1]
     assert any(routes.WAY_IN_BELOW in g for g in said) and not any(routes.WAY_IN_UNPROVEN in g for g in said)
+
+
+@pytest.mark.parametrize("extra", ["roof", "split"])
+def test_the_stories_above_an_unproven_way_in_are_stories_never_a_roof_or_a_split_level(extra):
+    """The focused review after round 4: three stories stated over the walk-out house; a Roof listed at 20 ft (no
+    rooms), or a split level Bs at -6 ft (4 ft above the basement, a room on it): neither is a story above the
+    basement, so Level 1 and Level 2 alone don't meet three, and a level not drawn may send occupants."""
+    desc = _walk_out_only()
+    if extra == "roof":
+        desc["levels"].append({"id": "R", "name": "Roof", "elevation": 20})
+    else:
+        desc["levels"].append({"id": "Bs", "name": "Basement split", "elevation": -6})
+        desc["rooms"].append(room("kBs", rect(0, 27, 20, 35), use="other", lockable=False, level="Bs",
+                                  floor_elevation=-6))
+    assert _unlisted(desc, None) and _unlisted(desc, {"flat": 0.0})
