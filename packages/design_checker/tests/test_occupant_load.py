@@ -1942,15 +1942,17 @@ def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ru
                            "the story's area outside every room)"), said    # both causes, never one "or" the other
 
 
-def test_a_toilet_on_a_story_whose_routes_arent_measured_says_who_passes_isnt_known_once_and_plainly():
+@pytest.mark.parametrize("words", [occupant_load.NO_LOAD.format(use="toilet"), occupant_load.VESTIBULE_LOAD],
+                         ids=["toilet", "vestibule"])
+def test_a_room_of_no_load_on_a_story_whose_routes_arent_measured_says_who_passes_isnt_known_once_and_plainly(words):
     """Round 3 review of #598 (two skeptics): a toilet with no function (none of its own) on a story whose routes aren't
     measured. Others may pass through it (1004.2), and who isn't known: its words say so plainly, never "(the sum: "
     with the routes' whole reason, which the story's line already gives; said once. The permit sheet then prints its
-    own load only, 0, NEEDS REVIEW (never a plain 0 while the check says the sum isn't worked out)."""
+    own load only, 0, NEEDS REVIEW (never a plain 0 while the check says the sum isn't worked out). Round 4: a
+    vestibule (none of its own, its own words) the same."""
     from model_measurement.routes import ROUTES_NOT_MEASURED
     from permit_sheets import building
     why = "the story's routes aren't measured: the room Commercial Kitchen (7) isn't read, (a long list)"
-    words = occupant_load.NO_LOAD.format(use="toilet") if "{use}" in occupant_load.NO_LOAD else occupant_load.NO_LOAD
     p = {"id": "t", "name": "Men", "measures": {}, "not_measured": {"space_occupant_load": words},
          "more": {"passed_by_why": why, ROUTES_NOT_MEASURED: why}}
     for _ in range(2):                                     # twice: said once

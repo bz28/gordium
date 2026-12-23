@@ -278,9 +278,11 @@ def _room_load(p, function, m, nm, more, entry) -> dict:
                 "status": NR}
     if function is not None and any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
         return {"load": None, "low": None, "at_least": None, "footnote": None, "note": CLASH, "status": NR}
-    if any(pat.match(why) for pat in NONE_IF_NO_FUNCTION) and occupant_load.PASSED_UNKNOWN in why:
-        # none of its own, but others may pass through it and who isn't known (1004.2): its own load only, as the
-        # check says the sum isn't worked out (round 3 review of #598)
+    none_own = VESTIBULE.match(why) or any(pat.match(why) for pat in NONE_IF_NO_FUNCTION)
+    if none_own and occupant_load.PASSED_UNKNOWN in why:
+        # none of its own (a vestibule, an exit's room, a closet or toilet with no function), but others may pass
+        # through it and who isn't known (1004.2): its own load only, as the check says the sum isn't worked out
+        # (rounds 3 and 4 of the review of #598)
         return {"load": 0, "low": 0, "at_least": None, "footnote": None, "own": True, "status": NR,
                 "note": OWN_ONLY if "routes aren't measured" in why else OWN_UNKNOWN}
     if VESTIBULE.match(why) or any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
