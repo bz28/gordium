@@ -45,6 +45,31 @@ public sealed class ModelPassTests
         Assert.Contains((Marks.ElevatorsOrLifts, "No"), BuildingChecklist.NoneOfTheOthersChoices(items, null));
     }
 
+    /// <summary>Merge review of #607 with #611: the model scan's sure "none found" (no Shaft Opening drawn) beside the
+    /// pass's "The model may show one" (a stair through a floor) is never filed under "Not found in model", nor said on
+    /// the line: the line says only what the pass shows. Fails on revert (FoldsAsNotFound ignoring Shows: Shafts in the
+    /// fold; LineWords keeping the hint: the line says both).</summary>
+    [Fact]
+    public void A_line_the_pass_shows_is_never_said_not_found_in_the_model()
+    {
+        var scanned = Model() with { Drawn = [] };                   // the model scanned, no shaft opening drawn
+        var before = BuildingChecklist.Items(Screen(new(ModelPassState.Read, Shown("""{"shown": {"features": {}}}""")), model: scanned));
+        var sure = before.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.True(BuildingChecklist.SureNoneFound(sure.Hint));      // the scan's sure "none found"
+        Assert.Contains(BuildingChecklist.NotFound(before, null), i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, Shown(StairThroughAFloor)), model: scanned));
+        var shafts = items.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.True(BuildingChecklist.SureNoneFound(shafts.Hint));
+        Assert.StartsWith("The model may show one: stair Stair A", shafts.Shows);
+        Assert.DoesNotContain(BuildingChecklist.NotFound(items, null), i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.Null(ChecklistFromModel.LineWords(shafts, null));       // only the pass's words, never "none found" too
+        // answered by hand, the line still never says both
+        var draft = new SetupDraft();
+        draft.Choose(Marks.ShaftsOrFloorOpenings, "No");
+        Assert.DoesNotContain(BuildingChecklist.NotFound(items, draft), i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.Null(ChecklistFromModel.LineWords(shafts, draft));
+    }
+
     [Fact]
     public void A_level_below_the_rooms_keeps_basements_from_none_of_the_others()
     {
@@ -367,7 +392,8 @@ public sealed class ModelPassTests
                     && s < read.IndexOf("SetupPass.Begin(doc);", StringComparison.Ordinal));
         Assert.Contains("screen ??= Read(doc, opening: true);", flow, StringComparison.Ordinal);
         Assert.Contains("if (screen is not null && SetupPass.Settle(doc, opening: true))", flow, StringComparison.Ordinal);
-        Assert.Contains("ShowKept(ui, doc, Read(doc, opening: true), _notice);", flow, StringComparison.Ordinal);
+        // the tab clicked again: the pass settled on opening, and #622's "resume" timing kind, both kept by the merge
+        Assert.Contains("ShowKept(ui, doc, Read(doc, opening: true), _notice, \"resume\");", flow, StringComparison.Ordinal);
         var save = flow[flow.IndexOf("private static void SaveAndCheck()", StringComparison.Ordinal)..];
         Assert.True(save.IndexOf("SetupPass.Settle(now, opening: false);", StringComparison.Ordinal) is var at and >= 0
                     && at < save.IndexOf("SetupFacts.SaveWrites(_model!, Draft, Screen())", StringComparison.Ordinal));

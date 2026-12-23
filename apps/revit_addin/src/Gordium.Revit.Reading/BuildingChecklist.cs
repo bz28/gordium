@@ -465,9 +465,15 @@ public static class BuildingChecklist
     /// it shows (<see cref="ShownHint"/>) is none found and sure of it. Never a reading of none still waiting to be
     /// confirmed (GOD-97): that is offered on its line, first under "Use what the model shows", never folded away from
     /// the button that takes it. Once its line is answered, its own sure "none found" folds like any other (review round
-    /// 2 of #611: Ramps' was said on its line while Shafts' sat in the fold).</summary>
+    /// 2 of #611: Ramps' was said on its line while Shafts' sat in the fold). Never a line the Setup pass says the model
+    /// shows, or may show, one of (<see cref="ChecklistItem.Shows"/>, GOD-124): "Not found in model" over a line saying
+    /// "The model may show one" would say both (merge review of #607 with #611: Shafts, a stair through a floor).</summary>
     public static bool FoldsAsNotFound(ChecklistItem item, SetupDraft? draft) =>
-        ShownHint(item, draft) is { Drawn: false, Unsure: false, ReadNone: false };
+        (item ?? throw new ArgumentNullException(nameof(item))).Shows is null && SureNoneFound(ShownHint(item, draft));
+
+    /// <summary>Whether <paramref name="hint"/> is the model scan's "none found", sure of it: not one drawn, not a read
+    /// that can't be sure, not a reading of none to confirm.</summary>
+    public static bool SureNoneFound(ChecklistHint? hint) => hint is { Drawn: false, Unsure: false, ReadNone: false };
 
     /// <summary>A line under <see cref="NotFoundHeading"/>: "Elevators or lifts: none found: …", in the words of the hint
     /// it shows (<see cref="ShownHint"/>).</summary>

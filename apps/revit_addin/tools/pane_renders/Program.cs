@@ -383,7 +383,10 @@ internal static class Program
                             What = "Level B1 (-9 ft) is below the lowest floor of rooms (0 ft) and has no room drawn: a basement may stand there",
                         },
                     });
-                    var shownScreen = SetupScreen.Build(model, sides, options, draft, pass: shownPass);
+                    // the model scanned too, as Revit's read always scans it (none drawn: each scanned line's "none found"),
+                    // so the Shafts line carries a sure "none found" beside the pass's "may show one" (merge review of #607
+                    // with #611: it was filed under "Not found in model" while its line said the model may show one)
+                    var shownScreen = SetupScreen.Build(model with { Drawn = model.Drawn ?? [] }, sides, options, draft, pass: shownPass);
                     Step(make(theme, []), "03d3_setup_checklist_model_shows", 1150, dark, p =>
                     {
                         p.Setup(title, shownScreen, draft, [.. checklistKeys]);
@@ -395,6 +398,28 @@ internal static class Program
                               && said.Any(t => t.Contains("The model may show one: Level B1", StringComparison.Ordinal))
                               && !covered.Any(c => c.Mark == Marks.ShaftsOrFloorOpenings || c.Mark == Marks.NoBasements) && covered.Count > 0,
                               "03d3: the stair and the level below the rooms are said on their lines and None of the others leaves them");
+                        // merge review of #607 with #611: a line the pass shows is never filed under "Not found in model"
+                        // too (the fold opened to read it, then closed again for the picture)
+                        var shafts = BuildingChecklist.Items(shownScreen).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings);
+                        Check(BuildingChecklist.SureNoneFound(shafts.Hint) && shafts.Shows is not null,
+                              "03d3: the Shafts line carries both the scan's sure none found and the pass's may show one (the case checked next)");
+                        var foldNotFound = FindAll<Expander>(form).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.NotFoundTag));
+                        var wasOpen = foldNotFound?.IsExpanded ?? false;
+                        if (foldNotFound is not null)
+                        {
+                            foldNotFound.IsExpanded = true;
+                            Settle(p.View);
+                        }
+                        var notFoundSaid = FindAll<TextBlock>(form).Where(t => Equals(t.Tag, MoreFactsStep.NotFoundLineTag)).Select(TextOf).ToList();
+                        if (foldNotFound is not null)
+                        {
+                            foldNotFound.IsExpanded = wasOpen;
+                            Settle(p.View);
+                        }
+                        Check(!BuildingChecklist.NotFound(BuildingChecklist.Items(shownScreen), draft).Any(i => i.Mark == Marks.ShaftsOrFloorOpenings)
+                              && !notFoundSaid.Any(t => t.StartsWith(shafts.Title, StringComparison.Ordinal))
+                              && !said.Any(t => t.StartsWith(ChecklistFromModel.NoneWords, StringComparison.Ordinal) && t.Contains("Shaft", StringComparison.Ordinal)),
+                              $"03d3: Shafts, which the pass shows, is not under \"{BuildingChecklist.NotFoundHeading}\" nor said none found ({string.Join(" | ", notFoundSaid)})");
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
                         scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
