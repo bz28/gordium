@@ -1208,9 +1208,12 @@ construction_type:
   - mixed
   needed_by:
   - general.bc_602_1_primary_structural_frame
+  - general.bc_703_7_mass_timber_sealing
   - general.bc_705_2_1_type_i_ii_projections
   - general.bc_705_2_2_type_iii_iv_v_projections
   - general.bc_705_7_1_type_iii_floor_assemblies
+  - general.bc_718_5_combustibles_in_type_i_ii
+  - general.bc_719_3_noncombustible_furring
   - general.bc_table_504_3_a_b_e_f_m_s_u_ns
   - general.bc_table_504_3_a_b_e_f_m_s_u_s
   - general.bc_table_504_3_h1_h2_h3_h5_s
@@ -2248,11 +2251,13 @@ fire_rated_glazing:
   - general.bc_716_2_5_1_glazing_size_limitations
   - general.bc_716_2_5_2_stairway_door_vision
   - general.bc_716_2_5_3_corridor_door_glazing
+  - general.bc_716_2_5_4_1_energy_storage_door_glazing
   - general.bc_716_2_5_4_transoms_and_sidelights
   - general.bc_716_2_9_5_glazing_labels
   - general.bc_716_3_1_1_positive_pressure_test
   - general.bc_716_3_1_2_nonsymmetrical_glazing
   - general.bc_716_3_1_fire_window_testing
+  - general.bc_716_3_2_1_1_1_energy_storage_fire_windows
   - general.bc_716_3_2_1_1_three_quarter_hour_windows
   - general.bc_716_3_2_1_2_fire_window_area
   - general.bc_716_3_2_1_interior_fire_windows
@@ -2288,6 +2293,7 @@ smoke_barriers:
     docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   needed_by:
+  - general.bc_709_2_materials
   - general.bc_709_3_smoke_barrier_rating
   - general.bc_709_4_1_smoke_compartment_barriers
   - general.bc_709_4_2_refuge_lobby_smoke_barriers
@@ -2298,6 +2304,8 @@ smoke_barriers:
   - general.bc_709_8_smoke_barrier_ducts
   - general.bc_711_2_4_4_smoke_compartment_floors
   - general.bc_714_5_4_smoke_barrier_penetrations
+  - general.bc_715_9_joints_in_smoke_barriers
+  - general.bc_717_5_5_smoke_barrier_ducts
   - general.bc_table_716_1_2__smoke_barriers
 smoke_partitions:
   meaning: 'The building has a smoke partition (2025 BCNYS 202, Section 710). Also true where a corridor''s walls are marked
@@ -2306,6 +2314,7 @@ smoke_partitions:
     isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   needed_by:
+  - general.bc_710_2_materials
   - general.bc_710_3_smoke_partition_rating
   - general.bc_710_4_1_elevator_lobby_smoke_partitions
   - general.bc_710_4_smoke_partition_continuity
@@ -2315,6 +2324,7 @@ smoke_partitions:
   - general.bc_710_5_2_3_smoke_partition_self_closing_doors
   - general.bc_710_6_smoke_partition_penetrations
   - general.bc_710_7_smoke_partition_joints
+  - general.bc_717_5_7_smoke_partition_openings
 elevators:
   meaning: 'The building has an elevator, an escalator, a moving walk or a platform lift (2025 BCNYS 1003.7, 1009.4, 1009.5,
     1009.8; Chapter 30), a private residence elevator among them. Also true where the model draws one (features_drawn.elevator),
@@ -2331,11 +2341,18 @@ elevators:
   - general.bc_1023_10_elevator_lobby_signs
   - general.bc_708_4_1_elevator_lobby_fire_partitions
   - general.bc_710_4_1_elevator_lobby_smoke_partitions
+  - general.bc_712_1_10_2_garage_elevators
+  - general.bc_712_1_10_parking_garages
+  - general.bc_712_1_3_1_escalator_opening_size
+  - general.bc_712_1_3_2_escalator_shutters
+  - general.bc_712_1_3_escalator_openings
   - general.bc_712_1_9_two_story_openings
   - general.bc_713_10_shaft_ducts
   - general.bc_713_11_shaft_bottom
+  - general.bc_713_12_1_penthouse_mechanical_rooms
   - general.bc_713_14_hoistways
   - general.bc_713_2_shaft_construction
+  - general.bc_713_3_materials
   - general.bc_713_4_shaft_rating
   - general.bc_713_5_shaft_continuity
   - general.bc_713_6_shaft_exterior_walls
@@ -2344,6 +2361,9 @@ elevators:
   - general.bc_713_8_1_shaft_prohibited_penetrations
   - general.bc_713_8_shaft_penetrations
   - general.bc_713_9_shaft_joints
+  - general.bc_717_1_1_ducts_between_shafts
+  - general.bc_717_5_3_1_continuous_upward_airflow
+  - general.bc_717_5_3_shaft_ducts
 areas_of_refuge:
   meaning: 'The building has an area of refuge (2025 BCNYS 1009.6) or an exterior area for assisted rescue (1009.7), as the
     architect states it (a No sets aside only the rules whose law applies solely where the building has one: not applicable,
@@ -2366,11 +2386,27 @@ shafts_or_floor_openings:
     statement, never a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   needed_by:
+  - general.bc_707_3_6_atriums
+  - general.bc_712_1_10_1_automobile_ramps
+  - general.bc_712_1_10_2_garage_elevators
+  - general.bc_712_1_10_parking_garages
+  - general.bc_712_1_13_1_horizontal_fire_doors
+  - general.bc_712_1_2_dwelling_unit_openings
+  - general.bc_712_1_3_1_escalator_opening_size
+  - general.bc_712_1_3_2_escalator_shutters
+  - general.bc_712_1_3_escalator_openings
+  - general.bc_712_1_7_atriums
   - general.bc_712_1_9_two_story_openings
   - general.bc_713_10_shaft_ducts
   - general.bc_713_11_shaft_bottom
+  - general.bc_713_12_1_penthouse_mechanical_rooms
+  - general.bc_713_13_1_chute_enclosures
+  - general.bc_713_13_2_chute_enclosure_materials
+  - general.bc_713_13_3_chute_access_rooms
+  - general.bc_713_13_6_chute_sprinklers
   - general.bc_713_14_hoistways
   - general.bc_713_2_shaft_construction
+  - general.bc_713_3_materials
   - general.bc_713_4_shaft_rating
   - general.bc_713_5_shaft_continuity
   - general.bc_713_6_shaft_exterior_walls
@@ -2379,6 +2415,10 @@ shafts_or_floor_openings:
   - general.bc_713_8_1_shaft_prohibited_penetrations
   - general.bc_713_8_shaft_penetrations
   - general.bc_713_9_shaft_joints
+  - general.bc_716_2_6_3_chute_intake_doors
+  - general.bc_717_1_1_ducts_between_shafts
+  - general.bc_717_5_3_1_continuous_upward_airflow
+  - general.bc_717_5_3_shaft_ducts
 exit_passageways:
   meaning: 'The building has an exit passageway (2025 BCNYS 202, Section 1024), a stair enclosure extended at grade to
     the outside door included (1023.1, 1023.3). Also true where a door is marked an exit into one (doors[].exit_kind
@@ -2414,6 +2454,8 @@ horizontal_exits:
   - general.bc_1026_5_horizontal_exit_standpipes
   - general.bc_707_3_5_horizontal_exit_separation
   - general.bc_716_2_5_1_2_1_horizontal_exit_vision_panels
+  - general.bc_717_5_1_1_fire_walls_as_horizontal_exits
+  - general.bc_717_5_2_1_fire_barriers_as_horizontal_exits
 egress_balconies:
   meaning: 'The building has an egress balcony, a balcony used for egress purposes (2025 BCNYS 1021): an exterior
     walkway or breezeway that unit or room doors open onto, and an interior balcony or gallery on the way out,

@@ -1251,7 +1251,10 @@ def test_more_than_one_reads_the_same_comparison_in_every_piece():
     'not' ('not more than 6 inch', 'not project horizontally more than 4 inch') is '<=', but 1012.6.3's 'not be
     required to be more than 48 inch', the least a landing needs, '>=' with its verification flag (review round 4)."""
     pieces = load(NY / "text_verification.yaml")["pieces"]
-    denied = {("1003.3.2", "more than 4 inch"): "shall not overhang that post or pylon more than 4 inches"}
+    denied = {("1003.3.2", "more than 4 inch"): "shall not overhang that post or pylon more than 4 inches",
+              # Chapter 7 part f: 704.2's columns "that do not support ... a nonload-bearing wall more than two stories
+              # high": the 'not' reaches the wall over a line break, so at most two stories, '<=' with its flag
+              ("704.2", "more than two"): "or a nonload-bearing wall more than two stories high"}
     seen = []
     for pid, e in pieces.items():
         # the comparisons are given for the recorded numbers (verif: one per number); where the two readings
@@ -1302,9 +1305,12 @@ def test_the_readmes_not_brought_in_list_names_no_section_brought_in():
     listed = re.sub(plural, "", listed)
     listed = re.sub(single, "", listed)
     listed = re.sub(rf"Table {num}'s", "", listed)       # a table named as a reference's source
+    # Chapter 7 part f: a figure is no section ("Figures 722.2.2.3(1) and 722.2.2.3(2)", 722.2.2.3 brought in)
+    listed = re.sub(rf"Figures? {num}(?: and {num})?", "", listed)
     listed = re.sub(r"\([^()]*\)", "", listed)             # what a reference is for, in brackets, may name a section
     # another book's own numbers (the Fire Code's 1207, the standard TMS 302): this book has a 1207 and a 302 too
-    listed = re.sub(r"\b\d{3,4}(?:\.\d+)* of the Fire Code of New York State|\bTMS \d+", "", listed)
+    # Chapter 7 part f: a standard's own number (NFPA 701, the fabrics test) once 701 came in too
+    listed = re.sub(r"\b\d{3,4}(?:\.\d+)* of the Fire Code of New York State|\bTMS \d+|\bNFPA \d+", "", listed)
     # the parts under a section brought in alone ("903.3.1.2's parts"); a section brought in whole has its parts in
     listed = re.sub(r"(\d{3,4}(?:\.\d+)*)'s parts", lambda m: "" if m.group(1) in brought["alone"] else m.group(1),
                     listed)

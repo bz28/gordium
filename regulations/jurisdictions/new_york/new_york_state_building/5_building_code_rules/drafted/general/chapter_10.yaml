@@ -16611,8 +16611,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Manual (surface- or flush-mounted) bolts, automatic flush bolts and constant latching bolts on a pair''s inactive
-      leaf only as Table 1010.2.4 permits, by use and whether the pair must comply with Section 716 (fire door assemblies,
-      brought in only in part: 716.1 to 716.2.4, Chapter 7 part b''s flags): Group B, F or S under 50 occupants, and Group
+      leaf only as Table 1010.2.4 permits, by use and whether the pair must comply with Section 716 (fire door assemblies, Chapter 7''s flags): Group B, F or S under 50 occupants, and Group
       B, F or S with a 903.3.1.1 sprinkler system where the inactive leaf isn''t needed for egress capacity (a pair not under
       716: all three; a 716 pair: constant latching bolts, and automatic flush bolts under note b); Group I-2 patient care
       and sleeping rooms, that leaf not needed (constant latching bolts, and automatic flush bolts under note b, whether or
@@ -28665,7 +28664,7 @@ rules:
     expect: not_applicable
     note: 'A 13R system stated in Group R, where 903.3.1.2 permits one: set aside by the exception.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Not shown in a building stated sprinklered
-    throughout per 903.3.1.1 or 903.3.1.2 (exception 2). 712 (shafts) isn't brought in whole (only Chapter 7's flags); 1030.6.2
+    throughout per 903.3.1.1 or 903.3.1.2 (exception 2). 712 (shafts) came in whole on 2026-12-23 (Chapter 7 part f). 1030.6.2
     and 1030.6.3 (smoke-protected and open-air seating) are person's checks of their own (section group 9h). A 13R system sets it aside only in a building stated Group R, where 903.3.1.2 permits
     one (the merge of Chapter 9, 2026-11-27).
   drafted_by: claude_code/claude-opus-5-5
@@ -28936,8 +28935,7 @@ rules:
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
     must be accessible) came in on 2026-12-22, labeled, not checked yet, and ICC A117.1 isn''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
     of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
-    person''s check, never a pass or a fail. 709 (smoke barriers) isn''t brought in whole (only 709.1 and 709.3 to 709.8,
-    Chapter 7 part c''s flags); 1026 is flags of its own; 1023 is section group 9e''s flags. Updated 2026-12-01, the where-provided
+    person''s check, never a pass or a fail. 709 (smoke barriers) came in whole on 2026-12-23 (Chapter 7 part f). 1026 is flags of its own; 1023 is section group 9e''s flags. Updated 2026-12-01, the where-provided
     features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an area of
     refuge or an exterior area for assisted rescue (Gordium: Areas of refuge), so it shows only where the building may have
     one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium:
@@ -29092,8 +29090,7 @@ rules:
       aside: a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Not shown in a building stated sprinklered
     throughout per 903.3.1.1 or 903.3.1.2: its exception removes the rating and the opening protectives, and the horizontal,
-    perpendicular and vertical extents are of that rated construction, so nothing is left to check. 716 (opening protectives)
-    isn''t brought in whole (only 716.1 to 716.2.4, Chapter 7 part b''s flags). A 13R system sets it aside only in a building
+    perpendicular and vertical extents are of that rated construction, so nothing is left to check. 716 (opening protectives) came in whole on 2026-12-23 (Chapter 7 part f). A 13R system sets it aside only in a building
     stated Group R, where 903.3.1.2 permits one (the merge of Chapter 9, 2026-11-27).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -29562,7 +29559,7 @@ rules:
     expect: needs_review
     note: 'The occupancy isn''t stated: a person checks.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9d. 1019.1 (scope) and 1019.2 (floor levels within
-    one story), labeled reference, are quoted here. 713 isn't brought in whole (only Chapter 7's flags) and 712.1.9 is brought
+    one story), labeled reference, are quoted here. 713 came in whole on 2026-12-23 (Chapter 7 part f) and 712.1.9 is brought
     in (Chapter 7 part d's flag); NFPA 13 and the rest of 404 aren't brought in (1030 is, whole, by section groups 9h and
     9i); 404.1 and 404.9 to 404.11 are Chapter 4 part a's flags. Not shown for a building stated Group I-2 or I-3 alone (1019.4
     covers them).
@@ -29617,8 +29614,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'The occupancy isn''t stated: a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9d. 713 isn't brought in whole (only Chapter 7's
-    flags) and the rest of 408 isn't brought in; 408.1 to 408.4 are Chapter 4 part d's flags, 408.6
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9d. 713 came in whole on 2026-12-23 (Chapter 7 part f) and the rest of 408 isn't brought in; 408.1 to 408.4 are Chapter 4 part d's flags, 408.6
     and 408.8 part e's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -29760,8 +29756,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Egress balconies: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 705 isn''t brought in whole, only its egress
-    parts (Chapter 7 part e1''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 705 came in whole on 2026-12-23 (Chapter 7 part f). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an egress balcony (Gordium: Egress balconies), so it shows only where the
     building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
     No to Gordium: Egress balconies; a No the model contradicts isn''t taken.'
@@ -29903,8 +29898,7 @@ rules:
       allow, exit stairways and ramps in Group I-3 per 408.3.8, exit stairways (not ramps) within an atrium enclosed per 404.6,
       and exit stairways (not ramps) per 510.2 (a horizontal building separation): the enclosure''s rating isn''t in the model,
       so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707 and 711 aren''t brought in whole (only
-    parts: Chapter 7''s flags); 404.6 isn''t brought in and 510.2 came in with Chapter 5, not checked yet; 408.3.8 is a flag of Chapter 4 part d. Each exception only loosens; none spares a whole
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707 and 711 came in whole on 2026-12-23 (Chapter 7 part f). 404.6 isn''t brought in and 510.2 came in with Chapter 5, not checked yet; 408.3.8 is a flag of Chapter 4 part d. Each exception only loosens; none spares a whole
     building, so this shows for every building.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -30260,8 +30254,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707, 711 and 716 aren''t brought in whole
-    (only parts: Chapter 7''s flags); 909.20.4 is brought in as Chapter 9 part e''s flags. Updated 2026-12-01, the where-provided
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707, 711 and 716 came in whole on 2026-12-23 (Chapter 7 part f). 909.20.4 is brought in as Chapter 9 part e''s flags. Updated 2026-12-01, the where-provided
     features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an exit passageway
     (Gordium: Exit passageways), so it shows only where the building may have one, and is set aside (not applicable, resting
     on the statement, never a pass) where the architect answers No to Gordium: Exit passageways; a No the model contradicts
@@ -30288,8 +30281,7 @@ rules:
     note: 'Opening protectives of an interior exit stairway or ramp meet 716; its openings, other than unprotected exterior
       openings, are only those needed to enter it from normally occupied spaces and to leave it; and no elevator opens into
       it: the enclosure''s openings aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 716 isn't brought in whole (only 716.1 to 716.2.4,
-    Chapter 7 part b's flags).
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 716 came in whole on 2026-12-23 (Chapter 7 part f).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_5_penetrations
@@ -30320,8 +30312,7 @@ rules:
       box of at most 16 square inches), and structural elements supporting it or a roof at its top, each protected per 714;
       no penetration or opening joins two adjacent exit stairways or ramps; membrane penetrations on the outside are allowed
       per 714.4.2: penetrations aren''t in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 714 isn''t brought in whole (only 714.1 to
-    714.5: Chapter 7 part d''s flags).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 714 came in whole on 2026-12-23 (Chapter 7 part f).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_6_ventilation
@@ -30353,8 +30344,7 @@ rules:
       shafts), or within the building separated as shafts; openings into the rated construction are only those needed for
       maintenance and operation, protected per 716 for shaft enclosures; and the system is independent of the building''s
       other ventilation: ventilation isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 716 isn't brought in whole (only 716.1 to 716.2.4,
-    Chapter 7 part b's flags).
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 716 came in whole on 2026-12-23 (Chapter 7 part f).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_7_exterior_walls
@@ -30385,8 +30375,7 @@ rules:
       enclose its exterior and other parts of the building expose them at an angle under 180 degrees, construction within
       10 feet meets 1023.7.1 and 1023.7.2: walls'' ratings and the angles between them aren''t in the model, so a person''s
       check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 705 isn't brought in whole, only its egress
-    parts (Chapter 7 part e1's flags).
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 705 came in whole on 2026-12-23 (Chapter 7 part f).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_7_1_building_exterior_walls
@@ -30723,8 +30712,7 @@ rules:
     expect: needs_review
     note: 'Every interior exit stairway and ramp stated a smokeproof enclosure: this section''s requirement is a
       person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707 and 711 aren''t brought in whole
-    (only parts: Chapter 7''s flags); 1028 is flags of its own. The building facts'' marks, PR C: Gordium: Smokeproof
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707 and 711 came in whole on 2026-12-23 (Chapter 7 part f). 1028 is flags of its own. The building facts'' marks, PR C: Gordium: Smokeproof
     enclosures narrows it; a stated fact, never the model''s rooms (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -30900,8 +30888,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 707 and 711 aren''t brought in whole (only
-    parts: Chapter 7''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 707 and 711 came in whole on 2026-12-23 (Chapter 7 part f). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
     building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
     No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
@@ -30973,8 +30960,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 716 isn''t brought in whole (only 716.1 to
-    716.2.4, Chapter 7 part b''s flags); 402.8.7 is a flag of Chapter 4 part a. Updated 2026-12-01, the where-provided features
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 716 came in whole on 2026-12-23 (Chapter 7 part f). 402.8.7 is a flag of Chapter 4 part a. Updated 2026-12-01, the where-provided features
     (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an exit passageway
     (Gordium: Exit passageways), so it shows only where the building may have one, and is set aside (not applicable, resting
     on the statement, never a pass) where the architect answers No to Gordium: Exit passageways; a No the model contradicts
@@ -31017,8 +31003,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 714 isn''t brought in whole (only 714.1 to
-    714.5: Chapter 7 part d''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 714 came in whole on 2026-12-23 (Chapter 7 part f). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
     building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
     No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
@@ -31062,8 +31047,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 716 isn''t brought in whole (only 716.1 to
-    716.2.4, Chapter 7 part b''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 716 came in whole on 2026-12-23 (Chapter 7 part f). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
     building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
     No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
@@ -31109,8 +31093,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 705 isn''t brought in whole, only its egress
-    parts (Chapter 7 part e1''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 705 came in whole on 2026-12-23 (Chapter 7 part f). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
     building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
     No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
@@ -31850,8 +31833,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 706, 717 and 3104 aren''t brought in; 707,
-    711 and 716 aren''t brought in whole (only the parts Chapter 7''s flags bring in). Updated 2026-12-01, the where-provided
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 3104 isn''t brought in; 706, 707, 711, 716 and 717 came in whole on 2026-12-23 (Chapter 7 part f). Updated 2026-12-01, the where-provided
     features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a horizontal
     exit (Gordium: Horizontal exits), so it shows only where the building may have one, and is set aside (not applicable,
     resting on the statement, never a pass) where the architect answers No to Gordium: Horizontal exits; a No the model contradicts
@@ -32204,8 +32186,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Exterior exit stairways: No): the building has none, so not applicable, resting
       on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 705 isn''t brought in whole, only its egress
-    parts (Chapter 7 part e1''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 705 came in whole on 2026-12-23 (Chapter 7 part f). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has an exterior exit stairway or ramp (Gordium: Exterior exit stairways), so it
     shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a pass)
     where the architect answers No to Gordium: Exterior exit stairways; a No the model contradicts isn''t taken.'
@@ -32335,7 +32316,7 @@ rules:
       of the number and of the minimum width or required capacity of the required exits; and horizontal exits per 1026 need
       not discharge directly outside: where each exit discharges isn''t worked out, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 1028.1 (its scope, labeled reference) is quoted
-    here. 708 isn't brought in whole (only 708.1 and 708.3 to 708.9, Chapter 7 part c's flags). Exterior exit doors are marked
+    here. 708 came in whole on 2026-12-23 (Chapter 7 part f). Exterior exit doors are marked
     in the model, but a door marked at the level of exit discharge doesn't say which exits pass through the lobby or a vestibule
     before it. Of 1003 to 1015, which 1028.1 names, 1006.1, 1006.2's own words and 1006.3 to 1006.3.2 aren't brought in
     yet; 1010.3 to 1010.5.4 and the rest of 1011 are, each its own flag (GOD-132; 1011's stairs section group 7c's rules, 1014 and 1015 7f's).
@@ -32591,8 +32572,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9h. 707 and 711 aren't brought in whole (only the
-    parts Chapter 7's flags bring in).
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9h. 707 and 711 came in whole on 2026-12-23 (Chapter 7 part f).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_2_assembly_main_exit

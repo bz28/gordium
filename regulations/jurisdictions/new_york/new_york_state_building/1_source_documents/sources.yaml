@@ -117,9 +117,10 @@ documents:
       # fire barriers of shafts, exit stairways and ramps, exit access stairways, exit passageways and horizontal exits),
       # 707.4 to 707.10 (exterior walls, continuity, openings, penetrations, joints, voids, ducts), pp.171-173, with
       # SECTION 708 after (707.2 materials and 707.3.6 to 707.3.11, atriums, incidental uses, control areas, separated
-      # occupancies, fire areas and horizontal separation offsets, are not means of egress: not brought in); 713.1,
+      # occupancies, fire areas and horizontal separation offsets, are not means of egress: left out here, brought in by part f); 713.1,
       # 713.2 and 713.4 to 713.11, 713.12 alone and 713.14 (shaft enclosures, pp.178-179, with SECTION 714 after on
-      # p.180; 713.3 materials, 713.12.1 penthouse mechanical rooms and 713.13 chutes are not means of egress).
+      # p.180; 713.3 materials, 713.12.1 penthouse mechanical rooms and 713.13 chutes are not means of egress: left out here,
+      # brought in by part f).
       # Chapter 7 part b (2026-11-26, the doors and windows in exit enclosures, exit passageways, rated corridors and
       # smoke barriers, which 1020.2.1, 1023.4, 1024.5 and 713.7 send to Section 716): 716.1 whole (general, Tables
       # 716.1(1) to 716.1(3), alternative methods, glazing), 716.2 alone and 716.2.1 to 716.2.4 (fire door testing,
@@ -127,7 +128,8 @@ documents:
       # frames), pp.184-188, with 716.2.5 after (part b2). Chapter 7 part c (2026-11-26, the walls of rated corridors,
       # dwelling and sleeping unit separations, smoke compartments and areas of refuge, which 1020.2, 1009.6.4 and
       # 407.3 send to 708 to 710): 708.1, 708.3 to 708.9, 709.1, 709.3 to 709.8, 710.1 and 710.3 to 710.8, pp.173-176,
-      # with SECTION 711 after (708.2, 709.2 and 710.2, materials by type of construction, are not means of egress).
+      # with SECTION 711 after (708.2, 709.2 and 710.2, materials by type of construction, are not means of egress: left out
+      # here, brought in by part f).
       # Chapter 7 part d (2026-11-26, the floors and penetrations of exit enclosures and the vertical openings exit
       # access stairways make, which 1023.2, 1023.5, 1024.3, 1024.6, 1019.3 and 1009.4.2 send to 711, 712 and 714):
       # 711.1, 711.2, 711.2.4 and 711.3 alone, 711.2.2, 711.2.3, 711.2.4.4, 711.2.4.6 and 711.3.2 (horizontal
@@ -136,7 +138,7 @@ documents:
       # and 714.1 to 714.5 (penetrations of rated walls, and of rated floors, which top and bottom exit enclosures:
       # review round 1), pp.180-182, with 714.6 after (unrated floors' penetrations; the other 711.2.4 and 712.1
       # parts are mixed occupancies, fire areas, unit separations, incidental uses, ceiling panels, escalators,
-      # atriums, chimneys, parking garages and the like, not means of egress). 1011.1, 1011.2, 1011.3, 1011.5 alone,
+      # atriums, chimneys, parking garages and the like, not means of egress: left out here, brought in by part f). 1011.1, 1011.2, 1011.3, 1011.5 alone,
       # 1011.5.1, 1011.5.2, 1011.5.4 alone, 1011.6 and 1011.11 (stairways: scope, width, headroom, risers and treads and
       # their uniformity, landings, handrails, pp.331-334, with 1011.12 after: section group 7c, docs/decisions/
       # 2026-11-23_ny_building_egress_all_occupancies.md). Sections 1014 (handrails, pp.337-338) and 1015 (guards and
@@ -151,7 +153,7 @@ documents:
       # 705.7 (structural stability), 705.8 (unexposed surface temperature, Equation 7-1, Figure 705.8), 705.9 with Table
       # 705.9 (openings: their area, protection, mixed openings, vertical separation and exposure), 705.10 (joints, voids),
       # 705.11 (ducts) and 705.12 (parapets), pp.163-168, with SECTION 706 after (705.2.4, bay and oriel windows, is no
-      # part of an exit's walls or its balconies and stairways: not brought in).
+      # part of an exit's walls or its balconies and stairways: left out here, brought in by part f).
       # Chapter 7 part e2 (2026-11-28, the rest of Section 716 where it touches egress doors and windows, which 1023.4,
       # 1024.5, 1020.2.1 and 705.9.2 send to): 716.2.5 alone with 716.2.5.1 to 716.2.5.3 and 716.2.5.4 alone (glazing in
       # fire doors: sizes, stair doors' vision, corridor doors, transoms and sidelights), 716.2.6 alone with 716.2.6.1,
@@ -161,7 +163,10 @@ documents:
       # 716.3 alone, 716.3.1, 716.3.2 alone, 716.3.2.1 alone, 716.3.2.1.1 alone, 716.3.2.1.2, 716.3.2.1.3 and 716.3.3 to
       # 716.3.6 (fire windows), and 716.4 (fire protective curtains), pp.188-191, with SECTION 717 after (716.2.5.4.1 and
       # 716.3.2.1.1.1, energy storage system enclosures, and 716.2.6.3, chute intake doors, are not means of egress:
-      # not brought in).
+      # left out here, brought in by part f).
+      # Chapter 7 part f (2026-12-23, asked by Luke: the rest of the chapter, docs/decisions/2026-11-26_ny_building_chapter_7.md):
+      # Sections 701 to 722 whole, every piece the parts above left out, with their 44 tables and the 35 definitions their
+      # italics name, pp.157-267; Section 722's look-up tables and Tables 721.1(1) to 721.1(3) are references, quoted by title.
       # Chapter 9 part a (2026-11-27, docs/decisions/2026-11-27_ny_building_chapter_9.md: where a sprinkler system is
       # required and which system, the fact Chapter 10's allowances turn on): 903.1 with 903.1.1 (general, alternative
       # protection) and 903.2 alone (where required, p.269), 903.2.5 with Table 903.2.5.2 (Group H, pp.270-271),
@@ -243,25 +248,28 @@ documents:
       # accessibility, Sections 1101 to 1112 with Tables 1105.1.1, 1106.2(1), 1106.2(2), 1108.6.1.1, 1109.2.2.1,
       # 1109.2.7.1, 1109.3, 1110.16.1 and 1111.4.9.1, pp.362-382; Chapter 12, interior environment,
       # Sections 1201 to 1211 (1207 reserved) with Table 1202.3, pp.384-390 (pp.383 and 391 blank), with Chapter 13 after on p.392.
-      pages: 32-84, 86-88, 90-93, 95-96, 98-103, 105-111, 122-123, 127-129, 133, 136-161, 163-168, 171-182, 184-191,
-             262-267, 269-275, 279-280, 284-290, 293-294, 296, 301-303, 305, 310-392
+      pages: 32-84, 86-88, 90-93, 95-96, 98-103, 105-111, 122-123, 127-129, 133, 136-267, 269-275,
+             279-280, 284-290, 293-294, 296, 301-303, 305, 310-392
       sections: ['301', '302', '303', '304', '305', '306', '307', Table 307.1(1), Table 307.1(2), Table 307.1.1,
                  '308', '309', '310', '311', '312', '402.1', '402.8', '403.1', '403.2.2', '403.5', '403.6', '404.1', '404.9', '404.10', '404.11',
                  '405.1', '405.4', '405.7', '407.1', '407.2', '407.3', '407.4', '407.5', '407.6', '407.10', '408.1',
                  '408.2', '408.3', '408.4', '408.6', '408.8', '420.1', '420.2', '420.3', '420.6', '420.7', '420.8',
                  '420.9', '422.1', '422.2', '422.3', '406.4.3', '406.5.7', '410.5', '411.4', '412.2.2', '412.4.2', '412.6',
                  Table 412.6, '412.7.3', '415.11.3.3', '415.11.3.4', '415.11.6.6', '415.11.6.7', '428.3.5', '501', '502', '503', '504', Table 504.3, Table 504.4, '505', '506', Table 506.2, Table 506.3.3,
-                 Table 506.3.3.1, '507', '508', Table 508.4, '509', Table 509.1, '510', '601', Table 601, '602', '603', '703.5', '705.1', Table 705.2, '705.2.1', '705.2.2', '705.2.3', '705.3', '705.4', '705.5', Table 705.5, '705.6', '705.7', '705.8', '705.9', Table 705.9,
-                 '705.10', '705.11', '705.12', '707.1', '707.3.1', '707.3.2', '707.3.3', '707.3.4', '707.3.5', '707.4',
-                 '707.5', '707.6', '707.7', '707.8', '707.9', '707.10', '713.1', '713.2', '713.4', '713.5', '713.6',
-                 '713.7', '713.8', '713.9', '713.10', '713.11', '713.14', '716.1', Table 716.1(1), Table 716.1(2),
-                 Table 716.1(3), '716.2.1', '716.2.2', '716.2.3', '716.2.4', '716.2.5.1', '716.2.5.2', '716.2.5.3',
-                 '716.2.6.1', '716.2.6.2', '716.2.6.4', '716.2.6.5', '716.2.6.6', '716.2.6.7', '716.2.7', '716.2.8', '716.2.9', '716.2.10',
-                 '716.3.1', '716.3.2.1.2', '716.3.2.1.3', '716.3.3', '716.3.4', '716.3.5', '716.3.6', '716.4', '801', '802.1', '802.2', '802.3', '802.5', '802.7', '803', Table 803.13,
-                 '804', '806', '708.1', '708.3', '708.4', '708.5',
-                 '708.6', '708.7', '708.8', '708.9', '709.1', '709.3', '709.4', '709.5', '709.6', '709.7', '709.8',
-                 '710.1', '710.3', '710.4', '710.5', '710.6', '710.7', '710.8', '711.2.2', '711.2.3', '711.2.4.4',
-                 '711.2.4.6', '711.3.2', '712.1.1', '712.1.9', '712.1.12', '714.1', '714.2', '714.3', '714.4', '714.5',
+                 Table 506.3.3.1, '507', '508', Table 508.4, '509', Table 509.1, '510', '601', Table 601, '602', '603',
+                 '701', '702', '703', '704', '705', Table 705.2, Table 705.5, Table 705.9, '706', Table 706.4, '707',
+                 Table 707.3.10, '708', '709', '710', '711', '712', '713', '714', '715', '716', Table 716.1(1),
+                 Table 716.1(2), Table 716.1(3), '717', Table 717.3.2.1, '718', '719', '720', '721', Table 721.1(1),
+                 Table 721.1(2), Table 721.1(3), '722', Table 722.2.1.1, Table 722.2.1.2(1), Table 722.2.1.2(2),
+                 Table 722.2.1.4(1), Table 722.2.1.4(2), Table 722.2.2.1, Table 722.2.3(1), Table 722.2.3(2),
+                 Table 722.2.3(3), Table 722.2.3(4), Table 722.2.3(5), Table 722.2.4, Table 722.3.2, Table 722.3.4,
+                 Table 722.3.5, Table 722.4.1(1), Table 722.4.1(2), Table 722.4.1(3), Table 722.4.1(4),
+                 Table 722.4.1(5), Table 722.4.1(6), Table 722.5.1(1), Table 722.5.1(2), Table 722.5.1(3),
+                 Table 722.5.1(4), Table 722.5.1(5), Table 722.5.1(6), Table 722.5.1(7), Table 722.5.1(8),
+                 Table 722.5.1(9), Table 722.5.1(10), Table 722.6.2(1), Table 722.6.2(2), Table 722.6.2(3),
+                 Table 722.6.2(4), Table 722.6.2(5), Table 722.7.1(1), Table 722.7.1(2),
+                 '801', '802.1', '802.2', '802.3', '802.5', '802.7', '803', Table 803.13,
+                 '804', '806',
                  '903.1', '903.2.1', '903.2.2', '903.2.3', '903.2.4', '903.2.5', Table 903.2.5.2, '903.2.6', '903.2.7', '903.2.8', '903.2.9', '903.2.10', '903.2.11', Table 903.2.11.6, '903.2.12', '905.3', '905.4', '907.1', '907.2.1', '907.2.2', '907.2.3', '907.2.4', '907.2.5', '907.2.6', '907.2.7', '907.2.8', '907.2.9', '907.2.10', '907.2.11', '907.5.2.2', '909.20', '903.3.1.2.2', '903.3.1.3',
                  '1003', '1004', Table 1004.5, '1005.1', '1005.2', '1005.3', '1005.4', '1005.5', '1005.6',
                  '1005.7', '1006.2.1', Table 1006.2.1, '1006.2.2', '1006.3.3', Table 1006.3.3, '1006.3.4',
@@ -279,9 +287,7 @@ documents:
                  '1108', Table 1108.6.1.1, '1109', Table 1109.2.2.1, Table 1109.2.7.1, Table 1109.3, '1110',
                  Table 1110.16.1, '1111', Table 1111.4.9.1, '1112', '1201', '1202', Table 1202.3, '1203', '1204', '1205',
                  '1206', '1207', '1208', '1209', '1210', '1211']
-      alone: ['703.2.1.1', '705.2', '707.3', '713.12', '716.2', '716.2.5', '716.2.5.4', '716.2.6', '716.3', '716.3.2',
-              '716.3.2.1', '716.3.2.1.1', '711.1', '711.2', '711.2.4', '711.3', '712.1',
-              '903.2', '903.3', '903.3.1', '907.2', '909.1', '911.1', '903.3.1.1', '903.3.1.2', '1010.1',
+      alone: ['903.2', '903.3', '903.3.1', '907.2', '909.1', '911.1', '903.3.1.1', '903.3.1.2', '1010.1',
               '1010.2', '1011.5', '1011.5.4']   # brought in without the parts under them (exempt locations, balconies, attics)
       definitions:   # brought in by name, each with why: a term a rule measures with that no section prints in italics,
                      # or one printed in italics in a number the italics reader doesn't match (201.2: the singular
@@ -338,12 +344,54 @@ documents:
         Table 705.2: p.163 lines 38-44
         Table 705.5: p.165 lines 3-27
         Table 705.9: p.166 lines 6-29; p.167 lines 3-23
+        Table 706.4: p.169 lines 24-31
         Table 707.3.10: p.171 lines 48-54
         Table 716.1(1): p.184 lines 8-18
         Table 716.1(2): p.184 lines 19-74; p.185 lines 3-86; p.186 lines 3-29
         Table 716.1(3): p.186 lines 30-54
-        Table 803.13: p.264 lines 3-45
         Table 717.3.2.1: p.191 lines 50-53
+        Table 721.1(1): p.200 lines 3-59; p.201 lines 3-68; p.202 lines 3-61; p.203 lines 3-67; p.204 lines 3-60
+        Table 721.1(2): p.205 lines 3-64; p.206 lines 3-75; p.207 lines 3-68; p.208 lines 3-62; p.209 lines 3-73; p.210 lines 3-69; p.211 lines 3-73; p.212 lines 3-75; p.213 lines 3-80
+        Table 721.1(3): p.214 lines 3-76; p.215 lines 3-70; p.216 lines 3-91; p.217 lines 3-74; p.218 lines 3-72; p.219 lines 3-57; p.220 lines 3-65; p.221 lines 3-73; p.222 lines 3-85; p.223 lines 3-102; p.224 lines 3-102; p.225 lines 3-74
+        Table 722.2.1.1: p.226 lines 42-51
+        Table 722.2.1.2(1): p.227 lines 25-40
+        Table 722.2.1.2(2): p.227 lines 41-47
+        Table 722.2.1.4(1): p.229 lines 6-24
+        Table 722.2.1.4(2): p.229 lines 25-54
+        Table 722.2.2.1: p.230 lines 32-40
+        Table 722.2.3(1): p.233 lines 14-21
+        Table 722.2.3(2): p.234 lines 3-11
+        Table 722.2.3(3): p.234 lines 12-30
+        Table 722.2.3(4): p.234 lines 31-49
+        Table 722.2.3(5): p.234 lines 50-59; p.235 lines 3-19
+        Table 722.2.4: p.235 lines 44-53
+        Table 722.3.2: p.236 lines 52-70
+        Table 722.3.4: p.237 lines 41-50
+        Table 722.3.5: p.237 lines 53-58
+        Table 722.4.1(1): p.238 lines 8-23
+        Table 722.4.1(2): p.238 lines 24-48
+        Table 722.4.1(3): p.238 lines 49-56
+        Table 722.4.1(4): p.239 lines 3-11
+        Table 722.4.1(5): p.239 lines 12-19
+        Table 722.4.1(6): p.239 lines 20-25
+        Table 722.5.1(1): p.240 lines 46-60; p.241 lines 3-50; p.242 lines 3-10
+        Table 722.5.1(2): p.242 lines 12-21
+        Table 722.5.1(3): p.243 lines 3-25
+        Table 722.5.1(4): p.244 lines 3-50; p.245 lines 3-50; p.246 lines 3-50; p.247 lines 3-26
+        Table 722.5.1(5): p.248 lines 3-61; p.249 lines 3-61; p.250 lines 3-53; p.251 lines 3-12
+        Table 722.5.1(6): p.251 lines 14-45; p.252 lines 3-56
+        Table 722.5.1(7): p.253 lines 3-50
+        Table 722.5.1(8): p.254 lines 3-36
+        Table 722.5.1(9): p.254 lines 37-73; p.255 lines 3-26
+        Table 722.5.1(10): p.255 lines 27-65; p.256 lines 3-20
+        Table 722.6.2(1): p.259 lines 22-44
+        Table 722.6.2(2): p.259 lines 45-52
+        Table 722.6.2(3): p.260 lines 3-18
+        Table 722.6.2(4): p.260 lines 19-32
+        Table 722.6.2(5): p.260 lines 33-40
+        Table 722.7.1(1): p.261 lines 10-16
+        Table 722.7.1(2): p.261 lines 17-22
+        Table 803.13: p.264 lines 3-45
         Table 903.2.5.2: p.271 lines 3-9
         Table 903.2.11.6: p.273 lines 14-36
         Table 907.5.2.3.2: p.294 lines 24-36
@@ -570,6 +618,269 @@ documents:
         - {ocr: '140ºF', printed: '140°F', why: "Table 307.1.1 prints the degree sign of this flash point as the letter-like ring º (U+00BA), which makes the number read as part of a word; the page image shows a degree sign, as the table's own For SI line prints it (found by the second reading, 2026-12-22)"}
         p.76 line 20:
         - {ocr: '200ºF', printed: '200°F', why: "Table 307.1.1 prints the degree sign of this flash point as the letter-like ring º (U+00BA), which makes the number read as part of a word; the page image shows a degree sign, as the table's own For SI line prints it (found by the second reading, 2026-12-22)"}
+        p.170 line 49:
+        - {ocr: '[fn3]/ hour', printed: '3/4 hour', why: '706.6.1 prints the fraction 3/4 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.170 line 50:
+        - {ocr: '4', printed: '', why: 'The denominator of line 49''s stacked fraction, put back on line 49 (the page image)'}
+        p.200 line 30:
+        - {ocr: '[fn3]/ "', printed: '3/8"', why: 'Table 721.1(1) prints the fraction 3/8 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.200 line 31:
+        - {ocr: '8', printed: '', why: 'The denominator of line 30''s stacked fraction, put back on line 30 (the page image)'}
+        p.200 line 50:
+        - {ocr: '1/2b', printed: '1/2[fnb]', why: 'Table 721.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.201 line 48:
+        - {ocr: '[fn5]/ "', printed: '5/8"', why: 'Table 721.1(1) prints the fraction 5/8 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.201 line 49:
+        - {ocr: '8', printed: '', why: 'The denominator of line 48''s stacked fraction, put back on line 48 (the page image)'}
+        p.201 line 58:
+        - {ocr: '[fn5]/ "', printed: '5/8"', why: 'Table 721.1(1) prints the fraction 5/8 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.201 line 59:
+        - {ocr: '8', printed: '', why: 'The denominator of line 58''s stacked fraction, put back on line 58 (the page image)'}
+        p.201 line 60:
+        - {ocr: '1[fn5]/ "', printed: '1 5/8"', why: 'Table 721.1(1) prints the fraction 1 5/8 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.201 line 61:
+        - {ocr: '8', printed: '', why: 'The denominator of line 60''s stacked fraction, put back on line 60 (the page image)'}
+        p.202 line 15:
+        - {ocr: '[fn3]/ "', printed: '3/4"', why: 'Table 721.1(1) prints the fraction 3/4 stacked, its 4 below the line; the page image'}
+        p.202 line 16:
+        - {ocr: '1-8.1 [fn4] —', printed: '1-8.1 —', why: 'The denominator of line 15''s stacked 3/4, put back on line 15 (the page image)'}
+        p.202 line 54:
+        - {ocr: '1/2b', printed: '1/2[fnb]', why: 'Table 721.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.203 line 65:
+        - {ocr: '4g', printed: '4[fng]', why: 'Table 721.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '3g', printed: '3[fng]', why: 'Table 721.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.204 line 53:
+        - {ocr: '[fn3]/ inch', printed: '3/4 inch', why: 'Table 721.1(1), note i prints the fraction 3/4 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.204 line 54:
+        - {ocr: '4', printed: '', why: 'The denominator of line 53''s stacked fraction, put back on line 53 (the page image)'}
+        p.205 line 18:
+        - {ocr: '5d', printed: '5[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.205 line 29:
+        - {ocr: '3-1.3f', printed: '3-1.3[fnf]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 11:
+        - {ocr: '2d', printed: '2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 17:
+        - {ocr: '6-1.2 spacing. Perlite or vermiculite gypsum plaster each side. — — 2 1/2d 2d', printed: '6-1.2 spacing. Perlite or vermiculite gypsum plaster each side. — — 2 1/2[fnd] 2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.206 line 23:
+        - {ocr: '2d', printed: '2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 28:
+        - {ocr: '2d', printed: '2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 32:
+        - {ocr: '6-2.2 — — 2 1/2d 2d', printed: '6-2.2 — — 2 1/2[fnd] 2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.206 line 36:
+        - {ocr: '2d', printed: '2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 43:
+        - {ocr: '1/8d', printed: '1/8[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 50:
+        - {ocr: '2d', printed: '2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 56:
+        - {ocr: '2d', printed: '2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 64:
+        - {ocr: '1/4d', printed: '1/4[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.206 line 72:
+        - {ocr: '5/8d', printed: '5/8[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.207 line 11:
+        - {ocr: '3/4d', printed: '3/4[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.207 line 22:
+        - {ocr: '5/8d', printed: '5/8[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.207 line 27:
+        - {ocr: '1/4d', printed: '1/4[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.207 line 39:
+        - {ocr: '12-1.2l', printed: '12-1.2[fnl]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '1/2d', printed: '1/2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.207 line 44:
+        - {ocr: '12-1.3l', printed: '12-1.3[fnl]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.207 line 49:
+        - {ocr: '12-1.4l', printed: '12-1.4[fnl]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.207 line 60:
+        - {ocr: '7/8d', printed: '7/8[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.208 line 13:
+        - {ocr: '5/8d', printed: '5/8[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.208 line 46:
+        - {ocr: '14-1.4l', printed: '14-1.4[fnl]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '3/4d', printed: '3/4[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.208 line 60:
+        - {ocr: '14-1.6l', printed: '14-1.6[fnl]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '5/8d', printed: '5/8[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.209 line 35:
+        - {ocr: '[fn1]/ "', printed: '1/2"', why: 'Table 721.1(2) prints the fraction 1/2 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.209 line 36:
+        - {ocr: '2', printed: '', why: 'The denominator of line 35''s stacked fraction, put back on line 35 (the page image)'}
+        p.209 line 44:
+        - {ocr: '15-1.5m', printed: '15-1.5[fnm]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.210 line 54:
+        - {ocr: '[fn3]/ "', printed: '3/8"', why: 'Table 721.1(2) prints the fraction 3/8 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.210 line 55:
+        - {ocr: '8', printed: '', why: 'The denominator of line 54''s stacked fraction, put back on line 54 (the page image)'}
+        p.210 line 64:
+        - {ocr: '1/2d', printed: '1/2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.211 line 40:
+        - {ocr: '15-1.12q', printed: '15-1.12[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.211 line 47:
+        - {ocr: '15-1.13q', printed: '15-1.13[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.211 line 53:
+        - {ocr: '15-1.14q', printed: '15-1.14[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.211 line 59:
+        - {ocr: '15-1.15q', printed: '15-1.15[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.211 line 68:
+        - {ocr: '15-1.16q', printed: '15-1.16[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.212 line 15:
+        - {ocr: '15-2.1d', printed: '15-2.1[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.212 line 29:
+        - {ocr: '15-2.2d', printed: '15-2.2[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.212 line 41:
+        - {ocr: '15-2.3d', printed: '15-2.3[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.212 line 51:
+        - {ocr: '15-2.4d', printed: '15-2.4[fnd]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.212 line 66:
+        - {ocr: '16-1.1q', printed: '16-1.1[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.213 line 15:
+        - {ocr: '16-1.2q', printed: '16-1.2[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.213 line 28:
+        - {ocr: '16-1.3q', printed: '16-1.3[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.213 line 41:
+        - {ocr: '16-1.4q', printed: '16-1.4[fnq]', why: 'Table 721.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.215 line 22:
+        - {ocr: '5/8f', printed: '5/8[fnf]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.215 line 55:
+        - {ocr: '8h', printed: '8[fnh]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.215 line 60:
+        - {ocr: '1/2i', printed: '1/2[fni]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.215 line 67:
+        - {ocr: '1/2j', printed: '1/2[fnj]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '[fn3]/ —', printed: '3/4 —', why: 'Table 721.1(3) prints the fraction 3/4 stacked, its 4 below the line; the page image'}
+        p.215 line 68:
+        - {ocr: 'B.W. [fn4]', printed: 'B.W.', why: 'The denominator of line 67''s stacked 3/4, put back on line 67 (the page image)'}
+        p.216 line 20:
+        - {ocr: '1/8k', printed: '1/8[fnk]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.216 line 46:
+        - {ocr: '[fn3]/[fn1] [fn3]/[fn1]', printed: '3/4[fn1] 3/4[fn1]', why: 'Table 721.1(3) prints the fraction 3/4 stacked, its 4 below the line, with a raised 1 after it (a figure, where the table''s notes are letters; note l is likely meant); the page image'}
+        p.216 line 47:
+        - {ocr: 'thickness [fn4] [fn4]', printed: 'thickness', why: 'The denominators of line 46''s two stacked 3/4, put back on line 46 (the page image)'}
+        p.216 line 76:
+        - {ocr: '7/8g', printed: '7/8[fng]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '[fn3]/[fn1]', printed: '3/4[fn1]', why: 'Table 721.1(3) prints the fraction 3/4 stacked, its 4 below the line, with a raised 1 after it (a figure, where the table''s notes are letters; note l is likely meant); the page image'}
+        p.216 line 77:
+        - {ocr: 'steel [fn4]', printed: 'steel', why: 'The denominator of line 76''s stacked 3/4, put back on line 76 (the page image)'}
+        p.218 line 50:
+        - {ocr: '3j', printed: '3[fnj]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.218 line 66:
+        - {ocr: '1/2j', printed: '1/2[fnj]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.219 line 16:
+        - {ocr: 'a 9/16"-deep steel 17-1.1 — 2p 2p — — 7/8 3/4 —', printed: 'a 9/16"-deep steel 17-1.1 — 2[fnp] 2[fnp] — — 7/8 3/4 —', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.219 line 34:
+        - {ocr: 'than 0.019" (No. 26 18-1.1 None — 2 1/4p 2 1/4p — — — — —', printed: 'than 0.019" (No. 26 18-1.1 None — 2 1/4[fnp] 2 1/4[fnp] — — — — —', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.219 line 51:
+        - {ocr: '2p', printed: '2[fnp]', why: 'Table 721.1(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.225 line 45:
+        - {ocr: '1[fn5]/ inches', printed: '1 5/8 inches', why: 'Table 721.1(3), note b prints the fraction 1 5/8 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.225 line 46:
+        - {ocr: '8', printed: '', why: 'The denominator of line 45''s stacked fraction, put back on line 45 (the page image)'}
+        p.227 line 14:
+        - {ocr: '4t ', printed: '', why: 'The top of Equation 7-3''s fraction, put back on line 15 (the page image)'}
+        p.227 line 15:
+        - {ocr: 'Equation 7-3 t+ ----–1 t –t', printed: 'Equation 7-3 t + (4t/s – 1)(te – t)', why: 'Equation 7-3 is set as a displayed fraction, 4t over s, in tall parentheses (Symbol font pieces the text layer gives as private characters, on three lines); written on one line as the page image shows it, t with the subscript e as te'}
+        p.227 line 16:
+        - {ocr: ' s  [fne]', printed: '', why: 'The bottom of Equation 7-3''s fraction and the subscript of te, put back on line 15 (the page image)'}
+        p.227 line 31:
+        - {ocr: '27.2c', printed: '27.2[fnc]', why: 'Table 722.2.1.2(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.227 line 32:
+        - {ocr: '26.0c', printed: '26.0[fnc]', why: 'Table 722.2.1.2(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.227 line 33:
+        - {ocr: '27.8c', printed: '27.8[fnc]', why: 'Table 722.2.1.2(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.227 line 34:
+        - {ocr: '26.5c', printed: '26.5[fnc]', why: 'Table 722.2.1.2(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.227 line 38:
+        - {ocr: 'one 1/″ to 31/″', printed: 'one 1/2″ to 3 1/2″', why: 'Table 722.2.1.2(1), note b prints the fractions stacked, their denominators below the line (the text puts them on the next line); the page image'}
+        - {ocr: 'two 1/″ to 31/″', printed: 'two 1/2″ to 3 1/2″', why: 'Table 722.2.1.2(1), note b prints the fractions stacked, their denominators below the line (the text puts them on the next line); the page image'}
+        - {ocr: 'The R 0.59 value', printed: 'The R[fn0.59] value', why: 'Table 722.2.1.2(1), note b prints the exponent 0.59 of its first R raised (5.04-point, as the second one), not a number of its own; the page image'}
+        p.227 line 39:
+        - {ocr: 'n 2 2 n 2 2', printed: 'n n', why: 'The denominators of line 38''s stacked fractions, put back on line 38; the n stays, the subscript of each R (the page image)'}
+        p.229 line 16:
+        - {ocr: 'Portland cement-sand plaster 1.00 0.75a 0.75a 0.50a', printed: 'Portland cement-sand plaster 1.00 0.75[fna] 0.75[fna] 0.50[fna]', why: 'Table 722.2.1.4(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.231 line 9:
+        - {ocr: '4t ', printed: '', why: 'The top of Equation 7-5''s fraction, put back on line 10 (the page image)'}
+        p.231 line 10:
+        - {ocr: 'Equation 7-5 t+ ----–1 t –t', printed: 'Equation 7-5 t + (4t/s – 1)(te – t)', why: 'Equation 7-5 is set as a displayed fraction, 4t over s, in tall parentheses (Symbol font pieces the text layer gives as private characters, on three lines); written on one line as the page image shows it, t with the subscript e as te'}
+        p.231 line 11:
+        - {ocr: ' s  [fne]', printed: '', why: 'The bottom of Equation 7-5''s fraction and the subscript of te, put back on line 10 (the page image)'}
+        p.234 line 7:
+        - {ocr: '[fn3]/ 3/4', printed: '3/4 3/4', why: 'Table 722.2.3(2) prints the fraction 3/4 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.234 line 8:
+        - {ocr: '4', printed: '', why: 'The denominator of line 7''s stacked fraction, put back on line 7 (the page image)'}
+        p.234 line 17:
+        - {ocr: '1a', printed: '1[fna]', why: 'Table 722.2.3(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '1/4a', printed: '1/4[fna]', why: 'Table 722.2.3(3) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.234 line 24:
+        - {ocr: '[fn3]/ inch', printed: '3/4 inch', why: 'Table 722.2.3(3), note a prints the fraction 3/4 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.234 line 25:
+        - {ocr: '4', printed: '', why: 'The denominator of line 24''s stacked fraction, put back on line 24 (the page image)'}
+        p.234 line 34:
+        - {ocr: '3/4a', printed: '3/4[fna]', why: 'Table 722.2.3(4) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '1/2a', printed: '1/2[fna]', why: 'Table 722.2.3(4) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.234 line 35:
+        - {ocr: '7/8a', printed: '7/8[fna]', why: 'Table 722.2.3(4) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.234 line 37:
+        - {ocr: '2a', printed: '2[fna]', why: 'Table 722.2.3(4) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.234 line 38:
+        - {ocr: '5/8a', printed: '5/8[fna]', why: 'Table 722.2.3(4) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.234 line 39:
+        - {ocr: '5c', printed: '5[fnc]', why: 'Table 722.2.3(4) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.234 line 40:
+        - {ocr: '7/8a', printed: '7/8[fna]', why: 'Table 722.2.3(4) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.234 line 45:
+        - {ocr: '[fn3]/', printed: '3/4', why: 'Table 722.2.3(4), note a prints the fraction 3/4 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.234 line 46:
+        - {ocr: '4', printed: '', why: 'The denominator of line 45''s stacked fraction, put back on line 45 (the page image)'}
+        p.235 line 11:
+        - {ocr: '3c', printed: '3[fnc]', why: 'Table 722.2.3(5) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '4c', printed: '4[fnc]', why: 'Table 722.2.3(5) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.235 line 12:
+        - {ocr: '3c', printed: '3[fnc]', why: 'Table 722.2.3(5) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '4c', printed: '4[fnc]', why: 'Table 722.2.3(5) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.235 line 14:
+        - {ocr: 'cover of 3/', printed: 'cover of 3/4', why: 'Table 722.2.3(5), note a prints the fraction 3/4 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.235 line 15:
+        - {ocr: '4', printed: '', why: 'The denominator of line 14''s stacked fraction, put back on line 14 (the page image)'}
+        p.235 line 47:
+        - {ocr: '2a', printed: '2[fna]', why: 'Table 722.2.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '3a', printed: '3[fna]', why: 'Table 722.2.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '4b', printed: '4[fnb]', why: 'Table 722.2.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.242 line 24:
+        - {ocr: '1.Structural', printed: '1. Structural', why: 'Figure 722.5.1(2)''s note 1 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.242 line 25:
+        - {ocr: '2.Type', printed: '2. Type', why: 'Figure 722.5.1(2)''s note 2 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.242 line 34:
+        - {ocr: '3.For', printed: '3. For', why: 'Figure 722.5.1(2)''s note 3 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.243 line 28:
+        - {ocr: '1.Structural', printed: '1. Structural', why: 'Figure 722.5.1(3)''s note 1 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.243 line 29:
+        - {ocr: '2.1 5/8-inch', printed: '2. 1 5/8-inch', why: 'Figure 722.5.1(3)''s note 2 prints its item number 2, a space, then the stud depth 1 5/8 inches, as the page image shows; the text drops the space, so the number reader takes 2.1 and 5/8 as two numbers'}
+        - {ocr: '1[fn7]/[fn16]-inch', printed: '1 7/16-inch', why: 'Figure 722.5.1(3), item 2 prints the fraction 1 7/16 stacked, its denominator below the line; the page image'}
+        p.243 line 31:
+        - {ocr: '3.Type', printed: '3. Type', why: 'Figure 722.5.1(3)''s note 3 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.243 line 38:
+        - {ocr: '4.Galvanized', printed: '4. Galvanized', why: 'Figure 722.5.1(3)''s note 4 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.243 line 40:
+        - {ocr: '5.No.', printed: '5. No.', why: 'Figure 722.5.1(3)''s note 5 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.243 line 41:
+        - {ocr: '6.Sheet', printed: '6. Sheet', why: 'Figure 722.5.1(3)''s note 6 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.243 line 42:
+        - {ocr: '7.Type', printed: '7. Type', why: 'Figure 722.5.1(3)''s note 7 prints its item number with a space after the period, as the page image shows; the text drops the space, so the number reader counts the item number as a number'}
+        p.253 line 3:
+        - {ocr: '[fn]] TABLE', printed: 'TABLE', why: 'A stray mark at the left of the title, which the page image does not print'}
+        p.254 line 8:
+        - {ocr: '233 [fn1] 1', printed: '233 1 1', why: 'Table 722.5.1(8)''s 1-hour cell for the W14 shapes prints its 1 at 1.92 points (position reading), a speck on the page image, where the other groups print a full-size 1 (inch of cover); the text takes the tiny 1 as raised. Recorded as the number it is'}
+        p.256 line 36:
+        - {ocr: 'hW/D 0.75', printed: '', why: 'The top of Equation 7-12''s fraction and its exponent, put back on line 37 (the page image)'}
+        p.256 line 37:
+        - {ocr: 'R = 130 ---------------------', printed: 'R = 130[h(W′/D)/2][fn0.75]', why: 'Equation 7-12 is set as a displayed fraction, h(W′/D) over 2, in tall brackets raised to the power 0.75 (Symbol font pieces the text layer gives as private characters, on three lines); written on one line as the page image shows it'}
+        p.256 line 38:
+        - {ocr: '7-12 2', printed: '7-12', why: 'The bottom of Equation 7-12''s fraction, put back on line 37 (the page image)'}
+        p.259 line 37:
+        - {ocr: '5/-inch', printed: '5/8-inch', why: 'Table 722.6.2(1), note b prints the fraction 5/8 stacked, its denominator below the line (the text puts it alone on the next line); the page image'}
+        p.259 line 38:
+        - {ocr: '8', printed: '', why: 'The denominator of line 37''s stacked fraction, put back on line 37 (the page image)'}
       subscript_terms:   # two terms the text reads alike: the book prints a subscript the text puts on the next line
         p.48 line 49:
           printed: GROUND SNOW LOAD, p
@@ -585,6 +896,9 @@ documents:
           power of the unit; the slash divides units, not a fraction.
         p.305 line 9: 910.4.3 (not brought in) prints "(14.2 m3/s)", a power of the unit, not a fraction.
         p.305 line 12: 910.4.3.1 (not brought in) prints "(0.74 m2 per 0.4719 m3/s)", powers of units, not a fraction.
+        p.184 line 3: 715.9 prints an air leakage rate in SI units, "(0.00775 m3/s m)", the 3 raised as the power of the
+          unit; the slash divides units, not a fraction.
+        p.258 line 50: The subscript 1 of T1 in 722.5.2.2.1 item 2, printed under line 49.
         p.35 line 55: The subscript 2 of CO2 in CARBON DIOXIDE EXTINGUISHING SYSTEMS, printed under line 54.
         p.49 line 42: The subscript 50 of LD50 (median lethal dose) in HIGHLY TOXIC, printed under line 41.
         p.49 line 45: As line 42 (LD50, under line 44).
@@ -1196,6 +1510,250 @@ documents:
         716.2.6.2:
           swinging: 'The book prints "swinging fire doors" in italics (p.189, line 6); Section 202 defines FIRE DOOR (brought
             in), which the italics name, and no term "swinging", so it is left over. 716.2.6.2 is a flag (Chapter 7 part e2).'
+        '704.12':
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.162, line 58); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+        '704.12.1':
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.163, line 3); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+        '704.12.2':
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.163, line 6); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+        '704.12.3':
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.163, line 9); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+        '704.12.3.1':
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.163, line 10); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+        '704.12.3.2':
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.163, line 14); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+        '704.12.4':
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.163, line 26); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+        '704.12.5':
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.163, line 27); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+        '706.1.1':
+          'mall': 'The book prints "mall" in italics (p.169, line 7); Section 202 has no entry MALL alone: COVERED MALL BUILDING (p.39, line 29) says what a mall is.'
+        '706.5.2':
+          'rated': 'As 707.4 ("fire-resistance rated", p.170, line 12): the defined term is FIRE-RESISTANCE RATING, brought in.'
+        '711.2.4.3':
+          'fire-resistance-rated': 'As 707.4 ("fire-resistance-rated construction", p.176, line 30): the defined term is FIRE-RESISTANCE RATING, brought in.'
+        '712.1.15':
+          'skylights': 'The book prints "Skylights" in italics (p.178, line 19); Section 202 defines SKYLIGHT, UNIT and SKYLIGHTS AND SLOPED GLAZING, and no term SKYLIGHT alone, so the one word names neither whole.'
+        '715.2.1':
+          'continuity head-ofwall systems': 'The book prints "continuity head-of-" / "wall systems" in italics broken across two lines (p.182, lines 52-53), which the text joins as "head-ofwall"; the term is CONTINUITY HEAD-OF-WALL SYSTEM.'
+        '715.3':
+          'fire-resistant': 'The book prints "fire-resistant joint system" in italics broken across the words Section 202 lists (p.182, line 60): the term is FIRE-RESISTANT JOINT SYSTEM.'
+          'malls': 'As 706.1.1 ("malls", p.183, line 10): Section 202 has no entry MALL alone.'
+        '716.3.2.1.1.1':
+          'fire-protection-rated glazing': 'As 716.1.2.1 ("Fire-protection-rated glazing", p.190, line 29): the defined term is FIRE PROTECTION RATING, brought in.'
+        '717.3.2.3':
+          'rating': 'The book prints the last word of "minimum rating" in italics (p.192, line 5), the damper rating the section sets, no Section 202 term.'
+        '717.4.1':
+          'fire': 'The book prints "Fire and smoke dampers" with "Fire" and "smoke dampers" in italics apart (p.192, line 44); the terms are FIRE DAMPER and SMOKE DAMPER, which the word alone does not name.'
+        '717.4.1.1':
+          'fire-resistance-rated': 'As 707.4 ("fire-resistance-rated assemblies", p.192, line 48): the defined term is FIRE-RESISTANCE RATING, brought in.'
+        '717.5.3':
+          't': 'The book prints "exhaust shafts" with the italics starting at the last letter of "exhaust" (p.193, line 32: "t shafts"), so a lone t is left over; the term is SHAFT, brought in.'
+        '717.5.4':
+          'covered': 'The book prints "covered and open mall buildings" in italics (p.194, line 6); Section 202 defines COVERED MALL BUILDING (p.39, line 29; OPEN MALL BUILDING under it), which the shared words name but not whole.'
+          'mall': 'The book prints "covered and open mall buildings" in italics (p.194, line 6); Section 202 defines COVERED MALL BUILDING (p.39, line 29; OPEN MALL BUILDING under it), which the shared words name but not whole.'
+          'open': 'The book prints "covered and open mall buildings" in italics (p.194, line 6); Section 202 defines COVERED MALL BUILDING (p.39, line 29; OPEN MALL BUILDING under it), which the shared words name but not whole.'
+        '722.2.1.1.3':
+          't': 'The symbols this section uses (from p.227, line 7), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+        '722.2.1.1.4':
+          'e': 'Equation 7-3''s symbols (from p.227, line 15), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          's': 'As "e" (the same symbols and their subscripts).'
+          't': 'As "e" (the same symbols and their subscripts).'
+          't e': 'As "e" (the same symbols and their subscripts).'
+        '722.2.1.2.1':
+          '0 59': 'Equation 7-4''s symbols (from p.228, line 11), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'n': 'As "0 59" (the same symbols and their subscripts).'
+          'n n': 'As "0 59" (the same symbols and their subscripts).'
+          'r': 'As "0 59" (the same symbols and their subscripts).'
+          'r r and r': 'As "0 59" (the same symbols and their subscripts).'
+        '722.2.1.2.2':
+          '0 59': 'The symbols this section uses (from p.228, line 18), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'n': 'As "0 59" (the same symbols and their subscripts).'
+          'r': 'As "0 59" (the same symbols and their subscripts).'
+        '722.2.1.4.3':
+          'exterior': 'The book prints "exterior" in italics and "wall" in roman (p.230, line 18); the term is EXTERIOR WALL, brought in (202:exterior_wall).'
+        '722.2.2.1.2':
+          't': 'The symbols this section uses (from p.230, line 45), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+        '722.2.2.1.3':
+          'e': 'Equation 7-5''s symbols (from p.231, line 10), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          's': 'As "e" (the same symbols and their subscripts).'
+          't': 'As "e" (the same symbols and their subscripts).'
+          't e': 'As "e" (the same symbols and their subscripts).'
+        '722.2.4.1.1':
+          'c': 'The symbols this section uses (from p.235, line 58), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'f': 'As "c" (the same symbols and their subscripts).'
+        '722.2.4.1.2':
+          'c': 'The symbols this section uses (from p.236, line 5), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'f’': 'As "c" (the same symbols and their subscripts).'
+        '722.2.4.2':
+          'c': 'The symbols this section uses (from p.236, line 9), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'f’': 'As "c" (the same symbols and their subscripts).'
+        '722.2.4.3':
+          'c': 'The symbols this section uses (from p.236, line 13), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'f’': 'As "c" (the same symbols and their subscripts).'
+        '722.3.1.1':
+          'e': 'Equation 7-6''s symbols (from p.236, line 35), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'ea': 'As "e" (the same symbols and their subscripts).'
+          'ef': 'As "e" (the same symbols and their subscripts).'
+          't': 'As "e" (the same symbols and their subscripts).'
+          't ea e ef': 'As "e" (the same symbols and their subscripts).'
+        '722.3.1.2':
+          'e': 'The symbols this section uses (from p.236, line 41), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          't': 'As "e" (the same symbols and their subscripts).'
+        '722.3.1.3':
+          'e': 'The symbols this section uses (from p.236, line 44), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          't': 'As "e" (the same symbols and their subscripts).'
+        '722.3.3':
+          'a': 'Equation 7-7''s symbols (from p.237, line 28), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'a r': 'As "a" (the same symbols and their subscripts).'
+          'n': 'As "a" (the same symbols and their subscripts).'
+          'n a': 'As "a" (the same symbols and their subscripts).'
+          'r': 'As "a" (the same symbols and their subscripts).'
+        '722.4.1.1':
+          'e v': 'Equation 7-8''s symbols (from p.239, line 30), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'h': 'As "e v" (the same symbols and their subscripts).'
+          'lh e n': 'As "e v" (the same symbols and their subscripts).'
+          'n l': 'As "e v" (the same symbols and their subscripts).'
+          't': 'As "e v" (the same symbols and their subscripts).'
+          'v': 'As "e v" (the same symbols and their subscripts).'
+        '722.4.1.1.1':
+          'e': 'The symbols this section uses (from p.239, line 40), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'n': 'As "e" (the same symbols and their subscripts).'
+          't': 'As "e" (the same symbols and their subscripts).'
+          'v': 'As "e" (the same symbols and their subscripts).'
+        '722.4.1.2':
+          'n': 'Equation 7-9''s symbols (from p.239, line 53), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'n pl': 'As "n" (the same symbols and their subscripts).'
+          'pl': 'As "n" (the same symbols and their subscripts).'
+          'r': 'As "n" (the same symbols and their subscripts).'
+        '722.4.1.3':
+          'as': 'Equation 7-10''s symbols (from p.240, line 9), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'n': 'As "as" (the same symbols and their subscripts).'
+          'n as': 'As "as" (the same symbols and their subscripts).'
+          'r': 'As "as" (the same symbols and their subscripts).'
+          'r r': 'As "as" (the same symbols and their subscripts).'
+        '722.4.2':
+          '0 59': 'Equation 7-11''s symbols (from p.240, line 32), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'n': 'As "0 59" (the same symbols and their subscripts).'
+          'r': 'As "0 59" (the same symbols and their subscripts).'
+          'r r': 'As "0 59" (the same symbols and their subscripts).'
+        '722.5.1':
+          'd': 'The symbols this section uses (from p.253, line 53), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'h': 'As "d" (the same symbols and their subscripts).'
+          'l': 'As "d" (the same symbols and their subscripts).'
+          't': 'As "d" (the same symbols and their subscripts).'
+          'web w': 'As "d" (the same symbols and their subscripts).'
+        '722.5.1.1.1':
+          'load': 'The book prints "load" in italics (p.256, line 26), the load on the column; Section 202 defines it only in the plural, LOADS, which the one word does not match.'
+        '722.5.1.1.3':
+          'w/d': 'The symbols this section uses (from p.256, line 29), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+        '722.5.1.2':
+          'd': 'Equation 7-12''s symbols (from p.256, line 34), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'h': 'As "d" (the same symbols and their subscripts).'
+          'hd': 'As "d" (the same symbols and their subscripts).'
+          'r': 'As "d" (the same symbols and their subscripts).'
+          'w': 'As "d" (the same symbols and their subscripts).'
+          'w/d': 'As "d" (the same symbols and their subscripts).'
+          'w’': 'As "d" (the same symbols and their subscripts).'
+        '722.5.1.2.1':
+          'fireresistance ratings': 'As 707.5.1 ("fire-" / "resistance ratings" broken across lines 46-47 of p.256): the term is FIRE-RESISTANCE RATING, brought in.'
+        '722.5.1.2.2':
+          'w/d': 'The symbols this section uses (from p.256, line 49), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+        '722.5.1.3':
+          'c': 'Equation 7-13''s symbols (from p.256, line 55), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'd': 'As "c" (the same symbols and their subscripts).'
+          'h': 'As "c" (the same symbols and their subscripts).'
+          'r': 'As "c" (the same symbols and their subscripts).'
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.256, line 53); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+          'w': 'As "c" (the same symbols and their subscripts).'
+          'w/d': 'As "c" (the same symbols and their subscripts).'
+        '722.5.1.3.1':
+          '1 2': 'The symbols this section uses (from p.257, line 10), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'c': 'As "1 2" (the same symbols and their subscripts).'
+          'w/d': 'As "1 2" (the same symbols and their subscripts).'
+        '722.5.1.4':
+          'c c': 'Equation 7-14''s symbols (from p.257, line 23), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'c h': 'As "c c" (the same symbols and their subscripts).'
+          'c l': 'As "c c" (the same symbols and their subscripts).'
+          'd': 'As "c c" (the same symbols and their subscripts).'
+          'h': 'As "c c" (the same symbols and their subscripts).'
+          'h/pch': 'As "c c" (the same symbols and their subscripts).'
+          'k': 'As "c c" (the same symbols and their subscripts).'
+          'l': 'As "c c" (the same symbols and their subscripts).'
+          'o': 'As "c c" (the same symbols and their subscripts).'
+          'o c c c': 'As "c c" (the same symbols and their subscripts).'
+          'o m': 'As "c c" (the same symbols and their subscripts).'
+          'p': 'As "c c" (the same symbols and their subscripts).'
+          'r': 'As "c c" (the same symbols and their subscripts).'
+          'w': 'As "c c" (the same symbols and their subscripts).'
+          'w/d': 'As "c c" (the same symbols and their subscripts).'
+        '722.5.1.4.1':
+          'a': 'Equation 7-15''s symbols (from p.257, line 43), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'b': 'As "a" (the same symbols and their subscripts).'
+          'bd': 'As "a" (the same symbols and their subscripts).'
+          'c c f s': 'As "a" (the same symbols and their subscripts).'
+          'f d': 'As "a" (the same symbols and their subscripts).'
+          'h': 'As "a" (the same symbols and their subscripts).'
+          'pc': 'As "a" (the same symbols and their subscripts).'
+          's': 'As "a" (the same symbols and their subscripts).'
+          'w': 'As "a" (the same symbols and their subscripts).'
+        '722.5.1.4.5':
+          'a': 'Equation 7-16''s symbols (from p.257, line 63), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'a/d t': 'As "a" (the same symbols and their subscripts).'
+          'd': 'As "a" (the same symbols and their subscripts).'
+          'e k': 'As "a" (the same symbols and their subscripts).'
+          'e s m e e': 'As "a" (the same symbols and their subscripts).'
+          'k': 'As "a" (the same symbols and their subscripts).'
+          'm p': 'As "a" (the same symbols and their subscripts).'
+          'r': 'As "a" (the same symbols and their subscripts).'
+          's d': 'As "a" (the same symbols and their subscripts).'
+          't': 'As "a" (the same symbols and their subscripts).'
+          'w': 'As "a" (the same symbols and their subscripts).'
+          'w/d': 'As "a" (the same symbols and their subscripts).'
+        '722.5.2.1':
+          'd': 'The symbols this section uses (from p.258, line 21), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'w': 'As "d" (the same symbols and their subscripts).'
+        '722.5.2.1.1':
+          'w/d': 'The symbols this section uses (from p.258, line 24), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+        '722.5.2.1.2':
+          'w/d': 'The symbols this section uses (from p.258, line 30), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+        '722.5.2.2':
+          'd': 'Equation 7-17''s symbols (from p.258, line 36), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'h': 'As "d" (the same symbols and their subscripts).'
+          'sfrm': 'The book prints the short name "SFRM" in italics (p.258, line 33); Section 202 defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM) (brought in, 202:sprayed_fire_resistive_materials_sfrm), which the short name stands for but does not match.'
+          'w': 'As "d" (the same symbols and their subscripts).'
+        '722.5.2.2.1':
+          't': 'The symbols this section uses (from p.258, line 49), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+          'w /d': 'As "t" (the same symbols and their subscripts).'
+        '722.5.2.3':
+          'w/d': 'The symbols this section uses (from p.259, line 8), printed in italics, with any subscripts on lines of their own in the text, so the italics reader sees lone letters or runs of them. Symbols the book explains beside its formulas, no Section 202 terms.'
+        Table 721.1(1):
+          'siliceous': 'The book prints "siliceous" in italics (a kind of aggregate); Section 202 has no entry SILICEOUS.'
+        Table 721.1(2):
+          'c e': 'Note m''s symbols (l/d, the slenderness ratio, and F''c and le with their subscripts on lines of their own), printed in italics: symbols, no Section 202 terms.'
+          'e c e': 'As "c e" (the same symbols).'
+          'f': 'As "c e" (the same symbols).'
+          'l/d': 'As "c e" (the same symbols).'
+          'r': 'The italics of "vermiculite" start at the last letter of "or" before it (p.206, line 33), so a lone r is left over.'
+        Table 722.2.1.2(1):
+          'n': 'The title''s and note b''s R with its subscript n (Rn, the fire resistance of one wythe), printed in italics: symbols, no Section 202 terms.'
+          'r': 'As "n" (the same symbols).'
+          'vermiculite': 'The book prints "vermiculite" in italics in note a, a kind of aggregate; Section 202 has no entry VERMICULITE.'
+        Table 722.4.1(1):
+          'gross cross-sectional': 'The book prints "gross cross-sectional area" in italics in the notes; Section 202 defines AREA (FOR MASONRY), gross and net cross-sectional, which the words name but do not match.'
+          'net cross-sectional': 'As "gross cross-sectional".'
+        Table 722.4.1(3):
+          'r': 'R with its subscript n (Rn), in the title and heading, printed in italics: symbols, no Section 202 terms.'
+        Table 722.4.1(4):
+          'pl': 'The coefficient pl, for thickness of plaster Equation 7-9 uses, printed in italics: symbols, no Section 202 terms.'
+        Table 722.5.1(2):
+          'c': 'The symbols of the concrete properties (kc, cc, pc), their subscripts on lines of their own, printed in italics: symbols, no Section 202 terms.'
+          'k': 'As "c" (the same symbols).'
+          'p': 'As "c" (the same symbols).'
+        Table 722.5.1(3):
+          'd': 'The density dm, of the masonry units, its subscript on a line of its own, printed in italics: symbols, no Section 202 terms.'
+        Table 722.5.1(4):
+          'w/d': 'W/D, the weight-to-heated-perimeter ratio, printed in italics: symbols, no Section 202 terms.'
         '707.4':
           rated: 'The book prints "fire-resistance rated" in italics (p.172, line 9, exception 1: "required to be
             fire-resistance rated"); Section 202 defines FIRE-RESISTANCE RATING (brought in, 202:fire_resistance_rating),
@@ -1254,11 +1812,9 @@ documents:
             this piece''s flag (Chapter 7 part c), a person''s check.'
         202:f_rating:
           continuity headof-wall system: 'The book prints "continuity head-" / "of-wall system" in italics broken across two
-            lines (p.44, lines 19-20), which the text joins as "headof-wall"; CONTINUITY HEAD-OF-WALL SYSTEM is a joint term
-            (Section 715, not brought in), used by no rule.'
+            lines (p.44, lines 19-20), which the text joins as "headof-wall"; CONTINUITY HEAD-OF-WALL SYSTEM is a joint term (Section 715), defined in Section 202 (Chapter 7 part f, 2026-12-23).'
         202:t_rating:
-          system: 'The last word of "continuity head-of-wall system", printed in italics (p.64, line 25), a joint term
-            (Section 715, not brought in), used by no rule.'
+          system: 'The last word of "continuity head-of-wall system", printed in italics (p.64, line 25), a joint term (Section 715), defined in Section 202 (Chapter 7 part f, 2026-12-23).'
         '711.2.3':
           fireresistance rating: 'The book prints "fire-" / "resistance rating" in italics broken across two lines (exception 1,
             p.176), which the text joins as "fireresistance rating"; the term is FIRE-RESISTANCE RATING, brought in. 711.2.3
@@ -1608,10 +2164,11 @@ documents:
       (https://dos.ny.gov/system/files/documents/2025/12/rule-text_uniform-code_amended-notice-of-adoption_12-2-25_0.pdf,
       also served at https://dos.ny.gov/rule-text-uniform-code-0, read 2026-12-17, sha256
       dcfd684456631233d983a21f8e42f6dd1a89bf6623aa7faa20b75f24b99bc9f0, the file the house code's sources.yaml records).
-      None amends a brought-in egress section, nor any brought-in piece: Chapter 16 and Chapter 35 are not brought in.
+      None amends a brought-in egress section; Chapter 16 and Chapter 35 are not brought in.
       Five brought-in definitions point to an amended part, and no rule reads them for it: EXPLOSIVE ("DOTn 49 CFR Parts
       100-185", (2)(viii)), GYPSUM PANEL PRODUCT (Chapter 35), and NOMINAL LOADS, OTHER STRUCTURES and STRENGTH
-      (Chapter 16).
+      (Chapter 16). Chapter 7 part f's 722.2.4.3 names ACI 318, a Chapter 35 entry (2) corrects, and 722.1 names Chapter 16
+      of ANSI/AWC NDS (a standard's chapter, not this book's): both are flags, and their notes say so (2026-12-23).
       The Existing Building Code's 1006.2 and 1006.4 send their reader to Sections 1608 and 1609, so (1) reaches them;
       both are flags, a person's check, and their rules' notes name the amendment (the Existing Building Code's
       rules). This copy is the adopted text, not the March 2025 proposed one: 16 of

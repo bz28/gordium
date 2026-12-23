@@ -76,6 +76,16 @@ whose law reaches anything beyond the feature stays a person's check whatever th
 | `accessory_occupancies` | 508.2.1, 508.2.2, 508.2.4 | |
 | `building_has_ramps` (the "no ramps" tick; a sloped site walk and a garage drive people walk out on count, review round 1) | 17: 1012.2 to 1012.10 | |
 
+Chapter 7 part f (2026-12-23, docs/decisions/2026-11-26_ny_building_chapter_7.md) adds 29 flags to this table's facts,
+by the same test (its law applies only where the building has the feature): Fire-rated glazing 2 (716.2.5.4.1,
+716.3.2.1.1.1), smoke barriers 3 (709.2, 715.9, 717.5.5), smoke partitions 2 (710.2, 717.5.7), horizontal exits 2
+(717.5.1.1, 717.5.2.1), shafts or floor openings 20: 10 with Elevators or lifts too, where the shaft may be a hoistway
+(712.1.3 to 712.1.3.2, 712.1.10, 712.1.10.2, 713.3, 713.12.1, 717.1.1, 717.5.3, 717.5.3.1), and 10 alone (floor
+openings, atriums and chutes: 707.3.6, 712.1.2, 712.1.7, 712.1.10.1, 712.1.13.1, 713.13.1 to 713.13.3, 713.13.6, 716.2.6.3). It
+sets five aside from none: 703.4 (rated glazing may be part of a wall, which Fire-rated glazing doesn't ask), 712.1.8,
+712.1.10.3 and 712.1.15 (a chimney, a duct or a skylight may not read as a floor opening), and 717.2.1 (Smoke control
+or pressurization is read only beside the facts that can require one). 223 in all.
+
 Left out, so still a person's check: the egress courts (1029.2, 1029.3: BCNYS 202 makes "a court or yard which
 provides access to a public way" an egress court, so most buildings' exit discharge may cross one and a No isn't
 clean), the construction type (705.2.1, 705.2.2, 705.4, 705.7.1: a classification, not a feature; 705.4 reaches

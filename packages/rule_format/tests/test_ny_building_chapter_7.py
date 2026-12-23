@@ -35,7 +35,8 @@ def _narrowing(r) -> set:
 
 NARROWED_BY = {"corridor_fire_rating_hours", "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "occupancy_group",
                "ambulatory_care_facility",
-               "construction_type"}     # B5: 705.2.1, 705.2.2 and 705.7.1 name their types of construction
+               "construction_type"}     # B5: 705.2.1, 705.2.2 and 705.7.1 name their types of construction (part f:
+                                        # 703.7, 718.5 and 719.3 too)
 
 
 @pytest.fixture(scope="module")
@@ -190,10 +191,12 @@ def test_every_chapter_7_flag_is_a_persons_check_for_every_building(labels, book
                 assert row["outcome"] == "needs_review", r["id"]
             else:
                 assert outcome(r, {}, allowed) == "needs_review", r["id"]
-    assert sorted(narrowed) == ["general.bc_705_2_1_type_i_ii_projections", "general.bc_705_2_2_type_iii_iv_v_projections",
+    assert sorted(narrowed) == ["general.bc_703_7_mass_timber_sealing",        # part f: the stated type
+                                "general.bc_705_2_1_type_i_ii_projections", "general.bc_705_2_2_type_iii_iv_v_projections",
                                 "general.bc_705_7_1_type_iii_floor_assemblies",       # B5: the stated type
                                 "general.bc_705_9_5_vertical_separation", "general.bc_709_5_1_i2_smoke_barrier_doors", "general.bc_710_5_3_i2_pass_through_openings",
                                 "general.bc_716_2_2_3_exit_enclosure_door_temperature_rise",
+                                "general.bc_718_5_combustibles_in_type_i_ii", "general.bc_719_3_noncombustible_furring",
                                 "general.bc_table_716_1_2__corridors"]
 
 
@@ -753,7 +756,8 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
     """Part e2: the rest of Section 716 as egress doors and windows use it. Each piece of 716.2.5 to 716.4 brought in is
     labeled, its flags' notes keep the numbers and conditions the page prints (100 square inches, 20 minutes, 3/4 hour,
     the 10-second delay, 25 percent, 12 feet, 716.3.4's 1/2-hour partitions read through its stacked fraction), and
-    716.2.6.1's exception 1 stays Group R-1's alone; the parts left out are named in the README's list."""
+    716.2.6.1's exception 1 stays Group R-1's alone. The three parts it left out (energy storage system enclosures,
+    chute intake doors) came in with part f (2026-12-23), each a flag of its own."""
     rules = {r["id"]: r for r in book}
     def shown(rid):
         return " ".join(_shown_note(rules[rid]).split())
@@ -775,12 +779,14 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
         assert labels[pid]["label"] == "flag" and _flags(book, pid), pid
     readme = (NY / "README.md").read_text(encoding="utf-8")
     left_out = readme.split("## References in the brought-in sections that are not brought in", 1)[1]
-    assert "716.2.5.4.1, 716.2.6.3 and 716.3.2.1.1.1" in left_out
+    for pid in ("716.2.5.4.1", "716.2.6.3", "716.3.2.1.1.1"):
+        assert labels[pid]["label"] == "flag" and _flags(book, pid), pid
+        assert pid not in _named(left_out), pid
     # review round 1: fire shutters are opening protectives 705.9.2 and Table 716.1(2) reach, so 716.2.7 and 716.2.8 are
     # flags; 716.2.6's pointer names the one hardware piece left out
     for pid, words in (("716.2.7", "readily opened from the outside"), ("716.2.8", "approved automatic-closing devices")):
         assert labels[pid]["label"] == "flag" and words in " ".join(_shown_note(_flags(book, pid)[0]).split()), pid
-    assert "716.2.6.3, chute intake doors, isn't brought in" in labels["716.2.6"]["reason"]
+    assert "716.2.6.3's chute intake doors among them" in labels["716.2.6"]["reason"]
     # review round 2: every rolling fire shutter, wherever installed (the bracket names examples, never a limit), and
     # 716.3.2.1.3's '9 inch' recorded as UL 9's number, not a length
     rolling = " ".join(_shown_note(_flags(book, "716.2.8")[0]).split())
@@ -794,6 +800,11 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
 E1_DEFINITIONS = {"202:cornice", "202:fire_lane", "202:fire_retardant_treated_wood", "202:plastic_composite",
                   "202:plastic_lumber", "202:primary_structural_frame"}
 
+# Chapter 7's pages (pp.157 to 267) lines put right before part f, by parts a to e2
+EARLIER_PARTS_MISREAD = {"p.167 line 44", "p.182 line 11", "p.182 line 12", "p.190 line 44", "p.190 line 45",
+                         "p.264 line 14", "p.264 line 53", "p.264 line 54"}
+PART_F_705 = {"705.2.4"}      # bay and oriel windows, left out by part e1 and brought in by part f (2026-12-23)
+
 
 def test_the_plans_part_e1_counts_are_the_datas(labels):
     """Review round 3 of part e1: the plan's status line for part e1 (pieces, definitions, numbers read a second time,
@@ -801,12 +812,85 @@ def test_the_plans_part_e1_counts_are_the_datas(labels):
     rows = [json.loads(line) for line in SECTIONS.read_text(encoding="utf-8").splitlines()]
     ids = {p["id"] for p in rows[1:]}
     assert E1_DEFINITIONS <= ids
-    pieces = {p for p in ids if re.match(r"(Table )?705\.", p)} | E1_DEFINITIONS
+    pieces = {p for p in ids if re.match(r"(Table )?705\.", p) and p not in PART_F_705} | E1_DEFINITIONS
     numbers = sum(len(load(NY / "text_verification.yaml")["pieces"][p]["numbers"]) for p in pieces)
-    e1 = {p: v for p, v in labels.items() if re.match(r"(Table )?705\.", p)}
+    e1 = {p: v for p, v in labels.items() if re.match(r"(Table )?705\.", p) and p not in PART_F_705}
     flags = sum(v["label"] == "flag" for v in e1.values())
     pointers = sum(v["label"] == "reference" for v in e1.values())
     plan = " ".join((REPO / "docs/decisions/2026-11-26_ny_building_chapter_7.md").read_text(encoding="utf-8").split())
     line = plan.split("Status, e1 drafted", 1)[1].split("Status, e2", 1)[0]
     assert f"and {len(E1_DEFINITIONS)} definitions: {len(pieces)} pieces read a second time ({numbers} numbers" in line
     assert f"{flags} flags and {pointers} pointers" in line
+
+
+def test_part_f_flags_a_feature_question_does_not_cover_show_for_every_building(book):
+    """Review round 1 of part f (P1): 703.4 was set aside by a No to Fire-rated glazing, which asks only about fire
+    windows and glass in fire doors, while 703.4 also reaches rated glazing in a wall (707; 716.1.2.3); 712.1.15's skylights pierce a roof, which the Setup pane's line for Shafts or floor openings doesn't name (only its Revit question does), and 712.1.8's chimneys and 712.1.10.3's ducts may not read as floor openings to an
+    architect answering Shafts or floor openings; 717.2.1's smoke control systems would have been the only flag set aside
+    by Smoke control or pressurization alone, where 909.20's flags read it only beside the facts that can require one.
+    A No there must never set these aside: each shows for every building."""
+    rules = {r["id"]: r for r in book}
+    for rid in ("general.bc_703_4_fire_resistance_rated_glazing", "general.bc_712_1_15_skylights",
+                "general.bc_712_1_8_masonry_chimneys", "general.bc_712_1_10_3_garage_ducts",
+                "general.bc_717_2_1_smoke_control_system"):
+        assert "applies_when" not in rules[rid], rid
+        assert "Shown for every building" in rules[rid]["notes"], rid
+
+
+def test_the_plans_part_f_counts_are_the_datas(book):
+    """Review round 2 of part f: the plan's part f status line (pieces, definitions, flags, pointers, headings,
+    where-provided flags) is worked out from the data, as part e1's is, so it can't drift (round 1 found a
+    placeholder there)."""
+    part_f = {p: v for p, v in load(LABELS)["labels"].items() if "Chapter 7 part f" in v.get("notes", "")}
+    definitions = sum(p.startswith("202:") for p in part_f)
+    by = {k: sum(v["label"] == k for v in part_f.values()) for k in ("flag", "reference", "not_for_checking")}
+    flags = {v["reason"].rsplit("(", 1)[1].rstrip(").") for v in part_f.values() if v["label"] == "flag"}
+    where = sum(1 for r in book if r["id"] in flags and "applies_when" in r and "construction_type" not in r["applies_when"])
+    plan = " ".join((REPO / "docs/decisions/2026-11-26_ny_building_chapter_7.md").read_text(encoding="utf-8").split())
+    line = plan.split("**f: the rest of the chapter", 1)[1]
+    assert f"and {definitions} definitions: {len(part_f)} pieces" in line
+    assert f"{by['flag']} flags, {by['reference']} references" in line
+    assert f"and {by['not_for_checking']} section headings" in line
+    assert f"{where} are where-provided" in line
+    assert "APT" not in line
+    # round 3: the tables, the numbers read a second time, the pieces whose readings differ and the apartment's lines
+    checked = load(NY / "text_verification.yaml")["pieces"]
+    tables = sum(p.startswith("Table ") for p in part_f)
+    numbers = sum(len(checked[p]["numbers"]) for p in part_f)
+    differ = sum([str(n) for n in checked[p]["numbers"]] != [str(n) for n in checked[p]["second_reading_numbers"]]
+                 for p in part_f)
+    assert f"with their {tables} tables and {definitions} definitions" in line
+    assert f"({numbers:,} numbers; all agree but {differ} pieces" in line
+    expected = (REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/expected.yaml").read_text(encoding="utf-8")
+    assert f"# Chapter 7 part f (2026-12-23, {by['flag']} flags)" in expected
+    assert f"The apartment: {by['flag']} more lines need review, nothing else changes." in line
+    # round 4: the apartment's recorded results under part f's header, and the misread lines part f put right
+    block = expected.split("# Chapter 7 part f (2026-12-23", 1)[1].split("\n  # Chapter 8", 1)[0]
+    results = [ln for ln in block.splitlines()[1:] if ln.strip() and not ln.lstrip().startswith("#")]
+    assert len(results) == by["flag"] and all(ln.rstrip().endswith("needs_review") for ln in results)
+    misread = next(d["brought_in"]["misread"] for d in load(NY / "1_source_documents/sources.yaml")["documents"]
+                   if d.get("brought_in", {}).get("misread"))
+    fixed = {k: v for k, v in misread.items() if 157 <= int(re.match(r"p\.(\d+)", k).group(1)) <= 267
+             and k not in EARLIER_PARTS_MISREAD}
+    assert f"{len(fixed)} lines put right by `brought_in.misread` after the page images ({sum(map(len, fixed.values()))} changes)" in line
+
+
+def test_sources_comments_call_no_part_f_section_not_brought_in():
+    """Review round 1 of part f: sources.yaml's comments for parts a to e2 each named the Chapter 7 pieces they left
+    out as 'not brought in' or 'not means of egress'; part f brings them in, so each such clause now says so."""
+    text = (NY / "1_source_documents/sources.yaml").read_text(encoding="utf-8")
+    comments = " ".join(line.split("#", 1)[1].strip() for line in text.splitlines() if line.lstrip().startswith("#"))
+    for clause in re.findall(r"\(([^()]*(?:\([^()]*\)[^()]*)*)\)", comments):
+        if re.search(r"\b7(0[1-9]|1\d|2[0-2])\.", clause) and re.search(r"not means of egress|not brought in", clause):
+            assert "brought in by part f" in clause, clause
+
+
+def test_the_readmes_not_brought_in_list_names_no_chapter_7_section():
+    """Review rounds 1 and 3 of part f: part f brings in Sections 701 to 722 whole, so the README's list of references
+    not brought in names none of them again (it said the parts of 705 to 714, 706 and 717 were not brought in)."""
+    readme = (NY / "README.md").read_text(encoding="utf-8")
+    listed = readme.split("## References in the brought-in sections that are not brought in", 1)[1].split("\n## ", 1)[0]
+    listed = re.sub(r"Figures? \d{3}[\d.()]*(?: and \d{3}[\d.()]*)?", "", listed)
+    while re.search(r"\([^()]*\)", listed):     # what a reference is for, and the flags that cite it, in parentheses
+        listed = re.sub(r"\([^()]*\)", "", listed)
+    assert not {t for t in _named(listed) if re.fullmatch(r"7(0[1-9]|1\d|2[0-2])(\.\d+)*(\(\d\))?", t)}

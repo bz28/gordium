@@ -1783,19 +1783,169 @@ pieces:
     label: flag
     heading: Allowable materials › Electrical
     rules: []
+  '702.1':
+    label: flag
+    heading: Multiple-use fire assemblies › Multiple-use fire assemblies
+    rules:
+    - general.bc_702_1_multiple_use_fire_assemblies
+  '703.2':
+    label: flag
+    heading: Fire-resistance ratings and fire tests › Fire resistance
+    rules:
+    - general.bc_703_2_how_ratings_are_found
+  703.2.1:
+    label: flag
+    heading: Fire resistance › Tested assemblies
+    rules:
+    - general.bc_703_2_1_tested_assemblies
   703.2.1.1:
     label: flag
-    heading: Nonsymmetrical wall construction
+    heading: Tested assemblies › Nonsymmetrical wall construction
     rules:
     - general.bc_703_2_1_1_nonsymmetrical_walls
+  703.2.1.3:
+    label: flag
+    heading: Tested assemblies › Restrained classification
+    rules:
+    - general.bc_703_2_1_3_restrained_classification
+  703.2.1.4:
+    label: flag
+    heading: Tested assemblies › Supplemental features
+    rules:
+    - general.bc_703_2_1_4_supplemental_features
+  703.2.1.5:
+    label: flag
+    heading: Tested assemblies › Exterior bearing walls
+    rules:
+    - general.bc_703_2_1_5_exterior_bearing_walls
+  703.2.2:
+    label: flag
+    heading: Fire resistance › Analytical methods
+    rules:
+    - general.bc_703_2_2_analytical_methods
+  '703.3':
+    label: flag
+    heading: Fire-resistance ratings and fire tests › Noncombustibility tests
+    rules:
+    - general.bc_703_3_noncombustibility
+  703.3.1:
+    label: flag
+    heading: Noncombustibility tests › Noncombustible materials
+    rules:
+    - general.bc_703_3_1_noncombustible_material_tests
+  '703.4':
+    label: flag
+    heading: Fire-resistance ratings and fire tests › Fire-resistance-rated glazing
+    rules:
+    - general.bc_703_4_fire_resistance_rated_glazing
   '703.5':
     label: flag
-    heading: Marking and identification
+    heading: Fire-resistance ratings and fire tests › Marking and identification
     rules:
     - general.bc_703_5_marking
+  '703.6':
+    label: flag
+    heading: Fire-resistance ratings and fire tests › Determination of noncombustible protection time contribution
+    rules:
+    - general.bc_703_6_noncombustible_protection_time
+  '703.7':
+    label: flag
+    heading: Fire-resistance ratings and fire tests › Sealing of adjacent mass timber elements
+    rules:
+    - general.bc_703_7_mass_timber_sealing
+  '704.1':
+    label: flag
+    heading: Fire-resistance rating of structural members › Requirements
+    rules:
+    - general.bc_704_1_structural_member_ratings
+  704.1.1:
+    label: flag
+    heading: Requirements › Supporting construction
+    rules:
+    - general.bc_704_1_1_supporting_construction
+  '704.2':
+    label: flag
+    heading: Fire-resistance rating of structural members › Protection of the primary structural frame
+    rules:
+    - general.bc_704_2_primary_structural_frame
+  '704.3':
+    label: flag
+    heading: Fire-resistance rating of structural members › Protection of secondary structural members
+    rules:
+    - general.bc_704_3_secondary_members
+  704.3.2:
+    label: flag
+    heading: Protection of secondary structural members › Horizontal assemblies
+    rules:
+    - general.bc_704_3_2_membrane_protected_assemblies
+  '704.4':
+    label: flag
+    heading: Fire-resistance rating of structural members › Truss protection
+    rules:
+    - general.bc_704_4_truss_protection
+  704.5.1:
+    label: flag
+    heading: Attachments to structural members › Secondary attachments to structural members
+    rules:
+    - general.bc_704_5_1_secondary_attachments
+  '704.6':
+    label: flag
+    heading: Fire-resistance rating of structural members › Reinforcing
+    rules:
+    - general.bc_704_6_reinforcing
+  '704.7':
+    label: flag
+    heading: Fire-resistance rating of structural members › Embedments and enclosures
+    rules:
+    - general.bc_704_7_embedments
+  '704.8':
+    label: flag
+    heading: Fire-resistance rating of structural members › Impact protection
+    rules:
+    - general.bc_704_8_impact_protection
+  '704.9':
+    label: flag
+    heading: Fire-resistance rating of structural members › Exterior structural members
+    rules:
+    - general.bc_704_9_exterior_structural_members
+  '704.11':
+    label: flag
+    heading: Fire-resistance rating of structural members › Seismic isolation systems
+    rules:
+    - general.bc_704_11_seismic_isolation_systems
+  704.12.1:
+    label: flag
+    heading: Sprayed fire-resistive materials (SFRM) › Fire-resistance rating
+    rules:
+    - general.bc_704_12_1_sfrm_rating_and_listing
+  704.12.2:
+    label: flag
+    heading: Sprayed fire-resistive materials (SFRM) › Manufacturer’s installation instructions
+    rules:
+    - general.bc_704_12_2_sfrm_installation_instructions
+  704.12.3.1:
+    label: flag
+    heading: Substrate condition › Surface conditions
+    rules:
+    - general.bc_704_12_3_1_sfrm_surface_conditions
+  704.12.3.2:
+    label: flag
+    heading: Substrate condition › Primers, paints and encapsulants
+    rules:
+    - general.bc_704_12_3_2_sfrm_over_primers_and_paints
+  704.12.4:
+    label: flag
+    heading: Sprayed fire-resistive materials (SFRM) › Temperature
+    rules:
+    - general.bc_704_12_4_sfrm_temperature
+  704.12.5:
+    label: flag
+    heading: Sprayed fire-resistive materials (SFRM) › Finished condition
+    rules:
+    - general.bc_704_12_5_sfrm_finished_condition
   '705.2':
     label: flag
-    heading: Projections
+    heading: Exterior walls › Projections
     rules:
     - general.bc_705_2_projections
   Table 705.2:
@@ -1823,19 +1973,24 @@ pieces:
     heading: Projection protection › Balconies and similar projections
     rules:
     - general.bc_705_2_3_1_balconies
+  705.2.4:
+    label: flag
+    heading: Projections › Bay and oriel windows
+    rules:
+    - general.bc_705_2_4_bay_and_oriel_windows
   '705.3':
     label: flag
-    heading: Buildings on the same lot
+    heading: Exterior walls › Buildings on the same lot
     rules:
     - general.bc_705_3_buildings_on_the_same_lot
   '705.4':
     label: flag
-    heading: Materials
+    heading: Exterior walls › Materials
     rules:
     - general.bc_705_4_exterior_wall_materials
   '705.5':
     label: flag
-    heading: Fire-resistance ratings
+    heading: Exterior walls › Fire-resistance ratings
     rules:
     - general.bc_705_5_exterior_wall_ratings
   Table 705.5:
@@ -1845,12 +2000,12 @@ pieces:
     - general.bc_table_705_5_exterior_wall_ratings
   '705.6':
     label: flag
-    heading: Continuity
+    heading: Exterior walls › Continuity
     rules:
     - general.bc_705_6_exterior_wall_continuity
   '705.7':
     label: flag
-    heading: Structural stability
+    heading: Exterior walls › Structural stability
     rules:
     - general.bc_705_7_structural_stability
   705.7.1:
@@ -1860,7 +2015,7 @@ pieces:
     - general.bc_705_7_1_type_iii_floor_assemblies
   '705.8':
     label: flag
-    heading: Unexposed surface temperature
+    heading: Exterior walls › Unexposed surface temperature
     rules:
     - general.bc_705_8_unexposed_surface_temperature
   Table 705.9:
@@ -1900,7 +2055,7 @@ pieces:
     - general.bc_705_9_6_vertical_exposure
   '705.10':
     label: flag
-    heading: Joints
+    heading: Exterior walls › Joints
     rules:
     - general.bc_705_10_joints
   705.10.1:
@@ -1910,12 +2065,12 @@ pieces:
     - general.bc_705_10_1_voids
   '705.11':
     label: flag
-    heading: Ducts and air transfer openings
+    heading: Exterior walls › Ducts and air transfer openings
     rules:
     - general.bc_705_11_ducts
   '705.12':
     label: flag
-    heading: Parapets
+    heading: Exterior walls › Parapets
     rules:
     - general.bc_705_12_parapets
   705.12.1:
@@ -1923,6 +2078,101 @@ pieces:
     heading: Parapets › Parapet construction
     rules:
     - general.bc_705_12_1_parapet_construction
+  '706.1':
+    label: flag
+    heading: Fire walls › General
+    rules:
+    - general.bc_706_1_fire_walls_general
+  706.1.1:
+    label: flag
+    heading: General › Party walls
+    rules:
+    - general.bc_706_1_1_party_walls
+  706.1.2:
+    label: flag
+    heading: General › Deemed to comply
+    rules:
+    - general.bc_706_1_2_nfpa_221_fire_walls
+  '706.2':
+    label: flag
+    heading: Fire walls › Structural stability
+    rules:
+    - general.bc_706_2_structural_stability
+  '706.3':
+    label: flag
+    heading: Fire walls › Materials
+    rules:
+    - general.bc_706_3_materials
+  '706.4':
+    label: flag
+    heading: Fire walls › Fire-resistance rating
+    rules:
+    - general.bc_706_4_fire_resistance_rating
+  Table 706.4:
+    label: flag
+    heading: Fire wall fire-resistance ratings
+    rules:
+    - general.bc_table_706_4_fire_wall_ratings
+  '706.5':
+    label: flag
+    heading: Fire walls › Horizontal continuity
+    rules:
+    - general.bc_706_5_horizontal_continuity
+  706.5.1:
+    label: flag
+    heading: Horizontal continuity › Exterior walls
+    rules:
+    - general.bc_706_5_1_exterior_wall_intersections
+  706.5.2:
+    label: flag
+    heading: Horizontal continuity › Horizontal projecting elements
+    rules:
+    - general.bc_706_5_2_horizontal_projecting_elements
+  '706.6':
+    label: flag
+    heading: Fire walls › Vertical continuity
+    rules:
+    - general.bc_706_6_vertical_continuity
+  706.6.1:
+    label: flag
+    heading: Vertical continuity › Stepped buildings
+    rules:
+    - general.bc_706_6_1_stepped_buildings
+  706.6.2:
+    label: flag
+    heading: Vertical continuity › Buildings with sloped roofs
+    rules:
+    - general.bc_706_6_2_sloped_roofs
+  '706.7':
+    label: flag
+    heading: Fire walls › Combustible framing in fire walls
+    rules:
+    - general.bc_706_7_combustible_framing
+  '706.8':
+    label: flag
+    heading: Fire walls › Openings
+    rules:
+    - general.bc_706_8_openings
+  '706.9':
+    label: flag
+    heading: Fire walls › Penetrations
+    rules:
+    - general.bc_706_9_penetrations
+  '706.10':
+    label: flag
+    heading: Fire walls › Joints
+    rules:
+    - general.bc_706_10_joints
+  '706.11':
+    label: flag
+    heading: Fire walls › Ducts and air transfer openings
+    rules:
+    - general.bc_706_11_ducts
+  '707.2':
+    label: flag
+    heading: Fire barriers › Materials
+    rules:
+    - general.bc_707_2_materials
   707.3.2:
     label: flag
     heading: Fire-resistance rating › Interior exit stairway and ramp construction
@@ -1938,14 +2188,49 @@ pieces:
     heading: Fire-resistance rating › Horizontal exit
     rules:
     - general.bc_707_3_5_horizontal_exit_separation
+  707.3.6:
+    label: flag
+    heading: Fire-resistance rating › Atriums
+    rules:
+    - general.bc_707_3_6_atriums
+  707.3.7:
+    label: flag
+    heading: Fire-resistance rating › Incidental uses
+    rules:
+    - general.bc_707_3_7_incidental_uses
+  707.3.8:
+    label: flag
+    heading: Fire-resistance rating › Control areas
+    rules:
+    - general.bc_707_3_8_control_areas
+  707.3.9:
+    label: flag
+    heading: Fire-resistance rating › Separated occupancies
+    rules:
+    - general.bc_707_3_9_separated_occupancies
+  707.3.10:
+    label: flag
+    heading: Fire-resistance rating › Fire areas
+    rules:
+    - general.bc_707_3_10_fire_areas
+  Table 707.3.10:
+    label: flag
+    heading: Fire-resistance-rating requirements for fire barriers, fire walls or horizontal assemblies between fire areas
+    rules:
+    - general.bc_table_707_3_10_fire_area_separation_ratings
+  707.3.11:
+    label: flag
+    heading: Fire-resistance rating › Horizontal separation offsets
+    rules:
+    - general.bc_707_3_11_horizontal_separation_offsets
   '707.4':
     label: flag
-    heading: Exterior walls
+    heading: Fire barriers › Exterior walls
     rules:
     - general.bc_707_4_exterior_walls
   '707.5':
     label: flag
-    heading: Continuity
+    heading: Fire barriers › Continuity
     rules:
     - general.bc_707_5_continuity
   707.5.1:
@@ -1955,12 +2240,12 @@ pieces:
     - general.bc_707_5_1_supporting_construction
   '707.6':
     label: flag
-    heading: Openings
+    heading: Fire barriers › Openings
     rules:
     - general.bc_707_6_openings
   '707.7':
     label: flag
-    heading: Penetrations
+    heading: Fire barriers › Penetrations
     rules:
     - general.bc_707_7_penetrations
   707.7.1:
@@ -1970,32 +2255,37 @@ pieces:
     - general.bc_707_7_1_prohibited_penetrations
   '707.8':
     label: flag
-    heading: Joints
+    heading: Fire barriers › Joints
     rules:
     - general.bc_707_8_joints
   '707.9':
     label: flag
-    heading: Voids at intersections
+    heading: Fire barriers › Voids at intersections
     rules:
     - general.bc_707_9_voids
   '707.10':
     label: flag
-    heading: Ducts and air transfer openings
+    heading: Fire barriers › Ducts and air transfer openings
     rules:
     - general.bc_707_10_ducts
   '708.1':
     label: flag
-    heading: General
+    heading: Fire partitions › General
     rules:
     - general.bc_708_1_which_walls_are_fire_partitions
+  '708.2':
+    label: flag
+    heading: Fire partitions › Materials
+    rules:
+    - general.bc_708_2_materials
   '708.3':
     label: flag
-    heading: Fire-resistance rating
+    heading: Fire partitions › Fire-resistance rating
     rules:
     - general.bc_708_3_fire_partition_rating
   '708.4':
     label: flag
-    heading: Continuity
+    heading: Fire partitions › Continuity
     rules:
     - general.bc_708_4_fire_partition_continuity
   708.4.1:
@@ -2015,37 +2305,42 @@ pieces:
     - general.bc_708_4_3_fireblocks_draftstops
   '708.5':
     label: flag
-    heading: Exterior walls
+    heading: Fire partitions › Exterior walls
     rules:
     - general.bc_708_5_fire_partition_exterior_walls
   '708.6':
     label: flag
-    heading: Openings
+    heading: Fire partitions › Openings
     rules:
     - general.bc_708_6_fire_partition_openings
   '708.7':
     label: flag
-    heading: Penetrations
+    heading: Fire partitions › Penetrations
     rules:
     - general.bc_708_7_fire_partition_penetrations
   '708.8':
     label: flag
-    heading: Joints
+    heading: Fire partitions › Joints
     rules:
     - general.bc_708_8_fire_partition_joints
   '708.9':
     label: flag
-    heading: Ducts and air transfer openings
+    heading: Fire partitions › Ducts and air transfer openings
     rules:
     - general.bc_708_9_fire_partition_ducts
+  '709.2':
+    label: flag
+    heading: Smoke barriers › Materials
+    rules:
+    - general.bc_709_2_materials
   '709.3':
     label: flag
-    heading: Fire-resistance rating
+    heading: Smoke barriers › Fire-resistance rating
     rules:
     - general.bc_709_3_smoke_barrier_rating
   '709.4':
     label: flag
-    heading: Continuity
+    heading: Smoke barriers › Continuity
     rules:
     - general.bc_709_4_smoke_barrier_continuity
   709.4.1:
@@ -2060,7 +2355,7 @@ pieces:
     - general.bc_709_4_2_refuge_lobby_smoke_barriers
   '709.5':
     label: flag
-    heading: Openings
+    heading: Smoke barriers › Openings
     rules:
     - general.bc_709_5_smoke_barrier_openings
   709.5.1:
@@ -2070,27 +2365,32 @@ pieces:
     - general.bc_709_5_1_i2_smoke_barrier_doors
   '709.6':
     label: flag
-    heading: Penetrations
+    heading: Smoke barriers › Penetrations
     rules:
     - general.bc_709_6_smoke_barrier_penetrations
   '709.7':
     label: flag
-    heading: Joints
+    heading: Smoke barriers › Joints
     rules:
     - general.bc_709_7_smoke_barrier_joints
   '709.8':
     label: flag
-    heading: Ducts and air transfer openings
+    heading: Smoke barriers › Ducts and air transfer openings
     rules:
     - general.bc_709_8_smoke_barrier_ducts
+  '710.2':
+    label: flag
+    heading: Smoke partitions › Materials
+    rules:
+    - general.bc_710_2_materials
   '710.3':
     label: flag
-    heading: Fire-resistance rating
+    heading: Smoke partitions › Fire-resistance rating
     rules:
     - general.bc_710_3_smoke_partition_rating
   '710.4':
     label: flag
-    heading: Continuity
+    heading: Smoke partitions › Continuity
     rules:
     - general.bc_710_4_smoke_partition_continuity
   710.4.1:
@@ -2125,19 +2425,24 @@ pieces:
     - general.bc_710_5_3_i2_pass_through_openings
   '710.6':
     label: flag
-    heading: Penetrations
+    heading: Smoke partitions › Penetrations
     rules:
     - general.bc_710_6_smoke_partition_penetrations
   '710.7':
     label: flag
-    heading: Joints
+    heading: Smoke partitions › Joints
     rules:
     - general.bc_710_7_smoke_partition_joints
   '710.8':
     label: flag
-    heading: Ducts and air transfer openings
+    heading: Smoke partitions › Ducts and air transfer openings
     rules:
     - general.bc_710_8_smoke_partition_ducts
+  711.2.1:
+    label: flag
+    heading: Horizontal assemblies › Materials
+    rules:
+    - general.bc_711_2_1_materials
   711.2.2:
     label: flag
     heading: Horizontal assemblies › Continuity
@@ -2153,16 +2458,46 @@ pieces:
     heading: Horizontal assemblies › Fire-resistance rating
     rules:
     - general.bc_711_2_4_horizontal_assembly_rating
+  711.2.4.1:
+    label: flag
+    heading: Fire-resistance rating › Separating mixed occupancies
+    rules:
+    - general.bc_711_2_4_1_separating_mixed_occupancies
+  711.2.4.2:
+    label: flag
+    heading: Fire-resistance rating › Separating fire areas
+    rules:
+    - general.bc_711_2_4_2_separating_fire_areas
+  711.2.4.3:
+    label: flag
+    heading: Fire-resistance rating › Dwelling units and sleeping units
+    rules:
+    - general.bc_711_2_4_3_dwelling_and_sleeping_units
   711.2.4.4:
     label: flag
     heading: Fire-resistance rating › Separating smoke compartments
     rules:
     - general.bc_711_2_4_4_smoke_compartment_floors
+  711.2.4.5:
+    label: flag
+    heading: Fire-resistance rating › Separating incidental uses
+    rules:
+    - general.bc_711_2_4_5_separating_incidental_uses
   711.2.4.6:
     label: flag
     heading: Fire-resistance rating › Other separations
     rules:
     - general.bc_711_2_4_6_other_horizontal_separations
+  711.2.5:
+    label: flag
+    heading: Horizontal assemblies › Ceiling panels
+    rules:
+    - general.bc_711_2_5_ceiling_panels
+  711.3.1:
+    label: flag
+    heading: Nonfire-resistance-rated floor and roof assemblies › Materials
+    rules:
+    - general.bc_711_3_1_materials
   711.3.2:
     label: flag
     heading: Nonfire-resistance-rated floor and roof assemblies › Continuity
@@ -2170,42 +2505,132 @@ pieces:
     - general.bc_711_3_2_unrated_floor_continuity
   '712.1':
     label: flag
-    heading: General
+    heading: Vertical openings › General
     rules:
     - general.bc_712_1_vertical_openings
+  712.1.2:
+    label: flag
+    heading: General › Individual dwelling unit
+    rules:
+    - general.bc_712_1_2_dwelling_unit_openings
+  712.1.3:
+    label: flag
+    heading: General › Escalator openings
+    rules:
+    - general.bc_712_1_3_escalator_openings
+  712.1.3.1:
+    label: flag
+    heading: Escalator openings › Opening size
+    rules:
+    - general.bc_712_1_3_1_escalator_opening_size
+  712.1.3.2:
+    label: flag
+    heading: Escalator openings › Automatic shutters
+    rules:
+    - general.bc_712_1_3_2_escalator_shutters
+  712.1.5.1:
+    label: flag
+    heading: Joints › Joints in or between horizontal assemblies
+    rules:
+    - general.bc_712_1_5_1_joints_in_horizontal_assemblies
+  712.1.5.2:
+    label: flag
+    heading: Joints › Joints in or between nonfire-resistance-rated floor assemblies
+    rules:
+    - general.bc_712_1_5_2_joints_in_unrated_floors
+  712.1.6:
+    label: flag
+    heading: General › Ducts and air transfer openings
+    rules:
+    - general.bc_712_1_6_ducts
+  712.1.7:
+    label: flag
+    heading: General › Atriums
+    rules:
+    - general.bc_712_1_7_atriums
+  712.1.8:
+    label: flag
+    heading: General › Masonry chimney
+    rules:
+    - general.bc_712_1_8_masonry_chimneys
   712.1.9:
     label: flag
     heading: General › Two-story openings
     rules:
     - general.bc_712_1_9_two_story_openings
+  712.1.10:
+    label: flag
+    heading: General › Parking garages
+    rules:
+    - general.bc_712_1_10_parking_garages
+  712.1.10.1:
+    label: flag
+    heading: Parking garages › Automobile ramps
+    rules:
+    - general.bc_712_1_10_1_automobile_ramps
+  712.1.10.2:
+    label: flag
+    heading: Parking garages › Elevators
+    rules:
+    - general.bc_712_1_10_2_garage_elevators
+  712.1.10.3:
+    label: flag
+    heading: Parking garages › Duct systems
+    rules:
+    - general.bc_712_1_10_3_garage_ducts
+  712.1.11:
+    label: flag
+    heading: General › Mezzanine
+    rules:
+    - general.bc_712_1_11_mezzanines
+  712.1.13.1:
+    label: flag
+    heading: Openings › Horizontal fire door assemblies
+    rules:
+    - general.bc_712_1_13_1_horizontal_fire_doors
+  712.1.13.2:
+    label: flag
+    heading: Openings › Access doors
+    rules:
+    - general.bc_712_1_13_2_ceiling_access_doors
+  712.1.15:
+    label: flag
+    heading: General › Skylights
+    rules:
+    - general.bc_712_1_15_skylights
   '713.1':
     label: flag
-    heading: General
+    heading: Shaft enclosures › General
     rules:
     - general.bc_713_1_shafts_and_exit_stairways
   '713.2':
     label: flag
-    heading: Construction
+    heading: Shaft enclosures › Construction
     rules:
     - general.bc_713_2_shaft_construction
+  '713.3':
+    label: flag
+    heading: Shaft enclosures › Materials
+    rules:
+    - general.bc_713_3_materials
   '713.4':
     label: flag
-    heading: Fire-resistance rating
+    heading: Shaft enclosures › Fire-resistance rating
     rules:
     - general.bc_713_4_shaft_rating
   '713.5':
     label: flag
-    heading: Continuity
+    heading: Shaft enclosures › Continuity
     rules:
     - general.bc_713_5_shaft_continuity
   '713.6':
     label: flag
-    heading: Exterior walls
+    heading: Shaft enclosures › Exterior walls
     rules:
     - general.bc_713_6_shaft_exterior_walls
   '713.7':
     label: flag
-    heading: Openings
+    heading: Shaft enclosures › Openings
     rules:
     - general.bc_713_7_shaft_openings
   713.7.1:
@@ -2215,7 +2640,7 @@ pieces:
     - general.bc_713_7_1_shaft_prohibited_openings
   '713.8':
     label: flag
-    heading: Penetrations
+    heading: Shaft enclosures › Penetrations
     rules:
     - general.bc_713_8_shaft_penetrations
   713.8.1:
@@ -2225,42 +2650,82 @@ pieces:
     - general.bc_713_8_1_shaft_prohibited_penetrations
   '713.9':
     label: flag
-    heading: Joints
+    heading: Shaft enclosures › Joints
     rules:
     - general.bc_713_9_shaft_joints
   '713.10':
     label: flag
-    heading: Duct and air transfer openings
+    heading: Shaft enclosures › Duct and air transfer openings
     rules:
     - general.bc_713_10_shaft_ducts
   '713.11':
     label: flag
-    heading: Enclosure at the bottom
+    heading: Shaft enclosures › Enclosure at the bottom
     rules:
     - general.bc_713_11_shaft_bottom
   '713.12':
     label: flag
-    heading: Enclosure at top
+    heading: Shaft enclosures › Enclosure at top
     rules:
     - general.bc_713_12_shaft_top
+  713.12.1:
+    label: flag
+    heading: Enclosure at top › Penthouse mechanical rooms
+    rules:
+    - general.bc_713_12_1_penthouse_mechanical_rooms
+  '713.13':
+    label: flag
+    heading: Shaft enclosures › Waste, recycling and linen chutes and incinerator rooms
+    rules:
+    - general.bc_713_13_waste_and_linen_chutes
+  713.13.1:
+    label: flag
+    heading: Waste, recycling and linen chutes and incinerator rooms › Waste, recycling and linen chute enclosures
+    rules:
+    - general.bc_713_13_1_chute_enclosures
+  713.13.2:
+    label: flag
+    heading: Waste, recycling and linen chutes and incinerator rooms › Materials
+    rules:
+    - general.bc_713_13_2_chute_enclosure_materials
+  713.13.3:
+    label: flag
+    heading: Waste, recycling and linen chutes and incinerator rooms › Chute access rooms
+    rules:
+    - general.bc_713_13_3_chute_access_rooms
+  713.13.4:
+    label: flag
+    heading: Waste, recycling and linen chutes and incinerator rooms › Chute discharge room
+    rules:
+    - general.bc_713_13_4_chute_discharge_rooms
+  713.13.5:
+    label: flag
+    heading: Waste, recycling and linen chutes and incinerator rooms › Incinerator room
+    rules:
+    - general.bc_713_13_5_incinerator_rooms
+  713.13.6:
+    label: flag
+    heading: Waste, recycling and linen chutes and incinerator rooms › Automatic sprinkler system
+    rules:
+    - general.bc_713_13_6_chute_sprinklers
   '713.14':
     label: flag
-    heading: Elevator, dumbwaiter and other hoistways
+    heading: Shaft enclosures › Elevator, dumbwaiter and other hoistways
     rules:
     - general.bc_713_14_hoistways
   '714.2':
     label: flag
-    heading: Installation
+    heading: Penetrations › Installation
     rules:
     - general.bc_714_2_penetration_firestop_installation
   '714.3':
     label: flag
-    heading: Sleeves
+    heading: Penetrations › Sleeves
     rules:
     - general.bc_714_3_sleeves
   '714.4':
     label: flag
-    heading: Fire-resistance-rated walls
+    heading: Penetrations › Fire-resistance-rated walls
     rules:
     - general.bc_714_4_rated_wall_penetrations
   714.4.1:
@@ -2290,7 +2755,7 @@ pieces:
     - general.bc_714_4_3_dissimilar_materials
   '714.5':
     label: flag
-    heading: Horizontal assemblies
+    heading: Penetrations › Horizontal assemblies
     rules:
     - general.bc_714_5_horizontal_assembly_penetrations
   714.5.1:
@@ -2323,9 +2788,79 @@ pieces:
     heading: Horizontal assemblies › Penetrations in smoke barriers
     rules:
     - general.bc_714_5_4_smoke_barrier_penetrations
+  '714.6':
+    label: flag
+    heading: Penetrations › Nonfire-resistance-rated assemblies
+    rules:
+    - general.bc_714_6_unrated_floor_penetrations
+  714.6.1:
+    label: flag
+    heading: Nonfire-resistance-rated assemblies › Noncombustible penetrating items
+    rules:
+    - general.bc_714_6_1_noncombustible_penetrating_items
+  714.6.2:
+    label: flag
+    heading: Nonfire-resistance-rated assemblies › Penetrating items
+    rules:
+    - general.bc_714_6_2_penetrating_items
+  715.2.1:
+    label: flag
+    heading: Installation › List system installation
+    rules:
+    - general.bc_715_2_1_listed_joint_systems
+  715.2.2:
+    label: flag
+    heading: Installation › Approved materials installation
+    rules:
+    - general.bc_715_2_2_approved_void_materials
+  '715.3':
+    label: flag
+    heading: Joints and voids › Fire-resistance-rated assembly intersections
+    rules:
+    - general.bc_715_3_joints_between_rated_assemblies
+  715.3.1:
+    label: flag
+    heading: Fire-resistance-rated assembly intersections › Fire test criteria
+    rules:
+    - general.bc_715_3_1_joint_system_tests
+  '715.4':
+    label: flag
+    heading: Joints and voids › Exterior curtain wall/fire-resistance-rated floor intersections
+    rules:
+    - general.bc_715_4_curtain_wall_at_rated_floors
+  715.4.1:
+    label: flag
+    heading: Exterior curtain wall/fire-resistance-rated floor intersections › Fire test criteria
+    rules:
+    - general.bc_715_4_1_perimeter_fire_containment_tests
+  '715.5':
+    label: flag
+    heading: Joints and voids › Exterior curtain wall/nonfire-resistance-rated floor assembly intersections
+    rules:
+    - general.bc_715_5_curtain_wall_at_unrated_floors
+  '715.6':
+    label: flag
+    heading: Joints and voids › Fire barrier/nonfire-resistance-rated roof assembly intersections
+    rules:
+    - general.bc_715_6_fire_barriers_at_unrated_roofs
+  '715.7':
+    label: flag
+    heading: Joints and voids › Exterior wall/vertical fire barrier intersections
+    rules:
+    - general.bc_715_7_fire_barriers_at_exterior_walls
+  '715.8':
+    label: flag
+    heading: Joints and voids › Curtain wall spandrels
+    rules:
+    - general.bc_715_8_curtain_wall_spandrels
+  '715.9':
+    label: flag
+    heading: Joints and voids › Joints and voids in smoke barriers
+    rules:
+    - general.bc_715_9_joints_in_smoke_barriers
   '716.1':
     label: flag
-    heading: General
+    heading: Opening protectives › General
     rules:
     - general.bc_716_1_opening_protectives_general
   Table 716.1(2):
@@ -2477,6 +3012,11 @@ pieces:
     heading: Glazing in fire door assemblies › Fire door frames with transom lights and sidelights
     rules:
     - general.bc_716_2_5_4_transoms_and_sidelights
+  716.2.5.4.1:
+    label: flag
+    heading: Fire door frames with transom lights and sidelights › Energy storage system separation
+    rules:
+    - general.bc_716_2_5_4_1_energy_storage_door_glazing
   716.2.6.1:
     label: flag
     heading: Fire door hardware and closers › Door closing
@@ -2487,6 +3027,11 @@ pieces:
     heading: Fire door hardware and closers › Latch required
     rules:
     - general.bc_716_2_6_2_latch_required
+  716.2.6.3:
+    label: flag
+    heading: Fire door hardware and closers › Chute intake door latching
+    rules:
+    - general.bc_716_2_6_3_chute_intake_doors
   716.2.6.4:
     label: flag
     heading: Fire door hardware and closers › Automatic-closing fire door assemblies
@@ -2582,6 +3127,11 @@ pieces:
     heading: Interior fire window assemblies › Where 3/4-hour-fire-protection window assemblies permitted
     rules:
     - general.bc_716_3_2_1_1_three_quarter_hour_windows
+  716.3.2.1.1.1:
+    label: flag
+    heading: Where 3/4-hour-fire-protection window assemblies permitted › Energy storage system separation
+    rules:
+    - general.bc_716_3_2_1_1_1_energy_storage_fire_windows
   716.3.2.1.2:
     label: flag
     heading: Interior fire window assemblies › Area limitations
@@ -2629,7 +3179,7 @@ pieces:
     - general.bc_716_3_6_1_fire_window_closure
   '716.4':
     label: flag
-    heading: Fire protective curtain assembly
+    heading: Opening protectives › Fire protective curtain assembly
     rules:
     - general.bc_716_4_fire_protective_curtains
   716.4.1:
@@ -2647,6 +3197,773 @@ pieces:
     heading: Fire protective curtain assembly › Installation
     rules:
     - general.bc_716_4_3_curtain_installation
+  717.1.1:
+    label: flag
+    heading: General › Ducts and air transfer openings
+    rules:
+    - general.bc_717_1_1_ducts_between_shafts
+  717.1.2:
+    label: flag
+    heading: General › Ducts that penetrate fire-resistance-rated assemblies without dampers
+    rules:
+    - general.bc_717_1_2_ducts_without_dampers
+  717.1.2.1:
+    label: flag
+    heading: Ducts that penetrate fire-resistance-rated assemblies without dampers › Ducts that penetrate nonfire-resistance-rated
+      assemblies
+    rules:
+    - general.bc_717_1_2_1_ducts_through_unrated_floors
+  '717.2':
+    label: flag
+    heading: Ducts and air transfer openings › Installation
+    rules:
+    - general.bc_717_2_damper_installation
+  717.2.1:
+    label: flag
+    heading: Installation › Smoke control system
+    rules:
+    - general.bc_717_2_1_smoke_control_system
+  717.2.2:
+    label: flag
+    heading: Installation › Hazardous exhaust ducts
+    rules:
+    - general.bc_717_2_2_hazardous_exhaust_ducts
+  717.2.3:
+    label: flag
+    heading: Installation › Static dampers
+    rules:
+    - general.bc_717_2_3_static_dampers
+  717.2.4:
+    label: flag
+    heading: Installation › Mechanical, electrical and plumbing controls
+    rules:
+    - general.bc_717_2_4_controls_in_ducts
+  717.2.4.1:
+    label: flag
+    heading: Mechanical, electrical and plumbing controls › Controls not permitted to be installed through dampers
+    rules:
+    - general.bc_717_2_4_1_controls_through_dampers
+  717.3.1:
+    label: flag
+    heading: Damper testing, ratings and actuation › Damper testing
+    rules:
+    - general.bc_717_3_1_damper_testing
+  717.3.2.1:
+    label: flag
+    heading: Damper rating › Fire damper ratings
+    rules:
+    - general.bc_717_3_2_1_fire_damper_ratings
+  Table 717.3.2.1:
+    label: flag
+    heading: Fire damper rating
+    rules:
+    - general.bc_table_717_3_2_1_fire_damper_ratings_by_assembly
+  717.3.2.2:
+    label: flag
+    heading: Damper rating › Smoke damper ratings
+    rules:
+    - general.bc_717_3_2_2_smoke_damper_ratings
+  717.3.2.3:
+    label: flag
+    heading: Damper rating › Combination fire/smoke damper ratings
+    rules:
+    - general.bc_717_3_2_3_combination_damper_ratings
+  717.3.2.4:
+    label: flag
+    heading: Damper rating › Corridor damper ratings
+    rules:
+    - general.bc_717_3_2_4_corridor_damper_ratings
+  717.3.3.1:
+    label: flag
+    heading: Damper actuation › Fire damper actuation
+    rules:
+    - general.bc_717_3_3_1_fire_damper_actuation
+  717.3.3.2:
+    label: flag
+    heading: Damper actuation › Smoke damper actuation
+    rules:
+    - general.bc_717_3_3_2_smoke_damper_actuation
+  717.3.3.3:
+    label: flag
+    heading: Damper actuation › Combination fire/smoke damper actuation
+    rules:
+    - general.bc_717_3_3_3_combination_damper_actuation
+  717.3.3.4:
+    label: flag
+    heading: Damper actuation › Ceiling radiation damper actuation
+    rules:
+    - general.bc_717_3_3_4_ceiling_radiation_damper_actuation
+  717.3.3.5:
+    label: flag
+    heading: Damper actuation › Corridor damper actuation
+    rules:
+    - general.bc_717_3_3_5_corridor_damper_actuation
+  717.4.1:
+    label: flag
+    heading: Access and identification › Access
+    rules:
+    - general.bc_717_4_1_damper_access
+  717.4.1.1:
+    label: flag
+    heading: Access › Access openings
+    rules:
+    - general.bc_717_4_1_1_access_openings
+  717.4.1.2:
+    label: flag
+    heading: Access › Restricted access
+    rules:
+    - general.bc_717_4_1_2_restricted_access
+  717.4.2:
+    label: flag
+    heading: Access and identification › Identification
+    rules:
+    - general.bc_717_4_2_damper_identification
+  '717.5':
+    label: flag
+    heading: Ducts and air transfer openings › Where required
+    rules:
+    - general.bc_717_5_where_dampers_are_required
+  717.5.1:
+    label: flag
+    heading: Where required › Fire walls
+    rules:
+    - general.bc_717_5_1_fire_wall_ducts
+  717.5.1.1:
+    label: flag
+    heading: Fire walls › Horizontal exits
+    rules:
+    - general.bc_717_5_1_1_fire_walls_as_horizontal_exits
+  717.5.2:
+    label: flag
+    heading: Where required › Fire barriers
+    rules:
+    - general.bc_717_5_2_fire_barrier_ducts
+  717.5.2.1:
+    label: flag
+    heading: Fire barriers › Horizontal exits
+    rules:
+    - general.bc_717_5_2_1_fire_barriers_as_horizontal_exits
+  717.5.3:
+    label: flag
+    heading: Where required › Shaft enclosures
+    rules:
+    - general.bc_717_5_3_shaft_ducts
+  717.5.3.1:
+    label: flag
+    heading: Shaft enclosures › Continuous upward airflow
+    rules:
+    - general.bc_717_5_3_1_continuous_upward_airflow
+  717.5.4:
+    label: flag
+    heading: Where required › Fire partitions
+    rules:
+    - general.bc_717_5_4_fire_partition_ducts
+  717.5.4.1:
+    label: flag
+    heading: Fire partitions › Corridors
+    rules:
+    - general.bc_717_5_4_1_corridor_ducts
+  717.5.5:
+    label: flag
+    heading: Where required › Smoke barriers
+    rules:
+    - general.bc_717_5_5_smoke_barrier_ducts
+  717.5.6:
+    label: flag
+    heading: Where required › Exterior walls
+    rules:
+    - general.bc_717_5_6_exterior_wall_ducts
+  717.5.7:
+    label: flag
+    heading: Where required › Smoke partitions
+    rules:
+    - general.bc_717_5_7_smoke_partition_openings
+  '717.6':
+    label: flag
+    heading: Ducts and air transfer openings › Horizontal assemblies
+    rules:
+    - general.bc_717_6_horizontal_assembly_ducts
+  717.6.1:
+    label: flag
+    heading: Horizontal assemblies › Through penetrations
+    rules:
+    - general.bc_717_6_1_through_penetrations
+  717.6.2:
+    label: flag
+    heading: Horizontal assemblies › Membrane penetrations
+    rules:
+    - general.bc_717_6_2_membrane_penetrations
+  717.6.2.1:
+    label: flag
+    heading: Membrane penetrations › Ceiling radiation dampers testing and installation
+    rules:
+    - general.bc_717_6_2_1_ceiling_radiation_dampers
+  717.6.2.1.1:
+    label: flag
+    heading: Ceiling radiation dampers testing and installation › Dynamic systems
+    rules:
+    - general.bc_717_6_2_1_1_dynamic_systems
+  717.6.2.1.2:
+    label: flag
+    heading: Ceiling radiation dampers testing and installation › Static systems
+    rules:
+    - general.bc_717_6_2_1_2_static_systems
+  717.6.3:
+    label: flag
+    heading: Horizontal assemblies › Nonfire-resistance-rated floor assemblies
+    rules:
+    - general.bc_717_6_3_unrated_floor_ducts
+  '717.7':
+    label: flag
+    heading: Ducts and air transfer openings › Flexible ducts and air connectors
+    rules:
+    - general.bc_717_7_flexible_ducts
+  '718.1':
+    label: flag
+    heading: Concealed spaces › General
+    rules:
+    - general.bc_718_1_concealed_spaces_general
+  '718.2':
+    label: flag
+    heading: Concealed spaces › Fireblocking
+    rules:
+    - general.bc_718_2_fireblocking
+  718.2.1:
+    label: flag
+    heading: Fireblocking › Fireblocking materials
+    rules:
+    - general.bc_718_2_1_fireblocking_materials
+  718.2.1.2:
+    label: flag
+    heading: Fireblocking materials › Unfaced fiberglass
+    rules:
+    - general.bc_718_2_1_2_unfaced_fiberglass
+  718.2.1.3:
+    label: flag
+    heading: Fireblocking materials › Loose-fill insulation material
+    rules:
+    - general.bc_718_2_1_3_loose_fill_foam_and_caulk
+  718.2.1.4:
+    label: flag
+    heading: Fireblocking materials › Fireblocking integrity
+    rules:
+    - general.bc_718_2_1_4_fireblocking_integrity
+  718.2.2:
+    label: flag
+    heading: Fireblocking › Concealed wall spaces
+    rules:
+    - general.bc_718_2_2_concealed_wall_spaces
+  718.2.3:
+    label: flag
+    heading: Fireblocking › Connections between horizontal and vertical spaces
+    rules:
+    - general.bc_718_2_3_horizontal_and_vertical_connections
+  718.2.4:
+    label: flag
+    heading: Fireblocking › Stairways
+    rules:
+    - general.bc_718_2_4_stairways
+  718.2.5:
+    label: flag
+    heading: Fireblocking › Ceiling and floor openings
+    rules:
+    - general.bc_718_2_5_ceiling_and_floor_openings
+  718.2.5.1:
+    label: flag
+    heading: Ceiling and floor openings › Factory-built chimneys and fireplaces
+    rules:
+    - general.bc_718_2_5_1_factory_built_chimneys
+  718.2.6:
+    label: flag
+    heading: Fireblocking › Exterior wall coverings
+    rules:
+    - general.bc_718_2_6_exterior_wall_coverings
+  718.2.7:
+    label: flag
+    heading: Fireblocking › Concealed sleeper spaces
+    rules:
+    - general.bc_718_2_7_concealed_sleeper_spaces
+  '718.3':
+    label: flag
+    heading: Concealed spaces › Draftstops in floors
+    rules:
+    - general.bc_718_3_draftstops_in_floors
+  718.3.1:
+    label: flag
+    heading: Draftstops in floors › Draftstops material
+    rules:
+    - general.bc_718_3_1_draftstop_materials
+  '718.4':
+    label: flag
+    heading: Concealed spaces › Draftstops in attics
+    rules:
+    - general.bc_718_4_draftstops_in_attics
+  718.4.1:
+    label: flag
+    heading: Draftstops in attics › Draftstops material
+    rules:
+    - general.bc_718_4_1_attic_draftstop_materials
+  718.4.1.1:
+    label: flag
+    heading: Draftstops material › Openings
+    rules:
+    - general.bc_718_4_1_1_openings_in_draftstops
+  '718.5':
+    label: flag
+    heading: Concealed spaces › Combustible materials in concealed spaces in Type I or II construction
+    rules:
+    - general.bc_718_5_combustibles_in_type_i_ii
+  '719.1':
+    label: flag
+    heading: Fire-resistance requirements for plaster › Thickness of plaster
+    rules:
+    - general.bc_719_1_plaster_thickness
+  '719.3':
+    label: flag
+    heading: Fire-resistance requirements for plaster › Noncombustible furring
+    rules:
+    - general.bc_719_3_noncombustible_furring
+  '719.4':
+    label: flag
+    heading: Fire-resistance requirements for plaster › Double reinforcement
+    rules:
+    - general.bc_719_4_double_reinforcement
+  '719.5':
+    label: flag
+    heading: Fire-resistance requirements for plaster › Plaster alternatives for concrete
+    rules:
+    - general.bc_719_5_plaster_for_concrete
+  '720.1':
+    label: flag
+    heading: Thermal- and sound-insulating materials › General
+    rules:
+    - general.bc_720_1_insulation_general
+  '720.2':
+    label: flag
+    heading: Thermal- and sound-insulating materials › Concealed installation
+    rules:
+    - general.bc_720_2_concealed_insulation
+  720.2.1:
+    label: flag
+    heading: Concealed installation › Facings
+    rules:
+    - general.bc_720_2_1_facings
+  '720.3':
+    label: flag
+    heading: Thermal- and sound-insulating materials › Exposed installation
+    rules:
+    - general.bc_720_3_exposed_insulation
+  720.3.1:
+    label: flag
+    heading: Exposed installation › Attic floors
+    rules:
+    - general.bc_720_3_1_attic_floor_insulation
+  '720.4':
+    label: flag
+    heading: Thermal- and sound-insulating materials › Loose-fill insulation
+    rules:
+    - general.bc_720_4_loose_fill_insulation
+  '720.5':
+    label: flag
+    heading: Thermal- and sound-insulating materials › Roof insulation
+    rules:
+    - general.bc_720_5_roof_insulation
+  '720.6':
+    label: flag
+    heading: Thermal- and sound-insulating materials › Cellulosic fiber loose-fill insulation and self-supported spray-applied
+      cellulosic insulation
+    rules:
+    - general.bc_720_6_cellulosic_insulation
+  '720.7':
+    label: flag
+    heading: Thermal- and sound-insulating materials › Insulation and covering on pipe and tubing
+    rules:
+    - general.bc_720_7_pipe_insulation
+  '721.1':
+    label: flag
+    heading: Prescriptive fire resistance › General
+    rules:
+    - general.bc_721_1_prescriptive_ratings
+  721.1.1:
+    label: flag
+    heading: General › Thickness of protective coverings
+    rules:
+    - general.bc_721_1_1_protective_covering_thickness
+  721.1.2:
+    label: flag
+    heading: General › Unit masonry protection
+    rules:
+    - general.bc_721_1_2_unit_masonry_protection
+  721.1.3:
+    label: flag
+    heading: General › Reinforcement for cast-in-place concrete column protection
+    rules:
+    - general.bc_721_1_3_cast_in_place_column_protection
+  721.1.5:
+    label: flag
+    heading: General › Bonded prestressed concrete tendons
+    rules:
+    - general.bc_721_1_5_prestressed_tendon_cover
+  '722.1':
+    label: flag
+    heading: Calculated fire resistance › General
+    rules:
+    - general.bc_722_1_calculated_fire_resistance
+  722.2.1.1:
+    label: flag
+    heading: Concrete walls › Cast-in-place or precast walls
+    rules:
+    - general.bc_722_2_1_1_cast_in_place_or_precast_walls
+  722.2.1.1.3:
+    label: flag
+    heading: Cast-in-place or precast walls › Tapered cross sections
+    rules:
+    - general.bc_722_2_1_1_3_tapered_panels
+  722.2.1.1.4:
+    label: flag
+    heading: Cast-in-place or precast walls › Ribbed or undulating surfaces
+    rules:
+    - general.bc_722_2_1_1_4_ribbed_panels
+  722.2.1.2.2:
+    label: flag
+    heading: Multiwythe walls › Foam plastic insulation
+    rules:
+    - general.bc_722_2_1_2_2_sandwich_panel_foam
+  722.2.1.3:
+    label: flag
+    heading: Concrete walls › Joints between precast wall panels
+    rules:
+    - general.bc_722_2_1_3_joints_between_precast_panels
+  722.2.1.3.1:
+    label: flag
+    heading: Joints between precast wall panels › Ceramic fiber joint protection
+    rules:
+    - general.bc_722_2_1_3_1_ceramic_fiber_joints
+  722.2.1.4.1:
+    label: flag
+    heading: Concrete walls with gypsum wallboard or plaster finishes › Nonfire-exposed side
+    rules:
+    - general.bc_722_2_1_4_1_finish_on_unexposed_side
+  722.2.1.4.2:
+    label: flag
+    heading: Concrete walls with gypsum wallboard or plaster finishes › Fire-exposed side
+    rules:
+    - general.bc_722_2_1_4_2_finish_on_exposed_side
+  722.2.1.4.3:
+    label: flag
+    heading: Concrete walls with gypsum wallboard or plaster finishes › Nonsymmetrical assemblies
+    rules:
+    - general.bc_722_2_1_4_3_nonsymmetrical_concrete_walls
+  722.2.1.4.4:
+    label: flag
+    heading: Concrete walls with gypsum wallboard or plaster finishes › Minimum concrete fire-resistance rating
+    rules:
+    - general.bc_722_2_1_4_4_concrete_alone_minimum
+  722.2.1.4.5:
+    label: flag
+    heading: Concrete walls with gypsum wallboard or plaster finishes › Concrete finishes
+    rules:
+    - general.bc_722_2_1_4_5_concrete_wall_finishes
+  722.2.2.1:
+    label: flag
+    heading: Concrete floor and roof slabs › Reinforced and prestressed floors and roofs
+    rules:
+    - general.bc_722_2_2_1_concrete_slab_thickness
+  722.2.2.1.2:
+    label: flag
+    heading: Reinforced and prestressed floors and roofs › Slabs with sloping soffits
+    rules:
+    - general.bc_722_2_2_1_2_sloping_soffits
+  722.2.2.1.3:
+    label: flag
+    heading: Reinforced and prestressed floors and roofs › Slabs with ribbed soffits
+    rules:
+    - general.bc_722_2_2_1_3_ribbed_soffits
+  722.2.2.1.4:
+    label: flag
+    heading: Reinforced and prestressed floors and roofs › Flat plate concrete slabs with uniformly spaced hollow voids
+    rules:
+    - general.bc_722_2_2_1_4_voided_flat_plates
+  722.2.2.2:
+    label: flag
+    heading: Concrete floor and roof slabs › Multicourse floors
+    rules:
+    - general.bc_722_2_2_2_multicourse_floors
+  722.2.2.3:
+    label: flag
+    heading: Concrete floor and roof slabs › Multicourse roofs
+    rules:
+    - general.bc_722_2_2_3_multicourse_roofs
+  722.2.2.3.1:
+    label: flag
+    heading: Multicourse roofs › Heat transfer
+    rules:
+    - general.bc_722_2_2_3_1_built_up_roofing
+  722.2.2.4:
+    label: flag
+    heading: Concrete floor and roof slabs › Joints in precast slabs
+    rules:
+    - general.bc_722_2_2_4_joints_in_precast_slabs
+  722.2.3.1:
+    label: flag
+    heading: Concrete cover over reinforcement › Slab cover
+    rules:
+    - general.bc_722_2_3_1_slab_cover
+  722.2.3.2:
+    label: flag
+    heading: Concrete cover over reinforcement › Reinforced beam cover
+    rules:
+    - general.bc_722_2_3_2_reinforced_beam_cover
+  722.2.3.3:
+    label: flag
+    heading: Concrete cover over reinforcement › Prestressed beam cover
+    rules:
+    - general.bc_722_2_3_3_prestressed_beam_cover
+  722.2.3.3.1:
+    label: flag
+    heading: Prestressed beam cover › Calculating concrete cover
+    rules:
+    - general.bc_722_2_3_3_1_calculating_cover
+  722.2.4.1.1:
+    label: flag
+    heading: Minimum size › Concrete strength less than or equal to 12,000 psi
+    rules:
+    - general.bc_722_2_4_1_1_columns_up_to_12000_psi
+  722.2.4.1.2:
+    label: flag
+    heading: Minimum size › Concrete strength greater than 12,000 psi
+    rules:
+    - general.bc_722_2_4_1_2_columns_over_12000_psi
+  722.2.4.2:
+    label: flag
+    heading: Concrete columns › Minimum cover for R/C columns
+    rules:
+    - general.bc_722_2_4_2_column_cover
+  722.2.4.3:
+    label: flag
+    heading: Concrete columns › Tie and spiral reinforcement
+    rules:
+    - general.bc_722_2_4_3_column_ties_over_12000_psi
+  722.2.4.4:
+    label: flag
+    heading: Concrete columns › Columns built into walls
+    rules:
+    - general.bc_722_2_4_4_columns_in_walls
+  722.3.1.1:
+    label: flag
+    heading: Equivalent thickness › Concrete masonry unit plus finishes
+    rules:
+    - general.bc_722_3_1_1_masonry_plus_finishes
+  722.3.1.2:
+    label: flag
+    heading: Equivalent thickness › Ungrouted or partially grouted construction
+    rules:
+    - general.bc_722_3_1_2_ungrouted_masonry
+  722.3.2:
+    label: flag
+    heading: Concrete masonry › Concrete masonry walls
+    rules:
+    - general.bc_722_3_2_concrete_masonry_walls
+  722.3.2.1:
+    label: flag
+    heading: Concrete masonry walls › Finish on nonfire-exposed side
+    rules:
+    - general.bc_722_3_2_1_masonry_finish_unexposed_side
+  722.3.2.2:
+    label: flag
+    heading: Concrete masonry walls › Finish on fire-exposed side
+    rules:
+    - general.bc_722_3_2_2_masonry_finish_exposed_side
+  722.3.2.3:
+    label: flag
+    heading: Concrete masonry walls › Nonsymmetrical assemblies
+    rules:
+    - general.bc_722_3_2_3_nonsymmetrical_masonry_walls
+  722.3.2.4:
+    label: flag
+    heading: Concrete masonry walls › Minimum concrete masonry fire-resistance rating
+    rules:
+    - general.bc_722_3_2_4_masonry_alone_minimum
+  722.3.2.5:
+    label: flag
+    heading: Concrete masonry walls › Attachment of finishes
+    rules:
+    - general.bc_722_3_2_5_attachment_of_finishes
+  722.3.4:
+    label: flag
+    heading: Concrete masonry › Concrete masonry lintels
+    rules:
+    - general.bc_722_3_4_masonry_lintels
+  722.3.5:
+    label: flag
+    heading: Concrete masonry › Concrete masonry columns
+    rules:
+    - general.bc_722_3_5_masonry_columns
+  722.4.1:
+    label: flag
+    heading: Clay brick and tile masonry › Masonry walls
+    rules:
+    - general.bc_722_4_1_clay_masonry_walls
+  722.4.1.1:
+    label: flag
+    heading: Masonry walls › Equivalent thickness
+    rules:
+    - general.bc_722_4_1_1_clay_equivalent_thickness
+  722.4.1.1.1:
+    label: flag
+    heading: Equivalent thickness › Hollow clay units
+    rules:
+    - general.bc_722_4_1_1_1_hollow_clay_units
+  722.4.1.2:
+    label: flag
+    heading: Masonry walls › Plaster finishes
+    rules:
+    - general.bc_722_4_1_2_clay_plaster_finishes
+  722.4.1.3:
+    label: flag
+    heading: Masonry walls › Multiwythe walls with airspace
+    rules:
+    - general.bc_722_4_1_3_clay_wythes_with_airspace
+  722.4.1.4:
+    label: flag
+    heading: Masonry walls › Nonsymmetrical assemblies
+    rules:
+    - general.bc_722_4_1_4_nonsymmetrical_clay_walls
+  722.4.3:
+    label: flag
+    heading: Clay brick and tile masonry › Reinforced clay masonry lintels
+    rules:
+    - general.bc_722_4_3_clay_lintels
+  722.4.4:
+    label: flag
+    heading: Clay brick and tile masonry › Reinforced clay masonry columns
+    rules:
+    - general.bc_722_4_4_clay_columns
+  722.5.1:
+    label: flag
+    heading: Steel assemblies › Structural steel columns
+    rules:
+    - general.bc_722_5_1_structural_steel_columns
+  722.5.1.1.1:
+    label: flag
+    heading: General › Nonload-bearing protection
+    rules:
+    - general.bc_722_5_1_1_1_nonload_bearing_protection
+  722.5.1.1.2:
+    label: flag
+    heading: General › Embedments
+    rules:
+    - general.bc_722_5_1_1_2_column_embedments
+  722.5.1.1.3:
+    label: flag
+    heading: General › Weight-to-perimeter ratio
+    rules:
+    - general.bc_722_5_1_1_3_weight_to_perimeter
+  722.5.1.2.1:
+    label: flag
+    heading: Gypsum wallboard protection › Attachment
+    rules:
+    - general.bc_722_5_1_2_1_gypsum_attachment
+  722.5.1.2.2:
+    label: flag
+    heading: Gypsum wallboard protection › Gypsum wallboard equivalent to concrete
+    rules:
+    - general.bc_722_5_1_2_2_gypsum_equivalent_to_concrete
+  722.5.1.3:
+    label: flag
+    heading: Structural steel columns › Sprayed fire-resistive materials (SFRM)
+    rules:
+    - general.bc_722_5_1_3_sfrm_columns
+  722.5.1.3.1:
+    label: flag
+    heading: Sprayed fire-resistive materials (SFRM) › Material-dependent constants
+    rules:
+    - general.bc_722_5_1_3_1_material_constants
+  722.5.1.3.2:
+    label: flag
+    heading: Sprayed fire-resistive materials (SFRM) › Identification
+    rules:
+    - general.bc_722_5_1_3_2_sfrm_identification
+  722.5.2:
+    label: flag
+    heading: Steel assemblies › Structural steel beams and girders
+    rules:
+    - general.bc_722_5_2_beams_and_girders
+  722.5.2.1.1:
+    label: flag
+    heading: Determination of fire resistance › Weight-to-heated perimeter
+    rules:
+    - general.bc_722_5_2_1_1_beam_weight_to_perimeter
+  722.5.2.1.2:
+    label: flag
+    heading: Determination of fire resistance › Beam and girder substitutions
+    rules:
+    - general.bc_722_5_2_1_2_beam_substitutions
+  722.5.2.2:
+    label: flag
+    heading: Structural steel beams and girders › Sprayed fire-resistive materials (SFRM)
+    rules:
+    - general.bc_722_5_2_2_sfrm_beams
+  722.5.2.2.1:
+    label: flag
+    heading: Sprayed fire-resistive materials (SFRM) › Minimum thickness
+    rules:
+    - general.bc_722_5_2_2_1_sfrm_beam_limits
+  722.5.2.3:
+    label: flag
+    heading: Structural steel beams and girders › Structural steel trusses
+    rules:
+    - general.bc_722_5_2_3_steel_trusses
+  722.6.1.1:
+    label: flag
+    heading: General › Maximum fire-resistance rating
+    rules:
+    - general.bc_722_6_1_1_one_hour_cap
+  722.6.1.2:
+    label: flag
+    heading: General › Dissimilar membranes
+    rules:
+    - general.bc_722_6_1_2_dissimilar_membranes
+  722.6.2.1:
+    label: flag
+    heading: Walls, floors and roofs › Fire-resistance rating of wood frame assemblies
+    rules:
+    - general.bc_722_6_2_1_wood_frame_rating
+  722.6.2.3:
+    label: flag
+    heading: Walls, floors and roofs › Exterior walls
+    rules:
+    - general.bc_722_6_2_3_wood_exterior_walls
+  722.6.2.4:
+    label: flag
+    heading: Walls, floors and roofs › Floors and roofs
+    rules:
+    - general.bc_722_6_2_4_wood_floors_and_roofs
+  722.6.2.6:
+    label: flag
+    heading: Walls, floors and roofs › Fastening
+    rules:
+    - general.bc_722_6_2_6_wood_fastening
+  '722.7':
+    label: flag
+    heading: Calculated fire resistance › Fire-resistance rating for mass timber
+    rules:
+    - general.bc_722_7_mass_timber_ratings
+  722.7.1:
+    label: flag
+    heading: Fire-resistance rating for mass timber › Minimum required protection
+    rules:
+    - general.bc_722_7_1_noncombustible_protection
+  722.7.2.1:
+    label: flag
+    heading: Installation of gypsum board noncombustible protection › Interior surfaces
+    rules:
+    - general.bc_722_7_2_1_interior_gypsum_layers
+  722.7.2.2:
+    label: flag
+    heading: Installation of gypsum board noncombustible protection › Exterior surfaces
+    rules:
+    - general.bc_722_7_2_2_exterior_gypsum_layers
   '802.7':
     label: flag
     heading: Foam plastics

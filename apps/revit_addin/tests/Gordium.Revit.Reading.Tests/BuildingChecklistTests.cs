@@ -222,7 +222,7 @@ public sealed class BuildingChecklistTests
     /// it settles only beside another answer are said apart, naming that answer, and such a line (Shafts: none alone)
     /// is still shown, after the lines that settle rules alone; a line whose answer moves the whole check (Assembly
     /// spaces: an occupant load) says so in words, never a number of every rule (the eval's 907), and comes after.
-    /// The four-unit's real counts (test_setup_facts.py pins them).</summary>
+    /// The four-unit's counts at the eval (test_setup_facts.py pins today's, which Chapter 7 part f moved).</summary>
     [Fact]
     public void A_line_is_counted_by_what_its_answer_settles_alone()
     {

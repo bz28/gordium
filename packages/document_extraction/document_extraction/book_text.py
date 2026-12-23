@@ -63,7 +63,9 @@ def as_printed(rows: list[dict], misreads: dict | None) -> tuple[list[dict], lis
     the OCR's own (it is the same for every branch, and --check compares it with a fresh reading); every check of
     this branch reads it through here. Each `ocr` must occur exactly once in its line: anything else is a problem,
     never applied (a stale line number must never rewrite whatever is printed there now). Returns (rows, problems).
-    Italic and bold offsets after a change move with the text."""
+    Italic and bold offsets after a change move with the text; one inside the change goes where the printed words
+    keep its letters (counted from the change's start or end), and a span wholly inside it whose letters aren't
+    printed goes."""
     if not misreads:
         return rows, []
     problems, out = [], [rows[0]]
@@ -82,10 +84,35 @@ def as_printed(rows: list[dict], misreads: dict | None) -> tuple[list[dict], lis
                                 f"printed and why; not applied")
                 continue
             at, delta = r["text"].index(ocr), len(printed) - len(ocr)
+            before = r["text"]
             r["text"] = r["text"][:at] + printed + r["text"][at + len(ocr):]
+            end, stop = at + len(ocr), at + len(printed)
+
+            def moved(x, at=at, end=end, delta=delta, ocr=ocr, printed=printed):
+                """Where offset x is after the change: before it, unmoved; after it, moved with the text; inside
+                it, where the printed words keep the same letters on that side of x, counted from the change's
+                end (its tail kept: '2.Type' to '2. Type') or its start (its head kept); else nowhere (None)."""
+                if x <= at:
+                    return x
+                if x >= end:
+                    return x + delta
+                if x - at <= len(printed) and printed.endswith(ocr[x - at:]):
+                    return x + delta
+                return x if printed[:x - at] == ocr[:x - at] else None
+
+            def kept(a, b, at=at, end=end, stop=stop):
+                """A span wholly inside the change stays only where its letters are printed the same (a span on a
+                stray mark the fix takes out goes); one crossing an edge of it keeps its outer end, and its inner
+                end goes where the printed words keep its letters, else to that edge of the printed words."""
+                if at <= a and b <= end:
+                    a2, b2 = moved(a), moved(b)
+                    ok = a2 is not None and b2 is not None and r["text"][a2:b2] == before[a:b]
+                    return [a2, b2] if ok else None
+                a2, b2 = moved(a), moved(b)
+                return [at if a2 is None else a2, stop if b2 is None else b2]
             for k in ("italic", "bold"):
                 if k in r:
-                    r[k] = [[a + (delta if a >= at + len(ocr) else 0), b + (delta if b > at else 0)] for a, b in r[k]]
+                    r[k] = [m for m in (kept(a, b) for a, b in r[k]) if m and m[1] > m[0]]
         out.append(r)
     problems += [f"brought_in.misread names {w}, which is not a line read" for w in named]
     return out, problems
