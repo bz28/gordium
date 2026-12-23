@@ -71,7 +71,8 @@ public static class YesNoSwitchState
             : $"Undo: back to {labelOf(held)}, as saved in Project Information. Nothing is written.";
     }
 
-    /// <summary>A side's hover words: what a click on it does now.</summary>
+    /// <summary>A side's hover words: what a click on it does now. The selected side says the switch's own words
+    /// (<see cref="YesNoAnswer.Words"/>), one set of sentences for both (review of GOD-54: the two had drifted).</summary>
     public static string SideWords(string? chosen, string? held, string value, Func<string, string> labelOf)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -83,12 +84,6 @@ public static class YesNoSwitchState
                 : value == held
                     ? $"Click to go back to {label}, as saved in Project Information."
                     : $"Click to change the answer to {label} (saved when you click Save).";
-        if (chosen is null)
-            return $"{label}, saved in Project Information. Clicking it again changes nothing: to empty it, change it in Project Information.";
-        if (held == chosen)
-            return $"{label}, as saved in Project Information.";
-        return held is null
-            ? $"{label}, saved when you click Save. Click {label} again to leave it unanswered."
-            : $"{label}, saved when you click Save (saved now: {labelOf(held)}). Click {label} again to keep {labelOf(held)}.";
+        return YesNoAnswer.Words(chosen, held, labelOf);
     }
 }
