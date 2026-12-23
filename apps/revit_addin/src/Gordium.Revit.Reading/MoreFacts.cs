@@ -28,6 +28,17 @@ public sealed record MoreFact(SetupField Field, string Title)
     /// <summary>Its answer can move the governing code, an occupant load or the routes: said in words, never a number.</summary>
     public bool Whole { get; init; }
 
+    /// <summary>"Yes, but 8 stairs are drawn, so Gordium doesn't use it": a "has none" tick saying Yes while the model
+    /// draws its kind (GOD-88), said under it; null otherwise.</summary>
+    public string? DrawnAgainst { get; init; }
+
+    /// <summary>Another fact on step 4 whose answer alone settles exactly the rules this one's does, by its name on the
+    /// screen (null: none), and whether more do (T10: "settles 62 rules" twice was one set of 62).</summary>
+    public string? SameAs { get; init; }
+
+    /// <inheritdoc cref="SameAs"/>
+    public bool SameAsOthers { get; init; }
+
     /// <summary>Where its answer came from ("From City street centerlines": SetupDraft.SourceOf, set as the lookup's
     /// "Use …" chooses it, SetupSources.Found), or null: said in a chip. Never for an answer chosen by hand.</summary>
     public string? Source { get; init; }
@@ -35,6 +46,24 @@ public sealed record MoreFact(SetupField Field, string Title)
     /// <summary>A line said under it, or null: the alteration level held under another method than the work area
     /// method, not used (<see cref="ExistingWorkFacts.LevelWords"/>, GOD-81).</summary>
     public string? Note { get; init; }
+}
+
+/// <summary>Step 4's questions (<see cref="MoreFacts.Asked"/>): every count of the step (its summary row, its dot, each
+/// topic's fold, the folded facts' heading) is made from this one list, so they never disagree.</summary>
+/// <param name="Facts">The optional facts, drawn by topic.</param>
+/// <param name="Checklist">The building checklist's lines, the "What's in the building" topic.</param>
+/// <param name="OffTopic">The facts only topics turned off use, folded apart.</param>
+public sealed record StepFour(IReadOnlyList<MoreFact> Facts, IReadOnlyList<ChecklistItem> Checklist, IReadOnlyList<SetupField> OffTopic)
+{
+    /// <summary>Every field the step asks, each once.</summary>
+    public IReadOnlyList<SetupField> Fields => [.. Facts.Select(f => f.Field), .. Checklist.Select(i => i.Field), .. OffTopic];
+
+    /// <summary>How many questions the step asks.</summary>
+    public int Total => Fields.Count;
+
+    /// <summary>How many hold an answer, chosen here or saved (<see cref="FactTopics.Answered"/>: what each toggle or
+    /// menu shows; a blank is never counted).</summary>
+    public int Answered(SetupDraft? draft) => Fields.Count(f => FactTopics.Answered(f, draft ?? new SetupDraft()));
 }
 
 /// <summary>What the More facts screen shows, from a <see cref="SetupScreen"/> and the draft.</summary>
@@ -56,8 +85,9 @@ public static class MoreFacts
     /// <summary>The screen's facts, the most rules settled first: those whose answer alone settles rules (most first),
     /// then those that settle rules only beside other answers (most first), then those that can move the whole check,
     /// then the rest in the form's order (a stable sort). The fields are the optional ones the form showed in its "More
-    /// facts" fold (<see cref="SetupSteps.MoreFields"/>), never a fact that decides the code (asked with the code books)
-    /// nor one folded under topics turned off.</summary>
+    /// facts" fold (<see cref="SetupSteps.MoreFields"/>), never a fact the code books step asks
+    /// (<see cref="CodeBookRows.AskedUnderBooks"/>; one deciding the code that it doesn't draw is asked here) nor one folded
+    /// under topics turned off.</summary>
     public static IReadOnlyList<MoreFact> Items(SetupScreen screen, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -65,9 +95,7 @@ public static class MoreFacts
         const string building = "building.";
         static string? Key(MarkDefinition m) => m.Feeds.StartsWith(building, StringComparison.Ordinal) ? m.Feeds[building.Length..] : null;
         // nor one asked under the code books for this project (the units of the whole attached building: review round 2 of #536)
-        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
-        // nor one this project's work leaves out while it holds nothing (ExistingWorkFacts.Hidden: GOD-81, GOD-59)
-        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark) && !ExistingWorkFacts.Hidden(f, screen, draft)).ToList();
+        var fields = Fields(screen, draft, SetupSteps.MoreFields(screen));
         string? TitleOf(string fact) =>
             screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } f ? SetupSteps.Question(f) ?? f.Label : null;
         var items = new List<MoreFact>();
@@ -78,6 +106,9 @@ public static class MoreFacts
                 item = item with { Source = map };
             if (ExistingWorkFacts.NoteOf(f, screen, draft) is { } note)
                 item = item with { Note = note };
+            // a "no stairs" Yes while stairs are drawn: said, never hidden nor cleared (GOD-88)
+            if (NoneTicksDrawn.ContradictedWords(f, screen.NoneDrawn, draft) is { } drawnAgainst)
+                item = item with { DrawnAgainst = drawnAgainst };
             // taken from the model by the last check: nothing for an answer to settle, so no count
             if (Key(f.Mark) is not { } fact || screen.ModelSettled.Contains(fact) || screen.SettleRules is not { } counts)
             {
@@ -89,10 +120,12 @@ public static class MoreFacts
             else if (counts.Alone.TryGetValue(fact, out var n))
             {
                 var more = counts.With.TryGetValue(fact, out var w) ? w : null;
+                var same = n > 0 ? counts.SameAs(fact, x => BuildingChecklist.StepTitle(screen, x)) : null;
                 item = item with
                 {
                     Rules = n, MoreRules = more?.Rules ?? 0,
                     MoreWith = more?.With.Count > 0 ? TitleOf(more.With[0]) : null, MoreWithOthers = more?.With.Count > 1,
+                    SameAs = same?.Title, SameAsOthers = same?.Others ?? false,
                 };
             }
             items.Add(item);
@@ -101,6 +134,38 @@ public static class MoreFacts
         return [.. items.Select((item, i) => (item, i)).OrderBy(x => Group(x.item))
                         .ThenByDescending(x => x.item.Rules ?? 0).ThenByDescending(x => x.item.MoreRules)
                         .ThenBy(x => x.i).Select(x => x.item)];
+    }
+
+    /// <summary>The fields step 4 asks from <paramref name="from"/>: never a blank "has none" list tick whose kind the
+    /// model draws (<see cref="NoneTicksDrawn.Moot"/>, GOD-88); never one the code books step draws for this project
+    /// (<see cref="CodeBookRows.AskedUnderBooks"/>: its facts asked inline, and R101.2's "Designed to the Building Code",
+    /// the Building Code row's own choice: T10, never asked twice), nor one the project's work hides while it holds nothing
+    /// (<see cref="ExistingWorkFacts.Hidden"/>, GOD-81), and every other: a fact the code books step doesn't
+    /// draw is asked here, never on neither step (review of #611). While there is no list of books (awaited, failed, or a
+    /// worker that sends none) the code books step asks nothing, so step 4 asks them all, R101.2's choice included, as it
+    /// did before T10 (review of #611: a list that never came, the options call failed, left it asked nowhere). A saved
+    /// answer is never cleared: only where it is asked changes.</summary>
+    private static List<SetupField> Fields(SetupScreen screen, SetupDraft? draft, IEnumerable<SetupField> from)
+    {
+        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
+        // nor a blank "no stairs / doors / guards" tick while the model draws its kind: no question then (GOD-88); nor one
+        // this project's work leaves out while it holds nothing (ExistingWorkFacts.Hidden: GOD-81, GOD-59), so every
+        // count of the step leaves it out too
+        return [.. from.Where(f => !asked.Contains(f.Mark) && !NoneTicksDrawn.Moot(f, screen.NoneDrawn, draft)
+                                   && !ExistingWorkFacts.Hidden(f, screen, draft))];
+    }
+
+    /// <summary>Step 4's questions, the one list every count of the step reads (T10, "one total for step 4": its
+    /// summary row read 94 where its topics added up to 83, the facts folded under the topics that are off counted in
+    /// one and not the other): the facts by topic (<see cref="Items"/>), the building checklist's lines
+    /// (<see cref="BuildingChecklist.Items"/>), and the facts only topics turned off use
+    /// (<see cref="SetupSteps.OffTopicFields"/>, less those asked elsewhere, as <see cref="Items"/>). Each is drawn
+    /// once, in exactly one of the three.</summary>
+    public static StepFour Asked(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        draft ??= new SetupDraft();
+        return new(Items(screen, draft), BuildingChecklist.Items(screen), Fields(screen, draft, SetupSteps.OffTopicFields(screen)));
     }
 
     /// <summary>The words under a fact's title: "settles 9 rules", "settles 9 rules; 13 more with Shafts",
@@ -114,9 +179,11 @@ public static class MoreFacts
         if (item.Rules is not { } n || (n == 0 && item.MoreRules == 0))
             return null;
         var with = item.MoreWith is null ? "other answers" : item.MoreWithOthers ? $"{item.MoreWith} and other answers" : item.MoreWith;
-        return item.MoreRules == 0 ? "settles " + RuleCounts.RulesWords(n)
+        // a count another fact says too, said as the same rules (T10: never two lines read as adding up)
+        var alone = n > 0 && item.SameAs is { } same ? BuildingChecklist.SameWords(n, same, item.SameAsOthers) : RuleCounts.RulesWords(n);
+        return item.MoreRules == 0 ? "settles " + alone
              : n == 0 ? $"settles {RuleCounts.RulesWords(item.MoreRules)} with {with}"
-             : $"settles {RuleCounts.RulesWords(n)}; {item.MoreRules} more with {with}";
+             : $"settles {alone}; {item.MoreRules} more with {with}";
     }
 
     /// <summary><see cref="CountsLater"/> while no counts are held and a fact the check would count is on the screen;

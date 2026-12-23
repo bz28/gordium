@@ -435,9 +435,13 @@ def _fact_rules(kept: dict | None) -> dict:
     facts those rules read, the most shared first}}, where any;
     `setup_fact_whole`: the facts whose answer moves the governing code, an occupant load or the routes' own measuring
     (any rule may move: never a number, as every rule of the laws run would say far more than ever moves: the eval
-    saw Assembly spaces said 907 rules where answering all 25 lines moved 200)."""
+    saw Assembly spaces said 907 rules where answering all 25 lines moved 200);
+    `setup_fact_rules_same`: {fact: the other facts whose answer alone settles exactly the same rules, sorted}, where
+    any (T10: two lines each said "settles 62 rules" where it is one set of 62, read as 124; the form says "the same 62
+    rules as ..." instead)."""
     if kept is None:
-        return {"setup_fact_rules": None, "setup_fact_rules_with": None, "setup_fact_whole": None}
+        return {"setup_fact_rules": None, "setup_fact_rules_with": None, "setup_fact_whole": None,
+                "setup_fact_rules_same": None}
     alone, with_, whole = {}, {}, []
     for fact, d in sorted(kept.items()):
         if d["any"]:
@@ -451,7 +455,19 @@ def _fact_rules(kept: dict | None) -> dict:
                 for o in others:
                     shared[o] = shared.get(o, 0) + 1
             with_[fact] = {"rules": len(more), "with": sorted(shared, key=lambda o: (-shared[o], o))}
-    return {"setup_fact_rules": alone, "setup_fact_rules_with": with_, "setup_fact_whole": whole}
+    return {"setup_fact_rules": alone, "setup_fact_rules_with": with_, "setup_fact_whole": whole,
+            "setup_fact_rules_same": _same_rules(kept) or None}
+
+
+def _same_rules(kept: dict) -> dict:
+    """{fact: the other facts whose "alone" rules are exactly its own (a set of one or more), sorted}, only facts
+    sharing one: two answers that each settle the same rules settle them once, never twice as many."""
+    by_set = {}
+    for fact, d in kept.items():
+        if not d["any"] and d["alone"]:
+            by_set.setdefault(frozenset(d["alone"]), []).append(fact)
+    return {f: sorted(o for o in facts if o != f)
+            for facts in by_set.values() if len(facts) > 1 for f in sorted(facts)}
 
 
 def _facts_unread(would: list, scope: dict | None, values: dict, building, allowed: dict, folder, interior) -> list | None:

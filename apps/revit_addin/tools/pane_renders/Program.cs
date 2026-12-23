@@ -338,6 +338,12 @@ internal static class Program
                         p.Setup(title, filled, draft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
                         Settle(p.View);
                         ChecklistShown(p.View, "03d blank", filled, draft, stated: false);
+                        // GOD-87: before the tick, the lines it will cover named under it (shortened), never only a count
+                        var coversCard = FindAll<StackPanel>(FindAll<SetupView>(p.View).Single()).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        var coversSaid = coversCard is null ? null : FindAll<TextBlock>(coversCard).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NoneCoversTag)) is { } ct ? TextOf(ct) : null;
+                        var coversWanted = BuildingChecklist.CoversWords(BuildingChecklist.NoneCovers(BuildingChecklist.Items(filled), draft, foldOpen: true));
+                        Check(coversSaid is not null && coversSaid == coversWanted && coversSaid.StartsWith("Covers: ", StringComparison.Ordinal),
+                              $"03d: under \"None of the others\" the lines it will cover, named (“{coversSaid}”)");
                         var form = FindAll<SetupView>(p.View).Single();
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
@@ -477,6 +483,37 @@ internal static class Program
                             Check(menuSaid.All(x => x.Said == YesNoToggle.NotAnswered),
                                   $"03m: every blank yes/no fact with other answers is a menu, not answered ({string.Join(", ", menuSaid.Select(x => $"{x.Name}: {x.Said}"))})");
                             Check(FindAll<TextBox>(form).Any(b => b.IsVisible && Equals(b.Tag, MoreFactsStep.SearchTag)), "03m: the search over the facts");
+                            // T10: R101.2's "Designed to the Building Code" asked once: on the code books step once the books
+                            // are listed, never here then; on step 4 while there is no list, the code books step then asking
+                            // nothing (review of #611: never on neither step)
+                            var four = MoreFacts.Asked(rankedScreen, moreDraft);
+                            var allSaid = FindAll<TextBlock>(form).Select(TextOf).ToList();
+                            var askedHere = four.Fields.Any(f => f.Mark == Marks.FollowsBuildingCode);
+                            var optional = SetupSteps.MoreFields(rankedScreen).Concat(SetupSteps.OffTopicFields(rankedScreen))
+                                                     .Any(f => f.Mark == Marks.FollowsBuildingCode);
+                            Check(askedHere == (rankedScreen.Codes is null && optional)
+                                  && (askedHere || !allSaid.Any(t => t.Contains("Designed to the Building Code", StringComparison.Ordinal))),
+                                  $"03m: \"Designed to the Building Code\" asked once: on step 4 only while the books aren't listed (listed: {rankedScreen.Codes is not null}, a fact of this use: {optional}, asked here: {askedHere})");
+                            // T10: one total: each topic's count, as its fold says it, adds up to the summary row's
+                            var drawnTopics = FactTopics.Group(four.Facts).Select(t => (t.Name, Fields: t.Facts.Select(f => f.Field).ToList()))
+                                .Append((Name: FactTopics.Building, Fields: four.Checklist.Select(i => i.Field).ToList())).Where(t => t.Fields.Count > 0).ToList();
+                            var headsSay = drawnTopics.All(t => names.Any(n => n.Contains(t.Name)
+                                && n.Contains(FactTopics.CountWords(t.Fields.Count(f => FactTopics.Answered(f, moreDraft)), t.Fields.Count))));
+                            var counted = drawnTopics.Sum(t => t.Fields.Count);
+                            // the row as it says it once the code books are listed (this render's options list none, so the row
+                            // waits: its words then carry no total to compare)
+                            var listed = rankedScreen with { Codes = [] };
+                            var line = SetupSummary.MoreLine(listed, moreDraft);
+                            var listedTotal = MoreFacts.Asked(listed, moreDraft).Total;
+                            Check(headsSay && counted + four.OffTopic.Count == four.Total
+                                  && line.Contains($" of {listedTotal} answered", StringComparison.Ordinal)
+                                  && SetupSummary.MoreLine(rankedScreen, moreDraft) == SetupSummary.MoreWaits,
+                                  $"03m: each topic's fold says its count, and they add up ({counted}, + {four.OffTopic.Count} folded) to the summary row's total (“{line}”)");
+                            // T10: two facts settling the same rules say so on both lines, never two counts that look added
+                            var sameNamed = four.Facts.Where(i => i.SameAs is not null).Select(MoreFacts.RulesWords)
+                                .Concat(four.Checklist.Where(i => i.SameAs is not null).Select(BuildingChecklist.RulesWords)).ToList();
+                            Check(sameNamed.All(w => w is not null && w.Contains("the same ", StringComparison.Ordinal)),
+                                  $"03m: each fact settling the same rules as another says so ({sameNamed.Count}: {string.Join(" | ", sameNamed.Take(4))})");
                             scrollTo(p, card);
                         });
                     }
@@ -505,14 +542,26 @@ internal static class Program
                         var drawnScreen = SetupScreen.Build(drawnModel, sides, options, drawnDraft);
                         Step(make(theme, []), "03g_setup_building_checklist_from_model_apartment", 1150, dark, p =>
                         {
-                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
+                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building),
+                                                                     MoreFactsStep.NotFoundKey]);
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
                             var hints = card is null ? [] : FindAll<TextBlock>(card).Where(t => Equals(t.Tag, SetupView.ChecklistHintTag)).Select(TextOf).ToList();
+                            // GOD-87: the shaft's "none found" said once under "Not found in model" (opened here), never on its line
+                            var notFound = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NotFoundLineTag)).Select(TextOf).ToList();
+                            var fold = card is null ? null : FindAll<Expander>(card).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.NotFoundTag));
                             Check(hints.Any(h => h.StartsWith("From the model: Yes · " + ChecklistFromModel.ElevatorFamilies + ": ", StringComparison.Ordinal))
-                                  && hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
-                                  $"03g: the elevator suggested with what was found, a shaft none found said with where it looked ({string.Join(" | ", hints)})");
+                                  && !hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords, StringComparison.Ordinal))
+                                  && fold is not null && (fold.Header is TextBlock head && TextOf(head) == BuildingChecklist.NotFoundHeading
+                                                          || fold.Header is DependencyObject h && FindAll<TextBlock>(h).Any(t => TextOf(t) == BuildingChecklist.NotFoundHeading))
+                                  && notFound.Any(h => h.Contains(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
+                                  $"03g: the elevator suggested on its line, the shaft's none found under \"{BuildingChecklist.NotFoundHeading}\" with where it looked ({string.Join(" | ", hints)} / {string.Join(" | ", notFound)})");
+                            // GOD-87: ticked, it names the lines it answers
+                            var covers = card is null ? null : FindAll<TextBlock>(card).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NoneCoversTag)) is { } c ? TextOf(c) : null;
+                            Check(covers == BuildingChecklist.CoversWords(BuildingChecklist.NoneCovers(BuildingChecklist.Items(drawnScreen), drawnDraft, foldOpen: true))
+                                  && covers is not null && !covers.Contains("Elevators or lifts", StringComparison.Ordinal),
+                                  $"03g: the statement names the lines it covers, never a drawn one (“{covers}”)");
                             var items = BuildingChecklist.Items(drawnScreen);
                             Check(items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Blank(drawnDraft) && items.Single(i => i.Mark == Marks.NoRamps).Blank(drawnDraft),
                                   "03g: None of the others left the drawn lines blank (never none where one is drawn)");
@@ -572,6 +621,38 @@ internal static class Program
                                   && texts.Any(t => t.EndsWith(ChecklistFromModel.UsedWords, StringComparison.Ordinal)),
                                   "03h: the card says every line is answered or taken from the model, the shafts hint says Gordium uses it");
                             scrollTo(p, card);
+                        });
+                    }
+                    // GOD-88: Other facts asks only what is left: the apartment draws doors and (here) 8 stairs, so the blank
+                    // "no doors" tick isn't asked, and a saved "no stairs" Yes stays, said drawn against (never cleared)
+                    {
+                        var drawnMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks) { [Marks.NoStairs.Guid] = new(true, 1) };
+                        var stairsModel = model with
+                        {
+                            ProjectMarks = drawnMarks,
+                            StairsAndRailings = [.. Enumerable.Range(1, 8).Select(i => new DrawnFeature(NoneTicksDrawn.Stair, "s" + i, "Stair " + i, "Stairs"))],
+                        };
+                        var otherDraft = Filled(blank, "apartment");
+                        var otherScreen = SetupScreen.Build(stairsModel, sides, options, otherDraft);
+                        Step(make(theme, []), "03n_setup_other_facts_drawn_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, otherScreen, otherDraft, [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Other)]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var fold = FindAll<Expander>(form).FirstOrDefault(e => Equals(e.Tag, MoreFactsStep.TopicTag)
+                                && FindAll<TextBlock>((DependencyObject)e.Header).Any(t => TextOf(t) == FactTopics.Other));
+                            var rows = fold is null ? [] : FindAll<DockPanel>(fold).Where(d => d.IsVisible && Equals(d.Tag, MoreFactsStep.MoreFactTag)).ToList();
+                            var said = rows.SelectMany(r => FindAll<TextBlock>(r)).Select(TextOf).ToList();
+                            var noDoors = otherScreen.Fields.Single(f => f.Mark == Marks.NoDoors);
+                            var noStairs = otherScreen.Fields.Single(f => f.Mark == Marks.NoStairs);
+                            Check(fold is not null && otherScreen.NoneDrawn.GetValueOrDefault(Marks.NoDoors.Guid) > 0
+                                  && !said.Contains(SetupSteps.Question(noDoors) ?? noDoors.Label),
+                                  $"03n: the blank \"no doors\" tick isn't asked while doors are drawn ({string.Join(" | ", said.Take(12))})");
+                            var against = rows.SelectMany(r => FindAll<TextBlock>(r)).FirstOrDefault(t => Equals(t.Tag, MoreFactsStep.MoreDrawnTag));
+                            Check(said.Contains(SetupSteps.Question(noStairs) ?? noStairs.Label) && against is not null
+                                  && TextOf(against) == "Yes, but 8 stairs are drawn, so Gordium doesn't use it",
+                                  $"03n: the saved \"no stairs\" Yes stays, said drawn against (“{(against is null ? null : TextOf(against))}”)");
+                            scrollTo(p, fold);
                         });
                     }
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
@@ -1031,6 +1112,22 @@ internal static class Program
                                     var tags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
                                     Check(tags == list.Boxes.Count(b => b.Pending), $"05i: each suggestion says so ({tags})");
                                     Check(PickLists.Writes(useLine, whyDraft).Count == 0, "05i: nothing shown is written by Save, a suggestion included");
+                                    // GOD-79: named by what reads it, and its line says so (never read as Room function asked again)
+                                    var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(words.Contains(PickLists.RoomUseAsk) && !words.Contains(PickLists.RoomFunctionAsk)
+                                          && RoomsMarks.PlainName(useLine) == "Room use (escape routes)",
+                                          $"05i: the page is \"Room use (escape routes)\", its line saying the escape routes read it");
+                                }, width: 680);
+                            // GOD-79: the other room list, named by what reads it: the occupant count (BCNYS Table 1004.5)
+                            if (whyScreen.Lines.FirstOrDefault(l => l.Key == "room_function") is { Picks.Count: > 0 } functionLine)
+                                Step(make(theme, []), "05i2_setup_room_function_menus_apartment", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("room_function")]);
+                                    Settle(p.View);
+                                    var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(words.Contains(PickLists.RoomFunctionAsk) && !words.Contains(PickLists.RoomUseAsk)
+                                          && RoomsMarks.PlainName(functionLine) == "Room function (occupant count)",
+                                          $"05i2: the page is \"Room function (occupant count)\", its line naming Table 1004.5's occupant load factor");
                                 }, width: 680);
                         }
                         // the step 3 redesign (Ben, 2026-12-19): escape windows one pick per bedroom, under its apartment, each

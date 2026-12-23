@@ -277,7 +277,17 @@ public sealed class ExistingWorkFactsTests
         var step = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/MoreFactsStep.cs"));
         Assert.Contains("foreach (var name in ExistingWorkFacts.TopicOrder(_screen, _draft))", step, StringComparison.Ordinal);
         Assert.Contains("if (i.Note is { } note)", step, StringComparison.Ordinal);
-        Assert.Contains("!ExistingWorkFacts.Hidden(f, _screen, _draft)", step, StringComparison.Ordinal);
+        // the hidden facts left out in one place, the list every part and count of step 4 reads (MoreFacts.Asked, #611's
+        // T10, which the summary's count reads too): the off-topic fold takes it, and nothing it holds is hidden
+        Assert.Contains("var fields = MoreFacts.Asked(_screen, _draft).OffTopic;", step, StringComparison.Ordinal);
+        var fresh = new SetupDraft();
+        fresh.Choose(Marks.ProjectWork, "New building");
+        var screen = Screen(Model(), fresh);
+        var hidden = SetupSteps.MoreFields(screen).Concat(SetupSteps.OffTopicFields(screen))
+                               .Where(f => ExistingWorkFacts.Hidden(f, screen, fresh)).Select(f => f.Mark).ToHashSet();
+        Assert.NotEmpty(hidden);
+        var four = MoreFacts.Asked(screen, fresh);
+        Assert.DoesNotContain(four.Fields, f => hidden.Contains(f.Mark));
     }
 
     /// <summary>Review round 1 of #616 (finding B): Save and check said its warning, then the check's progress line
