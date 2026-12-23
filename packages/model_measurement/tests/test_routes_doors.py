@@ -1192,7 +1192,7 @@ def test_a_stair_not_placed_is_named_with_the_tick_that_settles_it_wherever_it_m
 def _walk_out_only():
     """GOD-135: the round-2 case with the only door to outside in the basement B (-10 ft, a walk-out): Level 1's west
     door opens onto a porch drawn as a room (p, use "other": not read as outdoors) and the stair's door out is gone.
-    Two stories above grade plane stated, three levels listed."""
+    Three stories above grade plane stated, three levels listed: met only if the basement is a story above grade plane."""
     desc = _two_stories()
     desc["levels"].append({"id": "B", "name": "Basement", "elevation": -10})
     desc["rooms"].append(room("kB", rect(0, 6.5, 20, 26.5), use="other", lockable=False, level="B",
@@ -1202,6 +1202,7 @@ def _walk_out_only():
     desc["doors"] = [d for d in desc["doors"] if d["id"] not in ("out", "w")]
     desc["doors"] += [door("w", (-0.25, 3), (0, 1), ("cL1", "pL1"), level="L1"),
                       door("wo", (-0.25, 16), (0, 1), ("kB", "outside"), level="B")]
+    desc["building"] = {"stories_above_grade_plane": 3}  # (round 4: three, so the basement's being one decides it)
     return desc
 
 
@@ -1210,7 +1211,7 @@ def _unlisted(desc, ground, at="L1", stories=("L1", "L2", "B")):
     count above a door-out story not shown above grade plane, said in its own words."""
     got = routes._arrivals(desc, routes._stair_points(desc), list(stories), None, read(desc), ground)
     said = [g for g in got[at][0] + got[at][1]]
-    return any(routes.UNLISTED_LEVEL in g or routes.WAY_IN_UNPROVEN in g for g in said)
+    return any(routes.UNLISTED_LEVEL in g or routes.WAY_IN_UNPROVEN in g or routes.WAY_IN_BELOW in g for g in said)
 
 
 @pytest.mark.parametrize("ground", [None, {"none": "no ground stated"}, {"spots": [[0, 0, 0]]}, {"flat": 0.0}])
@@ -1284,6 +1285,7 @@ def test_a_story_not_listed_between_the_door_out_story_and_the_next_drawn_never_
     desc["rooms"] = [r for r in desc["rooms"] if r.get("level") != "L1"]
     desc["doors"] = [d for d in desc["doors"] if d.get("level") != "L1"]
     desc["stairs"] = []
+    desc["building"] = {"stories_above_grade_plane": 2}
     assert _unlisted(desc, {"flat": -5.0}, at="B", stories=("B", "L2"))
 
 
@@ -1314,3 +1316,20 @@ def test_a_level_really_missing_is_said_so_even_where_the_way_in_isnt_proven():
     got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc), None)
     said = got["L1"][0] + got["L1"][1]
     assert any(routes.UNLISTED_LEVEL in g for g in said) and not any(routes.WAY_IN_UNPROVEN in g for g in said)
+
+
+def test_a_walk_out_basement_with_every_story_above_it_drawn_meets_the_count():
+    """Round 4: the walk-out house with two stories stated: Level 1 and Level 2 are stories above grade plane whatever
+    the basement is, so the count is met by them alone, with no ground and no "no basements" needed."""
+    desc = _walk_out_only()
+    desc["building"] = {"stories_above_grade_plane": 2}
+    assert not _unlisted(desc, None) and not _unlisted(desc, {"flat": 0.0})
+
+
+def test_ground_stated_that_doesnt_show_the_way_in_says_so_never_to_state_it():
+    """Round 4: flat ground at Level 1 (the basement 10 ft under it): the words say the stated ground doesn't show the
+    door-out story above grade plane, never that stating the ground would settle it."""
+    desc = _walk_out_only()
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc), {"flat": 0.0})
+    said = got["L1"][0] + got["L1"][1]
+    assert any(routes.WAY_IN_BELOW in g for g in said) and not any(routes.WAY_IN_UNPROVEN in g for g in said)

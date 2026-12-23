@@ -631,6 +631,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  # the ceiling's (a load bounded, never a reason a load isn't given; BOUND_FACT_WHY is a fact's ask)
                  "NOT_BY_AREA", "OUTDOOR", "MEZZANINES", "BOUND", "IF_STATED",
                  "BOUND_WHY", "BOUND_FACT_WHY", "DOOR_OTHER_ROOF",   # (a fragment of DOOR_OTHER_OPEN's, GOD-135)
+                 "UNLISTED_LEVEL", "WAY_IN_UNPROVEN", "WAY_IN_BELOW",   # the routes' own notes, imported (GOD-135)
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
@@ -1097,7 +1098,7 @@ NO_MEZZANINE_OR_OUTDOORS = {"occupant_load_increased": False, "mezzanines": Fals
 
 
 def _door_loads(desc, building=None):
-    parts = measure(desc)["parts"]
+    parts = measure(desc, ground={"flat": 0.0})["parts"]     # (GOD-135: the way in shown above grade plane)
     occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS if building is None else building)
     return {d["id"]: d for d in parts["means_of_egress_door"]}
 
@@ -1646,7 +1647,7 @@ def test_an_exit_stairs_own_room_where_it_discharges_holds_no_load_and_its_doors
     e = next(d for d in desc["doors"] if d["id"] == "eL1")
     for k in ("exit_id", "exit_kind"):
         e.pop(k, None)
-    parts = measure(desc)["parts"]
+    parts = measure(desc, ground={"flat": 0.0})["parts"]   # (GOD-135: the way in shown)
     occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
     s1 = next(p for p in parts["space"] if p["id"] == "sL1")
     assert s1["not_measured"]["space_occupant_load"].startswith("it is the exit stair's own enclosure"), s1
@@ -1691,3 +1692,16 @@ def test_a_split_level_beside_the_doors_own_is_always_added():
     stories = {"L2": {"measures": {"story_occupant_load": 20}}, "Lb": {"measures": {"story_occupant_load": 20}}}
     occupant_load._other_stories([(d, 0.0, 20.0)], stories, {}, {"occupied_outdoor_areas": False})
     assert _values(d, "moe_door_occupant_load") == pytest.approx([0, 60])
+
+
+@pytest.mark.parametrize("levels, roof", [([routes_notes] , False) for routes_notes in occupant_load.ROUTES_NOTES]
+                         + [(["L3"], True), (["L3", occupant_load.ROUTES_NOTES[0]], True)])
+def test_a_doors_other_levels_ask_for_not_a_story_only_where_a_real_level_is_open(levels, roof):
+    """GOD-135 (round 4 of #643's review): a door whose other levels not worked out are only the routes' own notes (a
+    level not listed, a way in not proven) is never told Gordium: Not a story settles it; with a real level among
+    them (Level 3, its rooms not read), it is."""
+    d = {"not_measured": {"moe_door_occupant_load": "x"},
+         "more": {"egress_through": {"other_levels": {"above": [levels], "below": [], "beside": []}}}}
+    occupant_load._other_stories([(d, 1.0, 2.0)], {}, {"L3": "Level 3"}, {})
+    said = d["not_measured"]["moe_door_occupant_load"]
+    assert (occupant_load.DOOR_OTHER_ROOF in said) is roof, said

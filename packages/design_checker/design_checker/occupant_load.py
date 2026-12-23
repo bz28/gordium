@@ -45,11 +45,14 @@ otherwise.
 import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
-from model_measurement.routes import EXIT_STAIR_BELOW, ROUTES_NOT_MEASURED
+from model_measurement.routes import EXIT_STAIR_BELOW, ROUTES_NOT_MEASURED, UNLISTED_LEVEL, WAY_IN_BELOW, \
+    WAY_IN_UNPROVEN
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
 from rule_format.rulebook import load
+
+ROUTES_NOTES = (UNLISTED_LEVEL, WAY_IN_UNPROVEN, WAY_IN_BELOW)   # the routes' own words in a door's other levels
 
 SUPPORT_USES = ("corridor", "closet", "toilet")   # no load of their own unless a function says (202 NET FLOOR AREA)
 QUESTION = "occupant_load_area"
@@ -726,7 +729,7 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         said = d["not_measured"].get(name) or ""
         if open_:
             words = DOOR_OTHER_OPEN
-            if all(isinstance(lv, str) and lv.startswith("(") for lv in open_):   # only the routes' own notes (a level
+            if all(lv in ROUTES_NOTES for lv in open_):  # only the routes' own notes (a level
                 words = words.replace(DOOR_OTHER_ROOF, "")   # not listed, a way in unproven: GOD-135): no level to mark
             d["not_measured"][name] = said + words.format(
                 levels=", ".join(level_names.get(lv, lv) for lv in open_))
