@@ -39,6 +39,11 @@ BUILDINGS = {
     "four_unit": (REQUEST, OUT),
     "twelve_unit": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
                     ANSWERS / "twelve_unit_apartment_check_answer.json"),
+    # the twelve-unit building's request with the building checklist left blank, as its 2026-11-29 marks left it
+    # (UNSTATED): the pane renders rank the checklist by what each blank line would settle (renders 03f, 03m), which
+    # the re-saved request, every line answered, no longer leaves to rank
+    "twelve_unit_unstated": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
+                             ANSWERS / "twelve_unit_apartment_unstated_check_answer.json"),
     # the four-unit building's request stated as a one-family detached house of Group A-1 (GOD-12 item 4): the use and
     # the occupancy group disagree, so the checker decides no book and asks to correct one, saying why; the pane
     # renders draw that question with its reason (render 16c)
@@ -76,8 +81,25 @@ def _use_read(request: dict) -> dict:
     return {**request, "interior": interior}
 
 
+# the facts the twelve-unit's 2026-12-21 re-save stated that its 2026-11-29 marks left blank (GOD-105): the building
+# checklist's lines, the type of construction and the two area facts (interior.building), and the "has none" ticks
+UNSTATED = ("fire_rated_glazing", "special_fire_protectives", "smoke_barriers", "smoke_partitions", "elevators",
+            "areas_of_refuge", "shafts_or_floor_openings", "exit_passageways", "horizontal_exits", "egress_balconies",
+            "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses", "special_interior_finishes",
+            "special_door_hardware", "alternative_systems", "accessory_occupancies", "special_height_area_provisions",
+            "unwalled_covered_areas", "smokeproof_enclosures", "construction_type")
+
+
+def _unstated(request: dict) -> dict:
+    """The request with UNSTATED's facts and every "has none" tick taken off: the checklist blank, nothing else changed."""
+    interior = dict(request.get("interior") or {})
+    interior["building"] = {k: v for k, v in (interior.get("building") or {}).items() if k not in UNSTATED}
+    interior.pop("has_none", None)
+    return {**request, "interior": interior}
+
+
 # a building whose request is a changed copy of another's, by its name: the change
-CHANGES = {"four_unit_use_conflict": _use_conflict, "four_unit_use_read": _use_read}
+CHANGES = {"four_unit_use_conflict": _use_conflict, "four_unit_use_read": _use_read, "twelve_unit_unstated": _unstated}
 
 
 class CheckerFailed(RuntimeError):

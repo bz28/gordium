@@ -48,7 +48,7 @@ public static class RoomsMarks
     private static readonly IReadOnlyDictionary<string, (string Name, string For)> Plain = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
     {
         ["sleeping_room"] = ("Sleeping rooms", "the rooms used for sleeping"),
-        ["escape_opening"] = ("Escape windows", "which window each bedroom escapes by"),
+        ["escape_opening"] = ("Escape openings", "which window or door each bedroom escapes by"),
         ["exit_door"] = ("Unit entry doors", "each dwelling’s own exit door"),
         ["exit"] = ("Building exits", "the doors that leave the building"),
         ["operation"] = ("How windows open", "how each window and door type opens"),
@@ -59,14 +59,14 @@ public static class RoomsMarks
         ["room_function"] = ("Room function", "decides how many people"),
     };
 
-    /// <summary>A line's plain name ("Escape windows"), else its title.</summary>
+    /// <summary>A line's plain name ("Escape openings"), else its title.</summary>
     public static string PlainName(ChecklistLine l)
     {
         ArgumentNullException.ThrowIfNull(l);
         return Plain.TryGetValue(l.Key, out var p) ? p.Name : l.Title;
     }
 
-    /// <summary>A needs-you card's one status line: "15 suggested · which window each bedroom escapes by", or what is
+    /// <summary>A needs-you card's one status line: "15 suggested · which window or door each bedroom escapes by", or what is
     /// not set yet.</summary>
     public static string NeedsLine(ChecklistLine l)
     {
@@ -92,7 +92,7 @@ public static class RoomsMarks
 
     /// <summary>A needs-you card's line for a list answered on its page (chips or menus): the page's own count, so card
     /// and page agree (Revit walkthrough test16: the card said "1 suggested" over a page saying "All answered"):
-    /// "3 of 12 not answered · which window each bedroom escapes by", or "All answered · ..." with answers not saved.</summary>
+    /// "3 of 12 not answered · which window or door each bedroom escapes by", or "All answered · ..." with answers not saved.</summary>
     public static string NeedsLine(ChecklistLine l, int need, int total)
     {
         ArgumentNullException.ThrowIfNull(l);

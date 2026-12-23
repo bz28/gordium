@@ -229,6 +229,16 @@ public static class SetupSummary
         if (screen.Edition.Blocked)
             return PaneWords.Capital(screen.Governing?.BlockedChecks ?? "nothing yet: the edition isn't one Gordium checks");
         var rows = CodeBookRows.Of(screen, draft ?? new SetupDraft());
+        var parts = Checked(screen, rows);
+        // a book still ticked that doesn't apply is no book checked (skeptic of the fix: "None ticked" over a tick)
+        return parts.Count > 0 ? PaneWords.Capital(string.Join(" · ", parts))
+            : rows.Any(r => !r.LeftOut) ? "None ticked that applies" : "None ticked";
+    }
+
+    /// <summary>The books the check will run, as step 2's summary line names them: ticked, and applying or decided at the
+    /// check (one of R101.2's pair, by the law's scope words or the code that governs).</summary>
+    private static List<string> Checked(SetupScreen screen, IReadOnlyList<CodeBookRow> rows)
+    {
         var parts = new List<string>();
         // the two codes R101.2 decides between (the law's scope words; an older worker's state codes by the code that
         // governs): named once, as the code that governs, or as the check's decision while it still decides
@@ -259,9 +269,7 @@ public static class SetupSummary
                 parts.Add(open.All(p => !p.LeftOut) ? "the state code, decided at the check"
                                                     : "the state code, decided at the check, if it is one ticked");
         }
-        // a book still ticked that doesn't apply is no book checked (skeptic of the fix: "None ticked" over a tick)
-        return parts.Count > 0 ? PaneWords.Capital(string.Join(" · ", parts))
-            : rows.Any(r => !r.LeftOut) ? "None ticked that applies" : "None ticked";
+        return parts;
     }
 
     /// <summary>Step 3's line: the sleeping rooms ticked, then the lists that still need the architect, named as step 3's
@@ -294,11 +302,60 @@ public static class SetupSummary
         ArgumentNullException.ThrowIfNull(screen);
         if (screen.Codes is null && screen.CodesProblem is null)
             return MoreWaits;
+        var (answered, total) = MoreCounts(screen, draft);
+        return total == 0 ? "Nothing else to answer" : $"{answered} of {total} answered · {Optional}";
+    }
+
+    /// <summary>Step 4's facts counted (MoreLine's numbers): answered, and in all.</summary>
+    private static (int Answered, int Total) MoreCounts(SetupScreen screen, SetupDraft? draft)
+    {
         var asked = CodeBookRows.AskedUnderBooks(screen, draft);
         var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
                                .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
                                .DistinctBy(f => f.Mark.Guid).ToList();
-        return fields.Count == 0 ? "Nothing else to answer" : $"{fields.Count(f => Held(f, draft) is not null)} of {fields.Count} answered";
+        return (fields.Count(f => Held(f, draft) is not null), fields.Count);
+    }
+
+    /// <summary>Said after step 4's count (the design pass, screen 6: "2 of 94 answered · optional"): its facts are never
+    /// needed to check, so a low count never reads as overdue.</summary>
+    public const string Optional = "optional";
+
+    // ---- the summary rows' dots (the design pass, screen 6: "A dot per row: filled = done, hollow = partly; neutral
+    // colours, never a pass mark"). Done is the form's own bookkeeping, never a result: a step done says nothing passes.
+
+    /// <summary>Step 1 done: an address given and every one of its facts set (a doubted district is not set: SetupSteps).</summary>
+    public static bool ProjectDone(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        var address = screen.Fields.FirstOrDefault(f => f.Mark == Marks.Address) is { } a ? Held(a, draft) : null;
+        return (address ?? screen.ProjectAddress) is { Length: > 0 } && SetupSteps.Of(screen, draft).Where(SetupSteps.IsFact).All(x => x.Done);
+    }
+
+    /// <summary>Step 2 done: the books are listed, the edition is one Gordium checks, and a book that applies is ticked:
+    /// the same books its line names (<see cref="BooksLine"/>; review round 4 of #569: a dot filled beside "None ticked
+    /// that applies").</summary>
+    public static bool BooksDone(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        return screen.Codes is not null && !screen.Edition.Blocked && CodeBookTicks.Books(screen).Count > 0
+               && Checked(screen, CodeBookRows.Of(screen, draft ?? new SetupDraft())).Count > 0;
+    }
+
+    /// <summary>Step 3 done: rooms drawn, every room's sleeping room answer set, and every list set.</summary>
+    public static bool RoomsDone(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        return screen.Rooms.Count > 0 && RoomsMarks.SleepingDone(screen.Rooms, draft) && RoomsMarks.Marks(screen).All(l => l.Done);
+    }
+
+    /// <summary>Step 4 done: every fact it counts answered (none left blank); else partly, which is fine: it is optional.</summary>
+    public static bool MoreDone(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        if (screen.Codes is null && screen.CodesProblem is null)
+            return false;                                   // not counted yet (MoreWaits): never done
+        var (answered, total) = MoreCounts(screen, draft);
+        return answered == total;
     }
 
     /// <summary>Step 4's summary line until the list of code books is known (<see cref="MoreLine"/>).</summary>
@@ -442,8 +499,8 @@ public static class ScreenOne
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
         var field = screen.Fields.FirstOrDefault(f => f.Mark == Marks.Address);
-        if (field is null)
-            return true;                                   // no address asked: nothing to wait for
+        if (field is null || !ZoningSwitch.On)
+            return true;                                   // no address asked, or zoning off (no Look up): nothing to wait for
         var now = AddressNow(screen, draft);
         if (string.IsNullOrWhiteSpace(now))
             return false;

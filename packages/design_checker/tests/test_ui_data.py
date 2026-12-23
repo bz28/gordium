@@ -650,7 +650,8 @@ def test_the_contents_list_every_chapter_and_never_hide_a_rows_section(apartment
     assert sections["1017"]["whole"] is True and sections["1014"]["coverage"] == "rules"   # handrails: 1014.2's height, measured (GOD-101)
     assert sections["1015"]["whole"] is True and sections["1015"]["coverage"] == "rules"   # guards, windows: 7f's
     assert sections["1011"]["coverage"] == "rules" and sections["1011"]["whole"] is False          # group 7c's stairs
-    assert sections["1010"]["coverage"] == "rules" and sections["1010"]["whole"] is False   # group 6a: 1010.1, 1010.1.1
+    assert sections["1010"]["coverage"] == "rules" and sections["1010"]["whole"] is True   # group 6a: 1010.1, 1010.1.1;
+    # GOD-132: 1010.3 to 1010.5.4 (PDF page 330 and its neighbours) brought in, Section 1010 is whole
     # brought in part by part to their ends (1020.1 to 1020.7, 1005.1 to 1005.7.3...): all of them, never "the rest of
     # 1020" said left out (the pane's chapters, 2026-12-02)
     assert all(sections[s]["whole"] is True for s in ("1005", "1007", "1020", "1031"))
