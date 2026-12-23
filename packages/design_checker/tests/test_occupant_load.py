@@ -643,7 +643,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "GREATEST", "GREATEST_WORDS",
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",
                  "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
-                 "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY"}   # and names                       # GOD-130: a passed-through room's two readings' words   # `more` keys; the lower reading's words (added to a reason)
+                 "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY",   # and names
+                 "PASSED_OWN"}                                 # a `more` key: the room's own load beside the sum
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
