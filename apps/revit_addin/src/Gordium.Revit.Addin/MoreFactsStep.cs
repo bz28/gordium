@@ -78,6 +78,9 @@ internal sealed class MoreFactsStep : ISetupStep
     private readonly List<(W.FrameworkElement Row, string Title, C.Expander Topic)> _rows = [];
     private readonly List<(C.Expander Topic, string Key, bool Default)> _topics = [];
     private readonly List<W.UIElement> _noneParts = [];
+    // "Use what the model shows" when it answers a reading of none, and what's said in its place while a search hides
+    // lines (GOD-97 review round 3)
+    private W.UIElement? _useNone, _useHidden;
     private C.Expander? _checklistFold;
     private C.TextBlock? _noneHidden, _noMatch;
     private bool _filtering;
@@ -222,6 +225,11 @@ internal sealed class MoreFactsStep : ISetupStep
                 _checklistFold.IsExpanded = any || _open.Contains(ChecklistMoreKey);
             foreach (var p in _noneParts)
                 p.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
+            if (_useNone is not null && _useHidden is not null)
+            {
+                _useNone.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
+                _useHidden.Visibility = any ? W.Visibility.Visible : W.Visibility.Collapsed;
+            }
             if (_noneHidden is not null)
                 _noneHidden.Visibility = any && _noneParts.Count > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
             if (_noMatch is not null)
@@ -254,17 +262,28 @@ internal sealed class MoreFactsStep : ISetupStep
             note.Tag = ChecklistCountsLaterTag;
             card.Children.Add(note);
         }
-        // what the model shows, taken only with this click (plan A2): each drawn line still blank, its suggestion
-        var fromModel = ChecklistFromModel.Suggested(items, _draft);
+        // what the model shows, taken only with this click (plan A2): each drawn line still blank, its suggestion, and
+        // each reading of none (GOD-97)
+        // (a reading of none only on a line shown: never over the closed "N more", review round 2)
+        var fromModel = ChecklistFromModel.Suggested(items, _draft, BuildingChecklist.OnScreen(items, _open.Contains(SetupView.ChecklistMoreKey)));
         if (fromModel.Count > 0)
         {
             var use = Button(ChecklistFromModel.UseWords(fromModel.Count), primary: false,
-                             "Answers Yes on each line the model draws one on (it says what it found). Nothing is saved until Save.");
+                             "Answers each line the model draws one on (Yes: it says what it found), and each line the last check read none of (No: it says why, yours to confirm). Nothing is saved until Save.");
             use.Tag = UseModelTag;
             use.HorizontalAlignment = W.HorizontalAlignment.Left;
             use.Margin = new W.Thickness(0, 6, 0, 0);
             use.Click += (_, _) => _do.UseModel(fromModel);
             card.Children.Add(use);
+            // a search hides lines: a reading of none is stated only over lines on screen, so the button hides with
+            // them, said (lines the model draws one on answer Yes, the safe side, but one click takes every line)
+            if (fromModel.Any(x => items.Any(i => i.Mark == x.Mark && i.Hint is { ReadNone: true })))
+            {
+                _useNone = use;
+                _useHidden = Muted(FactTopics.UseHiddenWords, top: 6);
+                _useHidden.Visibility = W.Visibility.Collapsed;
+                card.Children.Add(_useHidden);
+            }
         }
         foreach (var i in items.Take(BuildingChecklist.Shown))
         {
@@ -398,13 +417,13 @@ internal sealed class MoreFactsStep : ISetupStep
         ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
         row.Children.Add(control);
-        // what its answer can settle, beside its answers (plan A3: the biggest first; C6: alone, and with which others)
-        if (BuildingChecklist.RulesWords(i) is { } count)
+        // what its answer can settle (plan A3: the biggest first; C6: alone, and with which others): the count beside its
+        // answers, what it settles only with other answers under its title, so the title keeps its width
+        if (BuildingChecklist.RulesBeside(i) is { } count)
         {
             var settles = Muted(count);
             settles.Margin = new W.Thickness(8, 0, 0, 0);
             settles.VerticalAlignment = W.VerticalAlignment.Center;
-            settles.MaxWidth = 190;                       // "9 rules; 13 more with Shafts or floor openings" wraps
             settles.TextAlignment = W.TextAlignment.Right;
             settles.Tag = ChecklistRulesTag;
             C.DockPanel.SetDock(settles, C.Dock.Right);
@@ -413,12 +432,21 @@ internal sealed class MoreFactsStep : ISetupStep
         var words = Words(i.Title, Body, wrap: true);
         words.VerticalAlignment = W.VerticalAlignment.Center;
         words.ToolTip = Tip(i.Field.Law);
-        if (i.Shows is { } shows)
+        var under = BuildingChecklist.RulesUnder(i);
+        if (i.Shows is not null || under is not null)
         {
-            // what the model shows of it (U2: a floor of rooms below the way in), said under the title
+            // what the model shows of it (U2: a floor of rooms below the way in), and what it settles only with other
+            // answers, said under the title
             var both = new C.StackPanel { VerticalAlignment = W.VerticalAlignment.Center };
             both.Children.Add(words);
-            both.Children.Add(Muted(shows, top: 2, wrap: true));
+            if (under is not null)
+            {
+                var more = Muted(under, top: 1, wrap: true);
+                more.Tag = ChecklistRulesUnderTag;
+                both.Children.Add(more);
+            }
+            if (i.Shows is { } shows)
+                both.Children.Add(Muted(shows, top: 2, wrap: true));
             row.Children.Add(both);
         }
         else

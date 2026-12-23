@@ -78,7 +78,9 @@ internal sealed class CodeBooksStep : ISetupStep
         // what the address decides, said plainly first (Ben's adjustment 6): no place yet, an address Gordium can't
         // place, no zoning here; never a code shown as checked that isn't
         var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
-        var said = _screen.Place?.Problem ?? (_screen.Place is { Zoning: false } p ? p.NoZoningWords : null) ?? _screen.Place?.Why;
+        // zoning off (GOD-109, ZoningSwitch): the one zoning line, never the place's "look it up" words
+        var said = _screen.Place?.Problem ?? (_screen.Place is { Zoning: false } p ? ZoningSwitch.On ? p.NoZoningWords : ZoningSwitch.NotChecked + ". " + ZoningSwitch.Why : null)
+                   ?? _screen.Place?.Why;
         if (said is not null)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(said, Caption, wrap: true), bottom: 0, top: 0));
