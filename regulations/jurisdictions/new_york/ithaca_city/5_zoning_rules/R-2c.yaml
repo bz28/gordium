@@ -1946,6 +1946,9 @@ rules:
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0}
         expect: needs_review
         note: a middle unit of a row, on its own lot, has no unattached side; a row on one lot would fail (citation audit)
+      - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0.5}
+        expect: fail
+        note: a side with any yard is an unattached side and needs 10 ft (citation audit)
       # detached, two-family, other uses: one side 10 ft (note 14's first number), the other 5 ft (note 15's second)
       - given: {use: one_family_detached, side_yard_smaller: 5, side_yard_larger: 10}
         expect: pass
@@ -2131,15 +2134,13 @@ rules:
       and rear_yard_eaves >= max(min(0.25 * lot_depth, 50), 20) + max(building_height - 35, 0) - 2
     review_when:
       - when: >-
-          use == "one_family_attached" and side_yard_larger <= 0
-          and side_yard_smaller_eaves >= max(building_height - 35 - 2, 0)
-          and side_yard_larger_eaves >= max(building_height - 35 - 2, 0)
-          and front_yard_eaves >= 10 + max(building_height - 35, 0)-2
-          and rear_yard_eaves >= max(min(0.25 * lot_depth, 50), 20) + max(building_height - 35, 0)-2
+          use == "one_family_attached" and side_yard_larger <= 0 and building_height <= 35 + 2
         reason: >-
           The walls stand on both side lot lines: a unit in the middle of a row, each unit on its own lot, has no
           unattached side, and the chart sets an attached dwelling's side yard only on its unattached sides (p.3 notes 14
-          and 15); a row standing whole on one lot would need 10 ft on each end. Gordium can't tell which this is.
+          and 15); a row standing whole on one lot would need 10 ft on each end. Gordium can't tell which this is. Up to 37 ft tall (over it, even a 0 ft side
+          raised by §325-16C's extra height keeps eaves off the line); a person checks the front and rear eaves too.
+
       - when: >-
           use in ["one_family_detached_zero_lot_line", "one_family_semi_detached", "one_family_attached"]
           and front_yard_eaves >= 10 + max(building_height - 35, 0)-2
@@ -2238,6 +2239,9 @@ rules:
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
         expect: needs_review
         note: a middle unit's walls and eaves on its side lot lines; a row on one lot would fail (citation audit)
+      - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0.5, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
+        expect: fail
+        note: a side with any yard is unattached, its eaves held to 10 ft less 2 (citation audit)
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 38.5}
         expect: fail
         note: 38.5 ft tall, its eaves on the side lot lines; even a 0 ft side is raised 3.5 ft by §325-16C, less the 2 ft an eave may project, so it fails either way
@@ -2451,6 +2455,24 @@ rules:
         tell such a unit from a row on one lot built to its lines. With the walls on both side lot lines it now needs
         review; a side with any yard is an unattached side and still needs 10 ft. Only a fail becomes needs review, no pass
         is added. Found by the citation audit (GOD-157, 2026-12-22).
+    - field: review_when
+      by: Claude for Ben (citation audit, GOD-157)
+      date: 2026-12-23
+      why: >-
+        CI (test_every_cited_chart_number_in_a_formula_decides_something): the row-house band's own copies of the front,
+        rear and side-eave limits decided nothing the check didn't. It now reads only the walls on both side lot lines and
+        a height of 35 ft plus the 2 ft an eave may project, at most (over that, even a 0 ft side raised by §325-16C keeps
+        eaves off the line, so it fails); a person checks the front and rear eaves with the rest. A wall 0.5 ft off its
+        line is an unattached side and still fails (a new example). Only fails become needs review.
+    - field: examples
+      by: Claude for Ben (citation audit, GOD-157)
+      date: 2026-12-23
+      why: >-
+        CI (test_every_cited_chart_number_in_a_formula_decides_something): the row-house band's own copies of the front,
+        rear and side-eave limits decided nothing the check didn't. It now reads only the walls on both side lot lines and
+        a height of 35 ft plus the 2 ft an eave may project, at most (over that, even a 0 ft side raised by §325-16C keeps
+        eaves off the line, so it fails); a person checks the front and rear eaves with the rest. A wall 0.5 ft off its
+        line is an unattached side and still fails (a new example). Only fails become needs review.
 
   - id: R-2c.accessory_buildings
     kind: rule
