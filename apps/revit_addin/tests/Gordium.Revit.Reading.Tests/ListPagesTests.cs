@@ -415,7 +415,7 @@ public sealed class ListPagesTests
     {
         var line = EscapeWithOthers();
         var screen = new SetupScreen("building", [], [line], [], []);
-        Assert.Contains("Needs you: Escape windows", SetupSummary.RoomsLine(screen), StringComparison.Ordinal);
+        Assert.Contains("Needs you: Escape openings", SetupSummary.RoomsLine(screen), StringComparison.Ordinal);
     }
 
     // review of the walkthrough fixes

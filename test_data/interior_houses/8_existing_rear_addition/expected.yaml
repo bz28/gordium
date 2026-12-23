@@ -40,6 +40,7 @@ parts:
         stair_riser_height: 8.0             # 8 - 0, and 8 between each nosing
         stair_spiral: false                 # straight, rectangular treads: not R202's spiral
         stair_riser_variation: 0.0          # every riser the same
+        stair_tread_variation: 0.0   # the hand-worked variation below (more), now given to the rules (GOD-93)
         stair_tread_depth: 10.0             # nosings 10 apart
         stair_headroom: 96.0                # the upstairs hall's ceiling at 200, least at the top nosing: 200 - 104
         stair_clear_width: 36.0             # 96 - 60
@@ -57,6 +58,7 @@ parts:
         stair_riser_height: 8.0             # 8 - 0, and 8 between each nosing
         stair_spiral: false
         stair_riser_variation: 0.0
+        stair_tread_variation: 0.0   # the hand-worked variation below (more), now given to the rules (GOD-93)
         stair_tread_depth: 10.0             # nosings 10 apart
         stair_headroom: 96.0                # the addition hall's ceiling at 200, least at the top nosing: 200 - 104
         stair_clear_width: 36.0             # 256 - 220

@@ -139,36 +139,49 @@ def _inside_by_far(tri, x, y):
 def _own_h(tri) -> float:
     """own_h, worked: the same float operations as ever (the circumcentre; each perpendicular bisector against each
     side, its 2x2 determinant and solve through numpy's LAPACK, all nine in one call, which works each matrix exactly
-    as one call per matrix does), so the same h to the last bit (test_routes_speed pins it on many triangles against
+    as one call per matrix does; the nine matrices and the distances to the corners built as arrays, each element by
+    the same operation as the old loops), so the same h to the last bit (test_routes_speed pins it on many triangles against
     the old one-at-a-time code). The circumcentre's buffer test is shapely's only near the triangle's edges."""
     a, b, c = (np.array(p, dtype=float) for p in tri)
     corners = (a, b, c)
     candidates = list(corners)
-    d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+    # the circumcentre in plain floats: each operation on two doubles, rounded as numpy's float64 scalars round it
+    # (IEEE, no fused multiply-add); the squared lengths still by numpy's own dot, as ever
+    (ax, ay), (bx, by), (cx, cy) = ((float(p[0]), float(p[1])) for p in corners)
+    d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
     if abs(d) > 0:
-        ux = ((a @ a) * (b[1] - c[1]) + (b @ b) * (c[1] - a[1]) + (c @ c) * (a[1] - b[1])) / d
-        uy = ((a @ a) * (c[0] - b[0]) + (b @ b) * (a[0] - c[0]) + (c @ c) * (b[0] - a[0])) / d
-        inside = _inside_by_far(tri, float(ux), float(uy))
+        aa, bb, cc = float(a @ a), float(b @ b), float(c @ c)
+        ux = (aa * (by - cy) + bb * (cy - ay) + cc * (ay - by)) / d
+        uy = (aa * (cx - bx) + bb * (ax - cx) + cc * (bx - ax)) / d
+        inside = _inside_by_far(tri, ux, uy)
         if inside is None:
             inside = Polygon(tri).buffer(1e-9).covers(Point(ux, uy))
         if inside:
             candidates.append(np.array([ux, uy]))
-    sides = ((a, b), (b, c), (c, a))
-    m = np.empty((9, 2, 2))
-    rhs = np.empty((9, 2))
-    for i, (p, q) in enumerate(sides):                 # each perpendicular bisector against each side
-        mid, n = (p + q) / 2, np.array([-(q - p)[1], (q - p)[0]])
-        for j, (s, e) in enumerate(sides):
-            m[3 * i + j] = np.array([e - s, -n]).T
-            rhs[3 * i + j] = mid - s
+    # each perpendicular bisector (of side i: from p to q) against each side j (from s to e), as arrays: the same
+    # elementwise float operations the per-side loop made (q - p, its normal, (p + q) / 2, mid - s, e - s, -n)
+    S = np.array((a, b, c))
+    E = np.array((b, c, a))
+    D = E - S                                          # e - s, and q - p, for each side
+    n = np.stack((-D[:, 1], D[:, 0]), axis=1)          # each side's normal
+    mid = (S + E) / 2
+    m = np.empty((3, 3, 2, 2))
+    m[:, :, :, 0] = D[None, :, :]                      # column 0: side j's e - s
+    m[:, :, :, 1] = -n[:, None, :]                     # column 1: -(side i's normal)
+    m = m.reshape(9, 2, 2)
+    rhs = (mid[:, None, :] - S[None, :, :]).reshape(9, 2)
     solvable = np.flatnonzero(~(np.abs(np.linalg.det(m)) < 1e-12))
     if len(solvable):
         us = np.linalg.solve(m[solvable], rhs[solvable][:, :, None])[:, 0, 0]
-        for k, u in zip(solvable, us):
-            if -1e-12 <= u <= 1 + 1e-12:
-                s, e = sides[k % 3]
-                candidates.append(s + u * (e - s))
-    return max(min(np.hypot(*(x - k)) for k in corners) for x in candidates)
+        on = (-1e-12 <= us) & (us <= 1 + 1e-12)
+        j = solvable[on] % 3
+        candidates += list(S[j] + us[on][:, None] * D[j])
+    points = np.array(candidates)
+    corner = np.array(corners)
+    far = np.hypot(points[:, None, 0] - corner[None, :, 0], points[:, None, 1] - corner[None, :, 1])
+    # Python's own min and max over the same values in the same order, as ever: numpy's pass a NaN through where
+    # Python's (order-dependent) may not, so a corner at infinity or an overflow gave another h (review round 1)
+    return max(min(row) for row in far)
 
 
 FAR = 1e-6           # in: a distance this far from the reach test's line is sure (its float error is ~1e-12 in)
