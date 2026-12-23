@@ -91,6 +91,9 @@ public sealed class CheckAgainState
     /// beside answers only existing work has), "" when none.</summary>
     private string _notice = "";
 
+    /// <summary>The project <see cref="_notice"/> was said for (its document's key): said only while the pane shows it.</summary>
+    private string? _noticeFor;
+
     /// <summary>Whether <see cref="_notice"/> waits for the check its Save begins (that check keeps it; any later one
     /// drops it).</summary>
     private bool _noticeWaits;
@@ -100,10 +103,13 @@ public sealed class CheckAgainState
     /// check begins. Review round 1 of #616: said only before the check, the progress line replaced it at once, so the
     /// warning was never seen. Save and check makes the pane busy at its click (<see cref="Start"/>), before Save
     /// writes and gives the warning: that check has begun already, so the next one drops it (review round 2 of #616: it
-    /// waited on, and a later check, another project's too, said it again).</summary>
-    public void Notice(string? words)
+    /// waited on, and a later check, another project's too, said it again). <paramref name="project"/>: the key of the
+    /// project saved (DocKeys), so it is said only while the pane shows that project (the orchestrator's round on
+    /// a37647324: project A's warning came up on project B's Project details).</summary>
+    public void Notice(string? words, string? project)
     {
-        _notice = words ?? "";
+        _notice = project is null ? "" : words ?? "";
+        _noticeFor = _notice.Length > 0 ? project : null;
         _noticeWaits = _notice.Length > 0 && !Busy;
     }
 
@@ -129,20 +135,22 @@ public sealed class CheckAgainState
 
     /// <summary>The line to show once no check runs: <paramref name="line"/> (the results' "Checked 14:32 · …", a
     /// cancel's or failure's words) with the kept notice after it; while a check waits or runs, the line as it is (the
-    /// progress line, never the notice over it).</summary>
-    public string WithNotice(string line)
+    /// progress line, never the notice over it); and only while the pane shows the project it was said for
+    /// (<paramref name="shown"/>, the key of the project on screen), never another's.</summary>
+    public string WithNotice(string line, string? shown)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (Busy || _notice.Length == 0 || line.Contains(_notice, StringComparison.Ordinal))
+        if (Busy || _notice.Length == 0 || shown != _noticeFor || line.Contains(_notice, StringComparison.Ordinal))
             return line;
         return line.Length == 0 ? _notice : $"{line} {_notice}";
     }
 
-    /// <summary>Whether <paramref name="line"/> carries the kept notice (the panel then gives its line room for it whole,
-    /// <see cref="NoticeLines"/>).</summary>
-    public bool Shows(string line) => _notice.Length > 0 && line.Contains(_notice, StringComparison.Ordinal);
+    /// <summary>Whether <paramref name="line"/> carries the kept notice for the project on screen (<paramref name="shown"/>):
+    /// the panel then gives its line room for it whole, <see cref="NoticeLines"/>.</summary>
+    public bool Shows(string line, string? shown) =>
+        _notice.Length > 0 && shown == _noticeFor && line.Contains(_notice, StringComparison.Ordinal);
 
-    /// <summary>The lines the panel's line may take while it carries the notice (three otherwise): Save's warning names
-    /// each answer and how to settle it, so its end must show.</summary>
+    /// <summary>The lines the panel's line may take while it carries Save's warning, kept or said at once (three
+    /// otherwise): it names each answer and how to settle it, so its end must show.</summary>
     public const int NoticeLines = 8;
 }

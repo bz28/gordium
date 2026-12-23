@@ -191,3 +191,16 @@ public static class ExistingWorkFacts
                $"until you {PaneWords.And(how)}, or choose Existing building work.";
     }
 }
+
+/// <summary>The words Save says, one more part after another (a space between, a blank part left out): Save's warning
+/// always last, after what Save did and what stops the check (ScreenOne.ConfirmZoneFirst), so the blocking instruction
+/// shows first (the orchestrator's round on #616 at a37647324: the long warning before it pushed it out of view).</summary>
+public static class SaveWords
+{
+    /// <summary><paramref name="said"/> then <paramref name="more"/> (null or "": <paramref name="said"/> as it is).</summary>
+    public static string With(string said, string? more)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+        return string.IsNullOrEmpty(more) ? said : said.Length == 0 ? more : $"{said} {more}";
+    }
+}

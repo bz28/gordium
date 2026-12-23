@@ -1897,8 +1897,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     internal void Say(string words) => Say(words, announce: true);
 
-    /// <summary>Save's warning, kept through the check the Save begins (<see cref="CheckAgainState.Notice"/>).</summary>
-    internal void Notice(string? words) => _checkAgainState.Notice(words);
+    /// <summary>A line under the header that holds Save's warning (<paramref name="whole"/>): room for it whole, never
+    /// trimmed at three lines, whether or not a check keeps it (the orchestrator's round on a37647324: a Save that
+    /// started no check cut it off).</summary>
+    internal void Say(string words, bool whole) => Say(words, announce: true, whole: whole);
+
+    /// <summary>Save's warning for the project <paramref name="project"/> (its key), kept through the check the Save
+    /// begins (<see cref="CheckAgainState.Notice"/>).</summary>
+    internal void Notice(string? words, string? project) => _checkAgainState.Notice(words, project);
+
+    /// <summary>The key of the project the pane shows (its results, Project details or first screen), or null.</summary>
+    private string? ShownKey => _content is { } c ? c.Key ?? c.Project : null;
 
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
     /// (Checking…, Checked 14:32 · no result changed, a problem) without the focus moving; the checker's seconds ticking
@@ -1906,22 +1915,24 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <paramref name="ifChanged"/>: a redraw (Show, ShowSetup, EndProgress) says its line again only when the words change, since
     /// the same line redrawn (choosing topics, a cancel) is not news; a click's answer (a refused Save, "Nothing to save
     /// yet", a clipboard retry) is said every time, the same words included (review rounds 2 and 3 of GOD-12 PR 1).</summary>
-    private void Say(string words, bool announce, bool ifChanged = false)
+    private void Say(string words, bool announce, bool ifChanged = false, bool whole = false)
     {
         // Save's warning after every line once the check its Save began has ended (the results' line, a cancel's),
         // never over the progress line, until the next check, write or other results (CheckAgainState.WithNotice:
         // review rounds 1 and 2 of #616: said only before the check, then at each way it could end, it was still
         // overwritten); never as a line alone (review round 3: an empty line, another project's Project details or
         // first screen, came up as the warning; and the end of the check said it alone, then with the results: twice)
+        // (and only the project's it was said for: the orchestrator's round on a37647324)
+        var shown = ShownKey;
         if (words.Length > 0)
-            words = _checkAgainState.WithNotice(words);
+            words = _checkAgainState.WithNotice(words, shown);
         if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
             _checkedLine = null;
         var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
         // Save's warning whole, never trimmed (review round 1 of #616); any other line at most three lines
-        _status.MaxHeight = (_checkAgainState.Shows(words) ? CheckAgainState.NoticeLines : 3) * 1.4 * PanelTokens.TypeOf(Caption).Size;
+        _status.MaxHeight = (whole || _checkAgainState.Shows(words, shown) ? CheckAgainState.NoticeLines : 3) * 1.4 * PanelTokens.TypeOf(Caption).Size;
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
         if (announce && changed && words.Length > 0
             && (W.Automation.Peers.UIElementAutomationPeer.FromElement(_status)

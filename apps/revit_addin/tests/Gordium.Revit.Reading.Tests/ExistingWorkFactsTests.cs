@@ -283,79 +283,123 @@ public sealed class ExistingWorkFactsTests
     /// <summary>Review round 1 of #616 (finding B): Save and check said its warning, then the check's progress line
     /// replaced it at once, so it was never seen. Kept through the check the Save begins (past every progress line and
     /// a redraw's held line), said after the line the check ends on, until the next check begins; never over the
-    /// progress line. Fails on revert (no notice kept: the results' line came without it).</summary>
+    /// progress line; only while the pane shows the project it was said for (the orchestrator's round on a37647324:
+    /// project A's warning came up on project B's Project details). Fails on revert (no notice kept: the results' line
+    /// came without it; no project kept: B's line carried A's warning).</summary>
     [Fact]
     public void Save_and_checks_warning_is_said_with_the_checks_results()
     {
         const string warning = "New building or existing work says New building, but Change of occupancy holds an answer.";
+        const string a = "project-a", b = "project-b";
         var state = new CheckAgainState();
+        string On(string line, string? shown = a) => state.WithNotice(line, shown);
         state.Start();                                                         // Save and check's click: busy at once
-        state.Notice(warning);                                                 // then Save writes, and warns
+        state.Notice(warning, a);                                              // then Save writes, and warns
         state.Running(CheckWords.Reading);
-        Assert.Equal(CheckWords.Reading, state.WithNotice(state.Status("Added 3 Gordium marks to this project.")));
+        Assert.Equal(CheckWords.Reading, On(state.Status("Added 3 Gordium marks to this project.")));
         var ended = state.Stop(CheckWords.Reading);
-        Assert.Equal($"Added 3 Gordium marks to this project. {warning}", state.WithNotice(ended));
-        var results = state.WithNotice(state.Status("Checked 14:32 · no result changed"));    // the results' redraw
+        Assert.Equal($"Added 3 Gordium marks to this project. {warning}", On(ended));
+        var results = On(state.Status("Checked 14:32 · no result changed"));  // the results' redraw
         Assert.Equal($"Checked 14:32 · no result changed {warning}", results);
-        Assert.True(state.Shows(results));
-        Assert.Equal(results, state.WithNotice(results));                      // said once, never twice
+        Assert.True(state.Shows(results, a));
+        Assert.Equal(results, On(results));                                    // said once, never twice
+        // project B on screen (its Project details after Select or Look up, a project closed): never A's warning
+        Assert.Equal("Selected 3.", On("Selected 3.", b));
+        Assert.Equal("Selected 3.", On("Selected 3.", null));
+        Assert.False(state.Shows(results, b));
+        Assert.Equal(results, On(state.Status("Checked 14:32 · no result changed")));    // back on A: said again
         // the results redrawn (a tick, an edit): still said; another project's results, or kept ones shown again: gone
         state.Shown(fresh: false, ended: false);
-        Assert.Equal(results, state.WithNotice(state.Status("Checked 14:32 · no result changed")));
+        Assert.Equal(results, On(state.Status("Checked 14:32 · no result changed")));
         state.Shown(fresh: true, ended: false);
-        Assert.Equal("Checked 14:35", state.WithNotice("Checked 14:35"));
+        Assert.Equal("Checked 14:35", On("Checked 14:35"));
         // the next check (Check again, a ribbon Check, another project's), begun either way: the warning gone with it
         // (review round 2 of #616: in the click's order it waited on, and the next check said it again)
         foreach (var queued in new[] { true, false })
         {
             state.Start();
-            state.Notice(warning);
+            state.Notice(warning, a);
             state.Running(CheckWords.Reading);
-            Assert.Equal(CheckWords.Reading, state.WithNotice(CheckWords.Reading));    // never over the progress line
+            Assert.Equal(CheckWords.Reading, On(CheckWords.Reading));         // never over the progress line
             state.Stop(CheckWords.Reading);
-            state.Shown(fresh: true, ended: true);                                    // its own results: kept
-            Assert.Equal($"Checked 14:40 {warning}", state.WithNotice("Checked 14:40"));
+            state.Shown(fresh: true, ended: true);                             // its own results: kept
+            Assert.Equal($"Checked 14:40 {warning}", On("Checked 14:40"));
             if (queued)
                 state.Start();
             state.Running(CheckWords.Reading);
             state.Stop(CheckWords.Reading);
-            Assert.Equal("Checked 14:45", state.WithNotice("Checked 14:45"));
-            Assert.False(state.Shows("Checked 14:45"));
+            Assert.Equal("Checked 14:45", On("Checked 14:45"));
+            Assert.False(state.Shows("Checked 14:45", a));
         }
-        // a check that runs by itself after a plain Save (no click made it busy first) keeps it too; none given: nothing
-        state.Notice(warning);
+        // a check that runs by itself after a plain Save (no click made it busy first) keeps it too; none given, or no
+        // project to say it for: nothing
+        state.Notice(warning, a);
         state.Running(CheckWords.Reading);
         state.Stop(CheckWords.Reading);
-        Assert.Equal(warning, state.WithNotice(""));
-        state.Notice(null);
-        Assert.Equal("Checked 14:50", state.WithNotice("Checked 14:50"));
+        Assert.Equal(warning, On(""));
+        state.Notice(null, a);
+        Assert.Equal("Checked 14:50", On("Checked 14:50"));
+        state.Notice(warning, null);
+        Assert.Equal("Checked 14:55", On("Checked 14:55", null));
+    }
+
+    /// <summary>The orchestrator's round on #616 at a37647324: a Save that starts no check (the check refused, a problem
+    /// or a refused write, the district still to confirm) said the warning in a line trimmed at three lines, and on the
+    /// district's path the warning came before "Confirm or change the zoning district to continue." and pushed it out
+    /// of view. Save's words: what Save did, then what stops the check, then the warning, last; and every line holding
+    /// it gets its room whole. Fails on revert (the zone's words after the warning; the line's room from the kept
+    /// notice alone).</summary>
+    [Fact]
+    public void Saves_warning_comes_last_and_whole_when_no_check_runs()
+    {
+        const string warning = "New building or existing work says New building, but Change of occupancy holds an answer.";
+        var said = SaveWords.With(SaveWords.With("Saved 3 (Ctrl+Z undoes it).", ScreenOne.ConfirmZoneFirst), warning);
+        Assert.Equal($"Saved 3 (Ctrl+Z undoes it). {ScreenOne.ConfirmZoneFirst} {warning}", said);
+        Assert.Equal("Saved 3 (Ctrl+Z undoes it).", SaveWords.With("Saved 3 (Ctrl+Z undoes it).", null));
+        Assert.Equal(warning, SaveWords.With("", warning));
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupFlow.cs")).ReplaceLineEndings("\n");
+        var written = flow[flow.IndexOf("private static void Written(", StringComparison.Ordinal)..flow.IndexOf("private static void Refreshed(", StringComparison.Ordinal)];
+        Assert.Contains("said = SaveWords.With(SaveWords.With(told, ScreenOne.ConfirmZoneFirst), warning);", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("said + \" \" + ScreenOne.ConfirmZoneFirst", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("ResultsPane.Say(said);", written, StringComparison.Ordinal);       // every one with its room
+        Assert.Contains("ResultsPane.Say(said, whole);", written, StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.Say(SaveWords.With(refusedCheck, warning), whole);", written, StringComparison.Ordinal);
+        var refreshed = flow[flow.IndexOf("private static void Refreshed(", StringComparison.Ordinal)..];
+        refreshed = refreshed[..refreshed.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.DoesNotContain("ResultsPane.Say(said);", refreshed, StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.Say(SaveWords.With(refused, warning), warning is not null);", refreshed, StringComparison.Ordinal);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs"));
+        Assert.Contains("(whole || _checkAgainState.Shows(words, shown) ? CheckAgainState.NoticeLines : 3)", view, StringComparison.Ordinal);
+        Assert.Contains("internal static void Say(string words, bool whole) => Ui(() => _view?.Say(words, whole));",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsPane.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>The add-in's wiring of <see cref="Save_and_checks_warning_is_said_with_the_checks_results"/> (it builds
-    /// only with Revit): Save and check, and a check Save begins by itself, keep the warning (a refused check says it
-    /// with the refusal); the results' line and the line a check ends on carry it, given room whole.</summary>
+    /// only with Revit): Save and check, and a check Save begins by itself, keep the warning for the project saved (a
+    /// refused check says it with the refusal); the pane says it only while that project is on screen.</summary>
     [Fact]
     public void The_pane_keeps_saves_warning_through_the_check()
     {
-        string Src(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin", f));
+        string Src(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin", f)).ReplaceLineEndings("\n");
         var flow = Src("SetupFlow.cs");
         var written = flow[flow.IndexOf("private static void Written(", StringComparison.Ordinal)..];
-        Assert.Contains("ResultsPane.Notice(warning);\n            if (CheckRun.Start(ui, doc, anyway: !screen.Ready)",
-                        written.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.Notice(warning, Key(doc));\n            if (CheckRun.Start(ui, doc, anyway: !screen.Ready)", written, StringComparison.Ordinal);
         Assert.Contains("Refreshed(ui, doc, said, warning);", written, StringComparison.Ordinal);
         var refreshed = flow[flow.IndexOf("private static void Refreshed(", StringComparison.Ordinal)..];
-        Assert.Contains("ResultsPane.Notice(warning);\n            // the form's own project, never whichever is active now\n            if (CheckRun.Start(ui, doc)",
-                        refreshed.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Contains("internal static void Notice(string? words) => Ui(() => _view?.Notice(words));", Src("ResultsPane.cs"), StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.Notice(warning, Key(doc));\n            // the form's own project, never whichever is active now\n            if (CheckRun.Start(ui, doc)",
+                        refreshed, StringComparison.Ordinal);
+        // a write starts clear, a closed project's too: an earlier Save's warning is never said with its words
+        Assert.Contains("    {\n        ResultsPane.Notice(null, null);", written, StringComparison.Ordinal);
+        Assert.True(written.IndexOf("ResultsPane.Notice(null, null);", StringComparison.Ordinal)
+                    < written.IndexOf("The project is closed", StringComparison.Ordinal));
+        Assert.Contains("internal static void Notice(string? words, string? project) => Ui(() => _view?.Notice(words, project));", Src("ResultsPane.cs"), StringComparison.Ordinal);
         var view = Src("ResultsView.cs");
-        Assert.Contains("internal void Notice(string? words) => _checkAgainState.Notice(words);", view, StringComparison.Ordinal);
-        // every line the pane says passes through the notice (the results', a cancel's), never an empty one alone
-        var say = view[view.IndexOf("    private void Say(string words, bool announce, bool ifChanged = false)", StringComparison.Ordinal)..];
+        Assert.Contains("internal void Notice(string? words, string? project) => _checkAgainState.Notice(words, project);", view, StringComparison.Ordinal);
+        Assert.Contains("private string? ShownKey => _content is { } c ? c.Key ?? c.Project : null;", view, StringComparison.Ordinal);
+        // every non-empty line the pane says passes through the notice, for the project on screen
+        var say = view[view.IndexOf("    private void Say(string words, bool announce, bool ifChanged = false, bool whole = false)", StringComparison.Ordinal)..];
         say = say[..say.IndexOf("_status.Text = words;", StringComparison.Ordinal)];
-        Assert.Contains("if (words.Length > 0)\n            words = _checkAgainState.WithNotice(words);", say.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        // a write starts clear: an earlier Save's warning (another project's too) is never said with its words
-        Assert.Contains("_saveWarning = null;\n        ResultsPane.Notice(null);", written.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Contains("_checkAgainState.Shows(words) ? CheckAgainState.NoticeLines : 3", view, StringComparison.Ordinal);
+        Assert.Contains("var shown = ShownKey;\n        if (words.Length > 0)\n            words = _checkAgainState.WithNotice(words, shown);", say, StringComparison.Ordinal);
         Assert.Contains("_checkAgainState.Shown(fresh, ended);", view, StringComparison.Ordinal);
     }
 }

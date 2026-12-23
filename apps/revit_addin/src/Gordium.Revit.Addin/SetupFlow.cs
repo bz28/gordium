@@ -786,6 +786,7 @@ internal static class SetupRun
     private static void Written(UIApplication ui, string transaction, Func<(IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems)> make,
                                 bool checkAfter, Action? committed)
     {
+        ResultsPane.Notice(null, null);                 // an earlier Save's warning: never said with this write's words
         if (_doc is not { IsValidObject: true } doc)
         {
             // the form opens before any check too (the GOD-21 first-time screen's Project details): "a check", never "again"
@@ -793,7 +794,6 @@ internal static class SetupRun
             return;
         }
         _saveWarning = null;
-        ResultsPane.Notice(null);                       // an earlier Save's warning: never said with this write's words
         var (writes, problems) = make();
         var warning = _saveWarning;
         _saveWarning = null;
@@ -808,18 +808,19 @@ internal static class SetupRun
             ["document"] = doc.Title, ["transaction"] = transaction, ["status"] = status,
             ["applied"] = applied, ["refused"] = refused, ["problems"] = problems,
         });
-        var said = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
+        var told = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
             // a list page's write: step 3 says what was saved, by its own count (picks); never a second number here
             .Prepend(status == "Committed" ? committed is not null ? "Saved as one undo step (Ctrl+Z undoes it)." : $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
-            .Append(warning ?? "")
             .Where(s => s.Length > 0));
+        var said = SaveWords.With(told, warning);
+        var whole = warning is not null;                // Save's warning: the line's room for it whole, check or none
         // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
         // saying why, and nothing is checked on facts the architect didn't get)
         if (checkAfter && problems.Count == 0 && refused.Count == 0 && status is "Committed" or "Nothing")
         {
             var screen = Read(doc);
             _shown = null;
-            ResultsPane.Say(said);
+            ResultsPane.Say(said, whole);
             // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
             if (SetupGate.NeverSent(screen.Needed))
             {
@@ -827,8 +828,10 @@ internal static class SetupRun
                 if (screen.Needed.Contains(SetupScreen.ZoneDoubtKey))
                 {
                     SetupPages.Show(Open, SetupPage.Project);
-                    said = (said + " " + ScreenOne.ConfirmZoneFirst).Trim();
-                    ResultsPane.Say(said);
+                    // what stops the check first, then Save's warning (the orchestrator's round on a37647324: the
+                    // warning before it pushed it out of view)
+                    said = SaveWords.With(SaveWords.With(told, ScreenOne.ConfirmZoneFirst), warning);
+                    ResultsPane.Say(said, whole);
                 }
                 ShowKept(ui, doc, screen, null);
                 return;
@@ -841,11 +844,11 @@ internal static class SetupRun
             ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
             // Save's warning kept through the check and said with its results (review round 1 of #616: the progress
             // line replaced it at once); a check refused says it with the refusal
-            ResultsPane.Notice(warning);
+            ResultsPane.Notice(warning, Key(doc));
             if (CheckRun.Start(ui, doc, anyway: !screen.Ready) is { } refusedCheck)
             {
-                ResultsPane.Notice(null);
-                ResultsPane.Say(string.Join(" ", new[] { refusedCheck, warning ?? "" }.Where(s => s.Length > 0)));
+                ResultsPane.Notice(null, null);
+                ResultsPane.Say(SaveWords.With(refusedCheck, warning), whole);
             }
             return;
         }
@@ -862,18 +865,18 @@ internal static class SetupRun
         if (before is not null && SetupGate.RunsByItself(before, screen, Draft))     // never over a choice not saved
         {
             _shown = null;
-            ResultsPane.Say(said);
-            ResultsPane.Notice(warning);
+            ResultsPane.Say(said, warning is not null);
+            ResultsPane.Notice(warning, Key(doc));
             // the form's own project, never whichever is active now
             if (CheckRun.Start(ui, doc) is { } refused)
             {
-                ResultsPane.Notice(null);
-                ResultsPane.Say(string.Join(" ", new[] { refused, warning ?? "" }.Where(s => s.Length > 0)));
+                ResultsPane.Notice(null, null);
+                ResultsPane.Say(SaveWords.With(refused, warning), warning is not null);
             }
             return;
         }
         ShowKept(ui, doc, screen, _notice);                 // the notice only while it still holds
-        ResultsPane.Say(said);
+        ResultsPane.Say(said, warning is not null);
     }
 
     /// <summary>Selects the elements in Revit (no zoom) so the architect sets them together in Properties, and keeps
