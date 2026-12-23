@@ -404,3 +404,18 @@ def test_a_list_left_out_is_said_in_plain_words():
     titles = [ln["title"] for g in result["view"]["groups"] for ln in g.get("lines") or []]
     assert any(t.startswith("Stairs: ") and t.endswith(": to give: the stairs weren't sent from the model")
                for t in titles), titles
+
+
+def test_a_defined_term_not_checked_yet_reads_as_words():
+    """A defined term is a piece of the law of its own, its id the section and the term ("202:dwelling_unit"): the
+    not-checked-yet line names it in words everywhere (the line, its detail, its citation, its list), never by id."""
+    from design_checker import egress
+    law = {"key": "x", "short": "BCNYS", "title": "Egress (Building Code)", "coverage_problem": None, "complies_words": None,
+           "not_checked_yet": [
+               {"section": "202:higher_education_laboratory", "name": "Higher education laboratory", "label": "flag"},
+               {"section": "302.1", "name": "Occupancy classification", "label": "rule"}]}
+    item, = egress._not_yet_items(law)
+    assert item["open"]["sections"] == ["202 (higher education laboratory)", "302.1"]
+    assert item["detail"]["citation"] == "202 (higher education laboratory), 302.1"
+    assert "Higher education laboratory (202)" in item["name"] and "Higher education laboratory (202)" in item["reason"]
+    assert not [w for w in every_word({"view": {"items": [item]}})]

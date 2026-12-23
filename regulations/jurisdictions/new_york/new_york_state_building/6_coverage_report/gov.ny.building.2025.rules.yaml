@@ -4,9 +4,241 @@
 document: gov.ny.building.2025.pdf
 rulebook: 5_building_code_rules/drafted/general.yaml
 pieces:
+  202:higher_education_laboratory:
+    label: flag
+    heading: Higher education laboratory
+    rules: []
+  '302.1':
+    label: flag
+    heading: Occupancy classification and use designation › Occupancy classification
+    rules: []
+  '303.1':
+    label: flag
+    heading: Assembly group a › Assembly Group A
+    rules: []
+  303.1.1:
+    label: rule
+    heading: Assembly Group A › Small buildings and tenant spaces
+    rules: []
+  303.1.2:
+    label: rule
+    heading: Assembly Group A › Small assembly spaces
+    rules: []
+  303.1.3:
+    label: flag
+    heading: Assembly Group A › Associated with Group E occupancies
+    rules: []
+  303.1.4:
+    label: rule
+    heading: Assembly Group A › Accessory to places of religious worship
+    rules: []
+  303.1.5:
+    label: flag
+    heading: Assembly Group A › Special amusement areas
+    rules: []
+  '303.2':
+    label: flag
+    heading: Assembly group a › Assembly Group A-1
+    rules: []
+  '303.3':
+    label: flag
+    heading: Assembly group a › Assembly Group A-2
+    rules: []
+  '303.4':
+    label: flag
+    heading: Assembly group a › Assembly Group A-3
+    rules: []
+  '303.5':
+    label: flag
+    heading: Assembly group a › Assembly Group A-4
+    rules: []
+  '303.6':
+    label: flag
+    heading: Assembly group a › Assembly Group A-5
+    rules: []
+  '304.1':
+    label: flag
+    heading: Business group b › Business Group B
+    rules: []
+  '304.2':
+    label: flag
+    heading: Business group b › Airport traffic control towers
+    rules: []
+  '304.3':
+    label: flag
+    heading: Business group b › Ambulatory care facilities
+    rules: []
+  '304.4':
+    label: flag
+    heading: Business group b › Higher education laboratories
+    rules: []
+  '305.1':
+    label: flag
+    heading: Educational group e › Educational Group E
+    rules: []
+  305.1.1:
+    label: rule
+    heading: Educational Group E › Accessory to places of religious worship
+    rules: []
+  '305.2':
+    label: flag
+    heading: Educational group e › Group E, day care facilities
+    rules: []
+  305.2.1:
+    label: flag
+    heading: Group E, day care facilities › Within places of religious worship
+    rules: []
+  305.2.2:
+    label: flag
+    heading: Group E, day care facilities › Five or fewer children
+    rules: []
+  305.2.3:
+    label: flag
+    heading: Group E, day care facilities › Five or fewer children in a dwelling unit
+    rules: []
+  '305.3':
+    label: flag
+    heading: Educational group e › Storm shelters in Group E occupancies
+    rules: []
+  '306.1':
+    label: flag
+    heading: Factory group f › Factory Industrial Group F
+    rules: []
+  '306.2':
+    label: flag
+    heading: Factory group f › Moderate-hazard factory industrial, Group F-1
+    rules: []
+  306.2.1:
+    label: flag
+    heading: Moderate-hazard factory industrial, Group F-1 › Aircraft manufacturing facilities
+    rules: []
+  '306.3':
+    label: flag
+    heading: Factory group f › Low-hazard factory industrial, Group F-2
+    rules: []
+  '307.1':
+    label: flag
+    heading: High-hazard group h › High-hazard Group H
+    rules: []
+  Table 307.1(1):
+    label: rule
+    heading: Maximum allowable quantity per control area of hazardous materials posing a physical hazard
+    rules: []
+  Table 307.1(2):
+    label: rule
+    heading: Maximum allowable quantity per control area of hazardous materials posing a health hazard
+    rules: []
+  307.1.1:
+    label: flag
+    heading: High-hazard Group H › Occupancy Exemptions
+    rules: []
+  Table 307.1.1:
+    label: flag
+    heading: Hazardous materials exemptions
+    rules: []
+  '307.2':
+    label: flag
+    heading: High-hazard group h › Hazardous materials
+    rules: []
+  '307.3':
+    label: flag
+    heading: High-hazard group h › High-hazard Group H-1
+    rules: []
+  307.3.1:
+    label: flag
+    heading: High-hazard Group H-1 › Occupancies containing explosives not classified as H-1
+    rules: []
+  '307.4':
+    label: flag
+    heading: High-hazard group h › High-hazard Group H-2
+    rules: []
+  '307.5':
+    label: flag
+    heading: High-hazard group h › High-hazard Group H-3
+    rules: []
+  '307.6':
+    label: flag
+    heading: High-hazard group h › High-hazard Group H-4
+    rules: []
+  '307.7':
+    label: flag
+    heading: High-hazard group h › High-hazard Group H-5
+    rules: []
+  '307.8':
+    label: flag
+    heading: High-hazard group h › Multiple hazards
+    rules: []
+  '308.1':
+    label: flag
+    heading: Institutional group i › Institutional Group I
+    rules: []
+  '308.2':
+    label: flag
+    heading: Institutional group i › Institutional Group I-1
+    rules: []
+  308.2.1:
+    label: flag
+    heading: Institutional Group I-1 › Condition 1
+    rules: []
+  308.2.2:
+    label: flag
+    heading: Institutional Group I-1 › Condition 2
+    rules: []
+  308.2.3:
+    label: flag
+    heading: Institutional Group I-1 › Six to 16 persons receiving custodial care
+    rules: []
+  308.2.4:
+    label: flag
+    heading: Institutional Group I-1 › Five or fewer persons receiving custodial care
+    rules: []
+  '308.3':
+    label: flag
+    heading: Institutional group i › Institutional Group I-2
+    rules: []
+  308.3.1:
+    label: flag
+    heading: Institutional Group I-2 › Occupancy conditions
+    rules: []
+  308.3.1.1:
+    label: flag
+    heading: Occupancy conditions › Condition 1
+    rules: []
+  308.3.1.2:
+    label: flag
+    heading: Occupancy conditions › Condition 2
+    rules: []
+  308.3.2:
+    label: flag
+    heading: Institutional Group I-2 › Five or fewer persons receiving medical care
+    rules: []
+  '308.4':
+    label: flag
+    heading: Institutional group i › Institutional Group I-3
+    rules: []
+  308.4.1:
+    label: flag
+    heading: Institutional Group I-3 › Condition 1
+    rules: []
+  308.4.2:
+    label: flag
+    heading: Institutional Group I-3 › Condition 2
+    rules: []
+  308.4.3:
+    label: flag
+    heading: Institutional Group I-3 › Condition 3
+    rules: []
+  308.4.4:
+    label: flag
+    heading: Institutional Group I-3 › Condition 4
+    rules: []
+  308.4.5:
+    label: flag
+    heading: Institutional Group I-3 › Condition 5
+    rules: []
   '308.5':
     label: flag
-    heading: Institutional Group I-4, day care facilities
+    heading: Institutional group i › Institutional Group I-4, day care facilities
     rules:
     - general.bc_308_5_classification
   308.5.1:
@@ -29,6 +261,102 @@ pieces:
     heading: Institutional Group I-4, day care facilities › Five or fewer persons receiving care in a dwelling unit
     rules:
     - general.bc_308_5_4_dwelling_unit
+  '309.1':
+    label: flag
+    heading: Mercantile group m › Mercantile Group M
+    rules: []
+  '309.2':
+    label: flag
+    heading: Mercantile group m › Quantity of hazardous materials
+    rules: []
+  '309.3':
+    label: flag
+    heading: Mercantile group m › Motor fuel-dispensing facilities
+    rules: []
+  '310.1':
+    label: flag
+    heading: Residential group r › Residential Group R
+    rules: []
+  '310.2':
+    label: flag
+    heading: Residential group r › Residential Group R-1
+    rules: []
+  '310.3':
+    label: flag
+    heading: Residential group r › Residential Group R-2
+    rules: []
+  '310.4':
+    label: flag
+    heading: Residential group r › Residential Group R-3
+    rules: []
+  310.4.1:
+    label: flag
+    heading: Residential Group R-3 › Care facilities within a dwelling
+    rules: []
+  310.4.2:
+    label: flag
+    heading: Residential Group R-3 › Lodging houses
+    rules: []
+  '310.5':
+    label: flag
+    heading: Residential group r › Residential Group R-4
+    rules: []
+  310.5.1:
+    label: flag
+    heading: Residential Group R-4 › Condition 1
+    rules: []
+  310.5.2:
+    label: flag
+    heading: Residential Group R-4 › Condition 2
+    rules: []
+  '311.1':
+    label: flag
+    heading: Storage group s › Storage Group S
+    rules: []
+  311.1.1:
+    label: flag
+    heading: Storage Group S › Accessory storage spaces
+    rules: []
+  311.1.2:
+    label: flag
+    heading: Storage Group S › Combustible storage
+    rules: []
+  '311.2':
+    label: flag
+    heading: Storage group s › Moderate-hazard storage, Group S-1
+    rules: []
+  311.2.1:
+    label: flag
+    heading: Moderate-hazard storage, Group S-1 › Aircraft hangers
+    rules: []
+  311.2.2:
+    label: flag
+    heading: Moderate-hazard storage, Group S-1 › Motor vehicle repair garages
+    rules: []
+  '311.3':
+    label: flag
+    heading: Storage group s › Low-hazard storage, Group S-2
+    rules: []
+  311.3.1:
+    label: flag
+    heading: Low-hazard storage, Group S-2 › Public parking garages
+    rules: []
+  '312.1':
+    label: flag
+    heading: Utility and miscellaneous group u › General
+    rules: []
+  312.1.1:
+    label: flag
+    heading: General › Greenhouses
+    rules: []
+  '312.2':
+    label: flag
+    heading: Utility and miscellaneous group u › Private garages and carports
+    rules: []
+  '312.3':
+    label: flag
+    heading: Utility and miscellaneous group u › Residential aircraft hangars
+    rules: []
   '402.1':
     label: flag
     heading: Applicability
@@ -5038,6 +5366,88 @@ pieces:
     rules:
     - general.bc_1031_6_bars_grilles_covers_screens
 not_checked_yet:
+- 202:higher_education_laboratory
+- '302.1'
+- '303.1'
+- 303.1.1
+- 303.1.2
+- 303.1.3
+- 303.1.4
+- 303.1.5
+- '303.2'
+- '303.3'
+- '303.4'
+- '303.5'
+- '303.6'
+- '304.1'
+- '304.2'
+- '304.3'
+- '304.4'
+- '305.1'
+- 305.1.1
+- '305.2'
+- 305.2.1
+- 305.2.2
+- 305.2.3
+- '305.3'
+- '306.1'
+- '306.2'
+- 306.2.1
+- '306.3'
+- '307.1'
+- Table 307.1(1)
+- Table 307.1(2)
+- 307.1.1
+- Table 307.1.1
+- '307.2'
+- '307.3'
+- 307.3.1
+- '307.4'
+- '307.5'
+- '307.6'
+- '307.7'
+- '307.8'
+- '308.1'
+- '308.2'
+- 308.2.1
+- 308.2.2
+- 308.2.3
+- 308.2.4
+- '308.3'
+- 308.3.1
+- 308.3.1.1
+- 308.3.1.2
+- 308.3.2
+- '308.4'
+- 308.4.1
+- 308.4.2
+- 308.4.3
+- 308.4.4
+- 308.4.5
+- '309.1'
+- '309.2'
+- '309.3'
+- '310.1'
+- '310.2'
+- '310.3'
+- '310.4'
+- 310.4.1
+- 310.4.2
+- '310.5'
+- 310.5.1
+- 310.5.2
+- '311.1'
+- 311.1.1
+- 311.1.2
+- '311.2'
+- 311.2.1
+- 311.2.2
+- '311.3'
+- 311.3.1
+- '312.1'
+- 312.1.1
+- '312.2'
+- '312.3'
 - '502.1'
 - '503.1'
 - 503.1.1

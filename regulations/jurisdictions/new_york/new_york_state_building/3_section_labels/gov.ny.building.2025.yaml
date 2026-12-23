@@ -118,6 +118,23 @@ labels:
       3 (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): occupant loads from each room''s function.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:aerosol_product:
+    label: reference
+    topic: definitions
+    reason: 'Defines AEROSOL PRODUCT and its Levels 1 to 3 by chemical heat of combustion (8,600 and 13,000 Btu/lb): how a
+      product is classed, a word 311.2 and Table 307.1.1 use; no requirement on a building.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 32
+      lines:
+      - 47
+      - 47
+      quote: '[F] AEROSOL PRODUCT. A combination of a container, a propellant and a material that is dispensed.'
+    piece_sha256: 8330991f26dc6d9dacc29a974c55d68cd1739561f97b88e7bccf6bc2b4326747
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:aggregate:
     label: reference
     topic: definitions
@@ -557,6 +574,44 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-25); no recorded labeling run. Section group 6b.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:baled_cotton:
+    label: reference
+    topic: definitions
+    reason: 'Defines BALED COTTON, a word 307.5 and Table 307.1.1 use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 34
+      lines:
+      - 36
+      - 38
+      quote: '[F] BALED COTTON. A natural seed fiber wrapped in and secured with industry accepted materials, usually consisting
+        of burlap, woven polypropylene, polyethylene or cotton or sheet polyethylene, and secured with steel, synthetic or
+        wire bands or wire; also includes linters (lint removed from the cottonseed) and motes (residual materials from the
+        ginning process).'
+    piece_sha256: d7703170cafdca666e06e42d9aacd0f522dfaee151f5fbb22447744a030c6ddc
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
+      brought in by the roman-type match.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  202:baled_cotton_densely_packed:
+    label: reference
+    topic: definitions
+    reason: 'Defines BALED COTTON, DENSELY PACKED by its packing density (not less than 22 pounds per cubic foot) and bale
+      dimensions: a threshold that says what to call it, used by 307.5 and Table 307.1.1; no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 34
+      lines:
+      - 39
+      - 40
+      quote: '[F] BALED COTTON, DENSELY PACKED. Cotton made into banded bales with a packing density of not less than 22 pounds
+        per cubic foot (360 kg/m[fn3]), and dimensions complying with the following:'
+    piece_sha256: eb974993f4dd9fbd13404dcb15c385cdb6dcdc8f605ffd91ba5c6e843897c5ec
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:basement:
     label: reference
     topic: definitions
@@ -605,6 +660,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Also Chapter 4 part b. Section
       group 9h.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:boarding_house:
+    label: reference
+    topic: definitions
+    reason: 'Defines BOARDING HOUSE, a word 310.2 to 310.4 use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 35
+      lines:
+      - 11
+      - 12
+      quote: '[BG] BOARDING HOUSE. A building arranged or used for lodging for compensation, with or without meals, and not
+        occupied as a single-family unit.'
+    piece_sha256: 287a5d374a224e6ac5a6c8edf2d5409f879dda45dc33f5fef5d7011f1e47f7e3
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:boiling_point:
     label: reference
@@ -747,6 +819,24 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 9h.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:capacitor_energy_storage_system:
+    label: reference
+    topic: definitions
+    reason: 'Defines CAPACITOR ENERGY STORAGE SYSTEM, a word Table 307.1.1 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 35
+      lines:
+      - 51
+      - 52
+      quote: '[F] CAPACITOR ENERGY STORAGE SYSTEM. A stationary, rechargeable energy storage system consisting of capacitors,
+        chargers, controls and associated electrical equipment designed to provide electrical power to a building or facility.'
+    piece_sha256: 972fce0e8a0000c57b0b6650765b984e08a3f1b7aea8bcd762cf8c183452775a
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
+      brought in by the roman-type match.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:care_suite:
     label: reference
     topic: definitions
@@ -834,6 +924,24 @@ labels:
       in by section group 7c (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): a term EXISTING BUILDING uses.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:clinic_outpatient:
+    label: reference
+    topic: definitions
+    reason: 'Defines CLINIC, OUTPATIENT (medical care on less than a 24-hour basis to persons not rendered incapable of self-preservation),
+      a word 304.1 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 37
+      lines:
+      - 18
+      - 19
+      quote: '[BG] CLINIC, OUTPATIENT. Buildings or portions thereof used to provide medical care on less than a 24-hour basis
+        to persons who are not rendered incapable of self-preservation by the services provided.'
+    piece_sha256: b8578c56e9c4023ca9ed890f923d96384b45c2da2217c59f9a1ef316df34582d
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:closed_system:
     label: reference
     topic: definitions
@@ -886,6 +994,42 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Also Chapter 4 part c. Section
       group 9a.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:combustible_dust:
+    label: reference
+    topic: definitions
+    reason: 'Defines COMBUSTIBLE DUST (finely divided solid material 420 microns or less in diameter), a word 307.4 uses:
+      a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 37
+      lines:
+      - 43
+      - 44
+      quote: '[F] COMBUSTIBLE DUST. Finely divided solid material that is 420 microns or less in diameter and which, when
+        dispersed in air in the proper proportions, could be ignited by a flame, spark or other source of ignition.'
+    piece_sha256: 7cc091b529375941482fec8cabb80781f43eac098e6725b165beedc568e6447f
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  202:combustible_fibers:
+    label: reference
+    topic: definitions
+    reason: 'Defines COMBUSTIBLE FIBERS (not densely packed baled cotton), a word 307.5 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 37
+      lines:
+      - 46
+      - 48
+      quote: '[F] COMBUSTIBLE FIBERS. Readily ignitable and free-burning materials in a fibrous or shredded form, such as
+        cocoa fiber, cloth, cotton, excelsior, hay, hemp, henequen, istle, jute, kapok, oakum, rags, sisal, Spanish moss,
+        straw, tow, wastepaper, certain synthetic fibers or other like materials.'
+    piece_sha256: 94bdb51cdfe4621d8461f98637846ad01301340a6a582b636b7281d1281bc5c4
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:combustible_liquid:
     label: reference
@@ -1034,6 +1178,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 7 part d.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:congregate_living_facilities:
+    label: reference
+    topic: definitions
+    reason: 'Defines CONGREGATE LIVING FACILITIES, a word 310.2 to 310.4 use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 38
+      lines:
+      - 42
+      - 43
+      quote: '[BG] CONGREGATE LIVING FACILITIES. A building or part thereof that contains sleeping units where residents share
+        bathroom or kitchen facilities, or both.'
+    piece_sha256: 17d9ecc08f0ca007ab3e438e369073ec98ca3280af2bbea2bffe0a26e19b64f3
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:constant_latching_bolt:
     label: reference
     topic: definitions
@@ -1085,6 +1246,25 @@ labels:
       in by section group 7c (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): a term CERTIFICATE OF OCCUPANCY
       uses.'
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:control_area:
+    label: reference
+    topic: definitions
+    reason: 'Defines CONTROL AREA (spaces within a building where hazardous materials not exceeding the maximum allowable
+      quantities are stored, dispensed, used or handled), a word 307.1, 309.2 and Tables 307.1(1) and 307.1(2) use: a definition,
+      no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 39
+      lines:
+      - 9
+      - 10
+      quote: '[F] CONTROL AREA. Spaces within a building where quantities of hazardous materials not exceeding the maximum
+        allowable quan- tities per control area are stored, dispensed, used or handled.'
+    piece_sha256: fac84f855ff83aec79dca8d714541354fa6950a746a4fbec04b289b51b4cafe6
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:cornice:
     label: reference
@@ -1308,6 +1488,25 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 6e.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:day_box:
+    label: reference
+    topic: definitions
+    reason: 'Defines DAY BOX (a portable magazine for explosive materials), a word Table 307.1(1)''s note e uses: a definition,
+      no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 40
+      lines:
+      - 12
+      - 13
+      quote: '[F] DAY BOX. A portable magazine designed to hold explosive materials constructed in accordance with the requirements
+        for a Type 3 magazine as defined and classified in Chapter 56 of the Fire Code of New York State.'
+    piece_sha256: bab946b0d6b4286be5946243573cf045cb611bdc5839f5eac5b97cce6a723d59
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
+      brought in by the roman-type match.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:dead_bolt:
     label: reference
     topic: definitions
@@ -1460,6 +1659,23 @@ labels:
     piece_sha256: cac0f16373c749698480603a3855bd07abe7672f4c554ba4d87499373412e8e3
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part c.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:detoxification_facilities:
+    label: reference
+    topic: definitions
+    reason: 'Defines DETOXIFICATION FACILITIES, a word 308.3 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 41
+      lines:
+      - 9
+      - 10
+      quote: '[BG] DETOXIFICATION FACILITIES. Facilities that provide treatment for substance abuse, serving care recipients
+        who are incapable of self-preservation or who are harmful to themselves or others.'
+    piece_sha256: 585a0da360042721de41632e34f521e57f7daac8776122cb43ce2bfb753c3363
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:dimensions:
     label: reference
@@ -1812,6 +2028,24 @@ labels:
     piece_sha256: 65a9038dea3a7ab0003f94553048ea778e10060dbb13040475c597ccff37ff97
     notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run. Section group 7f.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:exhausted_enclosure:
+    label: reference
+    topic: definitions
+    reason: 'Defines EXHAUSTED ENCLOSURE, a word the notes of Tables 307.1(1) and 307.1(2) use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 42
+      lines:
+      - 42
+      - 43
+      quote: '[F] EXHAUSTED ENCLOSURE. An appliance or piece of equipment that consists of a top, a back and two sides providing
+        a means of local exhaust for capturing gases, fumes, vapors and mists.'
+    piece_sha256: e4f3f78fe54608bacf8167f02fbf1eb7acc684f7d221aefd57d02305c745a90e
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
+      brought in by the roman-type match.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:existing_building:
     label: reference
@@ -2825,6 +3059,63 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:flammable_gas:
+    label: reference
+    topic: definitions
+    reason: 'Defines FLAMMABLE GAS and its Categories 1A and 1B by their flammability limits and burning velocity, measured
+      at 14.7 psi and 68°F per ASTM E681: how a gas is classed, a word 307.4, 307.5 and Table 307.1(1) use; no requirement
+      on a building.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 46
+      lines:
+      - 25
+      - 26
+      quote: '[F] FLAMMABLE GAS. A material that is a gas at 68°F (20°C) or less at 14.7 pounds per square inch atmosphere
+        (psia) (101 kPa) of pres- sure [a material that has a boiling point of 68°F (20°C) or less at 14.7 psia (101 kPa)]
+        subdivided as follows:'
+    piece_sha256: 6d0acfb2431935bee03d0a6926d150f06f9bfa31ee878c8af07a58ba4902788a
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  202:flammable_liquid:
+    label: reference
+    topic: definitions
+    reason: 'Defines FLAMMABLE LIQUID and its Classes IA, IB and IC by flash point and boiling point: how a liquid is classed,
+      a term 307.4, 307.5 and Table 307.1(1) use; no requirement on a building.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 46
+      lines:
+      - 40
+      - 40
+      quote: '[F] FLAMMABLE LIQUID. A liquid having a closed cup flash point below 100°F (38°C).'
+    piece_sha256: 4f50018486dcc5bc8d60d88af66a445049dd6eb1b6a69c353378d2396866bb80
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term 307.4 and 307.5 print in italics inside a shared phrase ("flammable or combustible liquids"), which the italics
+      reader doesn''t match (sources.yaml italic_not_defined), and Table 307.1(1) prints in roman.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  202:flammable_solid:
+    label: reference
+    topic: definitions
+    reason: 'Defines FLAMMABLE SOLID, a word 307.5 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 46
+      lines:
+      - 48
+      - 50
+      quote: '[F] FLAMMABLE SOLID. A solid, other than a blasting agent or explosive, that is capable of causing fire through
+        friction, absorption or moisture, spontaneous chemical change, or retained heat from manufacturing or processing,
+        or which has an ignition temperature below 212°F (100°C) or which burns so vigorously and persistently when ignited
+        as to create a serious hazard.'
+    piece_sha256: b22382ea09d669d0d844c5a856c76a28de939444d0fa9a65c4ea1284e9836d33
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:flash_point:
     label: reference
     topic: definitions
@@ -2936,6 +3227,60 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 4 part a.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:foster_care_facilities:
+    label: reference
+    topic: definitions
+    reason: 'Defines FOSTER CARE FACILITIES (care to more than five children 2 1/2 years of age or less), a word 308.3 uses:
+      a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 47
+      lines:
+      - 39
+      - 39
+      quote: '[BG] FOSTER CARE FACILITIES. Facilities that provide care to more than five children, 2 1/2 years of age or
+        less.'
+    piece_sha256: 8b597a8b36f30f143e99b7e70677b1c23c2c13044e511bac267b8da89614bef4
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  202:fuel_cell_power_system_stationary:
+    label: reference
+    topic: definitions
+    reason: 'Defines FUEL CELL POWER SYSTEM, STATIONARY and its three kinds, a word Table 307.1.1 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 47
+      lines:
+      - 46
+      - 47
+      quote: '[F] FUEL CELL POWER SYSTEM, STATIONARY. A stationary energy-generation system that converts the chemical energy
+        of a fuel and oxidant to electric energy (DC or AC electricity) by an electrochemical process.'
+    piece_sha256: de37e3c7601c2a3bd052e62c49a8f726d52ca86024aefef261db700c1f931b04
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
+      brought in by the roman-type match.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  202:fuel_gas_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Says which publication the FUEL GAS CODE OF NEW YORK STATE is, a title Table 307.1.1 names: a definition, no
+      requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 47
+      lines:
+      - 54
+      - 55
+      quote: '[NY] FUEL GAS CODE OF NEW YORK STATE. The 2024 edition of the publication entitled “Fuel Gas Code of New York
+        State,” published by the International Code Council, Inc.'
+    piece_sha256: 3f0ebfc6505753380a813504bfdeedc0a0b2c7a4400c806ad2b64b92133fdefe
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:gaming:
     label: reference
     topic: definitions
@@ -2953,6 +3298,43 @@ labels:
     notes: 'Drafted by hand in a Claude Code session (2026-11-23); no recorded labeling run. Brought in for section group
       3 (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): occupant loads from each room''s function.'
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:gaming_area:
+    label: reference
+    topic: definitions
+    reason: 'Defines GAMING AREA, a word 303.3 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 48
+      lines:
+      - 6
+      - 8
+      quote: '[BE] GAMING AREA. Single or multiple areas of a building or facility where gaming machines or tables are present
+        and gaming occurs, including but not limited to, primary casino gaming areas, VIP gaming areas, high-roller gaming
+        areas, bar tops, lobbies, dedicated rooms or spaces such as in retail or restaurant establishments, sports books and
+        tournament areas.'
+    piece_sha256: bb7b438df5537cbff484fdc856b43e7dd7ae7541fe7164b8c4ec7feca45ae936
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  202:gas_cabinet:
+    label: reference
+    topic: definitions
+    reason: 'Defines GAS CABINET, a word the notes of Tables 307.1(1) and 307.1(2) use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 48
+      lines:
+      - 13
+      - 14
+      quote: '[F] GAS CABINET. A fully enclosed, ventilated noncombustible enclosure used to provide an isolated environment
+        for compressed gas cylinders in storage or use.'
+    piece_sha256: 90b9b577882768b1c557457d0627b9256672c83562c3fc05d2902660ff16ca9b
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
+      brought in by the roman-type match.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:gas_room:
     label: reference
@@ -3151,6 +3533,23 @@ labels:
     piece_sha256: da312c049ff9ef383c20daa48ba6a3aead7a5c5e4a8fe6827e90bafc823d7229
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 7 part d.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:group_home:
+    label: reference
+    topic: definitions
+    reason: 'Defines GROUP HOME, a word 308.2 and 310.5 use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 48
+      lines:
+      - 53
+      - 54
+      quote: '[BG] GROUP HOME. A facility for social rehabilitation, substance abuse or mental health problems that contains
+        a group housing arrangement that provides custodial care but does not provide medical care.'
+    piece_sha256: 578d8b5b1aa9717ed0f0e75877847056ca32aedc63f940d0919c93c8f3bb4118
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:guard:
     label: reference
@@ -3378,6 +3777,25 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 4 part f.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:higher_education_laboratory:
+    label: flag
+    topic: definitions
+    reason: 'Defines HIGHER EDUCATION LABORATORY (laboratories in Group B occupancies used for education above the 12th grade),
+      and limits what such a laboratory may do: the storage, use and handling of chemicals only for testing, analysis, teaching,
+      research or developmental activities on a nonproduction basis; a limit inside a definition, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 49
+      lines:
+      - 38
+      - 39
+      quote: Storage, use and handling of chemicals in such laboratories shall be limited to purposes related to testing,
+        analysis, teaching, research or developmental activities on a nonproduction basis.
+    piece_sha256: 78c674a9370d6fdd3786e91d9e98319b0433a4f47004c4e29e1745e363503461
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:highly_toxic:
     label: reference
     topic: definitions
@@ -3564,6 +3982,24 @@ labels:
     piece_sha256: 4bd4e89b5bb51db986d3ab0be389b40662b3ee5b2bc899155c5f0a31beccefab
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part c.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:inert_gas:
+    label: reference
+    topic: definitions
+    reason: 'Defines INERT GAS, a word Table 307.1(1) uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 50
+      lines:
+      - 47
+      - 48
+      quote: '[F] INERT GAS. A gas that is capable of reacting with other materials only under abnormal conditions such as
+        high temperatures, pres- sures and similar extrinsic physical forces.'
+    piece_sha256: 754fe845b7a1083d5c150dcaff66103cda42b5998cb214fa17713d220df5f8df
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
+      brought in by the roman-type match.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:information_technology_equipment_ite:
     label: reference
@@ -3978,6 +4414,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:live_fire_training_building:
+    label: reference
+    topic: definitions
+    reason: 'Defines LIVE FIRE TRAINING BUILDING, a word 312.1 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 52
+      lines:
+      - 29
+      - 30
+      quote: '[NY] LIVE FIRE TRAINING BUILDING. A building in which live fire training, fire, rescue, hazmat, and/or other
+        related training evolu- tions are conducted on a repetitive basis.'
+    piece_sha256: 3fbbf0c7b74782c812bc14fafed1c890b821a86d055f017bb55d7595e92a9eb5
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:live_load:
     label: reference
     topic: definitions
@@ -4307,6 +4760,22 @@ labels:
       of section group 1 (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): a section that tightens a drafted
       table''s limit for some condition.'
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:medical_care:
+    label: reference
+    topic: definitions
+    reason: 'Defines MEDICAL CARE, a word 308.3 and its conditions use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 53
+      lines:
+      - 52
+      - 52
+      quote: '[BG] MEDICAL CARE. Care involving medical or surgical procedures, nursing or for psychiatric purposes.'
+    piece_sha256: 25be003411ef9cbfa07ef0632eed39e6f3cec31806d3b11be74c84efed2fc076
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:membrane_penetration:
     label: reference
@@ -4905,6 +5374,22 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part c.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:personal_care_service:
+    label: reference
+    topic: definitions
+    reason: 'Defines PERSONAL CARE SERVICE, a word 305.2 uses: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 57
+      lines:
+      - 3
+      - 3
+      quote: '[BG] PERSONAL CARE SERVICE. The care of persons who do not require medical care.'
+    piece_sha256: a080c92b797109c33709eec4d2d7841d2f71468985f6893df89e1178afe97534
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:photoluminescent:
     label: reference
     topic: definitions
@@ -5089,6 +5574,22 @@ labels:
     piece_sha256: e66fa2394dfd7630998f331014f20a8c06eaac52637121b02e6614914e32becf
     notes: Drafted by hand in a Claude Code session (2026-11-25); no recorded labeling run. Section group 6b.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:psychiatric_hospitals:
+    label: reference
+    topic: definitions
+    reason: 'Sends the reader from PSYCHIATRIC HOSPITALS to HOSPITALS AND PSYCHIATRIC HOSPITALS: a pointer, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 58
+      lines:
+      - 13
+      - 13
+      quote: PSYCHIATRIC HOSPITALS. See “Hospitals and psychiatric hospitals.”
+    piece_sha256: 58111314cc8096689b064513e329ac8236ba0e1cc9ed79b19bed1957e160e8bc
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:public_entrance:
     label: reference
@@ -5293,6 +5794,25 @@ labels:
     piece_sha256: e35665379fd473a65110bcdffb179c02fe42a2a5a0399efb77444a8a55e16c8f
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part b.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:residential_aircraft_hangar:
+    label: reference
+    topic: definitions
+    reason: 'Defines RESIDENTIAL AIRCRAFT HANGAR (an accessory building less than 2,000 square feet and 20 feet in building
+      height on a one- or two-family property): a threshold that says what to call it, a word 312.3 uses; no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 59
+      lines:
+      - 3
+      - 4
+      quote: '[BG] RESIDENTIAL AIRCRAFT HANGAR. An accessory building less than 2,000 square feet (186 m[fn2]) and 20 feet
+        (6096 mm) in building height constructed on a one- or two-family property where aircraft are stored.'
+    piece_sha256: ee20cb4994eea48135bf888e045db7296e7c41f77b8605c30d5cc6d77107a5f5
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
+      brought in by the roman-type match.'
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:residential_code_of_new_york_state:
     label: reference
@@ -6395,6 +6915,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 9c.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:transient:
+    label: reference
+    topic: definitions
+    reason: 'Defines TRANSIENT (occupancy of a dwelling unit or sleeping unit for not more than 30 days), a word 310.2 and
+      310.4 use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 65
+      lines:
+      - 20
+      - 20
+      quote: '[BG] TRANSIENT. Occupancy of a dwelling unit or sleeping unit for not more than 30 days.'
+    piece_sha256: 3d041f4d18844c7446e48a71f6bfc1853d4d101faad714cf13bb0f41395a7ac1
+    notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
+      a term its sections use, by the book''s italics.'
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   202:trim:
     label: reference
     topic: definitions
@@ -6768,6 +7305,1163 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part c.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  '301':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 9
+      - 9
+      quote: SECTION 301—SCOPE
+    piece_sha256: 40f22d2950bbd7170a07921bdfb1c0d05c0d4adc237ec3cc0e20290ca2299439
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '301.1':
+    label: reference
+    topic: uses
+    reason: 'Scope only: Chapter 3 controls how buildings and structures are classified by occupancy and use; its sections
+      are labeled one by one.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 10
+      - 10
+      quote: 301.1 General. The provisions of this chapter shall control the classification of all buildings and structures
+        as to occupancy and use.
+    piece_sha256: 723e602e59bbd78f46b9608dae9410bfad99d741e98f830fcc375b514bc5f6eb
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '302':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 13
+      - 13
+      quote: SECTION 302—OCCUPANCY CLASSIFICATION AND USE DESIGNATION
+    piece_sha256: 50d4272f37cf41cc4a79626b7b34de402f6bcf0fadcc16e92deec0a5fab2df0a
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '302.1':
+    label: flag
+    topic: uses
+    reason: 'Every structure is classified into one or more of the ten occupancy groups by its purpose; a space used for different
+      purposes at different times meets every one''s requirements; multiple groups comply with Section 508; an unlisted purpose
+      takes the group it most nearly resembles; an occupiable roof is classified too and complies with 503.1.4: the architect''s
+      statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 15
+      - 16
+      quote: Structures shall be classified into one or more of the occupancy groups specified in this section based on the
+        nature of the hazards and risks to building occupants generally associated with the intended purpose of the building
+        or structure.
+    piece_sha256: 4b7d9d4e525d43e01e8f7e80af54f9c7f9fec7aa53a2fd251547f0c11ca6e727
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '302.2':
+    label: reference
+    topic: uses
+    reason: 'Says occupancy groups contain subordinate uses, named in each group''s description, and that Chapter 4 and other
+      parts of the code limit certain uses: a pointer, no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 32
+      - 32
+      quote: 302.2 Use designation. Occupancy groups contain subordinate uses having similar hazards and risks to building
+        occupants.
+    piece_sha256: 0eb91c990f60a35aeac1c54fe6c7e8904eea3f9082049592690bc67918b2835c
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '303':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 35
+      - 35
+      quote: SECTION 303—ASSEMBLY GROUP A
+    piece_sha256: 6b42f3c28a1b4e3c7275397cddec99e83f07f15bffb63a61c623807cc73d6aac
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '303.1':
+    label: flag
+    topic: uses
+    reason: 'Says which uses are Assembly Group A (gathering for civic, social or religious functions, recreation, food or
+      drink, awaiting transportation): the group every Group A limit turns on, the architect''s statement, which a person
+      confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 36
+      - 38
+      quote: 303.1 Assembly Group A. Assembly Group A occupancy includes, among others, the use of a building or structure,
+        or a portion thereof, for the gathering of persons for purposes such as civic, social or religious functions; recreation,
+        food or drink consumption or awaiting transportation.
+    piece_sha256: de38980c70718d11fb006e04b9ff4614bb28d5f5983c52c64bf4742153f93aeb
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  303.1.1:
+    label: rule
+    topic: uses
+    reason: 'A building or tenant space used for assembly with an occupant load of less than 50 persons is Group B, not Group
+      A: code can check the stated group against the occupant load (Section 1004).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 39
+      - 40
+      quote: 303.1.1 Small buildings and tenant spaces. A building or tenant space used for assembly purposes with an occupant
+        load of less than 50 persons shall be classified as a Group B occupancy.
+    piece_sha256: 0d014fcf0ebfd614bfda7fe8f3730acb4230351a819200054b372aae47d457bc
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  303.1.2:
+    label: rule
+    topic: uses
+    reason: 'A room or space used for assembly that is accessory to another occupancy and has an occupant load of less than
+      50 persons, or is less than 750 square feet in area, is Group B or part of that occupancy: code can check the room''s
+      occupant load and area; whether it is accessory is the architect''s statement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 42
+      - 43
+      quote: 1. A room or space used for assembly purposes with an occupant load of less than 50 persons and accessory to
+        another occupancy shall be classified as a Group B occupancy or as part of that occupancy.
+    piece_sha256: 783b9c6ad3482984b31d8615aa31321b956a3545d9bb26c009e4a8932edc0563
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  303.1.3:
+    label: flag
+    topic: uses
+    reason: 'A room or space used for assembly that is associated with a Group E occupancy is not a separate occupancy: the
+      architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 46
+      - 47
+      quote: 303.1.3 Associated with Group E occupancies. A room or space used for assembly purposes that is associated with
+        a Group E occupancy is not considered a separate occupancy.
+    piece_sha256: 5568f97581bd235a5f4fe6738990d4f880d1fbbddc8c98c25c840af0d5d446b7
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  303.1.4:
+    label: rule
+    topic: uses
+    reason: 'Religious educational rooms and religious auditoriums accessory to a place of religious worship, with occupant
+      loads of less than 100 per room or space, are not separate occupancies: code can check each room''s occupant load; whether
+      a room is one of these is the architect''s statement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 48
+      - 49
+      quote: 303.1.4 Accessory to places of religious worship. Accessory religious educational rooms and religious auditoriums
+        with occu- pant loads of less than 100 per room or space are not considered separate occupancies.
+    piece_sha256: 49c9d9f4002742c6229cf4965100d07b8c3ad80929b5ec87c31c70134e6e78cc
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  303.1.5:
+    label: flag
+    topic: uses
+    reason: 'Special amusement areas comply with Section 411 (only its 411.4 is brought in): not in the model, a person''s
+      check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 50
+      - 50
+      quote: 303.1.5 Special amusement areas. Special amusement areas shall comply with Section 411.
+    piece_sha256: 09bc16dc711c5709eff56f6cb4c457f39d52bce22761b0ddcf6d2a50202e0697
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '303.2':
+    label: flag
+    topic: uses
+    reason: 'Says which assembly uses are Group A-1 (usually fixed seating, for the performing arts or motion pictures), with
+      its list: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 68
+      lines:
+      - 51
+      - 52
+      quote: '303.2 Assembly Group A-1. Group A-1 occupancy includes assembly uses, usually with fixed seating, intended for
+        the production and viewing of the performing arts or motion pictures, including but not limited to:'
+    piece_sha256: 0ee4aa7003c90f9e0f6f84ca060f435d5ec58e9df701ea253e1df285e0b74252
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '303.3':
+    label: flag
+    topic: uses
+    reason: 'Says which assembly uses are Group A-2 (food and/or drink consumption), with its list: the architect''s statement,
+      which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 69
+      lines:
+      - 6
+      - 7
+      quote: '303.3 Assembly Group A-2. Group A-2 occupancy includes assembly uses intended for food and/or drink consumption,
+        including but not limited to:'
+    piece_sha256: 62e15cbd9dc11553ba6fc0693b0606e1024d7b36938be748c04d406f74bb6703
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '303.4':
+    label: flag
+    topic: uses
+    reason: 'Says which assembly uses are Group A-3 (worship, recreation or amusement, and assembly not classified elsewhere
+      in Group A), with its list: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 69
+      lines:
+      - 13
+      - 14
+      quote: '303.4 Assembly Group A-3. Group A-3 occupancy includes assembly uses intended for worship, recreation or amusement
+        and other assembly uses not classified elsewhere in Group A, including but not limited to:'
+    piece_sha256: 8f6737315b6c239516a865f05235341cf49e144187ed8217534598233030e26d
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '303.5':
+    label: flag
+    topic: uses
+    reason: 'Says which assembly uses are Group A-4 (viewing indoor sporting events and activities with spectator seating),
+      with its list: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 69
+      lines:
+      - 33
+      - 34
+      quote: '303.5 Assembly Group A-4. Group A-4 occupancy includes assembly uses intended for viewing of indoor sporting
+        events and activi- ties with spectator seating, including but not limited to:'
+    piece_sha256: 18165efd9d6ee58192b6fcf349c0c1f7d77c6f690501ffdad0dc8f71e1fc340b
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '303.6':
+    label: flag
+    topic: uses
+    reason: 'Says which assembly uses are Group A-5 (taking part in or viewing outdoor activities), with its list: the architect''s
+      statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 69
+      lines:
+      - 39
+      - 40
+      quote: '303.6 Assembly Group A-5. Group A-5 occupancy includes assembly uses intended for participation in or viewing
+        outdoor activities, including but not limited to:'
+    piece_sha256: 2d144c9f1ab6834049aad110d055b9760cfa915983b6297cc5902b0464370ce1
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '304':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 69
+      lines:
+      - 45
+      - 45
+      quote: SECTION 304—BUSINESS GROUP B
+    piece_sha256: 26c5cd108bdf8ae59a785445f2574e91b30b5474b7a3d1f116804c0210f60355
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '304.1':
+    label: flag
+    topic: uses
+    reason: 'Says which uses are Business Group B (office, professional or service-type transactions), with its list; one
+      line turns on an area, of a room whose use the architect states (food processing establishments and commercial kitchens
+      not more than 2,500 square feet): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 69
+      lines:
+      - 46
+      - 47
+      quote: 304.1 Business Group B. Business Group B occupancy includes, among others, the use of a building or structure,
+        or a portion thereof, for office, professional or service-type transactions, including storage of records and accounts.
+    piece_sha256: ce1639f611ae2540104f1630a1673df0f417c8da8243b25b0f345375e72bbe90
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '304.2':
+    label: flag
+    topic: uses
+    reason: 'Airport traffic control towers comply with Section 412.2 (only its 412.2.2 is brought in): not in the model,
+      a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 22
+      - 22
+      quote: 304.2 Airport traffic control towers. Airport traffic control towers shall comply with Section 412.2.
+    piece_sha256: 22f972d89653be26856d78adb581579408f0cc0ec7778e5913eecb58b080ba04
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '304.3':
+    label: flag
+    topic: uses
+    reason: 'Ambulatory care facilities comply with Section 422 (422.1 to 422.3 are brought in): whether the building holds
+      one is the architect''s statement, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 23
+      - 23
+      quote: 304.3 Ambulatory care facilities. Ambulatory care facilities shall comply with Section 422.
+    piece_sha256: 965eb7d2f48cf9cd9185ab944f2d6c69e299258e9607c250fbe7b12eb7834392
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '304.4':
+    label: flag
+    topic: uses
+    reason: 'Higher education laboratories comply with Section 428 (only its 428.3.5 is brought in): not in the model, a person''s
+      check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 24
+      - 24
+      quote: 304.4 Higher education laboratories. Higher education laboratories shall comply with Section 428.
+    piece_sha256: 40b5673373f0fe79ecb745144c51588f54f3e860bf4f9d602fb975b762b8219b
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '305':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 25
+      - 25
+      quote: SECTION 305—EDUCATIONAL GROUP E
+    piece_sha256: 698e056406b05dda6170646e356f40ed34a1c963e1991eec16a77ee5e5a69ddd
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '305.1':
+    label: flag
+    topic: uses
+    reason: 'Says which uses are Educational Group E (six or more persons at any one time for educational purposes through
+      the 12th grade): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 26
+      - 27
+      quote: 305.1 Educational Group E. Educational Group E occupancy includes, among others, the use of a building or structure,
+        or a portion thereof, by six or more persons at any one time for educational purposes through the 12th grade.
+    piece_sha256: 46d705e9356b8228058b96ef2bf3f2303b42ea230b27610051499bd6523dda9d
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  305.1.1:
+    label: rule
+    topic: uses
+    reason: 'Religious educational rooms and religious auditoriums accessory to a place of religious worship (303.1.4), with
+      occupant loads of less than 100 per room or space, are Group A-3, not Group E: code can check each room''s occupant
+      load; whether a room is one of these is the architect''s statement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 28
+      - 30
+      quote: 305.1.1 Accessory to places of religious worship. Religious educational rooms and religious auditoriums, which
+        are accessory to places of religious worship in accordance with Section 303.1.4 and have occupant loads of less than
+        100 per room or space, shall be classified as Group A-3 occupancies.
+    piece_sha256: da66370910560a2489721fdf18a36f333bdcb69ae42e6a7be98f5c0cb5094068
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '305.2':
+    label: flag
+    topic: uses
+    reason: 'Day care for more than five children older than 2 1/2 years, for fewer than 24 hours a day, is Group E: the number
+      and ages of the children are the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 31
+      - 32
+      quote: 305.2 Group E, day care facilities. This group includes buildings and structures or portions thereof occupied
+        by more than five chil- dren older than 2 1/2 years of age who receive educational, supervision or personal care services
+        for fewer than 24 hours per day.
+    piece_sha256: 462d5d7f1664ffbdbbb4f4a743d1ac8ab040e4931155523225596d769ec05744
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  305.2.1:
+    label: flag
+    topic: uses
+    reason: 'Day care during religious functions within a place of religious worship is part of the primary occupancy: the
+      architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 33
+      - 34
+      quote: 305.2.1 Within places of religious worship. Rooms and spaces within places of religious worship providing such
+        day care during religious functions shall be classified as part of the primary occupancy.
+    piece_sha256: aabedb8adb0ade9039944eaf91ddf49ba1a5bd9605ea685217aac94caf4abf56
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  305.2.2:
+    label: flag
+    topic: uses
+    reason: 'Five or fewer children receiving such day care: part of the primary occupancy, not Group E: the architect''s
+      statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 35
+      - 36
+      quote: 305.2.2 Five or fewer children. A facility having five or fewer children receiving such day care shall be classified
+        as part of the primary occupancy.
+    piece_sha256: f3150508974316b381a7e151aa29f5bdfcbdbaa9692e3428621e324b9e859b25
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  305.2.3:
+    label: flag
+    topic: uses
+    reason: 'Five or fewer children receiving such day care within a dwelling unit: Group R-3, or the Residential Code of
+      New York State: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 37
+      - 39
+      quote: 305.2.3 Five or fewer children in a dwelling unit. A facility such as the above within a dwelling unit and having
+        five or fewer chil- dren receiving such day care shall be classified as a Group R-3 occupancy or shall comply with
+        the Residential Code of New York State.
+    piece_sha256: 63f8f6eb32ff5680fb75bd36d1a1f8274ccd6f068e8de9e1b5ad8766a4258b7f
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '305.3':
+    label: flag
+    topic: uses
+    reason: 'Storm shelters are provided for Group E occupancies where Section 423.5 requires them (not brought in): a person''s
+      check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 40
+      - 41
+      quote: 305.3 Storm shelters in Group E occupancies. Storm shelters shall be provided for Group E occupancies where required
+        by Section 423.5.
+    piece_sha256: 44ad979b8dd90af9b19ecb8297fe2066c536a56bc4719d9dbd2b1c14543c4768
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '306':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 42
+      - 42
+      quote: SECTION 306—FACTORY GROUP F
+    piece_sha256: cf4a994136ff1bb9225bd4d122d90145dab6bf9add7f60b64ef35dbe81890517
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '306.1':
+    label: flag
+    topic: uses
+    reason: 'Says which uses are Factory Industrial Group F (assembling, fabricating, manufacturing, packaging, repair or
+      processing not classified Group H or Group S): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 43
+      - 45
+      quote: 306.1 Factory Industrial Group F. Factory Industrial Group F occupancy includes, among others, the use of a building
+        or structure, or a portion thereof, for assembling, disassembling, fabricating, finishing, manufacturing, packaging,
+        repair or processing operations that are not classified as a Group H hazardous or Group S storage occupancy.
+    piece_sha256: a8b5cc6e94d00b8136d9f691a79fedd4ecc4831646c104d35a9e56dbf2ad0b7d
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '306.2':
+    label: flag
+    topic: uses
+    reason: 'Factory industrial uses that are not Group F-2 are Group F-1, with its list; one line turns on an area, of a
+      room whose use the architect states (food processing establishments and commercial kitchens more than 2,500 square feet):
+      the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 70
+      lines:
+      - 46
+      - 47
+      quote: '306.2 Moderate-hazard factory industrial, Group F-1. Factory industrial uses that are not classified as Factory
+        Industrial F-2 Low Hazard shall be classified as F-1 Moderate Hazard and shall include, but not be limited to, the
+        following:'
+    piece_sha256: ffb3fbf1a775336331515c47db7cf142adb8399c221ab85054ed27a84c3ec896
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  306.2.1:
+    label: flag
+    topic: uses
+    reason: 'Aircraft manufacturing facilities comply with Section 412.6 (brought in): whether the building is one is the
+      architect''s statement, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 71
+      lines:
+      - 49
+      - 49
+      quote: 306.2.1 Aircraft manufacturing facilities. Aircraft manufacturing facilities shall comply with Section 412.6.
+    piece_sha256: 640ae20b75f522ddd7f800d61903dee1a7a1dd9dcac5a04f45f215c1d5800ac8
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '306.3':
+    label: flag
+    topic: uses
+    reason: 'Says which factory industrial uses are Group F-2 (noncombustible materials, no significant fire hazard in finishing,
+      packing or processing), with its list: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 71
+      lines:
+      - 50
+      - 52
+      quote: '306.3 Low-hazard factory industrial, Group F-2. Factory industrial uses that involve the fabrication or manufacturing
+        of noncom- bustible materials that during finishing, packing or processing do not involve a significant fire hazard
+        shall be classified as Group F-2 occupancies and shall include, but not be limited to, the following:'
+    piece_sha256: e8249cb06c0509e9c94f00cf9fdbf46699b85d00b730bde5fbc05b89ba0d0600
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 72
+      lines:
+      - 11
+      - 11
+      quote: SECTION 307—HIGH-HAZARD GROUP H
+    piece_sha256: 4ff4c422a155337e3bc4a9d19bfc86a9cfd208324f700aecb584f9b4685b2968
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307.1':
+    label: flag
+    topic: uses
+    reason: 'A use that manufactures, processes, generates or stores hazardous materials in quantities over those allowed
+      in control areas (Section 414, Tables 307.1(1) and 307.1(2)) is Group H, H-1 to H-5, and follows this section, Section
+      415 and the Fire Code of New York State; hazardous materials on roofs or canopies follow the Fire Code: the materials
+      and their quantities are not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 72
+      lines:
+      - 15
+      - 16
+      quote: Hazardous occupancies are classified in Groups H-1, H-2, H-3, H-4 and H-5 and shall be in accordance with this
+        section, the requirements of Section 415 and the Fire Code of New York State.
+    piece_sha256: 76997abf50df1a4e3eba26929c1428e48756742c5f8627fcac3aa7ee08abc9db
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  Table 307.1(1):
+    label: rule
+    topic: uses
+    reason: 'The maximum allowable quantity per control area of each material posing a physical hazard, in storage and in
+      closed and open use, the group the building becomes when it is exceeded, and notes a to p (the increases for sprinklers
+      and cabinets among them): numbers a stated quantity can be checked against; the quantities themselves are the architect''s
+      statement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 74
+      lines:
+      - 40
+      - 40
+      quote: d. Maximum allowable quantities shall be increased 100 percent in buildings equipped throughout with an automatic
+        sprinkler system in accordance with Section 903.3.1.1.
+    piece_sha256: 2a65041e9fd2be8cb7cfa2f6a0c6a5e724bb60ba7c018f9e6a5d4c7579590d78
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  Table 307.1(2):
+    label: rule
+    topic: uses
+    reason: 'The maximum allowable quantity per control area of corrosive, highly toxic and toxic materials, in storage and
+      in closed and open use, with notes a to i: numbers a stated quantity can be checked against; the quantities themselves
+      are the architect''s statement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 75
+      lines:
+      - 12
+      - 12
+      quote: Corrosives 5,000 500 5,000 500 1,000 100
+    piece_sha256: b2272c752fb5a681d7926be1caeb8bd89efd81c0e279f91afe4c058d396dd7e1
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  307.1.1:
+    label: flag
+    topic: uses
+    reason: 'Hazardous materials stored, used and handled as Table 307.1.1 describes don''t count toward the maximum allowable
+      quantities or make the occupancy Group H, and comply with the Fire Code of New York State: whether a material is one
+      of the table''s is a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 75
+      lines:
+      - 35
+      - 36
+      quote: '[F] 307.1.1 Occupancy Exemptions. Storage, use and handling of hazardous materials in accordance with Table
+        307.1.1 shall not be counted as contributing to Maximum Allowable Quantities and shall not cause classification of
+        an occupancy to be Group H.'
+    piece_sha256: 33afe0935cd384b1b6888c219f5eb23afc970a8c04282b367fee2bd00b95a542
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  Table 307.1.1:
+    label: flag
+    topic: uses
+    reason: 'The exemptions by material and by occupancy or application, each with its conditions (among them original packaging,
+      individual containers not exceeding 1.3 gallons, not more than 50 percent water-miscible liquids, 1-hour separation
+      by Section 707 or 711, Section 416, the Fire, Fuel Gas and Mechanical Codes of New York State) and note a: the materials
+      are not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 75
+      lines:
+      - 59
+      - 60
+      quote: To qualify for this allowance, such materials shall be packaged in individual containers not exceeding 1.3 gallons.
+    piece_sha256: ebbe5087bda3ae6a5ef6eaf2025f0eda77da4aea6b940e2449bec499de7de1b9
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307.2':
+    label: flag
+    topic: uses
+    reason: 'Hazardous materials in any quantity conform to this code, Section 414 among it, and the Fire Code of New York
+      State (neither brought in): a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 76
+      lines:
+      - 69
+      - 70
+      quote: '[F] 307.2 Hazardous materials. Hazardous materials in any quantity shall conform to the requirements of this
+        code, including Section 414, and the Fire Code of New York State.'
+    piece_sha256: 630ccb8062248cadb5856a97c96d9294ee438b0eb49e7548653df788820cfcce
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307.3':
+    label: flag
+    topic: uses
+    reason: 'Buildings containing materials that pose a detonation hazard are Group H-1, with its list of materials: not in
+      the model, the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 76
+      lines:
+      - 71
+      - 72
+      quote: '[F] 307.3 High-hazard Group H-1. Buildings and structures containing materials that pose a detonation hazard
+        shall be classified as Group H-1.'
+    piece_sha256: 8ecf0f00f9b208fcb929d477a1b70bcec70aedcf99c92ca1da62e794b0560dc6
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  307.3.1:
+    label: flag
+    topic: uses
+    reason: 'Which occupancies containing explosives are not Group H-1: certain Division 1.3 materials in Group H-2, Division
+      1.4 materials and certain articles in Group H-3: not in the model, the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 77
+      lines:
+      - 14
+      - 15
+      quote: '[F] 307.3.1 Occupancies containing explosives not classified as H-1. The following occupancies containing explosive
+        materials shall be classified as follows:'
+    piece_sha256: c0dd9c9c0207fd8e020df5d5fe71635eb2ba29088be4dc423901163f8989dcf4
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307.4':
+    label: flag
+    topic: uses
+    reason: 'Buildings containing materials that pose a deflagration hazard or a hazard from accelerated burning are Group
+      H-2, with its list of materials (liquids pressurized at more than 15 pounds per square inch gauge, gases with a burning
+      velocity greater than 3.9 inches per second): not in the model, the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 77
+      lines:
+      - 22
+      - 23
+      quote: '[F] 307.4 High-hazard Group H-2. Buildings and structures containing materials that pose a deflagration hazard
+        or a hazard from accelerated burning shall be classified as Group H-2.'
+    piece_sha256: 69401fd34497d173ea8d4128bbeb228dca5610325bd5f9945bf57cc48fa573cf
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307.5':
+    label: flag
+    topic: uses
+    reason: 'Buildings containing materials that readily support combustion or pose a physical hazard are Group H-3, with
+      its list of materials: not in the model, the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 77
+      lines:
+      - 37
+      - 38
+      quote: '[F] 307.5 High-hazard Group H-3. Buildings and structures containing materials that readily support combustion
+        or that pose a physical hazard shall be classified as Group H-3.'
+    piece_sha256: 1e8c8084d654a2da1780ce33ec0421d99e6a7f5a561091e720ede30b6a7461fb
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307.6':
+    label: flag
+    topic: uses
+    reason: 'Buildings containing materials that are health hazards (corrosives, highly toxic and toxic materials) are Group
+      H-4: not in the model, the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 77
+      lines:
+      - 54
+      - 55
+      quote: '[F] 307.6 High-hazard Group H-4. Buildings and structures containing materials that are health hazards shall
+        be classified as Group H-4.'
+    piece_sha256: 72f478605e1006ebcd2cad20d03324c2483b9ad1ccd0f1f309a65579fc74b0b4
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307.7':
+    label: flag
+    topic: uses
+    reason: 'Semiconductor fabrication facilities and comparable research and development areas using hazardous production
+      materials over Tables 307.1(1) and 307.1(2)''s quantities are Group H-5, designed and constructed per Section 415.11
+      (only four of its parts are brought in): not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 8
+      - 9
+      quote: Such facilities and areas shall be designed and constructed in accordance with Section 415.11.
+    piece_sha256: a5a4d8f536883cd7ae2829526aa54aaf4b52344144fbcdf29e246551735b3d4a
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '307.8':
+    label: flag
+    topic: uses
+    reason: 'A building containing materials whose hazards fall in more than one of Groups H-1 to H-4 conforms to the code''s
+      requirements for each: not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 10
+      - 11
+      quote: '[F] 307.8 Multiple hazards. Buildings and structures containing a material or materials representing hazards
+        that are classified in one or more of Groups H-1, H-2, H-3 and H-4 shall conform to the code requirements for each
+        of the occupancies so classified.'
+    piece_sha256: 330b1e4dae3e8cc594df1307cfe0cc58c1781181df502d797c798190cde62a4a
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '308':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 12
+      - 12
+      quote: SECTION 308—INSTITUTIONAL GROUP I
+    piece_sha256: 5e353be756da759cb0545d3b031113485d28ec40497824b8f7b91f26482d50e3
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '308.1':
+    label: flag
+    topic: uses
+    reason: 'Says which uses are Institutional Group I (care or supervision of persons incapable of self-preservation without
+      physical assistance, detention, restricted liberty), classified I-1, I-2, I-3 or I-4: the architect''s statement, which
+      a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 15
+      - 16
+      quote: Institutional occupancies shall be classified as Group I-1, I-2, I-3 or I-4.
+    piece_sha256: 195600f272c72042e934c37ce028253c813bd1eb5f9761d7336bbde124499e80
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '308.2':
+    label: flag
+    topic: uses
+    reason: 'More than 16 persons, excluding staff, residing on a 24-hour basis in a supervised environment and receiving
+      custodial care are Group I-1, of Condition 1 or 2, complying with Section 420, with its list: the number of persons
+      and the care are the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 17
+      - 18
+      quote: 308.2 Institutional Group I-1. Institutional Group I-1 occupancy shall include buildings, structures or portions
+        thereof for more than 16 persons, excluding staff, who reside on a 24-hour basis in a supervised environment and receive
+        custodial care.
+    piece_sha256: 690b0856efb557a2bd552a34c5b0ff032af5f462b579642e169ffcd1205d8a6c
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.2.1:
+    label: flag
+    topic: uses
+    reason: 'Group I-1 Condition 1: every person receiving custodial care can respond to an emergency and leave the building
+      without any assistance: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 28
+      - 29
+      quote: 308.2.1 Condition 1. This occupancy condition shall include buildings in which all persons receiving custodial
+        care who, without any assistance, are capable of responding to an emergency situation to complete building evacuation.
+    piece_sha256: ab5f59117c737af3c87ca3f4283f40f035cd97b18a4e948f2cb09cb3065ecb0b
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.2.2:
+    label: flag
+    topic: uses
+    reason: 'Group I-1 Condition 2: any person receiving custodial care needs limited verbal or physical assistance to leave
+      the building: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 30
+      - 31
+      quote: 308.2.2 Condition 2. This occupancy condition shall include buildings in which there are any persons receiving
+        custodial care who require limited verbal or physical assistance while responding to an emergency situation to complete
+        building evacuation.
+    piece_sha256: b6d8b04bf3b84c12a67709dfb5e8e53158ce96e6349fee9f5ec143cc957dadef
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.2.3:
+    label: flag
+    topic: uses
+    reason: 'A facility housing six to 16 persons receiving custodial care is Group R-4, not I-1: the number of persons is
+      the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 32
+      - 33
+      quote: 308.2.3 Six to 16 persons receiving custodial care. A facility housing not fewer than six and not more than 16
+        persons receiving custodial care shall be classified as Group R-4.
+    piece_sha256: e4c5ba2097da22c00bd186164bd355a80641984e1c593b83f5e8f6fbe3a0cc98
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.2.4:
+    label: flag
+    topic: uses
+    reason: 'A facility with five or fewer persons receiving custodial care is Group R-3, or follows the Residential Code
+      of New York State provided an automatic sprinkler system per 903.3.1.3 or that code''s Section P2904 is installed: the
+      number of persons is the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 34
+      - 36
+      quote: 308.2.4 Five or fewer persons receiving custodial care. A facility with five or fewer persons receiving custodial
+        care shall be clas- sified as Group R-3 or shall comply with the Residential Code of New York State provided an automatic
+        sprinkler system is installed in accordance with Section 903.3.1.3 of this code or Section P2904 of the Residential
+        Code of New York State.
+    piece_sha256: e48889c99150c9c37bb0e0a8d3769303808f21086fc38cbb2a327f36260a832f
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '308.3':
+    label: flag
+    topic: uses
+    reason: 'Buildings used for medical care on a 24-hour basis for more than five persons incapable of self-preservation
+      are Group I-2, with its list: the number of persons and the care are the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 37
+      - 38
+      quote: 308.3 Institutional Group I-2. Institutional Group I-2 occupancy shall include buildings and structures used
+        for medical care on a 24- hour basis for more than five persons who are incapable of self-preservation.
+    piece_sha256: 2c93e6007df74f8ddce1a05e066f86571b8f0e1079a4fb566bb31eeb992cabbe
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.3.1:
+    label: flag
+    topic: uses
+    reason: 'A Group I-2 building is classified as Condition 1 or Condition 2 and complies with Section 407 (part of it is
+      brought in): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 45
+      - 46
+      quote: 308.3.1 Occupancy conditions. Buildings of Group I-2 shall be classified as one of the occupancy conditions specified
+        in Section 308.3.1.1 or 308.3.1.2 and shall comply with Section 407.
+    piece_sha256: a54e982c7ed52e08f8ad2cc2d1057e2c575587b87aeddd95d7874cd3ded6a6d2
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.3.1.1:
+    label: flag
+    topic: uses
+    reason: 'Group I-2 Condition 1: nursing and medical care without emergency care, surgery, obstetrics or in-patient stabilization
+      units (nursing homes, foster care facilities): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 47
+      - 49
+      quote: 308.3.1.1 Condition 1. This occupancy condition shall include facilities that provide nursing and medical care
+        but do not provide emergency care, surgery, obstetrics or in-patient stabilization units for psychiatric or detoxification,
+        including but not limited to nursing homes and foster care facilities.
+    piece_sha256: 39b17feb0698745a656592f11b98f1a1562844a18f8687eaa30b30d4af6b61d6
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.3.1.2:
+    label: flag
+    topic: uses
+    reason: 'Group I-2 Condition 2: nursing and medical care that could include emergency care, surgery, obstetrics or in-patient
+      stabilization units (hospitals): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 50
+      - 52
+      quote: 308.3.1.2 Condition 2. This occupancy condition shall include facilities that provide nursing and medical care
+        and could provide emergency care, surgery, obstetrics or in-patient stabilization units for psychiatric or detoxification,
+        including but not limited to hospitals.
+    piece_sha256: 7f08b5fe5af3f3fe8d54d2a587f257797e7e0e37bf98a24e8b22a24c96e34b22
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.3.2:
+    label: flag
+    topic: uses
+    reason: 'A facility with five or fewer persons receiving medical care is Group R-3, or follows the Residential Code of
+      New York State provided an automatic sprinkler system per 903.3.1.3 or that code''s Section P2904 is installed: the
+      number of persons is the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 78
+      lines:
+      - 53
+      - 55
+      quote: 308.3.2 Five or fewer persons receiving medical care. A facility with five or fewer persons receiving medical
+        care shall be classi- fied as Group R-3 or shall comply with the Residential Code of New York State provided an automatic
+        sprinkler system is installed in accordance with Section 903.3.1.3 of this code or Section P2904 of the Residential
+        Code of New York State.
+    piece_sha256: 4bb753ee930d5e04f9b1d8135745924f4465968207663556cbef04d539c851cf
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '308.4':
+    label: flag
+    topic: uses
+    reason: 'Buildings inhabited by more than five persons under restraint or security are Group I-3, of Condition 1 to 5,
+      complying with Section 408 (part of it is brought in), with its list: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 79
+      lines:
+      - 3
+      - 4
+      quote: 308.4 Institutional Group I-3. Institutional Group I-3 occupancy shall include buildings and structures that
+        are inhabited by more than five persons who are under restraint or security.
+    piece_sha256: d1b6b9a8fac13ff4276ffc65c308645c9e71895d43b8cb8c72d96e883341b49e
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.4.1:
+    label: flag
+    topic: uses
+    reason: 'Group I-3 Condition 1: free movement from sleeping areas and other spaces to the exterior without restraint;
+      such a facility may be constructed as Group R: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 79
+      lines:
+      - 14
+      - 15
+      quote: 308.4.1 Condition 1. This occupancy condition shall include buildings in which free movement is allowed from
+        sleeping areas, and other spaces where access or occupancy is permitted, to the exterior via means of egress without
+        restraint.
+    piece_sha256: 2c57367b5c558c1056a73064befda92eeee39e798ea9cb2672e524389a4ce9b5
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.4.2:
+    label: flag
+    topic: uses
+    reason: 'Group I-3 Condition 2: free movement from sleeping areas and any occupied smoke compartment to other smoke compartments,
+      egress to the exterior impeded by locked exits: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 79
+      lines:
+      - 17
+      - 18
+      quote: 308.4.2 Condition 2. This occupancy condition shall include buildings in which free movement is allowed from
+        sleeping areas and any other occupied smoke compartment to one or more other smoke compartments.
+    piece_sha256: ab0c4abc2da8c5296a73f7fc8fdff5750ff679d6e2b044af49536fd29303e542
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.4.3:
+    label: flag
+    topic: uses
+    reason: 'Group I-3 Condition 3: free movement within individual smoke compartments, egress from one to another impeded
+      by remote-controlled release: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 79
+      lines:
+      - 20
+      - 22
+      quote: 308.4.3 Condition 3. This occupancy condition shall include buildings in which free movement is allowed within
+        individual smoke compartments, such as within a residential unit composed of individual sleeping units and group activity
+        spaces, where egress is impeded by remote-controlled release of means of egress from such a smoke compartment to another
+        smoke compartment.
+    piece_sha256: ab1d1db8d5e54d72d53f4c53cefcaac7634ab09665fc556ff7fe9bc01797d0a7
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.4.4:
+    label: flag
+    topic: uses
+    reason: 'Group I-3 Condition 4: free movement restricted from an occupied space, with remote-controlled release to other
+      smoke compartments: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 79
+      lines:
+      - 23
+      - 24
+      quote: 308.4.4 Condition 4. This occupancy condition shall include buildings in which free movement is restricted from
+        an occupied space.
+    piece_sha256: b73cb5a8b5ee3b9a06c935323a89448e9293dc1de6de4f56b3206263f6c60a0c
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  308.4.5:
+    label: flag
+    topic: uses
+    reason: 'Group I-3 Condition 5: free movement restricted from an occupied space, with staff-controlled manual release
+      to other smoke compartments: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 79
+      lines:
+      - 26
+      - 27
+      quote: 308.4.5 Condition 5. This occupancy condition shall include buildings in which free movement is restricted from
+        an occupied space.
+    piece_sha256: dbc4f11f511dd859213707fd5461134b99b9e713ae04354364247d33403f5926
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
   '308.5':
     label: flag
     topic: uses
@@ -6855,6 +8549,487 @@ labels:
     piece_sha256: 76778ee93e69c35f48c823ddc26813a8f267a92142356f9534322fc99821c796
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '309':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 79
+      lines:
+      - 45
+      - 45
+      quote: SECTION 309—MERCANTILE GROUP M
+    piece_sha256: c8b6d96a226016e048a27933599b8b71aff360b7dadf96eecf0d6c6e64e62712
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '309.1':
+    label: flag
+    topic: uses
+    reason: 'Says which uses are Mercantile Group M (display and sale of merchandise, with stocks of goods, where the public
+      has access), with its list: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 79
+      lines:
+      - 46
+      - 48
+      quote: 309.1 Mercantile Group M. Mercantile Group M occupancy includes, among others, the use of a building or structure
+        or a portion thereof for the display and sale of merchandise, and involves stocks of goods, wares or merchandise incidental
+        to such purposes and where the public has access.
+    piece_sha256: 5ab9252b4e91c31cef5d836380d959c24c3a800cbb69d5bfc9f119a937cbc956
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '309.2':
+    label: flag
+    topic: uses
+    reason: 'The aggregate quantity of nonflammable solid and nonflammable or noncombustible liquid hazardous materials stored
+      or displayed in one control area of a Group M occupancy may not exceed Table 414.2.5.1''s quantities (not brought in):
+      the materials are not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 3
+      - 5
+      quote: 309.2 Quantity of hazardous materials. The aggregate quantity of nonflammable solid and nonflammable or noncombustible
+        liquid hazardous materials stored or displayed in a single control area of a Group M occupancy shall not exceed the
+        quantities in Table 414.2.5.1.
+    piece_sha256: a70e46d7fb26bdbcc4f3d5709797d5d5fa32536a15a5b345192240f005366413
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '309.3':
+    label: flag
+    topic: uses
+    reason: 'Motor fuel-dispensing facilities comply with 406.7 (not brought in): not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 6
+      - 6
+      quote: 309.3 Motor fuel-dispensing facilities. Motor fuel-dispensing facilities shall comply with Section 406.7.
+    piece_sha256: b0086ca1bfdf9ca58b1a14442b53464c62441be6a1fd9c3af0f068694005044e
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '310':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 7
+      - 7
+      quote: SECTION 310—RESIDENTIAL GROUP R
+    piece_sha256: 103ef9b4f2871cf6e131d08418b9dd25776652b2ee1d9aae363c015d4c23f18d
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '310.1':
+    label: flag
+    topic: uses
+    reason: 'Says which uses are Residential Group R (sleeping purposes, when not Group I and not regulated by the Residential
+      Code of New York State); Group R occupancies not constructed by the Residential Code as 310.4.1 and 310.4.2 permit comply
+      with Section 420 (part of it is brought in): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 10
+      - 11
+      quote: Group R occupancies not constructed in accordance with the Residential Code of New York State as permitted by
+        Sections 310.4.1 and 310.4.2 shall comply with Section 420.
+    piece_sha256: f5babf42f26e5b92f6ec7b6fa513d7773d1234811c2bb0789530d2cebb5c4991
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '310.2':
+    label: flag
+    topic: uses
+    reason: 'Says which Group R occupancies are R-1 (sleeping units or more than two dwelling units, occupants primarily transient),
+      with its list and its thresholds (boarding houses and congregate living facilities with more than 10 occupants, lodging
+      houses with more than five guestrooms): the occupants and guestrooms are the architect''s statement, which a person
+      confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 12
+      - 13
+      quote: '310.2 Residential Group R-1. Residential Group R-1 occupancies containing sleeping units or more than two dwelling
+        units where the occupants are primarily transient in nature, including:'
+    piece_sha256: e8d7af28d678362baa2f83d242356047dc9072eec43137201bf6b24b62e36725
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '310.3':
+    label: flag
+    topic: uses
+    reason: 'Says which Group R occupancies are R-2 (sleeping units or more than two dwelling units, occupants primarily permanent),
+      with its list and its thresholds (congregate living facilities with more than 16 occupants, hotels and motels with more
+      than five guest rooms): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 19
+      - 20
+      quote: '310.3 Residential Group R-2. Residential Group R-2 occupancies containing sleeping units or more than two dwelling
+        units where the occupants are primarily permanent in nature, including:'
+    piece_sha256: 337bdbbf5e261a595f708fe0a39966ca660bdd4665f2068f3dbde8af1f2550bd
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '310.4':
+    label: flag
+    topic: uses
+    reason: 'Says which Group R occupancies are R-3 (occupants primarily permanent, not R-1, R-2, R-4 or I), with its list
+      and its thresholds (not more than two dwelling units, care for five or fewer persons, 16 or fewer or 10 or fewer occupants,
+      five or fewer guest rooms): the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 33
+      - 34
+      quote: '310.4 Residential Group R-3. Residential Group R-3 occupancies where the occupants are primarily permanent in
+        nature and not classified as Group R-1, R-2, R-4 or I, including:'
+    piece_sha256: 5becd097cf76b916924809760757da48db8985374f36838e1e0522dde4b9d134
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  310.4.1:
+    label: flag
+    topic: uses
+    reason: 'Care facilities for five or fewer persons within a single-family dwelling may follow the Residential Code of
+      New York State provided an automatic sprinkler system per 903.3.1.3 or that code''s Section P2904 is installed: the
+      architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 49
+      - 51
+      quote: 310.4.1 Care facilities within a dwelling. Care facilities for five or fewer persons receiving care that are
+        within a single-family dwelling are permitted to comply with the Residential Code of New York State provided an automatic
+        sprinkler system is installed in accordance with Section 903.3.1.3 of this code or Section P2904 of the Residential
+        Code of New York State.
+    piece_sha256: 37f5cb08816f049286cec521ab3246e15bb178c3635369508ce3a0f06eeb4807
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  310.4.2:
+    label: flag
+    topic: uses
+    reason: 'Owner-occupied lodging houses with five or fewer guest rooms are constructed by this code or the Residential
+      Code of New York State, those built by the Residential Code protected by an automatic sprinkler system per its Section
+      P2904: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 80
+      lines:
+      - 52
+      - 52
+      quote: 310.4.2 Lodging houses. Owner-occupied lodging houses with five or fewer guest rooms shall be constructed in
+        accordance with
+    piece_sha256: 335dcac7387ec408f0ed1e39dafcc5e506addd911852d725b446126335f946cf
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '310.5':
+    label: flag
+    topic: uses
+    reason: 'More than five but not more than 16 persons, excluding staff, residing on a 24-hour basis in a supervised residential
+      environment and receiving custodial care are Group R-4, of Condition 1 or 2, with its list; Group R-4 meets Group R-3''s
+      construction requirements except as the code provides otherwise: the number of persons and the care are the architect''s
+      statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 81
+      lines:
+      - 5
+      - 7
+      quote: 310.5 Residential Group R-4. Residential Group R-4 occupancy shall include buildings, structures or portions
+        thereof for more than five but not more than 16 persons, excluding staff, who reside on a 24-hour basis in a supervised
+        residential environment and receive custodial care.
+    piece_sha256: b5103f3ce7dd6988849a9f5509d0567f13151f793cff5876c5f5e1e3c31fa646
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  310.5.1:
+    label: flag
+    topic: uses
+    reason: 'Group R-4 Condition 1: every person receiving custodial care can respond to an emergency and leave the building
+      without any assistance: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 81
+      lines:
+      - 18
+      - 19
+      quote: 310.5.1 Condition 1. This occupancy condition shall include buildings in which all persons receiving custodial
+        care, without any assistance, are capable of responding to an emergency situation to complete building evacuation.
+    piece_sha256: 42964e2547efdb4ed4466a411ed7b4ca5ad2b7fb5522021444f4a952dd51275f
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  310.5.2:
+    label: flag
+    topic: uses
+    reason: 'Group R-4 Condition 2: any person receiving custodial care needs limited verbal or physical assistance to leave
+      the building: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 81
+      lines:
+      - 20
+      - 21
+      quote: 310.5.2 Condition 2. This occupancy condition shall include buildings in which there are any persons receiving
+        custodial care who require limited verbal or physical assistance while responding to an emergency situation to complete
+        building evacuation.
+    piece_sha256: dc1b119de6d9bd68bb1263d3840864b2cc2439defd3a374ade750dab35feeb07
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '311':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 81
+      lines:
+      - 22
+      - 22
+      quote: SECTION 311—STORAGE GROUP S
+    piece_sha256: 8f7fbeed4be5164d7046e8a032901be2c43587e3d2c89b616bca6931def0232a
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '311.1':
+    label: flag
+    topic: uses
+    reason: 'Says which uses are Storage Group S (storage that is not classified as a hazardous occupancy): the architect''s
+      statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 81
+      lines:
+      - 23
+      - 24
+      quote: 311.1 Storage Group S. Storage Group S occupancy includes, among others, the use of a building or structure,
+        or a portion thereof, for storage that is not classified as a hazardous occupancy.
+    piece_sha256: 46e03de8facd2b85002d38d866c7907ff28af6eaa9e3e2c3a67c8c059ff76668
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  311.1.1:
+    label: flag
+    topic: uses
+    reason: 'A room or space used for storage that is accessory to another occupancy is part of that occupancy: whether it
+      is accessory is the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 81
+      lines:
+      - 25
+      - 26
+      quote: 311.1.1 Accessory storage spaces. A room or space used for storage purposes that is accessory to another occupancy
+        shall be classified as part of that occupancy.
+    piece_sha256: fcf18dfe549e10b60459592b03e361bc5dd738e720e26e221c995cf315c87042
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  311.1.2:
+    label: flag
+    topic: uses
+    reason: 'High-piled stock or rack storage, and attic, under-floor and concealed spaces used to store combustible materials,
+      follow Section 413 (not brought in): not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 81
+      lines:
+      - 27
+      - 28
+      quote: 311.1.2 Combustible storage. High-piled stock or rack storage, or attic, under-floor and concealed spaces used
+        for storage of combustible materials, shall be in accordance with Section 413.
+    piece_sha256: 7948c292a43d9d12d247b6b6a877ddfd7cc90c64fb98ad4a291bac1d3bbac9f3
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '311.2':
+    label: flag
+    topic: uses
+    reason: 'Storage uses that are not Group S-2 are Group S-1, with its list: what is stored is the architect''s statement,
+      which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 81
+      lines:
+      - 29
+      - 30
+      quote: '311.2 Moderate-hazard storage, Group S-1. Storage Group S-1 occupancies are buildings occupied for storage uses
+        that are not classified as Group S-2, including, but not limited to, storage of the following:'
+    piece_sha256: f57e60924f7a6921b69b8f0b97ccc8c47251f8b42161bf4905b042830a63e545
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  311.2.1:
+    label: flag
+    topic: uses
+    reason: 'Aircraft hangars used for storage or repair comply with 412.3 (not brought in): not in the model, a person''s
+      check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 82
+      lines:
+      - 16
+      - 16
+      quote: 311.2.1 Aircraft hangers. Aircraft hangars used for storage or repair shall comply with Section 412.3.
+    piece_sha256: 4e4fac094685994cc53d891ff3a1f54b1d24f818297932762d0e5afcbbccc8ec
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  311.2.2:
+    label: flag
+    topic: uses
+    reason: 'Motor vehicle repair garages comply with 406.8 (not brought in): not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 82
+      lines:
+      - 17
+      - 17
+      quote: 311.2.2 Motor vehicle repair garages. Motor vehicle repair garages shall comply with Section 406.8.
+    piece_sha256: 614a5f93ec0795b7bd11c89a0b76c8e88d5a307d15850b3c6fe452a7ddb1baba
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '311.3':
+    label: flag
+    topic: uses
+    reason: 'Says which storage uses are Group S-2 (noncombustible materials, on wood pallets or in paper cartons or wrappings,
+      with a negligible amount of plastic trim), with its list: what is stored is the architect''s statement, which a person
+      confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 82
+      lines:
+      - 18
+      - 20
+      quote: 311.3 Low-hazard storage, Group S-2. Storage Group S-2 occupancies include, among others, buildings used for
+        the storage of noncombustible materials such as products on wood pallets or in paper cartons with or without single
+        thickness divisions; or in paper wrappings.
+    piece_sha256: 1b51c953b8bcdb46c4ae227df4619d29d3b528533f106e1b7b642ab5d93a91f9
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  311.3.1:
+    label: flag
+    topic: uses
+    reason: 'Public parking garages comply with Section 406.4 and with 406.5 (open) or 406.6 (enclosed); only 406.4.3 and
+      406.5.7 are brought in: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 82
+      lines:
+      - 52
+      - 53
+      quote: 311.3.1 Public parking garages. Public parking garages shall comply with Section 406.4 and the additional requirements
+        of Section 406.5 for open parking garages or Section 406.6 for enclosed parking garages.
+    piece_sha256: b940bf3799a344e40bf8e7cdc5c97d6c1698a73f3cc924eb0d33017691d8c29c
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '312':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 83
+      lines:
+      - 3
+      - 3
+      quote: SECTION 312—UTILITY AND MISCELLANEOUS GROUP U
+    piece_sha256: 36a4f58ad064c84b5768752effc81c6f0b87d3b97526490e6983794158504618
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '312.1':
+    label: flag
+    topic: uses
+    reason: 'Buildings and structures of an accessory character and miscellaneous structures not classified in any specific
+      occupancy are constructed, equipped and maintained to the code''s requirements commensurate with the fire and life hazard
+      of their occupancy; Group U''s list, with its thresholds (communication equipment structures with a gross floor area
+      of less than 1,500 square feet, fences more than 7 feet in height): "commensurate" needs a person, and the use is the
+      architect''s statement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 83
+      lines:
+      - 4
+      - 6
+      quote: '[NY] 312.1 General. Buildings and structures of an accessory character and miscellaneous structures not classified
+        in any specific occupancy shall be constructed, equipped and maintained to conform to the requirements of this code
+        commensurate with the fire and life hazard incidental to their occupancy.'
+    piece_sha256: c3a8fc5b557a19c4c990020aa4e6a5ec6af6659f05feef70489f2408c180cfd0
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  312.1.1:
+    label: flag
+    topic: uses
+    reason: 'A greenhouse not classified as another occupancy is Group U: the architect''s statement, which a person confirms.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 83
+      lines:
+      - 22
+      - 22
+      quote: 312.1.1 Greenhouses. Greenhouses not classified as another occupancy shall be classified as Use Group U.
+    piece_sha256: 73695fb380673317ccaacc628461303ba0948be849f7ae86175d35bd9e77243e
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '312.2':
+    label: flag
+    topic: uses
+    reason: 'Private garages and carports comply with 406.3 (not brought in): a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 83
+      lines:
+      - 23
+      - 23
+      quote: 312.2 Private garages and carports. Private garages and carports shall comply with Section 406.3.
+    piece_sha256: b01cfa2770e7cd5c749d36426d9dec4a791b8127c966c5f6e60b18dbd442f948
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
+    status: draft
+  '312.3':
+    label: flag
+    topic: uses
+    reason: 'Aircraft hangars accessory to a one- or two-family residence comply with Section 412.4 (only its 412.4.2 is brought
+      in): a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 83
+      lines:
+      - 24
+      - 24
+      quote: 312.3 Residential aircraft hangars. Aircraft hangars accessory to a one- or two-family residence shall comply
+        with Section 412.4.
+    piece_sha256: 4bec20c34cc648964962d976c4e01b180f58ece081ed06f41511c02a27d0010c
+    notes: Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md).
+    drafted_by: claude_code/claude-fable-5-2
     status: draft
   '402.1':
     label: flag
@@ -11057,7 +13232,7 @@ labels:
   508.2.1:
     label: flag
     topic: uses
-    reason: 'Each accessory occupancy is classified on its own (Section 302.1, not brought in) and the code applies to each
+    reason: 'Each accessory occupancy is classified on its own (Section 302.1, brought in, no rule yet) and the code applies to each
       portion by its classification: the architect''s statement, a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
@@ -11597,7 +13772,7 @@ labels:
   '509.2':
     label: flag
     topic: uses
-    reason: 'Incidental uses are not classified on their own (302.1, not brought in) but within the occupancy around them: how the architect''s stated groups are read, a person''s check.'
+    reason: 'Incidental uses are not classified on their own (302.1, brought in, no rule yet) but within the occupancy around them: how the architect''s stated groups are read, a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 150

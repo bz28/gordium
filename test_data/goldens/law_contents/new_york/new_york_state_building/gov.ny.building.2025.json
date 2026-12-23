@@ -169,9 +169,9 @@
    "book_page": 11,
    "counts": {
     "not_brought_in": 1,
-    "not_for_checking": 1
+    "not_checked_yet": 1
    },
-   "coverage": "not_for_checking",
+   "coverage": "not_checked_yet",
    "kind": "chapter",
    "number": "2",
    "sections": [
@@ -187,11 +187,18 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 405
+      "not_checked_yet": 1,
+      "not_for_checking": 434
      },
-     "coverage": "not_for_checking",
+     "coverage": "not_checked_yet",
      "number": "202",
      "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "202:higher_education_laboratory",
+       "rules": [],
+       "title": "HIGHER EDUCATION LABORATORY"
+      },
       {
        "coverage": "not_for_checking",
        "id": "202",
@@ -233,6 +240,12 @@
        "id": "202:addition",
        "rules": [],
        "title": "ADDITION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:aerosol_product",
+       "rules": [],
+       "title": "AEROSOL PRODUCT"
       },
       {
        "coverage": "not_for_checking",
@@ -398,6 +411,18 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:baled_cotton",
+       "rules": [],
+       "title": "BALED COTTON"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:baled_cotton_densely_packed",
+       "rules": [],
+       "title": "BALED COTTON, DENSELY PACKED"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:basement",
        "rules": [],
        "title": "BASEMENT"
@@ -413,6 +438,12 @@
        "id": "202:bleachers",
        "rules": [],
        "title": "BLEACHERS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:boarding_house",
+       "rules": [],
+       "title": "BOARDING HOUSE"
       },
       {
        "coverage": "not_for_checking",
@@ -470,6 +501,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:capacitor_energy_storage_system",
+       "rules": [],
+       "title": "CAPACITOR ENERGY STORAGE SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:care_suite",
        "rules": [],
        "title": "CARE SUITE"
@@ -506,6 +543,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:clinic_outpatient",
+       "rules": [],
+       "title": "CLINIC, OUTPATIENT"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:closed_system",
        "rules": [],
        "title": "CLOSED SYSTEM"
@@ -515,6 +558,18 @@
        "id": "202:combination_fire_smoke_damper",
        "rules": [],
        "title": "COMBINATION FIRE/SMOKE DAMPER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:combustible_dust",
+       "rules": [],
+       "title": "COMBUSTIBLE DUST"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:combustible_fibers",
+       "rules": [],
+       "title": "COMBUSTIBLE FIBERS"
       },
       {
        "coverage": "not_for_checking",
@@ -554,6 +609,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:congregate_living_facilities",
+       "rules": [],
+       "title": "CONGREGATE LIVING FACILITIES"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:constant_latching_bolt",
        "rules": [],
        "title": "CONSTANT LATCHING BOLT"
@@ -581,6 +642,12 @@
        "id": "202:continuity_head_of_wall_system",
        "rules": [],
        "title": "CONTINUITY HEAD-OF-WALL SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:control_area",
+       "rules": [],
+       "title": "CONTROL AREA"
       },
       {
        "coverage": "not_for_checking",
@@ -662,6 +729,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:day_box",
+       "rules": [],
+       "title": "DAY BOX"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:dead_bolt",
        "rules": [],
        "title": "DEAD BOLT"
@@ -713,6 +786,12 @@
        "id": "202:detonation",
        "rules": [],
        "title": "DETONATION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:detoxification_facilities",
+       "rules": [],
+       "title": "DETOXIFICATION FACILITIES"
       },
       {
        "coverage": "not_for_checking",
@@ -845,6 +924,12 @@
        "id": "202:equipment_platform",
        "rules": [],
        "title": "EQUIPMENT PLATFORM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:exhausted_enclosure",
+       "rules": [],
+       "title": "EXHAUSTED ENCLOSURE"
       },
       {
        "coverage": "not_for_checking",
@@ -1202,6 +1287,24 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:flammable_gas",
+       "rules": [],
+       "title": "FLAMMABLE GAS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:flammable_liquid",
+       "rules": [],
+       "title": "FLAMMABLE LIQUID"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:flammable_solid",
+       "rules": [],
+       "title": "FLAMMABLE SOLID"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:flash_point",
        "rules": [],
        "title": "FLASH POINT"
@@ -1244,9 +1347,39 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:foster_care_facilities",
+       "rules": [],
+       "title": "FOSTER CARE FACILITIES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:fuel_cell_power_system_stationary",
+       "rules": [],
+       "title": "FUEL CELL POWER SYSTEM, STATIONARY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:fuel_gas_code_of_new_york_state",
+       "rules": [],
+       "title": "FUEL GAS CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:gaming",
        "rules": [],
        "title": "GAMING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:gaming_area",
+       "rules": [],
+       "title": "GAMING AREA"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:gas_cabinet",
+       "rules": [],
+       "title": "GAS CABINET"
       },
       {
        "coverage": "not_for_checking",
@@ -1301,6 +1434,12 @@
        "id": "202:gross_leasable_area",
        "rules": [],
        "title": "GROSS LEASABLE AREA"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:group_home",
+       "rules": [],
+       "title": "GROUP HOME"
       },
       {
        "coverage": "not_for_checking",
@@ -1472,6 +1611,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:inert_gas",
+       "rules": [],
+       "title": "INERT GAS"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:information_technology_equipment_ite",
        "rules": [],
        "title": "INFORMATION TECHNOLOGY EQUIPMENT (ITE)"
@@ -1622,6 +1767,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:live_fire_training_building",
+       "rules": [],
+       "title": "LIVE FIRE TRAINING BUILDING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:live_load",
        "rules": [],
        "title": "LIVE LOAD"
@@ -1739,6 +1890,12 @@
        "id": "202:mechanical_code_of_new_york_state",
        "rules": [],
        "title": "MECHANICAL CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:medical_care",
+       "rules": [],
+       "title": "MEDICAL CARE"
       },
       {
        "coverage": "not_for_checking",
@@ -1946,6 +2103,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:personal_care_service",
+       "rules": [],
+       "title": "PERSONAL CARE SERVICE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:photoluminescent",
        "rules": [],
        "title": "PHOTOLUMINESCENT"
@@ -2015,6 +2178,12 @@
        "id": "202:private_garage",
        "rules": [],
        "title": "PRIVATE GARAGE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:psychiatric_hospitals",
+       "rules": [],
+       "title": "PSYCHIATRIC HOSPITALS"
       },
       {
        "coverage": "not_for_checking",
@@ -2093,6 +2262,12 @@
        "id": "202:repair_garage",
        "rules": [],
        "title": "REPAIR GARAGE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:residential_aircraft_hangar",
+       "rules": [],
+       "title": "RESIDENTIAL AIRCRAFT HANGAR"
       },
       {
        "coverage": "not_for_checking",
@@ -2492,6 +2667,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:transient",
+       "rules": [],
+       "title": "TRANSIENT"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:trim",
        "rules": [],
        "title": "TRIM"
@@ -2633,7 +2814,8 @@
    "book_page": 47,
    "counts": {
     "flag": 1,
-    "not_brought_in": 11
+    "not_checked_yet": 10,
+    "not_for_checking": 1
    },
    "coverage": "flag",
    "kind": "chapter",
@@ -2641,75 +2823,500 @@
    "sections": [
     {
      "book_page": 47,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_for_checking": 2
+     },
+     "coverage": "not_for_checking",
      "number": "301",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "301",
+       "rules": [],
+       "title": "SCOPE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "301.1",
+       "rules": [],
+       "title": "General"
+      }
+     ],
      "title": "Scope",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 47,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 2
+     },
+     "coverage": "not_checked_yet",
      "number": "302",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "302.1",
+       "rules": [],
+       "title": "Occupancy classification"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "302",
+       "rules": [],
+       "title": "OCCUPANCY CLASSIFICATION AND USE DESIGNATION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "302.2",
+       "rules": [],
+       "title": "Use designation"
+      }
+     ],
      "title": "Occupancy Classification and Use Designation",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 47,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 11,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "303",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.1",
+       "rules": [],
+       "title": "Assembly Group A"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.1.1",
+       "rules": [],
+       "title": "Small buildings and tenant spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.1.2",
+       "rules": [],
+       "title": "Small assembly spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.1.3",
+       "rules": [],
+       "title": "Associated with Group E occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.1.4",
+       "rules": [],
+       "title": "Accessory to places of religious worship"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.1.5",
+       "rules": [],
+       "title": "Special amusement areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.2",
+       "rules": [],
+       "title": "Assembly Group A-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.3",
+       "rules": [],
+       "title": "Assembly Group A-2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.4",
+       "rules": [],
+       "title": "Assembly Group A-3"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.5",
+       "rules": [],
+       "title": "Assembly Group A-4"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "303.6",
+       "rules": [],
+       "title": "Assembly Group A-5"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "303",
+       "rules": [],
+       "title": "ASSEMBLY GROUP A"
+      }
+     ],
      "title": "Assembly Group A",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 48,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 4,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "304",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "304.1",
+       "rules": [],
+       "title": "Business Group B"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "304.2",
+       "rules": [],
+       "title": "Airport traffic control towers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "304.3",
+       "rules": [],
+       "title": "Ambulatory care facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "304.4",
+       "rules": [],
+       "title": "Higher education laboratories"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "304",
+       "rules": [],
+       "title": "BUSINESS GROUP B"
+      }
+     ],
      "title": "Business Group B",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 49,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 7,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "305",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "305.1",
+       "rules": [],
+       "title": "Educational Group E"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "305.1.1",
+       "rules": [],
+       "title": "Accessory to places of religious worship"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "305.2",
+       "rules": [],
+       "title": "Group E, day care facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "305.2.1",
+       "rules": [],
+       "title": "Within places of religious worship"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "305.2.2",
+       "rules": [],
+       "title": "Five or fewer children"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "305.2.3",
+       "rules": [],
+       "title": "Five or fewer children in a dwelling unit"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "305.3",
+       "rules": [],
+       "title": "Storm shelters in Group E occupancies"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "305",
+       "rules": [],
+       "title": "EDUCATIONAL GROUP E"
+      }
+     ],
      "title": "Educational Group E",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 49,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 4,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "306",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "306.1",
+       "rules": [],
+       "title": "Factory Industrial Group F"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "306.2",
+       "rules": [],
+       "title": "Moderate-hazard factory industrial, Group F-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "306.2.1",
+       "rules": [],
+       "title": "Aircraft manufacturing facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "306.3",
+       "rules": [],
+       "title": "Low-hazard factory industrial, Group F-2"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "306",
+       "rules": [],
+       "title": "FACTORY GROUP F"
+      }
+     ],
      "title": "Factory Group F",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 51,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 13,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "307",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.1",
+       "rules": [],
+       "title": "High-hazard Group H"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 307.1(1)",
+       "rules": [],
+       "title": "MAXIMUM ALLOWABLE QUANTITY PER CONTROL AREA OF HAZARDOUS MATERIALS POSING A PHYSICAL HAZARD"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 307.1(2)",
+       "rules": [],
+       "title": "MAXIMUM ALLOWABLE QUANTITY PER CONTROL AREA OF HAZARDOUS MATERIALS POSING A HEALTH HAZARD"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.1.1",
+       "rules": [],
+       "title": "Occupancy Exemptions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 307.1.1",
+       "rules": [],
+       "title": "HAZARDOUS MATERIALS EXEMPTIONS"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.2",
+       "rules": [],
+       "title": "Hazardous materials"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.3",
+       "rules": [],
+       "title": "High-hazard Group H-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.3.1",
+       "rules": [],
+       "title": "Occupancies containing explosives not classified as H-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.4",
+       "rules": [],
+       "title": "High-hazard Group H-2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.5",
+       "rules": [],
+       "title": "High-hazard Group H-3"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.6",
+       "rules": [],
+       "title": "High-hazard Group H-4"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.7",
+       "rules": [],
+       "title": "High-hazard Group H-5"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "307.8",
+       "rules": [],
+       "title": "Multiple hazards"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "307",
+       "rules": [],
+       "title": "HIGH-HAZARD GROUP H"
+      }
+     ],
      "title": "High-Hazard Group H",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 57,
      "counts": {
-      "flag": 5
+      "flag": 5,
+      "not_checked_yet": 17,
+      "not_for_checking": 1
      },
      "coverage": "flag",
      "number": "308",
      "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.1",
+       "rules": [],
+       "title": "Institutional Group I"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.2",
+       "rules": [],
+       "title": "Institutional Group I-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.2.1",
+       "rules": [],
+       "title": "Condition 1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.2.2",
+       "rules": [],
+       "title": "Condition 2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.2.3",
+       "rules": [],
+       "title": "Six to 16 persons receiving custodial care"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.2.4",
+       "rules": [],
+       "title": "Five or fewer persons receiving custodial care"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.3",
+       "rules": [],
+       "title": "Institutional Group I-2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.3.1",
+       "rules": [],
+       "title": "Occupancy conditions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.3.1.1",
+       "rules": [],
+       "title": "Condition 1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.3.1.2",
+       "rules": [],
+       "title": "Condition 2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.3.2",
+       "rules": [],
+       "title": "Five or fewer persons receiving medical care"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.4",
+       "rules": [],
+       "title": "Institutional Group I-3"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.4.1",
+       "rules": [],
+       "title": "Condition 1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.4.2",
+       "rules": [],
+       "title": "Condition 2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.4.3",
+       "rules": [],
+       "title": "Condition 3"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.4.4",
+       "rules": [],
+       "title": "Condition 4"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "308.4.5",
+       "rules": [],
+       "title": "Condition 5"
+      },
       {
        "coverage": "flag",
        "id": "308.5",
@@ -2749,46 +3356,236 @@
         "general.bc_308_5_4_dwelling_unit"
        ],
        "title": "Five or fewer persons receiving care in a dwelling unit"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "308",
+       "rules": [],
+       "title": "INSTITUTIONAL GROUP I"
       }
      ],
      "title": "Institutional Group I",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 58,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 3,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "309",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "309.1",
+       "rules": [],
+       "title": "Mercantile Group M"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "309.2",
+       "rules": [],
+       "title": "Quantity of hazardous materials"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "309.3",
+       "rules": [],
+       "title": "Motor fuel-dispensing facilities"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "309",
+       "rules": [],
+       "title": "MERCANTILE GROUP M"
+      }
+     ],
      "title": "Mercantile Group M",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 59,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 9,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "310",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.1",
+       "rules": [],
+       "title": "Residential Group R"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.2",
+       "rules": [],
+       "title": "Residential Group R-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.3",
+       "rules": [],
+       "title": "Residential Group R-2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.4",
+       "rules": [],
+       "title": "Residential Group R-3"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.4.1",
+       "rules": [],
+       "title": "Care facilities within a dwelling"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.4.2",
+       "rules": [],
+       "title": "Lodging houses"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.5",
+       "rules": [],
+       "title": "Residential Group R-4"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.5.1",
+       "rules": [],
+       "title": "Condition 1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "310.5.2",
+       "rules": [],
+       "title": "Condition 2"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "310",
+       "rules": [],
+       "title": "RESIDENTIAL GROUP R"
+      }
+     ],
      "title": "Residential Group R",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 60,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 8,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "311",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "311.1",
+       "rules": [],
+       "title": "Storage Group S"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "311.1.1",
+       "rules": [],
+       "title": "Accessory storage spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "311.1.2",
+       "rules": [],
+       "title": "Combustible storage"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "311.2",
+       "rules": [],
+       "title": "Moderate-hazard storage, Group S-1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "311.2.1",
+       "rules": [],
+       "title": "Aircraft hangers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "311.2.2",
+       "rules": [],
+       "title": "Motor vehicle repair garages"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "311.3",
+       "rules": [],
+       "title": "Low-hazard storage, Group S-2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "311.3.1",
+       "rules": [],
+       "title": "Public parking garages"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "311",
+       "rules": [],
+       "title": "STORAGE GROUP S"
+      }
+     ],
      "title": "Storage Group S",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 62,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 4,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "312",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "312.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "312.1.1",
+       "rules": [],
+       "title": "Greenhouses"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "312.2",
+       "rules": [],
+       "title": "Private garages and carports"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "312.3",
+       "rules": [],
+       "title": "Residential aircraft hangars"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "312",
+       "rules": [],
+       "title": "UTILITY AND MISCELLANEOUS GROUP U"
+      }
+     ],
      "title": "Utility and Miscellaneous Group U",
-     "whole": false
+     "whole": true
     }
    ],
    "title": "OCCUPANCY CLASSIFICATION AND USE"

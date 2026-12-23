@@ -35297,7 +35297,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: Each accessory occupancy's classification (Section 302.1, not brought in) is the architect's statement.
+    note: Each accessory occupancy's classification (Section 302.1, brought in, no rule yet) is the architect's statement.
   - given:
       accessory_occupancies: true
     expect: needs_review
