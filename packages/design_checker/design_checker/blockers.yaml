@@ -181,6 +181,7 @@ you:
   - area_not_occupied_function
   - area_not_occupied_use
   - area_exit_function
+  - area_exit_use
   - area_unwalled_covered
   - no_ground
   - ground_existing

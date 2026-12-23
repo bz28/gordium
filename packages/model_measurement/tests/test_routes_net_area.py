@@ -374,3 +374,19 @@ def test_a_storage_room_marked_not_occupied_holds_the_row():
     assert _stop(desc) == STOPS["area_not_occupied_use"].format(name="L", use="Accessory storage")
     desc["rooms"][0]["not_occupied"] = False
     _only(desc)                                          # counted as storage, as stated
+
+
+@pytest.mark.parametrize("use", ["day_care", "kitchen", "workroom", "lobby"])
+def test_an_exit_whose_use_says_it_is_used_holds_the_row(use):
+    """#596's review round 3 (a false pass, confirmed by two skeptics): an exit with no function but Use Day care,
+    Kitchen, Workroom or Lobby was left out before its use was read, so 508.2.3 passed on 0 sf. A stated use wins over
+    the function (room_use.py), and an exit is used for nothing but egress (1023.1, 1024.1): a person checks. Use
+    Other or Corridor on an exit, or Lobby with Function Vestibule, stands."""
+    from model_measurement.routes import room_use
+    desc = _covered()
+    desc["rooms"][0].update(use=use, function=None)
+    assert _stop(desc, exits={"L"}) == STOPS["area_exit_use"].format(name="L", use=room_use.USE_WORDS[use])
+    assert "1024.1" in STOPS["area_exit_use"] and "1024.1" in STOPS["area_exit_function"]
+    for agrees, fn in (("other", None), ("corridor", None), ("lobby", "vestibule")):
+        desc["rooms"][0].update(use=agrees, function=fn)
+        _only(desc, exits={"L"})

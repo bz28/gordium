@@ -28,18 +28,18 @@ it is then never claimed on too small an area.
 
 The storage area stands for every accessory occupancy on the story (508.2: "occupancies ancillary to the main
 occupancy", storage rooms among them) only where no other room may be one (only_storage_accessory, GOD-129): every
-room is storage, a corridor, toilet or closet by its use, an exit with no function that says otherwise, a vestibule
-(Gordium: Function Vestibule with Use Lobby: with no use it never reaches this, stopping on its missing use first),
-stated occupied by nobody (Use Other, with no function that says otherwise), or holds a function of the building's
-main occupancy (one group stated; Group R: residential); the rooms cover the story inside its exterior walls (an open
-area, such as parking under the building, is no room and would go unseen: GOD-112); and the building states it has
-no covered area without walls (`unwalled_covered_areas` false: a carport or parking under the floor above with no
-wall on its open side lies outside the story's outline, so neither a room nor the coverage check sees it). A use and
-a function that disagree (a corridor marked Assembly standing space or Parking garage, a stair enclosure marked
-Storage), Not occupied beside a use or a function of a room that is used (a kitchen, a workroom, a storage room, a
-warehouse, a parking garage: the marks disagree), or Use Other beside Accessory storage or mechanical equipment room
-(it may be a storeroom: the Dec 2 reading of it as a mechanical room is the exit routes' alone), hold it for a
-person. Otherwise the storage area isn't the story's accessory area, and it isn't measured.
+room is storage, a corridor, toilet or closet by its use, an exit with no use or function that says otherwise, a
+vestibule (Gordium: Function Vestibule with Use Lobby: with no use it never reaches this, stopping on its missing
+use first), stated occupied by nobody (Use Other, with no function that says otherwise), or holds a function of the
+building's main occupancy (one group stated; Group R: residential); the rooms cover the story inside its exterior
+walls (an open area, such as parking under the building, is no room and would go unseen: GOD-112); and the building
+states it has no covered area without walls (`unwalled_covered_areas` false: a carport or parking under the floor
+above with no wall on its open side lies outside the story's outline, so neither a room nor the coverage check sees
+it). A use and a function that disagree (a corridor marked Assembly standing space or Parking garage, a stair
+enclosure marked Storage), Not occupied beside a use or a function of a room that is used (a kitchen, a workroom, a
+storage room, a warehouse, a parking garage: the marks disagree), or Use Other beside Accessory storage or
+mechanical equipment room (it may be a storeroom: the Dec 2 reading of it as a mechanical room is the exit routes'
+alone), hold it for a person. Otherwise the storage area isn't the story's accessory area, and it isn't measured.
 
 Day-care net area: the rooms marked `day_care`, inside their walls (Table 1004.1.1 "net"); the computed occupant load
 is that divided by 35 (shown beside a stated one).
@@ -74,6 +74,9 @@ NOT_NET_USES = ("corridor", "toilet", "closet")
 # stated, settles none: every room that isn't storage or unoccupied keeps the storage area from standing
 MAIN_FUNCTIONS = {**{g: frozenset({"residential"}) for g in ("R-1", "R-2", "R-3", "R-4")},
                   "I-4": frozenset({"day_care"}), "E": frozenset({"day_care", "classroom", "vocational_shop"})}
+# the uses an exit may carry (BCNYS 1023.1, 1024.1: "a means of egress and a circulation path" only): Other (no
+# occupancy named), Corridor; storage is counted and a toilet or closet left out whatever the exit says
+EXIT_USES = ("other", "corridor", "accessory_storage", "toilet", "closet")
 OUTDOOR_FUNCTIONS = ("porch", "balcony", "deck", "terrace")   # read by routes/outdoor.py: never a room's occupancy here
 UNCOVERED_SF = 4.0     # sq ft of the story inside its exterior walls left out of every room (its walls taken in): more
 #                        and an area may be no room (open parking, a deck under the roof), which only a person can see
@@ -144,7 +147,8 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
     or an outdoor word: any other use or function, a kitchen's, a workroom's, a storeroom's, a warehouse's or a parking
     garage's among them, says it is used, so the two marks disagree and a person checks; a storage room so marked
     too), a mechanical room stated Workroom, or holds a function of the main occupancy (MAIN_FUNCTIONS, one group
-    stated); an exit only with no function or one of those (a storeroom's on a stair enclosure disagrees); a room
+    stated); an exit only with Use Other or Corridor (EXIT_USES) and no function or one of those (a storeroom's on a
+    stair enclosure, or Use Day care, disagrees); a room
     holding a stair is no exception (an open stair may stand in a lounge: review round 1); the rooms cover the
     story; and `unwalled` (building.unwalled_covered_areas) is stated false."""
     _rooms_known(story, uses, list(unknown_spaces))
@@ -161,6 +165,10 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
             # storage marked occupied by nobody ("not a room visited for storage", interior_description_format.md):
             # counted it may fail on a shaft, left out pass on a storeroom; a person checks (#596's review round 2)
             raise Stop("area_not_occupied_use", name=r.name, use=room_use.USE_WORDS[use])
+        if r.id in exits and r.id not in unsure and use not in EXIT_USES and not _vestibule(fn, use):
+            # a used room's Gordium: Use on an exit (Day care, Kitchen, Workroom, Lobby): a stated use wins over the
+            # function (room_use.py), so it disagrees with the exit as a used function does (#596's review round 3)
+            raise Stop("area_exit_use", name=r.name, use=room_use.USE_WORDS.get(use, use))
         if r.id in exits and r.id not in unsure and fn is not None and not (isinstance(fn, str) and (
                 fn == "vestibule" or fn in OUTDOOR_FUNCTIONS or (main is not None and fn in main))):
             # an exit used "for any purpose other than as a means of egress and a circulation path" (BCNYS 1023.1,
