@@ -46,13 +46,13 @@ import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from model_measurement.routes import EXIT_STAIR_BELOW, ROUTES_NOT_MEASURED, UNLISTED_LEVEL, WAY_IN_BELOW, \
-    WAY_IN_UNPROVEN
+    WAY_IN_GROUND_REFUSED, WAY_IN_UNPROVEN
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
 from rule_format.rulebook import load
 
-ROUTES_NOTES = (UNLISTED_LEVEL, WAY_IN_UNPROVEN, WAY_IN_BELOW)   # the routes' own words in a door's other levels
+ROUTES_NOTES = (UNLISTED_LEVEL, WAY_IN_UNPROVEN, WAY_IN_BELOW, WAY_IN_GROUND_REFUSED)   # the routes' own words in a door's other levels
 
 SUPPORT_USES = ("corridor", "closet", "toilet")   # no load of their own unless a function says (202 NET FLOOR AREA)
 QUESTION = "occupant_load_area"

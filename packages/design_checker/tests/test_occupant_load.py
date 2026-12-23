@@ -635,7 +635,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  # the ceiling's (a load bounded, never a reason a load isn't given; BOUND_FACT_WHY is a fact's ask)
                  "NOT_BY_AREA", "OUTDOOR", "MEZZANINES", "BOUND", "IF_STATED",
                  "BOUND_WHY", "BOUND_FACT_WHY", "DOOR_OTHER_ROOF",   # (a fragment of DOOR_OTHER_OPEN's, GOD-135)
-                 "UNLISTED_LEVEL", "WAY_IN_UNPROVEN", "WAY_IN_BELOW",   # the routes' own notes, imported (GOD-135)
+                 "UNLISTED_LEVEL", "WAY_IN_UNPROVEN", "WAY_IN_BELOW", "WAY_IN_GROUND_REFUSED",   # the routes' own notes, imported (GOD-135)
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",

@@ -434,6 +434,14 @@ WAY_IN_BELOW = ("(a story the stated story count shows above the one with the on
                 "ground doesn't show above grade plane: it may be a basement, so the stories above it alone are "
                 "counted; where it is a basement, a story above it is missing from the model; where it isn't, saying "
                 "the house has no basements, or the finished ground that shows it above grade plane, settles it)")
+# flat ground stated, but the finished ground stated at an opening (or an area well's floor) stands above it or can't
+# be read (story_place._plane's ground_disagrees, ground_openings_not_read): stating flat ground again settles nothing
+# (#643's orchestrator review round 2)
+WAY_IN_GROUND_REFUSED = ("(a story the stated story count shows above the one with the only door to outside, which "
+                         "may be a basement: the flat ground stated can't be used, since the finished ground stated "
+                         "outside an opening, or an area well's floor, stands above it or can't be read; making the "
+                         "openings' ground agree with the flat ground and readable, or saying the house has no "
+                         "basements, settles it)")
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
@@ -509,7 +517,8 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None, 
     if n is not None and n > len(counted) and UNLISTED_LEVEL not in unlisted:
         # its own words only where trusting it would meet the count; else a level is missing whatever it is (round 3)
         if unproven is not None and n <= could:          # met only if the door-out story is above grade plane
-            unlisted.append(WAY_IN_BELOW if unproven.ground_read else WAY_IN_UNPROVEN)
+            unlisted.append(WAY_IN_GROUND_REFUSED if unproven.refused else
+                            WAY_IN_BELOW if unproven.ground_read else WAY_IN_UNPROVEN)
         else:
             unlisted.append(UNLISTED_LEVEL)
     out = {}
@@ -560,13 +569,16 @@ HIDDEN_STORY = 14 * FOOT   # in: two stories of 7 ft (the least ceiling height e
                            # taken as the floor next above (round 2 of #643's review)
 class Unproven(float):
     """_entrance_elevation's: one door-out story at this elevation (in), not shown above grade plane (GOD-135);
-    `ground_read`: whether the ground was read (it then doesn't show the story above grade plane)."""
+    `ground_read`: whether the ground was read (it then doesn't show the story above grade plane); `refused`: flat
+    ground stated that the openings' stated ground refuses (story_place._plane: none from it)."""
     ground_read = False
+    refused = False
 
 
-def _unproven(here, ground_read=False) -> "Unproven":
+def _unproven(here, ground_read=False, refused=False) -> "Unproven":
     got = Unproven(here)
     got.ground_read = ground_read
+    got.refused = refused
     return got     # _entrance_elevation's: one door-out story, not shown above grade plane (GOD-135)
 
 
@@ -594,8 +606,9 @@ def _entrance_elevation(floor, elev, spans=None, ground=None, description=None):
       may have a story not listed between, so none either: round 2. Finished spot grades never (the grade plane's top
       from them is Gordium's reading of the ground between them, never a proof unseen: round 4); existing or assumed
       ground, no ground: never (a walk-out stands on a slope).
-    Else Unproven(here) (counted as for two, said in its own words: WAY_IN_UNPROVEN where no ground shows it,
-    WAY_IN_BELOW where the ground stated, spot grades too, was read and doesn't: round 2)."""
+    Else Unproven(here) (counted as for two, said in its own words: WAY_IN_UNPROVEN where no ground is stated (none,
+    existing or assumed), WAY_IN_GROUND_REFUSED where flat ground is stated but an opening's stated ground refuses
+    it, WAY_IN_BELOW where the ground stated, spot grades too, doesn't show it: round 2)."""
     got = {lv: elev[lv] for lv, st in (floor.stories.items() if floor is not None else []) if elev.get(lv) is not None
            and any(OUTSIDE in d.sides for d in st.doors.values())}
     if len(set(got.values())) != 1:
@@ -608,7 +621,10 @@ def _entrance_elevation(floor, elev, spans=None, ground=None, description=None):
     except (TypeError, KeyError, ValueError, AttributeError):
         plane = None                                     # (finished ground at an opening above flat ground: none)
     if not isinstance(plane, dict) or plane.get("high") is None:
-        return _unproven(here)
+        stated = ground if isinstance(ground, dict) and "none" not in ground else {}
+        if "flat" in stated:                             # flat ground the openings' stated ground refuses
+            return _unproven(here, True, refused=True)   # (round 2 of #643's orchestrator review)
+        return _unproven(here, "spots" in stated)        # spot grades stated, not read: never to state the ground
     if plane.get("reading"):                             # spot grades read by Gordium's own reading of the ground
         return _unproven(here, True)                     # between them: never a proof unseen (round 4); the ground
                                                          # was read, so said as ground that doesn't show it

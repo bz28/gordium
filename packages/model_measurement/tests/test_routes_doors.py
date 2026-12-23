@@ -1211,7 +1211,8 @@ def _unlisted(desc, ground, at="L1", stories=("L1", "L2", "B")):
     count above a door-out story not shown above grade plane, said in its own words."""
     got = routes._arrivals(desc, routes._stair_points(desc), list(stories), None, read(desc), ground)
     said = [g for g in got[at][0] + got[at][1]]
-    return any(routes.UNLISTED_LEVEL in g or routes.WAY_IN_UNPROVEN in g or routes.WAY_IN_BELOW in g for g in said)
+    return any(routes.UNLISTED_LEVEL in g or routes.WAY_IN_UNPROVEN in g or routes.WAY_IN_BELOW in g
+               or routes.WAY_IN_GROUND_REFUSED in g for g in said)
 
 
 @pytest.mark.parametrize("ground", [None, {"none": "no ground stated"}, {"spots": [[0, 0, 0]]}, {"flat": 0.0}])
@@ -1248,10 +1249,24 @@ def test_a_door_out_story_the_ground_or_a_stated_no_basements_shows_above_grade_
 def test_finished_ground_at_an_opening_above_the_flat_ground_never_proves_the_way_in():
     """Round 1 of the review: flat ground stated at the basement's floor (-10 ft), but an opening on Level 1 states the
     finished ground outside it at 0 ft: the ground disagrees (story_place's ground_disagrees), the basement may be
-    buried, so it is never the way in."""
+    buried, so it is never the way in. The words (#643's orchestrator review round 2) say the openings' ground refuses
+    the flat ground stated, never to state the ground (it is stated); an opening's ground that can't be read, too.
+    Spot grades stated that can't be read (no story outlines) say the stated ground doesn't show it."""
     desc = _walk_out_only()
     desc["openings"] = [{"id": "o1", "level": "L1", "ground_outside": 0}]
     assert _unlisted(desc, {"flat": -10.0})
+
+    def said(d, ground):
+        got = routes._arrivals(d, routes._stair_points(d), ["L1", "L2", "B"], None, read(d), ground)
+        return got["L1"][0] + got["L1"][1]
+    for d in (desc, {**desc, "openings": [{"id": "o1", "level": "L1", "ground_outside": "not a height"}]}):
+        words = said(d, {"flat": -10.0})
+        assert any(routes.WAY_IN_GROUND_REFUSED in g for g in words), words
+        assert not any(routes.WAY_IN_UNPROVEN in g or routes.WAY_IN_BELOW in g for g in words), words
+    words = said(_walk_out_only(), {"spots": [[0, 0, -10.5]]})
+    assert any(routes.WAY_IN_BELOW in g for g in words) and not any(routes.WAY_IN_UNPROVEN in g for g in words)
+    words = said(_walk_out_only(), {"none": "the ground is existing"})
+    assert any(routes.WAY_IN_UNPROVEN in g for g in words)
 
 
 def test_the_floor_next_above_is_the_next_storys_lowest_room_floor_never_its_levels_elevation():
