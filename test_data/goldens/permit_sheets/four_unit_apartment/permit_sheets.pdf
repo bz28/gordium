@@ -621,19 +621,19 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 577.9 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 557.9 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 548.9 Td (regulations/jurisdictions/new_york/new_york_state_building/5_building_c) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 540.9 Td (ode_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (f8f0a459c3bd588dbbc46c264da55ba1fcaf664f0e6437dc99e8ea1ac790b) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (6fd) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (5e4ed2dfab7ede5fff02f4f863bb66b996e7ea78f167fb1e5d984c50e31d63) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (78) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (6e231384888f0ada6a80e0d8b61fc7a071bc2be100bc7de1facb1bf01e05) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c476) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (4469b5c08389546ccecbaff524a2803992992da2331731b9fa63c5f8900f7) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (00e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (575a58aecaf2a1bf99d967c6dd37a3c6dce5897456b643f6d0e9cdc53c1c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (c8ef) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b636133f68fc3b1d2232ece8c79816ac9f0e61d1afc9fca2dea052f97c2cca) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (83) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1310,19 +1310,19 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 577.9 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 557.9 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 548.9 Td (regulations/jurisdictions/new_york/new_york_state_building/5_building_c) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 540.9 Td (ode_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (f8f0a459c3bd588dbbc46c264da55ba1fcaf664f0e6437dc99e8ea1ac790b) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (6fd) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (5e4ed2dfab7ede5fff02f4f863bb66b996e7ea78f167fb1e5d984c50e31d63) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (78) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (6e231384888f0ada6a80e0d8b61fc7a071bc2be100bc7de1facb1bf01e05) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c476) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (4469b5c08389546ccecbaff524a2803992992da2331731b9fa63c5f8900f7) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (00e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (575a58aecaf2a1bf99d967c6dd37a3c6dce5897456b643f6d0e9cdc53c1c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (c8ef) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b636133f68fc3b1d2232ece8c79816ac9f0e61d1afc9fca2dea052f97c2cca) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (83) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1547,19 +1547,19 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 577.9 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 557.9 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 548.9 Td (regulations/jurisdictions/new_york/new_york_state_building/5_building_c) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 540.9 Td (ode_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (f8f0a459c3bd588dbbc46c264da55ba1fcaf664f0e6437dc99e8ea1ac790b) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (6fd) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (5e4ed2dfab7ede5fff02f4f863bb66b996e7ea78f167fb1e5d984c50e31d63) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (78) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (6e231384888f0ada6a80e0d8b61fc7a071bc2be100bc7de1facb1bf01e05) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c476) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (4469b5c08389546ccecbaff524a2803992992da2331731b9fa63c5f8900f7) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (00e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (575a58aecaf2a1bf99d967c6dd37a3c6dce5897456b643f6d0e9cdc53c1c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (c8ef) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b636133f68fc3b1d2232ece8c79816ac9f0e61d1afc9fca2dea052f97c2cca) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (83) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1693,19 +1693,19 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 577.9 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 557.9 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 548.9 Td (regulations/jurisdictions/new_york/new_york_state_building/5_building_c) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 540.9 Td (ode_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (f8f0a459c3bd588dbbc46c264da55ba1fcaf664f0e6437dc99e8ea1ac790b) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (6fd) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (5e4ed2dfab7ede5fff02f4f863bb66b996e7ea78f167fb1e5d984c50e31d63) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (78) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (6e231384888f0ada6a80e0d8b61fc7a071bc2be100bc7de1facb1bf01e05) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c476) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (4469b5c08389546ccecbaff524a2803992992da2331731b9fa63c5f8900f7) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (00e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (575a58aecaf2a1bf99d967c6dd37a3c6dce5897456b643f6d0e9cdc53c1c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (c8ef) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b636133f68fc3b1d2232ece8c79816ac9f0e61d1afc9fca2dea052f97c2cca) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (83) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1841,19 +1841,19 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 577.9 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 557.9 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 548.9 Td (regulations/jurisdictions/new_york/new_york_state_building/5_building_c) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 540.9 Td (ode_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (f8f0a459c3bd588dbbc46c264da55ba1fcaf664f0e6437dc99e8ea1ac790b) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (6fd) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (5e4ed2dfab7ede5fff02f4f863bb66b996e7ea78f167fb1e5d984c50e31d63) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (78) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (6e231384888f0ada6a80e0d8b61fc7a071bc2be100bc7de1facb1bf01e05) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c476) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (4469b5c08389546ccecbaff524a2803992992da2331731b9fa63c5f8900f7) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (00e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (575a58aecaf2a1bf99d967c6dd37a3c6dce5897456b643f6d0e9cdc53c1c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (c8ef) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b636133f68fc3b1d2232ece8c79816ac9f0e61d1afc9fca2dea052f97c2cca) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (83) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1937,19 +1937,19 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 577.9 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 557.9 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 548.9 Td (regulations/jurisdictions/new_york/new_york_state_building/5_building_c) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 540.9 Td (ode_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (f8f0a459c3bd588dbbc46c264da55ba1fcaf664f0e6437dc99e8ea1ac790b) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (6fd) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 532.9 Td (5e4ed2dfab7ede5fff02f4f863bb66b996e7ea78f167fb1e5d984c50e31d63) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (78) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (6e231384888f0ada6a80e0d8b61fc7a071bc2be100bc7de1facb1bf01e05) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (c476) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (4469b5c08389546ccecbaff524a2803992992da2331731b9fa63c5f8900f7) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (00e) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (575a58aecaf2a1bf99d967c6dd37a3c6dce5897456b643f6d0e9cdc53c1c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (c8ef) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b636133f68fc3b1d2232ece8c79816ac9f0e61d1afc9fca2dea052f97c2cca) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (83) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET

@@ -5423,6 +5423,90 @@ rules:
     why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
       the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
       no verdict reads it.
+- id: general.r318_7_2_landing_headroom
+  kind: flag
+  topic: means_of_egress
+  title: Stairway headroom over landings, 6 ft 8 in, 6 ft 6 in on a spiral (R318.7.2)
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 100
+    lines:
+    - 28
+    - 29
+    quote: The headroom in stairways shall be not less than 6 feet 8 inches (2032 mm) measured vertically from the
+      sloped line adjoining the tread nosing or from the floor surface of the landing or platform on that portion
+      of the stairway.
+  - file: gov.ny.residential.2025.pdf
+    page: 101
+    lines:
+    - 36
+    - 37
+    quote: R318.7.11 Special stairways. Spiral stairways and bulkhead enclosure stairways shall comply with the requirements
+      of Section R318.7 except as specified in Sections R318.7.11.1 and R318.7.11.2.
+  - file: gov.ny.residential.2025.pdf
+    page: 101
+    lines:
+    - 40
+    - 41
+    quote: Treads shall be identical, and the rise shall be not more than 9 1/2 inches (241 mm). Head- room shall be not less
+      than 6 feet 6 inches (1982 mm).
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Main stair
+        measures:
+          stair_spiral: false
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Every flight that isn''t spiral: at least 6 ft 8 in of headroom over its landings, measured from the
+      landing''s floor. The headroom over the flight is general.r318_7_2_stair_headroom''s; landings aren''t measured
+      (docs/interior/interior_measurements.md), so a person checks them; on a spiral stairway, 6 ft 6 in (R318.7.11.1).'
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Spiral stair
+        measures:
+          stair_spiral: true
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A spiral stairway keeps R318.7.2''s landings (R318.7.11: it complies with R318.7 except as R318.7.11.1 specifies),
+      at R318.7.11.1''s 6 ft 6 in; general.r318_7_11_1_spiral_stair_headroom reads the flight only, so a person checks the
+      landings.'
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: 'R318.7.2 sets the 6 ft 8 in headroom over a stairway''s landings and platforms too ("or from the floor surface
+    of the landing or platform on that portion of the stairway"). general.r318_7_2_stair_headroom checks the flight
+    only (model_measurement/interior/stairs.py headroom(): from the first nosing to the top one); landings aren''t
+    measured yet, so this flag sends them to a person, as the Building Code''s landings flag
+    (general.bc_1011_6_stair_landings) does for 1011.3. Without it a beam low over a landing showed a pass on
+    headroom. Hand-drafted in a Claude Code session (citation audit, GOD-154, 2026-12-21).'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
+  revised:
+  - field: rule
+    by: Claude for Ben (citation audit, GOD-154)
+    date: 2026-12-21
+    why: 'R318.7.2 (p.100): "The headroom in stairways shall be not less than 6 feet 8 inches (2032 mm) measured vertically
+      from the sloped line adjoining the tread nosing or from the floor surface of the landing or platform on that portion
+      of the stairway." general.r318_7_2_stair_headroom reads the flight only (stair_headroom: from the first nosing to the
+      top one), and landings aren''t measured, so nothing checked the headroom over a landing: a low beam there showed a
+      pass. This flag sends landings to a person until they are measured, as the Building Code''s 1011.6 landings flag
+      does; a spiral stairway''s too, at R318.7.11.1''s 6 ft 6 in, since R318.7.11 keeps R318.7 for it except as
+      R318.7.11.1 specifies (the review of #604, 2026-12-22).'
 - id: general.r318_7_2_stair_floor_opening_headroom
   kind: flag
   topic: means_of_egress
@@ -6564,7 +6648,7 @@ rules:
   topic: means_of_egress
   title: Landing or floor on each side of each exterior door (R318.3)
   check: exterior_door_inside_landing and (exterior_door_outside_landing or (not exterior_door_is_egress_door and
-    exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))
+    exterior_door_outside_stair_risers > 0 and exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))
   for_each: exterior_door
   fixed_on: placement
   when_none: not_applicable
@@ -6651,6 +6735,23 @@ rules:
     expect: fail
   - given: {}
     parts:
+      exterior_door:
+      - id: d1
+        name: Upper-floor side door
+        measures:
+          exterior_door_is_egress_door: false
+          exterior_door_inside_landing: true
+          exterior_door_outside_landing: false
+          exterior_door_outside_stair_risers: 0
+          exterior_door_swings_outward: false
+    rows:
+    - part: d1
+      outcome: fail
+    expect: fail
+    note: 'No landing and no stairway outside (0 risers): R318.3.2''s exception needs a stairway of one or two risers,
+      so the landing R318.3 asks for is missing.'
+  - given: {}
+    parts:
       exterior_door: []
     rows:
     - outcome: not_applicable
@@ -6698,6 +6799,24 @@ rules:
     why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
       the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
       no verdict reads it.
+  - field: check
+    by: Claude for Ben (citation audit, GOD-154)
+    date: 2026-12-21
+    why: 'R318.3.2 exception (p.100): "An exterior landing or floor is not required at the exterior doorway where a
+      stairway of not more than two risers is located on the exterior side of the door". The exception needs a
+      stairway there: a door with no landing and no stairway (0 risers) has nothing the exception names, so R318.3''s
+      "There shall be a landing or floor on each side of each exterior door" fails it. The rule read 0 risers as "not
+      more than two" and passed it (a false pass). The exception now needs at least one riser. Found by the citation
+      audit (GOD-154, 2026-12-21).'
+  - field: examples
+    by: Claude for Ben (citation audit, GOD-154)
+    date: 2026-12-21
+    why: 'R318.3.2 exception (p.100): "An exterior landing or floor is not required at the exterior doorway where a
+      stairway of not more than two risers is located on the exterior side of the door". The exception needs a
+      stairway there: a door with no landing and no stairway (0 risers) has nothing the exception names, so R318.3''s
+      "There shall be a landing or floor on each side of each exterior door" fails it. The rule read 0 risers as "not
+      more than two" and passed it (a false pass). The exception now needs at least one riser. Found by the citation
+      audit (GOD-154, 2026-12-21).'
 - id: general.r318_3_exterior_door_landing_width
   kind: rule
   topic: means_of_egress
@@ -7264,7 +7383,7 @@ rules:
   applies_when: not exterior_door_is_egress_door
   check: exterior_door_inside_landing and exterior_door_inside_drop <= 8.25 and ((exterior_door_outside_landing
     and exterior_door_outside_drop <= 8.25) or (not exterior_door_outside_landing and exterior_door_outside_stair_risers
-    <= 2 and not exterior_door_swings_outward))
+    > 0 and exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))
   for_each: exterior_door
   fixed_on: placement
   when_none: not_applicable
@@ -7372,6 +7491,24 @@ rules:
     expect: fail
   - given: {}
     parts:
+      exterior_door:
+      - id: d1
+        name: Upper-floor side door
+        measures:
+          exterior_door_is_egress_door: false
+          exterior_door_inside_landing: true
+          exterior_door_inside_drop: 0
+          exterior_door_outside_landing: false
+          exterior_door_swings_outward: false
+          exterior_door_outside_stair_risers: 0
+    rows:
+    - part: d1
+      outcome: fail
+    expect: fail
+    note: 'No landing or floor and no stairway outside (0 risers): the exception needs a stairway of one or two
+      risers, so the landing or floor the section asks for is missing.'
+  - given: {}
+    parts:
       exterior_door: []
     rows:
     - outcome: not_applicable
@@ -7406,6 +7543,24 @@ rules:
     why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
       the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
       no verdict reads it.
+  - field: check
+    by: Claude for Ben (citation audit, GOD-154)
+    date: 2026-12-21
+    why: 'R318.3.2 exception (p.100): "An exterior landing or floor is not required at the exterior doorway where a
+      stairway of not more than two risers is located on the exterior side of the door". The exception needs a
+      stairway there: a door with no landing and no stairway (0 risers) has nothing the exception names, so R318.3.2''s
+      "Exterior doors other than the required egress door shall be provided with landings or floors" fails it. The
+      rule read 0 risers as "not more than two" and passed it (a false pass). The exception now needs at least one
+      riser. Found by the citation audit (GOD-154, 2026-12-21).'
+  - field: examples
+    by: Claude for Ben (citation audit, GOD-154)
+    date: 2026-12-21
+    why: 'R318.3.2 exception (p.100): "An exterior landing or floor is not required at the exterior doorway where a
+      stairway of not more than two risers is located on the exterior side of the door". The exception needs a
+      stairway there: a door with no landing and no stairway (0 risers) has nothing the exception names, so R318.3.2''s
+      "Exterior doors other than the required egress door shall be provided with landings or floors" fails it. The
+      rule read 0 risers as "not more than two" and passed it (a false pass). The exception now needs at least one
+      riser. Found by the citation audit (GOD-154, 2026-12-21).'
 - id: general.r318_7_6_stair_top_landing
   kind: rule
   topic: means_of_egress
@@ -7560,7 +7715,7 @@ rules:
   kind: rule
   topic: means_of_egress
   title: Top landing at enclosed garage stair, drop below threshold (R318.7.6 exc. 2)
-  applies_when: stair_top_door
+  applies_when: stair_top_door or stair_at_enclosed_garage
   check: not stair_at_enclosed_garage or stair_top_landing_drop <= 8.25
   for_each: stair
   fixed_on: placement
@@ -7600,6 +7755,37 @@ rules:
     - part: s1
       outcome: fail
     expect: fail
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Garage stair
+        measures:
+          stair_at_enclosed_garage: true
+          stair_top_door: false
+          stair_top_landing: true
+          stair_top_landing_drop: 12
+    rows:
+    - part: s1
+      outcome: fail
+    expect: fail
+    note: 'The top landing on the garage side of the door into the house, 12 in below its threshold: more than
+      the 8 1/4 in exception 2 permits at an enclosed garage.'
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Garage stair
+        measures:
+          stair_at_enclosed_garage: true
+          stair_top_door: false
+          stair_top_landing: true
+          stair_top_landing_drop: 7
+    rows:
+    - part: s1
+      outcome: pass
+    expect: pass
+    note: 'The top landing on the garage side, 7 in below the threshold: within the 8 1/4 in exception 2 permits.'
   - given: {}
     parts:
       stair:
@@ -7696,6 +7882,26 @@ rules:
     why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
       the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
       no verdict reads it.
+  - field: applies_when
+    by: Claude for Ben (citation audit, GOD-154)
+    date: 2026-12-21
+    why: 'R318.7.6 exception 2 (p.101): "At an enclosed garage, the top landing at the stair shall be permitted to be
+      not more than 8 1/4 inches (209 mm) below the top of the threshold." The landing it limits is the garage stair''s
+      own top landing, on the garage side of the door into the house, or, with none there (exception 1), the floor
+      beyond the door. The rule applied only where the landing is beyond the door
+      (stair_top_door), so a garage-side landing 12 in below the threshold was not checked, and the top-landing rule
+      passed it (a false pass). It now applies to every stair at an enclosed garage. Found by the citation audit
+      (GOD-154, 2026-12-21).'
+  - field: examples
+    by: Claude for Ben (citation audit, GOD-154)
+    date: 2026-12-21
+    why: 'R318.7.6 exception 2 (p.101): "At an enclosed garage, the top landing at the stair shall be permitted to be
+      not more than 8 1/4 inches (209 mm) below the top of the threshold." The landing it limits is the garage stair''s
+      own top landing, on the garage side of the door into the house, or, with none there (exception 1), the floor
+      beyond the door. The rule applied only where the landing is beyond the door
+      (stair_top_door), so a garage-side landing 12 in below the threshold was not checked, and the top-landing rule
+      passed it (a false pass). It now applies to every stair at an enclosed garage. Found by the citation audit
+      (GOD-154, 2026-12-21).'
 - id: general.r318_7_6_top_landing_width
   kind: rule
   topic: means_of_egress

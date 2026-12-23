@@ -285,6 +285,10 @@ sprinklered_903_3_1_2:
   - general.bc_506_2_note_d_not_sprinklered
   - general.bc_705_9_5_vertical_separation
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
+  - general.bc_903_2_11_1_1_opening_dimensions
+  - general.bc_903_2_11_1_2_openings_on_one_side
+  - general.bc_903_2_11_1_3_basements
+  - general.bc_903_2_11_1_stories_without_openings
   - general.bc_903_2_8_group_r_sprinklers
   - general.bc_905_3_1_class_iii_by_height
   - general.bc_table_1006_2_1_a_e_m
