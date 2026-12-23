@@ -1,7 +1,9 @@
 """1005.3.2 for doors (GOD-107): each door's clear width against 0.2 in (0.15 with exception 1's facts stated) for the
 most occupants it may serve (never failed: a short door needs review), on the twelve-unit test building's Revit request
-(test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment). It complies only at the door's most; as sent, its
-rows need review (no door's load is worked out until the model's readings of none are confirmed). Plain code, no AI."""
+(test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment). It complies only at the door's most; with the
+model's readings of none not yet confirmed, its rows need review (no door's load is worked out until they are). The
+request as sent carries the architect's own Yes for each (no ramps, alternating tread devices or ship's ladders), so
+the unconfirmed case takes them off. Plain code, no AI."""
 
 from __future__ import annotations
 
@@ -32,6 +34,14 @@ def _confirmed(req):
     return req
 
 
+def _unconfirmed(req):
+    """The request with the readings of none for the kinds a door's load waits on taken off (the architect hasn't
+    confirmed them yet): every other statement stays as sent."""
+    req = copy.deepcopy(req)
+    req["interior"]["has_none"] = [h for h in req["interior"].get("has_none") or [] if h.get("kind") not in NONE_KINDS]
+    return req
+
+
 def _egress(req):
     got = answer(req)
     assert got["ok"], got.get("error")
@@ -53,8 +63,8 @@ def _most(eg):
 
 
 @pytest.fixture(scope="module")
-def as_sent():
-    return _egress(_request())
+def unconfirmed():
+    return _egress(_unconfirmed(_request()))
 
 
 @pytest.fixture(scope="module")
@@ -62,11 +72,13 @@ def confirmed():
     return _egress(_confirmed(_request()))
 
 
-def test_as_sent_no_door_passes_with_its_load_not_worked_out(as_sent):
-    rows = _rows(as_sent)
+def test_unconfirmed_no_door_passes_with_its_load_not_worked_out(unconfirmed):
+    # the request as sent states each of these kinds' none itself: the case tests nothing unless they're taken off
+    assert {h["kind"] for h in _request()["interior"]["has_none"]} >= set(NONE_KINDS)
+    rows = _rows(unconfirmed)
     assert len(rows) == 60
     assert {r["outcome"] for r in rows.values()} == {"needs_review"}
-    assert as_sent["results"][RULE] == "needs_review"
+    assert unconfirmed["results"][RULE] == "needs_review"
 
 
 def test_once_ruled_out_every_door_complies_and_only_with_room_for_its_most(confirmed):

@@ -47,9 +47,10 @@ one. A door row doesn't read those facts: a where-provided feature's No only eve
 for ramps, alternating tread devices and ship's ladders (accepted with one click on the checklist): until then it isn't worked out
 and the row needs review.
 
-**On the test buildings.** The twelve-unit building as sent: all 60 door rows need review (no door's load is worked
-out while ramps, alternating tread devices and ship's ladders aren't ruled out). With the model's readings of none
-confirmed (GOD-97's one click): all 60 pass, the stair doors at 63 occupants at most (12.6 in needed, 33.5 in
+**On the test buildings.** The twelve-unit building with its readings of none not confirmed: all 60 door rows need
+review (no door's load is worked out while ramps, alternating tread devices and ship's ladders aren't ruled out).
+As sent, the architect's Yes for each is stated on Project Information, the same as confirming them (GOD-97's one
+click): all 60 pass, the stair doors at 63 occupants at most (12.6 in needed, 33.5 in
 given), and the rule passes. The four-unit building stays needs review (its mezzanine fact isn't stated, so no door's
 load is worked out).
 
