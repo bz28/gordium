@@ -19,8 +19,9 @@ table the PR's Test Plan quotes:
     python apps/revit_addin/tools/evals/question_counts.py <out folder>
     dotnet run --project apps/revit_addin/tools/question_counts -c Release -- <out folder>/manifest.json
 
-The answers are made by whichever checker Python imports; `-p:GordiumSrc=<a checkout's apps/revit_addin/src>` on the
-second step counts with another checkout's pane code (main's, for a before-and-after).
+The answers are made by this checkout's checker (the tool stops when Python imports another checkout's: run that
+checkout's own copy for its answers); `-p:GordiumSrc=<a checkout's apps/revit_addin/src>` on the second step counts
+with another checkout's pane code (main's, for a before-and-after).
 """
 
 from __future__ import annotations

@@ -7,8 +7,10 @@ with nothing saying so. Every recorder and generator calls `refuse_other_checkou
 message where:
 
   - the tool's own file is in another Gordium checkout than the code it imported (a script under apps/), or
-  - the folder it was run from is inside another Gordium checkout (`python -m ...` from a worktree), or
-  - one of Gordium's own packages was imported from outside the checkout rule_format came from (a mixed path).
+  - the folder it was run from is inside another Gordium checkout (`python -m ...` from a worktree), unless
+    PYTHONPATH names the imported checkout's packages (the code chosen on purpose, as the installer does), or
+  - one of Gordium's own packages is (or, imported now, would be) from outside the checkout rule_format came from
+    (a mixed path), found without importing it, so a package a script imports later is asked too.
 
 A folder outside every Gordium checkout (a temporary folder, CI's runner) says nothing about which code is meant, so
 it is never refused. Plain code, no AI; never a rule or an outcome changed.
@@ -16,6 +18,7 @@ it is never refused. Plain code, no AI; never a rule or an outcome changed.
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -47,38 +50,65 @@ def checkout_of(path) -> Path | None:
     return None
 
 
-def _own_packages(repo: Path) -> set[str]:
-    """The import names of Gordium's own packages (packages/<folder>/<name>/__init__.py)."""
-    return {p.parent.name for p in repo.glob("packages/*/*/__init__.py") if p.parent.name != "tests"}
+def _own_packages(repo: Path) -> list[str]:
+    """The import names of Gordium's own packages: each packages/<name>/<name>/ folder (a namespace package such as
+    model_measurement has no __init__.py)."""
+    return sorted(p.name for p in repo.glob("packages/*/*") if p.is_dir() and p.name == p.parent.name)
 
 
-def other_checkouts(tool_file=None, cwd=None, repo: Path | None = None, modules: dict | None = None) -> list[str]:
+def _where_found(name: str, modules: dict) -> Path | None:
+    """Where `name` is (or would be) imported from, without importing it: its module's file, or for a namespace
+    package the first of its folders that exists (submodules are found there first); None when it can't be found."""
+    module = modules.get(name)
+    try:
+        spec = getattr(module, "__spec__", None) if module is not None else importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        spec = None
+    if module is not None and getattr(module, "__file__", None):
+        return Path(module.__file__)
+    if spec is not None and spec.origin and spec.origin not in ("namespace", "built-in", "frozen"):
+        return Path(spec.origin)
+    folders = list(getattr(module, "__path__", None) or (spec.submodule_search_locations if spec else None) or [])
+    return next((Path(f) for f in folders if Path(f).is_dir()), None)     # an editable finder's hook isn't a folder
+
+
+def other_checkouts(tool_file=None, cwd=None, repo: Path | None = None, modules: dict | None = None,
+                    pythonpath: str | None = None) -> list[str]:
     """Each way this run's code isn't its own checkout's, in words ([] when it is). `tool_file`: the tool's own file
     (a script's __file__), `cwd`: the folder it was run from (default the current one), `repo`: the imported code's
-    checkout (default rule_format.rulebook.REPO, read now), `modules`: sys.modules."""
+    checkout (default rule_format.rulebook.REPO, read now), `modules`: sys.modules, `pythonpath`: the PYTHONPATH
+    (default the environment's). The folder run from isn't asked where PYTHONPATH names this checkout's packages:
+    the code was then chosen on purpose (an installer run from any folder), never picked up by accident."""
     repo = Path(rulebook.REPO if repo is None else repo).resolve()
+    modules = sys.modules if modules is None else modules
+    pythonpath = os.environ.get("PYTHONPATH", "") if pythonpath is None else pythonpath
+    chosen = any(_inside(Path(p).resolve(), repo / "packages") for p in pythonpath.split(os.pathsep) if p.strip())
     out = []
-    for what, where in (("the tool {} is in {}", tool_file), ("it was run from {} in {}", cwd or os.getcwd())):
+    for what, where in (("the tool {} is in {}", tool_file), ("it was run from {} in {}", None if chosen else
+                                                                 cwd or os.getcwd())):
         if where is None:
             continue
         root = checkout_of(where)
         if root is not None and not _same(root, repo):
             out.append(what.format(Path(where).resolve(), root))
     own = _own_packages(repo)
-    for name, module in sorted((modules if modules is not None else sys.modules).items()):
+    for name in own:              # each package, imported yet or not (a script imports design_checker later)
+        found = _where_found(name, modules)
+        if found is not None and not _inside(found.resolve(), repo):
+            out.append(f"its {name} is imported from {found.resolve()}")
+    for name, module in sorted(modules.items()):        # and every part of one already imported
         f = getattr(module, "__file__", None)
-        if "." in name or name not in own or not f:
-            continue
-        if not _inside(Path(f).resolve(), repo):
-            out.append(f"its {name} is imported from {Path(f).resolve().parent}")
+        if "." in name and name.split(".")[0] in own and f and not _inside(Path(f).resolve(), repo):
+            out.append(f"its {name} is imported from {Path(f).resolve()}")
     return out
 
 
-def refuse_other_checkout(tool_file=None, cwd=None, repo: Path | None = None, modules: dict | None = None) -> None:
+def refuse_other_checkout(tool_file=None, cwd=None, repo: Path | None = None, modules: dict | None = None,
+                          pythonpath: str | None = None) -> None:
     """Stops the tool (SystemExit, exit status 1, the message on stderr) when its code isn't its own checkout's
     (other_checkouts); otherwise does nothing. Called first, before anything is read or written."""
     repo = Path(rulebook.REPO if repo is None else repo)
-    found = other_checkouts(tool_file, cwd, repo, modules)
+    found = other_checkouts(tool_file, cwd, repo, modules, pythonpath)
     if not found:
         return
     mine = next((checkout_of(w) for w in (tool_file, cwd or os.getcwd()) if w is not None and checkout_of(w)), None)
