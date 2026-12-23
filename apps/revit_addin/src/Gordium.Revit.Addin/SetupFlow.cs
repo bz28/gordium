@@ -356,7 +356,7 @@ internal static class SetupRun
 
     /// <summary>The place the options are for: the one the project's address is in, as the worker decided it (Ben's
     /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
-    internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes) } : null;
+    internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes), FactsRead = _options.FactsRead } : null;
 
     /// <summary>The place mark's text the project holds, or null.</summary>
     private static string? PlaceSaved() =>
@@ -686,7 +686,8 @@ internal static class SetupRun
     /// is a suggestion the architect chooses (Use ...), and the zoning district is never taken from it unchosen.</summary>
     private static void LookUpAddress(string address)
     {
-        if (_lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
+        // zoning off (GOD-109, ZoningSwitch): no address lookup at all
+        if (!ZoningSwitch.On || _lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
             return;
         // what an earlier lookup filled in by itself and the architect left as it was goes with a new lookup: never one
         // address's district kept for another, its chip naming the first map (review of screen 1)

@@ -31,9 +31,9 @@ concurrency:
 # Changing the number of parts: change `part` in the matrices, SHARDS and the job names in both ci.yml and
 # windows.yml together, and the count in README.md.
 # Why 8 (Ben, 2026-12-18): at 4 parts each Linux part took a median 29 minutes and a run 43; setup is about a minute
-# of a part. GitHub's free plan runs 20 jobs at once across the whole account (every repository): a Linux run is 10
-# jobs at once (8 parts, the checks, the Revit client) and a PR's Windows run 10 more, so one PR's two runs fit
-# together when nothing else runs; the nightly Windows run on main (two Pythons, 19 jobs) leaves one of the 20
+# of a part. GitHub's free plan runs 20 jobs at once across the whole account (every repository): a Linux run is 11
+# jobs at once (8 parts, the checks, the Revit client, the add-in compile: a minute or two) and a PR's Windows run 10
+# more, so one PR's two runs fit together, but for a minute or two, when nothing else runs; the nightly Windows run on main (two Pythons, 19 jobs) leaves one of the 20
 # free, so a run started beside it goes about one job at a time until it ends.
 env:
   SHARDS: 8
@@ -247,3 +247,25 @@ jobs:
         run: dotnet test --no-restore --framework net10.0
         env:
           GORDIUM_PYTHON: python
+
+  # The whole Revit add-in compiled (GOD-119): every one of its files, not only the 19 view files the pane renders
+  # tool links (pane_renders.yml, and only on pane PRs), so a mistake in any add-in file (the check run, the ribbon,
+  # the reader over Revit's API...) fails here on every push instead of first on the Windows laptop's install build.
+  # On Ubuntu, against Revit 2027's API files from NuGet (compile-only reference files: nothing of Revit's is copied
+  # or run; Gordium.Revit.Addin.csproj, GordiumRevitFromNuGet); warnings are errors, as in the install build. A
+  # minute or two. The Revit 2026 build (net8.0-windows) is not compiled here: it no longer builds (its csproj says why; GOD-123)
+  revit_addin_build:
+    name: revit add-in compiles (Revit 2027)
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # the pinned SDK (global.json); the add-in is built for .NET 10 only here
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: apps/revit_addin/global.json
+      - name: Compile the whole add-in against Revit 2027's API (every file; warnings are errors)
+        working-directory: apps/revit_addin
+        run: dotnet build -c Release src/Gordium.Revit.Addin -p:GordiumRevitFromNuGet=true
