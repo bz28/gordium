@@ -71,7 +71,9 @@ def words(outside, unread=(), nowhere=()) -> str:
 
 def withhold(parts: dict) -> None:
     """Each story with a room outside its inner outline, one whose shape isn't read, or one on no story: its building
-    and gross floor areas (a value or two readings) taken out and set not measured, saying which rooms."""
+    and gross floor areas (a value or two readings) taken out and set not measured, saying which rooms. An area the
+    routes didn't measure keeps its own reason (no outline is given for it: never said "measured from that outline",
+    round 6)."""
     for story in parts.get("story") or []:
         more = story.get("more") or {}
         outside, unread, nowhere = more.get(ROOMS_OUTSIDE), more.get(ROOMS_SHAPE_UNREAD), more.get(ROOMS_ON_NO_STORY)
@@ -80,6 +82,9 @@ def withhold(parts: dict) -> None:
         why = words(outside, unread or (), nowhere or ())
         kept = story.setdefault("more", {}).setdefault(WITHHELD, {})
         for m in AREAS:
+            measured = m in (story.get("measures") or {}) or m in (story.get("readings") or {})
+            if not measured and (story.get("not_measured") or {}).get(m):
+                continue                                 # not measured for its own reason: that reason stands
             if m in (story.get("measures") or {}):
                 kept[m] = story["measures"][m]
             (story.get("measures") or {}).pop(m, None)

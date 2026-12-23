@@ -796,8 +796,10 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
             # a change in level of 1/4 in or less walked: the figures added here from the routes stand on it too
             confirm_level_changes(got["parts"], got.get("building"))
-            # a room outside a story's inner outline: its building and gross floor areas aren't known, so no area limit
-            # passes on them (GOD-173); after the occupant loads, which withhold their own figures on the same signal
+            # a room outside a story's inner outline, one whose shape isn't read or one on no story: the story's
+            # building and gross floor areas aren't known, so no area limit passes on them (GOD-173). After the
+            # occupant loads, which read the gross floor area and withhold their own figures on rooms_outside_outline
+            # alone (outline_areas' docstring says why that is enough)
             outline_areas.withhold(got["parts"])
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:

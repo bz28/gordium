@@ -1639,9 +1639,12 @@ def _on_no_story(items: dict, unknown: list, stories: dict) -> list:
     round 5): a room on the plan whose level is missing or isn't one of the stories (no_level, level_unknown), an
     enclosed space with no such level. Each is a part of the building whose floor no story's outline is checked
     against, so it may lie outside one: every story's area, measured from its outline, may then be too small. A room
-    off the plan (`on_plan` false) has no floor of its own to count (_outside_outline)."""
+    off the plan (`on_plan` false) has no floor of its own to count (_outside_outline). A room on a story's level that
+    the floor reading didn't place (it stopped first: an id given twice) is left to that reading's own reason, never
+    said to have no level (round 6)."""
     held = {rid for story in stories.values() for rid in story.rooms}
-    rooms = {name_of(r) for rid, r in items.items() if rid not in held and r.get("on_plan") is not False}
+    rooms = {name_of(r) for rid, r in items.items() if rid not in held and r.get("on_plan") is not False
+             and (not isinstance(r.get("level"), str) or r.get("level") not in stories)}
     spaces = {name_of(u) for u in unknown if not isinstance(u.get("level"), str) or u.get("level") not in stories}
     return sorted(rooms | spaces)
 

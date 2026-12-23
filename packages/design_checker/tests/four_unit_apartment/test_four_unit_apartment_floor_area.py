@@ -188,3 +188,33 @@ def test_a_room_or_space_on_no_story_sends_every_storys_area_rules_to_review_nam
         for s in got["interior"]["parts"]["story"]:
             assert s["more"].get(ROOMS_ON_NO_STORY) == [name], (name, s["more"].get(ROOMS_ON_NO_STORY))
             assert s["more"][outline_areas.WITHHELD]["story_gross_floor_area"] == 1800.0, name
+
+
+def test_a_story_with_no_outline_keeps_its_own_reason_beside_a_room_on_no_story():
+    """GOD-173 review round 6: Level 1 sent with no outline, and Apartment North L2 with no level. Level 1's areas
+    were never measured from an outline, so they keep their own reason (no outline is given for it), never "measured
+    from that outline"; Level 2's are withheld naming the room. Both stories' area rows need review."""
+    desc = build.interior_of()
+    desc["building"] = {**(desc.get("building") or {}), **FACTS}
+    desc["story_outlines"] = [o for o in desc["story_outlines"] if o["level"] != "L1"]
+    next(r for r in desc["rooms"] if r["id"] == "L2N").pop("level")
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED,
+                       ground=FLAT)
+    stories = {s["id"]: s for s in got["interior"]["parts"]["story"]}
+    for m in outline_areas.AREAS:
+        own = stories["L1"]["not_measured"][m]
+        assert "measured from that outline" not in own and "is on no story" not in own, (m, own)
+        assert "(Apartment North L2) is on no story" in stories["L2"]["not_measured"][m], m
+    assert {k: r["outcome"] for k, r in _rows(got, AREA_ROW).items()} == {"L1": "needs_review", "L2": "needs_review"}
+
+
+def test_rooms_the_floor_reading_didnt_place_on_their_story_arent_said_to_have_no_level():
+    """GOD-173 review round 6: two rooms sent with one id (the floor reading stops before placing rooms). Each is on
+    a story's level, so neither is named on no story: the reading's own reason stands, never advice to give a level
+    it has."""
+    desc = build.interior_of()
+    north = next(r for r in desc["rooms"] if r["id"] == "L1N")
+    north["id"] = "L1S"
+    parts = egress.measure_routes(desc, ground=FLAT)["parts"]
+    for s in parts.get("story") or []:
+        assert not (s.get("more") or {}).get(ROOMS_ON_NO_STORY), s["more"].get(ROOMS_ON_NO_STORY)
