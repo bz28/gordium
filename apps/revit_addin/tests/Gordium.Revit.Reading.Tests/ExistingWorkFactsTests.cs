@@ -346,8 +346,8 @@ public sealed class ExistingWorkFactsTests
     /// <summary>The orchestrator's round on #616 at a37647324: a Save that starts no check (the check refused, a problem
     /// or a refused write, the district still to confirm) said the warning in a line trimmed at three lines, and on the
     /// district's path the warning came before "Confirm or change the zoning district to continue." and pushed it out
-    /// of view. Save's words: what Save did, then what stops the check, then the warning, last; and every line holding
-    /// it gets its room whole. Fails on revert (the zone's words after the warning; the line's room from the kept
+    /// of view, and the form shown after the line cleared it. Save's words: what Save did, then what stops the check,
+    /// then the warning, last, said after the form; and every line holding it gets its room whole, however narrow. Fails on revert (the zone's words after the warning; the line's room from the kept
     /// notice alone).</summary>
     [Fact]
     public void Saves_warning_comes_last_and_whole_when_no_check_runs()
@@ -369,7 +369,14 @@ public sealed class ExistingWorkFactsTests
         Assert.DoesNotContain("ResultsPane.Say(said);", refreshed, StringComparison.Ordinal);
         Assert.Contains("ResultsPane.Say(SaveWords.With(refused, warning), warning is not null);", refreshed, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs"));
-        Assert.Contains("(whole || _checkAgainState.Shows(words, shown) ? CheckAgainState.NoticeLines : 3)", view, StringComparison.Ordinal);
+        Assert.Contains("_status.MaxHeight = whole || _checkAgainState.Shows(words, shown) ? double.PositiveInfinity : 3 * ", view, StringComparison.Ordinal);
+        // said again as it is (a check's end, Save's end), the line stays whole (the full-PR round on f26c25d)
+        Assert.Contains("whole |= _statusWhole && words.Length > 0 && string.Equals(_status.Text, words, StringComparison.Ordinal);", view, StringComparison.Ordinal);
+        // no check sent: the form first, then the line (the form shown anew clears the line said before it)
+        var never = written[written.IndexOf("if (SetupGate.NeverSent(screen.Needed))", StringComparison.Ordinal)..];
+        never = never[..never.IndexOf("return;", StringComparison.Ordinal)];
+        Assert.True(never.IndexOf("ShowKept(ui, doc, screen, null);", StringComparison.Ordinal) < never.IndexOf("ResultsPane.Say(said, whole);", StringComparison.Ordinal));
+        Assert.Contains("ResultsPane.Say(said, whole);", never, StringComparison.Ordinal);
         Assert.Contains("internal static void Say(string words, bool whole) => Ui(() => _view?.Say(words, whole));",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsPane.cs")), StringComparison.Ordinal);
     }

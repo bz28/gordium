@@ -839,7 +839,6 @@ internal static class SetupRun
         {
             var screen = Read(doc);
             _shown = null;
-            ResultsPane.Say(said, whole);
             // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
             if (SetupGate.NeverSent(screen.Needed))
             {
@@ -850,11 +849,14 @@ internal static class SetupRun
                     // what stops the check first, then Save's warning (the orchestrator's round on a37647324: the
                     // warning before it pushed it out of view)
                     said = SaveWords.With(SaveWords.With(told, ScreenOne.ConfirmZoneFirst), warning);
-                    ResultsPane.Say(said, whole);
                 }
+                // the form first, then the line: the form shown anew clears the line under the header, so said before it
+                // the words were never seen (the full-PR round on f26c25d)
                 ShowKept(ui, doc, screen, null);
+                ResultsPane.Say(said, whole);
                 return;
             }
+            ResultsPane.Say(said, whole);
             if (!screen.Ready)
                 Anyway[Key(doc)] = [.. screen.Needed];
             // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the

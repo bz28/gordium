@@ -1906,6 +1906,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// begins (<see cref="CheckAgainState.Notice"/>).</summary>
     internal void Notice(string? words, string? project) => _checkAgainState.Notice(words, project);
 
+    /// <summary>Whether the line under the header was said whole (Save's warning in it): kept when the same line is said
+    /// again.</summary>
+    private bool _statusWhole;
+
     /// <summary>The key of the project the pane shows (its results, Project details or first screen), or null.</summary>
     private string? ShownKey => _content is { } c ? c.Key ?? c.Project : null;
 
@@ -1929,10 +1933,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
             _checkedLine = null;
         var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);
+        // a line said whole stays whole when said again as it is (a check's end, or Save's, says the line it found)
+        whole |= _statusWhole && words.Length > 0 && string.Equals(_status.Text, words, StringComparison.Ordinal);
+        _statusWhole = whole;
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
-        // Save's warning whole, never trimmed (review round 1 of #616); any other line at most three lines
-        _status.MaxHeight = (whole || _checkAgainState.Shows(words, shown) ? CheckAgainState.NoticeLines : 3) * 1.4 * PanelTokens.TypeOf(Caption).Size;
+        // Save's warning whole, never trimmed, however narrow the pane (review rounds of #616); any other line at most
+        // three lines
+        _status.MaxHeight = whole || _checkAgainState.Shows(words, shown) ? double.PositiveInfinity : 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
         if (announce && changed && words.Length > 0
             && (W.Automation.Peers.UIElementAutomationPeer.FromElement(_status)

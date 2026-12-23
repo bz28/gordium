@@ -146,11 +146,7 @@ public sealed class CheckAgainState
     }
 
     /// <summary>Whether <paramref name="line"/> carries the kept notice for the project on screen (<paramref name="shown"/>):
-    /// the panel then gives its line room for it whole, <see cref="NoticeLines"/>.</summary>
+    /// the panel then gives its line room for it whole.</summary>
     public bool Shows(string line, string? shown) =>
         _notice.Length > 0 && shown == _noticeFor && line.Contains(_notice, StringComparison.Ordinal);
-
-    /// <summary>The lines the panel's line may take while it carries Save's warning, kept or said at once (three
-    /// otherwise): it names each answer and how to settle it, so its end must show.</summary>
-    public const int NoticeLines = 8;
 }
