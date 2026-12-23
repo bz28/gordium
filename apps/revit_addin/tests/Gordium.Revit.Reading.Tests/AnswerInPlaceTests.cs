@@ -3,7 +3,7 @@ using Xunit;
 namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>Answering in place (Linear GOD-29; design pass sections 5, 10 and 12, Decisions 5 and 6, Ben 2026-12-20): the
-/// Yes / No toggle that starts blank, the "Choose… ▾" menu, the pane foot's one Save, and step 4 by topic. Each test fails
+/// No | Yes switch with both sides empty until answered (GOD-54: it replaced the Yes / No toggle), the "Choose… ▾" menu, the pane foot's one Save, and step 4 by topic. Each test fails
 /// if a blank is ever drawn or saved as an answer, if a click answers a side the architect didn't pick, or if an answer
 /// given in place would save anything other than what the Setup form's Save writes for the same choice: a No nobody gave
 /// can turn a fail into a pass.</summary>
@@ -17,7 +17,7 @@ public sealed class AnswerInPlaceTests
     private static SetupField Field(RevitModel model, MarkDefinition mark) => Screen(model).Fields.Single(f => f.Mark == mark);
 
     /// <summary>A tap's choice put in the draft as the pane does it (EntryView.LiveAnswer, SetupControls.Answer).</summary>
-    private static void Apply(SetupDraft draft, MarkDefinition mark, ToggleTap tap)
+    private static void Apply(SetupDraft draft, MarkDefinition mark, AnswerTap tap)
     {
         if (tap.Tap == YesNoTap.Choose)
             draft.Choose(mark, tap.Value!);
@@ -25,132 +25,218 @@ public sealed class AnswerInPlaceTests
             draft.Forget(mark);
     }
 
-    [Fact]
-    public void Every_yes_no_toggle_on_a_blank_model_starts_blank_and_a_click_with_no_side_answers_nothing()
+    /// <summary>A click on a switch's side worth <paramref name="value"/>, as YesNoSwitch passes it on.</summary>
+    private static void Click(SetupDraft draft, MarkDefinition mark, string? held, string value)
     {
-        var fields = Screen(Model()).Fields.Where(f => f.Kind == FieldKind.YesNo && YesNoToggle.Fits(f.Choices)).ToList();
+        switch (YesNoAnswer.Tap(draft.Chosen(mark), held, value))
+        {
+            case YesNoTap.Choose:
+                draft.Choose(mark, value);
+                break;
+            case YesNoTap.Forget:
+                draft.Forget(mark);
+                break;
+        }
+    }
+
+    /// <summary>GOD-54: on a blank model every yes/no question's switch has neither side selected and says "Not
+    /// answered"; nothing is chosen until a side is clicked, and no undo arrow shows. (On main the toggle drew blank and No
+    /// alike, and these questions took the toggle.)</summary>
+    [Fact]
+    public void Every_yes_no_switch_on_a_blank_model_has_neither_side_selected()
+    {
+        var fields = Screen(Model()).Fields.Where(f => f.Kind == FieldKind.YesNo && YesNoSwitchState.Fits(f.Choices)).ToList();
         Assert.NotEmpty(fields);
         Assert.All(fields, f =>
         {
-            Assert.Equal(ToggleFace.Blank, YesNoToggle.Face(f.Choices, null, ChooseMenu.Held(f)));
-            Assert.Equal(YesNoToggle.NotAnswered, YesNoToggle.Words(YesNoToggle.Face(f.Choices, null, ChooseMenu.Held(f))));
-            // Space or Enter on a blank toggle has no half: nothing is chosen (never a side the architect didn't pick)
-            Assert.Equal(ToggleTap.Keep, YesNoToggle.Click(f.Choices, null, ChooseMenu.Held(f), rightHalf: null));
-            Assert.False(YesNoToggle.CanClear(null));
+            var held = ChooseMenu.Held(f);
+            Assert.All(YesNoSwitchState.Sides(f.Choices), side => Assert.False(YesNoSwitchState.IsSelected(null, held, side.Value)));
+            Assert.Equal(ChooseMenu.NotAnswered, YesNoSwitchState.Status(f.Choices, null, held));
+            Assert.False(YesNoSwitchState.CanUndo(null, held));
         });
     }
 
+    /// <summary>GOD-54: a click fills a side; clicking the selected side again drops the unsaved choice (back to not
+    /// answered); the other side changes it; the undo arrow drops it and writes nothing.</summary>
     [Fact]
-    public void The_right_half_answers_yes_the_left_no_then_a_click_flips_and_clear_takes_it_back()
+    public void A_click_fills_a_side_the_selected_side_again_forgets_it_and_the_undo_arrow_forgets_it()
     {
-        var f = Field(Model(), Marks.CornerLot);
+        var model = Model();
+        var f = Field(model, Marks.CornerLot);
         var draft = new SetupDraft();
-        string? Held() => ChooseMenu.Held(f);
-        Apply(draft, f.Mark, YesNoToggle.Click(f.Choices, draft.Chosen(f.Mark), Held(), rightHalf: true));
+        var held = ChooseMenu.Held(f);
+        Assert.Null(held);
+        Click(draft, f.Mark, held, "Yes");
         Assert.Equal("Yes", draft.Chosen(f.Mark));
-        Assert.Equal(ToggleFace.Yes, YesNoToggle.Face(f.Choices, draft.Chosen(f.Mark), Held()));
-        // answered: a click flips it, wherever it lands
-        Apply(draft, f.Mark, YesNoToggle.Click(f.Choices, draft.Chosen(f.Mark), Held(), rightHalf: true));
-        Assert.Equal("No", draft.Chosen(f.Mark));
-        Assert.True(YesNoToggle.CanClear(draft.Chosen(f.Mark)));
-        draft.Forget(f.Mark);                                                // Clear answer
-        Assert.Equal(ToggleFace.Blank, YesNoToggle.Face(f.Choices, draft.Chosen(f.Mark), Held()));
-        // the left half of a blank toggle answers No; the keys say their side
-        Assert.Equal(new ToggleTap(YesNoTap.Choose, "No"), YesNoToggle.Click(f.Choices, null, Held(), rightHalf: false));
-        Assert.Equal(new ToggleTap(YesNoTap.Choose, "Yes"), YesNoToggle.Set(f.Choices, null, Held(), yes: true));
-        Assert.Equal(ToggleTap.Keep, YesNoToggle.Set(f.Choices, "No", Held(), yes: false));
+        Assert.True(YesNoSwitchState.IsSelected(draft.Chosen(f.Mark), held, "Yes"));
+        Assert.False(YesNoSwitchState.IsSelected(draft.Chosen(f.Mark), held, "No"));
+        Assert.Equal("Yes", YesNoSwitchState.Status(f.Choices, draft.Chosen(f.Mark), held));
+        Assert.True(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark), held));
+        // the selected side again: forgotten, neither side selected (never a No nobody gave)
+        Click(draft, f.Mark, held, "Yes");
+        Assert.Null(draft.Chosen(f.Mark));
+        Assert.Equal(ChooseMenu.NotAnswered, YesNoSwitchState.Status(f.Choices, draft.Chosen(f.Mark), held));
+        // the other side changes it
+        Click(draft, f.Mark, held, "No");
+        Click(draft, f.Mark, held, "Yes");
+        Assert.Equal("Yes", draft.Chosen(f.Mark));
+        // the undo arrow (SetupDraft.Forget, as YesNoSwitch.Answer passes it on): back to not answered, nothing to save
+        Assert.Contains("back to not answered", YesNoSwitchState.UndoWords(held, v => v), StringComparison.Ordinal);
+        draft.Forget(f.Mark);
+        Assert.Null(draft.Chosen(f.Mark));
+        Assert.False(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark), held));
+        Assert.Empty(draft.Writes(Screen(model, draft).Fields).Writes);
     }
 
+    /// <summary>GOD-54: an answer only saved in Project Information shows its side; clicking that side again changes
+    /// nothing (Revit can't empty a saved Yes / No from here, and the switch never shows a blank the model holds an answer
+    /// for), and its hover says so; the other side is a choice, which the undo arrow takes back to what is saved.</summary>
     [Fact]
-    public void A_saved_answer_shows_its_side_flipping_back_to_it_forgets_the_choice_and_it_is_never_drawn_as_a_pass()
+    public void A_saved_answer_shows_its_side_clicking_it_again_changes_nothing_and_undo_goes_back_to_it()
     {
         var f = Field(Model(new() { [Marks.CornerLot.Guid] = new(true, 1) }), Marks.CornerLot);
         var held = ChooseMenu.Held(f);
         Assert.Equal("Yes", held);
-        Assert.Equal(ToggleFace.Yes, YesNoToggle.Face(f.Choices, null, held));
-        Assert.Equal(new ToggleTap(YesNoTap.Choose, "No"), YesNoToggle.Click(f.Choices, null, held, rightHalf: null));
-        // back to what Project Information holds: the unsaved choice forgotten, nothing for Save to write
-        Assert.Equal(new ToggleTap(YesNoTap.Forget, null), YesNoToggle.Click(f.Choices, "No", held, rightHalf: null));
-        // a saved answer can't be cleared from here (Revit can't empty a Yes / No), and says so
-        Assert.False(YesNoToggle.CanClear(null));
-        Assert.Contains("change it there", YesNoToggle.ClearWords(null, held), StringComparison.Ordinal);
-        // the drawn control never uses the pass colour or a tick
-        var addin = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "AnswerSwitch.cs"));
-        Assert.DoesNotContain("StatusPass", addin, StringComparison.Ordinal);
-        Assert.DoesNotContain("✓", addin, StringComparison.Ordinal);
-        // the half comes only from the release that makes the click (ToggleRelease), never the pointer read at the click
-        Assert.Contains("button.Click += (_, _) => Apply(YesNoToggle.Click(choices, chosen, held, release.Take()));", addin, StringComparison.Ordinal);
-        Assert.Contains("button.PreviewMouseLeftButtonUp += (_, e) => release.Released(e.GetPosition(button).X, button.ActualWidth, button.IsPressed);", addin, StringComparison.Ordinal);
-        Assert.Contains("release.Clear()), handledEventsToo: true);", addin, StringComparison.Ordinal);
-        Assert.DoesNotContain("Mouse.GetPosition", addin, StringComparison.Ordinal);
-        Assert.DoesNotContain("MostRecentInputDevice", addin, StringComparison.Ordinal);
-        // without a mouse (the keyboard, a screen reader on the keyboard) each side is one exact key: Y or Right is Yes,
-        // N or Left is No, never a guess; and the toggle's help says so (coordinator, round 2)
-        Assert.Contains("I.Key.Y or I.Key.Right => true,", addin, StringComparison.Ordinal);
-        Assert.Contains("I.Key.N or I.Key.Left => false,", addin, StringComparison.Ordinal);
-        Assert.Contains("Apply(YesNoToggle.Set(choices, chosen, held, y));", addin, StringComparison.Ordinal);
-        var corner = Field(Model(), Marks.CornerLot);
-        Assert.Contains("press Y or N", YesNoToggle.Help(corner.Choices, null, null), StringComparison.Ordinal);
-        Assert.Equal(new ToggleTap(YesNoTap.Choose, "Yes"), YesNoToggle.Set(corner.Choices, null, null, yes: true));
-        Assert.Equal(new ToggleTap(YesNoTap.Choose, "No"), YesNoToggle.Set(corner.Choices, null, null, yes: false));
+        Assert.True(YesNoSwitchState.IsSelected(null, held, "Yes"));
+        Assert.Equal(YesNoTap.Keep, YesNoAnswer.Tap(null, held, "Yes"));
+        Assert.Contains("Clicking Yes again changes nothing: click the other side", YesNoSwitchState.SideWords(null, held, "Yes", v => v), StringComparison.Ordinal);
+        Assert.False(YesNoSwitchState.CanUndo(null, held));                         // no arrow: nothing of the architect's
+        var draft = new SetupDraft();
+        Click(draft, f.Mark, held, "No");
+        Assert.Equal("No", draft.Chosen(f.Mark));
+        Assert.True(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark), held));
+        Assert.Contains("back to Yes, as saved", YesNoSwitchState.UndoWords(held, v => v), StringComparison.Ordinal);
+        // the selected unsaved side again: forgotten, the saved Yes shown again
+        Click(draft, f.Mark, held, "No");
+        Assert.Null(draft.Chosen(f.Mark));
+        Assert.Equal("Yes", YesNoSwitchState.Status(f.Choices, draft.Chosen(f.Mark), held));
     }
 
-    /// <summary>Review round 1 of GOD-29 (a false pass's way in): the toggle read the pointer's position whenever the
-    /// mouse was the last device, so a screen reader's or voice control's invoke of a blank toggle, after a click
-    /// elsewhere, answered Yes or No by wherever the pointer was. A half now comes only from a left button released on
-    /// the toggle while pressed, for that one click.</summary>
+    /// <summary>Review of GOD-54: the model holds Yes; No clicked, then Yes: that is the saved answer again, so the
+    /// unsaved No is dropped (as the menu's pick of the saved answer does), never kept as a "change" to Yes beside an undo
+    /// arrow saying "back to Yes" while Save counts nothing. (Fails without the fix: Yes was chosen into the draft and the
+    /// arrow showed.)</summary>
     [Fact]
-    public void Only_a_mouse_release_on_the_toggle_gives_its_click_a_half()
+    public void Clicking_back_to_the_saved_side_drops_the_unsaved_choice_and_no_undo_arrow_shows()
     {
-        var blank = Field(Model(), Marks.CornerLot).Choices;
-        var r = new ToggleRelease();
-        // an invoke (or Space, Enter) with no release: no half, so a blank toggle answers nothing
-        Assert.Null(r.Take());
-        Assert.Equal(YesNoTap.Keep, YesNoToggle.Click(blank, null, null, r.Take()).Tap);
-        // a release on the right half while pressed: Yes, for that click only
-        r.Released(30, 40, pressed: true);
-        Assert.Equal("Yes", YesNoToggle.Click(blank, null, null, r.Take()).Value);
-        Assert.Null(r.Take());                                         // a later invoke has none
-        r.Released(5, 40, pressed: true);
-        Assert.Equal("No", YesNoToggle.Click(blank, null, null, r.Take()).Value);
-        // a release not ending a press on the toggle (pressed elsewhere, dragged over): no half
-        r.Released(30, 40, pressed: false);
-        Assert.Null(r.Take());
-        // a release whose click didn't come (Clear, after the mouse-up): dropped, never used by a later invoke
-        r.Released(30, 40, pressed: true);
-        r.Clear();
-        Assert.Null(r.Take());
-        // a toggle not laid out: no half
-        r.Released(0, 0, pressed: true);
-        Assert.Null(r.Take());
+        var model = Model(new() { [Marks.CornerLot.Guid] = new(true, 1) });
+        var f = Field(model, Marks.CornerLot);
+        var held = ChooseMenu.Held(f);
+        Assert.Equal("Yes", held);
+        var draft = new SetupDraft();
+        Click(draft, f.Mark, held, "No");
+        Assert.Equal("No", draft.Chosen(f.Mark));
+        Assert.Contains("go back to Yes, as saved", YesNoSwitchState.SideWords(draft.Chosen(f.Mark), held, "Yes", v => v), StringComparison.Ordinal);
+        Assert.Equal(YesNoTap.Forget, YesNoAnswer.Tap(draft.Chosen(f.Mark), held, "Yes"));
+        Click(draft, f.Mark, held, "Yes");
+        Assert.Null(draft.Chosen(f.Mark));
+        Assert.Equal("Yes", YesNoSwitchState.Status(f.Choices, draft.Chosen(f.Mark), held));
+        Assert.False(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark), held));
+        Assert.Empty(draft.Writes(Screen(model, draft).Fields).Writes);
+        // a draft that holds the saved value however it got there (saved since): no arrow beside it
+        Assert.False(YesNoSwitchState.CanUndo("Yes", "Yes"));
+        Assert.True(YesNoSwitchState.CanUndo("No", "Yes"));
+    }
+
+    /// <summary>Review of GOD-54: Setup's required switch is given what Revit holds even when it is neither side's value
+    /// (SetupControls.Segmented); its status says "Not answered", so each side's hover says the same, never "Click to change
+    /// the answer to Yes" over a switch with nothing selected. (Fails without the fix: the raw words counted as an answer.)</summary>
+    [Fact]
+    public void Words_revit_holds_that_are_neither_side_read_as_not_answered_on_every_side()
+    {
+        IReadOnlyList<FieldChoice> choices = [new("No", "No"), new("Yes", "Yes")];
+        const string raw = "maybe";
+        Assert.Equal(ChooseMenu.NotAnswered, YesNoSwitchState.Status(choices, null, raw));
+        Assert.Null(YesNoSwitchState.HeldSide(choices, raw));
+        Assert.Equal("Yes", YesNoSwitchState.HeldSide(choices, "Yes"));
+        Assert.Null(YesNoSwitchState.HeldSide(choices, null));
+        Assert.All(choices, c => Assert.StartsWith("Not answered", YesNoSwitchState.SideWords(null, YesNoSwitchState.HeldSide(choices, raw), c.Value, v => v),
+                                                   StringComparison.Ordinal));
+        // the drawn switch gives each side these words (YesNoSwitch.Make)
+        var yesNo = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "YesNoSwitch.cs"));
+        Assert.Contains("var sideHeld = YesNoSwitchState.HeldSide(choices, held);", yesNo, StringComparison.Ordinal);
+        Assert.Contains("ToolTip = YesNoSwitchState.SideWords(chosen, sideHeld, c.Value, LabelOf),", yesNo, StringComparison.Ordinal);
+    }
+
+    /// <summary>GOD-54: the sides read No, then Yes, left to right, each writing its own value (by words, never by
+    /// position), and the drawn switch never uses the pass colour or a tick.</summary>
+    [Fact]
+    public void The_sides_read_no_then_yes_and_never_look_like_a_pass()
+    {
+        var corner = Field(Model(), Marks.CornerLot);
+        Assert.Equal(["No", "Yes"], YesNoSwitchState.Sides(corner.Choices).Select(c => c.Label));
+        Assert.Equal(["No", "Yes"], YesNoSwitchState.Sides(corner.Choices).Select(c => c.Value));
+        Assert.Equal(["No", "Yes"], YesNoSwitchState.Sides([new("Yes", "Yes"), new("No", "No")]).Select(c => c.Label));
+        foreach (var file in new[] { "YesNoSwitch.cs", "AnswerSwitch.cs" })
+        {
+            var addin = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file));
+            Assert.DoesNotContain("StatusPass", addin, StringComparison.Ordinal);
+            Assert.DoesNotContain("✓", addin, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>GOD-54: Setup's optional facts and the results pane's questions draw a yes/no question as the No | Yes
+    /// switch with its undo arrow, any other single answer as the menu; the old toggle is gone. (Fails on main, where
+    /// both drew AnswerSwitch.Toggle.)</summary>
+    [Fact]
+    public void Setup_and_the_questions_card_draw_yes_no_as_the_switch()
+    {
+        string Addin(string file) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file)).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var setup = Addin("SetupControls.cs");
+        Assert.Contains("""
+        return YesNoSwitchState.Fits(choices)
+            ? YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark))
+""", setup, StringComparison.Ordinal);
+        var results = Addin("ResultsList.cs");
+        Assert.Contains("""
+            W.FrameworkElement control = f.Kind == FieldKind.YesNo && YesNoSwitchState.Fits(f.Choices)
+                ? YesNoSwitch.Answer(name, f.Choices, chosen, held, Choose, Forget)
+""", results, StringComparison.Ordinal);
+        var yesNo = Addin("YesNoSwitch.cs");
+        Assert.Contains("var frame = Make(name, YesNoSwitchState.Sides(choices), chosen, held, choose, forget, stretch: false);", yesNo, StringComparison.Ordinal);
+        Assert.Contains("var canUndo = YesNoSwitchState.CanUndo(chosen, held);", yesNo, StringComparison.Ordinal);
+        Assert.Contains("Visibility = canUndo ? W.Visibility.Visible : W.Visibility.Hidden,", yesNo, StringComparison.Ordinal);
+        Assert.Contains("            if (!canUndo)\n                return;", yesNo, StringComparison.Ordinal);
+        Assert.Contains("            forget(side);", yesNo, StringComparison.Ordinal);
+        // the arrow only forgets: it never chooses
+        var arrow = yesNo[yesNo.IndexOf("var canUndo = YesNoSwitchState.CanUndo(chosen, held);", StringComparison.Ordinal)..yesNo.IndexOf("row.Children.Add(frame);", StringComparison.Ordinal)];
+        Assert.DoesNotContain("choose(", arrow, StringComparison.Ordinal);
+        foreach (var file in Directory.GetFiles(Path.Combine(Env.Repo, "apps", "revit_addin", "src"), "*.cs", SearchOption.AllDirectories))
+        {
+            var code = File.ReadAllText(file);
+            Assert.DoesNotContain("AnswerSwitch.Toggle", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("YesNoToggle", code, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
     public void A_has_none_line_asks_has_it_so_no_writes_yes_to_its_mark()
     {
-        // Ramps is the "has none" mark NoRamps: the toggle asks "has it?", so its No side writes Yes ("has none") and its
+        // Ramps is the "has none" mark NoRamps: the switch asks "has it?", so its No side writes Yes ("has none") and its
         // Yes side writes No, by the line's own choices (never read by position)
         var model = Model();
         var item = BuildingChecklist.Items(Screen(model)).Single(i => i.Mark == Marks.NoRamps);
-        Assert.True(YesNoToggle.Fits(item.Choices));
-        Assert.Equal("Yes", YesNoToggle.Value(item.Choices, yes: false));
-        Assert.Equal("No", YesNoToggle.Value(item.Choices, yes: true));
+        Assert.True(YesNoSwitchState.Fits(item.Choices));
+        var sides = YesNoSwitchState.Sides(item.Choices);
+        Assert.Equal(["No", "Yes"], sides.Select(c => c.Label));
+        Assert.Equal(["Yes", "No"], sides.Select(c => c.Value));
         var draft = new SetupDraft();
-        Apply(draft, item.Mark, YesNoToggle.Click(item.Choices, null, ChooseMenu.Held(item.Field), rightHalf: false));   // "No ramps"
+        Click(draft, item.Mark, ChooseMenu.Held(item.Field), sides[0].Value);       // "No ramps"
         var write = Assert.Single(draft.Writes(Screen(model, draft).Fields).Writes);
         Assert.Equal(Marks.NoRamps, write.Mark);
         Assert.Equal(new MarkValue(true, 1), write.Value);
-        Assert.Equal(ToggleFace.No, YesNoToggle.Face(item.Choices, draft.Chosen(item.Mark), ChooseMenu.Held(item.Field)));
+        Assert.Equal("No", YesNoSwitchState.Status(item.Choices, draft.Chosen(item.Mark), ChooseMenu.Held(item.Field)));
     }
 
     [Fact]
-    public void Words_revit_holds_that_are_neither_side_show_blank_never_yes_or_no()
+    public void Words_revit_holds_that_are_neither_side_show_neither_side_selected()
     {
-        // a list that is not one Yes and one No takes the menu, never the toggle
-        Assert.False(YesNoToggle.Fits([new("Survey", "Yes"), new("Tax map", "No"), new("x", "Maybe")]));
+        // a list that is not one Yes and one No takes the menu, never the switch
+        Assert.False(YesNoSwitchState.Fits([new("Survey", "Yes"), new("Tax map", "No"), new("x", "Maybe")]));
         IReadOnlyList<FieldChoice> yesNo = [new("Yes", "Yes"), new("No", "No")];
-        Assert.Equal(ToggleFace.Blank, YesNoToggle.Face(yesNo, null, "maybe"));
-        Assert.Throws<ArgumentException>(() => YesNoToggle.Value([new("A", "A"), new("B", "B")], true));
+        Assert.All(yesNo, c => Assert.False(YesNoSwitchState.IsSelected(null, "maybe", c.Value)));
+        Assert.Equal(ChooseMenu.NotAnswered, YesNoSwitchState.Status(yesNo, null, "maybe"));
+        Assert.Throws<ArgumentException>(() => YesNoSwitchState.Sides([new("A", "A"), new("B", "B")]));
     }
 
     [Fact]
@@ -159,12 +245,12 @@ public sealed class AnswerInPlaceTests
         var f = Field(Model(), Marks.ConstructionType);
         Assert.Equal(ChooseMenu.Blank, ChooseMenu.Words(f.Choices, null, ChooseMenu.Held(f)));
         var first = f.Choices[0];
-        Assert.Equal(new ToggleTap(YesNoTap.Choose, first.Value), ChooseMenu.Pick(null, null, first.Value));
+        Assert.Equal(new AnswerTap(YesNoTap.Choose, first.Value), ChooseMenu.Pick(null, null, first.Value));
         Assert.Equal(first.Label, ChooseMenu.Words(f.Choices, first.Value, null));
-        Assert.Equal(ToggleTap.Keep, ChooseMenu.Pick(first.Value, null, first.Value));
+        Assert.Equal(AnswerTap.Keep, ChooseMenu.Pick(first.Value, null, first.Value));
         // picking what is saved forgets the unsaved choice
-        Assert.Equal(new ToggleTap(YesNoTap.Forget, null), ChooseMenu.Pick(f.Choices[1].Value, first.Value, first.Value));
-        Assert.Equal(ToggleTap.Keep, ChooseMenu.Pick(null, first.Value, first.Value));
+        Assert.Equal(new AnswerTap(YesNoTap.Forget, null), ChooseMenu.Pick(f.Choices[1].Value, first.Value, first.Value));
+        Assert.Equal(AnswerTap.Keep, ChooseMenu.Pick(null, first.Value, first.Value));
     }
 
     /// <summary>Safety: an answer given in place saves exactly what the Setup form's Save writes for the same choice
@@ -177,7 +263,7 @@ public sealed class AnswerInPlaceTests
         var corner = screen.Fields.Single(f => f.Mark == Marks.CornerLot);
         var type = screen.Fields.Single(f => f.Mark == Marks.ConstructionType);
         var pane = new SetupDraft();
-        Apply(pane, corner.Mark, YesNoToggle.Click(corner.Choices, null, ChooseMenu.Held(corner), rightHalf: false));
+        Click(pane, corner.Mark, ChooseMenu.Held(corner), "No");
         Apply(pane, type.Mark, ChooseMenu.Pick(null, ChooseMenu.Held(type), type.Choices[0].Value));
         var form = new SetupDraft();
         form.Choose(corner.Mark, "No");

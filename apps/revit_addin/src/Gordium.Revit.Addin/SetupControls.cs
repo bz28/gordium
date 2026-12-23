@@ -354,15 +354,16 @@ internal sealed class SetupControls
         YesNoSwitch.Make(name ?? SetupSteps.Title(f.Mark, f.Label), choices, _draft.Chosen(f.Mark), f.CurrentChoice?.Value ?? f.Current,
                          (control, value) => ChooseFrom(control, f.Mark, value), control => ForgetFrom(control, f.Mark), stretch);
 
-    /// <summary>An optional fact's answer control (Decision 5, Ben 2026-12-20): the Yes / No toggle that starts blank
-    /// (<see cref="AnswerSwitch.Toggle"/>), else the "Choose… ▾" menu with "Clear answer"; no "Not sure". Its choice goes
-    /// to the draft through the form, which draws it again with the control kept where it was (<see cref="Used"/>).</summary>
+    /// <summary>An optional fact's answer control: a yes/no fact's No | Yes switch, both sides empty until answered, with
+    /// an undo arrow beside a changed answer (<see cref="YesNoSwitch.Answer"/>, GOD-54), else the "Choose… ▾" menu with
+    /// "Clear answer" (Decision 5); no "Not sure". Its choice goes to the draft through the form, which draws it again
+    /// with the control kept where it was (<see cref="Used"/>).</summary>
     internal W.UIElement Answer(SetupField f, IReadOnlyList<FieldChoice> choices, string name)
     {
         var chosen = _draft.Chosen(f.Mark);
         var held = ChooseMenu.Held(f);
-        return YesNoToggle.Fits(choices)
-            ? AnswerSwitch.Toggle(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark))
+        return YesNoSwitchState.Fits(choices)
+            ? YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark))
             : AnswerSwitch.Menu(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark));
     }
 

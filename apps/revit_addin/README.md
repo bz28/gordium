@@ -451,11 +451,14 @@ draws each screen through one step contract (`SetupStep.cs`, GOD-21: `ProjectSte
 `RoomsStep.cs`, `MoreFactsStep.cs`) and one set of shared controls (`SetupControls.cs`); each screen's name, question
 and summary line are decided in `Gordium.Revit.Reading/SetupPages.cs` (`SetupPagesTests.cs`).
 
-**Answering in place** (Linear GOD-29, the design pass's Decisions 5 and 6, Ben 2026-12-20): a yes/no fact or question
-is one toggle that starts blank (knob in the middle, dashed, "Not answered"); its right half answers Yes, its left half
-No, Y and N say their side, and "Clear answer" (right-click, or Delete) takes an unsaved answer back. A blank is never
-a No, and Space or Enter on a blank toggle answers nothing. Any other single answer is a "Choose… ▾" menu. The rules
-are `YesNoToggle` and `ChooseMenu` (Revit-free, `AnswerInPlaceTests.cs`); `AnswerSwitch.cs` only draws them. In the
+**Answering in place** (Linear GOD-29, the design pass's Decisions 5 and 6, Ben 2026-12-20; GOD-54, 2026-12-22): a
+yes/no fact or question is a No | Yes switch with both sides empty until the architect clicks one ("Not answered": a
+blank never looks like a No). A click fills a side; the selected side clicked again drops the unsaved choice; an undo
+arrow beside a changed answer drops it too, writing nothing (a saved answer is undone with Revit's Ctrl+Z). A side only
+saved in Project Information, clicked again, changes nothing (Revit can't empty a saved Yes / No from here), and its
+hover says so. Any other single answer is a "Choose… ▾" menu with "Clear answer". The rules are `YesNoSwitchState`,
+`YesNoAnswer` and `ChooseMenu` (Revit-free, `AnswerInPlaceTests.cs`); `YesNoSwitch.cs` and `AnswerSwitch.cs` only draw
+them. In the
 results, a question card and its result's page both ask the question with that control, into one draft; the pane's
 foot then shows one "Save N answers and check" (one undo), which writes through `SetupDraft.Writes`, the same writes
 the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`), the building
@@ -491,7 +494,7 @@ The **Save and check** button is slim (GOD-6) and its footer lighter. **How we k
 - **Project facts** (`SetupFacts`): every mark `Marks.All` binds to Project Information is a field (data: a mark
   added to Marks.cs appears with no change here), under a heading found from what it feeds. Zone and Use are dropdowns
   of the worker's `options` (`WorkerClient.OptionsAsync`: the districts with a rulebook, the use words with their
-  names, the district's permitted ones first), typed until the worker answers; Yes/No toggles; a number for counts;
+  names, the district's permitted ones first), typed until the worker answers; Yes/No switches; a number for counts;
   **Pick on plan** for the street edge (Revit's pick, `CheckProjectCommand.PickEdges`, kept in the draft as "not
   saved yet" and written by Save with the other facts; the check's own pick, `PickStreet`, still writes at once). Each shows the law
   it answers (the mark's tooltip, "house" said as "building" unless the use is a one- or two-family dwelling).
