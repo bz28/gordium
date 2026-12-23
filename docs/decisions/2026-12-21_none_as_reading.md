@@ -20,10 +20,36 @@ be drawn. So:
 2. **Never over what the model draws or can't be sure of.** A line the model draws one on, or whose read is unsure,
    keeps its hint (`ChecklistFromModel.WithReading`). A kind the description already states anything of (taken,
    refused, said twice) is never read again.
-3. **Kept only from a check that isn't stale**, until the next check (`SetupRun.Checked`). A reading rests on the
-   drawing; the tick it leads to is checked against the drawing again at every check (`has_none.read`).
+3. **Kept only from a check that isn't stale**, until the next check (`SetupRun.Checked`), **only while the model
+   is as checked**, and **only while the answers it rested on stand**:
+   - any change to the model other than the check's own (`ResultRows.ChangesTheCheck`: an element's Not a stair
+     un-ticked, a level's No rooms on this level, the form's own Save, an undo) drops every reading
+     (`NoneReadings.AfterChange`); the next check reads them again;
+   - what changes with no change event (the design option being edited, the phases, which worksets are open, the
+     links, the bound parameters: the add-in's `ReadingsContext`, kept only where the read's own `KeptContext` still
+     holds) is held with the readings, and they are offered only while it is the same (`NoneReadings.Current`); where
+     it can't be relied on (a workshared project, one with links) no reading is offered;
+   - each kind declares the Setup answers it rests on (`NoneReadings.Kinds`' `RestsOn`, never its own tick: point 5):
+     for the ramp and the two devices Gordium: These are all the stairs and Gordium: No stairs, since they are read
+     from the stairs the add-in sends as every stair only while the first is Yes; for the basement Gordium: Toposolid
+     is finished ground, since the ground at openings is read only from a Toposolid taken as finished, and Gordium: No
+     stairs, since it reads each stair's foot. The check's answers are kept with the readings (`NoneReadings.Hold`), and
+     a reading whose answer the form shows changed, not yet saved, is dropped (`NoneReadings.Current`);
+   - the click states only what the form offers when it is clicked (`ChecklistFromModel.StillOffered`), never a
+     reading dropped since the button was drawn.
+
+   A reading rests on the drawing; the tick it leads to is checked against the drawing again
+   at every check (`has_none.read`). Review of #572 (GOD-162): These are all the stairs set to No after a check, the
+   card still offered the three readings. The fix is on the card, not in the checker: once clicked, a reading is the
+   architect's own statement, and a "no ramps" isn't contradicted by stairs that aren't all marked, so the checker
+   takes it as it takes any tick.
 4. **"None of the others" still covers the line**: a reading is neither drawn nor unsure, and the statement is the
    architect's either way.
+5. **Shown first, never folded away**: a line carrying a reading comes first on the checklist, right under "Use what
+   the model shows", then the others biggest first (`BuildingChecklist.Items`). The Revit eval of #572 found the
+   twelve-unit's four readings under "17 more", the button far above them and, with the fold closed, not offering
+   them. Answered in the form, either way, the line keeps its place (offered nowhere: it isn't blank) until Save or
+   any other change to the model drops the readings.
 
 ## What each reading needs
 

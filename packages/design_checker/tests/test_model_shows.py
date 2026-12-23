@@ -145,7 +145,13 @@ def test_the_twelve_unit_samples_stairs_are_enclosed_but_one_ground_floor_stair_
     assert [(s["from"], s["to"]) for s in got["stairs_through_floors"]] == [("Level 1", "Level 2")]
     assert "STAIR 2 (S2-1)" in got["stairs_through_floors"][0]["words"]
     assert got["levels_below_rooms"] == [] and "basement_shown" not in got
-    assert "basement" in got["none_readings"]          # #572's reading still offered
+    # the sample (re-saved 2026-12-21, GOD-105) carries the architect's own no-basements tick: a kind already claimed is
+    # never read again (none_readings._claimed), so no reading is offered beside it
+    assert any(c.get("kind") == "basement" for c in r["interior"]["has_none"])
+    assert "basement" not in got.get("none_readings", {})
+    # with the ticks taken off, #572's reading is offered again (the model shows the ground below every floor of rooms)
+    unticked = {k: v for k, v in r["interior"].items() if k != "has_none"}
+    assert "basement" in model_shows.shown(unticked, r["facts"])["none_readings"]
     assert [l["name"] for l in got["levels"]] == ["Level 1", "Level 2", "Level 3", "Roof"]
     assert [l["rooms"] for l in got["levels"]][-1] == 0
     # with D06 marked as the others are, none is

@@ -76,7 +76,11 @@ internal static class SetupRun
                                                              _doc is null ? null : Unread(_doc),
                                                              _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
                                                              _doc is null ? null : SettledRules(_doc),
-                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null,
+                                                             // each reading only while the answers it rested on stand (#572 fix)
+                                                             // and while the model's state no event marks is as read
+                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none)
+                                                                 ? NoneReadings.Current(none, _model!, Draft,
+                                                                       none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null,
                                                              _doc is null ? null : SetupPass.Of(_doc, Draft.AllChosen));
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
@@ -155,12 +159,24 @@ internal static class SetupRun
     internal static void Checked(Document doc, Lazy<RevitModel> marks, IReadOnlySet<string>? settles,
                                  IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null,
                                  IReadOnlySet<string>? unread = null, BasementShown? basement = null, bool answered = false,
-                                 SettleCounts? rules = null, IReadOnlyDictionary<Guid, string>? readings = null)
+                                 SettleCounts? rules = null, IReadOnlyDictionary<Guid, string>? readings = null,
+                                 string? readingsContext = null)
     {
         // what the model read to show none of (GOD-97), from a check that wasn't stale only: offered until the next check
-        // as a reading, taken only by the architect's click; an answer with none (or a stale one) keeps none
+        // as a reading, taken only by the architect's click, and only while the answers it rested on are as the check
+        // read them (NoneReadings.Hold: These are all the stairs set to No since, its stair readings dropped); an answer
+        // with none (or a stale one), or marks that can't be read, keeps none
         if (readings is { Count: > 0 })
-            Readings[Key(doc)] = readings;
+        {
+            try
+            {
+                Readings[Key(doc)] = NoneReadings.Hold(readings, marks.Value, readingsContext);
+            }
+            catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+            {
+                Readings.Remove(Key(doc));
+            }
+        }
         else if (answered)
             Readings.Remove(Key(doc));
         // a floor of rooms that may stand below the ground, kept until the next check whatever is typed since (it rests
@@ -200,7 +216,7 @@ internal static class SetupRun
     private static readonly Dictionary<string, BasementShown> Basements = new(StringComparer.Ordinal);
 
     /// <summary>What each project's last check read the model to show none of (GOD-97), by project.</summary>
-    private static readonly Dictionary<string, IReadOnlyDictionary<Guid, string>> Readings = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, NoneReadings.Held> Readings = new(StringComparer.Ordinal);
 
     /// <summary>The kept facts nothing the last check would run reads, only while the core facts and every fact the code
     /// choice reads are as they were when it was made (Follows Building Code, the use, the units changed in Revit since:
@@ -363,6 +379,18 @@ internal static class SetupRun
         AskOptions();                                        // an address changed since: its place's options asked for
     }
 
+    /// <summary>A change to <paramref name="doc"/> (Revit's DocumentChanged): its readings of none dropped once it
+    /// changes the check (NoneReadings.AfterChange), shown in the form or not.</summary>
+    internal static void ModelChanged(Document doc, IReadOnlyCollection<string> transactions, bool committed)
+    {
+        var key = Key(doc);
+        if (Readings.TryGetValue(key, out var held) && NoneReadings.AfterChange(held, transactions, committed) is null)
+            Readings.Remove(key);
+    }
+
+    /// <summary>Every project's readings of none dropped (a change that couldn't be followed: fail closed).</summary>
+    internal static void ForgetReadings() => Readings.Clear();
+
     /// <summary>The project shown in the form changed (Revit's DocumentChanged: a value set in Properties after Select
     /// them, an undo): its marks read again through the panel's ExternalEvent, once however many changes came, and the
     /// check run by itself when that set the last fact needed.</summary>
@@ -486,6 +514,8 @@ internal static class SetupRun
             // lines it covered are read again for the facts now: 2b review round 2)
             if (DraftFacts.Read.Contains(mark))
                 Draft.TakeBackNoneOfTheOthers();
+            if (mark == Marks.OccupancyGroups && _model is not null)
+                GroupsFollowUse.Confirm(Screen(), Draft);        // the use they're ticked under (GOD-64)
             // the rooms are no longer the step after "New building or existing": they are asked in the topics that use
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();
@@ -598,6 +628,8 @@ internal static class SetupRun
         AcceptFacts = accepted =>
         {
             FactSuggestions.Accept(Draft, accepted);
+            if (accepted.Any(g => g.Mark == Marks.OccupancyGroups) && _model is not null)
+                GroupsFollowUse.Confirm(Screen(), Draft);        // the use they're accepted under (GOD-64)
             Redraw();
         },
         Edition = words => ResultsPane.Post("Code edition", ui =>
@@ -625,7 +657,12 @@ internal static class SetupRun
         // what the model shows on the building checklist, taken by the architect's click (plan A2)
         UseModel = chosen =>
         {
-            foreach (var (mark, value) in chosen)
+            // what the button was drawn with, only as the form offers it now: a reading dropped since (the model changed,
+            // the form not yet redrawn) isn't stated (review round of GOD-162)
+            if (_model is null)
+                return;
+            foreach (var (mark, value) in ChecklistFromModel.StillOffered(chosen, BuildingChecklist.Items(Screen()), Draft,
+                                                                          Open.Contains(SetupView.ChecklistMoreKey)))
                 Draft.Choose(mark, value, SetupSources.Model);
             Redraw();
         },
@@ -827,6 +864,7 @@ internal static class SetupRun
             return;
         }
         var (writes, problems) = make();
+        writes = GroupsUseMark.Ready(doc, ui.Application, writes);
         var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
         if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
             Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
