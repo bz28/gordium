@@ -16,6 +16,10 @@ public static class ListPages
     public const string FocusCardPrefix = "rooms.focus_card:";
     public const string NeedsOnlyKey = "rooms.needs_only";
 
+    /// <summary>A folded drop-down list of a page ("rooms.fold:escape_opening:Windows"): kept through redraws, let go
+    /// with the page (Clear), so a page opens again with its lists open (review round 1 of #569).</summary>
+    public const string FoldPrefix = "rooms.fold:";
+
     /// <summary>A list longer than this offers "Hide answered" (Ben's design bar, 2026-12-19: a filter "when more than
     /// about 8 rows").</summary>
     public const int FilterAbove = 8;
@@ -105,7 +109,7 @@ public static class ListPages
         ArgumentNullException.ThrowIfNull(open);
         foreach (var k in open.Where(k => k.StartsWith(Prefix, StringComparison.Ordinal) || k.StartsWith(SavedPrefix, StringComparison.Ordinal)
                                           || k.StartsWith(FocusCardPrefix, StringComparison.Ordinal) || k.StartsWith(TouchedPrefix, StringComparison.Ordinal)
-                                          || k.StartsWith(ConfirmPrefix, StringComparison.Ordinal)
+                                          || k.StartsWith(ConfirmPrefix, StringComparison.Ordinal) || k.StartsWith(FoldPrefix, StringComparison.Ordinal)
                                           || k == FocusTitleKey || k == NeedsOnlyKey).ToList())
             open.Remove(k);
     }

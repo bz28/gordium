@@ -1175,6 +1175,10 @@ public static class ResultViews
     /// has no zoning rulebook for, such as Buffalo: "Local zoning: not checked").</summary>
     public const string LocalZoningTitle = "Local zoning";
 
+    /// <summary>That book's title while zoning is off (GOD-109, <see cref="ZoningSwitch"/>): its one line "Zoning: not
+    /// checked" listed under "Zoning".</summary>
+    public const string ZoningOffTitle = "Zoning";
+
     /// <summary>Every code book the answer names (<c>view.code_books</c>: key and title, chosen or not, run or not), in
     /// its order; empty from an older worker or where a line can't be read.</summary>
     internal static List<(string Key, string Title)> BookTitles(JsonElement result)
@@ -1243,7 +1247,7 @@ public static class ResultViews
             // its contents "... (full text)"), else by its title
             var listed = contents.FirstOrDefault(d => d.Key == key)?.Document;
             if ((listed ?? titles.Where(t => t.Key == key).Select(t => (string?)t.Title).FirstOrDefault()
-                 ?? (home == "place" ? LocalZoningTitle : null)) is not { } title)
+                 ?? (home == "place" ? ZoningSwitch.On ? LocalZoningTitle : ZoningOffTitle : null)) is not { } title)
                 continue;
             if (listed is not null || contents.Any(d => d.Document == title))
             {

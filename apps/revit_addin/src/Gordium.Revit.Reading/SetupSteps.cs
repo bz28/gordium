@@ -250,6 +250,9 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(screen);
         var f = screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address);
+        // zoning off (GOD-109): the state and ZIP code is what is asked, so the step stays until the address ends with them
+        if (f is not null && !ZoningSwitch.On)
+            return StateZip.Of(ProjectFacts.Given(f.Current) ? f.Current : screen.ProjectAddress) is null ? f : null;
         return f is null || ProjectFacts.Given(f.Current) || ProjectFacts.Given(screen.ProjectAddress) ? null : f;
     }
 
@@ -315,6 +318,8 @@ public static class SetupSteps
             return false;                                 // a number emptied over one held: not set (Save refuses it)
         // the address: given by the one rule the gate reads (never Revit's placeholder, typed or kept: cold review
         // round 7, the step was ticked while the check waited for an address)
+        if (f.Mark == Marks.Address && !ZoningSwitch.On)
+            return StateZip.Of(draft?.Chosen(f.Mark) is { } typedZip && typedZip.Trim().Length > 0 ? typedZip : f.IsSet ? f.Current : null) is not null;
         if (f.Mark == Marks.Address)
             return draft?.Chosen(f.Mark) is { } typed && typed.Trim().Length > 0 ? ProjectFacts.Given(typed) : f.IsSet && ProjectFacts.Given(f.Current);
         if (draft?.Chosen(f.Mark) is not { } raw || raw.Trim().Length == 0)

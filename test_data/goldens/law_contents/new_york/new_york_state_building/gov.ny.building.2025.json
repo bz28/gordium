@@ -187,7 +187,7 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 404
+      "not_for_checking": 405
      },
      "coverage": "not_for_checking",
      "number": "202",
@@ -419,6 +419,12 @@
        "id": "202:boiling_point",
        "rules": [],
        "title": "BOILING POINT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:breakout",
+       "rules": [],
+       "title": "BREAKOUT"
       },
       {
        "coverage": "not_for_checking",
@@ -10260,8 +10266,8 @@
     {
      "book_page": 301,
      "counts": {
-      "flag": 30,
-      "not_for_checking": 1,
+      "flag": 44,
+      "not_for_checking": 4,
       "rules": 3
      },
      "coverage": "rules",
@@ -10533,20 +10539,150 @@
        "title": "Locking arrangements in buildings within correctional facilities"
       },
       {
+       "coverage": "flag",
+       "id": "1010.3.1",
+       "rules": [
+        "general.bc_1010_3_1_revolving_doors"
+       ],
+       "title": "Revolving doors"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.3.1.1",
+       "rules": [
+        "general.bc_1010_3_1_1_egress_component"
+       ],
+       "title": "Egress component"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.3.1.2",
+       "rules": [
+        "general.bc_1010_3_1_2_other_than_egress_component"
+       ],
+       "title": "Other than egress component"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.3.2",
+       "rules": [
+        "general.bc_1010_3_2_power_operated_doors"
+       ],
+       "title": "Power-operated doors"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.3.3",
+       "rules": [
+        "general.bc_1010_3_3_special_purpose_horizontal_sliding_accor"
+       ],
+       "title": "Special purpose horizontal sliding, accordion or folding doors"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.3.4",
+       "rules": [
+        "general.bc_1010_3_4_security_grilles"
+       ],
+       "title": "Security grilles"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.4",
+       "rules": [
+        "general.bc_1010_4_gates"
+       ],
+       "title": "Gates"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.4.1",
+       "rules": [
+        "general.bc_1010_4_1_stadiums"
+       ],
+       "title": "Stadiums"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.5",
+       "rules": [
+        "general.bc_1010_5_turnstiles_and_similar_devices"
+       ],
+       "title": "Turnstiles and similar devices"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.5.1",
+       "rules": [
+        "general.bc_1010_5_1_capacity"
+       ],
+       "title": "Capacity"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.5.1.1",
+       "rules": [
+        "general.bc_1010_5_1_1_clear_width"
+       ],
+       "title": "Clear width"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.5.2",
+       "rules": [
+        "general.bc_1010_5_2_security_access_turnstiles"
+       ],
+       "title": "Security access turnstiles"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.5.3",
+       "rules": [
+        "general.bc_1010_5_3_high_turnstile"
+       ],
+       "title": "High turnstile"
+      },
+      {
+       "coverage": "flag",
+       "id": "1010.5.4",
+       "rules": [
+        "general.bc_1010_5_4_additional_door"
+       ],
+       "title": "Additional door"
+      },
+      {
        "coverage": "not_for_checking",
        "id": "1010.1.3.1",
        "rules": [],
        "title": "Location of applied forces"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1010.3",
+       "rules": [],
+       "title": "Special doors"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 1010.3.1(1)",
+       "rules": [],
+       "title": "MAXIMUM DOOR SPEED MANUAL REVOLVING DOORS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "Table 1010.3.1(2)",
+       "rules": [],
+       "title": "MAXIMUM DOOR SPEED AUTOMATIC OR POWER-OPERATED REVOLVING DOORS"
       }
      ],
      "title": "Doors, Gates and Turnstiles",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 310,
      "counts": {
-      "flag": 2,
-      "not_for_checking": 2,
+      "flag": 26,
+      "not_for_checking": 3,
       "rules": 5
      },
      "coverage": "rules",
@@ -10586,6 +10722,14 @@
        "title": "Riser height and tread depth"
       },
       {
+       "coverage": "flag",
+       "id": "1011.5.3",
+       "rules": [
+        "general.bc_1011_5_3_winder_treads"
+       ],
+       "title": "Winder treads"
+      },
+      {
        "coverage": "rules",
        "id": "1011.5.4",
        "rules": [
@@ -10596,11 +10740,107 @@
       },
       {
        "coverage": "flag",
+       "id": "1011.5.5",
+       "rules": [
+        "general.bc_1011_5_5_nosing_and_riser_profile"
+       ],
+       "title": "Nosing and riser profile"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.5.5.1",
+       "rules": [
+        "general.bc_1011_5_5_1_nosing_projection_size"
+       ],
+       "title": "Nosing projection size"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.5.5.2",
+       "rules": [
+        "general.bc_1011_5_5_2_nosing_projection_uniformity"
+       ],
+       "title": "Nosing projection uniformity"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.5.5.3",
+       "rules": [
+        "general.bc_1011_5_5_3_solid_risers"
+       ],
+       "title": "Solid risers"
+      },
+      {
+       "coverage": "flag",
        "id": "1011.6",
        "rules": [
         "general.bc_1011_6_stair_landings"
        ],
        "title": "Stairway landings"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.7",
+       "rules": [
+        "general.bc_1011_7_stairway_construction"
+       ],
+       "title": "Stairway construction"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.7.1",
+       "rules": [
+        "general.bc_1011_7_1_stairway_walking_surface"
+       ],
+       "title": "Stairway walking surface"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.7.2",
+       "rules": [
+        "general.bc_1011_7_2_outdoor_conditions"
+       ],
+       "title": "Outdoor conditions"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.7.3",
+       "rules": [
+        "general.bc_1011_7_3_enclosures_under_interior_stairways"
+       ],
+       "title": "Enclosures under interior stairways"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.7.4",
+       "rules": [
+        "general.bc_1011_7_4_enclosures_under_exterior_stairways"
+       ],
+       "title": "Enclosures under exterior stairways"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.8",
+       "rules": [
+        "general.bc_1011_8_vertical_rise"
+       ],
+       "title": "Vertical rise"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.9",
+       "rules": [
+        "general.bc_1011_9_curved_stairways"
+       ],
+       "title": "Curved stairways"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.10",
+       "rules": [
+        "general.bc_1011_10_spiral_stairways"
+       ],
+       "title": "Spiral stairways"
       },
       {
        "coverage": "rules",
@@ -10609,6 +10849,100 @@
         "general.bc_1011_11_stair_handrails"
        ],
        "title": "Handrails"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.12",
+       "rules": [
+        "general.bc_1011_12_stairway_to_roof"
+       ],
+       "title": "Stairway to roof"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.12.1",
+       "rules": [
+        "general.bc_1011_12_1_stairway_to_elevator_equipment"
+       ],
+       "title": "Stairway to elevator equipment"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.12.2",
+       "rules": [
+        "general.bc_1011_12_2_roof_access"
+       ],
+       "title": "Roof access"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.13",
+       "rules": [
+        "general.bc_1011_13_guards"
+       ],
+       "title": "Guards"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.14",
+       "rules": [
+        "general.bc_1011_14_alternating_tread_devices"
+       ],
+       "title": "Alternating tread devices"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.14.1",
+       "rules": [
+        "general.bc_1011_14_1_handrails_of_alternating_tread_devices"
+       ],
+       "title": "Handrails of alternating tread devices"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.14.2",
+       "rules": [
+        "general.bc_1011_14_2_treads_of_alternating_tread_devices"
+       ],
+       "title": "Treads of alternating tread devices"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.15",
+       "rules": [
+        "general.bc_1011_15_ship_s_ladders"
+       ],
+       "title": "Ship\u2019s ladders"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.15.1",
+       "rules": [
+        "general.bc_1011_15_1_handrails_of_ship_s_ladders"
+       ],
+       "title": "Handrails of ship\u2019s ladders"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.15.2",
+       "rules": [
+        "general.bc_1011_15_2_treads_of_ship_s_ladders"
+       ],
+       "title": "Treads of ship\u2019s ladders"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.16",
+       "rules": [
+        "general.bc_1011_16_ladders"
+       ],
+       "title": "Ladders"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1011.4",
+       "rules": [],
+       "title": "Walkline"
       },
       {
        "coverage": "not_for_checking",

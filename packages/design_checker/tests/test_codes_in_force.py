@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from design_checker import codes_in_force
+from design_checker import code_books, codes_in_force
 from design_checker.__main__ import serve
 from rule_format.place import place
 from rule_format.rulebook import REPO, STATE_SETTINGS, load
@@ -85,16 +85,18 @@ def test_a_list_that_isnt_whole_is_refused(tmp_path, bad):
 
 def test_options_adds_the_codes_only_when_asked():
     """The Rhino plugin's options (no "codes") is answered exactly as before (its recorded sessions replay the same);
-    the Revit form's (with "codes": true) carries them."""
+    the Revit form's (with "codes": true) carries them, and which lot facts each book reads (GOD-109's facts_read: the
+    form's step 4 asks only those), nothing else."""
     lines = [json.dumps({"id": 1, "cmd": "options", "jurisdiction": ITHACA}),
              json.dumps({"id": 2, "cmd": "options", "jurisdiction": ITHACA, "codes": True})]
     out = io.StringIO()
     serve(io.StringIO("\n".join(lines) + "\n"), out)
     plain, asked = [json.loads(line) for line in out.getvalue().splitlines()]
     assert plain["ok"] and asked["ok"]
-    assert "codes" not in plain["result"] and "codes_problem" not in plain["result"]
+    assert not {"codes", "codes_problem", "facts_read"} & set(plain["result"])
     assert asked["result"]["codes"] == codes_in_force.codes(ITHACA)
-    assert {k: v for k, v in asked["result"].items() if k != "codes"} == plain["result"]
+    assert asked["result"]["facts_read"] == code_books.facts_read(ITHACA)
+    assert {k: v for k, v in asked["result"].items() if k not in ("codes", "facts_read")} == plain["result"]
 
 
 def test_each_book_gordium_checks_says_its_edition_and_why_it_is_in_force_from_its_source():
