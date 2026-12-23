@@ -391,7 +391,7 @@ def test_too_many_tied_routes_is_said(monkeypatch):
 
 PATH_KEYS = {"story_not_measured", "not_on_floor", "no_route", "route_reenters", "too_many_ties", "exit_unknown",
              "inside_ring", "too_narrow", "cluster_shut", "walk_shut", "nothing_to_sample"}   # the last three: test_routes_remote.py
-LATER_KEYS = {"space_ratio_open", "space_ratio_no_diagonal", "space_ratio_readings", "space_ratio_unread", "space_ratio_doorway",                         # test_routes_space_ratio.py
+LATER_KEYS = {"space_ratio_open", "space_ratio_no_diagonal", "space_ratio_readings", "space_ratio_unread",                         # test_routes_space_ratio.py
               "corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_end_unbounded",   # test_routes_dead_ends.py
               "exit_door_other_exit", "exits_not_traced", "exits_merge_below",        # test_routes_exits_reached.py
               "exits_joined",                                                         # test_routes_exits_reached.py

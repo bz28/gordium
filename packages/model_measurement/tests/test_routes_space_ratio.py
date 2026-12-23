@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from routes_layouts import description, door, rect, room  # noqa: E402
 
 from model_measurement.routes import SPACE_RATIO, SPACE_ROUTED, SPACE_ROUTED_MORE, UNTRACED_WITHHELD, measure  # noqa
-from model_measurement.routes.stops import Stop  # noqa: E402
+from model_measurement.routes.stops import STOPS, Stop  # noqa: E402
 
 FT = 12.0
 
@@ -42,7 +42,7 @@ DIAGONAL = math.hypot(31, 21) * FT            # 449.33 in: the room grown by its
 
 def test_two_doors_at_either_end_of_the_wall_are_21_ft_apart_over_a_36_ft_diagonal():
     """Openings 1.5-4.5 and 25.5-28.5 ft along the wall: 21 ft (252 in) between their nearest edges; the diagonal to
-    the walls' outer faces (6-in walls: 31 x 21 ft) 449.33 in; 252 / 449.33 = 0.561, more than 1/2."""
+    the room grown all round by the thickest wall read on its story (6-in walls: 31 x 21 ft) 449.33 in; 252 / 449.33 = 0.561, more than 1/2."""
     p = space(shop())
     assert p["measures"]["space_exit_count"] == 2
     assert p["measures"][SPACE_RATIO] == pytest.approx(21 * FT / DIAGONAL)
@@ -215,3 +215,20 @@ def test_a_room_off_the_hall_beyond_a_doorway_counts_too():
                       door("q2d", (8, 40.25), (1, 0), ("q2", "q"))]
     p = space(desc, "b")
     assert p["more"][SPACE_RATIO]["rooms_through"] == ["q", "q2"]
+
+
+@pytest.mark.parametrize("unread", ["clear_width", "sides"])
+def test_a_door_not_read_leaves_no_ratio_on_its_story(unread):
+    """#633's review round 1: a doorway not read as a door (its width or its sides not given) never reaches the
+    ratio: the story's routes stop on it, so the room's ratio is not measured, with the story's own reason, and no
+    stop of the ratio's own is needed (the one it had could never run)."""
+    desc = shop(xs=(3, 10, 27))
+    d2 = next(d for d in desc["doors"] if d["id"] == "d2")
+    if unread == "sides":
+        d2.pop("sides")
+    else:
+        d2["plan"].pop("clear_width")
+    p = space(desc)
+    assert SPACE_RATIO not in p["measures"] and not (p.get("readings") or {}).get(SPACE_RATIO), p
+    assert "the door d2 isn't read" in p["not_measured"][SPACE_RATIO], p["not_measured"][SPACE_RATIO]
+    assert "space_ratio_doorway" not in STOPS

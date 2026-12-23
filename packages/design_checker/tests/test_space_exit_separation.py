@@ -1,6 +1,6 @@
 """BCNYS 1007.1.1 for a space (GOD-136): the rule `general.bc_1007_1_1_space_remoteness` reads the room's own
-`space_exit_remoteness_ratio` from the measuring code, end to end. Hand figures: a room 30 x 20 ft (diagonal to its
-6-in walls' outer faces 37.44 ft); two 36-in doors at either end of one wall are 21 ft apart (0.561, over 1/2: a
+`space_exit_remoteness_ratio` from the measuring code, end to end. Hand figures: a room 30 x 20 ft (its diagonal,
+the room grown all round by the thickest wall read on its story, 6 in: 37.44 ft); two 36-in doors at either end of one wall are 21 ft apart (0.561, over 1/2: a
 pass), two side by side 4 ft apart (0.107, under 1/3: never a pass; the rule sends a close pair in a building of one group to a person,
 who checks whether the space needs two at all)."""
 
@@ -63,4 +63,6 @@ def test_the_pane_says_a_rooms_ratio_as_lengths():
     more = next(p for p in more if p["id"] == "r")["more"]["space_exit_remoteness_ratio"]
     ratio = more["apart"] / more["diagonal"]
     got = panel_data._ratio_lengths("space_exit_remoteness_ratio", [ratio], [0.5], more)
-    assert got["words"] == "doorways 21 ft apart, needs ≥ 18.73 ft (1/2 of the room's 37.45 ft diagonal, to its walls' outer faces)"
+    assert got["words"] == ("doorways 21 ft apart, needs ≥ 18.73 ft (1/2 of the room's 37.45 ft diagonal, grown by "
+                            "the thickest wall read on its story (Gordium's reading))")
+    assert "outer faces" not in got["words"]       # what is done, never a claim of the room's own walls (#633 round 1)

@@ -65,7 +65,10 @@ UNIT_WORDS = {"ft": "ft", "in": "in", "sf": "sq ft"}
 RATIO_LENGTHS = {"exit_remoteness_ratio": ("nearest_edges", "diagonal", "exits {measured} apart",
                                            "of the {of} diagonal"),
                  "space_exit_remoteness_ratio": ("apart", "diagonal", "doorways {measured} apart",   # a room's own
-                                                 "of the room's {of} diagonal, to its walls' outer faces")}                    # (GOD-136)
+                                                 # (GOD-136): the room's outline grown all round by the
+                                                 # thickest door wall on its story, never its own walls' faces
+                                                 "of the room's {of} diagonal, grown by the thickest wall read on "
+                                                 "its story (Gordium's reading)")}
 FLAG_WORDS = "a flag rule: a person decides, even once it is measured"
 REVIEW_WHEN_WORDS = "the law asks a person to decide here (its review condition holds)"
 NO_ROUTE = ("no_route", "no_route_host_blocked", "no_route_via_host", "no_exit_access")

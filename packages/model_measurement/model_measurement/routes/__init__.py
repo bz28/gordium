@@ -3127,14 +3127,15 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
 def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
     """(the space's own `space_exit_remoteness_ratio` or its two readings, how it was worked or None): BCNYS 1007.1.1
     asks that the exits or exit access doorways of "spaces, including individual building stories" be placed apart
-    (1007.1: "Exits or exit access doorways from spaces, including individual building stories ..."), measured as the
-    story's is (straight.py: the nearest edges of the two doors' clear openings, each taken through its whole wall, in
-    a straight line, the shortest choice; 1007.1.1.1 item 1 "to any point along the width of the doorway"), over "the
-    maximum overall diagonal dimension of the building or area to be served" (the longest straight line between two
-    points of its outline grown to its walls' outer faces, the thickest wall read on the story taken all round: the
-    longer diagonal, the cautious side for an at-least limit, as the story's outer outline in straight.py). Its exit access doorways are the room's doors
-    a route leaves by (`access`); the two farthest apart count, two doors into one exit (an exit's doors, joined exit
-    rooms: straight._exits) never measured apart, as the story's ratio never does (round 1 of #GOD-136's review).
+    (1007.1: "Exits or exit access doorways from spaces, including individual building stories ..."), measured as
+    the story's is (straight.py: the nearest edges of the two doors' clear openings, each taken through its whole
+    wall, in a straight line, the shortest choice; 1007.1.1.1 item 1 "to any point along the width of the doorway"),
+    over "the maximum overall diagonal dimension of the building or area to be served" (the longest straight line
+    between two points of its outline grown all round by the thickest wall read on the story, Gordium's reading,
+    never the room's own walls' faces: the longer diagonal, the cautious side for an at-least limit, as the story's
+    outer outline in straight.py). Its exit access doorways are the room's doors a route leaves by (`access`); the
+    two farthest apart count, two doors into one exit (an exit's doors, joined exit rooms: straight._exits) never
+    measured apart, as the story's ratio never does (round 1 of #GOD-136's review).
 
     The area those doors serve is the room and every room whose way out may pass through it (a bedroom off a living
     room, a closet: _served_rooms, never past a corridor or an exit): with none, one figure, exact;
@@ -3145,14 +3146,13 @@ def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
 
     Never a figure for a room that opens into another without a door (a passage: a room separation line, an opening
     drawn as a gap): the space then runs on beyond the room, its exit access doorways others too (an open kitchen and
-    living room drawn as two rooms). Never for a doorway not read as a door (its width unknown)."""
+    living room drawn as two rooms). A door that isn't read (its width or sides not given) stops the story's routes,
+    so no room on it is given a ratio (the story's own reason; #633's round 1)."""
     if len(access) < 2:
         return 0.0, None
     if any(room.id in (a, b) for a, b, _ in story.passages):
         raise Stop("space_ratio_open", name=room.name)
-    doors = [story.doors.get(k) for k in sorted(access)]
-    if any(d is None for d in doors):
-        raise Stop("space_ratio_doorway", name=room.name)
+    doors = [story.doors[k] for k in sorted(access)]     # each a door read: a passage was stopped above
     alias = getattr(story, "exit_alias", None) or {}
 
     def exit_of(d):                                      # one exit's doors share it; any other door is its own
@@ -3166,7 +3166,7 @@ def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
 
     wall = max([straight.WALL_MIN] + [d.thickness for d in story.doors.values()])
 
-    def diagonal(ids):                                   # to the walls' outer faces, the thickest wall read on the
+    def diagonal(ids):                                   # grown by the thickest wall read on the
         shape = unary_union([story.rooms[r].outline.buffer(wall, join_style=2)   # story round each room (the longer
                              for r in ids]).convex_hull                         # diagonal, the cautious side, as the
         # story's: straight.py; round 2 of the review)
