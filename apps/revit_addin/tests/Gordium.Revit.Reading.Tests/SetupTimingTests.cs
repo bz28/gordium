@@ -58,7 +58,13 @@ public sealed class SetupTimingTests
     public void Every_way_the_form_is_drawn_anew_logs_its_time_too()
     {
         var flow = Addin("SetupFlow.cs");
-        var kept = flow[flow.IndexOf("private static void ShowKept(", StringComparison.Ordinal)..];
+        var at = flow.IndexOf("private static void ShowKept(", StringComparison.Ordinal);
+        // one summary over it, the notice's rule and the timing's together (review round 6 of #622: two summaries)
+        var comment = flow[(flow.LastIndexOf("\n\n", at, StringComparison.Ordinal) + 2)..at];
+        Assert.Single(Regex.Matches(comment, @"/// <summary>"));
+        Assert.Contains("SetupNotice.Keep", comment, StringComparison.Ordinal);
+        Assert.Contains("<paramref name=\"kind\"/>: what asked for it", comment, StringComparison.Ordinal);
+        var kept = flow[at..];
         kept = kept[..kept.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.True(kept.IndexOf("Stopwatch.StartNew()", StringComparison.Ordinal) < kept.IndexOf("ResultsPane.ShowSetup(", StringComparison.Ordinal)
                     && kept.IndexOf("ResultsPane.ShowSetup(", StringComparison.Ordinal) < kept.IndexOf("[\"setup_action\"] = kind", StringComparison.Ordinal), kept);

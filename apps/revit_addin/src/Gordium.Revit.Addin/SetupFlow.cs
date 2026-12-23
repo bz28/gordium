@@ -300,8 +300,8 @@ internal static class SetupRun
     }
 
     /// <summary>Shows the form with the notice it had, while the facts it names are still the ones needed
-    /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
-    /// <summary>The form shown anew from <paramref name="screen"/>, as read (<paramref name="kind"/>: what asked for it,
+    /// (SetupNotice.Keep: after a Save or an edit that set one, it goes). The form shown anew from
+    /// <paramref name="screen"/>, as read (<paramref name="kind"/>: what asked for it,
     /// logged with how long the drawing took, as every Redraw logs: `open`, `resume`, `read` for the facts read again
     /// after a write or a Revit edit, `not_sent` for a Save whose check isn't sent; review of #622: these redraws went
     /// unlogged, the Revit edit's among them, which GOD-50 is about). The marks' read before it isn't timed here.</summary>
