@@ -252,15 +252,25 @@ public sealed class SetupPagesTests
     [Fact]
     public void The_more_facts_row_leaves_out_the_facts_asked_under_the_code_books()
     {
-        // review round 1 of part 0: the facts deciding the code are drawn under the code books (MoreFactsStep leaves them out
-        // of its fold), so the More facts row never counts them
-        var screen = SetupScreen.Build(Model(), [], Options);
-        IReadOnlyList<MarkDefinition> deciding = screen.Governing?.Deciding ?? [];
-        var shown = SetupSteps.MoreFields(screen).First(f => !deciding.Contains(f.Mark));
+        // review round 1 of part 0: the facts drawn under the code books (MoreFactsStep leaves them out of its fold) are
+        // never counted in the More facts row; only those it draws (review of #611: a fact deciding the code that the code
+        // books step doesn't draw is asked, and counted, on step 4)
+        var screen = SetupScreen.Build(Model(new() { [Marks.Use.Guid] = new(true, Text: "one_family_detached") }), [], Options);
+        var books = CodeBookRows.AskedDeciding(screen, new SetupDraft()).Select(f => f.Mark).ToList();
+        Assert.NotEmpty(books);
         static int Total(string line) => int.Parse(line.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
-        var total = Total(SetupSummary.MoreLine(screen, null));
-        var governed = screen with { Governing = new GoverningCode(null, "", [], [.. deciding, shown.Mark], false, null, [], null) };
-        Assert.Equal(total - 1, Total(SetupSummary.MoreLine(governed, null)));
+        var four = MoreFacts.Asked(screen, null);
+        Assert.Equal(four.Total, Total(SetupSummary.MoreLine(screen, null)));
+        Assert.Empty(four.Fields.Select(f => f.Mark).Intersect(books));
+        // every optional fact counted once: on step 4, or drawn under the code books (R101.2's choice the Building Code row's)
+        // (but one the project's work leaves out while it holds nothing, asked nowhere: the alteration level with no work
+        // area method, GOD-81)
+        var hidden = SetupSteps.MoreFields(screen).Concat(SetupSteps.OffTopicFields(screen))
+                               .Where(f => ExistingWorkFacts.Hidden(f, screen, null)).Select(f => f.Mark).ToHashSet();
+        Assert.Empty(four.Fields.Select(f => f.Mark).Intersect(hidden));
+        var optional = SetupSteps.MoreFields(screen).Concat(SetupSteps.OffTopicFields(screen)).Select(f => f.Mark)
+                                 .Where(m => m != Marks.FollowsBuildingCode && !hidden.Contains(m)).Distinct().ToList();
+        Assert.All(optional, m => Assert.True(four.Fields.Any(f => f.Mark == m) || books.Contains(m), m.Name));
     }
 
     // ---- confirming the code books again ----------------------------------------------------------------------------
