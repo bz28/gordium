@@ -77,3 +77,23 @@ def test_every_doc_opens_with_the_standard_header():
 def test_the_checks_see_real_files():
     """Guards the tests above against passing on nothing (a wrong REPO or glob)."""
     assert len(_documents()) > 10 and "docs/how_rules_are_checked.md" in _documents()
+
+
+def _cells(row):
+    """A Markdown table row's cells: split at its pipes, leaving out those inside `code` or escaped (\\|)."""
+    text = re.sub(r"`[^`]*`", "code", row.strip()).replace(BACKSLASH + "|", "")
+    return text.strip("|").split("|")
+
+
+def test_every_index_row_fills_its_tables_columns():
+    """Each row of the index's tables has as many cells as its header, so no row's audience or update trigger
+    is left blank (the Chapter 29 row once stopped after Purpose)."""
+    short, header = [], None
+    for n, line in enumerate(INDEX.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.startswith("|"):
+            header = None
+        elif header is None:
+            header = len(_cells(line))
+        elif not set(line) <= set("|-: ") and len(_cells(line)) != header:
+            short.append(f"line {n}: {len(_cells(line))} cells, its header has {header}")
+    assert not short, short

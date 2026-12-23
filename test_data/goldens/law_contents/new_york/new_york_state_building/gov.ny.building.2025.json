@@ -187,7 +187,7 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 405
+      "not_for_checking": 417
      },
      "coverage": "not_for_checking",
      "number": "202",
@@ -416,6 +416,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:boarding_house",
+       "rules": [],
+       "title": "BOARDING HOUSE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:boiling_point",
        "rules": [],
        "title": "BOILING POINT"
@@ -506,6 +512,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:clinic_outpatient",
+       "rules": [],
+       "title": "CLINIC, OUTPATIENT"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:closed_system",
        "rules": [],
        "title": "CLOSED SYSTEM"
@@ -551,6 +563,12 @@
        "id": "202:concrete",
        "rules": [],
        "title": "CONCRETE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:congregate_living_facilities",
+       "rules": [],
+       "title": "CONGREGATE LIVING FACILITIES"
       },
       {
        "coverage": "not_for_checking",
@@ -1244,9 +1262,21 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:foster_care_facilities",
+       "rules": [],
+       "title": "FOSTER CARE FACILITIES"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:gaming",
        "rules": [],
        "title": "GAMING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:gaming_area",
+       "rules": [],
+       "title": "GAMING AREA"
       },
       {
        "coverage": "not_for_checking",
@@ -1301,6 +1331,12 @@
        "id": "202:gross_leasable_area",
        "rules": [],
        "title": "GROSS LEASABLE AREA"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:group_home",
+       "rules": [],
+       "title": "GROUP HOME"
       },
       {
        "coverage": "not_for_checking",
@@ -1742,6 +1778,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:medical_care",
+       "rules": [],
+       "title": "MEDICAL CARE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:membrane_penetration",
        "rules": [],
        "title": "MEMBRANE PENETRATION"
@@ -1871,6 +1913,12 @@
        "id": "202:other_structures",
        "rules": [],
        "title": "OTHER STRUCTURES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:outpatient_clinic",
+       "rules": [],
+       "title": "OUTPATIENT CLINIC"
       },
       {
        "coverage": "not_for_checking",
@@ -2360,6 +2408,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:standby_power_system",
+       "rules": [],
+       "title": "STANDBY POWER SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:steep_slope",
        "rules": [],
        "title": "STEEP-SLOPE"
@@ -2432,6 +2486,18 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:swimming_pool_public_public_pool",
+       "rules": [],
+       "title": "SWIMMING POOL, PUBLIC (Public Pool)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:swimming_pool_residential_residential_pool",
+       "rules": [],
+       "title": "SWIMMING POOL, RESIDENTIAL (Residential Pool)"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:t_rating",
        "rules": [],
        "title": "T RATING"
@@ -2489,6 +2555,12 @@
        "id": "202:toxic",
        "rules": [],
        "title": "TOXIC"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:transient",
+       "rules": [],
+       "title": "TRANSIENT"
       },
       {
        "coverage": "not_for_checking",
@@ -15037,38 +15109,266 @@
   {
    "book_page": 637,
    "counts": {
-    "not_brought_in": 3
+    "not_checked_yet": 3
    },
-   "coverage": "not_brought_in",
+   "coverage": "not_checked_yet",
    "kind": "chapter",
    "number": "29",
    "sections": [
     {
      "book_page": 637,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "2901",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "2901.1",
+       "rules": [],
+       "title": "Scope"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "2901",
+       "rules": [],
+       "title": "GENERAL"
+      }
+     ],
      "title": "General",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 637,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 28,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "2902",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.1",
+       "rules": [],
+       "title": "Minimum number of fixtures"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 2902.1",
+       "rules": [],
+       "title": "MINIMUM NUMBER OF REQUIRED PLUMBING FIXTURES"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.1.1",
+       "rules": [],
+       "title": "Fixture calculations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.1.2",
+       "rules": [],
+       "title": "Fixtures in single-user toilet facilities and bathing rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.1.3",
+       "rules": [],
+       "title": "Lavatory distribution"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.1.4",
+       "rules": [],
+       "title": "Dressing facility and shower requirements for public swimming pools"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.1.4.1",
+       "rules": [],
+       "title": "Water area less than 7500 square feet"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.1.4.2",
+       "rules": [],
+       "title": "Water area 7500 square feet or more"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.1.4.3",
+       "rules": [],
+       "title": "Rinse shower"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.2",
+       "rules": [],
+       "title": "Separate facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.3",
+       "rules": [],
+       "title": "Employee and public toilet facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.3.1",
+       "rules": [],
+       "title": "Access"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.3.2",
+       "rules": [],
+       "title": "Prohibited location for toilet facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.3.3",
+       "rules": [],
+       "title": "Location of toilet facilities in occupancies other than malls"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.3.4",
+       "rules": [],
+       "title": "Location of toilet facilities in malls"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.3.5",
+       "rules": [],
+       "title": "Pay facilities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.3.6",
+       "rules": [],
+       "title": "Door locking"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.4",
+       "rules": [],
+       "title": "Signage"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.4.1",
+       "rules": [],
+       "title": "Directional signage"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.5",
+       "rules": [],
+       "title": "Drinking fountain location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.6",
+       "rules": [],
+       "title": "Small occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.7",
+       "rules": [],
+       "title": "Service sink location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.8",
+       "rules": [],
+       "title": "Buildings required to provide alternative potable water access"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.8.1",
+       "rules": [],
+       "title": "Emergency water fixture"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.8.2",
+       "rules": [],
+       "title": "Number of emergency water fixtures required"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.8.3",
+       "rules": [],
+       "title": "Access to emergency water fixtures"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.8.4",
+       "rules": [],
+       "title": "Signage"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2902.9",
+       "rules": [],
+       "title": "Grease interceptors"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "2902",
+       "rules": [],
+       "title": "MINIMUM PLUMBING FACILITIES"
+      }
+     ],
      "title": "Minimum Plumbing Facilities",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 644,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 4,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "2903",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "2903.1",
+       "rules": [],
+       "title": "Setting"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2903.1.1",
+       "rules": [],
+       "title": "Water closets, urinals, lavatories and bidets"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2903.1.2",
+       "rules": [],
+       "title": "Public lavatories"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "2903.1.3",
+       "rules": [],
+       "title": "Location of fixtures and piping"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "2903",
+       "rules": [],
+       "title": "INSTALLATION OF FIXTURES"
+      }
+     ],
      "title": "Installation of Fixtures",
-     "whole": false
+     "whole": true
     }
    ],
    "title": "PLUMBING SYSTEMS"

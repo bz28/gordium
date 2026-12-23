@@ -140,14 +140,15 @@ def test_a_path_through_a_locked_room_fails_even_when_it_also_crosses_another_ro
 # Chapters 5 and 6 are brought in and labeled before their rules (docs/decisions/2026-12-15_ny_building_chapters_5_6.md,
 # B1): their rule and flag pieces wait on the check's "not checked yet" line until B3 and B4 give them rules. No other
 # piece may wait, and these only while the plan's later parts are being built.
-NOT_CHECKED_YET_CHAPTERS = ("5", "6")
+NOT_CHECKED_YET_CHAPTERS = ("5", "6", "29")   # Chapter 29: brought in 2026-12-21, rules with Step 05
 
 
 def _may_wait(pid: str) -> bool:
-    """A section or table of Chapter 5 or 6 (5xx, 6xx, "Table 504.3"), never a definition or another chapter's."""
+    """A section or table of Chapter 5, 6 or 29 (5xx, 6xx, 29xx, "Table 504.3", "Table 2902.1"), never a definition
+    or another chapter's: a section's chapter is its number less the last two digits."""
     section = pid.removeprefix("Table ").split(".")[0]
     # 508.2 to 508.2.4 had their rules before (brought in alone on 2026-11-21): never let to wait (review round 1)
-    return section.isdigit() and len(section) == 3 and section[0] in NOT_CHECKED_YET_CHAPTERS and \
+    return section.isdigit() and len(section) in (3, 4) and section[:-2] in NOT_CHECKED_YET_CHAPTERS and \
         not (pid == "508.2" or pid.startswith("508.2."))
 
 
@@ -157,7 +158,8 @@ def test_every_piece_labeled_rule_or_flag_has_a_rule_and_every_table_one_named_f
     assert [p for p in waiting if not _may_wait(p)] == []
     assert waiting == [p for p, e in got["pieces"].items() if not e["rules"]]
     assert _may_wait("Table 504.3") and _may_wait("602.4.2.2.3") and not _may_wait("508.2.3") \
-        and not _may_wait("1006.2.1") and not _may_wait("202:mass_timber")
+        and not _may_wait("1006.2.1") and not _may_wait("202:mass_timber") \
+        and _may_wait("Table 2902.1") and _may_wait("2902.3.3") and not _may_wait("1029.1") and not _may_wait("290.1")
     for pid, e in got["pieces"].items():
         if pid in waiting:
             continue
