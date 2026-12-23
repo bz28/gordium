@@ -23,7 +23,9 @@ _CHECK = "packages/design_checker/tests/test_check.py"
 _SETUP = "packages/design_checker/tests/test_quickstart_setup.py"
 ALLOWED = {(_CHECK, '"GordiumPanel": "gordium_panel.py"'), (_CHECK, "Gordium: GordiumPanel -> gordium_panel.py"),
            (_SETUP, "/apps/rhino_plugin/install.py"), (_SETUP, "apps\\rhino_plugin\\install.py"),
-           (_SETUP, "Resolve-Path apps\\rhino_plugin\\install.py")}
+           (_SETUP, "Resolve-Path apps\\rhino_plugin\\install.py"),
+           # the CI scope's map of which tests a draft runs: a folder name and a sample path, never a read (GOD-161)
+           ("tests/affected.py", "apps/rhino_plugin/"), ("tests/test_affected.py", "apps/rhino_plugin/gordium_check.py")}
 
 
 def _test_files():

@@ -11,7 +11,7 @@ from the law here, never from the rules:
   1009.3's accessible means of egress may ask more between the handrails); handrails on both sides.
 - loosest, when a fail is allowed: every exception that may apply taken. A flight not shown to stand in an exit
   stair enclosure may be within a dwelling unit, on a deck, patio or walkway, or a stepped aisle (1011.1's exception,
-  Section 1030), which leaves every limit open; a spiral stairway follows 1011.10 (not brought in); exception 3's
+  Section 1030), which leaves every limit open; a spiral stairway follows 1011.10 (its own flag); exception 3's
   7 3/4 in and 10 in reach Group R-3, R-2 within a dwelling unit, and Group U; exception 5's 8 in and 9 in Group I-3;
   1011.3's floor-opening projection Group R-3, R-2 within a dwelling unit and U; 1011.2's 36 in under 50 occupants
   (the load the stairway serves isn't worked out) and 20 in at a chairlift (Group R-3, R-2 within a dwelling unit);
