@@ -163,30 +163,30 @@ internal static class Timing
             return changes > before && !ReferenceEquals(Form(), form) ? t : double.NaN;
         }
         // a control shown: its topic's fold opened first when closed (not timed), as the architect opens it to reach it
-        Button? Shown(string tag)
+        T? Shown<T>(Func<T?> find) where T : class
         {
-            var b = Program.FindAll<Button>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, tag));
-            if (b is not null)
+            if (find() is { } b)
                 return b;
             foreach (var fold in Program.FindAll<Expander>(Form()).Where(x => x.IsVisible && Equals(x.Tag, MoreFactsStep.TopicTag) && !x.IsExpanded).ToList())
             {
                 fold.IsExpanded = true;
                 Program.Settle(view);
-                if (Program.FindAll<Button>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, tag)) is { } found)
+                if (find() is { } found)
                     return found;
             }
             return null;
         }
-        // (a) a Yes / No answered: the toggle's own key handler, as a click on the side it doesn't show answers it (N when
-        // it shows Yes, else Y: Yes on a blank or a No)
-        if (Shown(AnswerSwitch.ToggleTag) is { } toggle && PresentationSource.FromVisual(toggle) is { } source)
+        Button? ShownButton(string tag) => Shown(() => Program.FindAll<Button>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, tag)));
+        // (a) a Yes / No answered: a click on a No | Yes switch's side not selected (GOD-54's switch, YesNoSwitch.Answer),
+        // the rightmost such side: Yes on a blank or a No, No on a Yes, so the click always changes the answer
+        if (Shown(() => Switches.All(Form()).FirstOrDefault()) is { } row)
         {
-            var key = System.Windows.Automation.AutomationProperties.GetItemStatus(toggle) == YesNoToggle.Words(ToggleFace.Yes) ? Key.N : Key.Y;
-            times[2] = Answered(() => toggle.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent }));
+            var side = Switches.Sides(row).Last(t => t.IsChecked != true);
+            times[2] = Answered(() => Switches.Click(side));
         }
         // (b) a "Choose… ▾" menu: opened by its click (in place), then a choice other than the one it shows (drawn
         // semibold) clicked (the menu closes, as a click closes it)
-        if (Shown(AnswerSwitch.MenuTag) is { ContextMenu: { } menu } button)
+        if (ShownButton(AnswerSwitch.MenuTag) is { ContextMenu: { } menu } button)
         {
             times[3] = Timed(() => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, button)));
             if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsEnabled && !Equals(i.Tag, AnswerSwitch.ClearTag) && i.FontWeight != FontWeights.SemiBold) is { } item)

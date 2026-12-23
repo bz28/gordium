@@ -89,9 +89,11 @@ public sealed class SetupTimingTests
         Assert.Contains("void Redraw() => view.RedrawSetup(build(draft), draft, h!, null, open);", timing, StringComparison.Ordinal);
         Assert.Contains("Setup(output, answers, options, model, sides);", timing, StringComparison.Ordinal);
         // an answer is always a change and is timed only when it took (the draft changed and a new form drawn), else n/a:
-        // the toggle pressed on the side it doesn't show, the menu's choice one it doesn't show, never a no-op's time
+        // the No | Yes switch clicked on a side not selected (GOD-54's switch, from main's #617: it replaced the toggle
+        // this pinned by its key), the menu's choice one it doesn't show, never a no-op's time
         Assert.Contains("return changes > before && !ReferenceEquals(Form(), form) ? t : double.NaN;", timing, StringComparison.Ordinal);
-        Assert.Contains("GetItemStatus(toggle) == YesNoToggle.Words(ToggleFace.Yes) ? Key.N : Key.Y;", timing, StringComparison.Ordinal);
+        Assert.Contains("var side = Switches.Sides(row).Last(t => t.IsChecked != true);", timing, StringComparison.Ordinal);
+        Assert.Contains("times[2] = Answered(() => Switches.Click(side));", timing, StringComparison.Ordinal);
         Assert.Contains("times[2] = Answered(", timing, StringComparison.Ordinal);
         Assert.Contains("i.IsEnabled && !Equals(i.Tag, AnswerSwitch.ClearTag) && i.FontWeight != FontWeights.SemiBold", timing, StringComparison.Ordinal);
         Assert.Contains("times[4] = Answered(", timing, StringComparison.Ordinal);
