@@ -75,7 +75,7 @@ KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
 # a row whose occupant load the design increases under 1004.5.1 (stated), its own figure not given (GOD-140)
-INCREASE_TAKEN_HEADLINE = "Check the design's increased occupant load by hand (1004.5.1: at most one per 7 sq ft)"
+INCREASE_TAKEN_HEADLINE = "Review the design's increased occupant load (1004.5.1: at most one per 7 sq ft)"
 FIELD_HEADLINES = {
     "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
     "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",

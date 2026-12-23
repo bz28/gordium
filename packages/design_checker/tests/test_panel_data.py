@@ -1198,3 +1198,4 @@ def test_a_stated_increase_is_never_asked_again_its_load_a_persons_check(maine):
     got = [c for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ()) if c["key"].startswith("question:")]
     ask = ui_data._from_cause(got[0], "rule")
     assert (ask["kind"], ask["headline"]) == (ui_data.DECIDE, ui_data.INCREASE_TAKEN_HEADLINE), ask
+    assert "by hand" not in ask["headline"], ask   # the pane says review, never "by hand" (review round 5 of #602)
