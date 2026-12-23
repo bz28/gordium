@@ -107,6 +107,12 @@ GROSS_NOT_MEASURED = "the story's gross floor area isn't measured, so the gross-
 ROOMS_OUTSIDE_WORDS = ("{who} ({names}) {lie} partly or wholly outside the story's inner outline (its exterior walls' "
                        "inside faces), so the story's gross floor area doesn't take {them} in and the gross-function rooms' "
                        "share of it can't be worked out")
+# the same where no room on the story has a gross factor (classrooms: net): what isn't worked out is the reading of the
+# whole floor at 1004.5.1's 7 sq ft per occupant, from that area (#629's review round 1)
+ROOMS_OUTSIDE_NET_WORDS = ("{who} ({names}) {lie} partly or wholly outside the story's inner outline (its exterior "
+                           "walls' inside faces), so the story's gross floor area doesn't take {them} in and the whole floor's "
+                           "reading at one occupant per 7 sq ft (1004.5.1's increase, where it isn't ruled out) can't "
+                           "be worked out from it")
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
 # a corridor's load (section group 4): the story's bounds it only where no other level's occupants reach it
@@ -537,7 +543,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 seen.add(host)
                 served.setdefault(host, []).append(p.get("name") or p["id"])
                 host = host_of.get(host)
-        no_share = GROSS_NOT_MEASURED if gross is None else _outside_words(outside) if outside else AREAS_OVER
+        no_share = (GROSS_NOT_MEASURED if gross is None else _outside_words(outside, net_only=gross_area == 0)
+                    if outside else AREAS_OVER)
         for p, e, a in plan:
             if e is None:
                 if p["id"] in served:                 # a closet others are served through: theirs is its load
@@ -610,14 +617,18 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     return parts
 
 
-def _outside_words(outside) -> str:
+def _outside_words(outside, net_only: bool = False) -> str:
     """Why no share of the story's gross floor area is worked out: the rooms outside its inner outline, named (a few,
-    then how many more), or why that couldn't be read."""
+    then how many more), or why that couldn't be read; on a story with no gross-function room (`net_only`), why the
+    whole floor's reading at 7 sq ft per occupant isn't."""
     if isinstance(outside, str):
-        return outside + ", so the gross-function rooms' share of the story's gross floor area can't be worked out"
+        return outside + (", so the whole floor's reading at one occupant per 7 sq ft (1004.5.1) can't be worked out"
+                          if net_only else
+                          ", so the gross-function rooms' share of the story's gross floor area can't be worked out")
     said, many = named(outside), len(outside) > 1
-    return ROOMS_OUTSIDE_WORDS.format(names=said, who=MANY_OUTSIDE if many else ONE_OUTSIDE,
-                                      lie="lie" if many else "lies", them="them" if many else "it")
+    words = ROOMS_OUTSIDE_NET_WORDS if net_only else ROOMS_OUTSIDE_WORDS
+    return words.format(names=said, who=MANY_OUTSIDE if many else ONE_OUTSIDE, lie="lie" if many else "lies",
+                        them="them" if many else "it")
 
 
 def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: dict | None = None,

@@ -14,7 +14,7 @@ import pytest
 
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
-from model_measurement.routes import ROOMS_OUTSIDE, measure
+from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_OUTSIDE, measure
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -606,6 +606,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
         # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
         "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
+        "ROOMS_OUTSIDE_NET_WORDS": (ol._outside_words(["k"], net_only=True), model),
         "UNREAD_ROOMS": (ol.UNREAD_ROOMS, model),                   # a room of the description that can't be read
         "DOOR_ROOMS_OPEN": (ol.DOOR_ROOMS_OPEN.format(names="k"), model),     # a door's, as a story's (its rooms')
         "DOOR_MEZZANINE": (ol.DOOR_MEZZANINE, by_hand), "DOOR_OUTDOOR": (ol.DOOR_OUTDOOR.format(names="k"), by_hand),
@@ -1223,7 +1224,6 @@ def test_a_doors_most_takes_the_rest_of_the_story_at_its_smallest_gross_factor_w
     assert most["x"] >= (3000 + 4500 + rest) / 150 + k2 / 500 - 0.5, (most, gross)
 
 
-
 def _outline_layout(inner_top: float) -> dict:
     """The round-2 layout (a corridor c with the exit x, k1 3,000 sq ft of business through d1, k2 2,970 sq ft of
     business with its own exit y), its outlines ending at `inner_top` ft."""
@@ -1308,7 +1308,13 @@ def test_a_room_outside_the_outline_leaves_a_net_story_no_upper_reading_at_seven
     occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
     story = parts["story"][0]
     assert not _values(story, "story_occupant_load"), story
-    assert "outside the story's inner outline" in story["not_measured"]["story_occupant_load"]
+    why = story["not_measured"]["story_occupant_load"]
+    assert "outside the story's inner outline" in why, why
+    # what is missing is the whole floor at 7 sq ft, never a share of gross-function rooms it has none of (#629's
+    # review round 1)
+    assert "the whole floor's reading at one occupant per 7 sq ft" in why and "gross-function" not in why, why
+    unread = occupant_load._outside_words(OUTSIDE_UNREAD, net_only=True)
+    assert unread.startswith(OUTSIDE_UNREAD) and "gross-function" not in unread, unread
 
 
 def test_a_room_the_routes_dont_read_is_checked_against_the_outline_by_its_area_outline():
@@ -1321,6 +1327,18 @@ def test_a_room_the_routes_dont_read_is_checked_against_the_outline_by_its_area_
         k2["area_outline"], k2["floor"] = k2["floor"], None
         parts = measure(desc)["parts"]
         assert parts["story"][0]["more"].get(ROOMS_OUTSIDE) == named, top
+
+
+def test_the_rooms_outside_are_the_diagonals_own_and_the_unread_rooms_beyond(monkeypatch):
+    """#629's review round 1: the rooms named outside the outline are straight.outside_inner's (the diagonal's own
+    check), never a second copy of it, plus the rooms the routes don't read: whatever outside_inner names is named."""
+    from model_measurement.routes import straight
+    real = straight.outside_inner
+    seen = []
+    monkeypatch.setattr(straight, "outside_inner", lambda story: seen.append(real(story)) or real(story) + ["zz"])
+    parts = measure(_outline_layout(110.0))["parts"]
+    named = parts["story"][0]["more"].get(ROOMS_OUTSIDE)
+    assert seen and all(set(got) <= set(named) for got in seen) and "zz" in named and "k2" in named, named
 
 
 def test_with_every_room_inside_the_outline_the_door_keeps_its_bound():
