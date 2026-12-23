@@ -167,6 +167,8 @@ internal static class Interaction
             Switches.Click(Switches.Side(Now(), "No"));
             Program.Settle(view);
             Program.Check(draft.Count == chosenBefore + 1 && Switches.Undo(Now()) is not null, $"setup switch “{name}”: No chosen, the undo arrow beside it");
+            var overlap = Switches.Undo(Now()) is { } arrow ? Switches.RingOverlap(Now(), arrow) : "no arrow";
+            Program.Check(overlap is null, $"setup switch “{name}”: the undo arrow's keyboard ring stays clear of the switch and the title ({overlap ?? "clear"})");
             Switches.Click(Switches.Undo(Now())!);
             Program.Settle(view);
             back = Keyboard.FocusedElement as FrameworkElement;

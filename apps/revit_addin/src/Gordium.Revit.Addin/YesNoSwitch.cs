@@ -225,6 +225,9 @@ internal static class YesNoSwitch
             BorderThickness = new W.Thickness(0), Background = M.Brushes.Transparent, VerticalAlignment = W.VerticalAlignment.Center,
             Cursor = System.Windows.Input.Cursors.Hand, Visibility = canUndo ? W.Visibility.Visible : W.Visibility.Hidden,
         };
+        // the keyboard's ring drawn inside the arrow's padding (focus.ring.inside), never round it: the shared ring draws
+        // 4 px outside, over the switch 2 px away and the title beside it (review of #617, round 3)
+        undo.SetResourceReference(W.FrameworkElement.FocusVisualStyleProperty, "focus.ring.inside");
         W.Automation.AutomationProperties.SetName(undo, YesNoSwitchState.UndoName(name));
         W.Automation.AutomationProperties.SetHelpText(undo, words);
         // it only forgets, never chooses: the keyboard goes to the side the answer was on first (the arrow hides with the

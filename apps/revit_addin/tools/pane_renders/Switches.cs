@@ -42,6 +42,29 @@ internal static class Switches
     internal static Button? Undo(StackPanel row) =>
         Program.FindAll<Button>(row).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, YesNoSwitch.UndoTag));
 
+    /// <summary>Where the undo arrow's keyboard ring draws over something beside it, what it overlaps, else null (review of
+    /// #617, round 3: the shared ring draws 4 px outside its control, and the arrow sits 2 px from the switch, with the
+    /// title 4 px off on its other side). A ring missing is a fault too: every control shows one.</summary>
+    internal static string? RingOverlap(StackPanel row, Button undo)
+    {
+        var ring = (undo.FocusVisualStyle?.Setters.OfType<Setter>().FirstOrDefault(s => s.Property == Control.TemplateProperty)?.Value
+            as ControlTemplate)?.LoadContent() as FrameworkElement;
+        if (ring is null)
+            return "no focus ring";
+        var outLeft = Math.Max(0, -ring.Margin.Left);
+        var outRight = Math.Max(0, -ring.Margin.Right);
+        var arrowLeft = undo.TranslatePoint(new Point(0, 0), row).X;
+        var toSwitch = Frame(row).TranslatePoint(new Point(0, 0), row).X - (arrowLeft + undo.ActualWidth);
+        // left of the arrow: the row's own margin is all the room there is (the title or the count is beyond it)
+        var toTitle = row.Margin.Left + arrowLeft;
+        var said = new List<string>();
+        if (outRight > toSwitch)
+            said.Add($"the switch ({outRight:0} px out, {toSwitch:0} px room)");
+        if (outLeft > toTitle)
+            said.Add($"what is left of it ({outLeft:0} px out, {toTitle:0} px room)");
+        return said.Count == 0 ? null : string.Join(", ", said);
+    }
+
     /// <summary>A click on a side or the arrow, as WPF's ButtonBase raises it (the keyboard put on it first, as a click
     /// does).</summary>
     internal static void Click(ButtonBase b)
