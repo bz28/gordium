@@ -162,3 +162,6 @@ One line each; every module's own opening comment says more.
   start box's context map; each run as its own short process.
 - `scenarios.py`: the hand-worked scenarios, built, checked and compared with their expected results.
 - `speed.py`: how long a check takes, model by model (`python -m design_checker.speed`).
+- `recorders.py`: what every recorder checks before it writes: an answer lists each law it couldn't use, with why
+  (`dropped_laws`, only where one was), and no recorder (goldens, permit sheets, replays, the eval answers) keeps
+  such an answer; each republishes the law certificates first.

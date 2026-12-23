@@ -50,10 +50,14 @@ MARK = {"complies": "✓", "does_not_comply": "✗", "needs_review": "?"}
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")       # the words hold ≥: Windows pipes stdout (as CI does) in cp1252, which can't encode it
     sys.path[:0] = [str(REPO / "packages" / p) for p in ("design_checker", "rule_format", "model_measurement")]
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     from design_checker import panel_data
+    from design_checker.recorders import refuse_dropped
     from rule_format import formula
 
     answer = json.loads(SOURCE.read_text(encoding="utf-8"))
+    refuse_dropped(answer, SOURCE.name)  # made from an answer short of a law: never written (GOD-185)
     view = answer["result"]["view"]
     items, groups = [], {}
     for row_id, rule_id, title, part, check, measure, reading in ROWS:

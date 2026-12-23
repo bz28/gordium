@@ -55,9 +55,11 @@ def answered(request: dict) -> dict:
     if unpublished:
         raise SystemExit("a rulebook isn't published: " + "; ".join(unpublished))
     from design_checker.__main__ import answer
+    from design_checker.recorders import refuse_dropped
     got = answer(request)
     if not isinstance(got, dict) or got.get("ok") is not True:
         raise SystemExit(f"the checker gave no result: {json.dumps(got)[:1000]}")
+    refuse_dropped(got)                  # an answer short of a law: never written (GOD-185)
     return got
 
 
@@ -77,4 +79,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     sys.exit(main(sys.argv[1:]))

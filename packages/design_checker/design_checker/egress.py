@@ -62,8 +62,8 @@ from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
-from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, set_aside,
-                             setup_facts, units_at_most)
+from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, recorders,
+                             set_aside, setup_facts, units_at_most)
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -388,7 +388,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                          "rules": len(law["rules"]), "rulebook": _shown(law["rulebook"]),
                          "problems": list(law["problems"])})
     measured = next(iter(readings.values()), None)
+    dropped = dropped_laws(run)
     return {"sections": sections, "items": items, "rows": rows, "results": results, "waiting": waiting,
+            # each law run here whose rules couldn't be used, with why (recorders.py: no recorder writes an answer
+            # while it isn't empty); only where one was, so an answer with every law used is as it was
+            **({recorders.DROPPED: dropped} if dropped else {}),
             "interior": None if measured is None else {k: measured[k] for k in ("parts", "problems", "not_checked",
                                                                                 "has_none")},
             "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {}),
@@ -421,6 +425,15 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # form asks the building checklist's biggest first (plan A3) by the rules an answer settles on its own;
             # words only: an order, never part of a verdict (_fact_rules)
             **_fact_rules(settle_rules)}
+
+
+def dropped_laws(run: list) -> list[dict]:
+    """[{law: its key, title, why: [each reason], certificate: True where its frozen copy (published.frozen) was the
+    reason}] for each law run whose rules weren't used (a certificate missing or stale, no rulebook, a rulebook that
+    can't be read): its answer is one needs-review item saying so, never a pass, but an answer short of a whole law,
+    which no recorder may keep as if it were the checker's whole answer (GOD-185)."""
+    return [{"law": law["key"], "title": law["title"], "why": list(law["problems"]),
+             "certificate": bool(law.get("unpublished"))} for law in run if law["problems"]]
 
 
 def _fact_rules(kept: dict | None) -> dict:
