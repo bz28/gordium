@@ -2,12 +2,14 @@
 WHAT TO DO:
   1. Change the design so it meets the limit (the figures below).
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.2.2, PDF p.102. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 MEASURED VS LIMIT:
   net clear height: 20 in (measured) | limit ≥ 24 in
 HOW FAR: 4 in short
 THE LAW'S WORDS:
   "The minimum net clear opening height dimension shall be 24 inches (610 mm)." (R319.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.2.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20minimum%20net%20clear%20opening%22>
 ELEMENTS:
   Element 1
 
@@ -15,12 +17,14 @@ ELEMENTS:
 WHAT TO DO:
   1. Change the design so it meets the limit (the figures below).
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.2.3, PDF p.102. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 MEASURED VS LIMIT:
   sill height: 46 in (measured) | limit ≤ 44 in
 HOW FAR: 2 in over
 THE LAW'S WORDS:
   "Emergency escape and rescue openings shall have the bottom of the clear opening not greater than 44 inches (1118 mm) above the floor." (R319.2.3, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.2.3, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Emergency%20escape%20and%20rescue%20openings%22>
 ELEMENTS:
   Element 1
 
@@ -29,9 +33,11 @@ WHY: Egress door shall be side-hinged (R318.2)
 WHAT TO DO:
   1. Change the design so it meets the limit (the figures below).
   2. Show Element 2 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R318.2, PDF p.99. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The egress door shall be side-hinged, and shall provide a clear width of not less than 32 inches (813 mm) where measured between the face of the door and the stop, with the door open 90 degrees (1.57 rad)." (R318.2, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.2, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22The%20egress%20door%20shall%20be%22>
 ELEMENTS:
   Element 2
 
@@ -40,10 +46,12 @@ WHY: Escape opening minimum net clear area (R319.2.1): does not comply whatever 
 WHAT TO DO:
   1. Change the design so it meets the limit (the figures below).
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.2.1, PDF p.102. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Emergency escape and rescue openings shall have a net clear opening of not less than 5.7 square feet" (R319.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "Exception: The minimum net clear opening for grade-floor emergency escape and rescue openings shall be 5 square feet (0.465 m[fn2])." (R319.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.2.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Emergency%20escape%20and%20rescue%20openings%22>
 ELEMENTS:
   Element 1
 
@@ -364,11 +372,13 @@ WHY: dwelling units not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 2 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R318.2, PDF p.99. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Not less than one egress door shall be provided for each dwelling unit." (R318.2, 2025 Residential Code of New York State (RCNYS), PDF p.99)
   "The egress door shall be side-hinged, and shall provide a clear width of not less than 32 inches (813 mm) where measured between the face of the door and the stop, with the door open 90 degrees (1.57 rad)." (R318.2, 2025 Residential Code of New York State (RCNYS), PDF p.99)
   "The clear height of the door opening shall be not less than 78 inches (1981 mm) in height measured from the top of the threshold to the bottom of the stop." (R318.2, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.2, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22Not%20less%20than%20one%20egress%22>
 ELEMENTS:
   Element 2
 
@@ -377,9 +387,11 @@ WHY: clear width not measured: R318.2 measures a side-hinged door open 90 degree
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 2 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R318.2, PDF p.99. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The egress door shall be side-hinged, and shall provide a clear width of not less than 32 inches (813 mm) where measured between the face of the door and the stop, with the door open 90 degrees (1.57 rad)." (R318.2, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.2, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22The%20egress%20door%20shall%20be%22>
 ELEMENTS:
   Element 2
 
@@ -388,9 +400,11 @@ WHY: clear height not measured: the top of the threshold isn't given
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 2 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R318.2, PDF p.99. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The clear height of the door opening shall be not less than 78 inches (1981 mm) in height measured from the top of the threshold to the bottom of the stop." (R318.2, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.2, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22The%20clear%20height%20of%20the%22>
 ELEMENTS:
   Element 2
 
@@ -399,9 +413,11 @@ WHY: Egress doors readily openable without key (R318.2): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 2 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R318.2, PDF p.99. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Egress doors shall be readily openable from inside the dwelling unit without the use of a key or special knowledge or effort." (R318.2, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.2, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22Egress%20doors%20shall%20be%20readily%22>
 ELEMENTS:
   Element 2
 
@@ -410,9 +426,11 @@ WHY: Exit into a patio cover not unenclosed: exits per R318 (BF103.2): needs rev
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 2 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at BF103.2, PDF p.898. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Where such exterior openings serve as an exit from the dwelling unit, the patio structure, unless unenclosed, shall be provided with exits conforming to the provisions of Section R318." (BF103.2, 2025 Residential Code of New York State (RCNYS), PDF p.898)
+  OPEN THE LAW: BF103.2, PDF p.898 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=898&search=%22Where%20such%20exterior%20openings%20serve%22>
 ELEMENTS:
   Element 2
 
@@ -421,9 +439,11 @@ WHY: egress given as exterior door not measured: Gordium doesn't measure this ye
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 2 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R318.3.1, PDF p.99. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Landings or finished floors at the required egress door shall be not more than 1 1/2 inches (38 mm) lower than the top of the threshold." (R318.3.1, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.3.1, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22Landings%20or%20finished%20floors%20at%22>
 ELEMENTS:
   Element 2
 
@@ -431,75 +451,96 @@ ELEMENTS:
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.8, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails shall be provided on not less than one side of each flight of stairs with four or more risers." (R318.7.8, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.8, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Handrails%20shall%20be%20provided%20on%22>
 
 [29 of 173] needs review · Stairs · Sleeping loft stair riser height, 7 to 12 in (R315.5.2.2) · R315.5.2.2
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R315.5.2.2, PDF p.98. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Risers for stairs providing egress from a sleeping loft shall be not less than 7 inches (178 mm) and not more than 12 inches (305 mm) in height." (R315.5.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
   "Stairways providing egress from sleeping lofts shall be permitted to comply with Sections R315.5.2.1 through R315.5.2.3." (R315.5.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
   "The riser height shall be not more than 8 1/4 inches (209 mm)." (R318.7.5.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "The tread depth shall be not less than 9 inches (229 mm)." (R318.7.5.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R315.5.2.2, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22Risers%20for%20stairs%20providing%20egress%22>
+  OPEN THE LAW: R315.5.2, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22Stairways%20providing%20egress%20from%20sleeping%22>
+  OPEN THE LAW: R318.7.5.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20riser%20height%20shall%20be%22>
+  OPEN THE LAW: R318.7.5.2, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20tread%20depth%20shall%20be%22>
 
 [30 of 173] needs review · Stairs · Sleeping loft stair tread/riser formula (R315.5.2.2) · R315.5.2.2
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R315.5.2.2, PDF p.98. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Tread depth and riser height shall be calculated in accordance with one of the following formulas:" (R315.5.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
   "The tread depth shall be 20 inches (508 mm) minus four-thirds of the riser height." (R315.5.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
   "The riser height shall be 15 inches (381 mm) minus three-fourths of the tread depth." (R315.5.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R315.5.2.2, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22Tread%20depth%20and%20riser%20height%22>
 
 [31 of 173] needs review · Stairs · Sleeping loft stairway clear width at or above handrail (R315.5.2.1) · R315.5.2.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R315.5.2.1, PDF p.98. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Stairways providing egress from a sleeping loft shall not be less than 17 inches (432 mm) in clear width at or above the handrail." (R315.5.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R315.5.2.1, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22Stairways%20providing%20egress%20from%20a%22>
 
 [32 of 173] needs review · Stairs · Sleeping loft stairway width below handrail (R315.5.2.1) · R315.5.2.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R315.5.2.1, PDF p.98. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Stairways providing egress from a sleeping loft shall not be less than 17 inches (432 mm) in clear width at or above the handrail." (R315.5.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.98)
   "The width below the handrail shall be not less than 20 inches (610 mm)." (R315.5.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R315.5.2.1, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22Stairways%20providing%20egress%20from%20a%22>
 
 [33 of 173] needs review · Stairs · Stairway clear width above handrail height (R318.7.1) · R318.7.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.1, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Stairways shall be not less than 36 inches (914 mm) in clear width at all points above the permitted handrail" (R318.7.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "Stairways providing egress from sleeping lofts shall be permitted to comply with Sections R315.5.2.1 through R315.5.2.3." (R315.5.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R318.7.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22Stairways%20shall%20be%20not%20less%22>
+  OPEN THE LAW: R315.5.2, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22Stairways%20providing%20egress%20from%20sleeping%22>
 
 [34 of 173] needs review · Stairs · Stairway clear width at and below handrail (R318.7.1) · R318.7.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.1, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The clear width of stairways at and below the handrail height, including treads" (R318.7.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "and landings, shall be not less than 31 1/2 inches (787 mm) where a handrail is installed on one side and 27 inches (698 mm) where" (R318.7.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "Stairways providing egress from sleeping lofts shall be permitted to comply with Sections R315.5.2.1 through R315.5.2.3." (R315.5.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R318.7.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20clear%20width%20of%20stairways%22>
+  OPEN THE LAW: R315.5.2, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22Stairways%20providing%20egress%20from%20sleeping%22>
 
 [35 of 173] needs review · Stairs · Minimum stairway headroom, 6 ft 8 in (R318.7.2) · R318.7.2
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.2, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The headroom in stairways shall be not less than 6 feet 8 inches (2032 mm) measured vertically from the sloped line adjoining the tread nosing or from the floor surface of the landing or platform on that portion of the stairway." (R318.7.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "The headroom for spiral stairways shall be in accordance with Section R318.7.11.1." (R318.7.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.7.2, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20headroom%20in%20stairways%20shall%22>
 
 [36 of 173] needs review · Stairs · Stairway headroom over landings, 6 ft 8 in, 6 ft 6 in on a spiral (R318.7.2) · R318.7.2
 WHY: the stairs aren't read yet
@@ -515,194 +556,242 @@ THE LAW'S WORDS:
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.2, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Where the nosings of treads at the side of a flight extend under the edge of a floor opening through which the stair passes, the floor opening shall not project horizontally into the required headroom more than 4 3/4 inches (121 mm)." (R318.7.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.7.2, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22Where%20the%20nosings%20of%20treads%22>
 
 [38 of 173] needs review · Stairs · Maximum vertical rise of a flight of stairs (R318.7.3) · R318.7.3
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.3, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "A flight of stairs shall not have a vertical rise greater than 12 feet 7 inches (3835 mm) between floor levels or landings." (R318.7.3, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "Stairways serving bulkhead enclosures, not part of the required building egress, providing access from the outside grade level to the basement shall be exempt from the requirements of Sections R318.3 and R318.7 where the height from the basement finished floor level to grade adjacent to the stairway is not more than 8 feet (2438 mm) and the grade level opening to the stairway is covered by a bulkhead enclosure with hinged doors or other approved means." (R318.7.11.2, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.3, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22A%20flight%20of%20stairs%20shall%22>
+  OPEN THE LAW: R318.7.11.2, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Stairways%20serving%20bulkhead%20enclosures%2C%20not%22>
 
 [39 of 173] needs review · Stairs · Maximum stair riser height (R318.7.5.1) · R318.7.5.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.5.1, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The riser height shall be not more than 8 1/4 inches (209 mm)." (R318.7.5.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "2. The riser height of spiral stairways shall be in accordance with Section R318.7.11.1." (R318.7.5.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.7.5.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20riser%20height%20shall%20be%22>
 
 [40 of 173] needs review · Stairs · Riser height variation within a flight (R318.7.5.1) · R318.7.5.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.5.1, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The greatest riser height within any flight of stairs shall not exceed the smallest by more than 3/8 inch (9.5 mm)." (R318.7.5.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.7.5.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20greatest%20riser%20height%20within%22>
 
 [41 of 173] needs review · Stairs · Riser slope from the vertical (R318.7.5.1) · R318.7.5.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.5.1, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Risers shall be vertical or sloped from the underside of the nosing of the tread above at an angle not more than 30 degrees (0.51 rad) from the vertical." (R318.7.5.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.7.5.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22Risers%20shall%20be%20vertical%20or%22>
 
 [42 of 173] needs review · Stairs · Open risers: 4-inch sphere limit (R318.7.5.1) · R318.7.5.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.5.1, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "At open risers, openings located more than 30 inches (762 mm), as measured vertically, to the floor or grade below shall not permit the passage of a 4-inch-diameter (102 mm) sphere." (R318.7.5.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "1. The opening between adjacent treads is not limited on spiral stairways." (R318.7.5.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.7.5.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22At%20open%20risers%2C%20openings%20located%22>
 
 [43 of 173] needs review · Stairs · Minimum stair tread depth (R318.7.5.2) · R318.7.5.2
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.5.2, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The tread depth shall be not less than 9 inches (229 mm)." (R318.7.5.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.7.5.2, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20tread%20depth%20shall%20be%22>
 
 [44 of 173] needs review · Stairs · Tread depth variation within a flight (R318.7.5.2) · R318.7.5.2
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.5.2, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The greatest tread depth within any flight of stairs shall not exceed the smallest by more than 3/8 inch (9.5 mm)." (R318.7.5.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.7.5.2, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22The%20greatest%20tread%20depth%20within%22>
 
 [45 of 173] needs review · Stairs · Floor or landing at the top of each flight (R318.7.6) · R318.7.6
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.6, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "There shall be a floor or landing at the top and bottom of each flight of stairs." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
   "The top landing of an interior stairway, including those in an enclosed garage, shall be permitted to be on the other side of a door located at the top of the stairway, provided that the door does not swing over the stairs." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
   "At exterior doors, a top landing is not required for an exterior stairway of not more than two risers, provided that the door does not swing over the stairway." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.6, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22There%20shall%20be%20a%20floor%22>
 
 [46 of 173] needs review · Stairs · Floor or landing at the bottom of each flight (R318.7.6) · R318.7.6
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.6, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "There shall be a floor or landing at the top and bottom of each flight of stairs." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.6, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22There%20shall%20be%20a%20floor%22>
 
 [47 of 173] needs review · Stairs · Top landing at enclosed garage stair, drop below threshold (R318.7.6 exc. 2) · R318.7.6
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.6, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "At an enclosed garage, the top landing at the stair shall be permitted to be not more than 8 1/4 inches (209 mm) below the top of the threshold." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.6, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22At%20an%20enclosed%20garage%2C%20the%22>
 
 [48 of 173] needs review · Stairs · Top landing width not less than flight width (R318.7.6) · R318.7.6
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.6, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The width perpendicular to the direction of travel shall be not less than the width of the flight served." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.6, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22The%20width%20perpendicular%20to%20the%22>
 
 [49 of 173] needs review · Stairs · Bottom landing width not less than flight width (R318.7.6) · R318.7.6
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.6, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The width perpendicular to the direction of travel shall be not less than the width of the flight served." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
   "Exterior stairways to grade with three or fewer risers serving a deck, porch or patio shall have a bottom landing width of not less than 36 inches (914 mm), provided that the stairway is not the required access to grade serving the required egress door." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.6, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22The%20width%20perpendicular%20to%20the%22>
 
 [50 of 173] needs review · Stairs · Bottom landing width, exterior stair to grade serving deck (R318.7.6 exc. 4) · R318.7.6
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.6, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Exterior stairways to grade with three or fewer risers serving a deck, porch or patio shall have a bottom landing width of not less than 36 inches (914 mm), provided that the stairway is not the required access to grade serving the required egress door." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.6, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Exterior%20stairways%20to%20grade%20with%22>
 
 [51 of 173] needs review · Stairs · Landing depth at a straight run (R318.7.6) · R318.7.6
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.6, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Where the stairway has a straight run, the depth in the direction of travel shall be not less than 36 inches (914 mm)." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
   "Landings at stairways providing egress from sleeping lofts shall comply with Section R318.7.6, except that the depth of landings in the direction of travel shall be not less than 24 inches (610 mm)." (R315.5.2.3, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R318.7.6, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Where%20the%20stairway%20has%20a%22>
+  OPEN THE LAW: R315.5.2.3, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22Landings%20at%20stairways%20providing%20egress%22>
 
 [52 of 173] needs review · Stairs · Landings other than square or rectangular (R318.7.6) · R318.7.6
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.6, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "For landings of shapes other than square or rectangular, the depth at the walk line and the total area shall be not less than that of a quarter circle with a radius equal to the required landing width." (R318.7.6, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.6, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22For%20landings%20of%20shapes%20other%22>
 
 [53 of 173] needs review · Stairs · Spiral stairway clear width at handrails (R318.7.11.1) · R318.7.11.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.11.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The clear width at and below the handrails at spiral stairways shall be not less than 26 inches (660 mm) and the walkline radius shall be not greater than 24 1/2 inches (622 mm)." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.11.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22The%20clear%20width%20at%20and%22>
 
 [54 of 173] needs review · Stairs · Spiral stairway walkline radius (R318.7.11.1) · R318.7.11.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.11.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The clear width at and below the handrails at spiral stairways shall be not less than 26 inches (660 mm) and the walkline radius shall be not greater than 24 1/2 inches (622 mm)." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.11.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22The%20clear%20width%20at%20and%22>
 
 [55 of 173] needs review · Stairs · Spiral stairway tread depth at walkline (R318.7.11.1) · R318.7.11.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.11.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Each tread shall have a depth of not less than 6 3/4 inches (171 mm) at the walkline." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.11.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Each%20tread%20shall%20have%20a%22>
 
 [56 of 173] needs review · Stairs · Spiral stairway treads identical (R318.7.11.1) · R318.7.11.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.11.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Treads shall be identical, and the rise shall be not more than 9 1/2 inches (241 mm)." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.11.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Treads%20shall%20be%20identical%2C%20and%22>
 
 [57 of 173] needs review · Stairs · Spiral stairway rise (R318.7.11.1) · R318.7.11.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.11.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Treads shall be identical, and the rise shall be not more than 9 1/2 inches (241 mm)." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.11.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Treads%20shall%20be%20identical%2C%20and%22>
 
 [58 of 173] needs review · Stairs · Spiral stairway headroom (R318.7.11.1) · R318.7.11.1
 WHY: the stairs aren't read yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.11.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
-  "Head- room shall be not less than 6 feet 6 inches (1982 mm)." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  "Headroom shall be not less than 6 feet 6 inches (1982 mm)." (R318.7.11.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.11.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Head-%20room%20shall%20be%20not%22>
 
 [59 of 173] needs review · Basement bedroom (1) › Gordium test window: 30 x 36 (Window 1) · Escape opening minimum net clear area (R319.2.1) · R319.2.1
 WHY: at grade not measured: the finished ground level outside the opening isn't given
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.2.1, PDF p.102. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Emergency escape and rescue openings shall have a net clear opening of not less than 5.7 square feet" (R319.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "Exception: The minimum net clear opening for grade-floor emergency escape and rescue openings shall be 5 square feet (0.465 m[fn2])." (R319.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.2.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Emergency%20escape%20and%20rescue%20openings%22>
 ELEMENTS:
   Element 3
 
@@ -711,9 +800,11 @@ WHY: fully openable not measured: Gordium doesn't measure this yet; path height 
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.2.4, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
-  "Emergency escape and rescue open- ings installed under decks, porches and cantilevers shall be fully openable and provide a path not less than 36 inches (914 mm) in height and 36 inches (914 mm) in width to a yard or court." (R319.2.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  "Emergency escape and rescue openings installed under decks, porches and cantilevers shall be fully openable and provide a path not less than 36 inches (914 mm) in height and 36 inches (914 mm) in width to a yard or court." (R319.2.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.2.4, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Emergency%20escape%20and%20rescue%20open-%22>
 ELEMENTS:
   Element 3
 
@@ -722,10 +813,12 @@ WHY: area well area not measured: the opening Gordium test window: 30 x 36 (Wind
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "R319.4 Area wells. An emergency escape and rescue opening where the bottom of the clear opening is below the adjacent grade" (R319.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "shall be provided with an area well in accordance with Sections R319.4.1 through R319.4.4." (R319.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22R319.4%20Area%20wells.%20An%20emergency%22>
 ELEMENTS:
   Element 3
 
@@ -734,11 +827,14 @@ WHY: area well depth not measured: the opening Gordium test window: 30 x 36 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "The ladder or steps shall not be obstructed by the emergency escape and rescue opening where the window or door is in the open position." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "R319.4 Area wells. An emergency escape and rescue opening where the bottom of the clear opening is below the adjacent grade" (R319.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
+  OPEN THE LAW: R319.4, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22R319.4%20Area%20wells.%20An%20emergency%22>
 ELEMENTS:
   Element 3
 
@@ -747,9 +843,11 @@ WHY: into patio cover not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at BF103.2, PDF p.898. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Exterior openings required for light and ventilation into a patio structure conforming to Section BF101 shall be unenclosed where such openings serve as emergency egress or rescue openings from sleeping rooms." (BF103.2, 2025 Residential Code of New York State (RCNYS), PDF p.898)
+  OPEN THE LAW: BF103.2, PDF p.898 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=898&search=%22Exterior%20openings%20required%20for%20light%22>
 ELEMENTS:
   Element 3
 
@@ -758,11 +856,14 @@ WHY: area well area not measured: the opening Gordium test window: 30 x 36 (Wind
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The horizontal area of the area well shall be not less than 9 square feet (0.9 m[fn2]), with a horizontal projec-" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Exception: The ladder or steps required by Section R319.4.2 shall be permitted to encroach not more than 6 inches (152 mm)" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22The%20horizontal%20area%20of%20the%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 3
 
@@ -771,11 +872,14 @@ WHY: area well depth not measured: the opening Gordium test window: 30 x 36 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "tion and width of not less than 36 inches (914 mm)." (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Exception: The ladder or steps required by Section R319.4.2 shall be permitted to encroach not more than 6 inches (152 mm)" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22tion%20and%20width%20of%20not%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 3
 
@@ -784,11 +888,14 @@ WHY: area well depth not measured: the opening Gordium test window: 30 x 36 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "tion and width of not less than 36 inches (914 mm)." (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Exception: The ladder or steps required by Section R319.4.2 shall be permitted to encroach not more than 6 inches (152 mm)" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22tion%20and%20width%20of%20not%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 3
 
@@ -797,9 +904,11 @@ WHY: below grade not measured: the opening Gordium test window: 30 x 36 (Window 
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The size of the area well shall allow the emergency escape and rescue opening" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22The%20size%20of%20the%20area%22>
 ELEMENTS:
   Element 3
 
@@ -808,9 +917,11 @@ WHY: operable not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.1, PDF p.102. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Basements, habitable attics, the room to which a sleeping loft is open, and every sleeping room shall have not less than one operable emergency escape and rescue opening." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Basements%2C%20habitable%20attics%2C%20the%20room%22>
 ELEMENTS:
   Element 3
 
@@ -819,11 +930,13 @@ WHY: opens to yard not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.1, PDF p.102. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Emergency escape and rescue openings shall open directly into a public way, or to a yard or court that opens to a public way." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "A yard shall not be required to open directly into a public way where the yard opens to an unobstructed path from the yard to the public way." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "Such path shall have a width of not less than 36 inches (914 mm)." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Emergency%20escape%20and%20rescue%20openings%22>
 ELEMENTS:
   Element 3
 
@@ -832,10 +945,13 @@ WHY: area well depth not measured: the opening Gordium test window: 30 x 36 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ladders and rungs shall have an inside width of not less than 12 inches (305 mm), shall project not less than 3 inches (76 mm) from the wall and shall be spaced not more than 18 inches (457 mm) on center vertically for the full height of the area well." (R319.4.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Ladders%20and%20rungs%20shall%20have%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 3
 
@@ -844,10 +960,13 @@ WHY: area well depth not measured: the opening Gordium test window: 30 x 36 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ladders and rungs shall have an inside width of not less than 12 inches (305 mm), shall project not less than 3 inches (76 mm) from the wall and shall be spaced not more than 18 inches (457 mm) on center vertically for the full height of the area well." (R319.4.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Ladders%20and%20rungs%20shall%20have%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 3
 
@@ -856,10 +975,13 @@ WHY: area well depth not measured: the opening Gordium test window: 30 x 36 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ladders and rungs shall have an inside width of not less than 12 inches (305 mm), shall project not less than 3 inches (76 mm) from the wall and shall be spaced not more than 18 inches (457 mm) on center vertically for the full height of the area well." (R319.4.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Ladders%20and%20rungs%20shall%20have%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 3
 
@@ -868,10 +990,13 @@ WHY: area well depth not measured: the opening Gordium test window: 30 x 36 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ladders and rungs shall have an inside width of not less than 12 inches (305 mm), shall project not less than 3 inches (76 mm) from the wall and shall be spaced not more than 18 inches (457 mm) on center vertically for the full height of the area well." (R319.4.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Ladders%20and%20rungs%20shall%20have%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 3
 
@@ -880,11 +1005,14 @@ WHY: area well depth not measured: the opening Gordium test window: 30 x 36 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.2, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Steps shall have an inside width of not less than 12 inches (305 mm), a minimum tread depth of 5 inches" (R319.4.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "(127 mm) and a maximum riser height of 18 inches (457 mm) for the full height of the area well." (R319.4.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Steps%20shall%20have%20an%20inside%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 3
 
@@ -893,9 +1021,11 @@ WHY: operable not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.6, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Where dwelling unit additions contain sleeping rooms, an emergency escape and rescue opening shall be provided in each new sleeping room." (R319.6, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.6, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Where%20dwelling%20unit%20additions%20contain%22>
 ELEMENTS:
   Element 3
 
@@ -904,9 +1034,11 @@ WHY: fully openable not measured: Gordium doesn't measure this yet; path height 
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.2.4, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
-  "Emergency escape and rescue open- ings installed under decks, porches and cantilevers shall be fully openable and provide a path not less than 36 inches (914 mm) in height and 36 inches (914 mm) in width to a yard or court." (R319.2.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  "Emergency escape and rescue openings installed under decks, porches and cantilevers shall be fully openable and provide a path not less than 36 inches (914 mm) in height and 36 inches (914 mm) in width to a yard or court." (R319.2.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.2.4, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Emergency%20escape%20and%20rescue%20open-%22>
 ELEMENTS:
   Element 1
 
@@ -915,10 +1047,12 @@ WHY: area well area not measured: the opening Gordium test window: 24 x 20 (Wind
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "R319.4 Area wells. An emergency escape and rescue opening where the bottom of the clear opening is below the adjacent grade" (R319.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "shall be provided with an area well in accordance with Sections R319.4.1 through R319.4.4." (R319.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22R319.4%20Area%20wells.%20An%20emergency%22>
 ELEMENTS:
   Element 1
 
@@ -927,11 +1061,14 @@ WHY: area well depth not measured: the opening Gordium test window: 24 x 20 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "The ladder or steps shall not be obstructed by the emergency escape and rescue opening where the window or door is in the open position." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "R319.4 Area wells. An emergency escape and rescue opening where the bottom of the clear opening is below the adjacent grade" (R319.4, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
+  OPEN THE LAW: R319.4, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22R319.4%20Area%20wells.%20An%20emergency%22>
 ELEMENTS:
   Element 1
 
@@ -940,9 +1077,11 @@ WHY: into patio cover not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at BF103.2, PDF p.898. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Exterior openings required for light and ventilation into a patio structure conforming to Section BF101 shall be unenclosed where such openings serve as emergency egress or rescue openings from sleeping rooms." (BF103.2, 2025 Residential Code of New York State (RCNYS), PDF p.898)
+  OPEN THE LAW: BF103.2, PDF p.898 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=898&search=%22Exterior%20openings%20required%20for%20light%22>
 ELEMENTS:
   Element 1
 
@@ -951,11 +1090,14 @@ WHY: area well area not measured: the opening Gordium test window: 24 x 20 (Wind
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The horizontal area of the area well shall be not less than 9 square feet (0.9 m[fn2]), with a horizontal projec-" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Exception: The ladder or steps required by Section R319.4.2 shall be permitted to encroach not more than 6 inches (152 mm)" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22The%20horizontal%20area%20of%20the%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 1
 
@@ -964,11 +1106,14 @@ WHY: area well depth not measured: the opening Gordium test window: 24 x 20 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "tion and width of not less than 36 inches (914 mm)." (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Exception: The ladder or steps required by Section R319.4.2 shall be permitted to encroach not more than 6 inches (152 mm)" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22tion%20and%20width%20of%20not%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 1
 
@@ -977,11 +1122,14 @@ WHY: area well depth not measured: the opening Gordium test window: 24 x 20 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "tion and width of not less than 36 inches (914 mm)." (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Exception: The ladder or steps required by Section R319.4.2 shall be permitted to encroach not more than 6 inches (152 mm)" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22tion%20and%20width%20of%20not%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 1
 
@@ -990,9 +1138,11 @@ WHY: below grade not measured: the opening Gordium test window: 24 x 20 (Window 
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The size of the area well shall allow the emergency escape and rescue opening" (R319.4.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22The%20size%20of%20the%20area%22>
 ELEMENTS:
   Element 1
 
@@ -1001,9 +1151,11 @@ WHY: operable not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.1, PDF p.102. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Basements, habitable attics, the room to which a sleeping loft is open, and every sleeping room shall have not less than one operable emergency escape and rescue opening." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Basements%2C%20habitable%20attics%2C%20the%20room%22>
 ELEMENTS:
   Element 1
 
@@ -1012,11 +1164,13 @@ WHY: opens to yard not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.1, PDF p.102. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Emergency escape and rescue openings shall open directly into a public way, or to a yard or court that opens to a public way." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "A yard shall not be required to open directly into a public way where the yard opens to an unobstructed path from the yard to the public way." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "Such path shall have a width of not less than 36 inches (914 mm)." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Emergency%20escape%20and%20rescue%20openings%22>
 ELEMENTS:
   Element 1
 
@@ -1025,10 +1179,13 @@ WHY: area well depth not measured: the opening Gordium test window: 24 x 20 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ladders and rungs shall have an inside width of not less than 12 inches (305 mm), shall project not less than 3 inches (76 mm) from the wall and shall be spaced not more than 18 inches (457 mm) on center vertically for the full height of the area well." (R319.4.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Ladders%20and%20rungs%20shall%20have%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 1
 
@@ -1037,10 +1194,13 @@ WHY: area well depth not measured: the opening Gordium test window: 24 x 20 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ladders and rungs shall have an inside width of not less than 12 inches (305 mm), shall project not less than 3 inches (76 mm) from the wall and shall be spaced not more than 18 inches (457 mm) on center vertically for the full height of the area well." (R319.4.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Ladders%20and%20rungs%20shall%20have%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 1
 
@@ -1049,10 +1209,13 @@ WHY: area well depth not measured: the opening Gordium test window: 24 x 20 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ladders and rungs shall have an inside width of not less than 12 inches (305 mm), shall project not less than 3 inches (76 mm) from the wall and shall be spaced not more than 18 inches (457 mm) on center vertically for the full height of the area well." (R319.4.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Ladders%20and%20rungs%20shall%20have%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 1
 
@@ -1061,10 +1224,13 @@ WHY: area well depth not measured: the opening Gordium test window: 24 x 20 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.1, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ladders and rungs shall have an inside width of not less than 12 inches (305 mm), shall project not less than 3 inches (76 mm) from the wall and shall be spaced not more than 18 inches (457 mm) on center vertically for the full height of the area well." (R319.4.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.1, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Ladders%20and%20rungs%20shall%20have%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 1
 
@@ -1073,11 +1239,14 @@ WHY: area well depth not measured: the opening Gordium test window: 24 x 20 (Win
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.4.2.2, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Steps shall have an inside width of not less than 12 inches (305 mm), a minimum tread depth of 5 inches" (R319.4.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "(127 mm) and a maximum riser height of 18 inches (457 mm) for the full height of the area well." (R319.4.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Area wells with a vertical depth greater than 44 inches (1118 mm) shall be equipped with an approved, permanently affixed ladder or steps." (R319.4.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.4.2.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Steps%20shall%20have%20an%20inside%22>
+  OPEN THE LAW: R319.4.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Area%20wells%20with%20a%20vertical%22>
 ELEMENTS:
   Element 1
 
@@ -1086,9 +1255,11 @@ WHY: operable not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 1 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R319.6, PDF p.103. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Where dwelling unit additions contain sleeping rooms, an emergency escape and rescue opening shall be provided in each new sleeping room." (R319.6, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.6, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Where%20dwelling%20unit%20additions%20contain%22>
 ELEMENTS:
   Element 1
 
@@ -1097,12 +1268,17 @@ WHY: window fall prevention device f2090 not measured: the window's fall prevent
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 4 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R321.2.1, PDF p.104. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above the finished grade or other surface below on the exterior of the building, the operable window shall comply with one of the following:" (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall prevention devices that comply with ASTM F2090." (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.105)
   "BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through BO102.6.3, as applicable." (BO102.6, 2025 Residential Code of New York State (RCNYS), PDF p.964)
   "BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2." (BO102.6.3, 2025 Residential Code of New York State (RCNYS), PDF p.965)
+  OPEN THE LAW: R321.2.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R321.2.1%20Window%20opening%20height.%20In%22>
+  OPEN THE LAW: R321.2.1, PDF p.105 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=105&search=%221.%20Operable%20window%20openings%20will%22>
+  OPEN THE LAW: BO102.6, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22BO102.6%20Replacement%20windows.%20Where%20an%22>
+  OPEN THE LAW: BO102.6.3, PDF p.965 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=965&search=%22BO102.6.3%20Window%20fall%20protection.%20Window%22>
 ELEMENTS:
   Element 4
 
@@ -1111,12 +1287,17 @@ WHY: window fall prevention device f2090 not measured: the window's fall prevent
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 5 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R321.2.1, PDF p.104. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above the finished grade or other surface below on the exterior of the building, the operable window shall comply with one of the following:" (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall prevention devices that comply with ASTM F2090." (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.105)
   "BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through BO102.6.3, as applicable." (BO102.6, 2025 Residential Code of New York State (RCNYS), PDF p.964)
   "BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2." (BO102.6.3, 2025 Residential Code of New York State (RCNYS), PDF p.965)
+  OPEN THE LAW: R321.2.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R321.2.1%20Window%20opening%20height.%20In%22>
+  OPEN THE LAW: R321.2.1, PDF p.105 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=105&search=%221.%20Operable%20window%20openings%20will%22>
+  OPEN THE LAW: BO102.6, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22BO102.6%20Replacement%20windows.%20Where%20an%22>
+  OPEN THE LAW: BO102.6.3, PDF p.965 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=965&search=%22BO102.6.3%20Window%20fall%20protection.%20Window%22>
 ELEMENTS:
   Element 5
 
@@ -1125,12 +1306,17 @@ WHY: window admits 4 in sphere not measured: the model doesn't say its openings 
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 6 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  3. Open the law at R321.2.1, PDF p.104. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above the finished grade or other surface below on the exterior of the building, the operable window shall comply with one of the following:" (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall prevention devices that comply with ASTM F2090." (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.105)
   "BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through BO102.6.3, as applicable." (BO102.6, 2025 Residential Code of New York State (RCNYS), PDF p.964)
   "BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2." (BO102.6.3, 2025 Residential Code of New York State (RCNYS), PDF p.965)
+  OPEN THE LAW: R321.2.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R321.2.1%20Window%20opening%20height.%20In%22>
+  OPEN THE LAW: R321.2.1, PDF p.105 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=105&search=%221.%20Operable%20window%20openings%20will%22>
+  OPEN THE LAW: BO102.6, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22BO102.6%20Replacement%20windows.%20Where%20an%22>
+  OPEN THE LAW: BO102.6.3, PDF p.965 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=965&search=%22BO102.6.3%20Window%20fall%20protection.%20Window%22>
 ELEMENTS:
   Element 6
 
@@ -1138,7 +1324,8 @@ ELEMENTS:
 WHY: A person checks this (Gordium doesn't decide it): Smoke alarms aren't read from the model yet. A person checks one in each sleeping room, one outside each separate sleeping area near the bedrooms, and one on each story, the basement included (R310.3), each at least 10 ft from a permanently installed cooking appliance (R310.3.1), interconnected where more than one is required (R310.4), on the building wiring with a battery backup (R310.6). For work on an existing house that needs a permit, the whole dwelling unit gets them, not only the work area (R310.2.2, BO102.4); they may be battery powered (R310.6 exception 2), and existing ones in areas whose finishes stay needn't be interconnected or hard-wired (BO102.4 exception 1).
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R310.3, PDF p.95. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "[NY] R310.3 Location. Smoke alarms shall be installed in the following locations: 1. In each sleeping room. 2. Outside each separate sleeping area in the immediate vicinity of the bedrooms. 3. On each additional story of the dwelling unit, including basements and habitable attics and not including crawl spaces and uninhabitable attics. In dwelling units with split levels and without an intervening door between the adjacent levels, a" (R310.3, 2025 Residential Code of New York State (RCNYS), PDF p.95)
   "R310.2.2 Alterations, repairs and additions. Where alterations, repairs or additions requiring a permit occur, the individual dwelling unit shall be equipped with smoke alarms located as required for new dwellings." (R310.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.95)
@@ -1147,16 +1334,26 @@ THE LAW'S WORDS:
   "[NY] R310.6 Power source. Smoke alarms and heat detection shall receive their primary power from the building wiring where such wiring is served from a commercial source and, where primary power is interrupted, shall receive power from a battery. Wiring shall be permanent and without a disconnecting switch other than those required for overcurrent protection." (R310.6, 2025 Residential Code of New York State (RCNYS), PDF p.96)
   "2. Smoke alarms and heat detection installed in accordance with Section R310.2.2 shall be permitted to be battery powered." (R310.6, 2025 Residential Code of New York State (RCNYS), PDF p.96)
   "[NY] BO102.4 Smoke alarms. Smoke alarms shall be provided where required by Section R310.2.2. Exceptions: 1. In other than bed and breakfast dwellings, smoke alarms in existing areas shall not be required to be interconnected and hard wired where interior wall or ceiling finishes are not removed to expose the structure. 2. Smoke alarms shall not be required to be interconnected where battery-operated alarms are permitted." (BO102.4, 2025 Residential Code of New York State (RCNYS), PDF p.964)
+  OPEN THE LAW: R310.3, PDF p.95 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=95&search=%22%5BNY%5D%20R310.3%20Location.%20Smoke%20alarms%22>
+  OPEN THE LAW: R310.2.2, PDF p.95 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=95&search=%22R310.2.2%20Alterations%2C%20repairs%20and%20additions.%22>
+  OPEN THE LAW: R310.3.1, PDF p.96 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=96&search=%22R310.3.1%20Installation%20near%20cooking%20appliances.%22>
+  OPEN THE LAW: R310.4, PDF p.96 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=96&search=%22%5BNY%5D%20R310.4%20Interconnection.%20Where%20more%22>
+  OPEN THE LAW: R310.6, PDF p.96 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=96&search=%22%5BNY%5D%20R310.6%20Power%20source.%20Smoke%22>
+  OPEN THE LAW: BO102.4, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22%5BNY%5D%20BO102.4%20Smoke%20alarms.%20Smoke%22>
 
 [96 of 173] needs review · Egress · Carbon monoxide alarms (R311.1, BO102.5, BO105.12) · R311.1
 WHY: A person checks this (Gordium doesn't decide it): Carbon monoxide alarms aren't read from the model, and their rules are another code's: R311.1 sends them to Section 915 of the Fire Code of New York State, which Gordium doesn't hold. A person checks them. For work on an existing house, BO102.5 asks them where R311.1 does (battery ones allowed where the existing finishes stay, then not interconnected), and a new or relocated fuel-burning appliance (a gas range, a furnace, a water heater) brings more (BO105.12).
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R311.1, PDF p.96. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "[NY] R311.1 General. Carbon monoxide alarms shall be provided in accordance with Section 915 of the Fire Code of New York State." (R311.1, 2025 Residential Code of New York State (RCNYS), PDF p.96)
-  "[NY] BO102.5 Carbon monoxide alarms. Carbon monoxide alarms shall be provided where required by Section R311.1. Exceptions: 1. In other than bed and breakfast dwellings, carbon monoxide alarms shall be permitted to be battery-operated when installed in buildings without commercial power or an on-site electrical power system, or in buildings where existing inte- rior wall or ceiling finishes are not removed to expose the structure. 2. Carbon monoxide alarms shall not be required to be interconnected where battery-operated alarms are permitted." (BO102.5, 2025 Residential Code of New York State (RCNYS), PDF p.964)
-  "[NY] BO105.12 New or relocated fuel-burning appliance. When a new fuel-burning appliance is added to, installed in, or attached to an existing dwelling unit, or when an existing fuel-burning appliance is relocated to a different room or space in an existing dwell- ing unit, the dwelling unit shall be provided with additional carbon monoxide alarms to accommodate the new or relocated fuel- burning appliance. The selection, design, and location of the additional carbon monoxide alarms shall comply with the requirements of Section R311." (BO105.12, 2025 Residential Code of New York State (RCNYS), PDF p.970)
+  "[NY] BO102.5 Carbon monoxide alarms. Carbon monoxide alarms shall be provided where required by Section R311.1. Exceptions: 1. In other than bed and breakfast dwellings, carbon monoxide alarms shall be permitted to be battery-operated when installed in buildings without commercial power or an on-site electrical power system, or in buildings where existing interior wall or ceiling finishes are not removed to expose the structure. 2. Carbon monoxide alarms shall not be required to be interconnected where battery-operated alarms are permitted." (BO102.5, 2025 Residential Code of New York State (RCNYS), PDF p.964)
+  "[NY] BO105.12 New or relocated fuel-burning appliance. When a new fuel-burning appliance is added to, installed in, or attached to an existing dwelling unit, or when an existing fuel-burning appliance is relocated to a different room or space in an existing dwelling unit, the dwelling unit shall be provided with additional carbon monoxide alarms to accommodate the new or relocated fuel-burning appliance. The selection, design, and location of the additional carbon monoxide alarms shall comply with the requirements of Section R311." (BO105.12, 2025 Residential Code of New York State (RCNYS), PDF p.970)
+  OPEN THE LAW: R311.1, PDF p.96 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=96&search=%22%5BNY%5D%20R311.1%20General.%20Carbon%20monoxide%22>
+  OPEN THE LAW: BO102.5, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22%5BNY%5D%20BO102.5%20Carbon%20monoxide%20alarms.%22>
+  OPEN THE LAW: BO105.12, PDF p.970 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=970&search=%22%5BNY%5D%20BO105.12%20New%20or%20relocated%22>
 
 [97 of 173] needs review · Interior drawing
 WHY: The interior drawing: the stairs weren't read: the model doesn't say these are all the stairs (or that there are none)
@@ -1198,488 +1395,613 @@ THE LAW'S WORDS:
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.2, PDF p.103. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrail height, measured vertically from the sloped plane adjoining the tread nosing, or finish surface of ramp slope, shall be not less than 34 inches (864 mm) and not more than 38 inches (965 mm)." (R320.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Where handrail fittings or bendings are used to provide continuous transition between flights, transitions at winder treads, the transition from handrail to guard, or used at the start of a flight, the handrail height at the fittings or bendings shall be permitted to exceed 38 inches (965 mm)." (R320.2, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Handrail%20height%2C%20measured%20vertically%20from%22>
+  OPEN THE LAW: R320.2, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Where%20handrail%20fittings%20or%20bendings%22>
 
 [101 of 173] needs review · Handrails · Handrail clearance from wall (R320.4) · R320.4
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.4, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "R320.4 Handrail clearance. Handrails adjacent to a wall shall have a space of not less than 1 1/2 inches (38 mm) between the wall and" (R320.4, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.4, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R320.4%20Handrail%20clearance.%20Handrails%20adjacent%22>
 
 [102 of 173] needs review · Handrails · Handrail projection, 4 1/2 in (6 1/2 in at nosings) (R320.3) · R320.3
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.3, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails shall not project more than 4 1/2 inches (114 mm) on either side of the stairway or ramp." (R320.3, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "rails, handrails shall project not more than 6 1/2 inches (165 mm) into the stairway, provided that the stair width and handrail" (R320.3, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.3, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Handrails%20shall%20not%20project%20more%22>
 
 [103 of 173] needs review · Handrails · Handrail continuous full length of flight or ramp (R320.5) · R320.5
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.5, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails shall be continuous for the full length of the flight, from a point directly above the nosing of the landing at the top of the flight to a point directly above the lowest nosing of the flight." (R320.5, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Handrails where required for ramps shall be continuous for the full length of the ramp." (R320.5, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Handrail continuity shall be permitted to be interrupted by a newel post at a turn in a flight with winders, at a landing, or over the lowest tread." (R320.5, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "A volute, turnout or starting easing shall be allowed to terminate over the lowest tread." (R320.5, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.5, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Handrails%20shall%20be%20continuous%20for%22>
 
 [104 of 173] needs review · Handrails · Handrail end returned (R320.5) · R320.5
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.5, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "A handrail end shall be returned continuous to itself or toward a wall, guard or walking surface." (R320.5, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "A volute, turnout or starting easing shall be allowed to terminate over the lowest tread." (R320.5, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.5, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22A%20handrail%20end%20shall%20be%22>
 
 [105 of 173] needs review · Handrails · Handrail return gap from wall at most 1/4 inch (R320.5) · R320.5
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.5, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "rail returns shall not form a gap more than 1/4 inch (6.4 mm) from the adjacent wall." (R320.5, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.5, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22rail%20returns%20shall%20not%20form%22>
 
 [106 of 173] needs review · Handrails · Handrail edge radius (R320.6) · R320.6
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.6, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "If the handrail is not circular, it shall have a perimeter of not less than 4 inches (102 mm) and not greater than 6 1/4 inches (160 mm) and a cross section of not more than 2 1/4 inches (57 mm). Edges shall have a radius of not less than 0.01 inch (0.25 mm)." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Required handrails shall be of one of the following types or provide equivalent graspability." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.6, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22If%20the%20handrail%20is%20not%22>
 
 [107 of 173] needs review · Handrails · Circular handrail outside diameter, Type I (R320.6) · R320.6
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.6, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails with a circular cross section shall have an outside diameter of not less than 1 1/4 inches (32 mm) and not greater than 2 inches (51 mm)." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Required handrails shall be of one of the following types or provide equivalent graspability." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.6, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Handrails%20with%20a%20circular%20cross%22>
 
 [108 of 173] needs review · Handrails · Non-circular handrail perimeter and cross section, Type I (R320.6) · R320.6
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.6, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "If the handrail is not circular, it shall have a perimeter of not less than 4 inches (102 mm) and not greater than 6 1/4 inches (160 mm) and a cross section of not more than 2 1/4 inches (57 mm). Edges shall have a radius of not less than 0.01 inch (0.25 mm)." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Required handrails shall be of one of the following types or provide equivalent graspability." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.6, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22If%20the%20handrail%20is%20not%22>
 
 [109 of 173] needs review · Handrails · Handrail with perimeter over 6 1/4 in: finger recess, Type II (R320.6) · R320.6
 WHY: the handrails aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R320.6, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails with a perimeter greater than 6 1/4 inches (160 mm) shall have a graspable finger recess area on both sides of the profile." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "The finger recess shall begin within 3/4 inch (19 mm) measured vertically from the tallest portion of the profile and have a depth of not less than 5/16 inch (8 mm) within 7/8 inch (22 mm) below the widest portion of the profile." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "This required depth shall continue for not less than 3/8 inch (10 mm) to a level that is not less than 1 3/4 inches (45 mm) below the tallest portion of the profile." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "The width of the handrail above the recess shall be not less than 1 1/4 inches (32 mm) and not more than 2 3/4 inches (70 mm). Edges shall have a radius of not less than 0.01 inch (0.25 mm)." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Required handrails shall be of one of the following types or provide equivalent graspability." (R320.6, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R320.6, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Handrails%20with%20a%20perimeter%20greater%22>
 
 [110 of 173] needs review · Open sides · Guard height, open sides other than stairs (R321.1.2) · R321.1.2
 WHY: the open sides aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R321.1.2, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Required guards at open-sided walking surfaces, including stairs, porches, balconies or landings, shall be not less than 36 inches (914 mm) in height as measured vertically above the adjacent walking surface or the line connecting the nosings." (R321.1.2, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Guards shall be provided for those portions of open-sided walking surfaces, including floors, stairs, ramps and landings that are located more than 30 inches (762 mm) measured vertically to the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side." (R321.1.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R321.1.2, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Required%20guards%20at%20open-sided%20walking%22>
+  OPEN THE LAW: R321.1.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Guards%20shall%20be%20provided%20for%22>
 
 [111 of 173] needs review · Open sides · Guard height, open sides of stairs (R321.1.2 Exc. 1) · R321.1.2
 WHY: the open sides aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R321.1.2, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Guards on the open sides of stairs shall have a height of not less than 34 inches (864 mm) measured vertically from a line connecting the nosings." (R321.1.2, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Guards shall be provided for those portions of open-sided walking surfaces, including floors, stairs, ramps and landings that are located more than 30 inches (762 mm) measured vertically to the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side." (R321.1.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R321.1.2, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Guards%20on%20the%20open%20sides%22>
+  OPEN THE LAW: R321.1.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Guards%20shall%20be%20provided%20for%22>
 
 [112 of 173] needs review · Open sides · Guard top serving as stair handrail, 34 to 38 in (R321.1.2 Exc. 2) · R321.1.2
 WHY: the open sides aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R321.1.2, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Where the top of the guard serves as a handrail on the open sides of stairs, the top of the guard shall be not less than 34 inches (864 mm) and not more than 38 inches (965 mm) as measured vertically from a line connecting the nosings." (R321.1.2, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Handrail height, measured vertically from the sloped plane adjoining the tread nosing, or finish surface of ramp slope, shall be not less than 34 inches (864 mm) and not more than 38 inches (965 mm)." (R320.2, 2025 Residential Code of New York State (RCNYS), PDF p.103)
   "Where handrail fittings or bendings are used to provide continuous transition between flights, transitions at winder treads, the transition from handrail to guard, or used at the start of a flight, the handrail height at the fittings or bendings shall be permitted to exceed 38 inches (965 mm)." (R320.2, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R321.1.2, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Where%20the%20top%20of%20the%22>
+  OPEN THE LAW: R320.2, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Handrail%20height%2C%20measured%20vertically%20from%22>
+  OPEN THE LAW: R320.2, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Where%20handrail%20fittings%20or%20bendings%22>
 
 [113 of 173] needs review · Open sides · Guard openings stop a 4 inch sphere (R321.1.3) · R321.1.3
 WHY: the open sides aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R321.1.3, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "R321.1.3 Opening limitations. Required guards shall not have openings from the walking surface to the required guard height that allow passage of a sphere 4 inches (102 mm) in diameter." (R321.1.3, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Guards shall be provided for those portions of open-sided walking surfaces, including floors, stairs, ramps and landings that are located more than 30 inches (762 mm) measured vertically to the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side." (R321.1.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R321.1.3, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R321.1.3%20Opening%20limitations.%20Required%20guards%22>
+  OPEN THE LAW: R321.1.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Guards%20shall%20be%20provided%20for%22>
 
 [114 of 173] needs review · Open sides · Stair guard triangle stops a 6 inch sphere (R321.1.3 Exc. 1) · R321.1.3
 WHY: the open sides aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R321.1.3, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "1. The triangular openings at the open side of stair, formed by the riser, tread and bottom rail of a guard, shall not allow passage of a sphere 6 inches (153 mm) in diameter." (R321.1.3, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Guards shall be provided for those portions of open-sided walking surfaces, including floors, stairs, ramps and landings that are located more than 30 inches (762 mm) measured vertically to the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side." (R321.1.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R321.1.3, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%221.%20The%20triangular%20openings%20at%22>
+  OPEN THE LAW: R321.1.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Guards%20shall%20be%20provided%20for%22>
 
 [115 of 173] needs review · Open sides · Stair guard openings stop a 4 3/8 inch sphere (R321.1.3 Exc. 2) · R321.1.3
 WHY: the open sides aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R321.1.3, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "2. Guards on the open side of stairs shall not have openings that allow passage of a sphere 4 3/8 inches (111 mm) in diameter." (R321.1.3, 2025 Residential Code of New York State (RCNYS), PDF p.104)
   "Guards shall be provided for those portions of open-sided walking surfaces, including floors, stairs, ramps and landings that are located more than 30 inches (762 mm) measured vertically to the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side." (R321.1.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R321.1.3, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%222.%20Guards%20on%20the%20open%22>
+  OPEN THE LAW: R321.1.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Guards%20shall%20be%20provided%20for%22>
 
 [116 of 173] needs review · Open sides · Guard required at open sides over 30 in. drop (R321.1.1) · R321.1.1
 WHY: the open sides aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R321.1.1, PDF p.104. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Guards shall be provided for those portions of open-sided walking surfaces, including floors, stairs, ramps and landings that are located more than 30 inches (762 mm) measured vertically to the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side." (R321.1.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  OPEN THE LAW: R321.1.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22Guards%20shall%20be%20provided%20for%22>
 
 [117 of 173] needs review · Sleeping lofts · Sleeping loft floor area less than 70 sf (R315.2 item 1) · R315.2
 WHY: the sleeping lofts aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R315.2, PDF p.98. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The sleeping loft floor area shall be less than 70 square feet (6.5 m[fn2])." (R315.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R315.2, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22The%20sleeping%20loft%20floor%20area%22>
 
 [118 of 173] needs review · Sleeping lofts · Sleeping loft ceiling over 7 ft on at most half the floor area (R315.2 item 2) · R315.2
 WHY: the sleeping lofts aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R315.2, PDF p.98. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The sleeping loft ceiling height shall not exceed 7 feet (2134 mm) for more than one-half of the sleeping loft floor area." (R315.2, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R315.2, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22The%20sleeping%20loft%20ceiling%20height%22>
 
 [119 of 173] needs review · Sleeping lofts · Sleeping loft: clear height below floor construction (R315.3) · R315.3
 WHY: the sleeping lofts aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R315.3, PDF p.98. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The clear height below the sleeping loft floor construction shall not be less than 7 feet (2134 mm)." (R315.3, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R315.3, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22The%20clear%20height%20below%20the%22>
 
 [120 of 173] needs review · Sleeping lofts · Sleeping loft: ceiling height above finished floor (R315.3) · R315.3
 WHY: the sleeping lofts aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R315.3, PDF p.98. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The ceiling height above the finished floor of the sleeping loft shall not be less than 3 feet (914 mm)." (R315.3, 2025 Residential Code of New York State (RCNYS), PDF p.98)
+  OPEN THE LAW: R315.3, PDF p.98 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=98&search=%22The%20ceiling%20height%20above%20the%22>
 
 [121 of 173] needs review · Sleeping lofts · The room a sleeping loft is open to has an escape opening (R319.1) · R319.1
 WHY: the sleeping lofts aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R319.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Basements, habitable attics, the room to which a sleeping loft is open, and every sleeping room shall have not less than one operable emergency escape and rescue opening." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "SLEEPING LOFT. A space designated for sleeping on an intermediate level or levels between the floor and ceiling of a story, open on one or more sides to the room in which the space is located, and in accordance with Section R315." (R202, 2025 Residential Code of New York State (RCNYS), PDF p.51)
+  OPEN THE LAW: R319.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Basements%2C%20habitable%20attics%2C%20the%20room%22>
+  OPEN THE LAW: R202, PDF p.51 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=51&search=%22SLEEPING%20LOFT.%20A%20space%20designated%22>
 
 [122 of 173] needs review · Emergency escape openings · Every basement: operable escape opening (R319.1) · R319.1
 WHY: the basements aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R319.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Basements, habitable attics, the room to which a sleeping loft is open, and every sleeping room shall have not less than one operable emergency escape and rescue opening." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Basements%2C%20habitable%20attics%2C%20the%20room%22>
 
 [123 of 173] needs review · Basements · Escape opening in the new basement of an addition (R319.6) · R319.6
 WHY: the basements aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R319.6, PDF p.103. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Where dwelling unit additions have basements, an emergency escape and rescue opening shall be provided in the new basement." (R319.6, 2025 Residential Code of New York State (RCNYS), PDF p.103)
+  OPEN THE LAW: R319.6, PDF p.103 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=103&search=%22Where%20dwelling%20unit%20additions%20have%22>
 
 [124 of 173] needs review · Emergency escape openings · Every habitable attic: operable escape opening (R319.1) · R319.1
 WHY: the habitable attics aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R319.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Basements, habitable attics, the room to which a sleeping loft is open, and every sleeping room shall have not less than one operable emergency escape and rescue opening." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Basements%2C%20habitable%20attics%2C%20the%20room%22>
 
 [125 of 173] needs review · Emergency escape openings · Room a sleeping loft is open to: operable escape opening (R319.1) · R319.1
 WHY: the loft rooms aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R319.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Basements, habitable attics, the room to which a sleeping loft is open, and every sleeping room shall have not less than one operable emergency escape and rescue opening." (R319.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Basements%2C%20habitable%20attics%2C%20the%20room%22>
 
 [126 of 173] needs review · Exterior doors · Landing or floor on each side of each exterior door (R318.3) · R318.3
 WHY: the exterior doors aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.3, PDF p.99. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "There shall be a landing or floor on each side of each exterior door." (R318.3, 2025 Residential Code of New York State (RCNYS), PDF p.99)
   "Exterior doors other than the required egress door shall be provided with landings or floors not more than 8 1/4 inches (209 mm) below the top of the threshold." (R318.3.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "Exception: An exterior landing or floor is not required at the exterior doorway where a stairway of not more than two risers is located on the exterior side of the door, provided that the door does not swing over the stairway." (R318.3.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.3, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22There%20shall%20be%20a%20landing%22>
+  OPEN THE LAW: R318.3.2, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22Exterior%20doors%20other%20than%20the%22>
 
 [127 of 173] needs review · Exterior doors · Landing width not less than the door served (R318.3) · R318.3
 WHY: the exterior doors aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.3, PDF p.99. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The width of each landing shall be not less than the door served." (R318.3, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.3, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22The%20width%20of%20each%20landing%22>
 
 [128 of 173] needs review · Exterior doors · Landing dimension at least 36 in. in direction of travel (R318.3) · R318.3
 WHY: the exterior doors aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.3, PDF p.99. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Landings shall have a dimension of not less than 36 inches (914 mm) measured in the direction of travel." (R318.3, 2025 Residential Code of New York State (RCNYS), PDF p.99)
   "Exception: Exterior balconies less than 60 square feet (5.6 m[fn2]) and only accessed from a door are permitted to have a landing that is less than 36 inches (914 mm) measured in the direction of travel." (R318.3, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.3, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22Landings%20shall%20have%20a%20dimension%22>
 
 [129 of 173] needs review · Exterior doors · Slope at exterior landings not over 1/4 in 12 (R318.3) · R318.3
 WHY: the exterior doors aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.3, PDF p.99. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The slope at exterior landings shall not exceed 1/4 unit vertical in 12 units horizontal (2 percent)." (R318.3, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.3, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22The%20slope%20at%20exterior%20landings%22>
 
 [130 of 173] needs review · Exterior doors · Inside floor at required egress door at most 1 1/2 in below threshold · R318.3.1
 WHY: the exterior doors aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.3.1, PDF p.99. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Landings or finished floors at the required egress door shall be not more than 1 1/2 inches (38 mm) lower than the top of the threshold." (R318.3.1, 2025 Residential Code of New York State (RCNYS), PDF p.99)
+  OPEN THE LAW: R318.3.1, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22Landings%20or%20finished%20floors%20at%22>
 
 [131 of 173] needs review · Exterior doors · Outside landing drop at required egress door (1 1/2 or 8 1/4 in) · R318.3.1
 WHY: the exterior doors aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.3.1, PDF p.99. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Landings or finished floors at the required egress door shall be not more than 1 1/2 inches (38 mm) lower than the top of the threshold." (R318.3.1, 2025 Residential Code of New York State (RCNYS), PDF p.99)
   "Exception: The landing or floor on the exterior side shall be not more than 8 1/4 inches (209 mm) below the top of the threshold provided that the door does not swing over the landing or floor." (R318.3.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.3.1, PDF p.99 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=99&search=%22Landings%20or%20finished%20floors%20at%22>
+  OPEN THE LAW: R318.3.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22Exception%3A%20The%20landing%20or%20floor%22>
 
 [132 of 173] needs review · Exterior doors · Exterior landing not at grade: ramp or stairway to grade · R318.3.1
 WHY: the exterior doors aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.3.1, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Where exterior landings or floors serving the required egress door are not at grade, they shall be provided with access to grade by means of a ramp in accordance with Section R318.8 or a stairway in accordance with Section R318.7." (R318.3.1, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.3.1, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22Where%20exterior%20landings%20or%20floors%22>
 
 [133 of 173] needs review · Exterior doors · Floor elevation at exterior doors other than the egress door (R318.3.2) · R318.3.2
 WHY: the exterior doors aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.3.2, PDF p.100. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Exterior doors other than the required egress door shall be provided with landings or floors not more than 8 1/4 inches (209 mm) below the top of the threshold." (R318.3.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
   "Exception: An exterior landing or floor is not required at the exterior doorway where a stairway of not more than two risers is located on the exterior side of the door, provided that the door does not swing over the stairway." (R318.3.2, 2025 Residential Code of New York State (RCNYS), PDF p.100)
+  OPEN THE LAW: R318.3.2, PDF p.100 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=100&search=%22Exterior%20doors%20other%20than%20the%22>
 
 [134 of 173] needs review · Alternating tread devices · Alternating tread device clear width at handrails (R318.7.12) · R318.7.12
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "ing level or where a means of egress is not required. The clear width at and below the handrails shall be not less than 20 inches" (R318.7.12, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.12, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22ing%20level%20or%20where%20a%22>
 
 [135 of 173] needs review · Alternating tread devices · Alternating tread devices not an element of a means of egress (R318.7.12) · R318.7.12
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Alternating tread devices shall not be used as an element of a means of egress." (R318.7.12, 2025 Residential Code of New York State (RCNYS), PDF p.101)
   "Alternating tread devices shall be permitted provided that a required means of egress stairway or ramp serves the same space at each adjoin-ing level or where a means of egress is not required." (R318.7.12, 2025 Residential Code of New York State (RCNYS), PDF p.101)
   "Exception: Alternating tread devices are allowed to be used as an element of a means of egress for lofts, mezzanines and simi-lar areas of 200 gross square feet (18.6 m[fn2]) or less where such devices do not provide exclusive access to a kitchen or bathroom." (R318.7.12, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.12, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Alternating%20tread%20devices%20shall%20not%22>
 
 [136 of 173] needs review · Alternating tread devices · ATD tread depth at least 5 in (R318.7.12.1) · R318.7.12.1
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Alternating tread devices shall have a tread depth of not less than 5 inches (127 mm), a projected tread depth of not less than 8 1/2 inches (216 mm), a tread width of not less than 7 inches (178 mm) and a riser height of not more than 9 1/2 inches (241 mm)." (R318.7.12.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.12.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Alternating%20tread%20devices%20shall%20have%22>
 
 [137 of 173] needs review · Alternating tread devices · ATD projected tread depth at least 8 1/2 in (R318.7.12.1) · R318.7.12.1
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Alternating tread devices shall have a tread depth of not less than 5 inches (127 mm), a projected tread depth of not less than 8 1/2 inches (216 mm), a tread width of not less than 7 inches (178 mm) and a riser height of not more than 9 1/2 inches (241 mm)." (R318.7.12.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.12.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Alternating%20tread%20devices%20shall%20have%22>
 
 [138 of 173] needs review · Alternating tread devices · ATD tread width at least 7 in (R318.7.12.1) · R318.7.12.1
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Alternating tread devices shall have a tread depth of not less than 5 inches (127 mm), a projected tread depth of not less than 8 1/2 inches (216 mm), a tread width of not less than 7 inches (178 mm) and a riser height of not more than 9 1/2 inches (241 mm)." (R318.7.12.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.12.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Alternating%20tread%20devices%20shall%20have%22>
 
 [139 of 173] needs review · Alternating tread devices · ATD riser height at most 9 1/2 in (R318.7.12.1) · R318.7.12.1
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Alternating tread devices shall have a tread depth of not less than 5 inches (127 mm), a projected tread depth of not less than 8 1/2 inches (216 mm), a tread width of not less than 7 inches (178 mm) and a riser height of not more than 9 1/2 inches (241 mm)." (R318.7.12.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.12.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22Alternating%20tread%20devices%20shall%20have%22>
 
 [140 of 173] needs review · Alternating tread devices · ATD angle of ascent between 50 and 70 degrees (R318.7.12.1) · R318.7.12.1
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The riser height and tread depth provided shall result in an angle of ascent from the horizontal of between 50 and 70 degrees (0.87 and 1.22 rad)." (R318.7.12.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.12.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22The%20riser%20height%20and%20tread%22>
 
 [141 of 173] needs review · Alternating tread devices · ATD initial tread at platform elevation (R318.7.12.1) · R318.7.12.1
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12.1, PDF p.101. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The initial tread of the device shall begin at the same elevation as the platform, landing or floor surface." (R318.7.12.1, 2025 Residential Code of New York State (RCNYS), PDF p.101)
+  OPEN THE LAW: R318.7.12.1, PDF p.101 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=101&search=%22The%20initial%20tread%20of%20the%22>
 
 [142 of 173] needs review · Alternating tread devices · Handrails on both sides of alternating tread devices (R318.7.12.2) · R318.7.12.2
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12.2, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails shall be provided on both sides of alternating tread devices and shall comply with Section R320." (R318.7.12.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.7.12.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Handrails%20shall%20be%20provided%20on%22>
 
 [143 of 173] needs review · Alternating tread devices · Handrails of alternating tread devices comply with R320 (R318.7.12.2) · R318.7.12.2
 WHY: the alternating tread devices aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.12.2, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails shall be provided on both sides of alternating tread devices and shall comply with Section R320." (R318.7.12.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.7.12.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Handrails%20shall%20be%20provided%20on%22>
 
 [144 of 173] needs review · Ships ladders · Ship's ladder clear width at handrails (R318.7.13) · R318.7.13
 WHY: the ships ladders aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.13, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The clear width at and below the handrails shall be not less than 20 inches (508 mm)." (R318.7.13, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.7.13, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20clear%20width%20at%20and%22>
 
 [145 of 173] needs review · Ships ladders · Ship's ladders not an element of a means of egress (R318.7.13) · R318.7.13
 WHY: the ships ladders aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.13, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ship’s ladders shall not be used as an element of a means of egress." (R318.7.13, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "Ship’s ladders shall be permitted provided that a required means of egress stairway or ramp serves the same space at each adjoining level or where a means of egress is not required." (R318.7.13, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "Exception: Ship’s ladders are allowed to be used as an element of a means of egress for lofts, mezzanines and similar areas of 200 gross square feet (18.6 m[fn2]) or less that do not provide exclusive access to a kitchen or bathroom." (R318.7.13, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.7.13, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Ship%E2%80%99s%20ladders%20shall%20not%20be%22>
 
 [146 of 173] needs review · Ships ladders · Ship's ladder tread depth at least 5 in (R318.7.13.1) · R318.7.13.1
 WHY: the ships ladders aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.13.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Treads shall have a depth of not less than 5 inches (127 mm)." (R318.7.13.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.7.13.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Treads%20shall%20have%20a%20depth%22>
 
 [147 of 173] needs review · Ships ladders · Ship's ladder tread plus nosing at least 8 1/2 in (R318.7.13.1) · R318.7.13.1
 WHY: the ships ladders aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.13.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The tread shall be projected such that the total of the tread depth plus the nosing projection is not less than 8 1/2 inches (216 mm)." (R318.7.13.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.7.13.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20tread%20shall%20be%20projected%22>
 
 [148 of 173] needs review · Ships ladders · Ship's ladder riser height at most 9 1/2 in (R318.7.13.1) · R318.7.13.1
 WHY: the ships ladders aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.13.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The riser height shall be not more than 9 1/2 inches (241 mm)." (R318.7.13.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.7.13.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20riser%20height%20shall%20be%22>
 
 [149 of 173] needs review · Ships ladders · Handrails on both sides of ship's ladders (R318.7.13.2) · R318.7.13.2
 WHY: the ships ladders aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.7.13.2, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails shall be provided on both sides of ship’s ladders and shall comply with Section R320." (R318.7.13.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.7.13.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Handrails%20shall%20be%20provided%20on%22>
 
 [150 of 173] needs review · Ramps · Maximum slope of ramp serving the required egress door (R318.8.1) · R318.8.1
 WHY: the ramps aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.8.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Ramps serving the egress door required by Section R318.2 shall have a slope of not more than 1 unit vertical in 12 units horizontal (8.3-percent slope)." (R318.8.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.8.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Ramps%20serving%20the%20egress%20door%22>
 
 [151 of 173] needs review · Ramps · Maximum slope of other ramps (R318.8.1) · R318.8.1
 WHY: the ramps aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.8.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Other ramps shall have a slope of not more than 1 unit vertical in 8 units horizontal (12.5 percent)." (R318.8.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.8.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Other%20ramps%20shall%20have%20a%22>
 
 [152 of 173] needs review · Ramps · Maximum slope where technically infeasible due to site constraints (R318.8.1) · R318.8.1
 WHY: the ramps aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.8.1, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Exception: Where it is technically infeasible to comply because of site constraints, ramps shall have a slope of not more than 1 unit vertical in 8 units horizontal (12.5 percent)." (R318.8.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
   "Ramps serving the egress door required by Section R318.2 shall have a slope of not more than 1 unit vertical in 12 units horizontal (8.3-percent slope)." (R318.8.1, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.8.1, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Exception%3A%20Where%20it%20is%20technically%22>
 
 [153 of 173] needs review · Ramps · Floor or landing at top and bottom of each ramp (R318.8.2) · R318.8.2
 WHY: the ramps aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.8.2, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "There shall be a floor or landing at the top and bottom of each ramp, where doors open onto ramps, and where ramps change directions." (R318.8.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.8.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22There%20shall%20be%20a%20floor%22>
 
 [154 of 173] needs review · Ramps · Ramp landing width not less than ramp width (R318.8.2) · R318.8.2
 WHY: the ramps aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.8.2, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The width of the landing perpendicular to the ramp slope shall be not less than the width of the ramp." (R318.8.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.8.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20width%20of%20the%20landing%22>
 
 [155 of 173] needs review · Ramps · Ramp landing depth at least 36 inches (R318.8.2) · R318.8.2
 WHY: the ramps aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.8.2, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The depth of the landing in the direction of the ramp slope shall be not less than 36 inches (914 mm)." (R318.8.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.8.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20depth%20of%20the%20landing%22>
 
 [156 of 173] needs review · Ramps · Handrail on at least one side of ramps steeper than 1 in 12 (R318.8.3) · R318.8.3
 WHY: the ramps aren't read yet
 WHAT TO DO:
   1. Review it against the law's words below: Gordium doesn't decide this one yet.
-  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Open the law at R318.8.3, PDF p.102. [OpenLaw]
+  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Handrails shall be provided on not less than one side of ramps exceeding a slope of 1 unit vertical in 12 units horizontal (8.33-percent slope) and shall comply with Section R320." (R318.8.3, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R318.8.3, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Handrails%20shall%20be%20provided%20on%22>
 
 [157 of 173] needs review · Not checked yet by Gordium: hallway width (R318.6), ceiling height of a new house's rooms (R313.1) and 107 more: review these · R318.6, R313.1, R313.1.1, R318.1, R319.1.1, R321.2.2, R318.7.5.3, R318.7.5.2.1, R318.7.7, R325.6, R325.7, R318.4, R318.7.11.2, R316.3, R314.2, R314.3, R314.5, R315.1, R315.4, R315.5, R315.5.1, R315.5.2.3, R315.5.3.1, R315.5.3.2, BO105.10.5, BO105.10.6, BO105.10.7, BO105.11, BO105.9, BO108.2, BO108.3, R102.6, R102.6.1, R102.6.2, R302.3, R302.3.1, R302.3.2, R302.3.3, R302.3.3.1, R302.3.3.2, R302.3.4, R302.3.5, R302.3.6, R302.3.6.1, R302.3.6.2, R302.3.6.3, R302.3.7, R310.2.2, R310.3.1, R310.4, R310.6, R316.2, R318.5, R318.7.5.4, R318.7.9, R319.4.3, R319.4.4, R319.5, R319.5.1, R319.7, R320.7, R321.1.4, R507.10, R507.10.1, R507.10.1.1, R507.10.1.2, R507.10.2, R507.10.3, R507.10.4, BF101.1, BF101.2, BF103.1, BO101.1, BO102.1, BO102.1.2, BO102.4, BO102.5, BO102.6, BO104.1, BO104.1.1, BO105.1, BO105.1.1, BO105.1.2, BO105.1.3, BO105.2.2, BO105.2.3, BO105.3, BO105.8, BO105.10.1, BO105.10.2, BO105.10.3, BO105.10.4, BO105.12, BO105.13, BO106.1.1, BO106.1.2, BO106.6, BO106.7, BO106.7.1, BO107.1, BO107.2, BO107.2.1, BO107.2.2, BO107.2.6, BO108.4, BO109.1, BO109.8.1, BO109.8.5, BO109.8.6
 WHY: Gordium doesn't check these sections of the NY State Residential Code 2025 yet, so it never says egress complies while any is left. Review each: hallway width (R318.6); ceiling height of a new house's rooms (R313.1); basement ceiling height outside habitable space (R313.1.1); a clear egress path to the egress door (R318.1); escape openings opening from inside without keys or tools (R319.1.1); window opening control devices on escape openings (R321.2.2); stair nosings (R318.7.5.3); winder treads (R318.7.5.2.1); slope of stair treads and landings (R318.7.7); interior stair lighting (R325.6); exterior stair lighting (R325.7); a stair or ramp from each level without an egress door (R318.4); bulkhead enclosure stairs (R318.7.11.2); a habitable attic counted as a story (R316.3); mezzanine headroom (R314.2); mezzanine area (R314.3); mezzanine openness (R314.5); which sleeping lofts the loft rules apply to (R315.1); sleeping loft area (R315.4); a sleeping loft's means of egress (R315.5); headroom over a sleeping loft's means of egress (R315.5.1); sleeping loft stair landings (R315.5.2.3); sleeping loft ladder rungs (R315.5.3.1); sleeping loft ladder slope (R315.5.3.2); existing buildings: stair lighting in altered areas (BO105.10.5); existing buildings: handrails and guards on altered stairs (BO105.10.6); existing buildings: guards in altered areas (BO105.10.7); existing buildings: escape openings in a reworked basement (BO105.11); existing buildings: ceiling height where habitable space is created, in rooms not marked in the work area (BO105.9); existing buildings: bed and breakfast occupancy (BO108.2); existing buildings: bed and breakfast conversions (BO108.3). Sections that call for a judgment Gordium doesn't raise yet: existing buildings: which code applies (R102.6); existing buildings: additions, alterations and repairs go to Appendix BO (R102.6.1); existing buildings: change of use (R102.6.2); two-family dwellings: the units separated (R302.3); two-family dwellings: fire-resistance-rated walls or floors between the units (R302.3.1); two-family dwellings: the separation's rating (1 hour, or 1/2 hour sprinklered) (R302.3.2); two-family dwellings: the separation continuous (R302.3.3); two-family dwellings: a separating floor tight to the exterior walls (R302.3.3.1); two-family dwellings: a separating wall from foundation to roof sheathing (R302.3.3.2); two-family dwellings: what supports the separation (R302.3.4); two-family dwellings: one unit above the other (smoke, alarms) (R302.3.5); two-family dwellings: a room the units share (R302.3.6); two-family dwellings: doors from a room the units share (R302.3.6.1); two-family dwellings: ducts from a room the units share (R302.3.6.2); two-family dwellings: other penetrations of a shared room's separation (R302.3.6.3); two-family dwellings: doors and openings in the separation (R302.3.7); smoke alarms for the whole dwelling unit when permitted work is done (R310.2.2); smoke alarms away from cooking appliances (R310.3.1); smoke alarms interconnected (R310.4); smoke alarms' power (R310.6); habitable attic floor area and ceiling height (R316.2); anchoring of exterior landings, decks, balconies and stairs (R318.5); plastic composite stair treads (material) (R318.7.5.4); altering stairs in existing buildings (R318.7.9); area well drainage (R319.4.3); bars, grilles, covers and screens over escape openings (R319.4.4); replacement windows in existing escape openings (R319.5); control and fall protection device height on replacement windows (R319.5.1); alterations or repairs of existing basements (R319.7); plastic composite handrails (material) (R320.7); plastic composite guards (material) (R321.1.4); deck guards: loads (R507.10); deck guards: load path to the deck framing (R507.10.1); deck guards: fastened to the side of deck framing (R507.10.1.1); deck guards: fastened on top of deck framing (R507.10.1.2); deck guards: wood posts not notched (R507.10.2); deck guards: plastic composite (material) (R507.10.3); deck guards: other kinds, per the manufacturer (R507.10.4); patio covers: what Appendix BF covers (BF101.1); patio covers: permitted uses (BF101.2); patio covers: enclosure walls (BF103.1); existing buildings: purpose of Appendix BO (BO101.1); existing buildings: work must not make the building unsafe or less compliant (BO102.1); existing buildings: nonconforming features (BO102.1.2); existing buildings: smoke alarms (BO102.4); existing buildings: carbon monoxide alarms (BO102.5); existing buildings: replacement windows (BO102.6); existing buildings: repairs, general (BO104.1); existing buildings: repairs keep fire and life safety (BO104.1.1); existing buildings: alteration levels, general (BO105.1); existing buildings: Level 1 alterations (BO105.1.1); existing buildings: Level 2 alterations (BO105.1.2); existing buildings: alterations keep fire and life safety (BO105.1.3); existing buildings: replacement door and window sizes (BO105.2.2); existing buildings: replacement escape windows (BO105.2.3); existing buildings: nonconformities in alterations (BO105.3); existing buildings: means of egress in alterations (BO105.8); existing buildings: existing stair width (BO105.10.1); existing buildings: existing stair headroom (BO105.10.2); existing buildings: existing stair landings (BO105.10.3); existing buildings: existing stair treads and risers (BO105.10.4); existing buildings: carbon monoxide alarms for a new or moved fuel-burning appliance (BO105.12); existing buildings: habitable attics above the second story (BO105.13); existing buildings: additions creating or extending a nonconformity (BO106.1.1); existing buildings: other work in additions (BO106.1.2); existing buildings: carbon monoxide alarms for a fuel-burning appliance or garage an addition adds (BO106.6); existing buildings: sprinklers in additions (BO106.7); existing buildings: sprinklers in a townhouse unit an addition adds or grows by half (BO106.7.1); existing buildings: change of occupancy, general (BO107.1); existing buildings: change of occupancy, compliance (BO107.2); existing buildings: existing escape openings after a change of occupancy (BO107.2.1); existing buildings: existing stairs after a change of occupancy (BO107.2.2); existing buildings: sprinklers in a change of occupancy (BO107.2.6); existing buildings: bed and breakfast means of egress (BO108.4); existing buildings: historic buildings, general (BO109.1); existing buildings: historic buildings' means of egress (BO109.8.1); existing buildings: historic stair railings (BO109.8.5); existing buildings: historic guard openings (BO109.8.6).
@@ -1836,6 +2158,7 @@ WHY: Escape opening minimum net clear height (R319.2.2): complies
 HOW FAR: 12 in to spare
 THE LAW'S WORDS:
   "The minimum net clear opening height dimension shall be 24 inches (610 mm)." (R319.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.2.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20minimum%20net%20clear%20opening%22>
 ELEMENTS:
   Element 3
 
@@ -1844,6 +2167,7 @@ WHY: Escape opening minimum net clear width (R319.2.2): complies
 HOW FAR: 8.5 in to spare
 THE LAW'S WORDS:
   "The minimum net clear opening width dimension shall be 20 inches (508 mm)." (R319.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.2.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20minimum%20net%20clear%20opening%22>
 ELEMENTS:
   Element 3
 
@@ -1852,6 +2176,7 @@ WHY: Escape opening bottom of clear opening max height (R319.2.3): complies
 HOW FAR: 8 in to spare
 THE LAW'S WORDS:
   "Emergency escape and rescue openings shall have the bottom of the clear opening not greater than 44 inches (1118 mm) above the floor." (R319.2.3, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.2.3, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22Emergency%20escape%20and%20rescue%20openings%22>
 ELEMENTS:
   Element 3
 
@@ -1860,5 +2185,6 @@ WHY: Escape opening minimum net clear width (R319.2.2): complies
 HOW FAR: 4 in to spare
 THE LAW'S WORDS:
   "The minimum net clear opening width dimension shall be 20 inches (508 mm)." (R319.2.2, 2025 Residential Code of New York State (RCNYS), PDF p.102)
+  OPEN THE LAW: R319.2.2, PDF p.102 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=102&search=%22The%20minimum%20net%20clear%20opening%22>
 ELEMENTS:
   Element 1
