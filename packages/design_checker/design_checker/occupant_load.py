@@ -65,12 +65,10 @@ LOWER, UPPER = "room_area", "grossed_up_or_increased"   # a room's own load: its
 INCREASE_QUESTION, AS_TABLE, INCREASED = "occupant_load_increase", "as_table", "increased"
 INCREASE_TAKEN = "occupant_load_increase_taken"   # the same two readings where the building states it takes it
 # a story with net-factor rooms beside a gross use (research note §1a, class B): Gordium's conservative reading, to
-# confirm (review round 5 of #602: it was said as the law's count); the words are parts.question_words', TO_CONFIRM
+# confirm (review round 5 of #602: it was said as the law's count); its words are parts.question_words', TO_CONFIRM
 STORY_COUNT, REST_AT_GROSS = "story_occupant_load_count", "rest_at_gross"
-STORY_READING = part_rules.question_words([STORY_COUNT])
 # two gross factors at different factors (§1c, round 6 of #602): the shared area at the denser, Gordium's reading too
 TWO_GROSS, DENSER = "story_occupant_load_two_gross", "denser_factor"
-TWO_GROSS_READING = part_rules.question_words([TWO_GROSS])
 # a room's function is the architect's to set, on the room mark Revit gives it (Gordium: Function, rooms[].function:
 # PR #191), so the panel asks for that mark (ui_data: "Set the room's function"), never for an occupant load to mark
 FUNCTION_FIELD = "rooms[].function"

@@ -649,7 +649,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "GREATEST", "GREATEST_WORDS",
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",   # `more` keys; the lower reading's words
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
-                 "STORY_COUNT", "REST_AT_GROSS", "STORY_READING", "TWO_GROSS", "DENSER", "TWO_GROSS_READING"}   # a class B story's reading, said beside its rows
+                 "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER"}   # a story's count readings' names (rounds 5, 6 of #602)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
