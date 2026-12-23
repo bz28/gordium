@@ -37,9 +37,27 @@ def test_one_reading_passing_and_one_failing_needs_review_naming_them(maine):
     result, why = outcome(rules["general.nfpa_16_2_5_2_dead_end"], dead_end(30.0, 5.0), NEW_DAY_CARE, allowed)
     assert result == "needs_review"                                   # 30 > 20 fails, 5 passes (test 8)
     assert why == ("whether a door into a room with another way out ends a dead end is an open question (question 7): "
-                   "under one reading it complies (the door ends the dead end), under the other it doesn't comply or "
-                   "can't be told (the door doesn't end it)")
+                   "under one reading it complies (the door ends the dead end), under the other it doesn't comply "
+                   "(the door doesn't end it)")      # it fails there: said so, never "or can't be told"
     assert parts.is_reading_words(why)
+
+
+def test_a_reading_that_doesnt_pass_is_said_as_what_it_gives():
+    """The 2026-12-21 correctness audit: a story that complies under every construction type read "under either
+    reading it doesn't comply or can't be told" while no reading failed. Each reading's own result is said: "can't
+    be told" where none fails, "doesn't comply" where all fail, both only where both happen; and without the
+    results, as before (never kinder)."""
+    both = [{Q7: "with_door"}, {Q7: "without_door"}]
+    head = ("whether a door into a room with another way out ends a dead end is an open question (question 7): under "
+            "either reading it ")
+    tail = " (the door ends the dead end; the door doesn't end it)"
+    assert parts.reading_words(both, [], both, None, ["needs_review", "needs_review"]) == head + "can't be told" + tail
+    assert parts.reading_words(both, [], both, None, ["fail", "fail"]) == head + "doesn't comply" + tail
+    assert parts.reading_words(both, [], both, None, ["fail", "needs_review"]) == (
+        head + "doesn't comply or can't be told" + tail)
+    assert parts.reading_words(both, [], both) == head + "doesn't comply or can't be told" + tail
+    assert parts.reading_words(both, [], both, None, ["fail"]) == head + "doesn't comply or can't be told" + tail
+    assert parts.is_reading_words(head + "can't be told" + tail)
 
 
 def test_both_readings_passing_pass_and_both_failing_fail(maine):
@@ -92,7 +110,7 @@ def test_15_the_10_percent_rule_is_worked_under_all_four_pairs_of_readings(maine
                           "or to their outer faces: Gordium's reading, to confirm, the story's area is measured inside "
                           "its walls (ICC's commentary on 202 AREA, BUILDING")
     assert ": it complies if " in why
-    assert ("doesn't comply or can't be told if the storage rooms' area is measured to the walls' outer faces and the "
+    assert ("it doesn't comply if the storage rooms' area is measured to the walls' outer faces and the "
             "story's area is measured inside its walls") in why
     assert "_" not in why and " = " not in why and parts.is_reading_words(why)
     assert outcome(rule, areas(5000, 5151, 490, 500), {}, allowed)[0] == "pass"

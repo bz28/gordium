@@ -648,6 +648,11 @@ def _combinations(rule: dict, part: dict, own: set, mine: dict):
 # docs/decisions/2026-11-20_route_measurement.md, by number) and what each answer means. A test checks every tag the
 # measuring gives is here; a tag that isn't is still said in words, never as "tag = answer".
 READING_QUESTIONS = {
+    "space_ratio_area_served": {
+        "question": "whether the area a room's exit access doorways serve takes in the rooms whose way out may pass "
+                    "through it (BCNYS 1007.1.1's diagonal)",
+        "answers": {"room_alone": "the room's own area only", "with_rooms_passing_through":
+                    "the room with the rooms whose way out may pass through it"}},
     "door_ends_dead_end": {
         "question": "whether a door into a room with another way out ends a dead end", "number": 7,
         "answers": {"with_door": "the door ends the dead end", "without_door": "the door doesn't end it"}},
@@ -735,6 +740,14 @@ READING_QUESTIONS = {
                                        "their least, and no one from another story",
                     "with_other_stories_most": "every room of its story that may pass it uses it, at their most, with "
                                                "the people of the other stories that may come to it"}},
+    # a story's net floor area (model_measurement/routes/areas.py net_floor_area, GOD-129): no question for the
+    # architects, the least (none) and the most its rooms give, said in words
+    "net_area_rooms": {
+        "question": "which of the story's rooms are its net floor area (202 FLOOR AREA, NET: the actual occupied area)",
+        "shows": {"measure": "story_net_floor_area", "words": "{v} sf net", "down": ("none_proved",)},
+        "answers": {"none_proved": "none of the story's area is proved occupied (a room may hold a closet, a toilet or "
+                                   "a mechanical space), at the least",
+                    "every_area_that_may_be_occupied": "every area that may be occupied counts, at the most"}},
     "accessory_area_face": {
         "question": "whether a storage room's area is measured inside its walls or to their outer faces",
         "number": 3,
@@ -742,8 +755,10 @@ READING_QUESTIONS = {
                     "outer_faces": "the storage rooms' area is measured to the walls' outer faces"}},
 }
 # what follows the open questions in every reason _under_readings gives for a mixed result (is_reading_words)
-_UNDER = (": under one reading it complies (", ": under either reading it doesn't comply", ": under every reading it "
-          "doesn't comply", ": it complies if ")
+_UNDER = (": under one reading it complies (", ": under either reading it ", ": under every reading it ",
+          ": it complies if ")
+# what a reading that doesn't pass gives, in words (reading_words): never "doesn't comply" where no reading fails
+NOT_PASS_WORDS = {"fail": "doesn't comply", "needs_review": "can't be told", "not_applicable": "doesn't apply"}
 
 
 def _plain(name: str) -> str:
@@ -815,22 +830,28 @@ def question_words(tags) -> str:
     return "; ".join(out)
 
 
-def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown: dict | None = None) -> str:
+def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown: dict | None = None,
+                  outcomes: list | None = None) -> str:
     """A mixed result under the readings, in words: which open question it turns on and what it gives under each
     answer, never a tag or "tag = answer". `shown`: {id(answer): its reading's measures}, for a question that shows
-    its figure (_answer_words)."""
+    its figure (_answer_words). `outcomes`: each of `bad`'s results, so the words say what they give ("can't be told"
+    where none fails: the 2026-12-21 correctness audit, a story complying under every type read "doesn't comply or
+    can't be told"); without them, "doesn't comply or can't be told"."""
     shown = shown or {}
+    said = [NOT_PASS_WORDS.get(o) for o in outcomes or []]
+    nope = (" or ".join(dict.fromkeys(said)) if outcomes and len(outcomes) == len(bad) and None not in said
+            else "doesn't comply or can't be told")
     _answer_words = lambda a: _answer_words_of(a, shown.get(id(a)))   # noqa: E731 (the figures, where shown)
     tags = [t for a in answers for t in a]
     first = question_words(tags)
     if len(answers) == 2 and len(good) == 1 and len(bad) == 1:
-        return (f"{first}: under one reading it complies ({_answer_words(good[0])}), under the other it doesn't "
-                f"comply or can't be told ({_answer_words(bad[0])})")
+        return (f"{first}: under one reading it complies ({_answer_words(good[0])}), under the other it {nope} "
+                f"({_answer_words(bad[0])})")
     if not good:
-        return (f"{first}: under {'either reading' if len(answers) == 2 else 'every reading'} it doesn't comply or "
-                f"can't be told ({'; '.join(map(_answer_words, bad))})")
-    return (f"{first}: it complies if {' or if '.join(map(_answer_words, good))}; it doesn't comply or can't be "
-            f"told if {' or if '.join(map(_answer_words, bad))}")
+        return (f"{first}: under {'either reading' if len(answers) == 2 else 'every reading'} it {nope} "
+                f"({'; '.join(map(_answer_words, bad))})")
+    return (f"{first}: it complies if {' or if '.join(map(_answer_words, good))}; it {nope} if "
+            f"{' or if '.join(map(_answer_words, bad))}")
 
 
 def is_reading_words(text) -> bool:
@@ -865,7 +886,10 @@ def _under_readings(rule: dict, known: dict, allowed: dict, combos: list) -> tup
     bad = [a for a, r in got if r != "pass"]
     good = [a for a, r in got if r == "pass"]
     shown = {id(answer): values for answer, values in combos}
-    return "needs_review", reading_words([a for a, _ in got], good, bad, shown), waits, bool(waits) and first
+    # what each reading that doesn't pass gives on what is known, said as such: "can't be told" where none fails
+    outcomes = [r for _, r in got if r != "pass"]
+    return ("needs_review", reading_words([a for a, _ in got], good, bad, shown, outcomes), waits,
+            bool(waits) and first)
 
 
 # A row's field naming the measures (the building's facts or the part's own) with no value that a row decided under

@@ -41,3 +41,5 @@
 - [ ] `python -m rule_format` (if rule data changed)
 - [ ] GitHub checks green
 - [ ] Review rounds until one comes back clean
+- [ ] Full suite green on the draft (the `full-ci` label) before marking ready
+- Live Revit checks: none <!-- or list each one left for the Windows side: a PR with live Revit checks is merged by the Windows orchestrator after its live Revit eval passes -->
