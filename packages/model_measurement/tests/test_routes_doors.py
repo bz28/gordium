@@ -1185,3 +1185,31 @@ def test_a_stair_not_placed_is_named_with_the_tick_that_settles_it_wherever_it_m
         why = d["not_measured"].get("moe_door_occupant_load") or ""
         if why.startswith("another story's"):
             assert "Gordium: These are all the stairs" in why, why
+
+
+def test_a_split_level_never_meets_the_stated_story_count_with_a_story_missing():
+    """GOD-183: Level 1 (0 ft), a split level Level 1B (5 ft, rooms on it) and Level 2 (10 ft) listed, three stories
+    above grade plane stated: the split level is one story with its neighbours (under 7 ft 6 in apart, _close), so
+    the levels make fewer than three stories and a level not listed (a Level 3 not drawn) may send occupants. On
+    main the three levels met the three stated, and Level 3's people were never brought to the doors below. Two
+    stories stated with only Level 1 and Level 2 drawn (10 ft apart, two stories): met, as before."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "L1B", "name": "Level 1B", "elevation": 5})
+    desc["rooms"].append(room("kL1B", rect(0, 27, 20, 40), use="other", lockable=False, level="L1B",
+                              floor_elevation=5))
+    desc["building"] = {"stories_above_grade_plane": 3}
+    got = _arrive(desc)
+    assert any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1] + got["L1"][3])
+    plain = _two_stories()
+    got = _arrive(plain)
+    assert all(routes.UNLISTED_LEVEL not in g for g in got["L1"][0] + got["L1"][1])
+
+
+def test_a_roof_level_never_meets_the_stated_story_count():
+    """GOD-183 (a skeptic of #643): Level 1, Level 2 and a Roof (20 ft, no rooms) listed, three stories stated: the
+    roof is no story counted, so a level not listed may send occupants."""
+    desc = _two_stories()
+    desc["levels"].append({"id": "R", "name": "Roof", "elevation": 20})
+    desc["building"] = {"stories_above_grade_plane": 3}
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2"], None, read(desc))
+    assert any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1] + got["L1"][3])

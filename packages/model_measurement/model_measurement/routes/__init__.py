@@ -479,7 +479,11 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
         n = n[0]
     if stated is not None and not (isinstance(n, (int, float)) and not isinstance(n, bool)):
         n = math.inf                                         # a count not read: never taken as met
-    if n is not None and n > len(counted) and UNLISTED_LEVEL not in unlisted:
+    # stories, never levels (GOD-183): only levels with rooms read (a level with none may be a roof: a skeptic of
+    # #643), and levels near enough to be one story (a split level, one within a foot below the way in: _close) one,
+    # so neither a roof nor a split level drawn as its own level meets the count with a story missing
+    stories_counted = _close([x for x in counted if x in read], spans)
+    if n is not None and n > len(stories_counted) and UNLISTED_LEVEL not in unlisted:
         unlisted.append(UNLISTED_LEVEL)
     out = {}
     for lv in listed:
