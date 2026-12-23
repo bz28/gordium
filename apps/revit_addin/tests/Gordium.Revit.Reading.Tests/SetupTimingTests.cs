@@ -39,15 +39,21 @@ public sealed class SetupTimingTests
     public void The_pane_logs_when_it_is_shown_and_when_the_keyboard_comes_back_to_it()
     {
         var pane = Addin("ResultsPane.cs");
-        Assert.Contains("data.FrameworkElement = View();\n        Activations(View());", pane, StringComparison.Ordinal);
-        Assert.Contains("pane.IsVisibleChanged += ", pane, StringComparison.Ordinal);
-        Assert.Contains("pane.LostKeyboardFocus += ", pane, StringComparison.Ordinal);
-        Assert.Contains("pane.GotKeyboardFocus += ", pane, StringComparison.Ordinal);
+        // the pane's focus watched by PaneFocus (no Revit in it: the pane renders drive it with real focus, Focus.cs)
+        Assert.Contains("data.FrameworkElement = View();\n        _focus ??= new PaneFocus(View(), Activated);", pane, StringComparison.Ordinal);
         Assert.Contains("[\"setup_pane_activated\"] = DateTimeOffset.Now.ToString(\"o\")", pane, StringComparison.Ordinal);
+        var focus = Addin("PaneFocus.cs");
+        Assert.Contains("pane.IsVisibleChanged += ", focus, StringComparison.Ordinal);
+        Assert.Contains("pane.LostKeyboardFocus += ", focus, StringComparison.Ordinal);
+        Assert.Contains("pane.GotKeyboardFocus += ", focus, StringComparison.Ordinal);
         // the decision is PaneReturn's, a control a redraw took off the pane read as Detached (never a return)
-        Assert.Contains("PresentationSource.FromDependencyObject(d) is null\n                    ? FocusFrom.Detached : FocusFrom.Outside;", pane, StringComparison.Ordinal);
-        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);", pane, StringComparison.Ordinal);
-        Assert.DoesNotContain("if (away is null or >= 1)", pane, StringComparison.Ordinal);
+        Assert.Contains("PresentationSource.FromDependencyObject(d) is null\n                    ? FocusFrom.Detached : FocusFrom.Outside;", focus, StringComparison.Ordinal);
+        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, _now());", focus, StringComparison.Ordinal);
+        Assert.DoesNotContain("if (away is null or >= 1)", focus, StringComparison.Ordinal);
+        // the real-focus checks run in the pane renders, on Windows CI (review round 4 of #622)
+        var renders = Read("apps", "revit_addin", "tools", "pane_renders", "Program.cs");
+        Assert.Contains("            Focus.Run(im, isides, options, ", renders, StringComparison.Ordinal);
+        Assert.Contains("<Compile Include=\"../../src/Gordium.Revit.Addin/PaneFocus.cs\"", Read("apps", "revit_addin", "tools", "pane_renders", "Gordium.Revit.PaneRenders.csproj"), StringComparison.Ordinal);
     }
 
     /// <summary>Review of #622 (P2): a Setup click's redraw swaps the form, the focus moves from the old control (now in
@@ -99,7 +105,11 @@ public sealed class SetupTimingTests
         Assert.True(show.IndexOf("ShowBody(page);", StringComparison.Ordinal) < show.IndexOf("HandBack(had);", StringComparison.Ordinal));
         // given back only when it was in the pane and nothing in it has it now (KeepAnchor's control kept), with no focus box
         var hand = Body(view, "private void HandBack(bool had)");
-        Assert.Contains("if (!had || _setupScroll is null\n            || I.Keyboard.FocusedElement is W.DependencyObject f && W.PresentationSource.FromDependencyObject(f) is not null\n               && IsWithin(f, this))\n            return;", hand, StringComparison.Ordinal);
+        Assert.Contains("if (_setupScroll is null\n            || !(had || ReferenceEquals(I.Keyboard.FocusedElement, _bodyHost))\n            || I.Keyboard.FocusedElement is W.DependencyObject f && W.PresentationSource.FromDependencyObject(f) is not null\n               && IsWithin(f, this) && !ReferenceEquals(f, _bodyHost))\n            return;", hand, StringComparison.Ordinal);
+        // every body change hands it back too (review round 4 of #622: Save and check's progress and results took the
+        // form off), and any other control taken off with the keyboard before WPF's own look for a new focus
+        Assert.Contains("var had = IsKeyboardFocusWithin;                        // every body change comes here (review round 4 of #622)\n        _bodyHost.Child = body;\n        KeepKeyboard(had);", view, StringComparison.Ordinal);
+        Assert.Contains("if (e.NewValue is false && Detached(I.Keyboard.FocusedElement))\n                Dispatcher.BeginInvoke(W.Threading.DispatcherPriority.Send, () => KeepKeyboard(true));", view, StringComparison.Ordinal);
         Assert.Contains("_setupScroll.Focusable = true;", hand, StringComparison.Ordinal);
         Assert.Contains("_setupScroll.FocusVisualStyle = null;", hand, StringComparison.Ordinal);
         Assert.Contains("_setupScroll.Focus();", hand, StringComparison.Ordinal);
@@ -107,7 +117,7 @@ public sealed class SetupTimingTests
         var pane = Addin("ResultsPane.cs");
         Assert.DoesNotContain("_swapped", pane, StringComparison.Ordinal);
         Assert.DoesNotContain("IsKeyboardFocusWithinChanged", pane, StringComparison.Ordinal);
-        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);\n            _left = null;\n            if (log)", pane, StringComparison.Ordinal);
+        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, _now());\n            _left = null;\n            if (log)", Addin("PaneFocus.cs"), StringComparison.Ordinal);
     }
 
     /// <summary>Review round 3 of #622 (P2): after a swap, a real leaving seen (Revit's view clicked) and the keyboard

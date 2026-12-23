@@ -25,7 +25,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     public void SetupDockablePane(DockablePaneProviderData data)
     {
         data.FrameworkElement = View();
-        Activations(View());
+        _focus ??= new PaneFocus(View(), Activated);
         data.VisibleByDefault = false;
         data.InitialState = new DockablePaneState
         {
@@ -34,53 +34,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
         };
     }
 
-    /// <summary>When the keyboard last left the pane (to Revit's view or another app), for the log line of its return.</summary>
-    private static DateTime? _left;
-
-    /// <summary>The pane shown, and the keyboard back in it after a second or more away (the architect back from Revit's
-    /// view or another app; a redraw's own blip of focus is shorter), each logged with its time (setup_pane_activated), so
-    /// the Windows trial lines it up with the next setup_click_ms: GOD-50, "More facts responds slowly after switching back
-    /// to Revit" (docs/decisions/2026-12-06_check_speed.md). One log line a switch, nothing else.</summary>
-    private static void Activations(System.Windows.FrameworkElement pane)
-    {
-        pane.IsVisibleChanged += (_, e) =>
-        {
-            if (e.NewValue is true)
-                Activated("shown", null);
-        };
-        // the keyboard leaving the pane, and coming into it from outside (bubbled up from the control that has it); a link
-        // in the text (a ContentElement) is inside through its logical parent. A menu's list is a window of its own: the
-        // keyboard in it is away (a choice made within a second is no switch)
-        bool Inside(System.Windows.IInputElement? e)
-        {
-            for (var d = e as System.Windows.DependencyObject; d is not null;
-                 d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) : System.Windows.LogicalTreeHelper.GetParent(d))
-                if (ReferenceEquals(d, pane))
-                    return true;
-            return false;
-        }
-        pane.LostKeyboardFocus += (_, e) =>
-        {
-            if (!Inside(e.NewFocus))
-                _left = DateTime.Now;
-        };
-        // a redraw never puts the keyboard out of the pane: ResultsView.HandBack gives it to the new form when the control
-        // that had it was taken off (review round 3 of #622), so every real leaving is seen here, and a return after one is
-        // logged (no swap state to track: twice it opened a new gap)
-        pane.GotKeyboardFocus += (_, e) =>
-        {
-            // a control a redraw took off the pane (its form swapped for a new one: ResultsView.KeepAnchor then focuses the
-            // new one) has no window: the focus moved within the pane, never a return (review of #622: almost every
-            // Setup click logged a return from nowhere)
-            var from = Inside(e.OldFocus) ? FocusFrom.Inside
-                : e.OldFocus is System.Windows.DependencyObject d && System.Windows.PresentationSource.FromDependencyObject(d) is null
-                    ? FocusFrom.Detached : FocusFrom.Outside;
-            var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);
-            _left = null;
-            if (log)
-                Activated("focus", away);
-        };
-    }
+    /// <summary>The pane shown, and the keyboard back in it after a second or more away, each logged with its time
+    /// (setup_pane_activated): <see cref="PaneFocus"/>, which the pane renders drive with real WPF focus.</summary>
+    private static PaneFocus? _focus;
 
     private static void Activated(string how, double? away)
     {

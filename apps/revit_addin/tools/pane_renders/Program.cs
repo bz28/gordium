@@ -56,6 +56,14 @@ internal static class Program
         var houseAfter = Load(Path.Combine(answers, "ithaca_106_house_after_check_answer.json"));
         var childcare = Load(Path.Combine(answers, "children_odyssey_check_answer.json"));
         var apartment = Load(Path.Combine(answers, "four_unit_apartment_check_answer.json"));
+        // the focus checks alone, for a quick run on a desktop (Focus.cs); the full run has them too
+        if (args.Length > 1 && args[1] == "--focus")
+        {
+            var (_, fm, fsides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
+            Focus.Run(fm, fsides, options, Filled(SetupScreen.Build(fm, fsides, options, new SetupDraft()), "apartment"), apartment, Labels(apartment));
+            Console.WriteLine(Failures == 0 ? "ALL CHECKS OK" : $"{Failures} CHECKS FAILED");
+            return Failures == 0 ? 0 : 1;
+        }
         // the twelve-unit test building's answer (made, never committed: make_apartment_answer.py twelve_unit; CI's pane
         // renders make it first), drawn when it is there
         var twelvePath = Path.Combine(answers, "twelve_unit_apartment_check_answer.json");
@@ -3726,6 +3734,8 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // the pane's return to it, with real focus: Save and check, a dropdown, away and back (Focus.cs: review round 4 of #622)
+            Focus.Run(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"), apartment, Labels(apartment));
         }
         // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
         foreach (var dark in new[] { false, true })

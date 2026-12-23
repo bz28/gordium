@@ -45,6 +45,7 @@
   </ItemGroup>
   <ItemGroup Label="the add-in's own view files, unchanged">
     <Compile Include="../../src/Gordium.Revit.Addin/ResultsView.cs" Link="Addin/ResultsView.cs" />
+    <Compile Include="../../src/Gordium.Revit.Addin/PaneFocus.cs" Link="Addin/PaneFocus.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/ResultsList.cs" Link="Addin/ResultsList.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/CauseCardsView.cs" Link="Addin/CauseCardsView.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/DetailView.cs" Link="Addin/DetailView.cs" />

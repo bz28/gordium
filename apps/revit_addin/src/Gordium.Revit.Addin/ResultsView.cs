@@ -557,6 +557,32 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Welcome, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
         Welcome();
         PaneTips.Attach(this);                                  // a tip never left over a Revit dialog (GOD-45)
+        // the body's host holds the keyboard a redraw handed back, with no focus box (KeepKeyboard)
+        _bodyHost.Focusable = true;
+        _bodyHost.FocusVisualStyle = null;
+        // the keyboard's control taken off the pane by anything else (a list's rows cleared before the body is shown
+        // again, ShowBody's own check then too late): handed back as soon as the change is done, before WPF's own
+        // look for a new focus (Input priority) can put it out of the pane (review round 4 of #622)
+        IsKeyboardFocusWithinChanged += (_, e) =>
+        {
+            if (e.NewValue is false && Detached(I.Keyboard.FocusedElement))
+                Dispatcher.BeginInvoke(W.Threading.DispatcherPriority.Send, () => KeepKeyboard(true));
+        };
+    }
+
+    /// <summary>A control in no window: one a redraw took off the pane (the keyboard left on nothing, in no window).</summary>
+    private static bool Detached(W.IInputElement? e) =>
+        e is W.DependencyObject d && W.PresentationSource.FromDependencyObject(d) is null;
+
+    /// <summary>The keyboard kept in the pane when the control that had it was taken off: on the body's host (no focus
+    /// box; Tab goes on into the body). Only when it was in the pane (<paramref name="had"/>) and is now on a control in
+    /// no window: one that left for Revit's view or another app is never pulled back (review round 4 of #622: Save and
+    /// check's progress, then its results, replaced the form, the keyboard went out of the pane with it, and the next
+    /// click in the pane logged a return from nowhere).</summary>
+    private void KeepKeyboard(bool had)
+    {
+        if (had && Detached(I.Keyboard.FocusedElement) && _bodyHost.IsVisible)
+            _bodyHost.Focus();
     }
 
     /// <summary>Whether a check's results were ever shown in this pane (the welcome shows until then: PaneWords.WelcomeShows).</summary>
@@ -640,7 +666,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// and check under a "Project details" tab still selected; every body change now goes through here).</summary>
     private void ShowBody(W.UIElement? body)
     {
+        var had = IsKeyboardFocusWithin;                        // every body change comes here (review round 4 of #622)
         _bodyHost.Child = body;
+        KeepKeyboard(had);
         UpdateTabs();
         SaveFootNow();
     }
@@ -2384,9 +2412,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// through a swap opened a new gap twice; simple and safe over clever). On the form's scroll, with no focus box.</summary>
     private void HandBack(bool had)
     {
-        if (!had || _setupScroll is null
+        // on nothing in the pane, or on the body's host where ShowBody put it (KeepKeyboard): to the form
+        if (_setupScroll is null
+            || !(had || ReferenceEquals(I.Keyboard.FocusedElement, _bodyHost))
             || I.Keyboard.FocusedElement is W.DependencyObject f && W.PresentationSource.FromDependencyObject(f) is not null
-               && IsWithin(f, this))
+               && IsWithin(f, this) && !ReferenceEquals(f, _bodyHost))
             return;
         _setupScroll.Focusable = true;
         _setupScroll.FocusVisualStyle = null;
