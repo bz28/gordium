@@ -154,16 +154,18 @@ place and never moves a verdict or a pass), and the renders 40g and 40i.
    laws run (the twelve-unit's Assembly spaces showed 907, where answering all 25 lines moved 200), so both sorted
    above lines that settle more.
 2. **The card asks the biggest first** (`BuildingChecklist.Items`), by what a line's answer settles on its own: the
-   lines that settle rules alone, the most first, each saying its count ("29 rules", or "9 rules; 13 more with Shafts
-   or floor openings"); then the lines that settle rules only beside another answer ("13 rules with Elevators or
-   lifts": shown, never hidden as moot); then the lines that can move the whole check ("can change results across the
+   lines that settle rules alone, the most first, each saying its count ("29 rules", or "9 rules" and "13 more rules
+   with Shafts or floor openings"); then the lines that settle rules only beside another answer ("13 rules with
+   Elevators or lifts": shown, never hidden as moot); then the lines that can move the whole check ("can change results across the
    check"); then the lines not counted, in the card's order: the "has none" ticks, and the lines already answered (the
    checker counts the facts left to answer; an answered line keeps its answer shown). A stable order: two of one count
    keep the card's. A choice of the use or a core fact not yet checked again drops the counts (the card's own order)
    until the next check, as the facts that settle are dropped. While no counts are held (before the first check,
    after Revit restarts: they are kept for the session only, or a core fact changed since) the card says "How many
    rules each line settles, and the biggest first, show after the next check." (eval 2026-12-15, U7), never an order
-   that only looks ranked.
+   that only looks ranked. On the card the count a line settles alone stands beside its answers, and the rest (what it
+   settles only with other answers, or "can change results across the check") under its title (2026-12-21: beside the
+   answers a long count left a title a letter wide).
 3. **Moot ones hidden** as before: a line the last check said can settle no row is not asked (`setup_facts`); an answer
    saved and checked again hides what it made moot. The results tree is untouched.
 
