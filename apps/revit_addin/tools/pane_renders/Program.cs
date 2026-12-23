@@ -294,6 +294,44 @@ internal static class Program
                                   $"03f: every line's title at least {TitleLeast} px wide ({string.Join(", ", titles.Where(t => t.ActualWidth < TitleLeast).Select(t => $"{TextOf(t)} {t.ActualWidth:0}"))})");
                             scrollTo(p, card);
                         });
+                        // GOD-97: what the twelve-unit's check read the model to show none of, offered on its lines as readings
+                        // to confirm, taken only by "Use what the model shows"
+                        var readings = NoneReadings.Read(twelveRaw);
+                        var readScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules,
+                                                           noneReadings: readings);
+                        Step(make(theme, []), "03g_setup_building_checklist_readings_apartment", 1150, dark, p =>
+                        {
+                            // the "N more" fold closed, as the card opens (Revit eval of #572: the twelve-unit's four
+                            // readings sat under "17 more", unseen): each line carrying a reading is shown above it
+                            p.Setup(title, readScreen, new SetupDraft(), [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            Check(BuildingChecklist.Items(readScreen).TakeWhile(i => i.Hint is { ReadNone: true }).Count()
+                                  == BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true }),
+                                  "03g: the lines carrying a reading come first, right under Use what the model shows");
+                            var said = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var offered = BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true });
+                            Check(readings.Count > 0 && offered > 0
+                                  && said.Count(t => t.StartsWith(ChecklistFromModel.ReadNoneWords, StringComparison.Ordinal)) == offered,
+                                  $"03g: each reading of none said on its line, to confirm ({offered} of {readings.Count} read)");
+                            Check(BuildingChecklist.Items(readScreen).All(i => i.Blank(null) && !i.ModelUsed),
+                                  "03g: nothing answered or used without the click");
+                            // review round 3: a search hides lines, so the button that would state a reading's "none"
+                            // hides with them, said; cleared, it is back
+                            bool UseShown() => card is not null && FindAll<Button>(card).Any(b => Equals(b.Tag, SetupView.UseModelTag) && b.IsVisible);
+                            bool HiddenSaid() => card is not null && FindAll<TextBlock>(card).Any(t => t.IsVisible && TextOf(t) == FactTopics.UseHiddenWords);
+                            var search = FindAll<TextBox>(form).Single(b => Equals(b.Tag, MoreFactsStep.SearchTag));
+                            var before = UseShown();
+                            search.Text = "glazing";
+                            Settle(p.View);
+                            var searching = (UseShown(), HiddenSaid());
+                            search.Text = "";
+                            Settle(p.View);
+                            Check(before && searching == (false, true) && UseShown() && !HiddenSaid(),
+                                  $"03g: Use what the model shows hides while a search hides lines (shown {before}, searching {searching})");
+                            scrollTo(p, card);
+                        });
                         // GOD-21 More facts: every optional fact with what its answer settles as the twelve-unit's check
                         // counted it, the most first, the top few shown and the rest under "N more facts"; each Yes / No
                         // switch with neither side selected (nothing answered yet)
@@ -396,6 +434,8 @@ internal static class Program
                         held.Choose(Marks.ElevatorsOrLifts, "No");
                         held.Choose(Marks.NoRamps, "Yes");          // the ticks always on the card (never hidden by a check),
                         held.Choose(Marks.NoBasements, "Yes");      // answered too, so only the shafts line is left blank
+                        held.Choose(Marks.NoAlternatingTreadDevices, "Yes");   // (on the card since GOD-97)
+                        held.Choose(Marks.NoShipLadders, "Yes");
                         var takenMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
                         // the fields of the form as filled (the Building Code's, so the checklist's lines among them)
                         var (heldWrites, heldProblems) = held.Writes(SetupScreen.Build(model, sides, options, held).Fields);

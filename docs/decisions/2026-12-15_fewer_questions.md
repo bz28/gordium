@@ -188,6 +188,9 @@ the four-unit and twelve-unit answers), and render 03f.
    chosen by itself. Yes is the safe side: it keeps the feature's rules a person's check.
 3. **None drawn: said, never suggested as none** ("none found: …", with where it looked): a model may hold only part of the building, a
    lift may be drawn as a plain box, a floor opening may be cut by a floor's own boundary. Nothing found is never "none".
+   *Amended 2026-12-21 (GOD-97):* where the last check proves more than an absence (the ground read below every floor,
+   every stair stated and measured a stairway), it offers a reading of none on the line, taken only by the same click
+   ([what the model shows none of](2026-12-21_none_as_reading.md)).
 4. **"None of the others" never answers "none" on a line the model draws one on**: it stays blank for the architect,
    and the card says so; the box's count and words are the lines it covers (`BuildingChecklist.Coverable`).
 5. **Exterior exit stairways aren't read**: whether a stair is outside the building isn't known from Revit's stairs
