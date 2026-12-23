@@ -60,17 +60,17 @@ internal sealed class ProjectStep : ISetupStep
     {
         foreach (var part in _stepParts)
         {
-            if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || now.Done == part.Done)
+            if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || SetupSteps.Tag(now) == part.Word)
                 continue;
-            part.Done = now.Done;
-            NeededLook((C.TextBlock)part.Set, now.Done);
-            W.Automation.AutomationProperties.SetName(part.Row, $"{part.Title}{(now.Done ? ", set" : "")}");
+            part.Word = SetupSteps.Tag(now);
+            NeededLook((C.TextBlock)part.Set, now);
+            W.Automation.AutomationProperties.SetName(part.Row, RowName(part.Title, now));
         }
         // the address's "needed" line goes once one is typed (review of screen 1: it stayed under a typed address)
         if (_addressAsk is not null)
             _addressAsk.Visibility = live.Any(s => s.Section == SetupSteps.Where && !s.Done) ? W.Visibility.Visible : W.Visibility.Collapsed;
         foreach (var (mark, chip) in _chips)
-            chip.Visibility = _draft.SourceOf(mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
+            chip.Visibility = SetupSources.Shown(_screen, _draft, mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
     }
 
     // ---- the head: the address and what was found (GOD-21) ----------------------------------------------------------
@@ -338,7 +338,7 @@ internal sealed class ProjectStep : ISetupStep
         // "Set" follows what is typed (SaveWords): made always, shown as the step stands; not set yet, "Needed" in the
         // amber of what waits on the architect (Decision 4, Ben 2026-12-20: amber for needed facts in setup)
         var set = Muted("");
-        NeededLook(set, step.Done);
+        NeededLook(set, step);
         C.DockPanel.SetDock(set, C.Dock.Right);
         title.Children.Add(set);
         // each fact's help sentence and the law's words on its title's hover, and said to a screen reader with its step
@@ -365,9 +365,9 @@ internal sealed class ProjectStep : ISetupStep
         name.Margin = new W.Thickness(0, 0, 6, 0);
         named.Children.Add(name);
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
-        if (helps.FirstOrDefault(f => _draft.SourceOf(f.Mark) is not null) is { } sourced)
+        if (helps.FirstOrDefault(f => SetupSources.Shown(_screen, _draft, f.Mark) is not null) is { } sourced)
         {
-            var source = _draft.SourceOf(sourced.Mark)!;
+            var source = SetupSources.Shown(_screen, _draft, sourced.Mark)!;
             var chip = SetupFrame.Chip(sourced.Mark == Marks.Zone ? ScreenOne.ChipWords(source, ScreenOne.Doubt(_screen, _draft)) : source);
             chip.Margin = new W.Thickness(0, 1, 6, 1);
             named.Children.Add(chip);
@@ -403,10 +403,10 @@ internal sealed class ProjectStep : ISetupStep
         }
         else
             row.Children.Add(body);
-        W.Automation.AutomationProperties.SetName(row, $"{step.Title}{(step.Done ? ", set" : "")}");
+        W.Automation.AutomationProperties.SetName(row, RowName(step.Title, step));
         if (help is not null)
             W.Automation.AutomationProperties.SetHelpText(row, help);
-        _stepParts.Add(new StepParts(step.Key, step.Title, row, set, step.Done));
+        _stepParts.Add(new StepParts(step.Key, step.Title, row, set, SetupSteps.Tag(step)));
         return row;
     }
 
@@ -415,11 +415,18 @@ internal sealed class ProjectStep : ISetupStep
     /// <summary>The tag of a needed fact's "Needed" (the renders find it by it).</summary>
     internal const string NeededTag = "setup.needed";
 
-    /// <summary>A step's mark beside its title: "Set" muted once answered, else "Needed" in the needs-input amber (never a
-    /// status's pass green: a fact set is no result).</summary>
-    private static void NeededLook(C.TextBlock mark, bool done)
+    /// <summary>A step's name as a screen reader says it: its title, with ", set" once answered or ", to confirm" over a
+    /// value waiting to be confirmed (GOD-64).</summary>
+    private static string RowName(string title, SetupTask step) =>
+        title + (step.Done ? ", set" : step.ToConfirm ? ", " + SetupSteps.ConfirmWord.ToLowerInvariant() : "");
+
+    /// <summary>A step's mark beside its title: "Set" muted once answered, else "Needed" (or "To confirm" over a value
+    /// shown and waiting to be confirmed: GOD-64 live eval) in the needs-input amber (never a status's pass green: a fact
+    /// set is no result).</summary>
+    private static void NeededLook(C.TextBlock mark, SetupTask step)
     {
-        mark.Text = done ? "Set" : SetupSteps.NeededWord;
+        var done = step.Done;
+        mark.Text = SetupSteps.Tag(step);
         mark.Tag = done ? null : NeededTag;
         mark.FontWeight = done ? W.FontWeights.Normal : W.FontWeights.SemiBold;
         mark.SetResourceReference(C.TextBlock.ForegroundProperty, done ? PanelTokens.TextMuted : PanelTokens.StatusReview);
@@ -562,12 +569,12 @@ internal sealed class ProjectStep : ISetupStep
     private readonly List<(MarkDefinition Mark, W.UIElement Chip)> _chips = [];
 
     /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its "Set".</summary>
-    private sealed class StepParts(string key, string title, C.DockPanel row, W.UIElement set, bool done)
+    private sealed class StepParts(string key, string title, C.DockPanel row, W.UIElement set, string word)
     {
         public string Key { get; } = key;
         public string Title { get; } = title;
         public C.DockPanel Row { get; } = row;
         public W.UIElement Set { get; } = set;
-        public bool Done { get; set; } = done;
+        public string Word { get; set; } = word;
     }
 }
