@@ -179,6 +179,7 @@ you:
   - area_mechanical_maybe_storage
   - area_day_care_not_main
   - area_not_occupied_function
+  - area_not_occupied_use
   - area_unwalled_covered
   - no_ground
   - ground_existing

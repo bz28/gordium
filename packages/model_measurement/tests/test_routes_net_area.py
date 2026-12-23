@@ -270,6 +270,8 @@ def test_not_occupied_beside_a_function_of_a_used_room_holds_the_row(use, fn):
     got = _stop(desc)
     if fn == room_use.MECHANICAL and use == "other":     # said first as what it may be: a storeroom
         assert got == STOPS["area_mechanical_maybe_storage"].format(name="L")
+    elif use != "other":                                 # the use of a used room disagrees first (round 1)
+        assert got == STOPS["area_not_occupied_use"].format(name="L", use=room_use.USE_WORDS[use])
     else:
         assert got == STOPS["area_not_occupied_function"].format(name="L", function=room_use.FUNCTION_WORDS.get(
             fn, fn.replace("_", " "))), (use, fn)
@@ -308,3 +310,33 @@ def test_the_story_part_reads_covered_areas_without_walls_from_the_building():
     story = measure(desc)["parts"]["story"][0]
     assert story["not_measured"]["story_accessory_area"] != STOPS["area_unwalled_covered"].format(name="Level 1")
     assert [r["value"] for r in story["readings"]["story_accessory_area"]] == [0.0, 0.0]
+
+
+@pytest.mark.parametrize("use", ["kitchen", "workroom", "lobby"])
+def test_not_occupied_beside_a_use_of_a_used_room_holds_the_row(use):
+    """#596's review round 1 (a false pass, confirmed by two skeptics): Not occupied with no function let a room of
+    Use Kitchen, Workroom (a mechanical room, visited for maintenance) or Lobby through, so 508.2.3 could pass; without
+    the mark the same room holds the row. The marks disagree: a person checks, the reason naming both."""
+    from model_measurement.routes import room_use
+    desc = _covered()
+    desc["rooms"][0].update(use=use, function=None, not_occupied=True)
+    assert _stop(desc) == STOPS["area_not_occupied_use"].format(name="L", use=room_use.USE_WORDS[use])
+    desc["rooms"][0]["not_occupied"] = False
+    assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+
+
+def test_an_area_resting_on_the_not_occupied_mark_says_so():
+    """#596's review round 1 (principle 5, confirmed by two skeptics): a room of Use Other marked Not occupied, no
+    function, is taken as no accessory occupancy and left out of the net area's most: both figures say so beside them
+    (architect_stated, decision 1b's words), as NFPA's travel does; with no room so marked, neither says anything."""
+    from model_measurement.routes import LEFT_OUT_WORDS
+    desc = _covered()
+    desc["building"] = {"occupancy_groups": ["R-2"], "unwalled_covered_areas": False}
+    story = measure(desc)["parts"]["story"][0]
+    assert not {"story_accessory_area", "story_net_floor_area"} & set(story.get("architect_stated") or {})
+    desc["rooms"][0].update(use="other", function=None, not_occupied=True)
+    story = measure(desc)["parts"]["story"][0]
+    words = LEFT_OUT_WORDS.format(n=1, s="", names="L")
+    assert [r["value"] for r in story["readings"]["story_accessory_area"]] == [0.0, 0.0]
+    assert story["architect_stated"]["story_accessory_area"] == words
+    assert story["architect_stated"]["story_net_floor_area"] == words

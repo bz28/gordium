@@ -627,3 +627,27 @@ def test_the_shortfall_line_reads_an_if_else_fraction_as_the_law_writes_it():
     said = checker._amount(row, {"id": "x", "check": "front_yard >= (100 / 3 if abuts_r1_district else 25)"},
                            {"front_yard": {"value": 30.0}, "abuts_r1_district": {"value": True}})
     assert said == "Front yard 30 ft, needs ≥ 100/3 ft (3.34 ft short)", said
+
+
+def test_a_508_2_3_row_waiting_on_its_accessory_area_asks_no_question_of_its_net_area():
+    """#596's review round 1 (confirmed by two skeptics): a story's 508.2.3 row whose storage area isn't measured, its
+    net floor area given as its two bounds (no question for the architects), gave a Decide card with no question
+    ("question:", no tags) in the net area's words. The row waits on the accessory area alone: its own card, no
+    question card; still needs review."""
+    from rule_format.rulebook import REPO, Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    rule = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general/chapter_05.yaml")["rules"]}[
+        "general.bc_508_2_3_accessory_area"]
+    why = "whether the building has covered areas with no walls isn't stated as No (Gordium: Covered areas without walls)"
+    given = {"story": [{"id": "L1", "name": "Level 1", "measures": {"story_gross_floor_area": 1800.0},
+                        "readings": {"story_net_floor_area": [
+                            {"value": 0.0, "named": {"net_area_rooms": "none_proved"}},
+                            {"value": 1380.0, "named": {"net_area_rooms": "every_area_that_may_be_occupied"}}]},
+                        "not_measured": {"story_accessory_area": why,
+                                         "story_net_floor_area": "given as its least and its most"}}]}
+    got = each_part.check_parts([copy.deepcopy(rule)], given, {}, Context.for_jurisdiction(ny).allowed())
+    item, = got["items"]
+    assert item["status"] == present.REVIEW and got["results"][rule["id"]] == "needs_review"
+    keys = [c["key"] for c in item["causes"]]
+    assert not [k for k in keys if k.startswith("question:")], keys
+    assert [c["measure"] for c in item["causes"] if c.get("measure")] == ["story_accessory_area"], item["causes"]

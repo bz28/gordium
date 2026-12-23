@@ -1650,6 +1650,18 @@ def _story_areas(sp, story, uses, unknown, items=None, building=None) -> None:
         if said:
             sp.setdefault("confirm", {})["story_accessory_area"] = said
     _net_floor_area(sp, story, told, unknown, said, exits, unsure)
+    # the rooms the architect marks not occupied that the two areas take as no occupancy (the storage area as no
+    # accessory occupancy, the net area's most as no occupied area): said beside every row reading them, as decision
+    # 1b's NFPA figures are (#596's review round 1: a 508.2.3 pass resting on the mark, never hidden)
+    left = sorted(k for k, v in story.rooms.items() if v is not None and v.not_occupied
+                  and told.get(k) not in areas.NOT_NET_USES + ("accessory_storage",)
+                  and not (k in exits and k not in unsure) and not areas._vestibule(v.function, told.get(k)))
+    if left:
+        names = [story.rooms[k].name for k in left]
+        words = LEFT_OUT_WORDS.format(n=len(names), s="" if len(names) == 1 else "s", names=", ".join(names))
+        for name in ("story_accessory_area", "story_net_floor_area"):
+            if name in sp["measures"] or name in (sp.get("readings") or {}):
+                sp.setdefault("architect_stated", {})[name] = words
     got = _try(sp, "story_day_care_net_area", lambda: areas.day_care_net_area(story, told, unknown))
     if got is not None:
         sp["measures"]["story_day_care_net_area"] = got / SF

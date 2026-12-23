@@ -29,14 +29,14 @@ it is then never claimed on too small an area.
 The storage area stands for every accessory occupancy on the story (508.2: "occupancies ancillary to the main
 occupancy", storage rooms among them) only where no other room may be one (only_storage_accessory, GOD-129): every
 room is storage, a corridor, toilet or closet by its use, an exit, a vestibule (Gordium: Function Vestibule with Use
-Lobby: with no use it never reaches this, stopping on its missing use first), stated occupied by nobody with no
-function that says otherwise, or holds a function of the building's main occupancy (Group R: residential); the rooms
+Lobby: with no use it never reaches this, stopping on its missing use first), stated occupied by nobody (Use Other,
+with no function that says otherwise), or holds a function of the building's main occupancy (Group R: residential); the rooms
 cover the story inside its exterior walls (an open area, such as parking under the building, is no room and would go
 unseen: GOD-112); and the building states it has no covered area without walls (`unwalled_covered_areas` false: a
 carport or parking under the floor above with no wall on its open side lies outside the story's outline, so neither
 a room nor the coverage check sees it). A use and a function that disagree (a corridor marked Assembly standing space
-or Parking garage), Not occupied beside a function of a room that is used (a storeroom, a warehouse, a parking garage:
-the mark is read for NFPA's travel and common path alone, decision 1b), or Use Other beside Accessory storage or
+or Parking garage), Not occupied beside a use or a function of a room that is used (a kitchen, a workroom, a storeroom, a
+warehouse, a parking garage: the marks disagree), or Use Other beside Accessory storage or
 mechanical equipment room (it may be a storeroom: the Dec 2 reading of it as a mechanical room is the exit routes'
 alone), hold it for a person. Otherwise the storage area isn't the story's accessory area, and it isn't measured.
 
@@ -138,9 +138,9 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
                            unwalled=None) -> None:
     """Stop unless the story's storage rooms are all of its accessory occupancies (the module's note): every other room
     is a corridor, toilet or closet by its use (its function never saying otherwise), an exit, a vestibule (Use Lobby,
-    Function Vestibule), stated occupied by nobody (with no function, or one of the main occupancy, Vestibule or an
-    outdoor word: any other function, a storeroom's, a warehouse's or a parking garage's among them, says it is used,
-    so the two marks disagree and a person checks), a mechanical room stated Workroom, or holds a function of the main
+    Function Vestibule), stated occupied by nobody (Use Other, with no function or one of the main occupancy, Vestibule
+    or an outdoor word: any other use or function, a kitchen's, a workroom's, a storeroom's, a warehouse's or a parking
+    garage's among them, says it is used, so the two marks disagree and a person checks), a mechanical room stated Workroom, or holds a function of the main
     occupancy (MAIN_FUNCTIONS); a room holding a stair is no exception (an open stair may stand in a lounge: review
     round 1); the rooms cover the story; and `unwalled` (building.unwalled_covered_areas) is stated false."""
     _rooms_known(story, uses, list(unknown_spaces))
@@ -176,10 +176,15 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
                 or _vestibule(fn, use) or (fn == room_use.MECHANICAL and use == room_use.MECHANICAL_USE):
             continue      # (a mechanical room stated Workroom: no storage, the cold review of 2026-12-02, round 3)
         if r.not_occupied:
-            # the function first (#596's review, F1): Not occupied says nobody visits it, not even for storage
-            # (interior_description_format.md), so beside a function of a used room (a storeroom, a warehouse, a
-            # parking garage, an office) the two marks disagree and which is right decides 508.2.3; the mark itself
-            # is read for NFPA's travel and common path alone (decision 1b), never as a room's occupancy
+            # Not occupied says nobody visits it, not even for storage, maintenance or inspection
+            # (interior_description_format.md: a shaft, a chase, an abandoned space), so it is taken as no accessory
+            # occupancy only beside Use Other and a function that says nothing else (none, the main occupancy's,
+            # Vestibule or an outdoor word), and the row says it rests on the mark (routes/__init__.py
+            # architect_stated, decision 1b). Beside a use of a used room (a kitchen, a workroom, a lobby: #596's
+            # review round 1) or a function of one (a storeroom, a warehouse, a parking garage, an office: F1) the two
+            # marks disagree and which is right decides 508.2.3, so a person checks
+            if use != room_use.OTHER:
+                raise Stop("area_not_occupied_use", name=r.name, use=room_use.USE_WORDS.get(use, use))
             if fn is None or (isinstance(fn, str) and (fn in OUTDOOR_FUNCTIONS or fn == "vestibule"
                                                        or (main is not None and fn in main))):
                 continue

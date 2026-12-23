@@ -68,7 +68,8 @@ def test_the_r2_story_rows_wait_only_on_whether_its_units_are_dwelling_units(rou
     assert stated["results"]["general.bc_table_1006_3_4_1__r2_dwelling_units"] == "pass"
     assert stated["results"]["general.bc_table_1006_3_4_2__h_i_r"] == "not_applicable"
     desc["building"]["unwalled_covered_areas"] = False                  # Covered areas without walls: No
-    assert _check(desc, routes)["results"]["general.bc_508_2_3_accessory_area"] == "pass"
+    fresh = egress.measure_routes(desc, ground=FLAT)                     # (the gate reads it: measured again)
+    assert _check(desc, fresh)["results"]["general.bc_508_2_3_accessory_area"] == "pass"
 
 
 def test_the_corridor_width_waits_only_on_whether_other_levels_reach_the_corridor(routes, got, no_mall):
