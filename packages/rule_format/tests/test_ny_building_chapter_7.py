@@ -822,7 +822,7 @@ def test_the_plans_part_e1_counts_are_the_datas(labels):
 
 def test_part_f_flags_a_feature_question_does_not_cover_show_for_every_building(book):
     """Review round 1 of part f (P1): 703.4 was set aside by a No to Fire-rated glazing, which asks only about fire
-    windows and glass in fire doors, while 703.4 also reaches rated glazing in a wall (707; 716.1.2.3); 712.1.15's skylights pierce a roof (the Setup form asks only of a floor), and 712.1.8's chimneys and 712.1.10.3's ducts may not read as floor openings to an
+    windows and glass in fire doors, while 703.4 also reaches rated glazing in a wall (707; 716.1.2.3); 712.1.15's skylights pierce a roof, which the Setup pane's line for Shafts or floor openings doesn't name (only its Revit question does), and 712.1.8's chimneys and 712.1.10.3's ducts may not read as floor openings to an
     architect answering Shafts or floor openings; 717.2.1's smoke control systems would have been the only flag set aside
     by Smoke control or pressurization alone, where 909.20's flags read it only beside the facts that can require one.
     A No there must never set these aside: each shows for every building."""
@@ -850,6 +850,17 @@ def test_the_plans_part_f_counts_are_the_datas(book):
     assert f"and {by['not_for_checking']} section headings" in line
     assert f"{where} are where-provided" in line
     assert "APT" not in line
+    # round 3: the tables, the numbers read a second time, the pieces whose readings differ and the apartment's lines
+    checked = load(NY / "text_verification.yaml")["pieces"]
+    tables = sum(p.startswith("Table ") for p in part_f)
+    numbers = sum(len(checked[p]["numbers"]) for p in part_f)
+    differ = sum([str(n) for n in checked[p]["numbers"]] != [str(n) for n in checked[p]["second_reading_numbers"]]
+                 for p in part_f)
+    assert f"with their {tables} tables and {definitions} definitions" in line
+    assert f"({numbers:,} numbers; all agree but {differ} pieces" in line
+    expected = (REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/expected.yaml").read_text(encoding="utf-8")
+    assert f"# Chapter 7 part f (2026-12-23, {by['flag']} flags)" in expected
+    assert f"The apartment: {by['flag']} more lines need review, nothing else changes." in line
 
 
 def test_sources_comments_call_no_part_f_section_not_brought_in():
@@ -860,3 +871,14 @@ def test_sources_comments_call_no_part_f_section_not_brought_in():
     for clause in re.findall(r"\(([^()]*(?:\([^()]*\)[^()]*)*)\)", comments):
         if re.search(r"\b7(0[1-9]|1\d|2[0-2])\.", clause) and re.search(r"not means of egress|not brought in", clause):
             assert "brought in by part f" in clause, clause
+
+
+def test_the_readmes_not_brought_in_list_names_no_chapter_7_section():
+    """Review rounds 1 and 3 of part f: part f brings in Sections 701 to 722 whole, so the README's list of references
+    not brought in names none of them again (it said the parts of 705 to 714, 706 and 717 were not brought in)."""
+    readme = (NY / "README.md").read_text(encoding="utf-8")
+    listed = readme.split("## References in the brought-in sections that are not brought in", 1)[1].split("\n## ", 1)[0]
+    listed = re.sub(r"Figures? \d{3}[\d.()]*(?: and \d{3}[\d.()]*)?", "", listed)
+    while re.search(r"\([^()]*\)", listed):     # what a reference is for, and the flags that cite it, in parentheses
+        listed = re.sub(r"\([^()]*\)", "", listed)
+    assert not {t for t in _named(listed) if re.fullmatch(r"7(0[1-9]|1\d|2[0-2])(\.\d+)*(\(\d\))?", t)}
