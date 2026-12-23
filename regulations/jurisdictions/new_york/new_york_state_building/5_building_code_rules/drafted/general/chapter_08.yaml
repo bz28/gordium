@@ -3149,7 +3149,7 @@ rules:
     note: 'Where finish is applied to furring strips, the spaces between them are filled with inorganic or noncombustible
       material, or with Class A material per 803.1.1 or 803.1.2, or fireblocked at not more than 8 feet in every direction
       per Section 718; none is needed where the materials making the concealed space are noncombustible: a person''s check.'
-  notes: Shown for every building. 718 isn't brought in. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
+  notes: Shown for every building. 718 came in on 2026-12-23 (Chapter 7 part f), as flags. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_15_2_set_out_construction

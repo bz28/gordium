@@ -35,7 +35,8 @@ def _narrowing(r) -> set:
 
 NARROWED_BY = {"corridor_fire_rating_hours", "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "occupancy_group",
                "ambulatory_care_facility",
-               "construction_type"}     # B5: 705.2.1, 705.2.2 and 705.7.1 name their types of construction
+               "construction_type"}     # B5: 705.2.1, 705.2.2 and 705.7.1 name their types of construction (part f:
+                                        # 703.7, 718.5 and 719.3 too)
 
 
 @pytest.fixture(scope="module")
@@ -190,11 +191,13 @@ def test_every_chapter_7_flag_is_a_persons_check_for_every_building(labels, book
                 assert row["outcome"] == "needs_review", r["id"]
             else:
                 assert outcome(r, {}, allowed) == "needs_review", r["id"]
-    assert sorted(narrowed) == ["general.bc_705_2_1_type_i_ii_projections", "general.bc_705_2_2_type_iii_iv_v_projections",
+    assert sorted(narrowed) == ["general.bc_703_7_mass_timber_sealing",        # part f: the stated type
+                                "general.bc_705_2_1_type_i_ii_projections", "general.bc_705_2_2_type_iii_iv_v_projections",
                                 "general.bc_705_7_1_type_iii_floor_assemblies",       # B5: the stated type
                                 "general.bc_705_9_5_vertical_separation", "general.bc_709_5_1_i2_smoke_barrier_doors", "general.bc_710_5_3_i2_pass_through_openings",
                                 "general.bc_716_2_2_3_exit_enclosure_door_temperature_rise",
-                                "general.bc_table_716_1_2__corridors"]
+                                "general.bc_table_716_1_2__corridors",
+                                "general.bc_718_5_combustibles_in_type_i_ii", "general.bc_719_3_noncombustible_furring"]
 
 
 def test_716_2_2_3s_exception_needs_a_sprinkler_system_903_3_1_2_allows(book, ctx):
@@ -753,7 +756,8 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
     """Part e2: the rest of Section 716 as egress doors and windows use it. Each piece of 716.2.5 to 716.4 brought in is
     labeled, its flags' notes keep the numbers and conditions the page prints (100 square inches, 20 minutes, 3/4 hour,
     the 10-second delay, 25 percent, 12 feet, 716.3.4's 1/2-hour partitions read through its stacked fraction), and
-    716.2.6.1's exception 1 stays Group R-1's alone; the parts left out are named in the README's list."""
+    716.2.6.1's exception 1 stays Group R-1's alone. The three parts it left out (energy storage system enclosures,
+    chute intake doors) came in with part f (2026-12-23), each a flag of its own."""
     rules = {r["id"]: r for r in book}
     def shown(rid):
         return " ".join(_shown_note(rules[rid]).split())
@@ -775,12 +779,14 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
         assert labels[pid]["label"] == "flag" and _flags(book, pid), pid
     readme = (NY / "README.md").read_text(encoding="utf-8")
     left_out = readme.split("## References in the brought-in sections that are not brought in", 1)[1]
-    assert "716.2.5.4.1, 716.2.6.3 and 716.3.2.1.1.1" in left_out
+    for pid in ("716.2.5.4.1", "716.2.6.3", "716.3.2.1.1.1"):
+        assert labels[pid]["label"] == "flag" and _flags(book, pid), pid
+        assert pid not in _named(left_out), pid
     # review round 1: fire shutters are opening protectives 705.9.2 and Table 716.1(2) reach, so 716.2.7 and 716.2.8 are
     # flags; 716.2.6's pointer names the one hardware piece left out
     for pid, words in (("716.2.7", "readily opened from the outside"), ("716.2.8", "approved automatic-closing devices")):
         assert labels[pid]["label"] == "flag" and words in " ".join(_shown_note(_flags(book, pid)[0]).split()), pid
-    assert "716.2.6.3, chute intake doors, isn't brought in" in labels["716.2.6"]["reason"]
+    assert "716.2.6.3, chute intake doors, among them" in labels["716.2.6"]["reason"]
     # review round 2: every rolling fire shutter, wherever installed (the bracket names examples, never a limit), and
     # 716.3.2.1.3's '9 inch' recorded as UL 9's number, not a length
     rolling = " ".join(_shown_note(_flags(book, "716.2.8")[0]).split())
@@ -794,6 +800,8 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
 E1_DEFINITIONS = {"202:cornice", "202:fire_lane", "202:fire_retardant_treated_wood", "202:plastic_composite",
                   "202:plastic_lumber", "202:primary_structural_frame"}
 
+PART_F_705 = {"705.2.4"}      # bay and oriel windows, left out by part e1 and brought in by part f (2026-12-23)
+
 
 def test_the_plans_part_e1_counts_are_the_datas(labels):
     """Review round 3 of part e1: the plan's status line for part e1 (pieces, definitions, numbers read a second time,
@@ -801,9 +809,9 @@ def test_the_plans_part_e1_counts_are_the_datas(labels):
     rows = [json.loads(line) for line in SECTIONS.read_text(encoding="utf-8").splitlines()]
     ids = {p["id"] for p in rows[1:]}
     assert E1_DEFINITIONS <= ids
-    pieces = {p for p in ids if re.match(r"(Table )?705\.", p)} | E1_DEFINITIONS
+    pieces = {p for p in ids if re.match(r"(Table )?705\.", p) and p not in PART_F_705} | E1_DEFINITIONS
     numbers = sum(len(load(NY / "text_verification.yaml")["pieces"][p]["numbers"]) for p in pieces)
-    e1 = {p: v for p, v in labels.items() if re.match(r"(Table )?705\.", p)}
+    e1 = {p: v for p, v in labels.items() if re.match(r"(Table )?705\.", p) and p not in PART_F_705}
     flags = sum(v["label"] == "flag" for v in e1.values())
     pointers = sum(v["label"] == "reference" for v in e1.values())
     plan = " ".join((REPO / "docs/decisions/2026-11-26_ny_building_chapter_7.md").read_text(encoding="utf-8").split())
