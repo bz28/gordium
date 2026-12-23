@@ -645,7 +645,25 @@ internal sealed class RoomsStep : ISetupStep
     /// all shown). The windows and doors are flat tick lists of their own (<see cref="Flat"/>).</summary>
     private W.UIElement Ticks(TickList list, ChecklistLine? line, bool needs)
     {
-        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = TicksTag };   // its ask: the head's (GOD-76)
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = TicksTag, Background = M.Brushes.Transparent };   // its ask: the head's (GOD-76)
+        // a double click on a chip ends where it began (review rounds 1-2 of GOD-76): its second press undoes the first
+        // wherever it lands in the list (the chip is drawn again between the two, wider or narrower, and may wrap to the
+        // next line, leaving the pointer over another chip or over nothing), and any first press forgets an earlier one
+        inside.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (!SetupPages.SecondClick(e.ClickCount))
+            {
+                _lastChipClick = null;                    // a first press: only a chip click it makes is undone
+                return;
+            }
+            var undo = _lastChipClick;
+            _lastChipClick = null;
+            if (undo is not null && RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))
+            {
+                e.Handled = true;
+                undo();
+            }
+        };
         foreach (var (level, all) in TickBoxes.Levels(list))
         {
             var boxes = all.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b))).ToList();
@@ -1358,11 +1376,15 @@ internal sealed class RoomsStep : ISetupStep
             ListPages.Touch(_open, b.Id);                     // kept in view under Hide answered until the page is left
             _do.Chip(list.Key, list.Mark, b, a);
         }
+        var byMouse = false;                                  // this press began with the mouse on this chip
         tick.Pressed = () =>
         {
             _do.ChipBefore(list.Key, list.Mark, b);           // what a double click's second press puts back
+            var mouse = byMouse;
+            byMouse = false;
             Press(ChipAction.Click);
-            _lastChipClick = () => _do.ChipBack(list.Key, list.Mark, b);
+            // only a mouse click can begin a double click: a key or a screen reader's Toggle is never undone by one
+            _lastChipClick = mouse ? () => _do.ChipBack(list.Key, list.Mark, b) : null;
             _lastChipClickAt = Environment.TickCount64;
         };
         // Mark No: on every chip not showing a No (a No is cleared by a click on it)
@@ -1385,24 +1407,18 @@ internal sealed class RoomsStep : ISetupStep
         pill.Margin = new W.Thickness(0, 0, 6, 6);
         pill.MinHeight = RowHeight - 4;
         pill.VerticalAlignment = W.VerticalAlignment.Center;
-        // a double click is two clicks on the chip it began on: blank → Yes → blank (orchestrator, Ben delegated, Dec 22),
-        // never an answer left by an accidental double click. The chip is drawn again after the first press, narrower or
-        // wider, so the second is never taken by whatever is under the pointer now (the next chip: a Yes not chosen;
-        // review round 1): it goes to the chip the first press was on (RoomChips.SecondPress), and a double click that
-        // began on a Mark No is Mark No once
+        // a double click ends where it began (orchestrator, Ben delegated, Dec 22): never an answer left by an accidental
+        // double click. Its second press undoes the first (RoomChips.Restore, through the list's own handler in Ticks,
+        // which runs first); one that undoes nothing is still never taken by the chip under the pointer now (the next
+        // chip: a Yes not chosen; review round 1), and a double click that began on a Mark No is Mark No once
         pill.PreviewMouseLeftButtonDown += (_, e) =>
         {
-            if (!SetupPages.SecondClick(e.ClickCount))
-            {
-                _lastChipClick = null;                    // a first press: only a chip click it makes is pressed again
-                return;
-            }
-            e.Handled = true;
-            var again = _lastChipClick;
-            _lastChipClick = null;
-            if (RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))
-                again?.Invoke();
+            if (SetupPages.SecondClick(e.ClickCount))
+                e.Handled = true;
+            else
+                byMouse = true;
         };
+        pill.MouseLeave += (_, _) => byMouse = false;          // a press let go off the chip never clicked it
         // a right-click on the chip does as its Mark No (no menu); only one begun on this chip, never a double
         // right-click's second (it would mark the next chip No)
         var right = false;

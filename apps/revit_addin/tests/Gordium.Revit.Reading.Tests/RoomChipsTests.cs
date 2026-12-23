@@ -337,18 +337,25 @@ public sealed class RoomChipsTests
         var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
         var chip = ui[ui.IndexOf("private W.UIElement Box(TickList list, TickBox b)", StringComparison.Ordinal)..];
         chip = chip[..chip.IndexOf("\n    }\n", StringComparison.Ordinal)];
-        // a double click is two clicks on the chip it began on (blank → Yes → blank: orchestrator, Dec 22): its second
-        // press presses that chip again, never the element under the pointer, and a first press forgets any earlier one
-        Assert.Contains("if (!SetupPages.SecondClick(e.ClickCount))\n            {\n                _lastChipClick = null;", chip, StringComparison.Ordinal);
-        Assert.Contains("e.Handled = true;\n            var again = _lastChipClick;\n            _lastChipClick = null;\n            if (RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))\n                again?.Invoke();", chip, StringComparison.Ordinal);
-        // a second press long after (a keyboard press, a double click begun off any chip) never presses that chip
+        // a double click ends where it began (orchestrator, Dec 22): its second press undoes the first wherever it lands in
+        // the list (review round 2: the chip redrawn wider can wrap, leaving the pointer over nothing), caught by the list
+        // itself (hit-testable: a transparent background), and any first press in the list forgets an earlier one
+        var ticks = ui[ui.IndexOf("private W.UIElement Ticks(TickList list, ChecklistLine? line, bool needs)", StringComparison.Ordinal)..];
+        ticks = ticks[..ticks.IndexOf("foreach (var (level, all) in TickBoxes.Levels(list))", StringComparison.Ordinal)];
+        Assert.Contains("Tag = TicksTag, Background = M.Brushes.Transparent };", ticks, StringComparison.Ordinal);
+        Assert.Contains("inside.PreviewMouseLeftButtonDown += (_, e) =>\n        {\n            if (!SetupPages.SecondClick(e.ClickCount))\n            {\n                _lastChipClick = null;", ticks, StringComparison.Ordinal);
+        Assert.Contains("if (undo is not null && RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))\n            {\n                e.Handled = true;\n                undo();", ticks, StringComparison.Ordinal);
+        // a chip still never takes a double click's second press itself; only its own mouse press arms the undo (a key or
+        // a screen reader's Toggle never: review round 2)
+        Assert.Contains("if (SetupPages.SecondClick(e.ClickCount))\n                e.Handled = true;\n            else\n                byMouse = true;", chip, StringComparison.Ordinal);
+        Assert.Contains("_lastChipClick = mouse ? () => _do.ChipBack(list.Key, list.Mark, b) : null;", chip, StringComparison.Ordinal);
+        Assert.Contains("pill.MouseLeave += (_, _) => byMouse = false;", chip, StringComparison.Ordinal);
+        // a second press long after (a double click begun off any chip) never undoes that chip
         Assert.True(RoomChips.WithinDoubleClick(1_000, 1_400, RoomChips.DoubleClickWindow(500)));
         Assert.False(RoomChips.WithinDoubleClick(1_000, 3_000, RoomChips.DoubleClickWindow(500)));
         Assert.False(RoomChips.WithinDoubleClick(0, 100, RoomChips.DoubleClickWindow(500)));
         // the second press undoes the first (RoomChips.Restore), never presses again
         Assert.Contains("_do.ChipBefore(list.Key, list.Mark, b);", chip, StringComparison.Ordinal);
-        Assert.Contains("Press(ChipAction.Click);\n            _lastChipClick = () => _do.ChipBack(list.Key, list.Mark, b);", chip, StringComparison.Ordinal);
-        Assert.Contains("RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime()))", chip, StringComparison.Ordinal);
         Assert.Contains("pill.PreviewMouseRightButtonDown += (_, e) => right = !SetupPages.SecondClick(e.ClickCount);", chip, StringComparison.Ordinal);
         Assert.Contains("if (mine)\n                Press(ChipAction.MarkNo);", chip, StringComparison.Ordinal);
         Assert.Contains("protected override void OnToggle() => Pressed?.Invoke();", ui, StringComparison.Ordinal);
@@ -398,28 +405,38 @@ public sealed class RoomChipsTests
     [InlineData("can_be_locked", "stated")]
     [InlineData("can_be_locked", "mark_no")]
     [InlineData("can_be_locked", "blank")]
+    [InlineData("can_be_locked", "own_yes")]
+    [InlineData("can_be_locked", "saved_no")]
+    [InlineData("can_be_locked", "mark_no_over_saved_yes")]
+    [InlineData("pass_through", "own_yes")]
+    [InlineData("pass_through", "saved_no")]
+    [InlineData("pass_through", "mark_no_over_saved_yes")]
     [InlineData("pass_through", "stated")]
     [InlineData("pass_through", "mark_no")]
     [InlineData("pass_through", "blank")]
     public void A_double_click_on_a_mark_chip_ends_where_it_began(string key, string start)
     {
         var mark = key == "can_be_locked" ? Marks.CanBeLocked : Marks.PassThrough;
-        var model = Model(MarkRoom("bath", "Bath", mark, true), MarkRoom("corridor", "Corridor", mark, null));
+        var model = Model(MarkRoom("bath", "Bath", mark, true), MarkRoom("corridor", "Corridor", mark, null), MarkRoom("store", "Store", mark, false));
+        var id = start switch { "saved_no" => "store", "mark_no_over_saved_yes" => "bath", _ => "corridor" };
         var line = SetupChecklist.Build(model, [], "building", routes: true).Single(l => l.Key == key);
         var draft = new SetupDraft();
         TickBox Box(string id) => TickBoxes.Of(line, draft).Boxes.Single(b => b.Id == id);
         if (start == "stated")
-            draft.StateMarksNo(mark, [("corridor", Box("corridor").Name)]);
-        else if (start == "mark_no")
-            RoomChips.Press(draft, key, mark, Box("corridor"), ChipAction.MarkNo);
-        var was = Box("corridor").Answer;
-        Assert.Equal(start == "blank" ? TickAnswer.Blank : TickAnswer.No, was);
+            draft.StateMarksNo(mark, [(id, Box(id).Name)]);
+        else if (start is "mark_no" or "mark_no_over_saved_yes")
+            RoomChips.Press(draft, key, mark, Box(id), ChipAction.MarkNo);
+        else if (start == "own_yes")
+            RoomChips.Press(draft, key, mark, Box(id), ChipAction.Click);
+        var was = Box(id).Answer;
+        Assert.Equal(start switch { "blank" => TickAnswer.Blank, "own_yes" => TickAnswer.Yes, _ => TickAnswer.No }, was);
         var writes = TickBoxes.Writes(line, draft).Select(w => (w.Element, w.Value.Integer)).ToList();
-        DoubleClick(draft, key, mark, Box("corridor"));
-        Assert.Equal(was, Box("corridor").Answer);
+        DoubleClick(draft, key, mark, Box(id));
+        Assert.Equal(was, Box(id).Answer);
         Assert.Equal(writes, TickBoxes.Writes(line, draft).Select(w => (w.Element, w.Value.Integer)).ToList());
-        Assert.DoesNotContain(TickBoxes.Writes(line, draft), w => w.Element == "corridor" && w.Value.Integer == 1);
-        Assert.Equal(start == "stated", RoomChips.Stated(draft, key, mark, "corridor", Box("corridor").Name));
+        if (was != TickAnswer.Yes)
+            Assert.DoesNotContain(TickBoxes.Writes(line, draft), w => w.Element == id && w.Value.Integer == 1);
+        Assert.Equal(start == "stated", RoomChips.Stated(draft, key, mark, id, Box(id).Name));
     }
 
     /// <summary>The same on the Sleeping rooms chips: a stated No, a Mark No, a blank and Gordium's pre-tick each end as
@@ -429,18 +446,23 @@ public sealed class RoomChipsTests
     [InlineData("mark_no")]
     [InlineData("blank")]
     [InlineData("pre_ticked")]
+    [InlineData("own_yes")]
+    [InlineData("saved_no")]
+    [InlineData("mark_no_over_saved_yes")]
     public void A_double_click_on_a_sleeping_chip_ends_where_it_began(string start)
     {
         var draft = Seen(House);
-        var id = start == "pre_ticked" ? "bed1" : "den";
+        var id = start switch { "pre_ticked" => "bed1", "saved_no" => "office", "mark_no_over_saved_yes" => "bed2", _ => "den" };
         if (start == "stated")
             draft.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(House, draft), draft));
-        else if (start == "mark_no")
+        else if (start is "mark_no" or "mark_no_over_saved_yes")
             Press(House, draft, id, ChipAction.MarkNo);
+        else if (start == "own_yes")
+            Press(House, draft, id, ChipAction.Click);
         var was = Chip(House, draft, id).Answer;
         var writes = Writes(House, draft).Select(w => (w.Element, w.Value.Integer)).ToList();
         var stated = RoomChips.Stated(draft, RoomsMarks.SleepingKey, Marks.SleepingRoom, id, Chip(House, draft, id).Name);
-        Assert.Equal(start is "stated" or "mark_no" ? TickAnswer.No : start == "pre_ticked" ? TickAnswer.Yes : TickAnswer.Blank, was);
+        Assert.Equal(start switch { "blank" => TickAnswer.Blank, "pre_ticked" or "own_yes" => TickAnswer.Yes, _ => TickAnswer.No }, was);
         DoubleClick(draft, RoomsMarks.SleepingKey, Marks.SleepingRoom, Chip(House, draft, id));
         Assert.Equal(was, Chip(House, draft, id).Answer);
         Assert.Equal(writes, Writes(House, draft).Select(w => (w.Element, w.Value.Integer)).ToList());
