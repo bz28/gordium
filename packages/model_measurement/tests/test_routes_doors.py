@@ -1226,7 +1226,7 @@ def test_a_walk_out_basement_with_the_only_door_out_never_meets_the_stated_story
 def test_a_door_out_story_the_ground_or_a_stated_no_basements_shows_above_grade_is_the_way_in():
     """GOD-135: flat ground at the basement's own floor (-10 ft, its floor at grade, Level 1 10 ft above: BCNYS 202
     STORY ABOVE GRADE PLANE item 1) or 1 ft under it (its floor entirely above grade plane): a story above grade
-    plane, the way in, so the three levels meet the two stated. The architect's "no basements" (has_none, taken) does
+    plane, the way in, so the three levels meet the three stated. The architect's "no basements" (has_none, taken) does
     too. Flat ground 6 ft under Level 1 with the door-out story's floor at it and the next floor only 5 ft up: not
     proven (item 1 needs more than 6 ft)."""
     desc = _walk_out_only()
@@ -1349,3 +1349,90 @@ def test_the_stories_above_an_unproven_way_in_are_stories_never_a_roof_or_a_spli
                                   floor_elevation=-6))
     every = list(read(desc).stories)                     # a Story per level listed, as measure() gives (#644's review)
     assert _unlisted(desc, None, stories=every) and _unlisted(desc, {"flat": 0.0}, stories=every)
+
+
+def _basement_and_roof(roof_in="levels"):
+    """#643's orchestrator review round 1: the basement B alone (-10 ft, its walk-out door the only door to outside)
+    and a Roof R at 0 ft with no rooms, listed in `levels` (a Story is made for it) or in all_levels alone; one story
+    above grade plane stated."""
+    desc = _walk_out_only()
+    desc["levels"] = [lv for lv in desc["levels"] if lv["id"] == "B"]
+    desc["rooms"] = [r for r in desc["rooms"] if r.get("level") == "B"]
+    desc["doors"] = [d for d in desc["doors"] if d.get("level") == "B"]
+    desc["stairs"] = []
+    roof = {"id": "R", "name": "Roof", "elevation": 0}
+    if roof_in == "levels":
+        desc["levels"].append(roof)
+    else:
+        desc["all_levels"] = desc["levels"] + [roof]
+    desc["building"] = {"stories_above_grade_plane": 1}
+    return desc
+
+
+@pytest.mark.parametrize("roof_in", ["levels", "all_levels"])
+def test_a_roof_with_no_rooms_is_never_the_floor_next_above_the_way_in(roof_in):
+    """#643's orchestrator review round 1 (P1, a false pass): flat ground at -7 ft, 3 ft above the basement's floor;
+    the Roof 7 ft above the ground was read as the floor next above (BCNYS 202 item 1, "more than 6 feet"), so the
+    basement was trusted as a story above grade plane and the stated one met by it. A level with no rooms read is no
+    floor: the basement isn't shown above grade plane, and the words say the stated ground doesn't show it. With the
+    ground 1 ft under its floor, the basement's floor is entirely above grade plane: no floor next above is needed."""
+    desc = _basement_and_roof(roof_in)
+    every = list(read(desc).stories)
+    assert ("R" in every) is (roof_in == "levels")
+    assert _unlisted(desc, {"flat": -7.0}, at="B", stories=every)
+    got = routes._arrivals(desc, routes._stair_points(desc), every, None, read(desc), {"flat": -7.0})
+    assert any(routes.WAY_IN_BELOW in g for g in got["B"][0] + got["B"][1])
+    assert not _unlisted(desc, {"flat": -11.0}, at="B", stories=every)
+
+
+def test_a_roof_listed_among_the_levels_makes_up_no_story_above_a_trusted_way_in():
+    """#643's orchestrator review round 1: the walk-out house with flat ground 1 ft under the basement (its floor
+    entirely above grade plane: the way in, trusted) and a Roof listed at 20 ft with no rooms; four stories stated.
+    The basement, Level 1 and Level 2 are three stories: the Roof never makes up the fourth (levels were counted)."""
+    desc = _walk_out_only()
+    desc["levels"].append({"id": "R", "name": "Roof", "elevation": 20})
+    desc["building"] = {"stories_above_grade_plane": 4}
+    every = list(read(desc).stories)
+    assert "R" in every
+    assert _unlisted(desc, {"flat": -11.0}, stories=every)
+    desc["building"] = {"stories_above_grade_plane": 3}
+    assert not _unlisted(desc, {"flat": -11.0}, stories=every)
+
+
+def _spots_all_round(desc, z):
+    """Finished spot grades at `z` ft at the middle of every wall of every story's outline (read in inches; the spots
+    in feet), each within story_place.SPOT_REACH of its wall, so story_place._plane reads a grade plane from them.
+    The stories' outlines are given first where none are: one box round every room, on each level."""
+    if not desc.get("story_outlines"):
+        desc["story_outlines"] = [{"level": lv["id"], "outer": [list(p) for p in rect(-10.5, -11, 40.5, 27)],
+                                   "inner": [list(p) for p in rect(-10.25, -10.75, 40.25, 26.75)]}
+                                  for lv in desc["levels"]]
+    spots = []
+    for st in read(desc).stories.values():
+        if not st.rooms or st.outer is None:
+            continue
+        shape = st.outer.buffer(0)
+        for ring in [shape.exterior, *shape.interiors]:
+            pts = list(ring.coords)
+            for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+                spots.append([(ax + bx) / 24, (ay + by) / 24, z])
+    return {"spots": spots}
+
+
+def test_spot_grades_all_round_never_prove_the_way_in_and_say_the_ground_doesnt_show_it():
+    """#643's orchestrator review round 1 (P2): spot grades all round the walk-out house at -10.5 ft, half a foot under
+    the basement's floor: the grade plane read from them (Gordium's reading of the ground between spots) would put the
+    basement entirely above it, but a reading is never a proof unseen (round 4), so the stated three aren't met; and
+    since the ground was read, the words say the stated ground doesn't show it (WAY_IN_BELOW), never to state the
+    ground (WAY_IN_UNPROVEN), which names no spot grades as a way to settle it."""
+    from model_measurement.interior.read import Reader
+    from model_measurement.routes import story_place
+    desc = _walk_out_only()
+    ground = _spots_all_round(desc, -10.5)
+    plane, why = story_place._plane(ground, read(desc).stories, desc, Reader(desc["units"]))
+    assert why is None and plane.get("reading") and plane["high"] < -10 * 12, why   # the reading branch is reached
+    assert _unlisted(desc, ground)
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc), ground)
+    said = got["L1"][0] + got["L1"][1]
+    assert any(routes.WAY_IN_BELOW in g for g in said) and not any(routes.WAY_IN_UNPROVEN in g for g in said)
+    assert "spot" not in routes.WAY_IN_UNPROVEN
