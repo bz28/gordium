@@ -43,6 +43,7 @@ public sealed class SetupPagesTests
     [
         (Marks.Zone, "R-3a"), (Marks.Use, "multiple_family"), (Marks.OccupancyGroups, "R-2"), (Marks.StoriesAboveGradePlane, "3"),
         (Marks.SprinklerSystem, "None"), (Marks.ProjectWork, "New building"),
+        (Marks.GroupsSetForUse, "multiple_family"),                                // the groups confirmed for this use (GOD-64)
     ];
 
     private static Dictionary<Guid, MarkValue> Saved(params (MarkDefinition Mark, string Value)[] facts) =>

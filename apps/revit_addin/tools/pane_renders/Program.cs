@@ -25,6 +25,8 @@ internal static class Program
 {
     private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
     private static readonly StringBuilder Numbers = new();
+    // the least width a checklist line's title keeps at the default 340 px pane (render 03f; about two words a line)
+    private const double TitleLeast = 80;
     private static string _out = "";
 
     [STAThread]
@@ -230,6 +232,63 @@ internal static class Program
                               $"03c: the groups' box says all three groups (“{said}”), the step set");
                         HelpInInfoCodeFolded(p.View, "03c apartment");
                     });
+                    // GOD-64: the groups held (A-1, ticked for a house) after the use is changed to a bed and breakfast:
+                    // the step asks to confirm them for the new use, the groups still shown, and nothing is checked on them
+                    var staleMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                    {
+                        [Marks.Use.Guid] = new(true, Text: "one_family_detached"), [Marks.OccupancyGroups.Guid] = new(true, Text: "A-1"),
+                        [Marks.GroupsSetForUse.Guid] = new(true, Text: "one_family_detached"),
+                    };
+                    var staleModel = model with { ProjectMarks = staleMarks };
+                    var staleDraft = new SetupDraft();
+                    staleDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var staleScreen = SetupScreen.Build(staleModel, sides, options, staleDraft);
+                    Step(make(theme, []), "03c2_setup_groups_confirm_new_use", 740, dark, p =>
+                    {
+                        p.Setup(title, staleScreen, staleDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(staleScreen.Steps.SingleOrDefault(st => st.Field?.Mark == Marks.OccupancyGroups) is { Done: false }
+                              && said.Any(t => t.Contains("confirm them for", StringComparison.Ordinal))
+                              && FindAll<Button>(form).Any(b => b.IsVisible && (b.Content as string == GroupsFollowUse.KeepWords || FindAll<TextBlock>(b).Select(TextOf).Contains(GroupsFollowUse.KeepWords)))
+                              && staleScreen.Needed.Contains(SetupScreen.GroupsStaleKey),
+                              "03c2: groups ticked for a house, the use now a bed and breakfast: the step asks to confirm them, Keep offered, no check sent");
+                        // the live eval's wording (#601): the use by its plain name, the tag "To confirm" (never "Needed" over
+                        // groups shown), and the summary "groups to confirm" (never "blank")
+                        var line = said.FirstOrDefault(t => t.Contains("confirm them for", StringComparison.Ordinal)) ?? "(none)";
+                        var tags = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, ProjectStep.NeededTag)).Select(TextOf).ToList();
+                        var summary = SetupSummary.ProjectLine(staleScreen, staleDraft);
+                        Check(line.EndsWith("confirm them for “Bed-and-breakfast inn”.", StringComparison.Ordinal)
+                              && tags.Contains(SetupSteps.ConfirmWord)
+                              && summary.Contains(SetupSummary.ConfirmGroupsWords, StringComparison.Ordinal),
+                              $"03c2: the line names the use plainly ({line}), a step's tag says To confirm ({string.Join(" | ", tags)}), " +
+                              $"the summary says groups to confirm ({summary})");
+                    });
+                    // GOD-64 live re-check: a project not saved yet, the use chosen (multiple family), R-2 accepted from it ("From
+                    // the use"), then the use changed to a bed and breakfast: the groups wait to be confirmed, and no chip says
+                    // they come from the use (it read as Gordium's suggestion of R-2 for the bed and breakfast)
+                    var unsavedMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
+                    foreach (var m in new[] { Marks.Use, Marks.OccupancyGroups, Marks.GroupsSetForUse })
+                        unsavedMarks.Remove(m.Guid);
+                    var unsavedModel = model with { ProjectMarks = unsavedMarks };
+                    var unsavedDraft = new SetupDraft();
+                    unsavedDraft.Choose(Marks.Use, "multiple_family");
+                    unsavedDraft.Choose(Marks.OccupancyGroups, "R-2", SetupSources.Use);
+                    GroupsFollowUse.Confirm(SetupScreen.Build(unsavedModel, sides, options, unsavedDraft), unsavedDraft);
+                    unsavedDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var unsavedScreen = SetupScreen.Build(unsavedModel, sides, options, unsavedDraft);
+                    Step(make(theme, []), "03c3_setup_groups_confirm_new_use_unsaved", 740, dark, p =>
+                    {
+                        p.Setup(title, unsavedScreen, unsavedDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Any(t => t.Contains("confirm them for “Bed-and-breakfast inn”", StringComparison.Ordinal))
+                              && !said.Contains(SetupSources.Use),
+                              $"03c3: R-2 accepted for a multiple family dwelling, the use then a bed and breakfast: the groups wait, and no " +
+                              $"\"{SetupSources.Use}\" chip beside them ({string.Join(" | ", said.Where(t => t.StartsWith("From", StringComparison.Ordinal)))})");
+                    });
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
@@ -258,9 +317,11 @@ internal static class Program
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
                         scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
-                    // plan A3: the checklist biggest first, from the twelve-unit's real answer (its setup_facts and
-                    // setup_fact_rules: the facts that can still settle a row and how many rules each)
-                    if (File.Exists(twelvePath) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(twelvePath)).RootElement.GetProperty("result").Clone() is var twelveRaw
+                    // plan A3: the checklist biggest first, from the twelve-unit's real answer with its checklist left
+                    // blank (make_apartment_answer.py twelve_unit_unstated: its setup_facts and setup_fact_rules, the
+                    // facts that can still settle a row and how many rules each)
+                    var twelveUnstatedPath = Path.Combine(answers, "twelve_unit_apartment_unstated_check_answer.json");
+                    if (File.Exists(twelveUnstatedPath) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(twelveUnstatedPath)).RootElement.GetProperty("result").Clone() is var twelveRaw
                         && SetupSettles.ReadRules(twelveRaw) is { } twelveRules && SetupSettles.Read(twelveRaw) is { } twelveSettles)
                     {
                         var rankedScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules);
@@ -277,13 +338,58 @@ internal static class Program
                             var ranked = BuildingChecklist.Items(rankedScreen);
                             var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesTag)) is { } t ? TextOf(t) : null).ToList();
                             var alone = ranked.Where(i => i.Rules is > 0).Select(i => i.Rules!.Value).ToList();
-                            Check(rows.Count > 0 && said.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesWords))
+                            var saidUnder = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesUnderTag)) is { } t ? TextOf(t) : null).ToList();
+                            Check(rows.Count > 0 && said.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesBeside))
+                                  && saidUnder.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesUnder))
                                   && alone.Count > 0 && alone.SequenceEqual(alone.OrderByDescending(n => n))
                                   && ranked.TakeWhile(i => i.Rules is > 0).Count() == alone.Count,
                                   $"03f: the checklist's lines biggest first by what each settles alone, each saying it ({string.Join(" | ", said)})");
                             Check(rows.All(r => BuildingChecklist.Items(rankedScreen).Any(i => System.Windows.Automation.AutomationProperties.GetName(r).StartsWith(i.Title, StringComparison.Ordinal)
                                                                                           && (i.Rules is null || twelveSettles.Contains(i.Mark.Feeds["building.".Length..])))),
                                   "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
+                            // each line's title keeps a readable width beside its count and answers (a long count once
+                            // left the Elevators line's title a letter wide)
+                            var titles = rows.SelectMany(r => FindAll<TextBlock>(r).Where(t => ranked.Any(i => i.Title == TextOf(t)))).ToList();
+                            Check(titles.Count == rows.Count && titles.All(t => t.ActualWidth >= TitleLeast),
+                                  $"03f: every line's title at least {TitleLeast} px wide ({string.Join(", ", titles.Where(t => t.ActualWidth < TitleLeast).Select(t => $"{TextOf(t)} {t.ActualWidth:0}"))})");
+                            scrollTo(p, card);
+                        });
+                        // GOD-97: what the twelve-unit's check read the model to show none of, offered on its lines as readings
+                        // to confirm, taken only by "Use what the model shows"
+                        var readings = NoneReadings.Read(twelveRaw);
+                        var readScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules,
+                                                           noneReadings: readings);
+                        Step(make(theme, []), "03g_setup_building_checklist_readings_apartment", 1150, dark, p =>
+                        {
+                            // the "N more" fold closed, as the card opens (Revit eval of #572: the twelve-unit's four
+                            // readings sat under "17 more", unseen): each line carrying a reading is shown above it
+                            p.Setup(title, readScreen, new SetupDraft(), [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            Check(BuildingChecklist.Items(readScreen).TakeWhile(i => i.Hint is { ReadNone: true }).Count()
+                                  == BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true }),
+                                  "03g: the lines carrying a reading come first, right under Use what the model shows");
+                            var said = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var offered = BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true });
+                            Check(readings.Count > 0 && offered > 0
+                                  && said.Count(t => t.StartsWith(ChecklistFromModel.ReadNoneWords, StringComparison.Ordinal)) == offered,
+                                  $"03g: each reading of none said on its line, to confirm ({offered} of {readings.Count} read)");
+                            Check(BuildingChecklist.Items(readScreen).All(i => i.Blank(null) && !i.ModelUsed),
+                                  "03g: nothing answered or used without the click");
+                            // review round 3: a search hides lines, so the button that would state a reading's "none"
+                            // hides with them, said; cleared, it is back
+                            bool UseShown() => card is not null && FindAll<Button>(card).Any(b => Equals(b.Tag, SetupView.UseModelTag) && b.IsVisible);
+                            bool HiddenSaid() => card is not null && FindAll<TextBlock>(card).Any(t => t.IsVisible && TextOf(t) == FactTopics.UseHiddenWords);
+                            var search = FindAll<TextBox>(form).Single(b => Equals(b.Tag, MoreFactsStep.SearchTag));
+                            var before = UseShown();
+                            search.Text = "glazing";
+                            Settle(p.View);
+                            var searching = (UseShown(), HiddenSaid());
+                            search.Text = "";
+                            Settle(p.View);
+                            Check(before && searching == (false, true) && UseShown() && !HiddenSaid(),
+                                  $"03g: Use what the model shows hides while a search hides lines (shown {before}, searching {searching})");
                             scrollTo(p, card);
                         });
                         // GOD-21 More facts: every optional fact with what its answer settles as the twelve-unit's check
@@ -332,6 +438,16 @@ internal static class Program
                             scrollTo(p, card);
                         });
                     }
+                    else
+                    {
+                        const string missingUnstated = "no twelve-unit answer with its checklist left blank, so renders 03f and 03m are left out (make it " +
+                                                       "from the repository folder: python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit_unstated)";
+                        // on CI its pictures are wanted: a missing answer fails, never passes quietly (as the twelve-unit's)
+                        if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                            Check(false, missingUnstated);
+                        else
+                            Console.WriteLine(missingUnstated);
+                    }
                     // plan A2: the checklist pre-ticked from the model: an elevator and a ramp drawn (as a model would
                     // list them), suggested with what was found, a shaft none drawn said; "None of the others" never
                     // answers a drawn line none
@@ -378,6 +494,8 @@ internal static class Program
                         held.Choose(Marks.ElevatorsOrLifts, "No");
                         held.Choose(Marks.NoRamps, "Yes");          // the ticks always on the card (never hidden by a check),
                         held.Choose(Marks.NoBasements, "Yes");      // answered too, so only the shafts line is left blank
+                        held.Choose(Marks.NoAlternatingTreadDevices, "Yes");   // (on the card since GOD-97)
+                        held.Choose(Marks.NoShipLadders, "Yes");
                         var takenMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
                         // the fields of the form as filled (the Building Code's, so the checklist's lines among them)
                         var (heldWrites, heldProblems) = held.Writes(SetupScreen.Build(model, sides, options, held).Fields);
@@ -718,6 +836,62 @@ internal static class Program
                                 Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)), "05e: Accept all only inside a Review");
                                 Check(!said.Contains("Do this later") && said.Contains(RoomsMarks.BlankNote), "05e: no Do this later; a blank never passes, said");
                             });
+                            // GOD-74: the clear opening's page, each type's stamp as the check reads it. A door type stamped by the
+                            // trial's Record houses (a valid stamp, its Clear source "made up") and a window type an architect
+                            // confirmed: the door named a test stamp and not counted; the window counted, with its source shown
+                            const string recordHouses = ClearStamp.TestBy;
+                            const string madeUp = "the maker's clear opening (made up: the less favourable of house.yaml's drawn and stated clear opening, as the measuring code works it out)";
+                            MarkedElement Stamped(string id, bool door, string family, string name, string type, double w, double h, string op,
+                                                  double cw, double ch, double? off, string source, string by) =>
+                                new()
+                                {
+                                    UniqueId = id, BuiltInCategory = door ? Marks.Doors : Marks.Windows, Name = name, Family = family, TypeUniqueId = type,
+                                    TypeWidth = w, TypeHeight = h,
+                                    Type = new Dictionary<Guid, MarkValue>
+                                    {
+                                        [Marks.Operation.Guid] = new(true, Text: op), [Marks.ClearWidth.Guid] = new(true, Number: cw),
+                                        [Marks.ClearHeight.Guid] = new(true, Number: ch), [Marks.ClearSource.Guid] = new(true, Text: source),
+                                        [Marks.ClearOffset.Guid] = off is { } o ? new(true, Number: o) : new(false),
+                                        [Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(new ClearValues(type, w, h, op, cw, ch, off, source, Door: door), by, "2026-12-21")),
+                                    },
+                                };
+                            var stampedWindow = Stamped("clear-w1", false, "Casement", "36 x 60", "clear-tw", 3, 5, "Casement", 2.9, 4.5, 2.0,
+                                                        "Andersen 400 Series casement CN35, net clear opening (catalogue p.12)", "An Architect");
+                            var recordDoors = new[] { "clear-d1", "clear-d2" }.Select(id => Stamped(id, true, "Single-Flush", "36 x 81", "clear-td", 3, 6.75,
+                                                        "Side-hinged", 2.667, 6.5, null, madeUp, recordHouses)).ToList();
+                            // a door type stamped on an eval's assumption (MarksRequest, as the twelve-unit sample's): To confirm
+                            // (GOD-74 live re-check; docs/revit/ui_design_pass.md, "The marking checklist")
+                            var evalDoor = Stamped("clear-d3", true, "Single-Flush", "36 x 84", "clear-te", 3, 7, "Side-hinged", 2.792, 6.938, null,
+                                                   "the architect's door schedule", "eval assumption (Gordium standing in for a careful architect)");
+                            foreach (var (label, opening) in new[] { ("05q_setup_clear_opening_test_stamp_apartment", recordDoors.Append(evalDoor).Append(stampedWindow).ToList()),
+                                                                     ("05r_setup_clear_opening_confirmed_sources_apartment", new List<MarkedElement> { stampedWindow }) })
+                            {
+                                var clearModel = flatsModel with { Marked = [.. flatsModel.Marked.Where(e => e.BuiltInCategory != Marks.Doors && e.BuiltInCategory != Marks.Windows), .. opening] };
+                                var clearDraft = new SetupDraft();
+                                var clearScreen = SetupScreen.Build(clearModel, flatsSides, real, clearDraft);
+                                Step(make(theme, []), label, 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", clearScreen, clearDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("clear_opening")]);
+                                    Settle(p.View);
+                                    var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    var line = clearScreen.Lines.Single(l => l.Key == "clear_opening");
+                                    var test = opening.Count > 1;
+                                    Check(line.Set == 1 && line.Total == (test ? 3 : 1),
+                                          $"{label[..3]}: only the architect's stamp counts ({line.Set} of {line.Total})");
+                                    Check(said.Any(t => t.Contains("confirmed by An Architect on 2026-12-21, Clear source “Andersen 400 Series", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the confirmed type shows its Clear source");
+                                    Check(!test || said.Any(t => t.Contains("test stamp", StringComparison.Ordinal) && t.Contains("made up", StringComparison.Ordinal)
+                                                               && t.Contains("the check takes no size from it", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the Record houses door named a test stamp, with its made-up source, never taken");
+                                    // each unconfirmed type's tag beside its name on the page (GOD-74 live re-check: only a done line had them)
+                                    var tags = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.UnsetTypeTag))
+                                                                      .Select(b => TextOf((TextBlock)b.Child)).ToList();
+                                    Check(!test || tags.Contains(SetupFacts.TestStampTag) && tags.Contains(SetupFacts.ToConfirmTag),
+                                          $"{label[..3]}: the Test stamp and To confirm tags beside their types ({string.Join(", ", tags)})");
+                                    Check(!test || said.Any(t => t.Contains("to confirm: set by eval assumption (Gordium standing in for a careful architect)", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the eval-stamped type is To confirm, naming who set it");
+                                }, width: 680);
+                            }
                             // GOD-21 idea 2: Locked rooms opened as tick boxes, every room not answered (the model holds no Can be
                             // locked): nothing ticked, no "No" beside any, the amber line counting them all
                             if (marksScreen.Lines.FirstOrDefault(l => l.Key == "can_be_locked") is { YesNo.Count: > 0 } lockedLine)
