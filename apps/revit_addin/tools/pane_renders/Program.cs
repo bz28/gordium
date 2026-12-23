@@ -32,6 +32,9 @@ internal static class Program
     {
         _out = args[0];
         Directory.CreateDirectory(_out);
+        // every screen drawn with zoning on, as before (the zoning code stays: GOD-109); the zoning-off screens turn it off
+        // for themselves (02z)
+        ZoningSwitch.ForProcess(true);
         var here = AppContext.BaseDirectory;
         var fix = Path.Combine(here, "fixtures");
         var answers = Path.Combine(here, "answers");
@@ -446,6 +449,24 @@ internal static class Program
                         foreach (var (m, v, src) in ScreenOne.Fills(SetupScreen.Build(hm, hs, real, typed, lookup: lookup106), typed))
                             typed.Choose(m, v, src);
                         var found = SetupScreen.Build(hm, hs, real, typed, lookup: lookup106);
+                        // GOD-109: the same project with zoning off (as shipped): its state and ZIP code, one zoning line,
+                        // no street address, Look up or district
+                        Step(make(theme, []), "02z_setup_zoning_off", 740, dark, p =>
+                        {
+                            using var off = ZoningSwitch.Scoped(false);
+                            var offDraft = new SetupDraft();
+                            offDraft.Choose(Marks.Address, "NY 14850");
+                            p.Setup(title, SetupScreen.Build(hm, hs, real, offDraft), offDraft);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(FindAll<TextBox>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ProjectStep.StateZipTag) && b.Text == "NY 14850"),
+                                  "02z: the state and ZIP code box, holding NY 14850");
+                            Check(said.Any(t => t.StartsWith(ZoningSwitch.NotChecked, StringComparison.Ordinal)), "02z: one 'Zoning: not checked' line");
+                            Check(!FindAll<TextBox>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupView.AddressTag)), "02z: no street address box");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && b.Content is string c && c.StartsWith("Look up", StringComparison.Ordinal)), "02z: no Look up");
+                            Check(!said.Any(t => t.Contains("district", StringComparison.OrdinalIgnoreCase)), "02z: no district asked");
+                            Check(!said.Any(t => t.Contains("by hand", StringComparison.OrdinalIgnoreCase)), "02z: never 'by hand'");
+                        });
                         Step(make(theme, []), "02d_setup_address_found_house", 740, dark, p =>
                         {
                             p.Setup(title, found, typed);
