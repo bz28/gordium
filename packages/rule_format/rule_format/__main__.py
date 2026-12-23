@@ -8,6 +8,8 @@
     python -m rule_format publish --check [folder]  # a fresh compile must give the same certificate, byte for byte
     python -m rule_format split <rulebook>          # a one-file rulebook into one file per chapter (split.py)
     python -m rule_format sets                      # how many rules each check set holds (check_sets.py)
+    python -m rule_format warm                      # every YAML file's reading kept on disk, for the worker's first
+                                                    # check (rulebook.warm; the installer runs it after publish)
 
 For each place and each state law folder (a state's own law, e.g. New York's Residential Code, with a state.yaml
 instead of a jurisdiction.yaml; its text_verification.yaml too): its settings file (jurisdiction.yaml, read by the registry in place.py), its source documents (fingerprints, extracted text), its definitions and
@@ -186,6 +188,11 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["publish"]:                     # compile, then freeze: published.py
         from . import published
         sys.exit(published.main(sys.argv[2:]))
+    if sys.argv[1:] == ["warm"]:                         # readings kept on disk before the first check: rulebook.warm
+        from .rulebook import warm_report
+        message, code = warm_report()
+        print(message)
+        sys.exit(code)
     if sys.argv[1:2] == ["sets"]:                        # each check set's rules: check_sets.py
         sys.exit(check_sets.main(sys.argv[2:]))
     if sys.argv[1:2] == ["split"]:                       # a rulebook into one file per chapter: split.py
