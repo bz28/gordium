@@ -202,6 +202,10 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         sp["measures"].update(got["measures"])
         sp["not_measured"].update(got["not_measured"])
         sp["more"].update(got["more"])
+    nowhere = _on_no_story(items, unknown, floor.stories)
+    if nowhere:                                          # any story's area may be short by them (GOD-173 round 5)
+        for sp in parts["story"]:
+            sp["more"][ROOMS_ON_NO_STORY] = nowhere
     parts["means_of_egress_door"] = door_parts(description, floor, toward, serves)   # every door (section group 6a)
     _say_derived_swings(parts["means_of_egress_door"], floor, discharging)
     _via_outside(parts["means_of_egress_door"], via)
@@ -1630,6 +1634,18 @@ def _outside_outline(story, items, reader, spaces=()) -> tuple:
     return sorted(out), sorted(unread - out)
 
 
+def _on_no_story(items: dict, unknown: list, stories: dict) -> list:
+    """The rooms and enclosed spaces with no room drawn in them that no story holds, by name, sorted (GOD-173 review
+    round 5): a room on the plan whose level is missing or isn't one of the stories (no_level, level_unknown), an
+    enclosed space with no such level. Each is a part of the building whose floor no story's outline is checked
+    against, so it may lie outside one: every story's area, measured from its outline, may then be too small. A room
+    off the plan (`on_plan` false) has no floor of its own to count (_outside_outline)."""
+    held = {rid for story in stories.values() for rid in story.rooms}
+    rooms = {name_of(r) for rid, r in items.items() if rid not in held and r.get("on_plan") is not False}
+    spaces = {name_of(u) for u in unknown if not isinstance(u.get("level"), str) or u.get("level") not in stories}
+    return sorted(rooms | spaces)
+
+
 def _story_areas(sp, story, uses, unknown, items=None, reader=None, spaces=()) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
@@ -2703,6 +2719,8 @@ OUTSIDE_FACT = "story_rooms_exit_directly_outside"
 ROOMS_OUTSIDE = "rooms_outside_outline"
 # a room on the plan whose shape isn't read (GOD-173): whether the story's outline holds it isn't known
 ROOMS_SHAPE_UNREAD = "rooms_shape_unread"
+# a room or enclosed space that no story holds (GOD-173 review round 5): set on every story, whose area may be short by it
+ROOMS_ON_NO_STORY = "rooms_on_no_story"
 OUTSIDE_UNREAD = "whether every room lies inside the story's inner outline couldn't be read (the shapes couldn't be compared)"
 UNITS_FACT = "story_dwelling_units"
 

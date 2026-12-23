@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from design_checker import egress, outline_areas
-from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_OUTSIDE, ROOMS_SHAPE_UNREAD
+from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_ON_NO_STORY, ROOMS_OUTSIDE, ROOMS_SHAPE_UNREAD
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # four_unit_case beside this file
 from four_unit_case import ALLOWED, FLAT, VALUES, build  # noqa: E402
@@ -153,3 +153,38 @@ def test_an_enclosed_space_with_no_room_drawn_in_it_is_checked_against_the_outli
         row = _rows(got, AREA_ROW)["L1"]
         assert row["outcome"] == "needs_review" and "Shed L1" in row["line"], (signal, row)
         assert l1["more"][outline_areas.WITHHELD]["story_gross_floor_area"] == 1800.0
+
+
+def test_a_room_or_space_on_no_story_sends_every_storys_area_rules_to_review_naming_it():
+    """GOD-173 review round 5 (the coordinator's, 2 skeptics): a room or enclosed space on no story never reaches a
+    story's outline check, so Table 506.2 passed on both stories. An enclosed space sent with no level (the Revit
+    reader leaves it out when its level isn't one of the model's), Apartment North L1 on level L9, or with no level:
+    every story's row needs review, naming it, and the outline's figure is kept aside (WITHHELD), never a pass."""
+    def shed(desc):
+        desc["unknown_spaces"] = [{"id": "U1", "name": "Shed", "area_sq_ft": 400}]
+        return "Shed"
+
+    def level(value):
+        def move(desc):
+            north = next(r for r in desc["rooms"] if r["id"] == "L1N")
+            if value is None:
+                north.pop("level")
+            else:
+                north["level"] = value
+            return "Apartment North L1"
+        return move
+
+    for change in (shed, level("L9"), level(None)):
+        desc = build.interior_of()
+        desc["building"] = {**(desc.get("building") or {}), **FACTS}
+        name = change(desc)
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED,
+                           ground=FLAT)
+        rows = _rows(got, AREA_ROW)
+        assert set(rows) == {"L1", "L2"}, (name, rows)
+        for sid, row in rows.items():
+            assert row["outcome"] == "needs_review", (name, sid, row)
+            assert f"({name}) is on no story of the building" in row["line"], (name, row["line"])
+        for s in got["interior"]["parts"]["story"]:
+            assert s["more"].get(ROOMS_ON_NO_STORY) == [name], (name, s["more"].get(ROOMS_ON_NO_STORY))
+            assert s["more"][outline_areas.WITHHELD]["story_gross_floor_area"] == 1800.0, name
