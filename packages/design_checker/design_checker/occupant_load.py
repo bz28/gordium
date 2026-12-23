@@ -669,15 +669,17 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
                                         "outside": got.get("outside") or []}, own, names, no_share, building,
                               why_of, gross_share)
         _drop(p, name)
+        mine = own.get(p["id"])
+        if may and mine is not None:   # its own load beside the sum, so a story's sum of rooms never counts a passer twice
+            # (review round 1, finding 1), and kept where the sum isn't worked out, so a story's "at least" still adds
+            # the room's own (review round 2, finding 3)
+            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1]}
         if bounds is None:
             said, ask = _room_words(scratch["not_measured"].get("moe_door_occupant_load") or "")
             # (round 7: with nobody else passing, the door's reason alone, never "other rooms' egress passes through it")
             p["not_measured"][name] = (PASSED_OPEN.format(why=said) if may else said) + ask   # (a name keeps its case)
             continue
         low, high = bounds
-        mine = own.get(p["id"])
-        if may and mine is not None:   # its own load beside the sum, so a story's sum of rooms never counts a passer twice
-            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1]}    # (review round 1, finding 1)
         if abs(high - low) < 1e-9:
             p["measures"][name] = low
             continue

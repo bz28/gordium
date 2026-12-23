@@ -141,3 +141,60 @@ def test_a_lobby_joining_two_corridors_lists_both_sides_even_where_they_meet_els
              door("r1", (30, 6.25), (1, 0), ("R", "C1")), door("r2", (30, 20.25), (1, 0), ("R", "C2"))]
     got = _passed(description(rooms, doors))
     assert got["L"].may == ["C1", "C2", "R"] and got["L"].must == []
+
+
+def test_rooms_joined_to_each_other_off_one_corridor_pass_only_each_other():
+    """Review round 2 of #598, finding 1: kitchen K and dining room D each open onto corridor C and onto each other; M
+    another room off C. A walk out never enters a room twice, so the only walk through K is D's (D, K, C, out): C's
+    and M's walks into K could only come back to C. K's `may` is D alone (was C, D and M: the load 40 for 27)."""
+    rooms = [room("C", rect(0, 0, 60, 6)), room("K", rect(0, 6.5, 20, 20), use="other"),
+             room("D", rect(20.5, 6.5, 40, 20), use="other"), room("M", rect(40.5, 6.5, 60, 20), use="other")]
+    doors = [door("x", (30, -0.25), (1, 0), ("C", "outside"), exit_id="A"),
+             door("kc", (10, 6.25), (1, 0), ("K", "C")), door("dc", (30, 6.25), (1, 0), ("D", "C")),
+             door("kd", (20.25, 13), (0, 1), ("K", "D")), door("mc", (50, 6.25), (1, 0), ("M", "C"))]
+    got = _passed(description(rooms, doors))
+    assert got["K"].may == ["D"] and got["D"].may == ["K"] and got["M"].may == []
+    assert got["K"].must == [] and got["C"].may == ["D", "K", "M"] and got["C"].must == ["D", "K", "M"]
+
+
+def _simple_walks_through(nbr, end):
+    """By brute force: {x: every s with a walk s ... x ... end never entering a room twice}."""
+    got = {x: set() for x in nbr if x != end}
+
+    def walk(path):
+        u = path[-1]
+        for v in nbr[u]:
+            if v == end:
+                for x in path[1:]:
+                    got[x].add(path[0])
+            elif v not in path:
+                walk(path + [v])
+    for s in got:
+        walk([s])
+    return got
+
+
+def test_who_passes_is_every_simple_walk_out_on_random_layouts():
+    """The tree of blocks against brute force: 300 random small layouts (up to 8 rooms, any doors between them, some
+    rooms with a way out), each room's `may` exactly the rooms with a walk out through it that never enters a room
+    twice. Beyond the example: cycles, rooms cutting the graph, several ways out, rooms joined many ways."""
+    import random
+    from model_measurement.routes.serves import OUT, _Graph
+    rnd = random.Random(1004_2)
+    for _ in range(300):
+        n = rnd.randint(2, 8)
+        names = [f"r{i}" for i in range(n)]
+        pairs = [(a, b) for i, a in enumerate(names) for b in names[i + 1:] if rnd.random() < 0.35]
+        pairs += [(a, OUT) for a in names if rnd.random() < 0.25]
+        g = object.__new__(_Graph)
+        g.rooms, g.sinks, g.discharging = {r: None for r in names}, set(), set()
+        g.adj = {r: [] for r in names + [OUT]}
+        for i, (a, b) in enumerate(pairs):
+            g.adj[a].append((i, b))
+            g.adj[b].append((i, a))
+        nbr = {r: {y for _, y in g.adj[r]} for r in names}
+        nbr[OUT] = set()
+        want = _simple_walks_through(nbr, OUT)
+        got = g.through()
+        for x in names:
+            assert got.get(x, set()) == want[x] - {x}, (pairs, x)

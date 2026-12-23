@@ -286,22 +286,37 @@ def _room_load(p, function, m, nm, more, entry) -> dict:
 # a room others pass through (1004.2, GOD-130): its printed load is the sum with theirs; its own load is what a story's
 # sum of its rooms adds (review round 1 of #598, finding 1: the sum added the passers twice)
 PASSED = ("{load} with the rooms whose egress passes through it (1004.2, their loads added to its own); its own: {own}")
+# two readings because who passes differs: those who must, those who may
 PASSED_TWO = ("{low} with the rooms whose every way out passes through it, {high} with every room whose way out may "
               "(1004.2, their loads added to its own); its own: {own}")
+# two readings with the same rooms passing: the loads' own two readings differ (1004.5.1's increased load not ruled
+# out, or a gross factor's share of the story), never who passes (review round 2 of #598, finding 2)
+PASSED_READ = ("{low} to {high} with the rooms whose egress passes through it (1004.2, their loads added to its own), "
+               "the higher at one occupant per 7 sq ft where 1004.5.1's increase isn't ruled out, or grossed up by the "
+               "story's corridors, stairs and walls; its own: {own}")
 
 
 def _passed_own(r: dict, more: dict) -> None:
     """A room whose load is 1004.2's sum with the rooms passing through it (occupant_load.PASSED_OWN in `more`): the
-    footnote says so and gives its own load, and `sum_load` and `sum_low` are its own, which the story's total adds
-    (each passer is a row of its own)."""
+    footnote says so and gives its own load (both its readings where they differ), and `sum_load` and `sum_low` are
+    its own, which the story's total and its "at least" add (each passer is a row of its own). Where the sum isn't
+    worked out, its own load still counts toward the story's "at least" (review round 2 of #598, finding 3)."""
     mine = more.get(occupant_load.PASSED_OWN)
-    if not isinstance(mine, dict) or type(mine.get("lower")) not in (int, float) or r.get("load") is None:
+    if not isinstance(mine, dict) or type(mine.get("lower")) not in (int, float):
         return
-    upper = mine["upper"] if type(mine.get("upper")) in (int, float) else mine["lower"]
-    own = persons(upper)
-    r["sum_load"], r["sum_low"] = own, persons(mine["lower"])
-    r["footnote"] = PASSED.format(load=r["load"], own=own) if r["low"] == r["load"] else         PASSED_TWO.format(low=r["low"], high=r["load"], own=own)
-    r["seven"] = False                   # (the readings are who passes, never 1004.5.1's increased load)
+    lo = persons(mine["lower"])
+    r["sum_low"] = lo
+    if r.get("load") is None:
+        return
+    hi = persons(mine["upper"]) if type(mine.get("upper")) in (int, float) else lo
+    own = str(hi) if hi == lo else f"{lo} to {hi}"
+    r["sum_load"] = hi
+    got = more.get("passed_by") if isinstance(more.get("passed_by"), dict) else {}
+    who = sorted(got.get("may") or []) != sorted(got.get("must") or [])
+    r["footnote"] = (PASSED.format(load=r["load"], own=own) if r["low"] == r["load"] else
+                     PASSED_TWO.format(low=r["low"], high=r["load"], own=own) if who else
+                     PASSED_READ.format(low=r["low"], high=r["load"], own=own))
+    r["seven"] = False                   # (the load is a sum: 1004.5.1's marker is said in the words, never on the sum)
 
 
 def _plain(why: str) -> str:

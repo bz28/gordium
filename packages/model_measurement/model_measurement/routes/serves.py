@@ -59,9 +59,9 @@ def room_passed(story, access, holding, anywhere, is_exit, unknown_here=(), disc
     """{room id: Serves, or the Stop why not}: whose egress passes through each room of the story that isn't itself an
     exit (1004.2: "where egress from rooms, areas or spaces passes through an adjacent room, area or space, the
     cumulative occupant load shall be the total of occupant loads of all spaces that egress through it"; GOD-130), as
-    the doors' are worked out and as sound: `may`, every other room from which a walk may come in from a neighbouring
-    room and leave for a way out without going back into that neighbour (a room with two doors onto one corridor is
-    no way through: review round 1 of #598); `must`, those of `may`
+    the doors' are worked out and as sound: `may`, every other room with a walk out through the room that never
+    enters a room twice (_Graph.through: two doors onto one corridor, or a room joined to its neighbour and both to
+    one corridor, are no way through for the corridor's people: review rounds 1 and 2 of #598); `must`, those of `may`
     with no way out at all once the room is taken away (every walk of theirs passes through it). The room itself is in
     neither. `other_levels`: the rooms of `may` (or the room itself) where another story's occupants may arrive;
     `outside`: those of `may` (or the room itself) with a door to outside that isn't an exit (1004.7). A story the
@@ -168,24 +168,63 @@ class _Graph:
                     todo.append(x)
         return seen, out
 
-    def part_avoiding(self, start, room) -> tuple:
-        """part's result for a walk from `start` that never enters `room` (through any of its doors or passages)."""
-        if self.ends(start):
-            return set(), True
-        seen, todo, out = {start}, [start], start in self.exits
-        while todo:
-            r = todo.pop()
-            for _, x in self.adj[r]:
-                if x == room:
+    def through(self) -> dict:
+        """{room: the rooms a walk from which may pass through it on its way out}, exactly, as simple walks (a walk
+        out never enters a room twice): x is on such a walk from s exactly when, the ways out merged into one end T,
+        x lies in a block of the graph (a part no one room cuts in two) on the way from s to T in the tree of blocks
+        (a block of three or more rooms holds a walk between any two of them through any third). Rooted at T, that
+        is every room below the first room of x's highest block in one depth-first walk (review round 2 of #598,
+        finding 1: a kitchen and dining room joined to each other and both off a corridor; the corridor's other
+        rooms never pass through the kitchen, only the dining room does). An exit room its occupants leave through
+        this story's rooms is an end and a room both: walks through it are kept, so the most stays a superset."""
+        end = OUT
+        nbr = {end: set()}
+        for r in self.rooms:
+            if self.ends(r):
+                continue
+            nbr.setdefault(r, set())
+            for _, y in self.adj[r]:
+                z = end if self.ends(y) else y
+                if z != r:
+                    nbr[r].add(z)
+                    nbr.setdefault(z, set()).add(r)
+            if r in self.discharging:
+                nbr[r].add(end)
+                nbr[end].add(r)
+        order, low, parent, done = {end: 0}, {end: 0}, {end: None}, {}
+        head = {}                                   # room -> the first room of its highest block (its block's child)
+        edges, walk = [], [(end, iter(sorted(nbr[end], key=str)))]
+        while walk:
+            u, it = walk[-1]
+            for v in it:
+                if v not in order:
+                    parent[v] = u
+                    order[v] = low[v] = len(order)
+                    edges.append((u, v))
+                    walk.append((v, iter(sorted(nbr[v], key=str))))
+                    break
+                if v != parent[u] and order[v] < order[u]:
+                    low[u] = min(low[u], order[v])
+                    edges.append((u, v))
+            else:
+                walk.pop()
+                done[u] = len(done)
+                p = parent[u]
+                if p is None:
                     continue
-                if self.ends(x):
-                    out = True
-                    continue
-                if x not in seen:
-                    seen.add(x)
-                    out = out or x in self.exits
-                    todo.append(x)
-        return seen, out
+                low[p] = min(low[p], low[u])
+                if low[u] >= order[p]:              # a block ends: its rooms but p hang below u
+                    while True:
+                        a, b = edges.pop()
+                        for w in (a, b):
+                            if w != p and parent.get(w) is not None and (parent[w], w) == (a, b):
+                                head[w] = u
+                        if (a, b) == (p, u):
+                            break
+        result = {}
+        for x, u in head.items():
+            result[x] = {w for w in order if w != end and w != x and order[w] >= order[u] and done[w] <= done[u]}
+        return result
 
     def into(self, x, banned) -> set:
         """The rooms from which a walk may reach exit room x (through any door or passage but `banned`, never on
@@ -272,6 +311,7 @@ class _Graph:
                 got, out = self.part(r, None)
                 if not out:
                     shut |= got
+        through = self.through()
         result = {}
         for x in self.rooms:
             if x in self.exits:
@@ -279,17 +319,7 @@ class _Graph:
             if x in shut:
                 result[x] = Stop("passed_no_way_out", name=self.rooms[x].name if self.rooms[x] else x)
                 continue
-            may = set()
-            # a walk from neighbour y's side passes through x only if it may leave x for somewhere other than y: x
-            # reaching a way out without entering y at all (two doors onto one corridor are no way through: a walk
-            # back into the corridor it came from; review round 1 of #598, finding 2). Then every room reaching y
-            # without entering x may: a superset of every walk through x (each enters it from some neighbour and
-            # leaves for another), so the most stays sound, never banning only the one door crossed
-            for y in {y for _, y in self.adj[x]}:
-                if y == OUT or y in self.sinks or y == x:
-                    continue
-                if self.part_avoiding(x, y)[1]:
-                    may |= self.part_avoiding(y, x)[0]
+            may = set(through.get(x, ()))
             may -= self.sinks | {x}
             must = may - self.out_without(x) if may else set()
             mine = may | {x}                    # the room's own arrivals and door outside count too (round 1)
