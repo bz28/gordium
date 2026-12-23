@@ -275,3 +275,27 @@ def test_the_nfpa_twins_words_name_the_travel_distance_over_the_occupied_rooms()
     why = story["bounds"][OCCUPIED["common_path_of_travel"]]["why"]
     assert "no longer than the travel distance over the story's occupied rooms, " in why
     assert "no longer than the story's travel distance, " in story["bounds"]["common_path_of_travel"]["why"]
+
+
+def test_a_spaces_least_is_its_own_rooms_walk_never_the_next_rooms():
+    """#628's review (confirmed by two skeptics): a point on the line between rooms takes the greatest of each room's
+    own common path (#606), so r1's greatest sample at (20, 0.866) ft was r2's walk, 25.36 ft, and as r1's least it
+    failed `space_common_path <= 20` though r1 has its own exit B. The least is r1's own room's walk at that point: never
+    over r1's own interior points' greatest, and the row isn't a fail. The ceiling keeps the greatest across rooms."""
+    r = routes(two_rooms())
+    space = {p["id"]: p for p in measure(two_rooms())["parts"]["space"]}["r1"]
+    shown, bound = space["more"]["space_common_path"], space["bounds"]["space_common_path"]
+    own = []
+    xs = [x / 4 for x in range(1, 80)] + [19.99, 19.999]           # r1's own floor, every quarter foot inside it,
+    for x in xs:                                                    # and a hair off the line with r2
+        for y in [y / 4 for y in range(1, 40)] + [0.866]:
+            try:
+                own.append(_at_point(r, at(x, y), drawn=False).length / FT)
+            except Stop:                                            # (within 12 in of a corner: no route defined)
+                continue
+    own = max(own)
+    # (r1's own walk at the sample's point, 0.07 ft, a point near the corner the grid can't start from: within 0.1 ft)
+    assert bound.get("at_least", 0.0) <= own + 0.1, (bound.get("at_least"), own)
+    assert shown["greatest_sample"] > own + 1                       # the greatest sample is still the next room's
+    assert bound["at_most"] == shown[PROVED]["at_most"]             # and the ceiling as before
+    assert _row(20, space)["outcome"] != "fail"
