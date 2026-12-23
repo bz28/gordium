@@ -800,6 +800,9 @@ def test_part_e2s_notes_keep_the_laws_limits(book, labels):
 E1_DEFINITIONS = {"202:cornice", "202:fire_lane", "202:fire_retardant_treated_wood", "202:plastic_composite",
                   "202:plastic_lumber", "202:primary_structural_frame"}
 
+# Chapter 7's pages (pp.157 to 267) lines put right before part f, by parts a to e2
+EARLIER_PARTS_MISREAD = {"p.167 line 44", "p.182 line 11", "p.182 line 12", "p.190 line 44", "p.190 line 45",
+                         "p.264 line 14", "p.264 line 53", "p.264 line 54"}
 PART_F_705 = {"705.2.4"}      # bay and oriel windows, left out by part e1 and brought in by part f (2026-12-23)
 
 
@@ -861,6 +864,15 @@ def test_the_plans_part_f_counts_are_the_datas(book):
     expected = (REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/expected.yaml").read_text(encoding="utf-8")
     assert f"# Chapter 7 part f (2026-12-23, {by['flag']} flags)" in expected
     assert f"The apartment: {by['flag']} more lines need review, nothing else changes." in line
+    # round 4: the apartment's recorded results under part f's header, and the misread lines part f put right
+    block = expected.split("# Chapter 7 part f (2026-12-23", 1)[1].split("\n  # Chapter 8", 1)[0]
+    results = [ln for ln in block.splitlines()[1:] if ln.strip() and not ln.lstrip().startswith("#")]
+    assert len(results) == by["flag"] and all(ln.rstrip().endswith("needs_review") for ln in results)
+    misread = next(d["brought_in"]["misread"] for d in load(NY / "1_source_documents/sources.yaml")["documents"]
+                   if d.get("brought_in", {}).get("misread"))
+    fixed = {k: v for k, v in misread.items() if 157 <= int(re.match(r"p\.(\d+)", k).group(1)) <= 267
+             and k not in EARLIER_PARTS_MISREAD}
+    assert f"{len(fixed)} lines put right by `brought_in.misread` after the page images ({sum(map(len, fixed.values()))} changes)" in line
 
 
 def test_sources_comments_call_no_part_f_section_not_brought_in():
