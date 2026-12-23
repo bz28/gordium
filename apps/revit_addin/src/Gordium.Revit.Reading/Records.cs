@@ -118,6 +118,11 @@ public sealed record RevitModel
     /// read them (then nothing is suggested or said).</summary>
     public IReadOnlyList<DrawnFeature>? Drawn { get; init; }
 
+    /// <summary>The stairs and the railings no stair hosts that this model draws (<see cref="NoneTicksDrawn.Stair"/>,
+    /// <see cref="NoneTicksDrawn.Guard"/>; each with its phase and design option), read for the Setup form (GOD-88: a
+    /// blank "no stairs" tick isn't asked while stairs are drawn); null when not read (every tick then asked).</summary>
+    public IReadOnlyList<DrawnFeature>? StairsAndRailings { get; init; }
+
     /// <summary>What that read couldn't see (eval 2026-12-15, S1: a linked model not loaded or unreadable, a floor whose
     /// outline couldn't be read): a line it may hide is never said "none" and never covered by "None of the others".</summary>
     public IReadOnlyList<DrawnGap> DrawnGaps { get; init; } = [];
