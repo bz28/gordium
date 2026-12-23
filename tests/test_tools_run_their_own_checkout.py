@@ -73,11 +73,16 @@ def _env() -> dict:
 
 
 def test_a_module_run_from_inside_another_checkout_stops(tmp_path):
-    """`python -m design_checker.goldens --check` from another checkout's folder imports this checkout's code: it
-    stops before anything is run, saying which checkout is which."""
+    """`python -m design_checker.goldens --check` run from another checkout's folder, its code found as an editable
+    install finds it (on the path, no PYTHONPATH naming it): it stops before anything is run, saying which checkout
+    is which."""
     other = _other_checkout(tmp_path)
-    done = subprocess.run([sys.executable, "-m", "design_checker.goldens", "--check"], cwd=other, env=_env(),
-                          capture_output=True, text=True, encoding="utf-8", timeout=300)
+    env = {k: v for k, v in _env().items() if k != "PYTHONPATH"}
+    code = ("import runpy, sys; sys.path[:0] = sys.argv[1].split(';'); sys.argv = ['goldens', '--check']; "
+            "runpy.run_module('design_checker.goldens', run_name='__main__')")
+    paths = ";".join(str(p) for p in sorted((REPO / "packages").iterdir()) if (p / p.name).is_dir())
+    done = subprocess.run([sys.executable, "-c", code, paths], cwd=other, env=env, capture_output=True, text=True,
+                          encoding="utf-8", timeout=300)
     assert done.returncode == 1, done.stdout + done.stderr
     assert "Stopped, nothing written" in done.stderr and str(other.resolve()) in done.stderr
     assert "cases" not in done.stdout                    # nothing was run

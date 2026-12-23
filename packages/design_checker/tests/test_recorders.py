@@ -125,3 +125,49 @@ def test_permit_sheets_refuse_a_check_short_of_a_law(house):
     short = {"egress": {}, "view": {}, recorders.DROPPED: [{"law": RESIDENTIAL, "title": "Egress", "why": ["stale"]}]}
     with pytest.raises(Refused, match=f"the check is short of a whole law.*{RESIDENTIAL}.*stale"):
         checked(lambda: short, house)
+
+
+def test_the_seed_session_recorder_keeps_no_session_with_an_answer_short_of_a_law(monkeypatch, tmp_path):
+    """Review round 1: `replay --record-seed` publishes first, and a worker answer listing a law dropped stops it
+    and removes the session it was recording (the recorder writes each exchange as it goes)."""
+    from design_checker import replay
+    from design_checker import rhino_logic
+
+    class Worker:
+        def kill(self):
+            pass
+
+        def wait(self, timeout=None):
+            pass
+
+    class Sends:
+        def put(self, x):
+            pass
+    asked = []
+    monkeypatch.setattr(published, "ensure", lambda missing_only=False: asked.append("publish") or [])
+    monkeypatch.setattr(replay.subprocess, "Popen", lambda *a, **k: Worker())
+    # record_seed reads rhino_logic's own names (the facade refuses a setattr: its __dict__, for this test only)
+    monkeypatch.setitem(vars(rhino_logic), "pipes", lambda worker: (Sends(), None))
+    monkeypatch.setitem(vars(rhino_logic), "exchange", lambda sends, lines, request, *a, **k: asked.append(request["cmd"]) or
+                        {"id": request["id"], "ok": True, "result": {
+                                                                     recorders.DROPPED: [{"law": RESIDENTIAL,
+                                                                                          "title": "Egress",
+                                                                                          "why": ["stale"]}]}})
+    folder = tmp_path / "session"
+    with pytest.raises(SystemExit, match=f"the worker's answer to options is short of a whole law.*{RESIDENTIAL}"):
+        replay.record_seed(folder)
+    assert asked == ["publish", "options"] and not folder.exists()
+
+
+def test_the_call_session_recorder_writes_no_call_holding_an_answer_short_of_a_law(monkeypatch, tmp_path):
+    from design_checker import call_session
+    asked = []
+    monkeypatch.setattr(published, "ensure", lambda missing_only=False: asked.append("publish") or [])
+    monkeypatch.setattr(call_session.subprocess, "run", lambda *a, **k: type("Done", (), {"returncode": 0})())
+    call = {"fn": "x.y", "args": [], "answer": {recorders.DROPPED: [{"law": RESIDENTIAL, "title": "Egress",
+                                                                     "why": ["stale"]}]}}
+    monkeypatch.setattr(call_session, "keep", lambda lines: ([call], {"x.y": 1}))
+    target = tmp_path / "calls.jsonl"
+    with pytest.raises(SystemExit, match=f"a recorded call is short of a whole law.*{RESIDENTIAL}.*stale"):
+        call_session.record(target)
+    assert asked == ["publish"] and not target.exists()
