@@ -1853,7 +1853,7 @@ def _source_problems(sources: list[dict], ctx: Context, district: str | None = N
             p += _cell_source_problems(s, ctx, district)
         elif not (type(page) is int and isinstance(quote, str) and tokenize(quote) and _is_line_range(lines)):
             p.append(f"source {name}: needs 'page' (number), 'lines' ([first, last]) and 'quote' (text)")
-        elif "…" in quote or "..." in quote:
+        elif ("…" in quote or "..." in quote) and not _printed_ellipsis(quote, name, page, lines, ctx):
             p.append(f"source {name}: a quote is one exact passage; cite separate passages as separate sources")
         elif name not in ctx.pages:
             p.append(f"source {name}: no extracted text, quote not verified")
@@ -1869,6 +1869,13 @@ def _source_problems(sources: list[dict], ctx: Context, district: str | None = N
                 p.append(f"source {name} p.{page}: quote isn't at lines {lines[0]}-{lines[1]}"
                          f"{f'; it is at lines {at}' if found else '; not on this page'}: {quote!r}")
     return p
+
+
+def _printed_ellipsis(quote: str, name: str, page, lines, ctx: Context) -> bool:
+    """Whether a quote's ellipsis is the book's own: the whole quote, ellipsis and all, is the text at its lines
+    (BCNYS Equation 7-4 prints "R = (R1 + R2 + ... + Rn)"). An ellipsis that leaves words out is never there."""
+    text = ctx.pages.get(name, {}).get(page)
+    return bool(text) and quote_at(quote, text, *lines)
 
 
 def source_entry(name, ctx: Context) -> dict:

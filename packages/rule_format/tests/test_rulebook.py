@@ -211,6 +211,16 @@ def test_a_rule_records_its_changes_after_the_ais_draft(ctx):
     assert validate(rulebook(revised=revised), ctx) == []
 
 
+def test_an_ellipsis_the_book_prints_is_quoted_as_printed(ctx):
+    """BCNYS Equation 7-4 prints "R = (R1 + R2 + ... + Rn)" (Chapter 7 part f, 2026-12-23): a quote of those very
+    words is one exact passage; an ellipsis that leaves words out still is not."""
+    ctx.pages["charts.pdf"][3][68] = tokenize("R = (R1 + R2 + ... + Rn)")
+    printed = {"file": "charts.pdf", "page": 3, "lines": [68, 68], "quote": "R = (R1 + R2 + ... + Rn)"}
+    assert not [x for x in validate(rulebook(sources=[SOURCE, printed]), ctx) if "exact passage" in x]
+    gap = {"file": "charts.pdf", "page": 3, "lines": [68, 68], "quote": "R = (R1 + ... + Rn)"}
+    assert [x for x in validate(rulebook(sources=[SOURCE, gap]), ctx) if "exact passage" in x]
+
+
 @pytest.mark.parametrize("book, problem", [
     (None, "must be a mapping with a 'district'"),                 # empty file
     ({"district": "R-1b", "rules": {"a": 1}}, "'rules' must be a non-empty list"),
