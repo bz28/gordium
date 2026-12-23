@@ -90,6 +90,19 @@ internal sealed class SetupControls
         // review (review round 1 of PR B)
         if (f.Mark == Marks.LotSurveyed && shown == "No" && SetupSteps.Help(f, shown) is { } weaker)
             box.Children.Add(Muted(weaker, top: 3, wrap: true));
+        // the groups held for another use (or none kept): said in amber with the groups still shown, and one click keeps
+        // them for the use now (GOD-64); ticking them again confirms them too
+        // (Keep keeps the groups shown: those ticked here, else those the project holds: review round 2)
+        if (f.Mark == Marks.OccupancyGroups && GroupsFollowUse.Stale(_screen, _draft) is { } stale
+            && (_draft.Chosen(f.Mark) ?? f.Current) is { Length: > 0 } held)
+        {
+            box.Children.Add(Ink(Words(stale, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
+            var keep = Button(GroupsFollowUse.KeepWords, primary: false, "Confirms the groups ticked for this use; written only when you click Save");
+            keep.HorizontalAlignment = W.HorizontalAlignment.Left;
+            keep.Margin = new W.Thickness(0, 4, 0, 0);
+            keep.Click += (_, _) => ChooseFrom(keep, f.Mark, held);
+            box.Children.Add(keep);
+        }
         if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))      // shown until a choice writes over it
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
     }

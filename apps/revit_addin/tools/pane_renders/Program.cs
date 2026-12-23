@@ -229,6 +229,63 @@ internal static class Program
                               $"03c: the groups' box says all three groups (“{said}”), the step set");
                         HelpInInfoCodeFolded(p.View, "03c apartment");
                     });
+                    // GOD-64: the groups held (A-1, ticked for a house) after the use is changed to a bed and breakfast:
+                    // the step asks to confirm them for the new use, the groups still shown, and nothing is checked on them
+                    var staleMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                    {
+                        [Marks.Use.Guid] = new(true, Text: "one_family_detached"), [Marks.OccupancyGroups.Guid] = new(true, Text: "A-1"),
+                        [Marks.GroupsSetForUse.Guid] = new(true, Text: "one_family_detached"),
+                    };
+                    var staleModel = model with { ProjectMarks = staleMarks };
+                    var staleDraft = new SetupDraft();
+                    staleDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var staleScreen = SetupScreen.Build(staleModel, sides, options, staleDraft);
+                    Step(make(theme, []), "03c2_setup_groups_confirm_new_use", 740, dark, p =>
+                    {
+                        p.Setup(title, staleScreen, staleDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(staleScreen.Steps.SingleOrDefault(st => st.Field?.Mark == Marks.OccupancyGroups) is { Done: false }
+                              && said.Any(t => t.Contains("confirm them for", StringComparison.Ordinal))
+                              && FindAll<Button>(form).Any(b => b.IsVisible && (b.Content as string == GroupsFollowUse.KeepWords || FindAll<TextBlock>(b).Select(TextOf).Contains(GroupsFollowUse.KeepWords)))
+                              && staleScreen.Needed.Contains(SetupScreen.GroupsStaleKey),
+                              "03c2: groups ticked for a house, the use now a bed and breakfast: the step asks to confirm them, Keep offered, no check sent");
+                        // the live eval's wording (#601): the use by its plain name, the tag "To confirm" (never "Needed" over
+                        // groups shown), and the summary "groups to confirm" (never "blank")
+                        var line = said.FirstOrDefault(t => t.Contains("confirm them for", StringComparison.Ordinal)) ?? "(none)";
+                        var tags = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, ProjectStep.NeededTag)).Select(TextOf).ToList();
+                        var summary = SetupSummary.ProjectLine(staleScreen, staleDraft);
+                        Check(line.EndsWith("confirm them for “Bed-and-breakfast inn”.", StringComparison.Ordinal)
+                              && tags.Contains(SetupSteps.ConfirmWord)
+                              && summary.Contains(SetupSummary.ConfirmGroupsWords, StringComparison.Ordinal),
+                              $"03c2: the line names the use plainly ({line}), a step's tag says To confirm ({string.Join(" | ", tags)}), " +
+                              $"the summary says groups to confirm ({summary})");
+                    });
+                    // GOD-64 live re-check: a project not saved yet, the use chosen (multiple family), R-2 accepted from it ("From
+                    // the use"), then the use changed to a bed and breakfast: the groups wait to be confirmed, and no chip says
+                    // they come from the use (it read as Gordium's suggestion of R-2 for the bed and breakfast)
+                    var unsavedMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
+                    foreach (var m in new[] { Marks.Use, Marks.OccupancyGroups, Marks.GroupsSetForUse })
+                        unsavedMarks.Remove(m.Guid);
+                    var unsavedModel = model with { ProjectMarks = unsavedMarks };
+                    var unsavedDraft = new SetupDraft();
+                    unsavedDraft.Choose(Marks.Use, "multiple_family");
+                    unsavedDraft.Choose(Marks.OccupancyGroups, "R-2", SetupSources.Use);
+                    GroupsFollowUse.Confirm(SetupScreen.Build(unsavedModel, sides, options, unsavedDraft), unsavedDraft);
+                    unsavedDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var unsavedScreen = SetupScreen.Build(unsavedModel, sides, options, unsavedDraft);
+                    Step(make(theme, []), "03c3_setup_groups_confirm_new_use_unsaved", 740, dark, p =>
+                    {
+                        p.Setup(title, unsavedScreen, unsavedDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Any(t => t.Contains("confirm them for “Bed-and-breakfast inn”", StringComparison.Ordinal))
+                              && !said.Contains(SetupSources.Use),
+                              $"03c3: R-2 accepted for a multiple family dwelling, the use then a bed and breakfast: the groups wait, and no " +
+                              $"\"{SetupSources.Use}\" chip beside them ({string.Join(" | ", said.Where(t => t.StartsWith("From", StringComparison.Ordinal)))})");
+                    });
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
