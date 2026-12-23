@@ -9617,9 +9617,9 @@
     {
      "book_page": 292,
      "counts": {
-      "flag": 7,
+      "flag": 6,
       "not_for_checking": 4,
-      "rules": 1
+      "rules": 2
      },
      "coverage": "rules",
      "number": "1005",
@@ -9665,7 +9665,7 @@
        "title": "Egress convergence"
       },
       {
-       "coverage": "flag",
+       "coverage": "rules",
        "id": "1005.7.1",
        "rules": [
         "general.bc_1005_7_1_door_encroachment"
@@ -10266,9 +10266,9 @@
     {
      "book_page": 301,
      "counts": {
-      "flag": 44,
+      "flag": 43,
       "not_for_checking": 4,
-      "rules": 3
+      "rules": 4
      },
      "coverage": "rules",
      "number": "1010",
@@ -10332,7 +10332,7 @@
        "title": "Manual horizontal sliding doors"
       },
       {
-       "coverage": "flag",
+       "coverage": "rules",
        "id": "1010.1.4",
        "rules": [
         "general.bc_1010_1_4_floor_elevation"
