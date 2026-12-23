@@ -78,12 +78,15 @@ internal sealed class ProjectStep : ISetupStep
     private void Head()
     {
         var card = new C.StackPanel();
-        Address(card);
+        if (ZoningSwitch.On)
+            Address(card);
+        else
+            StateZipField(card);                          // zoning off (GOD-109): the state and ZIP code alone
         // GOD-21 (the design's screen 1): no headline nor count line here; the frame's step bar is the progress, and the
         // footer says what the check waits for (Start's words). The address, when the check waits for it, says why
         if (SetupSteps.AddressStep(_screen) is { } where && !SetupSteps.Done(where, _draft))
         {
-            _addressAsk = Muted(SetupSteps.AddressAsk, top: 4, wrap: true);
+            _addressAsk = Muted(ZoningSwitch.On ? SetupSteps.AddressAsk : StateZip.Needed, top: 4, wrap: true);
             card.Children.Add(_addressAsk);
         }
         // the suggestions together: one Accept (Ben's tweak: only ever a suggestion until the architect accepts it)
@@ -218,6 +221,50 @@ internal sealed class ProjectStep : ISetupStep
         card.Children.Add(lines);
     }
 
+    /// <summary>The tag of the state and ZIP code box, and of the line saying zoning isn't checked (zoning off).</summary>
+    internal const string StateZipTag = "setup.state_zip", ZoningOffTag = "setup.zoning_off";
+
+    /// <summary>Zoning off (GOD-109, <see cref="ZoningSwitch"/>): the project's state and ZIP code, the one thing that
+    /// decides which codes apply, in place of the address and Look up; typed into the saved address's ending (a street
+    /// saved before is kept: <see cref="StateZip.Into"/>), written on Save. Then one line: zoning isn't checked.</summary>
+    private void StateZipField(C.StackPanel card)
+    {
+        var f = _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address);
+        if (f is null)
+            return;
+        var saved = f.Current ?? _screen.ProjectAddress;
+        var row = new C.DockPanel();
+        var label = Words(StateZip.Label, Body, semibold: true);
+        label.Margin = new W.Thickness(0, 0, 8, 0);
+        label.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(label, C.Dock.Left);
+        row.Children.Add(label);
+        var shown = StateZip.Shown(_draft.Chosen(f.Mark), saved);
+        var box = new C.TextBox { Text = shown, VerticalContentAlignment = W.VerticalAlignment.Center, Tag = StateZipTag, MaxWidth = 160,
+                                  HorizontalAlignment = W.HorizontalAlignment.Left, MinWidth = 110 };
+        W.Automation.AutomationProperties.SetName(box, StateZip.Label);
+        box.ToolTip = Tip("The project's state and ZIP code decide which building codes apply (and keep a New York City project off the State's code).");
+        box.TextChanged += (_, _) =>
+        {
+            _do.Type(f.Mark, StateZip.Into(saved, box.Text));
+            SaveWords();
+        };
+        var hint = Muted(StateZip.Hint);
+        hint.IsHitTestVisible = false;
+        hint.Margin = new W.Thickness(6, 0, 0, 0);
+        hint.VerticalAlignment = W.VerticalAlignment.Center;
+        hint.Visibility = shown.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        var field = new C.Grid { HorizontalAlignment = W.HorizontalAlignment.Left };
+        field.Children.Add(box);
+        field.Children.Add(hint);
+        row.Children.Add(field);
+        card.Children.Add(row);
+        var off = Muted(ZoningSwitch.NotChecked + ". " + ZoningSwitch.Why, top: 6, wrap: true);
+        off.Tag = ZoningOffTag;
+        card.Children.Add(off);
+    }
+
     /// <summary>The address box's narrowest: wide enough for its "Address of the lot" hint and a short street number and name; the docked default (340 px) keeps one line.</summary>
     internal const double AddressMinWidth = 120;
 
@@ -254,11 +301,10 @@ internal sealed class ProjectStep : ISetupStep
         var open = ScreenOne.Settled(_screen, _draft);
         var facts = _screen.Steps.Where(SetupSteps.IsFact).ToList();
         var zone = facts.FirstOrDefault(s => s.Field?.Mark == Marks.Zone);
-        if (zone is not null)
-            Children.Add(Locked(Step(zone), open));
-        else
-            Children.Add(Locked(ZonePlaceholder(), open));
-        if (ScreenOne.ZoneAsk(_screen, _draft) is { } ask && !_c.Open.Contains(AskKey + ask.Value))
+        // zoning off (GOD-109): no district row, placeholder or ask (the zoning line is under the state and ZIP code)
+        if (ZoningSwitch.On)
+            Children.Add(Locked(zone is not null ? Step(zone) : ZonePlaceholder(), open));
+        if (ZoningSwitch.On && ScreenOne.ZoneAsk(_screen, _draft) is { } ask && !_c.Open.Contains(AskKey + ask.Value))
             Children.Add(Locked(Ask(ask.Value, ask.Words, ask.Source), open));
         var building = facts.Where(s => s.Field?.Mark is { } m && m != Marks.Zone && m != Marks.Address).ToList();
         if (building.Count > 0)

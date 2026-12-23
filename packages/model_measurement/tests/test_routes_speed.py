@@ -49,6 +49,38 @@ def old_own_h(tri) -> float:
     return max(min(np.hypot(*(x - k)) for k in corners) for x in candidates)
 
 
+def main_own_h(tri) -> float:
+    """remote._own_h as it was before the arrays (main, 2026-12-21), to set the new one against."""
+    a, b, c = (np.array(p, dtype=float) for p in tri)
+    corners = (a, b, c)
+    candidates = list(corners)
+    d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+    if abs(d) > 0:
+        ux = ((a @ a) * (b[1] - c[1]) + (b @ b) * (c[1] - a[1]) + (c @ c) * (a[1] - b[1])) / d
+        uy = ((a @ a) * (c[0] - b[0]) + (b @ b) * (a[0] - c[0]) + (c @ c) * (b[0] - a[0])) / d
+        inside = remote._inside_by_far(tri, float(ux), float(uy))
+        if inside is None:
+            inside = Polygon(tri).buffer(1e-9).covers(Point(ux, uy))
+        if inside:
+            candidates.append(np.array([ux, uy]))
+    sides = ((a, b), (b, c), (c, a))
+    m = np.empty((9, 2, 2))
+    rhs = np.empty((9, 2))
+    for i, (p, q) in enumerate(sides):                 # each perpendicular bisector against each side
+        mid, n = (p + q) / 2, np.array([-(q - p)[1], (q - p)[0]])
+        for j, (s, e) in enumerate(sides):
+            m[3 * i + j] = np.array([e - s, -n]).T
+            rhs[3 * i + j] = mid - s
+    solvable = np.flatnonzero(~(np.abs(np.linalg.det(m)) < 1e-12))
+    if len(solvable):
+        us = np.linalg.solve(m[solvable], rhs[solvable][:, :, None])[:, 0, 0]
+        for k, u in zip(solvable, us):
+            if -1e-12 <= u <= 1 + 1e-12:
+                s, e = sides[k % 3]
+                candidates.append(s + u * (e - s))
+    return max(min(np.hypot(*(x - k)) for k in corners) for x in candidates)
+
+
 def old_reached(tri, centres, r) -> bool:
     return bool((shapely.distance(Polygon(tri), shapely.points(centres)) < r - EPS).any())
 
@@ -263,6 +295,48 @@ def test_own_h_is_the_old_code_to_the_last_bit():
         got = remote._own_h(tuple((float(x), float(y)) for x, y in t))
         assert got == want and type(got) is type(want), t
         assert remote.own_h(t) == want and remote.own_h(t) == want, t
+
+
+def test_own_h_as_arrays_is_the_old_code_to_the_last_bit_on_many_triangles():
+    """The nine matrices and the corner distances built as arrays, the circumcentre in plain floats: the same h to the
+    last bit and of the same type, on triangles of every kind (far from the origin, thin, right, tiny, large)."""
+    rng = random.Random(7)
+    for _ in range(4000):
+        far = rng.random() < 0.3
+        ox, oy = (rng.uniform(-1e6, 1e6), rng.uniform(-1e6, 1e6)) if far else (rng.uniform(0, 3000), rng.uniform(0, 3000))
+        size = rng.choice((1e-3, 0.5, 3.0, 24.0, 300.0))
+        t = tuple((ox + rng.uniform(-size, size), oy + rng.uniform(-size, size)) for _ in range(3))
+        if rng.random() < 0.2:                       # thin: a corner a hair off the middle of the side opposite
+            t = (t[0], t[1], ((t[0][0] + t[1][0]) / 2 + rng.uniform(-1e-3, 1e-3), (t[0][1] + t[1][1]) / 2))
+        if rng.random() < 0.1:                       # right-angled, axis-aligned (the floors' own triangles)
+            t = ((ox, oy), (ox + size, oy), (ox, oy + size))
+        want, got = old_own_h(t), remote._own_h(t)
+        assert got == want and type(got) is type(want), t
+
+
+def test_own_h_as_arrays_is_the_old_code_on_triangles_that_overflow_or_hold_no_number():
+    """A corner at infinity, a NaN, coordinates whose squares overflow: the same h as the old code, NaN where it gave
+    NaN (review round 1: numpy's min and max pass a NaN through where Python's may not)."""
+    inf, nan = float("inf"), float("nan")
+    tris = [((1e308, 0.0), (-1e308, 0.0), (0.0, 1e-308)), ((inf, 0.0), (0.0, 1.0), (1.0, 1.0)),
+            ((nan, 0.0), (0.0, 1.0), (1.0, 1.0)), ((0.0, 0.0), (1.0, nan), (2.0, 0.0)),
+            ((1e200, 1e200), (-1e200, 3e200), (2e200, -1e200)), ((-inf, inf), (0.0, 0.0), (1.0, 0.0))]
+    rng = random.Random(11)
+    for _ in range(300):
+        t = [(rng.uniform(-10, 10), rng.uniform(-10, 10)) for _ in range(3)]
+        i, j = rng.randrange(3), rng.randrange(2)
+        t[i] = tuple(rng.choice((inf, -inf, nan)) if k == j else v for k, v in enumerate(t[i]))
+        tris.append(tuple(t))
+    with np.errstate(all="ignore"):
+        for t in tris:
+            try:
+                want = main_own_h(t)
+            except Exception as e:                       # shapely refuses some (a ring that can't close): so as ever
+                with pytest.raises(type(e)):
+                    remote._own_h(t)
+                continue
+            got = remote._own_h(t)
+            assert (got == want or (math.isnan(got) and math.isnan(want))) and type(got) is type(want), t
 
 
 def test_the_buffer_test_is_skipped_only_far_from_the_edges():
