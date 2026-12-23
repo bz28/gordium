@@ -50,6 +50,11 @@ public enum ChipResult
     HeldYes,
 }
 
+/// <summary>A chip's own answer in the draft just before a press (<see cref="RoomChips.Capture"/>): the architect's
+/// choice and whether their statement ("The unticked ones are No") covered it. A double click's second press puts it
+/// back (<see cref="RoomChips.Restore"/>).</summary>
+public readonly record struct ChipBefore(ChipChoice Choice, bool Stated);
+
 public static class RoomChips
 {
     /// <summary>What a chip shows: the architect's own answer first; else what the model holds; else (blank in the model)
@@ -183,22 +188,68 @@ public static class RoomChips
     /// <summary>The draft marker's words (hover and key).</summary>
     public const string DraftWords = "not saved yet";
 
-    /// <summary>A double click's second press, which presses the chip the first press was on again (a double click is two
-    /// clicks on one chip: blank → Yes → blank; the chip may be drawn again in between, so never the element under the
-    /// pointer then). A Mark No never sets one: its double click is Mark No once.</summary>
-    public static Action SecondPressOf(string list, string id, Action press)
+    /// <summary>The chip's own answer in the draft now, before a press: what a double click's second press puts back.</summary>
+    public static ChipBefore Capture(SetupDraft draft, string list, MarkDefinition mark, TickBox box)
     {
-        ArgumentNullException.ThrowIfNull(list);
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(press);
-        return press;
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(box);
+        return new(Choice(draft, list, mark, box.Id, box.Name), Stated(draft, list, mark, box.Id, box.Name));
     }
 
-    /// <summary>The longest a double click's second press may follow the first and still press the chip it began on (ms):
-    /// Windows' default double-click time, 500 ms, with room for a redraw.</summary>
-    public const long DoubleClickMs = 700;
+    /// <summary>A double click's second press: the chip as it was before the first (<paramref name="before"/>, from
+    /// <see cref="Capture"/>), the press undone, never pressed again (review round 1 of GOD-76: pressed again, a statement's
+    /// or Mark No's unsaved No went No → blank → Yes, and on Rooms you pass through a Yes loosens the route check). Its
+    /// choice and the statement's claim on it both put back; nothing else in the draft touched.</summary>
+    public static void Restore(SetupDraft draft, string list, MarkDefinition mark, TickBox box, ChipBefore before)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(box);
+        if (list == RoomsMarks.SleepingKey)
+        {
+            switch (before.Choice)
+            {
+                case ChipChoice.Yes: draft.TickRoom(box.Id, true); break;
+                case ChipChoice.No: draft.TickRoom(box.Id, false); break;
+                case ChipChoice.Blank: draft.LeaveRoomBlank(box.Id); break;
+                default: draft.ForgetRoom(box.Id); break;
+            }
+            draft.UnstateNotSleeping(box.Id);
+            if (before.Stated)
+                draft.StateNotSleeping([new SleepingRoomRow(box.Id, box.Name, null, false, null, "", false)]);
+            return;
+        }
+        if (before.Choice is ChipChoice.Yes or ChipChoice.No)
+            draft.TickMark(mark, box.Id, box.Name, before.Choice == ChipChoice.Yes);
+        else
+            draft.ForgetMarkTick(mark, box.Id);
+        if (before.Stated)
+            draft.StateMarksNo(mark, [(box.Id, box.Name)]);
+    }
 
-    /// <summary>Whether a second press at <paramref name="now"/> follows a chip click at <paramref name="at"/> closely enough
-    /// to be its double click (ms, Environment.TickCount64): a later one never presses that chip again.</summary>
-    public static bool WithinDoubleClick(long at, long now) => at > 0 && now >= at && now - at <= DoubleClickMs;
+    /// <summary>What is added to the system's double-click time for a chip's second press (ms): room for the chip to be
+    /// drawn again between the two presses.</summary>
+    public const long DoubleClickMarginMs = 200;
+
+    /// <summary>The longest a double click's second press may follow the first and still undo it (ms): the system's
+    /// double-click time (Windows' setting, GetDoubleClickTime: 500 ms by default, up to 5,000) plus
+    /// <see cref="DoubleClickMarginMs"/> (review round 1 of GOD-76: a fixed 700 ms lost the second press under a longer
+    /// setting).</summary>
+    public static long DoubleClickWindow(uint systemMs) => systemMs + DoubleClickMarginMs;
+
+    /// <summary>Whether a second press at <paramref name="now"/> follows a chip click at <paramref name="at"/> within
+    /// <paramref name="windowMs"/> (<see cref="DoubleClickWindow"/>; ms, Environment.TickCount64): a later one never
+    /// undoes that chip's press.</summary>
+    public static bool WithinDoubleClick(long at, long now, long windowMs) => at > 0 && now >= at && now - at <= windowMs;
+
+    /// <summary>The saved Yes chips of one level clicked (the page says how to change each: <see cref="HeldWords"/>):
+    /// drawn in that level's block, under its chips, where the architect clicked (the Revit eval of GOD-76: drawn below
+    /// every level, the note was screens away from the chip).</summary>
+    public static IReadOnlyList<TickBox> HeldIn(IReadOnlyList<TickBox> level, IReadOnlySet<string> open)
+    {
+        ArgumentNullException.ThrowIfNull(level);
+        ArgumentNullException.ThrowIfNull(open);
+        return level.Where(b => b.Held == true && b.Answer == TickAnswer.Yes && open.Contains(HeldKey(b.Id))).ToList();
+    }
 }

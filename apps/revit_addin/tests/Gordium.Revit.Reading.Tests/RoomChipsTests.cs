@@ -340,12 +340,15 @@ public sealed class RoomChipsTests
         // a double click is two clicks on the chip it began on (blank → Yes → blank: orchestrator, Dec 22): its second
         // press presses that chip again, never the element under the pointer, and a first press forgets any earlier one
         Assert.Contains("if (!SetupPages.SecondClick(e.ClickCount))\n            {\n                _lastChipClick = null;", chip, StringComparison.Ordinal);
-        Assert.Contains("e.Handled = true;\n            var again = _lastChipClick;\n            _lastChipClick = null;\n            if (RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64))\n                again?.Invoke();", chip, StringComparison.Ordinal);
+        Assert.Contains("e.Handled = true;\n            var again = _lastChipClick;\n            _lastChipClick = null;\n            if (RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))\n                again?.Invoke();", chip, StringComparison.Ordinal);
         // a second press long after (a keyboard press, a double click begun off any chip) never presses that chip
-        Assert.True(RoomChips.WithinDoubleClick(1_000, 1_400));
-        Assert.False(RoomChips.WithinDoubleClick(1_000, 3_000));
-        Assert.False(RoomChips.WithinDoubleClick(0, 100));
-        Assert.Contains("Press(ChipAction.Click);\n            _lastChipClick = RoomChips.SecondPressOf(list.Key, b.Id, () => Press(ChipAction.Click));", chip, StringComparison.Ordinal);
+        Assert.True(RoomChips.WithinDoubleClick(1_000, 1_400, RoomChips.DoubleClickWindow(500)));
+        Assert.False(RoomChips.WithinDoubleClick(1_000, 3_000, RoomChips.DoubleClickWindow(500)));
+        Assert.False(RoomChips.WithinDoubleClick(0, 100, RoomChips.DoubleClickWindow(500)));
+        // the second press undoes the first (RoomChips.Restore), never presses again
+        Assert.Contains("_do.ChipBefore(list.Key, list.Mark, b);", chip, StringComparison.Ordinal);
+        Assert.Contains("Press(ChipAction.Click);\n            _lastChipClick = () => _do.ChipBack(list.Key, list.Mark, b);", chip, StringComparison.Ordinal);
+        Assert.Contains("RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime()))", chip, StringComparison.Ordinal);
         Assert.Contains("pill.PreviewMouseRightButtonDown += (_, e) => right = !SetupPages.SecondClick(e.ClickCount);", chip, StringComparison.Ordinal);
         Assert.Contains("if (mine)\n                Press(ChipAction.MarkNo);", chip, StringComparison.Ordinal);
         Assert.Contains("protected override void OnToggle() => Pressed?.Invoke();", ui, StringComparison.Ordinal);
@@ -362,32 +365,116 @@ public sealed class RoomChipsTests
         Assert.DoesNotContain("_do.TickMark(list.Mark, b.Id, b.Name, tick.IsChecked", ui, StringComparison.Ordinal);
         Assert.DoesNotContain("protected override void OnToggle() { }", ui, StringComparison.Ordinal);
         Assert.Contains("_do.Chip(list.Key, list.Mark, b, a);", ui, StringComparison.Ordinal);
-        Assert.Contains("tick.Pressed = () =>\n        {\n            Press(ChipAction.Click);", ui, StringComparison.Ordinal);
+        Assert.Contains("tick.Pressed = () =>\n        {\n            _do.ChipBefore(list.Key, list.Mark, b);", ui.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.Contains("markNo.Click += (_, _) => Press(ChipAction.MarkNo);", ui, StringComparison.Ordinal);
         Assert.Contains("pill.MouseRightButtonUp += (_, e) =>", ui, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("if (RoomChips.Press(Draft, list, mark, box, action) == ChipResult.HeldYes)", flow, StringComparison.Ordinal);
+        Assert.Contains("RoomChips.Restore(Draft, list, mark, box, c.Before);", flow, StringComparison.Ordinal);    // a double click undone, never pressed twice
+        Assert.Contains("ChipBefore = (list, mark, box) => _chipBefore = (list, box.Id, RoomChips.Capture(Draft, list, mark, box)),", flow, StringComparison.Ordinal);
     }
 
-    /// <summary>Orchestrator's decision (Dec 22): a double click on any chip list is two clicks, blank → Yes → blank, so
-    /// an accidental double click never leaves an answer, never the less strict one.</summary>
-    [Theory]
-    [InlineData(RoomsMarks.SleepingKey)]
-    [InlineData("locked")]
-    [InlineData("pass_through")]
-    public void A_double_click_on_a_blank_chip_ends_blank_on_every_list(string list)
+    private static MarkedElement MarkRoom(string id, string name, MarkDefinition mark, bool? value)
     {
-        foreach (var held in new bool?[] { null })
-        {
-            var (first, r1) = RoomChips.Next(held, preTicked: false, stated: false, ChipChoice.None, ChipAction.Click);
-            Assert.Equal((ChipChoice.Yes, ChipResult.Changed), (first, r1));
-            var (second, r2) = RoomChips.Next(held, preTicked: false, stated: false, first, ChipAction.Click);
-            Assert.Equal(ChipResult.Changed, r2);
-            Assert.Equal(TickAnswer.Blank, RoomChips.Shown(held, false, false, second));
-        }
-        Assert.NotNull(list);
-        var pressed = 0;
-        RoomChips.SecondPressOf(list, "r1", () => pressed++)();
-        Assert.Equal(1, pressed);                                                 // the second press presses the same chip
+        var room = Room(id, name);
+        if (value is { } v)
+            room = room with { Instance = new Dictionary<Guid, MarkValue>(room.Instance) { [mark.Guid] = new(true, v ? 1 : 0) } };
+        return room;
+    }
+
+    /// <summary>A double click: the first press, then the second undoing it (as the add-in does: SetupFlow's ChipBefore,
+    /// Chip, ChipBack), both on the chip as first drawn.</summary>
+    private static void DoubleClick(SetupDraft draft, string list, MarkDefinition mark, TickBox drawn)
+    {
+        var before = RoomChips.Capture(draft, list, mark, drawn);
+        RoomChips.Press(draft, list, mark, drawn, ChipAction.Click);
+        RoomChips.Restore(draft, list, mark, drawn, before);
+    }
+
+    /// <summary>Review round 1 of GOD-76 (P1): a double click on a chip showing an unsaved No, from the statement or from
+    /// Mark No, ends on that No, never an unsaved Yes Save writes (pressed twice it went No → blank → Yes; on Rooms you
+    /// pass through a Yes loosens the route check). Every chip list, both kinds of No, and a blank.</summary>
+    [Theory]
+    [InlineData("can_be_locked", "stated")]
+    [InlineData("can_be_locked", "mark_no")]
+    [InlineData("can_be_locked", "blank")]
+    [InlineData("pass_through", "stated")]
+    [InlineData("pass_through", "mark_no")]
+    [InlineData("pass_through", "blank")]
+    public void A_double_click_on_a_mark_chip_ends_where_it_began(string key, string start)
+    {
+        var mark = key == "can_be_locked" ? Marks.CanBeLocked : Marks.PassThrough;
+        var model = Model(MarkRoom("bath", "Bath", mark, true), MarkRoom("corridor", "Corridor", mark, null));
+        var line = SetupChecklist.Build(model, [], "building", routes: true).Single(l => l.Key == key);
+        var draft = new SetupDraft();
+        TickBox Box(string id) => TickBoxes.Of(line, draft).Boxes.Single(b => b.Id == id);
+        if (start == "stated")
+            draft.StateMarksNo(mark, [("corridor", Box("corridor").Name)]);
+        else if (start == "mark_no")
+            RoomChips.Press(draft, key, mark, Box("corridor"), ChipAction.MarkNo);
+        var was = Box("corridor").Answer;
+        Assert.Equal(start == "blank" ? TickAnswer.Blank : TickAnswer.No, was);
+        var writes = TickBoxes.Writes(line, draft).Select(w => (w.Element, w.Value.Integer)).ToList();
+        DoubleClick(draft, key, mark, Box("corridor"));
+        Assert.Equal(was, Box("corridor").Answer);
+        Assert.Equal(writes, TickBoxes.Writes(line, draft).Select(w => (w.Element, w.Value.Integer)).ToList());
+        Assert.DoesNotContain(TickBoxes.Writes(line, draft), w => w.Element == "corridor" && w.Value.Integer == 1);
+        Assert.Equal(start == "stated", RoomChips.Stated(draft, key, mark, "corridor", Box("corridor").Name));
+    }
+
+    /// <summary>The same on the Sleeping rooms chips: a stated No, a Mark No, a blank and Gordium's pre-tick each end as
+    /// they began after a double click; nothing Save writes changes.</summary>
+    [Theory]
+    [InlineData("stated")]
+    [InlineData("mark_no")]
+    [InlineData("blank")]
+    [InlineData("pre_ticked")]
+    public void A_double_click_on_a_sleeping_chip_ends_where_it_began(string start)
+    {
+        var draft = Seen(House);
+        var id = start == "pre_ticked" ? "bed1" : "den";
+        if (start == "stated")
+            draft.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(House, draft), draft));
+        else if (start == "mark_no")
+            Press(House, draft, id, ChipAction.MarkNo);
+        var was = Chip(House, draft, id).Answer;
+        var writes = Writes(House, draft).Select(w => (w.Element, w.Value.Integer)).ToList();
+        var stated = RoomChips.Stated(draft, RoomsMarks.SleepingKey, Marks.SleepingRoom, id, Chip(House, draft, id).Name);
+        Assert.Equal(start is "stated" or "mark_no" ? TickAnswer.No : start == "pre_ticked" ? TickAnswer.Yes : TickAnswer.Blank, was);
+        DoubleClick(draft, RoomsMarks.SleepingKey, Marks.SleepingRoom, Chip(House, draft, id));
+        Assert.Equal(was, Chip(House, draft, id).Answer);
+        Assert.Equal(writes, Writes(House, draft).Select(w => (w.Element, w.Value.Integer)).ToList());
+        Assert.Equal(stated, RoomChips.Stated(draft, RoomsMarks.SleepingKey, Marks.SleepingRoom, id, Chip(House, draft, id).Name));
+    }
+
+    /// <summary>The double-click window is the system's own time plus a margin (review round 1 of GOD-76: a fixed 700 ms
+    /// lost the second press under a longer Windows setting).</summary>
+    [Fact]
+    public void The_double_click_window_follows_the_system_setting()
+    {
+        Assert.Equal(500 + RoomChips.DoubleClickMarginMs, RoomChips.DoubleClickWindow(500));
+        Assert.True(RoomChips.WithinDoubleClick(1_000, 2_500, RoomChips.DoubleClickWindow(1_400)));
+        Assert.False(RoomChips.WithinDoubleClick(1_000, 2_500, RoomChips.DoubleClickWindow(500)));
+    }
+
+    /// <summary>The Revit eval of GOD-76: a saved Yes clicked says how to change it in its own level's block, under the
+    /// chip clicked, never below every level.</summary>
+    [Fact]
+    public void A_saved_yes_note_is_drawn_in_its_own_level()
+    {
+        var upstairs = Room("bed9", "Bedroom 9", sleeping: true) with { LevelName = "Level 3" };
+        var model = Model(Room("den", "Den"), Room("bed2", "Bedroom 2", sleeping: true), upstairs);
+        var draft = Seen(model);
+        var list = TickBoxes.Sleeping(SleepingRooms.Rows(model, draft), draft);
+        var open = new HashSet<string>(StringComparer.Ordinal) { RoomChips.HeldKey("bed2") };
+        var levels = TickBoxes.Levels(list);
+        Assert.Equal(["bed2"], RoomChips.HeldIn(levels.Single(l => l.Level == "Level 1").Boxes, open).Select(b => b.Id));
+        Assert.Empty(RoomChips.HeldIn(levels.Single(l => l.Level == "Level 3").Boxes, open));
+        var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var ticks = ui[ui.IndexOf("private W.UIElement Ticks(TickList list, ChecklistLine? line, bool needs)", StringComparison.Ordinal)..];
+        ticks = ticks[..ticks.IndexOf("ChipLegend(list)", StringComparison.Ordinal)];
+        // drawn inside the level loop, right after that level's chips
+        Assert.Contains("inside.Children.Add(chips);\n            // a saved Yes clicked", ticks, StringComparison.Ordinal);
+        Assert.Contains("foreach (var held in RoomChips.HeldIn(all, _seen))", ticks, StringComparison.Ordinal);
     }
 }

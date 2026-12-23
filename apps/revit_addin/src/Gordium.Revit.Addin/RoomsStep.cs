@@ -23,7 +23,8 @@ namespace Gordium.Revit.Addin;
 /// </summary>
 internal sealed class RoomsStep : ISetupStep
 {
-    /// <summary>The chip a double click began on, pressed again by its second press (RoomChips.SecondPressOf), or null.</summary>
+    /// <summary>The undo of the chip click a double click began with (RoomChips.Restore, through SetupView.ChipBack), run
+    /// by its second press, or null.</summary>
     private static Action? _lastChipClick;
 
     /// <summary>When <see cref="_lastChipClick"/> was set: a second press counts only within a double click's time of it
@@ -657,13 +658,14 @@ internal sealed class RoomsStep : ISetupStep
             foreach (var b in boxes)
                 chips.Children.Add(Box(list, b));
             inside.Children.Add(chips);
-        }
-        // a saved Yes clicked: nothing changed, how to change it said (GOD-76: a blank can't be written over it)
-        foreach (var held in list.Boxes.Where(b => b.Held == true && b.Answer == TickAnswer.Yes && _open.Contains(RoomChips.HeldKey(b.Id))))
-        {
-            var note = Muted(RoomChips.HeldWords(RoomNames.NormalCase(held.Name)), top: 4, wrap: true);
-            note.Tag = HeldTag;
-            inside.Children.Add(note);
+            // a saved Yes clicked: nothing changed, how to change it said (GOD-76: a blank can't be written over it), in
+            // its own level's block, under the chip clicked (the Revit eval: below every level, it was screens away)
+            foreach (var held in RoomChips.HeldIn(all, _seen))
+            {
+                var note = Muted(RoomChips.HeldWords(RoomNames.NormalCase(held.Name)), top: 4, wrap: true);
+                note.Tag = HeldTag;
+                inside.Children.Add(note);
+            }
         }
         if (list.Boxes.Count > 0)
             inside.Children.Add(ChipLegend(list));            // one key for every page's chips
@@ -1286,6 +1288,10 @@ internal sealed class RoomsStep : ISetupStep
     internal const string MarkNoTag = "setup.chip_mark_no";
     internal const string DraftTag = "setup.chip_draft";
     internal const string HeldTag = "setup.chip_held";
+
+    /// <summary>The system's double-click time (ms): Windows' own setting, never a fixed figure.</summary>
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDoubleClickTime();
     internal const string AskTag = "setup.chip_ask";
 
     /// <summary>A chip that never toggles itself: its press goes to RoomChips (GOD-76), which decides the answer from
@@ -1354,8 +1360,9 @@ internal sealed class RoomsStep : ISetupStep
         }
         tick.Pressed = () =>
         {
+            _do.ChipBefore(list.Key, list.Mark, b);           // what a double click's second press puts back
             Press(ChipAction.Click);
-            _lastChipClick = RoomChips.SecondPressOf(list.Key, b.Id, () => Press(ChipAction.Click));
+            _lastChipClick = () => _do.ChipBack(list.Key, list.Mark, b);
             _lastChipClickAt = Environment.TickCount64;
         };
         // Mark No: on every chip not showing a No (a No is cleared by a click on it)
@@ -1393,7 +1400,7 @@ internal sealed class RoomsStep : ISetupStep
             e.Handled = true;
             var again = _lastChipClick;
             _lastChipClick = null;
-            if (RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64))
+            if (RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))
                 again?.Invoke();
         };
         // a right-click on the chip does as its Mark No (no menu); only one begun on this chip, never a double
