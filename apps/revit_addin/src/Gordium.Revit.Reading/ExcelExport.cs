@@ -132,6 +132,7 @@ public static class ExcelExport
         ArgumentNullException.ThrowIfNull(project);
         var bad = new HashSet<char>("<>:\"/\\|?*");
         var safe = new string([.. project.Select(c => c < 32 || bad.Contains(c) ? '_' : c)]).Trim().TrimEnd('.');
-        return $"{(safe.Length == 0 ? "Project" : safe)} Gordium zoning and code {checkedAt.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture)}.xlsx";
+        // zoning off (GOD-109): the workbook has no zoning in it, so its name says code only
+        return $"{(safe.Length == 0 ? "Project" : safe)} Gordium {(ZoningSwitch.On ? "zoning and code" : "code")} {checkedAt.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture)}.xlsx";
     }
 }
