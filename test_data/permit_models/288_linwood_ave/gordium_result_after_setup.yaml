@@ -36,7 +36,7 @@ egress_rows:
   general.bc_1010_1_3_2_sliding_door_latch:
     needs_review: 36
   general.bc_1010_2_8_panic_hardware:
-    needs_review: 36
+    not_applicable: 36
   general.bc_1011_10_spiral_stairways:
     needs_review: 1
   general.bc_1011_11_stair_handrails:
@@ -814,7 +814,7 @@ egress_results:
   general.bc_1010_2_8_2_electrical_rooms: needs_review
   general.bc_1010_2_8_3_panic_hardware_installation: needs_review
   general.bc_1010_2_8_4_balanced_doors: needs_review
-  general.bc_1010_2_8_panic_hardware: needs_review
+  general.bc_1010_2_8_panic_hardware: not_applicable
   general.bc_1010_2_9_access_control: needs_review
   general.bc_1010_2_door_operations: needs_review
   general.bc_1010_3_1_1_egress_component: needs_review

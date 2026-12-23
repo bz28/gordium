@@ -3719,7 +3719,8 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Class I hose connections in exit stairways and passageways (BCNYS 905.4)
-  applies_when: standpipe_class_i_connections
+  applies_when: standpipe_class_i_connections or (not occupancy_group in ["R-3"] and not (occupancy_group in ["R-2"]
+    and townhouse_units and separate_means_of_egress))
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -3758,12 +3759,35 @@ rules:
       connection reaches the floor areas next to it), at a mall''s public entrances and its exit passageway and corridor entrances,
       at the roof or the highest landing with roof access per 1011.12 where the roof''s slope is under 4 in 12, and more where
       the fire code official asks (a floor''s most remote point over 150 feet from one, 200 feet sprinklered): a person''s
-      check.'
+      check. Where the building states no Class I or Class III system, it is still asked while
+      905.3.1 (Class III standpipes by height) may require one.'
   - given:
       standpipe_class_i_connections: false
+      occupancy_group: R-3
     expect: not_applicable
     note: 'No Class I hose connections in the building (no standpipe system, or a Class II system only), as the building
-      states it: not applicable.'
+      states it, in a building 905.3 asks no standpipes of (Group R-3): not applicable.'
+  - given:
+      standpipe_class_i_connections: false
+      occupancy_group: R-2
+      townhouse_units: true
+      separate_means_of_egress: true
+    expect: not_applicable
+    note: 'No Class I hose connections, in Group R-2 townhouses with a separate means of egress (905.3''s exception): not
+      applicable.'
+  - given:
+      standpipe_class_i_connections: false
+      occupancy_group: R-2
+      townhouse_units: false
+    expect: needs_review
+    note: 'No Class I hose connections stated, but whether 905.3.1 requires a standpipe system here isn''t settled (the floors''
+      heights over the fire department''s access, four or more stories): if it does, its hose connections go where 905.4 says,
+      so a person checks, never not applicable while that is open (the correctness audit, 2026-12-21).'
+  - given:
+      standpipe_class_i_connections: false
+    expect: needs_review
+    note: 'No Class I hose connections stated, and the group not stated: whether a standpipe system is required isn''t settled,
+      so a person checks.'
   - given:
       standpipe_class_i_connections: true
     expect: needs_review
@@ -3775,11 +3799,22 @@ rules:
     connections; the building facts'' marks, PR B, 2026-11-28).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: applies_when
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the twelve-unit apartment read 905.4 "not applicable as you stated: the building
+      has no standpipe system" while 905.3.1 (whether Class III standpipes are required: four or more stories, a floor more
+      than 30 feet above the fire department''s access) was still in review; if they are, their hose connections are 905.4''s.
+      A stated "no standpipe system" now sets it aside only in a building 905.3''s exceptions leave out (Group R-3, Group R-2
+      townhouses with a separate means of egress), as 905.3.1''s own applies_when reads them; anywhere else it needs review,
+      the person checking 905.3.1 and 905.4 together.'
 - id: general.bc_905_4_1_standpipe_protection
   kind: flag
   topic: means_of_egress
   title: Protection of standpipe risers and laterals (BCNYS 905.4.1)
-  applies_when: standpipe_class_i_connections
+  applies_when: standpipe_class_i_connections or (not occupancy_group in ["R-3"] and not (occupancy_group in ["R-2"]
+    and townhouse_units and separate_means_of_egress))
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -3795,12 +3830,20 @@ rules:
     expect: needs_review
     note: 'Where a Class I or Class III standpipe system is installed (Class III through 905.6 and 905.6.1), required or not
       (901.2), its risers and laterals not in an interior exit stairway have the fire resistance the building''s vertical
-      enclosures need (laterals left unenclosed in a building sprinklered throughout): a person''s check.'
+      enclosures need (laterals left unenclosed in a building sprinklered throughout): a person''s check. Where the building states no Class I or Class III system, it is still asked while
+      905.3.1 (Class III standpipes by height) may require one.'
   - given:
       standpipe_class_i_connections: false
+      occupancy_group: R-3
     expect: not_applicable
     note: 'No Class I risers or laterals in the building (no standpipe system, or a Class II system only), as the building
-      states it: not applicable.'
+      states it, in a building 905.3 asks no standpipes of (Group R-3): not applicable.'
+  - given:
+      standpipe_class_i_connections: false
+      occupancy_group: B
+    expect: needs_review
+    note: 'No Class I risers or laterals stated, but whether 905.3.1 requires a standpipe system here isn''t settled: if it
+      does, its risers and laterals are protected as 905.4.1 says, so a person checks.'
   - given:
       standpipe_class_i_connections: true
     expect: needs_review
@@ -3812,6 +3855,13 @@ rules:
     connections; the building facts'' marks, PR B, 2026-11-28).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: applies_when
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'As for 905.4 (the correctness audit, 2026-12-21): a stated "no Class I connections" sets it aside only where 905.3''s
+      exceptions leave standpipes out (Group R-3, Group R-2 townhouses with a separate means of egress); anywhere else 905.3.1
+      may still require a system, so a person checks.'
 - id: general.bc_905_4_2_standpipe_interconnection
   kind: flag
   topic: means_of_egress

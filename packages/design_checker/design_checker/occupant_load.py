@@ -138,6 +138,17 @@ CORRIDOR_OTHER_LEVELS = ("another level's occupants reach the building's corrido
                          "mezzanine, stairs converging or discharging into one: 1004.2.2, 1004.2.3, 1005.6), so the "
                          "story's occupant load doesn't bound the corridor's: " + CORRIDOR_BY_HAND)
 CORRIDOR_NO_STORY = "the story's occupant load isn't worked out, so the corridor's isn't either: " + CORRIDOR_BY_HAND
+# the building states none do, but the model's routes bring another story's occupants through the corridor (the
+# 2026-12-21 correctness audit: Stair 2 discharging into the first floor's corridor, under a stated No): the statement
+# isn't taken for that corridor, and the story's load doesn't bound it
+CORRIDOR_STATED_CONTRADICTED = ("the building states that no other level's occupants reach its corridors, but the "
+                                "model's routes show they may come into this one from {rooms} (a stair to another story "
+                                "there, with no exterior exit door of its own on this story: 1004.2.3, 1028.2), so the "
+                                "statement isn't taken for this corridor and the story's occupant load doesn't bound "
+                                "it: " + CORRIDOR_BY_HAND)
+CORRIDOR_STAIR_IN_IT = ("the building states that no other level's occupants reach its corridors, but the model's "
+                        "routes show a stair to another story standing in this corridor (1004.2.3), so the statement "
+                        "isn't taken for it and the story's occupant load doesn't bound it: " + CORRIDOR_BY_HAND)
 # the story's load waits on its rooms' functions (the model gives the rest): the corridor's ask is those functions, the
 # room mark Gordium: Function on the rooms that lack one (its `more`: FUNCTION_ROOMS), never a load worked out by hand
 CORRIDOR_NO_FUNCTION = ("the story's occupant load isn't worked out until its rooms' functions are set, so the "
@@ -460,13 +471,21 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     unread_model = list(dict.fromkeys(p[part_rules.UNREAD] for p in spaces if isinstance(p, dict)
                                       and p.get(part_rules.UNREAD) and p.get("within") is None))
     later = []                                    # the doors other stories' occupants may pass (_other_stories)
+    room_names = {p["id"]: p.get("name") or p["id"] for p in spaces + list(corridors.values())
+                  if isinstance(p, dict) and "id" in p}
+    _through = lambda story: _others_through(   # noqa: E731 (the corridors the model brings other stories through)
+        [c for c in corridors.values() if c.get("within") == story["id"]],
+        [d for d in doors if d.get("within") == story["id"]],
+        [p for p in spaces if isinstance(p, dict) and p.get("within") == story["id"]],
+        (description or {}).get("passages") if isinstance(description, dict) else None, room_names)
     for story in parts.get("story") or []:
         if not every or unread_model:                    # a room left out: no load is known, never a smaller one
             why = "; ".join(unread_model) or UNREAD_ROOMS     # (no room read at all: its words, never "no room on
             for p in [p for p in spaces if p.get("within") == story["id"]]:   # the story holds a load", the eval)
                 p["not_measured"]["space_occupant_load"] = why
             story["not_measured"]["story_occupant_load"] = why
-            _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
+            _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building,
+                            _through(story))
             _door_loads([d for d in doors if d.get("within") == story["id"]], {}, {}, why, building)
             continue
         mine = [p for p in spaces if p.get("within") == story["id"]]
@@ -602,7 +621,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             story["not_measured"]["story_occupant_load"] = STORY_NONE if here else STORY_EMPTY
         _bounds(story, mine, rooms, factors, building,
                 [cid for cid, c in corridors.items() if c.get("within") == story["id"]])
-        _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
+        _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building,
+                        _through(story))
         for cid, c in corridors.items():               # a corridor holds none of its own (a function on one: unknown)
             if c.get("within") == story["id"] and function_of(rooms.get(cid)) is None:
                 own[cid] = (0.0, 0.0)
@@ -880,7 +900,58 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
                     levels=came, up=_tenth(up, "up"), down=_tenth(down, "up"), side=_tenth(side, "up"))
 
 
-def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:
+def _others_through(corridors: list, doors: list, spaces: list, passages: list, names: dict) -> dict:
+    """{corridor id: the rooms (by name) the model's routes say other stories' occupants may come into it from}: a
+    room the routes place a stair from another story's occupants in (a door's `egress_through["other_levels"]
+    ["placed"]`, model_measurement/routes/serves.py: a room holding a stair, or an exit stair that may discharge on
+    the story; the corridor itself, where a stair stands in it), reaching the corridor through doors and passages (room
+    separation lines) across rooms with no exterior exit door at discharge of their own. A room or exit stair with
+    such a door of its own is left out (it may discharge there, as the statement says: 1028.2). Where the stairs
+    aren't placed (`space_holds_stairs` not measured: every room would be one), nothing is shown and the statement
+    stands. The routes can say only "may": this is the superset the statement can't be taken over, said as a may
+    (round 2 of the review: a "certain" reading oscillated between missing ways and firing on maybes)."""
+    mine = {c["id"] for c in corridors}
+    spaces = [p for p in spaces if isinstance(p, dict) and "id" in p]
+    if any("space_holds_stairs" in (p.get("not_measured") or {}) for p in spaces):
+        return {}                                                # stairs not placed: nothing shown
+    exits = {p["id"] for p in spaces if (p.get("measures") or {}).get("space_is_exit") is True}
+    out = {}
+    links, out_own, placed = [], set(), set()
+    for d in doors:
+        more = d.get("more") if isinstance(d.get("more"), dict) else {}
+        sides = [x for x in more.get("sides") or [] if isinstance(x, str)]
+        if "outside" in sides and more.get("exit_kind") == "exterior_at_discharge":
+            out_own |= {x for x in sides if x != "outside"}
+        if len(sides) == 2 and "outside" not in sides:
+            links.append(tuple(sides))
+        through = more.get("egress_through") if isinstance(more.get("egress_through"), dict) else {}
+        other = through.get("other_levels") if isinstance(through.get("other_levels"), dict) else {}
+        placed |= {x for x in other.get("placed") or [] if isinstance(x, str)}
+    links += [tuple(x["rooms"]) for x in passages or [] if isinstance(x, dict) and isinstance(x.get("rooms"), list)
+              and len(x["rooms"]) == 2]
+    for src in sorted(placed):
+        if src in mine:                                          # placed in the corridor itself (in it, whatever its
+            out.setdefault(src, []).append(None)                 # doors outside): said so (None), not "from" it
+            if src in out_own:
+                continue
+        if src in out_own:
+            continue
+        seen, todo = {src}, [src]
+        while todo:
+            here = todo.pop()
+            for a, b in links:
+                there = b if a == here else a if b == here else None
+                if there is None or there in seen:
+                    continue
+                seen.add(there)
+                if there in mine:                                # reached; walked on from where it has no
+                    out.setdefault(there, []).append(names.get(src, src))   # door out (a corridor beyond: round 3)
+                if there not in exits and there not in out_own:
+                    todo.append(there)
+    return {k: list(dict.fromkeys(v)) for k, v in out.items()}
+
+
+def _corridor_loads(story: dict, mine: list, building: dict | None, through: dict | None = None) -> None:
     """Each corridor's occupant load (1020.3, Table 1020.3; 1005.3.2): the occupants whose egress the corridor
     serves, which the routes don't split between a story's corridors. It is bounded by the story's own load only
     where no other level's occupants can reach the corridor: 1004.2.3 adds no other story's load "other than for
@@ -890,7 +961,8 @@ def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:
     a corridor (`other_level_egress_into_corridors: false`). Then two readings: none (the least it can serve) and
     the whole story's (its upper reading): a rule reading it passes only at the whole story's load and fails only
     at none, else needs review. Otherwise not worked out, with why (never the story's load as if it were the
-    corridor's)."""
+    corridor's). Where the model's routes bring another story's occupants through a corridor (`through`:
+    _others_through), the statement isn't taken for it: not worked out, saying so."""
     if not mine:
         return
     bounded = isinstance(building, dict) and building.get(OTHER_LEVELS) is False
@@ -901,7 +973,11 @@ def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:
         load = max(got) if got else None
     for c in mine:
         c["measures"].pop("corridor_occupant_load", None)
-        if not bounded:
+        if bounded and (through or {}).get(c["id"]):       # the statement the model contradicts: not taken here
+            c["not_measured"]["corridor_occupant_load"] = (    # a stair in it said first (None: _others_through)
+                CORRIDOR_STAIR_IN_IT if None in through[c["id"]] else
+                CORRIDOR_STATED_CONTRADICTED.format(rooms=", ".join(through[c["id"]])))
+        elif not bounded:
             c["not_measured"]["corridor_occupant_load"] = (CORRIDOR_OTHER_LEVELS if isinstance(building, dict) and
                                                            building.get(OTHER_LEVELS) is True else
                                                            CORRIDOR_NOT_RULED_OUT)
