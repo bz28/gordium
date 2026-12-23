@@ -285,6 +285,7 @@ pieces:
   325-3B:height_of_building:
     - what: How building height is measured
       all: {status: rulebook, rules: [height, yard_projections]}
+      R-2c: {status: rulebook, rules: [height, yard_projections, whole_row_on_one_lot]}
 
   325-3B:home_occupation:
     - lines: [[12, 26, 30], [13, 3, 17], [13, 20, 34]]
@@ -548,6 +549,7 @@ pieces:
       what: "Columns 11 to 15: front, side and rear yards (the rear yard opposite the address street on a corner or
         through lot)"
       all: {status: rulebook, rules: [front_yard, side_yards, rear_yard, yard_projections, height], mapped: "Columns 11 to 15 are the chart's yard rows (p.3), which these rules check."}
+      R-2c: {status: rulebook, rules: [front_yard, side_yards, rear_yard, yard_projections, height, whole_row_on_one_lot], mapped: "Columns 11 to 15 are the chart's yard rows (p.3), which these rules check."}
     - lines: [[26, 4, 9]]
       what: "Column 16: minimum height"
       all:
@@ -811,7 +813,8 @@ pieces:
 
   325-16C:
     - what: Extra height when every yard grows a foot per foot (at most 10%), stories never exceeded
-      all: {status: rulebook, rules: [height, stories, yard_projections]}
+      R-1a, R-1b, R-2a, R-2b, R-3a, R-3aa, R-3b, RU: {status: rulebook, rules: [height, stories, yard_projections]}
+      R-2c: {status: rulebook, rules: [height, stories, yard_projections, whole_row_on_one_lot]}
 
   325-16D:
     - what: U-1 District gorge areas
@@ -853,18 +856,29 @@ pieces:
         rules: [front_yard, side_yards, rear_yard, height, yard_projections, lot_coverage]
         mapped: The yard rules (and the height bonus, which grows the yards) use the yards defined from §325-18A
           (definition yard_projections); lot coverage counts porches and decks through building_area (§325-8A(10)).
+      R-2c:
+        status: rulebook
+        rules: [front_yard, side_yards, rear_yard, height, yard_projections, lot_coverage, whole_row_on_one_lot]
+        mapped: The yard rules (and the height bonus, which grows the yards) use the yards defined from §325-18A
+          (definition yard_projections); lot coverage counts porches and decks through building_area (§325-8A(10)).
   325-18B:
     - lines: [[49, 13, 16]]
       what: Eaves may project at most 2 ft into a required yard
-      all: {status: rulebook, rules: [yard_projections], also: [front_yard, side_yards, rear_yard, height]}
+      R-1a, R-1b, R-2a, R-2b, R-3a, R-3aa, R-3b, RU: {status: rulebook, rules: [yard_projections], also: [front_yard, side_yards, rear_yard, height]}
+      R-2c: {status: rulebook, rules: [yard_projections, whole_row_on_one_lot], also: [front_yard, side_yards, rear_yard, height]}
     - lines: [[49, 13, 16]]
       what: Windowsills, belt courses, cornices and other features may project at most 2 ft
-      all:
+      R-1a, R-1b, R-2a, R-2b, R-3a, R-3aa, R-3b, RU:
         status: missing
         priority: low
-        why: A massing model shows eaves only; a feature drawn as part of the solid is measured as the building, so it
-          can only be stricter than the law (never a false pass).
+        why: &features_eaves_only A massing model shows eaves only; a feature drawn as part of the solid is measured as
+          the building, so it can only be stricter than the law (never a false pass).
         also: [front_yard, side_yards, rear_yard, height, yard_projections]
+      R-2c:
+        status: missing
+        priority: low
+        why: *features_eaves_only
+        also: [front_yard, side_yards, rear_yard, height, yard_projections, whole_row_on_one_lot]
   325-18C:
     - what: U-1 Zone setback next to a residential zone
       all: {status: not_applicable, why: Applies to buildings in the U-1 Zone., quote: in the U-1 Zone}
