@@ -375,8 +375,9 @@ internal sealed class MoreFactsStep : ISetupStep
     private W.UIElement ChecklistLine(ChecklistItem i)
     {
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ChecklistRowTag };
-        var control = _c.Answer(i.Field, i.Choices, i.Title);
-        ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
+        var control = (W.FrameworkElement)_c.Answer(i.Field, i.Choices, i.Title);
+        // 8 px seen before the answer; a switch's undo arrow brings its own blank padding (the title keeps its width, 03f)
+        control.Margin = new W.Thickness(YesNoSwitch.GapBefore(control, 8), 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
         row.Children.Add(control);
         // what its answer can settle (plan A3: the biggest first; C6: alone, and with which others): the count beside its
@@ -469,7 +470,7 @@ internal sealed class MoreFactsStep : ISetupStep
             var control = (W.FrameworkElement)(picked ? _c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title) : _c.Control(f, shown, chosen));
             if (control is C.TextBox box)
                 box.Width = 64;
-            control.Margin = new W.Thickness(8, 0, 0, 0);
+            control.Margin = new W.Thickness(YesNoSwitch.GapBefore(control, 8), 0, 0, 0);
             control.VerticalAlignment = W.VerticalAlignment.Center;
             C.DockPanel.SetDock(control, C.Dock.Right);
             row.Children.Add(control);

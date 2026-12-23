@@ -31,6 +31,17 @@ internal static class YesNoSwitch
     /// <summary>The tag of <see cref="Answer"/>'s row (the switch and its undo arrow; the renders find it).</summary>
     internal const string AnswerTag = "answer.yes_no";
 
+    /// <summary>The undo arrow's padding on each side: blank space around the arrow that is already part of the gap
+    /// before the switch.</summary>
+    private const double UndoPad = 4;
+
+    /// <summary>The margin to leave before an answer control so the gap the eye sees is <paramref name="gap"/>. An
+    /// <see cref="Answer"/> row starts with its undo arrow's padding (blank, and the whole slot is blank while the arrow is
+    /// hidden), so it needs that much less. A checklist line's title keeps that width (render 03f; GOD-54 once left five
+    /// titles 78 px wide, under the 80 px floor).</summary>
+    internal static double GapBefore(W.FrameworkElement control, double gap) =>
+        Equals(control.Tag, AnswerTag) ? Math.Max(0, gap - UndoPad) : gap;
+
     /// <summary>A side's look: the panel's ToggleButton (PanelStyles.xaml) but for keyboard focus, a 2 px dashed ring in
     /// the muted ink inside the side (its own, in place of the shared focus.ring: <see cref="OwnRing"/>), never the accent
     /// outline the selected side wears. A side just clicked to take its
@@ -205,11 +216,12 @@ internal static class YesNoSwitch
         };
         arrow.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);
         // its place kept while hidden (nothing unsaved to undo), so the switch never moves when it comes or goes, in a
-        // row held to the right (Setup) or to the left (the questions) alike
+        // row held to the right (Setup) or to the left (the questions) alike; 2 px from the switch, whose frame and side
+        // margin add 3 more, so the arrow reads as the switch's own while the title beside it keeps its width (03f)
         var canUndo = YesNoSwitchState.CanUndo(chosen, held);
         var undo = new C.Button
         {
-            Content = arrow, Tag = UndoTag, ToolTip = words, Padding = new W.Thickness(4), Margin = new W.Thickness(0, 0, 4, 0),
+            Content = arrow, Tag = UndoTag, ToolTip = words, Padding = new W.Thickness(UndoPad), Margin = new W.Thickness(0, 0, 2, 0),
             BorderThickness = new W.Thickness(0), Background = M.Brushes.Transparent, VerticalAlignment = W.VerticalAlignment.Center,
             Cursor = System.Windows.Input.Cursors.Hand, Visibility = canUndo ? W.Visibility.Visible : W.Visibility.Hidden,
         };
