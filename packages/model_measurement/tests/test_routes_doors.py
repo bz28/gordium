@@ -1347,4 +1347,5 @@ def test_the_stories_above_an_unproven_way_in_are_stories_never_a_roof_or_a_spli
         desc["levels"].append({"id": "Bs", "name": "Basement split", "elevation": -6})
         desc["rooms"].append(room("kBs", rect(0, 27, 20, 35), use="other", lockable=False, level="Bs",
                                   floor_elevation=-6))
-    assert _unlisted(desc, None) and _unlisted(desc, {"flat": 0.0})
+    every = list(read(desc).stories)                     # a Story per level listed, as measure() gives (#644's review)
+    assert _unlisted(desc, None, stories=every) and _unlisted(desc, {"flat": 0.0}, stories=every)

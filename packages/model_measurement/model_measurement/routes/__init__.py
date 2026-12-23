@@ -481,6 +481,8 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None, 
         stated = None
     # the stories stated above grade plane against the levels listed at or above the way in (the lowest door to
     # outside: a basement below it is no story above grade plane), never every level listed (review round 2)
+    roomed = {str(lv) for lv, st in (floor.stories.items() if floor is not None else []) if st.rooms}
+    # (the levels with rooms read: a Story is made for every level listed, a roof with a door on it too: #644's review)
     entrance = _entrance_elevation(floor, elev, spans, ground, description)
     unproven = entrance if isinstance(entrance, Unproven) else None   # one door-out story, not shown above grade
     entrance = None if unproven is not None else entrance            # plane
@@ -492,7 +494,7 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None, 
         # Stories, never levels (the focused review after round 4): only levels with rooms read (a roof may be a level
         # with none), levels near enough to be one story one (_close: a split level, a mezzanine), and the story
         # holding the door-out story left out (a split level of the basement's own)
-        groups = _close([x for x in listed if x in read and elev.get(x) is not None
+        groups = _close([x for x in listed if x in roomed and elev.get(x) is not None
                          and elev[x] >= unproven - TOUCH_LEVEL], spans)
         counted = [g for g in groups if all(elev[x] > unproven + TOUCH_LEVEL for x in g)]
         could = len(groups)
