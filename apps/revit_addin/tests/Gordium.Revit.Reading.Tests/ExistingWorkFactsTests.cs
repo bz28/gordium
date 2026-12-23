@@ -273,7 +273,7 @@ public sealed class ExistingWorkFactsTests
     {
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupFlow.cs"));
         Assert.Contains("_saveWarning = ExistingWorkFacts.SaveWarning(Screen(), Draft);", flow, StringComparison.Ordinal);
-        Assert.Contains(".Append(warning ?? \"\")", flow, StringComparison.Ordinal);
+        Assert.Contains("var said = SaveWords.With(told, warning);", flow, StringComparison.Ordinal);   // the warning after what Save did (SaveWords.With)
         var step = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/MoreFactsStep.cs"));
         Assert.Contains("foreach (var name in ExistingWorkFacts.TopicOrder(_screen, _draft))", step, StringComparison.Ordinal);
         Assert.Contains("if (i.Note is { } note)", step, StringComparison.Ordinal);

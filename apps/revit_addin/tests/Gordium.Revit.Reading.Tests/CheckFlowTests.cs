@@ -652,7 +652,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         foreach (var reset in new[] { "    internal void Failed(CheckFailure? failure)", "    internal void Restore(PanelHad had, string? why)" })
             Assert.Contains("_ended = false;", Between(view, reset, "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);", view, StringComparison.Ordinal);
-        var say = Between(view, "    private void Say(string words, bool announce, bool ifChanged = false)", "\n    }\n");
+        var say = Between(view, "    private void Say(string words, bool announce, bool ifChanged = false, bool whole = false)", "\n    }\n");
         Assert.Contains("peer.RaiseAutomationEvent(W.Automation.Peers.AutomationEvents.LiveRegionChanged);", say, StringComparison.Ordinal);
         // a redraw (ifChanged) says its line only when the words change (review round 2); a click's answer is said
         // every time, the same words again included (round 3: a refused Save, Copy details' clipboard retry)
