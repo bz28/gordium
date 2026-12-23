@@ -1318,3 +1318,25 @@ def test_a_one_level_house_is_never_said_to_be_a_penthouse():
     desc["building"] = {"stories_above_grade_plane": 1}
     said = _said(_arrive(desc))
     assert not any(w in said for w in (routes.STORIES_SHORT, routes.STORIES_PENTHOUSE, routes.UNLISTED_LEVEL)), said
+
+
+@pytest.mark.parametrize("use", ["accessory_storage", "closet"])
+def test_a_top_level_of_storage_or_closets_may_be_an_attic_never_a_story(use):
+    """#644's orchestrator review round 2: storage under the roof is an attic, "the space between the ceiling framing
+    of the top story and the underside of the roof" (BCNYS 202 ATTIC), no story: a roof room of Accessory storage or
+    Closet never meets three stated."""
+    said = _said(_arrive(_with_roof_room(use=use)))
+    assert routes.STORIES_PENTHOUSE in said and routes.UNLISTED_LEVEL not in said, said
+
+
+def test_a_storage_attic_over_one_story_never_meets_two_stated():
+    """The round-2 probe: Level 1 at 0 ft and an Attic at 20 ft holding one storage room, Level 2 not drawn, two
+    stated: the attic is no story shown, so a story may be missing (once met with no note)."""
+    desc = _two_stories()
+    desc["levels"] = [desc["levels"][0], {"id": "A", "name": "Attic", "elevation": 20}]
+    desc["rooms"] = [r for r in desc["rooms"] if r["level"] == "L1"] + \
+        [room("kA", rect(0, 6.5, 20, 26.5), use="accessory_storage", level="A", floor_elevation=20)]
+    desc["doors"] = [d for d in desc["doors"] if d["level"] == "L1"]
+    desc["stairs"] = []
+    said = _said(_arrive(desc))
+    assert routes.STORIES_PENTHOUSE in said, said
