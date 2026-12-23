@@ -14,6 +14,7 @@ What is pinned here:
 
 import copy
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -172,7 +173,10 @@ def test_every_part_row_names_its_part_section_and_quote():
     result = check_site(SITE, dict(FACTS), interior=sill_too_high())
     rows = [i for i in law_items(result) if i["rule"]]
     assert rows and all(i["code"]["section"] and i["code"]["quote"] for i in rows)
-    assert all(i["detail"]["quotes"] and i["detail"]["quotes"][0]["text"] == i["code"]["quote"] for i in rows)
+    # the first quote shown is the rule's own: the book's words with its line-end breaks joined ("audi- torium" where
+    # the book writes "auditorium"), code.quote the exact words the permit sheets check (PR #570)
+    same = lambda a, b: re.sub(r"[-\s]", "", a) == re.sub(r"[-\s]", "", b)    # noqa: E731
+    assert all(i["detail"]["quotes"] and same(i["detail"]["quotes"][0]["text"], i["code"]["quote"]) for i in rows)
     assert len({i["id"] for i in result["view"]["items"]}) == len(result["view"]["items"])      # ids unique
 
 

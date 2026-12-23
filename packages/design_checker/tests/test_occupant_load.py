@@ -434,7 +434,11 @@ def test_a_walk_over_group_3s_facts_never_passes_where_a_reading_or_a_load_not_w
     def run(desc, how=None):
         monkeypatch.setattr(occupant_load, "apply",
                             applied if how is None else lambda *a: _collapse(applied(*a), how))
-        return egress.check(laws, desc, values, ALLOWED, ground={"flat": 0.0})
+        # an apartment's use beside a Group R, an office's beside groups people don't sleep in (GOD-64: a dwelling use
+        # with no Group R stated needs review for which code governs, so the walk's other groups get a use of theirs)
+        groups = desc["building"]["occupancy_groups"]
+        said = values if any(g.startswith("R-") for g in groups) else {"use": "business_or_professional_office"}
+        return egress.check(laws, desc, said, ALLOWED, ground={"flat": 0.0})
 
     assert len(rules) >= 20
     for case in range(WALK_CASES):
