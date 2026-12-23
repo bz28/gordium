@@ -401,7 +401,10 @@ public sealed class ExistingWorkFactsTests
         // no check sent: the form first, then the line (the form shown anew clears the line said before it)
         var never = written[written.IndexOf("if (SetupGate.NeverSent(screen.Needed))", StringComparison.Ordinal)..];
         never = never[..never.IndexOf("return;", StringComparison.Ordinal)];
-        Assert.True(never.IndexOf("ShowKept(ui, doc, screen, null);", StringComparison.Ordinal) < never.IndexOf("ResultsPane.Say(said, whole);", StringComparison.Ordinal));
+        // the form's call matched whatever timing kind it logs (#622's "not_sent"), so the pin never goes vacuous (-1)
+        var shown = never.IndexOf("ShowKept(ui, doc, screen, null", StringComparison.Ordinal);
+        var say = never.IndexOf("ResultsPane.Say(said, whole);", StringComparison.Ordinal);
+        Assert.True(shown >= 0 && shown < say, $"ShowKept at {shown}, Say at {say}");
         Assert.Contains("ResultsPane.Say(said, whole);", never, StringComparison.Ordinal);
         Assert.Contains("internal static void Say(string words, bool whole) => Ui(() => _view?.Say(words, whole));",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsPane.cs")), StringComparison.Ordinal);
