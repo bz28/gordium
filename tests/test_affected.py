@@ -216,14 +216,17 @@ def ci():
 
 def test_the_label_starts_ci_and_never_cancels_a_run(ci):
     on = ci[True]                       # YAML reads `on:` as true
-    assert on["pull_request"]["types"] == ["opened", "synchronize", "reopened", "labeled"]
+    assert on["pull_request"]["types"] == ["opened", "synchronize", "reopened", "labeled", "ready_for_review"]
     assert "schedule" in on and "workflow_dispatch" in on and on["push"]["branches"] == ["main"]
     cancel = ci["concurrency"]["cancel-in-progress"]
     assert "github.event.action != 'labeled'" in cancel
     assert "format('-label-{0}', github.event.label.name)" in ci["concurrency"]["group"]
+    # merge-ready and full-ci share the PR's group (queued behind its push run, never cancelled); any other label not
+    assert "github.event.label.name != 'merge-ready' && github.event.label.name != 'full-ci'" in ci["concurrency"]["group"]
 
 
-SKIPPED_ON_ADDIN = "!cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'none'"
+SKIPPED_ON_ADDIN = ("!cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'draft' && "
+                    "needs.scope.outputs.mode != 'none'")
 
 
 def test_only_the_python_jobs_skip_on_an_add_in_push(ci):
@@ -244,7 +247,7 @@ def test_the_full_suite_check_needs_a_full_run_that_passed(ci):
 
 def test_check_passes_on_an_add_in_push_only_when_the_parts_were_skipped_for_it(ci):
     job = ci["jobs"]["check"]
-    assert set(job["needs"]) == {"scope", "linux_tests", "linux_checks"}
+    assert set(job["needs"]) == {"scope", "linux_tests", "linux_checks", "draft_tests"}
     run = job["steps"][0]["run"]
     assert 'test "${{ needs.scope.result }}" = success' in run
     assert 'test "${{ needs.linux_tests.result }}" = skipped && test "${{ needs.linux_checks.result }}" = skipped' in run
@@ -254,7 +257,7 @@ def test_check_passes_on_an_add_in_push_only_when_the_parts_were_skipped_for_it(
 def test_scope_answers_full_unless_told_otherwise(ci):
     run = ci["jobs"]["scope"]["steps"][-1]["run"]
     assert run.startswith("mode=full\n")
-    assert "|| mode=full" in run and "*) mode=full ;;" in run
+    assert "|| out=full" in run and "*) mode=full ;;" in run
     assert "HEAD^1 HEAD" in run                                   # the test merge against the base's head
     assert ci["jobs"]["scope"]["steps"][0]["with"]["fetch-depth"] == 2
 
@@ -266,10 +269,235 @@ def test_the_full_suite_check_name_is_ci_s(ci):
 def test_the_scope_job_may_read_checks_and_labels(ci):
     assert ci["jobs"]["scope"]["permissions"] == {"contents": "read", "checks": "read", "issues": "read",
                                                   "pull-requests": "read"}
-    assert '"$HEAD_SHA" "$PR")' in ci["jobs"]["scope"]["steps"][-1]["run"]
+    assert '"$HEAD_SHA" "$PR" "$DRAFT")' in ci["jobs"]["scope"]["steps"][-1]["run"]
 
 
 def test_check_and_the_csharp_tests_skip_only_for_a_label_that_needs_no_run(ci):
     jobs = ci["jobs"]
     assert jobs["check"]["if"] == "${{ always() && needs.scope.outputs.mode != 'none' }}"
-    assert jobs["revit_worker_client"]["if"] == "${{ !cancelled() && needs.scope.outputs.mode != 'none' }}"
+    assert jobs["revit_worker_client"]["if"] == ("${{ !cancelled() && needs.scope.outputs.mode != 'none' && "
+                                                 "(needs.scope.outputs.mode != 'draft' || needs.scope.outputs.csharp != 'no-csharp') }}")
+
+
+# ---- drafts (GOD-161): a draft push runs its own packages' tests; full-ci, ready and merge-ready run everything ------
+
+DRAFT = lambda: True
+FULL_CI = "full-ci"
+
+
+@pytest.mark.parametrize("action", ["opened", "synchronize", "reopened"])
+def test_a_draft_push_runs_only_its_own_packages(action):
+    assert affected.decide("pull_request", action, "", [], PY_CHANGE, boom, lambda: [], DRAFT) == "draft"
+    # the same push on a PR ready for review: everything, as before
+    assert affected.decide("pull_request", action, "", [], PY_CHANGE, boom, lambda: [], lambda: False) == "full"
+    # a draft of the add-in's C# alone: the C# tests only, as before
+    assert affected.decide("pull_request", action, "", [], ADDIN_CHANGE, boom, lambda: [], DRAFT) == "addin"
+
+
+def test_full_ci_on_a_draft_runs_everything_on_every_push_while_it_stays():
+    for labels, now in (([FULL_CI], boom), ([], lambda: [FULL_CI]), (["merge-ready"], boom), ([], lambda: ["merge-ready"])):
+        assert affected.decide("pull_request", "synchronize", "", labels, PY_CHANGE, boom, now, DRAFT) == "full"
+        assert affected.decide("pull_request", "synchronize", "", labels, ADDIN_CHANGE, boom, now, DRAFT) == "full"
+
+
+@pytest.mark.parametrize("action, label", [("labeled", FULL_CI), ("labeled", "merge-ready"), ("ready_for_review", "")])
+def test_full_ci_merge_ready_and_ready_run_everything_once_per_head(action, label):
+    assert affected.decide("pull_request", action, label, [label], boom, lambda: False, boom, boom) == "full"
+    # a full run on this head passed already (an earlier full-ci, merge-ready or ready run): nothing more
+    assert affected.decide("pull_request", action, label, [label], boom, lambda: True, boom, boom) == "none"
+
+
+def test_a_file_every_test_reads_runs_everything_even_on_a_draft():
+    for f in affected.EVERYTHING:
+        assert affected.decide("pull_request", "synchronize", "", [], lambda: [f], boom, lambda: [], DRAFT) == "full"
+    # no changed file read (or nothing changed): everything, as for any other push
+    assert affected.decide("pull_request", "synchronize", "", [], lambda: [], boom, lambda: [], DRAFT) == "full"
+    assert affected.decide("pull_request", "synchronize", "", [], lambda: [""], boom, lambda: [], DRAFT) == "full"
+
+
+def test_not_knowing_whether_it_is_a_draft_is_full(capsys, monkeypatch):
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: PY_CHANGE())
+    monkeypatch.setattr(affected, "labels_now", lambda number: [])
+
+    def api_fails(number):
+        raise OSError("no network")
+    monkeypatch.setattr(affected, "draft_now", api_fails)
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true") == "full"
+    # the payload says ready: the API is never asked, and it's a full run
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "false") == "full"
+    # marked ready since the push (the API says not a draft): full
+    monkeypatch.setattr(affected, "draft_now", lambda number: False)
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true") == "full"
+
+
+def test_a_draft_says_its_tests_and_whether_csharp_runs(capsys, monkeypatch):
+    """The dry run of a draft push: the three lines ci.yml's scope reads."""
+    monkeypatch.setattr(affected, "labels_now", lambda number: [])
+    monkeypatch.setattr(affected, "draft_now", lambda number: True)
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: [
+        "packages/design_checker/design_checker/present.py", "packages/rule_format/rule_format/formula.py",
+        "docs/revit/pane.md"])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
+        "draft", "packages/design_checker/tests packages/rule_format/tests tests/test_shard_docs.py", "no-csharp"]
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: [
+        "apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs", "packages/design_checker/design_checker/present.py"])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
+        "draft", "packages/design_checker/tests", "csharp"]
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ["docs/x.md", "README.md"])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
+        "draft", "packages/rule_format/tests/test_docs_index.py tests/test_shard_docs.py", "no-csharp"]
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: [".gitignore"])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
+        "draft", "", "no-csharp"]
+    # a helper every package's tests read (review round 1): everything
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ["tests/session_kept.py"])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true") == "full"
+    # a path the draft can't scope: full, never a guess
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ["packages/../conftest.py"])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true") == "full"
+
+
+@pytest.mark.parametrize("changed, tests, csharp", [
+    (["packages/design_checker/design_checker/egress.py"], ["packages/design_checker/tests"], False),
+    # a test file other tests name (here a docstring of excel_export's): their folders run too; a few extra is cheap
+    (["packages/design_checker/tests/test_egress.py"], ["packages/design_checker/tests", "packages/excel_export/tests"],
+     False),
+    (["packages/rule_format/README.md", "packages/site_lookup/site_lookup/x.py"], ["packages/rule_format/tests",
+                                                                                  "packages/site_lookup/tests",
+                                                                                  "tests/test_shard_docs.py"], False),
+    (["regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-1a.yaml"], ["packages/rule_format/tests"], False),
+    (["tests/affected.py"], ["tests"], False),
+    # check_shards.py is named by a rule_format test too
+    (["tests/test_shard_docs.py", "tests/test_durations.json", "tests/check_shards.py"],
+     ["packages/rule_format/tests", "tests"], False),
+    ([".github/workflows/ci.yml"], ["tests"], False),                      # tests/test_affected.py pins it (round 1)
+    (["test_data/test_sites/new_york/ithaca_city/four_unit_apartment/x.json"],
+     ["packages/design_checker/tests", "packages/model_measurement/tests", "packages/rule_format/tests"], False),
+    (["apps/revit_addin/tools/evals/make_apartment_answer.py"], ["apps/revit_addin/tools/tests",
+                                                               "packages/design_checker/tests",
+                                                               "packages/rule_format/tests"], False),
+    (["apps/revit_addin/tools/pane_renders/Pane.cs"], [], True),
+    (["apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs"], [], True),
+    (["apps/revit_addin/src/Gordium.Revit.Reading/packages.lock.json"], [], True),
+    # the plugin's tests are design_checker's (host_source); its own tests/ holds in-Rhino scripts (review round 1)
+    (["apps/rhino_plugin/gordium_check.py"], ["packages/design_checker/tests", "packages/rule_format/tests"], False),
+    (["docs/revit/pane.md", "README.md", "docs/glossary.md"], ["packages/rule_format/tests/test_docs_index.py",
+                                                               "tests/test_shard_docs.py"], False),         # round 2
+    (["apps/revit_addin/global.json", ".gitignore"], [], True),
+    (["packages/nope/x.py"], [], False),                                # no such tests folder: nothing
+])
+def test_a_drafts_tests_are_its_own_packages(changed, tests, csharp):
+    """At least these (a folder whose file names one of them in a comment runs too: never brittle on an unrelated
+    edit, review round 4), and nothing where nothing is expected."""
+    got, got_csharp = affected.draft_tests(changed)
+    assert set(tests) <= set(got) and (tests or not got), (got, tests)
+    assert got_csharp == csharp
+
+
+@pytest.mark.parametrize("bad", ["conftest.py", "pyproject.toml", "packages/../conftest.py", "tests/session_kept.py",
+                                 "tests/host_source.py", "tests/moved_names.py", "tests/record_calls.py"])
+def test_a_draft_change_no_package_can_scope_raises(bad):
+    with pytest.raises(ValueError):
+        affected.draft_tests([bad])
+
+
+def _runs(job, mode, csharp="no-csharp"):
+    """Whether a job of ci.yml runs for this scope (its `if`, read as GitHub would for these outputs)."""
+    cond = job.get("if", "True").strip()
+    cond = cond[3:-2].strip() if cond.startswith("${{") else cond
+    cond = (cond.replace("!cancelled()", "True").replace("always()", "True")
+            .replace("needs.scope.outputs.mode", repr(mode)).replace("needs.scope.outputs.csharp", repr(csharp))
+            .replace("&&", " and ").replace("||", " or ").replace("!=", " != "))
+    return eval(cond)                                           # only ci.yml's own conditions, read from the file
+
+
+SCOPE_JOBS = ("linux_tests", "linux_checks", "draft_tests", "check", "linux_full_suite", "revit_worker_client",
+              "revit_addin_build")
+
+
+@pytest.mark.parametrize("mode, csharp, runs", [
+    # the add-in's compile (GOD-119, about 40 s) runs on every push, a draft's too
+    ("full", "csharp", {"linux_tests", "linux_checks", "check", "linux_full_suite", "revit_worker_client",
+                        "revit_addin_build"}),
+    ("draft", "no-csharp", {"draft_tests", "check", "revit_addin_build"}),
+    ("draft", "csharp", {"draft_tests", "check", "revit_worker_client", "revit_addin_build"}),
+    ("addin", "csharp", {"check", "revit_worker_client", "revit_addin_build"}),
+    ("none", "csharp", set()),
+])
+def test_which_jobs_each_scope_runs(ci, mode, csharp, runs):
+    """The dry run: a full run is 8 test parts, the checks, check, the full-suite check and the C# tests; a draft is
+    its two parts and check (and the C# tests where C# changed), never `linux full suite`."""
+    assert {j for j in SCOPE_JOBS if _runs(ci["jobs"][j], mode, csharp)} == runs
+    assert ci["jobs"]["draft_tests"]["strategy"]["matrix"]["part"] == [1, 2]
+    assert ci["jobs"]["linux_tests"]["strategy"]["matrix"]["part"] == [1, 2, 3, 4, 5, 6, 7, 8]
+
+
+def test_a_failed_decision_runs_everything(ci):
+    # no mode at all (the scope job failed): every full job runs, the draft's doesn't
+    assert {j for j in SCOPE_JOBS if _runs(ci["jobs"][j], "")} >= {"linux_tests", "linux_checks", "linux_full_suite"}
+    assert not _runs(ci["jobs"]["draft_tests"], "")
+
+
+def test_the_draft_job_runs_only_the_scopes_test_folders(ci):
+    run = ci["jobs"]["scope"]["steps"][-1]["run"]
+    assert "grep -Eq '^([a-z0-9_/.]+( [a-z0-9_/.]+)*)?$' || mode=full" in run        # never more than test paths
+    steps = ci["jobs"]["draft_tests"]["steps"]
+    tests = next(s for s in steps if s.get("name", "").startswith("The draft's own packages' tests"))
+    assert tests["env"]["TESTS"] == "${{ needs.scope.outputs.tests }}"
+    assert "--shard ${{ matrix.part }}/2 $TESTS" in tests["run"]
+
+
+@pytest.mark.parametrize("changed, want", [
+    # a shared test helper runs every test folder that imports it (review round 2)
+    (["packages/model_measurement/tests/test_measure.py"], {"packages/design_checker/tests", "packages/excel_export/tests",
+                                                          "packages/model_measurement/tests", "packages/project_report/tests"}),
+    (["packages/model_measurement/tests/routes_layouts.py"], {"packages/design_checker/tests",
+                                                            "packages/model_measurement/tests"}),
+    (["apps/revit_addin/tools/evals/make_ny_build_data.py"], {"apps/revit_addin/tools/tests", "packages/design_checker/tests",
+                                                            "packages/model_measurement/tests"}),
+    # loaded by file path, and through a helper of a helper (review round 3)
+    (["packages/rule_format/tests/test_parts.py"], {"packages/rule_format/tests", "packages/design_checker/tests",
+                                                  "packages/model_measurement/tests", "packages/rule_drafting/tests"}),
+    (["packages/site_lookup/tests/test_lookup.py"], {"packages/site_lookup/tests", "packages/design_checker/tests"}),
+    (["apps/revit_addin/tools/evals/make_apartment_answer.py"], {"apps/revit_addin/tools/tests",
+                                                               "packages/design_checker/tests"}),
+    (["packages/model_measurement/tests/make_eval_comparison.py"], {"packages/model_measurement/tests",
+                                                                   "packages/design_checker/tests"}),
+    (["apps/revit_addin/tests/Gordium.Revit.Reading.Tests/real_site.py"], {"packages/design_checker/tests"}),
+    # any Markdown file: the docs tests (the docs index, its links, every doc's header)
+    (["docs/new_note.md"], {"packages/rule_format/tests/test_docs_index.py", "tests/test_shard_docs.py"}),
+])
+def test_a_shared_helper_or_a_doc_runs_the_tests_that_read_it(changed, want):
+    got, _ = affected.draft_tests(changed)
+    assert want <= set(got), set(want) - set(got)
+
+
+def test_importers_reads_each_way_a_test_imports_a_helper(tmp_path):
+    t = tmp_path / "packages/a/tests"
+    t.mkdir(parents=True)
+    for i, line in enumerate(["import helper", "from helper import box", "from x.helper import box",
+                              "from x import helper", "import os, helper"]):
+        (tmp_path / f"packages/p{i}/tests").mkdir(parents=True)
+        (tmp_path / f"packages/p{i}/tests/test_x.py").write_text(line + "\n", encoding="utf-8")
+    (tmp_path / "packages/q/tests").mkdir(parents=True)
+    (tmp_path / "packages/q/tests/test_y.py").write_text("import helpers\nhelper_x = 1\n", encoding="utf-8")
+    # by file path, and a helper of a helper (round 3)
+    (tmp_path / "packages/r/tests").mkdir(parents=True)
+    (tmp_path / "packages/r/tests/test_z.py").write_text('load(HERE / "helper.py")\n', encoding="utf-8")
+    (tmp_path / "packages/s/tests").mkdir(parents=True)
+    (tmp_path / "packages/s/tests/middle.py").write_text("import helper\n", encoding="utf-8")
+    (tmp_path / "packages/t/tests").mkdir(parents=True)
+    (tmp_path / "packages/t/tests/test_w.py").write_text("from middle import x\n", encoding="utf-8")
+    # an import line, then the helper's name at the start of the next line: not an import (round 4)
+    (tmp_path / "packages/u/tests").mkdir(parents=True)
+    (tmp_path / "packages/u/tests/test_v.py").write_text("import os\nimport sys\n\nhelper = 1\n", encoding="utf-8")
+    assert affected.importers("packages/a/tests/helper.py", tmp_path) == (
+        {f"packages/p{i}/tests" for i in range(5)} | {"packages/r/tests", "packages/s/tests", "packages/t/tests"})
+
+
+def test_the_draft_runs_the_quick_rule_checks(ci):
+    runs = [s.get("run", "") for s in ci["jobs"]["draft_tests"]["steps"]]
+    for check in ("python -m rule_format", "python -m rule_format publish --check", "python -m section_labeling coverage --check",
+                  "python -m section_labeling audit --check", "python -m rule_export --check",
+                  "python -m project_report --check", "python -m design_checker.goldens --check"):
+        assert check in runs, check
