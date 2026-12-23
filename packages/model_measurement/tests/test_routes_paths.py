@@ -402,6 +402,10 @@ LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_e
               "corridor_width_stepped",
               "too_few_exits", "outline_needed", "outline_short", "outline_not_outer", "area_room_not_read", "area_no_use", "area_unknown_space",
               "area_rooms_overlap",                                                  # test_routes_straight_areas.py
+              "net_area_bounds", "area_main_occupancy_unknown", "area_accessory_maybe", "area_not_covered",
+              "area_use_function_contradict", "area_mechanical_maybe_storage",      # test_routes_net_area.py (GOD-129)
+              "area_day_care_not_main", "area_not_occupied_function", "area_unwalled_covered",
+              "area_not_occupied_use", "area_exit_function", "area_exit_use",   # (#596 review)
               "stated_not_given", "corridor_fact_not_stated", "corridor_fact_not_read", "not_measured_yet", "readings",
               "room_not_measured", "maybe_kind",
               "exit_access_unclear", "passage_in_ring", "no_room_doors", "no_exit_access",   # test_routes_parts.py

@@ -80,6 +80,21 @@ FUNCTION_WORDS = {
     "library_reading_room": "Library reading room", "locker_room": "Locker room", "mercantile": "Mercantile",
     "storage_stock_shipping": "Storage, stock or shipping area", "residential": "Residential",
     "rink_pool": "Rink or pool", "pool_deck": "Rink or pool deck", "stage_platform": "Stage or platform"}
+# Gordium: Function's words for the functions no use is read from (Marks.cs RoomFunctions; the same test reads them)
+NEVER_READ_WORDS = {
+    "agricultural": "Agricultural building", "aircraft_hangar": "Aircraft hangar",
+    "airport_baggage_handling": "Airport baggage handling", "airport_concourse": "Airport concourse",
+    "library_stack": "Library stack area", "mall": "Mall building (covered or open)",
+    "parking_garage": "Parking garage", "warehouse": "Warehouse", "porch": "Porch", "balcony": "Balcony",
+    "deck": "Deck", "terrace": "Terrace", "vestibule": "Vestibule"}
+
+
+def function_words(fn) -> str:
+    """A room's Gordium: Function as a reason says it: the mark's own words for every word it takes (#596's review
+    round 5: never a lower-case id), a word it doesn't take as given, quoted, and a value that isn't text as it is."""
+    if not isinstance(fn, str):
+        return repr(fn)
+    return FUNCTION_WORDS.get(fn) or NEVER_READ_WORDS.get(fn) or f'"{fn}"'
 # what `differ` says: only a stated use the function really contradicts. A kitchen's or a storeroom's function beside
 # a use a route may cross (Other, Corridor, Lobby) or a day care (BCNYS 1016.2 item 6 bars egress through the room the
 # function names), and a day care's function beside any other use, or a Day care use beside any other function (who
