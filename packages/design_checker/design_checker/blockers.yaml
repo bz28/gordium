@@ -40,6 +40,8 @@ gordium:
   - not_measured_yet
   - readings
   - readings_both
+  - net_area_bounds
+  - area_main_occupancy_unknown
   - passed_served_through
   - exit_access_unclear
   - space_ratio_open
@@ -175,6 +177,16 @@ you:
   - use_function_differ
   - area_unknown_space
   - area_rooms_overlap
+  - area_accessory_maybe
+  - area_not_covered
+  - area_use_function_contradict
+  - area_mechanical_maybe_storage
+  - area_day_care_not_main
+  - area_not_occupied_function
+  - area_not_occupied_use
+  - area_exit_function
+  - area_exit_use
+  - area_unwalled_covered
   - no_ground
   - ground_existing
   - ground_assumed
