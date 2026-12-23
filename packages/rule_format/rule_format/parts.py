@@ -424,11 +424,14 @@ def _rests_on(part, mine, shown) -> list[str]:
     """The words a part gives (`rests_on`: {measure: words}) for the measures this row reads that it has a value for:
     Gordium's reading the figure stands on and the requirement that must hold for it (the dwelling units counted on a
     story stand on 1016.2.1, a person's check shown in the same answer). Shown with the row, never hidden; it never
-    holds a pass (the requirement it rests on is checked, or flagged, on its own)."""
+    holds a pass (the requirement it rests on is checked, or flagged, on its own). A measure given as named readings
+    counts as one it has a value for, as in _confirm (review round 6 of #602: a story's two readings both failing, or
+    both passing, dropped its count's reading, to confirm)."""
     given = part.get("rests_on")
     if not isinstance(given, dict):
         return []
-    return [str(given[m]) for m in sorted(shown) if m in mine and m in given]
+    read = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+    return [str(given[m]) for m in sorted(shown) if (m in mine or m in read) and m in given]
 
 
 def _row(rule, result, part=None, within=None, reason=None, values=None, none=False, unknown=None) -> dict:
@@ -688,6 +691,16 @@ READING_QUESTIONS = {
         "shows": {"measure": "story_occupant_load", "words": "{v} occupants"},
         "answers": {"rest_at_gross": "each net-factor room at its own area, everything else on the story (their walls "
                                      "and the corridors included) at the gross factor"}},
+    # a story's occupant load with two gross factors sharing its corridors (occupant_load._give_story, research note
+    # §1c, class C with a safe default): how they share it isn't said, so the denser factor takes it all
+    "story_occupant_load_two_gross": {
+        "question": "how a story's corridors, stairs and walls are shared between two gross uses at different factors",
+        "reading": "denser_factor",
+        "source": "docs/research/2026-12-21_floor_area_readings.md §1c: how two gross factors share the area outside "
+                  "the rooms isn't said; counted at the denser factor, never fewer people than any split gives",
+        "shows": {"measure": "story_occupant_load", "words": "{v} occupants"},
+        "answers": {"denser_factor": "every room at its own area, the area outside them at the denser of the gross "
+                                     "factors"}},
     # a story's occupant load (occupant_load._give_story): the law's count, or 1004.5.1's increase, which the building
     # doesn't state it doesn't take (Gordium: Occupant load increased): a fact to state, not a reading of the law
     "occupant_load_increase": {

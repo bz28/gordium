@@ -649,7 +649,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "GREATEST", "GREATEST_WORDS",
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",   # `more` keys; the lower reading's words
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
-                 "STORY_COUNT", "REST_AT_GROSS", "STORY_READING"}   # a class B story's reading, said beside its rows
+                 "STORY_COUNT", "REST_AT_GROSS", "STORY_READING", "TWO_GROSS", "DENSER", "TWO_GROSS_READING"}   # a class B story's reading, said beside its rows
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1829,3 +1829,44 @@ def test_a_story_with_net_rooms_beside_a_gross_use_is_gordiums_reading_to_confir
                    for r in (story.get("readings") or {}).get("story_occupant_load") or [])
         said = (story.get("not_measured") or {}).get("story_occupant_load") or ""
         assert "to confirm" not in said
+
+
+def _story_row(story, check):
+    from rule_format import parts as part_rules
+    return part_rules.rows({"id": "r", "for_each": "story", "check": check, "when_none": "needs_review",
+                            "kind": "check"}, {"story": [story]}, {}, Context.for_jurisdiction(NY).allowed())[0]
+
+
+def test_a_class_b_storys_two_readings_alike_still_say_its_reading_to_confirm():
+    """Review round 6 of #602: a class B story's two readings (the increase not stated, or stated taken) that both
+    fail, or both pass, gave a plain row: rests_on read only measures with one value. Each row says the reading."""
+    from rule_format import parts as part_rules
+    for building in (None, {"occupant_load_increased": True}):
+        parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("classroom", "residential"))
+        occupant_load.apply(parts, desc, FACTORS, building)
+        story = parts["story"][0]
+        assert "story_occupant_load" in story["readings"] and "story_occupant_load" not in story["measures"]
+        for check, want in (("story_occupant_load <= 10", "fail"), ("story_occupant_load <= 1000", "pass")):
+            row = _story_row(story, check)
+            assert row["outcome"] == want and part_rules.TO_CONFIRM in " ".join(row.get("rests_on") or []), row
+
+
+def test_a_story_of_two_gross_uses_at_different_factors_is_gordiums_reading_to_confirm():
+    """Review round 6 of #602: two gross factors with no net rooms (research note §1c: how they share the corridors
+    isn't said; the denser takes it) is Gordium's reading, to confirm, with §1c as its source, never class A; one gross
+    factor twice stays the law's count, plain."""
+    from rule_format import parts as part_rules
+    for building in ({"occupant_load_increased": False}, None):
+        parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("business", "residential"))
+        occupant_load.apply(parts, desc, FACTORS, building)
+        story = parts["story"][0]
+        said = story["rests_on"]["story_occupant_load"]
+        assert part_rules.TO_CONFIRM in said and "§1c" in said and "§1a" not in said, said
+        law = 690 / 150 + 690 / 200 + (1800 - 1380) / 150            # the area outside the rooms at the denser
+        got = story["measures"].get("story_occupant_load") or min(
+            r["value"] for r in story["readings"]["story_occupant_load"])
+        assert got == pytest.approx(law)
+        assert part_rules.TO_CONFIRM in " ".join(_story_row(story, "story_occupant_load <= 1000")["rests_on"])
+    parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("business", "business"))
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    assert "story_occupant_load" not in (parts["story"][0].get("rests_on") or {})

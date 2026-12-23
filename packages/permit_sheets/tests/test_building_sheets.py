@@ -713,3 +713,16 @@ def test_a_class_b_storys_load_is_said_as_gordiums_reading_to_confirm_as_the_che
         s.setdefault("rests_on", {})["story_occupant_load"] = occupant_load.STORY_READING
     loads = building.occupant_loads(g)
     assert loads and all(building.STORY_READ in s["total_words"] and s["status"] == present.REVIEW for s in loads)
+
+
+def test_a_storys_reading_is_said_when_its_rooms_loads_add_to_more_too():
+    """Review round 6 of #602: where the rooms' printed loads add to more than the check's story figure, the sheet's
+    total still says the story's count is Gordium's reading, to confirm."""
+    g = got(FOUR)
+    for s in g["measured"]["parts"]["story"]:
+        s.setdefault("rests_on", {})["story_occupant_load"] = occupant_load.STORY_READING
+        s.pop("readings", None)
+        s["measures"]["story_occupant_load"] = 1.0           # less than its rooms' printed loads
+    loads = building.occupant_loads(g)
+    assert loads and all("its rooms' loads" in s["total_words"] and building.STORY_READ in s["total_words"]
+                         for s in loads), [s["total_words"] for s in loads]
