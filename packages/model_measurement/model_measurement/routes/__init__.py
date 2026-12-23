@@ -1627,9 +1627,11 @@ def _story_areas(sp, story, uses, unknown, items=None, building=None) -> None:
         except Stop:
             unsure.add(rid)
     groups = (building or {}).get("occupancy_groups") if isinstance(building, dict) else None
+    # Gordium: Covered areas without walls (a carport, open parking under the floor above): outside the outline
+    unwalled = building.get("unwalled_covered_areas") if isinstance(building, dict) else None
 
     def accessory():                            # GOD-129: only where no room may be an accessory occupancy but storage
-        areas.only_storage_accessory(story, told, unknown, exits, unsure, groups)
+        areas.only_storage_accessory(story, told, unknown, exits, unsure, groups, unwalled)
         return areas.accessory_area(story, told, unknown)
     got = _try(sp, "story_accessory_area", accessory)
     # a room read Accessory storage from Accessory storage or mechanical equipment room may be a mechanical room,

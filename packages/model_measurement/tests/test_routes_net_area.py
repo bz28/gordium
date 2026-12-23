@@ -99,10 +99,12 @@ def test_the_story_part_gives_the_two_readings_in_words():
 
 # ---- the storage area is the story's accessory area only where no other room may be one (GOD-129) -------------------
 
-def _only(desc, groups=("R-2",), **kw):
+def _only(desc, groups=("R-2",), unwalled=False, **kw):
+    """The gate, the building stating no covered area without walls unless `unwalled` says otherwise."""
     story = read(desc).stories["L1"]
     uses = {r["id"]: r.get("use") for r in desc["rooms"]}
-    areas.only_storage_accessory(story, uses, groups=list(groups) if groups is not None else None, **kw)
+    areas.only_storage_accessory(story, uses, groups=list(groups) if groups is not None else None, unwalled=unwalled,
+                                 **kw)
 
 
 def _stop(desc, **kw):
@@ -173,7 +175,9 @@ def test_a_stated_use_wins_over_the_function():
     use always wins); in a Group I-4 building it is the main occupancy."""
     desc = _covered()
     desc["rooms"][0].update(use="day_care", function="residential")
-    assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+    # #596's review, F3: the reason names the cause, its Use Day care, never a missing function it has
+    assert _stop(desc) == STOPS["area_day_care_not_main"].format(name="L", main="residential")
+    assert "Use Day care" in _stop(desc) and "has no Gordium: Function" not in _stop(desc)
     _only(desc, groups=("I-4",))
 
 
@@ -184,7 +188,8 @@ def test_a_vestibule_function_beside_another_use_is_no_vestibule():
     for use in ("day_care", "other", "kitchen"):
         desc = _covered()
         desc["rooms"][0].update(use=use, function="vestibule")
-        assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential"), use
+        key = "area_day_care_not_main" if use == "day_care" else "area_accessory_maybe"   # (F3: its cause)
+        assert _stop(desc) == STOPS[key].format(name="L", main="residential"), use
         assert _net(desc)[1][1] == pytest.approx(400.0), use    # in the most (the lobby made a corridor)
     desc = _covered()
     desc["rooms"][0].update(use="lobby", function="vestibule")      # a vestibule as the floor reads one
@@ -248,3 +253,58 @@ def test_an_unknown_main_occupancy_is_said_first():
     desc = _covered()
     desc["rooms"][1].update(use="corridor", function="residential")
     assert _stop(desc, groups=None) == STOPS["area_main_occupancy_unknown"].format(name="C")
+
+
+@pytest.mark.parametrize("fn", ["storage_stock_shipping", "parking_garage", "warehouse", "business",
+                                "accessory_storage_mechanical"])
+@pytest.mark.parametrize("use", ["other", "kitchen", "lobby"])
+def test_not_occupied_beside_a_function_of_a_used_room_holds_the_row(use, fn):
+    """#596's review, F1 (a false pass, confirmed by two skeptics): a room marked Not occupied was left out before its
+    function was read, so a storeroom, a warehouse or a parking garage marked so let 508.2.3 pass on 0 sf of accessory
+    occupancies. Not occupied says nobody visits it, not even for storage (interior_description_format.md), and is
+    read for NFPA's travel and common path alone (decision 1b): beside such a function the marks disagree and a
+    person checks, the reason naming both."""
+    from model_measurement.routes import room_use
+    desc = _covered()
+    desc["rooms"][0].update(use=use, function=fn, not_occupied=True)
+    got = _stop(desc)
+    if fn == room_use.MECHANICAL and use == "other":     # said first as what it may be: a storeroom
+        assert got == STOPS["area_mechanical_maybe_storage"].format(name="L")
+    else:
+        assert got == STOPS["area_not_occupied_function"].format(name="L", function=room_use.FUNCTION_WORDS.get(
+            fn, fn.replace("_", " "))), (use, fn)
+
+
+@pytest.mark.parametrize("fn", [None, "residential", "vestibule", "porch"])
+def test_not_occupied_with_no_function_or_one_that_agrees_lets_it_stand(fn):
+    """A shaft or an abandoned space marked Not occupied with no function, or one of the main occupancy, a vestibule's
+    or an outdoor word, says nothing else: the storage area stands. Unmarked, the same room with no function holds the
+    row (it may be an accessory occupancy)."""
+    desc = _covered()
+    desc["rooms"][0].update(use="other", function=fn, not_occupied=True)
+    _only(desc)
+    if fn is None:
+        desc["rooms"][0]["not_occupied"] = False
+        assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+
+
+@pytest.mark.parametrize("unwalled", [None, True, "no", 0])
+def test_covered_areas_without_walls_not_stated_no_hold_the_row(unwalled):
+    """#596's review, F2 (a false pass, confirmed by two skeptics): a carport or parking under the floor above with no
+    wall on its open side lies outside the story's outline (the add-in's ring Room), in no room and out of the coverage
+    check, and may be an accessory occupancy (508.2). The storage area stands only where the building states
+    Gordium: Covered areas without walls No (false); left out, Yes, or anything but false holds it."""
+    assert _stop(_covered(), unwalled=unwalled) == STOPS["area_unwalled_covered"].format(name="Level 1")
+    _only(_covered(), unwalled=False)
+
+
+def test_the_story_part_reads_covered_areas_without_walls_from_the_building():
+    """Through measure(): the building's own `unwalled_covered_areas` reaches the gate."""
+    desc = _covered()
+    desc["building"] = {"occupancy_groups": ["R-2"]}
+    story = measure(desc)["parts"]["story"][0]
+    assert story["not_measured"]["story_accessory_area"] == STOPS["area_unwalled_covered"].format(name="Level 1")
+    desc["building"]["unwalled_covered_areas"] = False
+    story = measure(desc)["parts"]["story"][0]
+    assert story["not_measured"]["story_accessory_area"] != STOPS["area_unwalled_covered"].format(name="Level 1")
+    assert [r["value"] for r in story["readings"]["story_accessory_area"]] == [0.0, 0.0]

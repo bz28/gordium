@@ -291,6 +291,17 @@ STOPS = {
     "area_accessory_maybe": "the room {name} has no Gordium: Function of the building's main occupancy ({main}), so it may "
                             "be an accessory occupancy (508.2) besides the storage rooms: the story's accessory area "
                             "isn't known",
+    "area_day_care_not_main": "the room {name} is marked Gordium: Use Day care, and day care isn't the building's main "
+                              "occupancy ({main}), so it may be an accessory occupancy (508.2) besides the storage "
+                              "rooms: the story's accessory area isn't known",
+    "area_not_occupied_function": "the room {name} is marked Gordium: Not occupied but Gordium: Function {function}: "
+                                  "a room nobody occupies isn't used for storage or anything else, so the two marks "
+                                  "disagree, and whether it is an accessory occupancy (508.2) turns on which is right: "
+                                  "the story's accessory area isn't known",
+    "area_unwalled_covered": "whether the building has covered areas with no walls (a carport, or parking under the floor "
+                             "above, open on a side) isn't stated as No (Gordium: Covered areas without walls): such an "
+                             "area lies outside {name}'s exterior walls, so no room shows it, and it may be an "
+                             "accessory occupancy (508.2): the story's accessory area isn't known",
     "area_use_function_contradict": "the room {name} is marked Gordium: Use {use} but Gordium: Function {function}: "
                                     "whether it is an accessory occupancy (508.2) turns on which is right, so the "
                                     "story's accessory area isn't known",
