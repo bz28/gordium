@@ -402,4 +402,28 @@ public sealed class ExistingWorkFactsTests
         Assert.Contains("var shown = ShownKey;\n        if (words.Length > 0)\n            words = _checkAgainState.WithNotice(words, shown);", say, StringComparison.Ordinal);
         Assert.Contains("_checkAgainState.Shown(fresh, ended);", view, StringComparison.Ordinal);
     }
+
+    /// <summary>The orchestrator's live check of #616 (the twelve-unit): New building saved beside Change of occupancy
+    /// Yes, the warning showed after Save and check, but Check again (nothing saved) said nothing while the model still
+    /// held the contradiction and the passes stayed gone. Every check's results now say it, read from the model's marks
+    /// alone (no draft), while the model holds it, and nothing once it doesn't. Fails on revert (no notice on a check
+    /// Save didn't begin).</summary>
+    [Fact]
+    public void Every_checks_results_say_the_models_new_building_contradiction()
+    {
+        var held = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 1) });
+        var said = ExistingWorkFacts.SaveWarning(SetupScreen.Build(held, [], null), null);
+        Assert.NotNull(said);
+        Assert.Contains("New building", said, StringComparison.Ordinal);
+        var settled = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0) });
+        Assert.Null(ExistingWorkFacts.SaveWarning(SetupScreen.Build(settled, [], null), null));
+        // the add-in: each check's answer shown says it for its project (as the marks hold it then), or clears it
+        var check = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/CheckProject.cs")).ReplaceLineEndings("\n");
+        var notice = check.IndexOf("ResultsPane.Notice(model is not null ? SetupRun.NewButExisting(marks) : null, DocKeys.Of(doc));", StringComparison.Ordinal);
+        Assert.True(notice > 0);
+        Assert.True(notice < check.IndexOf("ResultsPane.Show(ui, doc, new PanelContent(", notice, StringComparison.Ordinal));
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupFlow.cs")).ReplaceLineEndings("\n");
+        var read = flow[flow.IndexOf("internal static string? NewButExisting(Lazy<RevitModel> marks)", StringComparison.Ordinal)..];
+        Assert.Contains("return ExistingWorkFacts.SaveWarning(SetupScreen.Build(model, null,", read[..read.IndexOf("\n    }\n", StringComparison.Ordinal)], StringComparison.Ordinal);
+    }
 }

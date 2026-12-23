@@ -195,6 +195,25 @@ internal static class SetupRun
     private static IReadOnlySet<string>? Unread(Document doc) =>
         Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.UnreadBasis == SetupSettles.UnreadBasis(_model) ? s.Unread : null;
 
+    /// <summary>The model's own New building beside answers only existing work has, as Save says it
+    /// (<see cref="ExistingWorkFacts.SaveWarning"/>, read from the marks alone, no draft), or null: said with every
+    /// check's results while the model holds it (the orchestrator's live check of #616: after Check again nothing on
+    /// screen said why the passes had gone). Revit's thread; <paramref name="marks"/> as read once for the answer.</summary>
+    internal static string? NewButExisting(Lazy<RevitModel> marks)
+    {
+        try
+        {
+            var model = marks.Value;
+            return ExistingWorkFacts.SaveWarning(SetupScreen.Build(model, null, SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace,
+                                                                                                    ProjectFacts.Address(model), ProjectFacts.Placed(model))), null);
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            Trial.Log("answers", new Dictionary<string, object?> { ["new_but_existing"] = $"{e.GetType().Name}: {e.Message}" });
+            return null;                                // the check's own question row still says it
+        }
+    }
+
     /// <summary>The project's facts as the Setup form's fields (Revit's thread, when a check's answer is shown): what
     /// "Answer N questions about the project" asks with in the results (UI polish changes 22, 23), read now from the
     /// marks, with the place's options when known. Nothing is written here. <paramref name="marks"/>: the marks as read
