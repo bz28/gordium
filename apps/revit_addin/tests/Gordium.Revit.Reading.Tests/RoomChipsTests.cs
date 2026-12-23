@@ -341,6 +341,14 @@ public sealed class RoomChipsTests
         // the page (review rounds 2-3: the chip redrawn wider can wrap, leaving the pointer over nothing or a margin),
         // caught by the page body itself (hit-testable: a transparent background), and any first press forgets an earlier one
         Assert.Contains("_body.Background = M.Brushes.Transparent;\n        _body.PreviewMouseLeftButtonDown += ChipSecondPress;", ui, StringComparison.Ordinal);
+        // and on the foot, pinned outside the body and redrawn taller by the first click (orchestrator round 2): an armed
+        // second press there undoes the click, and no foot button ever takes a second press (All No, Save)
+        Assert.Contains("PageFoot = l is not null && FlatTicks.Applies(l) ? FlatFoot(i, l) : Foot(i);", ui, StringComparison.Ordinal);
+        Assert.Contains("PageFoot.Background ??= M.Brushes.Transparent;\n        PageFoot.PreviewMouseLeftButtonDown += FootPress;", ui, StringComparison.Ordinal);
+        var foot = ui[ui.IndexOf("private static void FootPress(", StringComparison.Ordinal)..];
+        foot = foot[..foot.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Contains("ChipSecondPress(sender, e);\n        if (!e.Handled && SetupPages.SecondClick(e.ClickCount))\n            e.Handled = true;", foot, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(ui, @"PageFoot = "));     // one place sets the foot
         var second = ui[ui.IndexOf("private static void ChipSecondPress(", StringComparison.Ordinal)..];
         second = second[..second.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.Contains("if (!SetupPages.SecondClick(e.ClickCount))\n        {\n            _lastChipClick = null;", second, StringComparison.Ordinal);

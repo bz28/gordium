@@ -316,6 +316,22 @@ internal sealed class RoomsStep : ISetupStep
         Children.Add(content);
         _body.Children.Add(_list);
         PageFoot = l is not null && FlatTicks.Applies(l) ? FlatFoot(i, l) : Foot(i);
+        // the foot is pinned outside the page body, and the first chip click can redraw it taller (a Save or a statement
+        // button added, wrapping in a narrow pane) over the list's bottom: a double click's second press landing on it
+        // still undoes the chip click, and never presses a foot button (an All No or a Save the architect never chose:
+        // orchestrator review round 2 of GOD-76)
+        PageFoot.Background ??= M.Brushes.Transparent;
+        PageFoot.PreviewMouseLeftButtonDown += FootPress;
+    }
+
+    /// <summary>A press on a list page's foot: an armed double click's second press undoes the chip click
+    /// (<see cref="ChipSecondPress"/>); any other second press is never taken by a foot button (as the form footer's Back and
+    /// Continue: SetupView.SecondClickIgnored).</summary>
+    private static void FootPress(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        ChipSecondPress(sender, e);
+        if (!e.Handled && SetupPages.SecondClick(e.ClickCount))
+            e.Handled = true;
     }
 
     /// <summary>The page's head: "‹ Back" and the list's name on one line (the name a heading, the keyboard's on opening),
