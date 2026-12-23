@@ -41,7 +41,7 @@ def _strings(node):
         yield node
 
 
-def test_every_pr_the_expected_results_cite_is_a_real_one():
+def test_no_cited_pr_is_a_placeholder_zero():
     # a placeholder such as "PR 0" never stands for the PR that made a change (#579's main-merge review)
     cited = [(int(n), t) for t in _strings(EXPECTED) for n in re.findall(r"\bPRs? #?(\d+)", t)]
     assert cited and not [t for n, t in cited if n <= 0]
