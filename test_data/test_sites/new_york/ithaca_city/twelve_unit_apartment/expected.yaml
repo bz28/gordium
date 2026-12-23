@@ -1,10 +1,11 @@
 # Hand-worked expected results for the twelve-unit test building (make_twelve_unit_building.py, built in Revit 2027.4
-# on 2026-11-29 and checked there with Check my project: revit_check_site_request.json is what the add-in sent) under
+# on 2026-11-29 and re-saved on 2026-12-21, checked there with Check my project: revit_check_site_request.json is what
+# the add-in sent) under
 # the 2025 Building Code of New York State: the measured egress rules only (exit count, travel, dead ends, door widths
 # and swing, stairs, escape openings, exit separation, the enclosure and corridor ratings). Worked by hand from the
 # plan (the generator's docstring and its constants), never from Gordium's answer: `truth` is what the code says of the
 # building as designed. Beside it, `gordium` is what Gordium answers from the Revit model (each row's outcome,
-# counted; since the stair rooms are read, from the model checked again in Revit 2027.4 on 2026-11-29), and `why` says
+# counted; from the model built and checked again in Revit 2027.4 on 2026-12-21), and `why` says
 # why it differs where it does. A `gordium` count kinder than the truth would be a
 # false pass; there is none. Checked by apps/revit_addin/tools/tests/test_twelve_unit_eval.py. Not a rulebook: no
 # `rules:` key. Gordium's own test building, not a real project.
@@ -72,30 +73,35 @@ hand_work:
 # ---- each rule's answer -------------------------------------------------------------------------------------------
 # `truth`: every part's answer, unless named in `except` (a part named by its id, or by how its row's name ends: a
 # door's Mark "(D47)", a room's number "(S1-1)"). `gordium`: the Revit answer's rows for the rule, counted by outcome.
+# Gordium's figures where a stair is traced (Level 1: Stair 1, D22 marked since the 2026-12-21 re-save), pinned beside
+# the hand-worked separation (hand_work.separation: Level 1 0.7745, 73.0 ft; Gordium's within 0.01, both over 1/3)
+traced:
+  Level 1: {story_exit_count: 3, exit_remoteness_ratio: 0.76922}
+
 results:
   general.bc_table_1006_3_4_1__r2_dwelling_units:
     truth: complies                  # two exits on every story (three on Level 1): no single-exit story to limit
-    gordium: {needs_review: 3}
-    why: &untraced "no stair is traced to its door out (PRs #355 and #357; the eval's UNTRACED_NOTE): the request states no ground (its grade: source none), so #357 derives no door out, and Stair 1's Level 1 door out (D22), sent with its sides, isn't marked an exterior exit door; Stair 2 empties into the corridor (1028.1 exception 1, not credited yet), so every story's exit count, travel and exit separation are withheld (merge train 2; they passed before, but Level 1's travel). Level 1's travel figure isn't measured on its own account either: behind each stair's landing a 3 in slot runs down to the floor, closed in by the landing and the walls, which no walk reaches (the route code's walk_shut)"
+    gordium: {pass: 1, needs_review: 2}
+    why: &untraced "Stair 1 is traced to its door out since the 2026-12-21 re-save marks D22 its exterior exit door at discharge, so Level 1 is measured (3 exits, separation 0.769; 0.7745 by hand, both well over 1/3) and passes; Stair 2 empties into the corridor (1028.2 exception 1, not credited yet), so Levels 2 and 3's exit count, travel and exit separation are withheld (the eval's UNTRACED_NOTE). Level 1's travel figure isn't measured on its own account: behind each stair's landing a 3 in slot runs down to the floor, closed in by the landing and the walls, which no walk reaches (the route code's walk_shut)"
   general.bc_1007_1_1_remoteness:
     truth: complies                  # hand_work.separation: 0.389 and 0.391 over the 1/3 needed; Level 1 0.77
-    gordium: {needs_review: 3}
+    gordium: {pass: 1, needs_review: 2}
     why: *untraced
   general.bc_table_1017_2_a_e_f1_m_r_s1:
     truth: complies                  # about 55 ft against 250 ft
     gordium: {needs_review: 3}
-    why: *untraced
+    why: "Levels 2 and 3's travel is withheld while Stair 2 isn't traced (1028.2 exception 1, not credited yet: the eval's UNTRACED_NOTE); Level 1's, Stair 1 traced since the 2026-12-21 re-save, isn't measured on its own account: behind each stair's landing a 3 in slot runs down to the floor, closed in by the landing and the walls, which no walk reaches (the route code's walk_shut)"
   general.bc_1020_5_dead_end_other_groups:
     truth: complies
     except:                          # PLANTED: 30.75 ft past Stair 2's door (each corridor's east dead end; its west one, 2.25 ft, complies)
-      7c40392f-02f3-40e2-b590-04a828ceea02-0005bb46: does_not_comply   # CORRIDOR (C-2)
-      7c40392f-02f3-40e2-b590-04a828ceea02-0005bb6f: does_not_comply   # CORRIDOR (C-3)
-    gordium: {needs_review: 3}
-    why: "no stair is traced to its door out (PRs #355 and #357; the eval's UNTRACED_NOTE): the request states no ground (its grade: source none), so #357 derives no door out, and Stair 1's Level 1 door out (D22), sent with its sides, isn't marked an exterior exit door; Stair 2 empties into the corridor (1028.1 exception 1, not credited yet), so no corridor's dead ends are worked out (an untraced stair's door ends none): one row a corridor, never a pass; the planted 30.75 ft dead ends fail again, and the west ends' rows (2.25 ft) come back, once the stairs trace (merge train 2; fail 2, pass 3 before)"
+      "(C-2)": does_not_comply       # CORRIDOR (C-2), by name (a rebuild gives every element a new id)
+      "(C-3)": does_not_comply       # CORRIDOR (C-3)
+    gordium: {pass: 1, needs_review: 2}
+    why: "Level 1's corridor C-1 has no dead end past its doors to Stair 1 and the entrances (traced since the 2026-12-21 re-save: D22 marked) and passes; Levels 2 and 3's corridors end at Stair 2's door, and Stair 2 empties into corridor C-1 (1028.2 exception 1, not credited yet), so their dead ends aren't worked out (an untraced stair's door ends none): one row a corridor, never a pass; the planted 30.75 ft dead ends fail again, and the west ends' rows (2.25 ft) come back, once Stair 2 traces (the eval's UNTRACED_NOTE; fail 2, pass 3 before merge train 2)"
   general.bc_table_1006_2_1_r2:
     truth: complies                  # every space: 5 or fewer occupants, its common path about 45 ft or less
     gordium: {pass: 5, needs_review: 52}
-    why: "no stair is traced to its door out (PRs #355 and #357; the eval's UNTRACED_NOTE): the request states no ground (its grade: source none), so #357 derives no door out, and Stair 1's Level 1 door out (D22), sent with its sides, isn't marked an exterior exit door; Stair 2 empties into the corridor (1028.1 exception 1, not credited yet), so every space's common path is withheld on every story; the 5 that pass are stair rooms, which are exits themselves (merge train 2; pass 19 before). Each toilet, closet, room others pass through and room a story's assembly may hold also has its occupant load left to a person (not measured)"
+    why: "Level 1's 17 spaces have their common paths measured since the 2026-12-21 re-save (Stair 1 traced, D22 marked) but stay in review: each bedroom because a room on its story may seat people served by aisles (a room's stated function may be an assembly use, Table 1004.5), and each toilet, closet and room others pass through because its occupant load is left to a person (not measured); Stair 2 empties into the corridor (1028.2 exception 1, not credited yet), so Levels 2 and 3's common paths are withheld (the eval's UNTRACED_NOTE); the 5 that pass are stair rooms, which are exits themselves (pass 19 before merge train 2)"
   general.bc_table_1020_2_r:
     truth: complies                  # corridor walls 1 hr (typed), 1/2 hr needed for Group R with a sprinkler system
     gordium: {pass: 3}             # one row a corridor: the west dead ends' own rows come back once the stairs trace
@@ -112,8 +118,8 @@ results:
       "(D20)": does_not_comply       # Level 1's west entrance
       "(D21)": does_not_comply       # Level 1's east entrance
       "(D22)": does_not_comply       # Stair 1's outside door
-    gordium: {needs_review: 60}
-    why: "each door's floors either side are compared where both are rooms on the door's level, each on one confirmed slab, level, with no flight standing in it, and no ramp, alternating tread device or ship's ladder not ruled out (routes/doors.py floor_steps). This recording states none of the three ruled out (no Project Information ticks), so one may stand at any door: every door needs review, never a pass. With the ticks (the re-saved sample), the 51 between two such rooms pass at 0 in; the 6 stair doors open onto a stair room's floor landing and the 3 doors out face ground that isn't read at a door: needs review"
+    gordium: {pass: 51, needs_review: 9}
+    why: "each door's floors either side are compared where both are rooms on the door's level, each on one confirmed slab, level, with no flight standing in it, and no ramp, alternating tread device or ship's ladder not ruled out (routes/doors.py floor_steps). The re-saved sample (PR 0, 2026-12-21) ticks all three ruled out, so the 51 doors between two such rooms pass at 0 in; the 6 stair doors open onto a stair room's floor landing and the 3 doors out (D20, D21, D22, the not-planted fails) face ground that isn't read at a door: needs review, never a pass"
   general.bc_1005_7_1_door_encroachment:
     truth: complies                  # doors within the units don't apply (exception 2); the rest as below
     except:                          # NOT PLANTED (found in review): open 90 degrees, D06 takes about 12 in of the corridor's required 36
@@ -122,13 +128,13 @@ results:
     why: "the 39 doors with a room of one unit on each side (Gordium: Unit) don't apply in Group R-2 (exception 2); the 12 unit entry doors, 6 stair doors and 3 doors out are swinging doors whose leaf, hinge side and how far they open (90 or 180 degrees) aren't sent, so how far each reaches into the width beside it is a person's check (GOD-106)"
   general.bc_1010_1_2_1_direction_of_swing:
     truth: complies                  # every door serves under 50 (hand_work.story_occupant_load)
-    gordium: {pass: 3, needs_review: 57}
-    why: "each door's occupant load is the rooms' whose egress passes through it (routes/serves.py, PR #329), but ramps, alternating tread devices and ship's ladders aren't ruled out, so one may stand in any room and another story's occupants may pass through every door that doesn't already swing with egress (finding 7); the 3 that do comply whatever their load. 4 doors into the stairs, swinging into them, are review until the stairs trace to their doors out (fix/untraced-intervening: an untraced stair may bring people down through its door, so which way egress runs isn't known; restored with the stairs' tracing, UNTRACED_NOTE)"
+    gordium: {pass: 60}
+    why: "each door's occupant load is the rooms' whose egress passes through it (routes/serves.py, PR #329); since the 2026-12-21 re-save the marks state no ramps, alternating tread devices or ship's ladders (finding 7: one could bring another story's occupants through any door), so every door's load is bounded: at its upper reading (with the occupants of other stories that may pass through it) each door serves at most about 42 (D05, D20, D21), under 50, but D22, Stair 1's door out, about 63, which passes because it swings with egress"
   general.bc_1011_5_2_riser_height:
     truth: complies
     except:                          # PLANTED: Stair 2, Level 2 to Level 3, 7.5 in risers (both its flights)
-      7c40392f-02f3-40e2-b590-04a828ceea02-0005ba81: does_not_comply
-      7c40392f-02f3-40e2-b590-04a828ceea02-0005ba83: does_not_comply
+      '7.5" x 11" (twelve-unit) (run 1 of 2)': does_not_comply    # by name (a rebuild gives every element a new id)
+      '7.5" x 11" (twelve-unit) (run 2 of 2)': does_not_comply
     gordium: {pass: 6, fail: 2}
   general.bc_1011_5_2_tread_depth:
     truth: complies
@@ -148,8 +154,8 @@ results:
     why: "each first flight's stretch one tread depth past its bottom riser holds the frame of the stair's door, 1 in proud of the wall face and 3 in into the stretch, from the floor up: something standing there across the line is never read as overhead"
   general.bc_1031_2_escape_opening_where_required:
     truth: complies                  # R-2 with two exits on every story: 1031.2 doesn't ask for one (and each bedroom has a casement anyway)
-    gordium: {needs_review: 21}
-    why: "a stair counts as an exit only where traced story by story to its own door out (PR #345), on every story since PR #355, Level 1 too: no stair is traced to its door out (PRs #355 and #357; the eval's UNTRACED_NOTE): the request states no ground (its grade: source none), so #357 derives no door out, and Stair 1's Level 1 door out (D22), sent with its sides, isn't marked an exterior exit door; Stair 2 empties into the corridor (1028.1 exception 1, not credited yet), so no bedroom's reach to two exits is worked out (README finding 12; merge train 2: Level 1's 7 passed before)"
+    gordium: {pass: 7, needs_review: 14}
+    why: "a stair counts as an exit only where traced story by story to its own door out (PR #345): Level 1's 7 bedrooms reach two exits (Stair 1 traced since the 2026-12-21 re-save marks D22, and the entrances) and pass; Stair 2 empties into the corridor (1028.2 exception 1, not credited yet), so Levels 2 and 3's 14 need review (README finding 12; the eval's UNTRACED_NOTE)"
   general.bc_1023_2_exit_enclosure_walls_rating:
     truth: not_applicable            # a room that is no exit enclosure and holds no stair
     except:                          # the enclosures: every wall typed 1 hr, under four stories
@@ -254,17 +260,19 @@ planted:
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-2)", figure: {corridor_dead_end_length: 30.75}}
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-3)", figure: {corridor_dead_end_length: 30.75}}
     - {rule: general.bc_1010_1_1_door_width, part: "(D47)", figure: {moe_door_clear_width: 29.5}}
-    - {rule: general.bc_1011_5_2_riser_height, part: 7c40392f-02f3-40e2-b590-04a828ceea02-0005ba81, figure: {stair_riser_height: 7.5}}
-    - {rule: general.bc_1011_5_2_riser_height, part: 7c40392f-02f3-40e2-b590-04a828ceea02-0005ba83, figure: {stair_riser_height: 7.5}}
+    - {rule: general.bc_1011_5_2_riser_height, part: '7.5" x 11" (twelve-unit) (run 1 of 2)', figure: {stair_riser_height: 7.5}}
+    - {rule: general.bc_1011_5_2_riser_height, part: '7.5" x 11" (twelve-unit) (run 2 of 2)', figure: {stair_riser_height: 7.5}}
 
 # ---- zoning: the building's outline (README finding 9) -------------------------------------------------------------
 # As sent, 32 walls aren't read as closed solids: where an opening cuts a wall's foot in two (a door in it), Revit gives
 # that face as one face of two loops side by side, and the reader sent the larger as the face's outline and the other
 # as its hole (a hole outside its outline), so the wall's foot lost a piece and the wall enclosed no volume ("a building
 # isn't a closed solid"): every zoning row that measures the building needed review. The reader now sends each loop
-# inside an even number of its face's others as its own face (ElementReader.Regions). `if_faces_split` is the same
-# request with each face's loops split so (what the fixed reader sends; the request is re-recorded at the next Revit
-# build). Hand-worked from lot.yaml's lot and the building as built: its outside faces x 155 to 228.5 and y 12 to 71
+# inside an even number of its face's others as its own face (ElementReader.Regions), and the request re-saved on
+# 2026-12-21 is what it sends: every wall a closed solid as sent, so `as_sent` below is what the request gives itself
+# (until then it was the old request with each face's loops split so, by the eval's _faces_split). The old shape stays
+# pinned: the request with one wall's faces as the old reader sent them (broken_face_wall.json, the eval's
+# _faces_joined) sends `closed_solid_rows` to review, never a pass. Hand-worked from lot.yaml's lot and the building as built: its outside faces x 155 to 228.5 and y 12 to 71
 # (lot.yaml's suggested_building_placement, 0.5 ft wider on the north-east): front yard 12.08 (the street line's two
 # middle corners 0.43 and 0.32 ft off the straight line; 10 needed), side yards 155.42 and 8.265 - 0.499 = 7.77 (the
 # north-east side line slanting; 5 and 10 needed, the smaller and the larger), rear 34.93 (20.93 needed); building
@@ -273,7 +281,7 @@ planted:
 zoning:
   closed_solid_rows: [R-3a.stories, R-3a.height, R-3a.lot_coverage, R-3a.front_yard, R-3a.side_yards, R-3a.rear_yard,
                       R-3a.yard_projections, R-3a.accessory_buildings]
-  if_faces_split:
+  as_sent:
     passes: {R-3a.front_yard: {front_yard: 12.082}, R-3a.side_yards: {side_yard_smaller: 7.766, side_yard_larger: 155.423},
              R-3a.rear_yard: {rear_yard: 34.933}}
     not_applicable: [R-3a.accessory_buildings]      # the lot has no accessory building

@@ -6136,21 +6136,6 @@ rules:
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 48
-    - 50
-    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
-      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
-      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
-  - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 55
-    - 57
-    quote: 1-500 2 501-1,000 3 More than 1,000 4
-  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -6166,6 +6151,21 @@ rules:
       unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
       discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
       door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -6597,6 +6597,11 @@ rules:
     is never proven from spot grades. No ground stated, or existing ground: needs review.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1006.3.3, not the rule''s own section (1006.3.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_table_1006_3_4_2__h_i_r
   kind: rule
   topic: means_of_egress
@@ -6704,21 +6709,6 @@ rules:
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 48
-    - 50
-    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
-      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
-      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
-  - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 55
-    - 57
-    quote: 1-500 2 501-1,000 3 More than 1,000 4
-  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -6734,6 +6724,21 @@ rules:
       unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
       discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
       door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -7058,6 +7063,11 @@ rules:
     proven from spot grades. No ground stated, or existing ground: needs review.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1006.3.3, not the rule''s own section (1006.3.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_table_1006_3_4_2__s
   kind: rule
   topic: means_of_egress
@@ -7136,21 +7146,6 @@ rules:
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 48
-    - 50
-    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
-      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
-      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
-  - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 55
-    - 57
-    quote: 1-500 2 501-1,000 3 More than 1,000 4
-  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -7166,6 +7161,21 @@ rules:
       unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
       discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
       door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -7489,6 +7499,11 @@ rules:
     is never proven from spot grades. No ground stated, or existing ground: needs review.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1006.3.3, not the rule''s own section (1006.3.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_table_1006_3_4_1__r2_dwelling_units
   kind: rule
   topic: means_of_egress
@@ -7555,21 +7570,6 @@ rules:
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 48
-    - 50
-    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
-      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
-      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
-  - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 55
-    - 57
-    quote: 1-500 2 501-1,000 3 More than 1,000 4
-  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -7585,6 +7585,21 @@ rules:
       unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
       discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
       door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -7942,6 +7957,11 @@ rules:
     every rule: its own review here was dropped there, since it would hold back a 13R system counted).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1006.3.3, not the rule''s own section (1006.3.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1007_1_1_remoteness
   kind: rule
   topic: means_of_egress
@@ -8361,19 +8381,19 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 318
     lines:
-    - 4
-    - 5
-    quote: 1007.1 General. Exits, exit access doorways, and exit access stairways and ramps serving spaces, including individual
-      building stories, shall be separated in accordance with the provisions of this section.
-  - file: gov.ny.building.2025.pdf
-    page: 318
-    lines:
     - 6
     - 8
     quote: 1007.1.1 Two exits or exit access doorways. Where two exits, exit access doorways, exit access stairways or ramps,
       or any combi- nation thereof, are required from any portion of the exit access, they shall be placed a distance apart
       equal to not less than one- half of the length of the maximum overall diagonal dimension of the building or area to
       be served measured in a straight line
+  - file: gov.ny.building.2025.pdf
+    page: 318
+    lines:
+    - 4
+    - 5
+    quote: 1007.1 General. Exits, exit access doorways, and exit access stairways and ramps serving spaces, including individual
+      building stories, shall be separated in accordance with the provisions of this section.
   - file: gov.ny.building.2025.pdf
     page: 318
     lines:
@@ -8572,6 +8592,11 @@ rules:
     1, 2026-11-27).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1007.1, not the rule''s own section (1007.1.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1007_1_2_space_three_or_more
   kind: rule
   topic: means_of_egress
@@ -15226,17 +15251,17 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 314
     lines:
-    - 37
-    - 38
-    quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
-      of this section.
-  - file: gov.ny.building.2025.pdf
-    page: 314
-    lines:
     - 39
     - 40
     quote: 1005.7.1 Doors. Doors, when fully opened, shall not reduce the required width by more than 7 inches (178 mm). Doors
       in any position shall not reduce the required width by more than one-half.
+  - file: gov.ny.building.2025.pdf
+    page: 314
+    lines:
+    - 37
+    - 38
+    quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
+      of this section.
   - file: gov.ny.building.2025.pdf
     page: 314
     lines:
@@ -15327,18 +15352,16 @@ rules:
     the 7 inches.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1005.7, not the rule''s own section (1005.7.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1005_7_2_projections
   kind: flag
   topic: means_of_egress
   title: Trim at most 1 1/2 in each side into the width (BCNYS 1005.7.2)
   sources:
-  - file: gov.ny.building.2025.pdf
-    page: 314
-    lines:
-    - 37
-    - 38
-    quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
-      of this section.
   - file: gov.ny.building.2025.pdf
     page: 314
     lines:
@@ -15348,6 +15371,13 @@ rules:
       Other nonstruc- tural projections such as trim and similar decorative features shall be permitted to project into the
       required width not more than 1 1/2 inches (38 mm) on each side. Exception: Projections are permitted in corridors within
       Group I-2, Condition 1 in accordance with Section 407.4.3.'
+  - file: gov.ny.building.2025.pdf
+    page: 314
+    lines:
+    - 37
+    - 38
+    quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
+      of this section.
   examples:
   - given: {}
     expect: needs_review
@@ -15359,6 +15389,11 @@ rules:
     flag of Chapter 4 part c) too.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1005.7, not the rule''s own section (1005.7.2). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1005_7_3_protruding_objects
   kind: flag
   topic: means_of_egress
@@ -15367,16 +15402,16 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 314
     lines:
+    - 54
+    - 54
+    quote: 1005.7.3 Protruding objects. Protruding objects shall comply with the applicable requirements of Section 1003.3.
+  - file: gov.ny.building.2025.pdf
+    page: 314
+    lines:
     - 37
     - 38
     quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
       of this section.
-  - file: gov.ny.building.2025.pdf
-    page: 314
-    lines:
-    - 54
-    - 54
-    quote: 1005.7.3 Protruding objects. Protruding objects shall comply with the applicable requirements of Section 1003.3.
   examples:
   - given: {}
     expect: needs_review
@@ -15385,6 +15420,11 @@ rules:
     measured.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1005.7, not the rule''s own section (1005.7.3). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1010_1_doors_general
   kind: flag
   topic: means_of_egress
@@ -15407,9 +15447,8 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Doors in the means of egress are easily recognizable as doors, carry no mirrors or similar reflecting materials
-      and aren''t concealed by curtains, drapes or decorations; exterior exit doors also meet 1022.2 (its own flag), gates 1010.4 and 1010.4.1, and turnstiles 1010.5 to 1010.5.4 (neither brought in): what a door looks like isn''t in the model, so a person''s check.
-      1010.1.1''s to 1010.2.15''s are rules and flags of their own; 1010.3 to 1010.3.4 (special doors) follow in a later
-      section group.'
+      and aren''t concealed by curtains, drapes or decorations; exterior exit doors also meet 1022.2 (its own flag), gates 1010.4 and 1010.4.1, and turnstiles 1010.5 to 1010.5.4 (each its own flag, GOD-132): what a door looks like isn''t in the model, so a person''s check.
+      1010.1.1''s to 1010.2.15''s and 1010.3 to 1010.3.4 (special doors, GOD-132) are rules and flags of their own.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 6a. 1010.1 applies the rest of Section 1010 to
     every door in the means of egress, extra doors included ("in numbers greater than required"): the door rules read every
     door the model gives, required or not.'
@@ -17795,6 +17834,277 @@ rules:
     rooms or uses; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+- id: general.bc_1010_3_1_revolving_doors
+  kind: flag
+  topic: means_of_egress
+  title: "Revolving doors (BCNYS 1010.3.1)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 329
+    lines:
+    - 13
+    - 28
+    quote: "1010.3.1 Revolving doors. Revolving doors shall comply with the following: 1. Revolving doors shall comply with BHMA A156.27 and shall be installed in accordance with the manufacturer’s instructions. 2. Each revolving door shall be capable of breakout in accordance with BHMA A156.27 and shall provide an aggregate width of not less than 36 inches (914 mm). 3. A revolving door shall not be located within 10 feet (3048 mm) of the foot or top of stairways or escalators. A dispersal area shall be provided between the stairways or escalators and the revolving doors. 4. The revolutions per minute (rpm) for a revolving door shall not exceed the maximum rpm as specified in BHMA A156.27. Manual revolving doors shall comply with Table 1010.3.1(1). Automatic or power-operated revolving doors shall comply with Table 1010.3.1(2). 5. An emergency stop switch shall be provided near each entry point of power or automatic operated revolving doors within 48 inches (1219 mm) of the door and between 34 inches (864 mm) and 48 inches (1219 mm) above the floor. The activation area of the emergency stop switch button shall be not less than 1 inch (25 mm) in diameter and shall be red. 6. Each revolving door shall have a side-hinged swinging door that complies with Section 1010.1 in the same wall and within 10 feet (3048 mm) of the revolving door. 7. Revolving doors shall not be part of an accessible route required by Section 1009 and Chapter 11."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Revolving doors: BHMA A156.27, breakout, at least 36 in aggregate width, 10 ft from stairways, speed per Tables 1010.3.1(1) and (2), a stop switch, a side-hinged door beside, never on an accessible route: revolving doors aren't in the model, so a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_3_1_1_egress_component
+  kind: flag
+  topic: means_of_egress
+  title: "Egress component (BCNYS 1010.3.1.1)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 3
+    - 8
+    quote: "1010.3.1.1 Egress component. A revolving door used as a component of a means of egress shall comply with Section 1010.3.1 and the following three conditions: 1. Revolving doors shall not be given credit for more than 50 percent of the minimum width or required capacity. 2. Each revolving door shall be credited with a capacity based on not more than a 50-person occupant load. 3. Each revolving door shall provide for egress in accordance with BHMA A156.27 with a breakout force of not more than 130 pounds (578 N)."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "A revolving door in a means of egress: at most 50 percent of the width or capacity, 50 occupants each, a breakout force of 130 pounds or less: revolving doors aren't in the model, so a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_3_1_2_other_than_egress_component
+  kind: flag
+  topic: means_of_egress
+  title: "Other than egress component (BCNYS 1010.3.1.2)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 9
+    - 11
+    quote: "1010.3.1.2 Other than egress component. A revolving door used as other than a component of a means of egress shall comply with Section 1010.3.1. The breakout force of a revolving door not used as a component of a means of egress shall not be more than 180 pounds (801 N)."
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 12
+    - 19
+    quote: "Exception: A breakout force in excess of 180 pounds (801 N) is permitted if the breakout force is reduced to not more than 130 pounds (578 N) when not less than one of the following conditions is satisfied: 1. There is a power failure or power is removed to the device holding the door wings in position. 2. There is an actuation of the automatic sprinkler system where such system is provided. 3. There is an actuation of a smoke detection system that is installed in accordance with Section 907 to provide coverage in areas within the building that are within 75 feet (22 860 mm) of the revolving doors. 4. There is an actuation of a manual control switch, in an approved location and clearly identified, that reduces the breakout force to not more than 130 pounds (578 N)."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "A revolving door that isn't in a means of egress: a breakout force of 180 pounds or less, or 130 under its listed conditions: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_3_2_power_operated_doors
+  kind: flag
+  topic: means_of_egress
+  title: "Power-operated doors (BCNYS 1010.3.2)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 20
+    - 28
+    quote: "1010.3.2 Power-operated doors. Where means of egress doors are operated or assisted by power, the design shall be such that in the event of power failure, the door is capable of being opened manually to permit means of egress travel or closed where necessary to safeguard means of egress. The forces required to open these doors manually shall not exceed those specified in Section 1010.1.3, except that the force to set the door in motion shall not exceed 50 pounds (220 N). The door shall be capable of opening from any position to the full width of the opening in which such door is installed when a force is applied to the door on the side from which egress is made. Power-operated swinging doors, power-operated sliding doors and power-operated folding doors shall comply with BHMA A156.10. Power-assisted swinging doors and low-energy power-operated swinging doors shall comply with BHMA A156.19. Low-energy power-operated sliding doors and low-energy power-operated folding doors shall comply with BHMA A156.38."
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 29
+    - 34
+    quote: "Exceptions: 1. Occupancies in Group I-3. 2. Special purpose horizontal sliding, accordion or folding doors complying with Section 1010.3.3. 3. For a biparting door in the emergency breakout mode, a door leaf located within a multiple-leaf opening shall be exempt from the minimum 32-inch (813 mm) single-leaf requirement of Section 1010.1.1, provided that a minimum 32-inch (813 mm) clear opening is provided when the two biparting leaves meeting in the center are broken out."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Power-operated and power-assisted egress doors: openable by hand on power failure, 50 pounds to set in motion, the BHMA standards, with their exceptions: door operators aren't in the model, so a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_3_3_special_purpose_horizontal_sliding_accor
+  kind: flag
+  topic: means_of_egress
+  title: "Special purpose horizontal sliding, accordion or folding doors (BCNYS 1010.3.3)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 35
+    - 49
+    quote: "1010.3.3 Special purpose horizontal sliding, accordion or folding doors. In other than Group H occupancies, special purpose horizontal sliding, accordion or folding door assemblies permitted to be a component of a means of egress in accordance with Exception 6 to Section 1010.1.2 shall comply with all of the following criteria: 1. The doors shall be power operated and shall be capable of being operated manually in the event of power failure. 2. The doors shall be openable by a simple method without special knowledge or effort from the egress side or sides. 3. The force required to operate the door shall not exceed 30 pounds (133 N) to set the door in motion and 15 pounds (67 N) to close the door or open it to the minimum required width. 4. The door shall be openable with a force not to exceed 15 pounds (67 N) when a force of 250 pounds (1100 N) is applied perpendicular to the door adjacent to the operating device. 5. The door assembly shall comply with the applicable fire protection rating and, where rated, shall be self-closing or auto- matic closing by smoke detection in accordance with Section 716.2.6.6, shall be installed in accordance with NFPA 80 and shall comply with Section 716. 6. The door assembly shall have an integrated standby power supply. 7. The door assembly power supply shall be electrically supervised. 8. The door shall open to the minimum required width within 10 seconds after activation of the operating device."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Special purpose horizontal sliding, accordion or folding doors in a means of egress: their eight criteria (power, forces, rating, standby power, 10 seconds to open): not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_3_4_security_grilles
+  kind: flag
+  topic: means_of_egress
+  applies_when: occupancy_group in ["B", "F-1", "F-2", "M", "S-1", "S-2", "mixed"]
+  title: "Security grilles (BCNYS 1010.3.4)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 50
+    - 54
+    quote: "1010.3.4 Security grilles. In Groups B, F, M and S, horizontal sliding or vertical security grilles are permitted at the main exit and shall be openable from the inside without the use of a key or special knowledge or effort during periods that the space is occu- pied. The grilles shall remain secured in the full-open position during the period of occupancy by the general public. Where two or more exits or access to exits are required, not more than one-half of the exits or exit access doorways shall be equipped with hori- zontal sliding or vertical security grilles."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Security grilles in Groups B, F, M and S: openable from inside while occupied, on at most half of the exits: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_4_gates
+  kind: flag
+  topic: means_of_egress
+  title: "Gates (BCNYS 1010.4)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 55
+    - 56
+    quote: "1010.4 Gates. Gates serving the means of egress system shall comply with the requirements of this section. Gates used as a compo- nent in a means of egress shall conform to the applicable requirements for doors."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Gates in a means of egress meet the requirements for doors: gates aren't in the model, so a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_4_1_stadiums
+  kind: flag
+  topic: means_of_egress
+  title: "Stadiums (BCNYS 1010.4.1)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 330
+    lines:
+    - 57
+    - 60
+    quote: "1010.4.1 Stadiums. Panic hardware is not required on gates surrounding stadiums where such gates are under constant immedi- ate supervision while the public is present, and where safe dispersal areas based on 3 square feet (0.28 m2) per occupant are located between the fence and enclosed space. Such required safe dispersal areas shall not be located less than 50 feet (15 240 mm) from the enclosed space. See Section 1028.5 for means of egress from safe dispersal areas."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Gates round stadiums without panic hardware, under supervision with safe dispersal areas (3 sq ft per occupant, 50 ft from the enclosed space): not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_5_turnstiles_and_similar_devices
+  kind: flag
+  topic: means_of_egress
+  title: "Turnstiles and similar devices (BCNYS 1010.5)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 331
+    lines:
+    - 3
+    - 4
+    quote: "1010.5 Turnstiles and similar devices. Turnstiles or similar devices that restrict travel to one direction shall not be placed so as to obstruct any required means of egress, except where permitted in accordance with Sections 1010.5.1, 1010.5.2 and 1010.5.3."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Turnstiles and similar devices never obstruct a required means of egress, except as 1010.5.1 to 1010.5.3 permit: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_5_1_capacity
+  kind: flag
+  topic: means_of_egress
+  title: "Capacity (BCNYS 1010.5.1)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 331
+    lines:
+    - 5
+    - 12
+    quote: "1010.5.1 Capacity. Each turnstile or similar device shall be credited with a capacity based on not more than a 50-person occupant load where all of the following provisions are met: 1. Each device shall turn free in the direction of egress travel when primary power is lost and on the manual release by an employee in the area. 2. Such devices are not given credit for more than 50 percent of the required egress capacity or width. 3. Each device is not more than 39 inches (991 mm) high. 4. Each device has not less than 16 1/2 inches (419 mm) clear width at and below a height of 39 inches (991 mm) and not less than 22 inches (559 mm) clear width at heights above 39 inches (991 mm)."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "A turnstile credited with 50 occupants where it turns free, at most half the capacity, 39 in high or less and its clear widths: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_5_1_1_clear_width
+  kind: flag
+  topic: means_of_egress
+  title: "Clear width (BCNYS 1010.5.1.1)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 331
+    lines:
+    - 13
+    - 15
+    quote: "1010.5.1.1 Clear width. Where located as part of an accessible route, turnstiles shall have not less than 36 inches (914 mm) clear width at and below a height of 34 inches (864 mm), not less than 32 inches (813 mm) clear width between 34 inches (864 mm) and 80 inches (2032 mm) and shall consist of a mechanism other than a revolving device."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "A turnstile on an accessible route: its clear widths (36 in and 32 in) and no revolving device: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_5_2_security_access_turnstiles
+  kind: flag
+  topic: means_of_egress
+  title: "Security access turnstiles (BCNYS 1010.5.2)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 331
+    lines:
+    - 16
+    - 38
+    quote: "1010.5.2 Security access turnstiles. Security access turnstiles that inhibit travel in the direction of egress utilizing a physical barrier shall be permitted to be considered as a component of the means of egress, provided that all of the following criteria are met: 1. The building is protected throughout by an approved, supervised automatic sprinkler system in accordance with Section 903.3.1.1. 2. Each security access turnstile lane configuration has a minimum clear passage width of 22 inches (559 mm). 3. Any security access turnstile lane configuration providing a clear passage width of less than 32 inches (810 mm) shall be credited with a maximum egress capacity of 50 persons. 4. Any security access turnstile lane configuration providing a clear passage width of 32 inches (810 mm) or more shall be credited with a maximum egress capacity as calculated in accordance with Section 1005. 5. Each secured physical barrier shall automatically retract or swing to an unobstructed open position in the direction of egress, under each of the following conditions: 5.1. Upon loss of power to the turnstile or any part of the access control system that secures the physical barrier. 5.2. Upon actuation of a clearly identified manual release device with ready access that results in direct interruption of power to each secured physical barrier, after which such barriers remain in the open position for not less than 30 seconds. The manual release device shall be positioned at one of the following locations: 5.2.1. On the egress side of each security access turnstile lane. 5.2.2. At an approved location where it can be actuated by an employee assigned to the area at all times that the building is occupied. 5.3. Upon actuation of the building fire alarm system, if provided, after which the physical barrier remains in the open position until the fire alarm system is manually reset. Exception: Actuation of a manual fire alarm box. 5.4. Upon actuation of the building automatic sprinkler system or fire detection system, after which the physical barrier remains in the open position until the fire alarm system is manually reset."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Security access turnstiles as a means of egress: sprinklered throughout, their lane widths and capacity, and their barriers opening on power loss, a manual release, the fire alarm or sprinklers: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_5_3_high_turnstile
+  kind: flag
+  topic: means_of_egress
+  title: "High turnstile (BCNYS 1010.5.3)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 331
+    lines:
+    - 39
+    - 40
+    quote: "1010.5.3 High turnstile. Turnstiles more than 39 inches (991 mm) high shall meet the requirements for revolving doors or the requirements of Section 1010.5.2 for security access turnstiles."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "A turnstile over 39 in high meets the revolving door or security access turnstile requirements: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1010_5_4_additional_door
+  kind: flag
+  topic: means_of_egress
+  title: "Additional door (BCNYS 1010.5.4)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 331
+    lines:
+    - 41
+    - 42
+    quote: "1010.5.4 Additional door. Where serving an occupant load greater than 300, each turnstile that is not portable shall have a side- hinged swinging door that conforms to Section 1010.1 within 50 feet (15 240 mm)."
+  - file: gov.ny.building.2025.pdf
+    page: 331
+    lines:
+    - 43
+    - 43
+    quote: "Exception: A side-hinged swinging door is not required at security access turnstiles that comply with Section 1010.5.2."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "A turnstile serving over 300 occupants has a side-hinged door within 50 ft: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
 - id: general.bc_1011_1_stairways_general
   kind: flag
   topic: means_of_egress
@@ -17837,10 +18147,10 @@ rules:
     - part: s1
       outcome: needs_review
     expect: needs_review
-    note: 'Every flight: the rest of Section 1011 (1011.4 walkline, 1011.5.3 winders, 1011.5.5 nosings and riser profile,
-      1011.7 construction, 1011.8 vertical rise, 1011.9 curved, 1011.10 spiral, 1011.12 stairway to roof, 1011.13 guards
-      per 1015), alternating tread devices, ship''s ladders and ladders (1011.14 to 1011.16), a glass handrail''s Section
-      2407, each handrail''s Section 1014, and stepped aisles'' Section 1030 are a person''s check; dimensions are taken
+    note: 'Every flight: the rest of Section 1011 (1011.5.3 winders, 1011.5.5 nosings and riser profile, 1011.7 construction,
+      1011.8 vertical rise, 1011.9 curved, 1011.10 spiral, 1011.12 stairway to roof, 1011.13 guards, 1011.14 to 1011.16
+      alternating tread devices, ship''s ladders and ladders) is flags of their own (GOD-132); a glass handrail''s Section
+      2407, each handrail''s Section 1014 and stepped aisles'' Section 1030 are a person''s check here; dimensions are taken
       without carpets, rugs or runners (1011.5.1).'
   - given: {}
     parts:
@@ -17854,8 +18164,8 @@ rules:
     on each side) are rules of their own; landings (1011.6) a flag of its own. 1011.5.1: the measuring reads the model''s
     treads and nosings, which carry no carpet. A glass handrail follows Section 2407, which isn''t brought in: a material
     the model doesn''t give. A handrail''s own requirements (Section 1014: its height, grip, continuity, extensions, clearance,
-    projections and intermediate handrails) and guards (1011.13, Section 1015) are a person''s check here until their own
-    rules come (section group 7c''s next PRs).'
+    projections and intermediate handrails) and guards (Section 1015) are their own rules and flags; 1011.4 to 1011.16
+    are each a flag of their own (GOD-132).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1011_2_stair_width
@@ -17872,7 +18182,7 @@ rules:
       handrails holds unless the building has a sprinkler system per 903.3.1.1 or 903.3.1.2 throughout (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group R alone, four or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s check), and whether this
       one is part of one isn''t shown: a person checks.'
   - when: stair_clear_width < 36 and stair_spiral
-    reason: 'A spiral stairway''s width is Section 1011.10''s (exception 2; not brought in): a person checks.'
+    reason: 'A spiral stairway''s width is Section 1011.10''s (exception 2; its own row, GOD-132): a person checks.'
   - when: stair_clear_width >= 20 and stair_clear_width < 36 and (occupancy_group in ["R-3", "mixed"] or not stair_in_exit_enclosure)
     reason: 'Exception 3 allows a clear passage of 20 in where an incline platform lift or stairway chairlift is installed
       on a stairway serving Group R-3 or within a dwelling unit in Group R-2, and whether this is one isn''t shown: a person
@@ -17996,7 +18306,7 @@ rules:
     - part: s1
       outcome: needs_review
     expect: needs_review
-    note: 'A spiral stairway: Section 1011.10''s width (not brought in).'
+    note: 'A spiral stairway: Section 1011.10''s width (its own row, GOD-132).'
   - given:
       occupancy_group: B
     parts:
@@ -18233,7 +18543,7 @@ rules:
       not more than 250 sq ft, and whether this is one isn''t shown: a person checks.'
   - when: (stair_riser_height - stair_riser_variation < 4 or stair_riser_height > 7.75 or (stair_riser_height > 7 and occupancy_group
       != "R-3")) and stair_spiral
-    reason: 'A spiral stairway''s risers are Section 1011.10''s (exception 1; not brought in): a person checks.'
+    reason: 'A spiral stairway''s risers are Section 1011.10''s (exception 1; its own row, GOD-132): a person checks.'
   - when: (stair_riser_height - stair_riser_variation < 4 or stair_riser_height > 7.75 or (stair_riser_height > 7 and occupancy_group
       != "R-3")) and not stair_in_exit_enclosure
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
@@ -18443,7 +18753,7 @@ rules:
     reason: 'Exception 5 allows 9 in in Group I-3 on a stairway to a guard tower, observation station or control room of
       not more than 250 sq ft, and whether this is one isn''t shown: a person checks.'
   - when: stair_tread_depth < 11 and stair_spiral
-    reason: 'A spiral stairway''s treads are Section 1011.10''s (exception 1; not brought in): a person checks.'
+    reason: 'A spiral stairway''s treads are Section 1011.10''s (exception 1; its own row, GOD-132): a person checks.'
   - when: stair_tread_depth < 11 and not stair_in_exit_enclosure
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
       2: Section 1030.14.2) or be a stepped aisle (1011.1''s exception), each Section 1030''s flags: a person checks.'
@@ -18859,8 +19169,8 @@ rules:
   check: stair_handrail_each_side
   review_when:
   - when: stair_handrail_sides >= 1 and stair_handrail_sides < 2 and stair_spiral
-    reason: 'Exception 1 allows a spiral stairway a handrail on one side only: a person checks it is one (1011.10, not brought
-      in).'
+    reason: 'Exception 1 allows a spiral stairway a handrail on one side only: a person checks it is one (1011.10, its own row,
+      GOD-132).'
   - when: stair_handrail_sides < 2 and not stair_in_exit_enclosure
     reason: 'A flight not shown to stand in an exit stair enclosure may be within a dwelling unit (exception 1: one side;
       exception 4: none for three or fewer risers within a Group R-2 or R-3 unit), a single change in elevation on a deck,
@@ -19015,6 +19325,743 @@ rules:
     section group 9e), so it is not within a dwelling unit, on a deck, patio or walkway, or a stepped aisle in an assembly room
     (Gordium''s reading, as group 6a reads a door into an exit enclosure as in no unit); any other flight, or one whose
     room isn''t worked out, leaves those exceptions open: needs review where they could loosen the limit.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_5_3_winder_treads
+  kind: flag
+  topic: means_of_egress
+  title: "Winder treads (BCNYS 1011.5.3)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 332
+    lines:
+    - 40
+    - 40
+    quote: "1011.5.3 Winder treads. Winder treads are not permitted in means of egress stairways except within a dwelling unit."
+  - file: gov.ny.building.2025.pdf
+    page: 332
+    lines:
+    - 41
+    - 43
+    quote: "Exceptions: 1. Curved stairways in accordance with Section 1011.9. 2. Spiral stairways in accordance with Section 1011.10."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Winder treads are not permitted in means of egress stairways except within a dwelling unit, curved or spiral stairways excepted: a person's check until the flight's treads are read as rectangular or not (GOD-133)."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_5_5_nosing_and_riser_profile
+  kind: flag
+  topic: means_of_egress
+  title: "Nosing and riser profile (BCNYS 1011.5.5)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 3
+    - 5
+    quote: "1011.5.5 Nosing and riser profile. Nosings shall have a curvature or bevel of not less than 1/16 inch (1.6 mm) but not more than 9/16 inch (14.3 mm) from the foremost projection of the tread. Risers shall be solid and vertical or sloped under the tread above from the underside of the nosing above at an angle not more than 30 degrees (0.52 rad) from the vertical."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Nosings' curvature or bevel (1/16 to 9/16 in) and risers solid and vertical or sloped at most 30 degrees: the nosing's profile isn't read from the model, so a person's check (Ben, 2026-12-21: measured later)."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_5_5_1_nosing_projection_size
+  kind: flag
+  topic: means_of_egress
+  title: "Nosing projection size (BCNYS 1011.5.5.1)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 6
+    - 6
+    quote: "1011.5.5.1 Nosing projection size. The nosings shall project not more than 1 1/4 inches (32 mm) beyond the tread below"
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 7
+    - 7
+    quote: "Exception: When solid risers are not required, the nosing projection is permitted to exceed the maximum projection."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Nosings project at most 1 1/4 in beyond the tread below, unless solid risers aren't required: the nosing's projection isn't read from the model, so a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_5_5_2_nosing_projection_uniformity
+  kind: flag
+  topic: means_of_egress
+  title: "Nosing projection uniformity (BCNYS 1011.5.5.2)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 8
+    - 9
+    quote: "1011.5.5.2 Nosing projection uniformity. Nosing projections shall be of uniform size, including the projections of the nosings of the floor or landing at the top of a flight."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Nosing projections of uniform size, the top landing's included: not read from the model, a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_5_5_3_solid_risers
+  kind: flag
+  topic: means_of_egress
+  title: "Solid risers (BCNYS 1011.5.5.3)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 10
+    - 10
+    quote: "1011.5.5.3 Solid risers. Risers shall be solid."
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 11
+    - 16
+    quote: "Exceptions: 1. Solid risers are not required for stairways that are not required to comply with Section 1009.3, provided that the opening between treads does not permit the passage of a sphere with a diameter of 4 inches (102 mm). 2. Solid risers are not required for occupancies in Group I-3 or in Group F, H and S occupancies other than areas accessible to the public. The size of the opening in the riser is not restricted. 3. Solid risers are not required for spiral stairways constructed in accordance with Section 1011.10."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Risers solid, with its exceptions (a 4 in sphere where 1009.3 isn't asked; Groups I-3, F, H and S away from the public; spiral stairways): whether risers are open isn't read, so a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_7_stairway_construction
+  kind: flag
+  topic: means_of_egress
+  title: "Stairway construction (BCNYS 1011.7)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 33
+    - 34
+    quote: "1011.7 Stairway construction. Stairways shall be built of materials consistent with the types permitted for the type of construction of the building."
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 35
+    - 37
+    quote: "Exceptions: 1. Wood handrails shall be permitted in all types of construction. 2. Interior exit stairways in accordance with Section 510.2."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Stairways built of materials the building's type of construction permits, with its exceptions: materials aren't in the model, so a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_7_1_stairway_walking_surface
+  kind: flag
+  topic: means_of_egress
+  title: "Stairway walking surface (BCNYS 1011.7.1)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 38
+    - 40
+    quote: "1011.7.1 Stairway walking surface. The walking surface of treads and landings of a stairway shall not be sloped steeper than one unit vertical in 48 units horizontal (2-percent slope) in any direction. Stairway treads and landings shall have a solid surface. Finish floor surfaces shall be securely attached."
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 41
+    - 46
+    quote: "Exceptions: 1. Openings in stair walking surfaces shall be a size that does not permit the passage of 1/2-inch-diameter (12.7 mm) sphere. Elongated openings shall be placed so that the long dimension is perpendicular to the direction of travel. 2. In Group F, H and S occupancies, other than areas of parking structures accessible to the public, openings in treads and landings shall not be prohibited provided that a sphere with a diameter of 1 1/8 inches (29 mm) cannot pass through the opening."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Treads and landings sloped no steeper than 1 in 48, a solid, securely attached surface, openings under a 1/2 in sphere (1 1/8 in in Groups F, H and S): not read from the model, a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_7_2_outdoor_conditions
+  kind: flag
+  topic: means_of_egress
+  title: "Outdoor conditions (BCNYS 1011.7.2)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 47
+    - 48
+    quote: "1011.7.2 Outdoor conditions. Outdoor stairways and outdoor approaches to stairways shall be designed so that water will not accumulate on walking surfaces."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Outdoor stairways and their approaches don't accumulate water: a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_7_3_enclosures_under_interior_stairways
+  kind: flag
+  topic: means_of_egress
+  title: "Enclosures under interior stairways (BCNYS 1011.7.3)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 49
+    - 51
+    quote: "1011.7.3 Enclosures under interior stairways. The walls and soffits within enclosed usable spaces under enclosed and unen- closed stairways shall be protected by 1-hour fire-resistance-rated construction or the fire-resistance rating of the stairway enclosure, whichever is greater. Access to the enclosed space shall not be directly from within the stairway enclosure."
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 52
+    - 53
+    quote: "Exception: Spaces under stairways serving and contained within a single residential dwelling unit in Group R-2 or R-3 shall be permitted to be protected on the enclosed side with 1/2-inch (12.7 mm) gypsum board."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Enclosed usable space under a stairway: 1-hour construction or the enclosure's rating, not entered from the stairway enclosure, with the dwelling-unit exception: spaces under stairs aren't read, so a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_7_4_enclosures_under_exterior_stairways
+  kind: flag
+  topic: means_of_egress
+  title: "Enclosures under exterior stairways (BCNYS 1011.7.4)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 54
+    - 56
+    quote: "1011.7.4 Enclosures under exterior stairways. There shall not be enclosed usable space under exterior exit stairways unless the space is completely enclosed in 1-hour fire-resistance-rated construction. The open space under exterior stairways shall not be used for any purpose."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "No enclosed usable space under exterior exit stairways unless 1-hour enclosed, and the open space under them unused: a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_8_vertical_rise
+  kind: flag
+  topic: means_of_egress
+  title: "Vertical rise (BCNYS 1011.8)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 57
+    - 57
+    quote: "1011.8 Vertical rise. A flight of stairs shall not have a vertical rise greater than 12 feet (3658 mm) between floor levels or landings."
+  - file: gov.ny.building.2025.pdf
+    page: 333
+    lines:
+    - 58
+    - 58
+    quote: "Exception: Spiral stairways used as a means of egress from technical production areas."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "A flight of stairs rises at most 12 feet between floor levels or landings, spiral stairways from technical production areas excepted: a person's check until the flight's vertical rise is measured (GOD-133)."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_9_curved_stairways
+  kind: flag
+  topic: means_of_egress
+  title: "Curved stairways (BCNYS 1011.9)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 3
+    - 4
+    quote: "1011.9 Curved stairways. Curved stairways with winder treads shall have treads and risers in accordance with Section 1011.5 and the smallest radius shall be not less than twice the minimum width or required capacity of the stairway."
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 5
+    - 5
+    quote: "Exception: The radius restriction shall not apply to curved stairways in Group R-3 and within individual dwelling units in Group R-2."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Curved stairways with winder treads: treads and risers per 1011.5 and the smallest radius at least twice the stairway's width, with the R-3 and dwelling-unit exception: curved stairways aren't measured, so a person's check."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_10_spiral_stairways
+  kind: flag
+  topic: means_of_egress
+  title: "Spiral stairways (BCNYS 1011.10)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 6
+    - 11
+    quote: "1011.10 Spiral stairways. Spiral stairways are permitted to be used as a component in the means of egress only within dwelling units or from a space not more than 250 square feet (23 m[fn2]) in area and serving not more than five occupants, or from technical production areas in accordance with Section 410.5. A spiral stairway shall have a 6 3/4-inch (171 mm) minimum clear tread depth at a point 12 inches (305 mm) from the narrow edge. The risers shall be sufficient to provide a headroom of 78 inches (1981 mm) minimum, but riser height shall not be more than 9 1/2 inches (241 mm). The minimum stairway clear width at and below the handrail shall be 26 inches (660 mm)."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Spiral stairways only within dwelling units, from a space of 250 sq ft or less serving five or fewer, or from technical production areas, with a 6 3/4 in tread 12 in from the narrow edge, 78 in headroom, risers of 9 1/2 in or less and a 26 in clear width: a person's check until a spiral flight's treads, risers, headroom and width are measured (GOD-133)."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_12_stairway_to_roof
+  kind: flag
+  topic: means_of_egress
+  applies_when: stories_above_grade_plane >= 4
+  title: "Stairway to roof (BCNYS 1011.12)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 30
+    - 31
+    quote: "1011.12 Stairway to roof. In buildings four or more stories above grade plane, one stairway shall extend to the roof surface unless the roof has a slope steeper than four units vertical in 12 units horizontal (33-percent slope)."
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 32
+    - 33
+    quote: "Exception: Other than where required by Section 1011.12.1, in buildings without an occupiable roof access to the roof from the top story shall be permitted to be by an alternating tread device, a ship’s ladder or a permanent ladder."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "In a building four or more stories above grade plane, one stairway extends to the roof unless the roof slopes steeper than 4 in 12, with its exception: the roof's slope and the stairway's reach aren't read, so a person's check (only in a building of four or more stories)."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_12_1_stairway_to_elevator_equipment
+  kind: flag
+  topic: means_of_egress
+  title: "Stairway to elevator equipment (BCNYS 1011.12.1)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 34
+    - 35
+    quote: "1011.12.1 Stairway to elevator equipment. Roofs and penthouses containing elevator equipment that must be accessed for maintenance are required to be accessed by a stairway."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Roofs and penthouses with elevator equipment needing maintenance are reached by a stairway: elevator equipment isn't in the model, so a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_12_2_roof_access
+  kind: flag
+  topic: means_of_egress
+  title: "Roof access (BCNYS 1011.12.2)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 36
+    - 37
+    quote: "1011.12.2 Roof access. Where a stairway is provided to a roof, access to the roof shall be provided through a penthouse comply- ing with Section 1511.2."
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 38
+    - 39
+    quote: "Exception: In buildings without an occupiable roof, access to the roof shall be permitted to be a roof hatch or trap door not less than 16 square feet (1.5 m[fn2]) in area and having a minimum dimension of 2 feet (610 mm)."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "A stairway to a roof reaches it through a penthouse (1511.2), or a hatch of 16 sq ft and 2 ft without an occupiable roof: not read, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_13_guards
+  kind: flag
+  topic: means_of_egress
+  title: "Guards (BCNYS 1011.13)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 40
+    - 42
+    quote: "1011.13 Guards. Guards shall be provided along stairways and landings where required by Section 1015 and shall be constructed in accordance with Section 1015. Where the roof hatch opening providing the required access is located within 10 feet (3049 mm) of the roof edge, such roof access or roof edge shall be protected by guards installed in accordance with Section 1015."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "Guards along stairways and landings where 1015 requires them, built per 1015, and at a roof hatch within 10 ft of the roof edge: a person's check, the guards' own rows being 1015's."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_14_alternating_tread_devices
+  kind: flag
+  topic: means_of_egress
+  title: "Alternating tread devices (BCNYS 1011.14)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 43
+    - 47
+    quote: "1011.14 Alternating tread devices. Alternating tread devices are limited to an element of a means of egress in buildings of Groups F, H and S from a mezzanine not more than 250 square feet (23 m[fn2]) in area and that serves not more than five occupants; in buildings of Group I-3 from a guard tower, observation station or control room not more than 250 square feet (23 m[fn2]) in area and for access to unoccupiable roofs. Alternating tread devices used as a means of egress shall not have a rise greater than 20 feet (6096 mm) between floor levels or landings."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Alternating tread devices only from small mezzanines in Groups F, H and S, Group I-3 guard towers or unoccupiable roofs, rising at most 20 ft: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_14_1_handrails_of_alternating_tread_devices
+  kind: flag
+  topic: means_of_egress
+  title: "Handrails of alternating tread devices (BCNYS 1011.14.1)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 48
+    - 49
+    quote: "1011.14.1 Handrails of alternating tread devices. Handrails shall be provided on both sides of alternating tread devices and shall comply with Section 1014."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Handrails on both sides of an alternating tread device, per 1014: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_14_2_treads_of_alternating_tread_devices
+  kind: flag
+  topic: means_of_egress
+  title: "Treads of alternating tread devices (BCNYS 1011.14.2)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 50
+    - 55
+    quote: "1011.14.2 Treads of alternating tread devices. Alternating tread devices shall have a minimum tread depth of 5 inches (127 mm), a minimum projected tread depth of 8 1/2 inches (216 mm), a minimum tread width of 7 inches (178 mm) and a maximum riser height of 9 1/2 inches (241 mm). The tread depth shall be measured horizontally between the vertical planes of the foremost projections of adjacent treads. The riser height shall be measured vertically between the leading edges of adjacent treads. The riser height and tread depth provided shall result in an angle of ascent from the horizontal of between 50 and 70 degrees (0.87 and 1.22 rad). The initial tread of the device shall begin at the same elevation as the platform, landing or floor surface."
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 56
+    - 59
+    quote: "Exception: Alternating tread devices used as an element of a means of egress in buildings from a mezzanine area not more than 250 square feet (23 m[fn2]) in area that serves not more than five occupants shall have a minimum tread depth of 3 inches (76 mm) with a minimum projected tread depth of 10 1/2 inches (267 mm). The rise to the next alternating tread surface shall not exceed 8 inches (203 mm)."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "An alternating tread device's treads, riser and angle of ascent (50 to 70 degrees), with the small-mezzanine exception: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_15_ship_s_ladders
+  kind: flag
+  topic: means_of_egress
+  title: "Ship’s ladders (BCNYS 1011.15)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 335
+    lines:
+    - 3
+    - 6
+    quote: "1011.15 Ship’s ladders. Ship’s ladders are permitted to be used in Group I-3 as a component of a means of egress to and from control rooms or elevated facility observation stations not more than 250 square feet (23 m[fn2]) with not more than three occupants and for access to unoccupiable roofs. The minimum clear width at and below the handrails shall be 20 inches (508 mm). Ship’s ladders shall be designed for the live loads indicated in Section 1607.10."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Ship's ladders only in Group I-3 control rooms and observation stations, and to unoccupiable roofs, 20 in wide at the handrails: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_15_1_handrails_of_ship_s_ladders
+  kind: flag
+  topic: means_of_egress
+  title: "Handrails of ship’s ladders (BCNYS 1011.15.1)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 335
+    lines:
+    - 7
+    - 7
+    quote: "1011.15.1 Handrails of ship’s ladders. Handrails shall be provided on both sides of ship’s ladders."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Handrails on both sides of a ship's ladder: not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_15_2_treads_of_ship_s_ladders
+  kind: flag
+  topic: means_of_egress
+  title: "Treads of ship’s ladders (BCNYS 1011.15.2)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 335
+    lines:
+    - 8
+    - 10
+    quote: "1011.15.2 Treads of ship’s ladders. Ship’s ladders shall have a minimum tread depth of 5 inches (127 mm). The tread shall be projected such that the total of the tread depth plus the nosing projection is not less than 8 1/2 inches (216 mm). The maximum riser height shall be 9 1/2 inches (241 mm)."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "A ship's ladder's tread depth (5 in, 8 1/2 in with the nosing) and riser (9 1/2 in): not in the model, a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_16_ladders
+  kind: flag
+  topic: means_of_egress
+  title: "Ladders (BCNYS 1011.16)"
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 335
+    lines:
+    - 11
+    - 21
+    quote: "1011.16 Ladders. Permanent ladders shall not serve as a part of the means of egress from occupied spaces within a building. Perma- nent ladders shall be constructed in accordance with Section 306.5 of the Mechanical Code of New York State and designed for the live loads indicated in Section 1607.10. Permanent ladders shall be permitted to provide access to the following areas: 1. Spaces frequented only by personnel for maintenance, repair or monitoring of equipment. 2. Nonoccupiable spaces accessed only by catwalks, crawl spaces, freight elevators or very narrow passageways. 3. Raised areas used primarily for purposes of security, life safety or fire safety including, but not limited to, observation galler- ies, prison guard towers, fire towers or lifeguard stands. 4. Elevated levels in Group U not open to the general public. 5. Nonoccupiable roofs that are not required to have stairway access in accordance with Section 1011.12.1. 6. Where permitted to access equipment and appliances in accordance with Section 306.5 of the Mechanical Code of New York State."
+  examples:
+  - given: {}
+    expect: needs_review
+    note: "Permanent ladders never serve as a means of egress from occupied spaces, and where they may give access: ladders aren't in the model, so a person's check."
+  notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1031_2_escape_opening_where_required
@@ -24460,13 +25507,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 310
     lines:
-    - 47
-    - 48
-    quote: 1003.3 Protruding objects. Protruding objects on circulation paths shall comply with the requirements of Sections
-      1003.3.1 through 1003.3.4.
-  - file: gov.ny.building.2025.pdf
-    page: 310
-    lines:
     - 49
     - 53
     quote: '1003.3.1 Headroom. Protruding objects are permitted to extend below the minimum ceiling height required by Section
@@ -24474,6 +25514,13 @@ rules:
       aisles and passageways. Not more than 50 percent of the ceiling area of a means of egress shall be reduced in height
       by protruding objects. Exception: Door closers, overhead doorstops, frame stops, power door operators and electromagnetic
       door locks shall be permitted to project into the door opening height not lower than 78 inches (1980 mm) above the floor.'
+  - file: gov.ny.building.2025.pdf
+    page: 310
+    lines:
+    - 47
+    - 48
+    quote: 1003.3 Protruding objects. Protruding objects on circulation paths shall comply with the requirements of Sections
+      1003.3.1 through 1003.3.4.
   - file: gov.ny.building.2025.pdf
     page: 311
     lines:
@@ -24495,6 +25542,11 @@ rules:
     is quoted here; 1003.3.2 to 1003.3.4 are their own flags.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1003.3, not the rule''s own section (1003.3.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1003_3_2_post_mounted_objects
   kind: flag
   topic: means_of_egress
@@ -24695,6 +25747,14 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 335
     lines:
+    - 30
+    - 32
+    quote: 1012.2 Slope. Ramps used as part of a means of egress shall have a running slope not steeper than 1 unit vertical
+      in 12 units horizon- tal (8.3-percent slope). The slope of other pedestrian ramps shall not be steeper than 1 unit vertical
+      in 8 units horizontal (12.5- percent slope).
+  - file: gov.ny.building.2025.pdf
+    page: 335
+    lines:
     - 23
     - 29
     quote: '1012.1 Scope. The provisions of this section shall apply to ramps used as a component of a means of egress. Exceptions:
@@ -24702,14 +25762,6 @@ rules:
       comply with ICC A117.1. 3. Vehicle ramps in parking garages for pedestrian exit access shall not be required to comply
       with Sections 1012.3 through 1012.10 where they are not an accessible route serving accessible parking spaces, other
       required accessible elements or part of an accessible means of egress.'
-  - file: gov.ny.building.2025.pdf
-    page: 335
-    lines:
-    - 30
-    - 32
-    quote: 1012.2 Slope. Ramps used as part of a means of egress shall have a running slope not steeper than 1 unit vertical
-      in 12 units horizon- tal (8.3-percent slope). The slope of other pedestrian ramps shall not be steeper than 1 unit vertical
-      in 8 units horizontal (12.5- percent slope).
   examples:
   - given: {}
     expect: needs_review
@@ -24738,6 +25790,11 @@ rules:
     This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1012.1, not the rule''s own section (1012.2). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1012_3_cross_slope
   kind: flag
   topic: means_of_egress
@@ -24824,18 +25881,18 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 335
     lines:
-    - 36
-    - 37
-    quote: 1012.5 Minimum dimensions. The minimum dimensions of means of egress ramps shall comply with Sections 1012.5.1
-      through 1012.5.3.
-  - file: gov.ny.building.2025.pdf
-    page: 335
-    lines:
     - 38
     - 40
     quote: 1012.5.1 Width and capacity. The minimum width and required capacity of a means of egress ramp shall be not less
       than that required for corridors by Section 1020.3. The clear width of a ramp between handrails, if provided, or other
       permissible projections shall be 36 inches (914 mm) minimum.
+  - file: gov.ny.building.2025.pdf
+    page: 335
+    lines:
+    - 36
+    - 37
+    quote: 1012.5 Minimum dimensions. The minimum dimensions of means of egress ramps shall comply with Sections 1012.5.1
+      through 1012.5.3.
   examples:
   - given: {}
     expect: needs_review
@@ -24863,6 +25920,11 @@ rules:
     This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1012.5, not the rule''s own section (1012.5.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1012_5_2_headroom
   kind: flag
   topic: means_of_egress
@@ -25421,19 +26483,19 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 318
     lines:
-    - 31
-    - 32
-    quote: 1008.1 Means of egress illumination. Illumination shall be provided in the means of egress in accordance with Section
-      1008.2. In the event of power supply failure, means of egress illumination shall comply with Section 1008.3.
-  - file: gov.ny.building.2025.pdf
-    page: 318
-    lines:
     - 33
     - 40
     quote: '1008.2 Illumination required. The means of egress serving a room or space shall be illuminated at all times that
       the room or space is occupied. Exceptions: 1. Occupancies in Group U. 2. Self-service storage units 400 square feet
       (37.2 m[fn2]) or less in area and accessed directly from the exterior of the building. 3. Aisle accessways in Group
       A. 4. Dwelling units and sleeping units in Groups R-1, R-2 and R-3. 5. Sleeping units of Group I occupancies.'
+  - file: gov.ny.building.2025.pdf
+    page: 318
+    lines:
+    - 31
+    - 32
+    quote: 1008.1 Means of egress illumination. Illumination shall be provided in the means of egress in accordance with Section
+      1008.2. In the event of power supply failure, means of egress illumination shall comply with Section 1008.3.
   examples:
   - given:
       occupancy_group: R-2
@@ -25455,6 +26517,11 @@ rules:
     and 1008.3) is quoted here.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1008.1, not the rule''s own section (1008.2). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1008_2_1_illumination_level
   kind: flag
   topic: means_of_egress
@@ -25880,13 +26947,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 337
     lines:
-    - 8
-    - 8
-    quote: 1013.6 Externally illuminated exit signs. Externally illuminated exit signs shall comply with Sections 1013.6.1
-      through 1013.6.3.
-  - file: gov.ny.building.2025.pdf
-    page: 337
-    lines:
     - 9
     - 16
     quote: 1013.6.1 Graphics. Every exit sign and directional exit sign shall have plainly legible letters not less than 6
@@ -25897,6 +26957,13 @@ rules:
       with the background and shall be clearly discernible when the means of exit sign illu- mination is or is not energized.
       If a chevron directional indicator is provided as part of the exit sign, the construction shall be such that the direction
       of the chevron directional indicator cannot be readily changed.
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 8
+    - 8
+    quote: 1013.6 Externally illuminated exit signs. Externally illuminated exit signs shall comply with Sections 1013.6.1
+      through 1013.6.3.
   examples:
   - given: {}
     expect: needs_review
@@ -25911,6 +26978,11 @@ rules:
     the person to confirm. UL 924 isn't brought in.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1013.6, not the rule''s own section (1013.6.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1013_6_2_exit_sign_illumination_intensity
   kind: flag
   topic: means_of_egress
@@ -27582,18 +28654,18 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 320
     lines:
-    - 15
-    - 16
-    quote: 1009.3 Stairways. In order to be considered part of an accessible means of egress, a stairway between stories shall
-      comply with Sections 1009.3.1 through 1009.3.3.
-  - file: gov.ny.building.2025.pdf
-    page: 320
-    lines:
     - 17
     - 20
     quote: '1009.3.1 Exit access stairways. Exit access stairways that connect levels in the same story are not permitted
       as part of an acces- sible means of egress. Exception: Exit access stairways providing means of egress from mezzanines
       are permitted as part of an accessible means of egress.'
+  - file: gov.ny.building.2025.pdf
+    page: 320
+    lines:
+    - 15
+    - 16
+    quote: 1009.3 Stairways. In order to be considered part of an accessible means of egress, a stairway between stories shall
+      comply with Sections 1009.3.1 through 1009.3.3.
   examples:
   - given: {}
     expect: needs_review
@@ -27606,6 +28678,11 @@ rules:
     is a person's check, never a pass or a fail.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1009.3, not the rule''s own section (1009.3.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1009_3_2_stairway_width
   kind: flag
   topic: means_of_egress
@@ -27734,17 +28811,17 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 320
     lines:
-    - 39
-    - 40
-    quote: 1009.4 Elevators. In order to be considered part of an accessible means of egress, an elevator shall comply with
-      Sections 1009.4.1 and 1009.4.2.
-  - file: gov.ny.building.2025.pdf
-    page: 320
-    lines:
     - 41
     - 42
     quote: 1009.4.1 Standby power. The elevator shall meet the emergency operation and signaling device requirements of Section
       2.27 of ASME A17.1/CSA B44. Standby power shall be provided in accordance with Chapter 27 and Section 3003.
+  - file: gov.ny.building.2025.pdf
+    page: 320
+    lines:
+    - 39
+    - 40
+    quote: 1009.4 Elevators. In order to be considered part of an accessible means of egress, an elevator shall comply with
+      Sections 1009.4.1 and 1009.4.2.
   examples:
   - given: {}
     expect: needs_review
@@ -27770,6 +28847,11 @@ rules:
     or lifts; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1009.4, not the rule''s own section (1009.4.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1009_4_2_elevator_area_of_refuge
   kind: flag
   topic: means_of_egress
@@ -28662,21 +29744,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 343
     lines:
-    - 9
-    - 11
-    quote: 1019.1 General. Exit access stairways and ramps serving as an exit access component in a means of egress system
-      shall comply with the requirements of this section. The number of stories connected by exit access stairways and ramps
-      shall include basements, but not mezzanines.
-  - file: gov.ny.building.2025.pdf
-    page: 343
-    lines:
-    - 12
-    - 12
-    quote: 1019.2 All occupancies. Exit access stairways and ramps that serve floor levels within a single story are not required
-      to be enclosed.
-  - file: gov.ny.building.2025.pdf
-    page: 343
-    lines:
     - 13
     - 32
     quote: '1019.3 Occupancies other than Groups I-2 and I-3. In other than Group I-2 and I-3 occupancies, floor openings
@@ -28695,6 +29762,21 @@ rules:
       access stairways and ramps between the balcony, gallery or press box and the main assembly floor in occupancies such
       as theaters, places of religious worship, auditoriums and sports facilities. 9. Exterior exit access stairways or ramps
       between occupiable roofs.'
+  - file: gov.ny.building.2025.pdf
+    page: 343
+    lines:
+    - 9
+    - 11
+    quote: 1019.1 General. Exit access stairways and ramps serving as an exit access component in a means of egress system
+      shall comply with the requirements of this section. The number of stories connected by exit access stairways and ramps
+      shall include basements, but not mezzanines.
+  - file: gov.ny.building.2025.pdf
+    page: 343
+    lines:
+    - 12
+    - 12
+    quote: 1019.2 All occupancies. Exit access stairways and ramps that serve floor levels within a single story are not required
+      to be enclosed.
   examples:
   - given:
       occupancy_group: B
@@ -28723,12 +29805,26 @@ rules:
     covers them).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1019.1, not the rule''s own section (1019.3). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1019_4_exit_access_stairways_groups_i2_i3
   kind: flag
   topic: means_of_egress
   title: Exit access stairways enclosed in Groups I-2 and I-3 (BCNYS 1019.4)
   applies_when: occupancy_group in ["I-2", "I-3", "mixed"]
   sources:
+  - file: gov.ny.building.2025.pdf
+    page: 343
+    lines:
+    - 33
+    - 36
+    quote: '1019.4 Group I-2 and I-3 occupancies. In Group I-2 and I-3 occupancies, floor openings between stories containing
+      exit access stair- ways or ramps are required to be enclosed with a shaft enclosure constructed in accordance with Section
+      713. Exception: In Group I-3 occupancies, exit access stairways or ramps constructed in accordance with Section 408
+      are not required to be enclosed.'
   - file: gov.ny.building.2025.pdf
     page: 343
     lines:
@@ -28744,15 +29840,6 @@ rules:
     - 12
     quote: 1019.2 All occupancies. Exit access stairways and ramps that serve floor levels within a single story are not required
       to be enclosed.
-  - file: gov.ny.building.2025.pdf
-    page: 343
-    lines:
-    - 33
-    - 36
-    quote: '1019.4 Group I-2 and I-3 occupancies. In Group I-2 and I-3 occupancies, floor openings between stories containing
-      exit access stair- ways or ramps are required to be enclosed with a shaft enclosure constructed in accordance with Section
-      713. Exception: In Group I-3 occupancies, exit access stairways or ramps constructed in accordance with Section 408
-      are not required to be enclosed.'
   examples:
   - given:
       occupancy_group: I-3
@@ -28777,6 +29864,11 @@ rules:
     and 408.8 part e's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1019.1, not the rule''s own section (1019.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1021_1_egress_balconies_as_corridors
   kind: flag
   topic: means_of_egress
@@ -28943,8 +30035,8 @@ rules:
       isn''t reduced before the exit discharge, and it is continuous from where it is entered to the exit discharge: what
       an exit is used for and its protection aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Exits comply with 1022 to 1027 and with 1003
-    to 1015 as they apply, each a rule or flag of its own (1006.1, 1006.2's own words and 1006.3 to 1006.3.2, 1010.3 to 1010.5.4,
-    and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules, 1014 and 1015 7f's), and 1024 to 1027
+    to 1015 as they apply, each a rule or flag of its own (1006.1, 1006.2's own words and 1006.3 to 1006.3.2 aren't brought in
+    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, each its own flag (GOD-132; 1011's stairs section group 7c's rules, 1014 and 1015 7f's), and 1024 to 1027
     are flags of their own).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -31492,8 +32584,8 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 1028.1 (its scope, labeled reference) is quoted
     here. 708 isn't brought in whole (only 708.1 and 708.3 to 708.9, Chapter 7 part c's flags). Exterior exit doors are marked
     in the model, but a door marked at the level of exit discharge doesn't say which exits pass through the lobby or a vestibule
-    before it. Of 1003 to 1015, which 1028.1 names, 1006.1, 1006.2's own words and 1006.3 to 1006.3.2, 1010.3 to 1010.5.4,
-    and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules, 1014 and 1015 7f's).
+    before it. Of 1003 to 1015, which 1028.1 names, 1006.1, 1006.2's own words and 1006.3 to 1006.3.2 aren't brought in
+    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, each its own flag (GOD-132; 1011's stairs section group 7c's rules, 1014 and 1015 7f's).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1028_3_exit_discharge_width
@@ -31979,14 +33071,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 353
     lines:
-    - 44
-    - 46
-    quote: 1030.6 Capacity of aisle for assembly. The required capacity of aisles shall be not less than that determined in
-      accordance with Section 1030.6.1 where smoke-protected assembly seating is not provided, Section 1030.6.2 where smoke-protected
-      assembly seating is provided and Section 1030.6.3 where open-air assembly seating is provided.
-  - file: gov.ny.building.2025.pdf
-    page: 353
-    lines:
     - 47
     - 59
     quote: '1030.6.1 Without smoke protection. The required capacity in inches (mm) of the aisles for assembly seating without
@@ -32000,6 +33084,14 @@ rules:
       4. Ramped aisles, where slopes are steeper than one unit vertical in 12 units horizontal (8-percent slope), shall have
       not less than 0.22 inch (5.6 mm) of clear aisle capacity for each occupant served. Level or ramped aisles, where slopes
       are not'
+  - file: gov.ny.building.2025.pdf
+    page: 353
+    lines:
+    - 44
+    - 46
+    quote: 1030.6 Capacity of aisle for assembly. The required capacity of aisles shall be not less than that determined in
+      accordance with Section 1030.6.1 where smoke-protected assembly seating is not provided, Section 1030.6.2 where smoke-protected
+      assembly seating is provided and Section 1030.6.3 where open-air assembly seating is provided.
   - file: gov.ny.building.2025.pdf
     page: 354
     lines:
@@ -32051,6 +33143,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9h.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.6, not the rule''s own section (1030.6.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_6_2_smoke_protected_aisle_capacity
   kind: flag
   topic: means_of_egress
@@ -33074,18 +34171,18 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 356
     lines:
-    - 24
-    - 24
-    quote: 1030.10 Transitions. Transitions between stairways and stepped aisles shall comply with either Section 1030.10.1
-      or 1030.10.2.
-  - file: gov.ny.building.2025.pdf
-    page: 356
-    lines:
     - 25
     - 27
     quote: 1030.10.1 Transitions to stairways that maintain stepped aisle riser and tread dimensions. Stepped aisles, transitions
       and stairways that maintain the stepped aisle riser and tread dimensions shall comply with Section 1030.14 as one exit
       access component.
+  - file: gov.ny.building.2025.pdf
+    page: 356
+    lines:
+    - 24
+    - 24
+    quote: 1030.10 Transitions. Transitions between stairways and stepped aisles shall comply with either Section 1030.10.1
+      or 1030.10.2.
   examples:
   - given: {}
     expect: needs_review
@@ -33126,6 +34223,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.10, not the rule''s own section (1030.10.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_10_2_1_straight_run_transitions
   kind: flag
   topic: means_of_egress
@@ -33135,20 +34237,20 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 356
     lines:
-    - 28
-    - 30
-    quote: 1030.10.2 Transitions to stairways that do not maintain stepped aisle riser and tread dimensions. Transitions between
-      stairways and stepped aisles having different riser and tread dimensions shall comply with Sections 1030.10.2.1 through
-      1030.10.3.
-  - file: gov.ny.building.2025.pdf
-    page: 356
-    lines:
     - 31
     - 36
     quote: '1030.10.2.1 Stairways and stepped aisles in a straight run. Where stairways and stepped aisles are in a straight
       run, transi- tions shall have one of the following: 1. A depth of not less than 22 inches (559 mm) where the treads
       on the descending side of the transition have greater depth. 2. A depth of not less than 30 inches (762 mm) where the
       treads on the descending side of the transition have lesser depth.'
+  - file: gov.ny.building.2025.pdf
+    page: 356
+    lines:
+    - 28
+    - 30
+    quote: 1030.10.2 Transitions to stairways that do not maintain stepped aisle riser and tread dimensions. Transitions between
+      stairways and stepped aisles having different riser and tread dimensions shall comply with Sections 1030.10.2.1 through
+      1030.10.3.
   examples:
   - given: {}
     expect: needs_review
@@ -33189,6 +34291,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.10.2, not the rule''s own section (1030.10.2.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_10_2_2_transitions_changing_direction
   kind: flag
   topic: means_of_egress
@@ -33305,19 +34412,19 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 356
     lines:
-    - 43
-    - 44
-    quote: 1030.11 Stepped aisles at vomitories. Stepped aisles that change direction at vomitories shall comply with Section
-      1030.11.1 Tran- sitions between a stepped aisle above a vomitory and a stepped aisle to the side of a vomitory shall
-      comply with Section 1030.11.2.
-  - file: gov.ny.building.2025.pdf
-    page: 356
-    lines:
     - 45
     - 47
     quote: 1030.11.1 Stepped aisles that change direction at vomitories. Stepped aisle treads where the stepped aisle changes
       direction at a vomitory shall have a depth of not less than 11 inches (280 mm) or the stepped aisle tread depth, whichever
       is greater. The height of a stepped aisle tread above a transition at a vomitory shall comply with Section 1030.14.2.2.
+  - file: gov.ny.building.2025.pdf
+    page: 356
+    lines:
+    - 43
+    - 44
+    quote: 1030.11 Stepped aisles at vomitories. Stepped aisles that change direction at vomitories shall comply with Section
+      1030.11.1 Tran- sitions between a stepped aisle above a vomitory and a stepped aisle to the side of a vomitory shall
+      comply with Section 1030.11.2.
   examples:
   - given: {}
     expect: needs_review
@@ -33358,6 +34465,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.11, not the rule''s own section (1030.11.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_11_2_transitions_at_top_of_vomitories
   kind: flag
   topic: means_of_egress
@@ -33513,7 +34625,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1011.7.1 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1011.7.1 is its own flag (GOD-132).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_12_2_outdoor_conditions
@@ -33575,13 +34687,6 @@ rules:
   applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"] or assembly_fixed_seating or assembly_spaces
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 356
-    lines:
-    - 58
-    - 59
-    quote: 1030.13 Aisle accessways. Aisle accessways for seating at tables shall comply with Section 1030.13.1. Aisle accessways
-      for seating in rows shall comply with Section 1030.13.2.
-  - file: gov.ny.building.2025.pdf
     page: 357
     lines:
     - 3
@@ -33592,6 +34697,13 @@ rules:
       perpendicular to the side of the table or counter. In the case of other side boundaries for aisles or aisle accessways,
       the clear width shall be measured to walls, edges of seating and tread edges. Exception: Where tables or counters are
       served by fixed seats, the width of the aisle or aisle accessway shall be measured from the back of the seat.'
+  - file: gov.ny.building.2025.pdf
+    page: 356
+    lines:
+    - 58
+    - 59
+    quote: 1030.13 Aisle accessways. Aisle accessways for seating at tables shall comply with Section 1030.13.1. Aisle accessways
+      for seating in rows shall comply with Section 1030.13.2.
   examples:
   - given: {}
     expect: needs_review
@@ -33634,6 +34746,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.13, not the rule''s own section (1030.13.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_13_1_1_table_aisle_accessway_width
   kind: flag
   topic: means_of_egress
@@ -33987,13 +35104,6 @@ rules:
   applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"] or assembly_fixed_seating or assembly_spaces
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 357
-    lines:
-    - 56
-    - 57
-    quote: 1030.14 Assembly aisle walking surfaces. Ramped aisles shall comply with Sections 1030.14.1 through 1030.14.1.3.
-      Stepped aisles shall comply with Sections 1030.14.2 through 1030.14.2.4.
-  - file: gov.ny.building.2025.pdf
     page: 358
     lines:
     - 3
@@ -34002,6 +35112,13 @@ rules:
       shall be consid- ered to be a ramped aisle. Ramped aisles that serve as part of an accessible route in accordance with
       Sections 1009 and 1109.2 shall have a maximum slope of 1 unit vertical in 12 units horizontal (8-percent slope). The
       slope of other ramped aisles shall not exceed 1 unit vertical in 8 units horizontal (12.5-percent slope).
+  - file: gov.ny.building.2025.pdf
+    page: 357
+    lines:
+    - 56
+    - 57
+    quote: 1030.14 Assembly aisle walking surfaces. Ramped aisles shall comply with Sections 1030.14.1 through 1030.14.1.3.
+      Stepped aisles shall comply with Sections 1030.14.2 through 1030.14.2.4.
   examples:
   - given: {}
     expect: needs_review
@@ -34042,6 +35159,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1109.2 isn't brought in.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.14, not the rule''s own section (1030.14.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_14_1_1_cross_slope
   kind: flag
   topic: means_of_egress
@@ -34529,7 +35651,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1011.5.5 to 1011.5.5.3 aren't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1011.5.5 to 1011.5.5.3 are each their own flag (GOD-132).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_15_seat_stability

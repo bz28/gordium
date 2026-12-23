@@ -418,7 +418,9 @@ def marks() -> dict:
         if lid != "L1":
             exits.append({"door": marks_of[f"{lid}-S2"], "exit": "Exit stair enclosure", "why": f"Stair 2's door on {name}"})
     exits += [{"door": marks_of["L1-WO"], "exit": "Exterior door at discharge", "why": "the west entrance, Level 1"},
-              {"door": marks_of["L1-EO"], "exit": "Exterior door at discharge", "why": "the east entrance, Level 1"}]
+              {"door": marks_of["L1-EO"], "exit": "Exterior door at discharge", "why": "the east entrance, Level 1"},
+              {"door": marks_of["L1-S1O"], "exit": "Exterior door at discharge",
+               "why": "Stair 1's own door straight outside from its Level 1 floor landing (its discharge; re-saved 2026-12-21)"}]
     windows = []
     for lid, name, _ in LEVELS:
         for key, room, side, along, w, h, sill, op, escape in WINDOWS:
@@ -430,6 +432,9 @@ def marks() -> dict:
                                       "why": f"room {lid[1]}{room}'s window (a type mark)"})
     stories = len(LEVELS)
     pi = [
+        ("Gordium: Address", lot["address"], "the sample's lot (lot.yaml address; which codes apply turns on the place, re-saved 2026-12-21)"),
+        ("Gordium: Place", f"regulations/jurisdictions/new_york/ithaca_city | {lot['address']}",
+         "what Look up writes once the City of Ithaca's own parcel map finds the lot (SavedPlace; the City's zoning is then checked)"),
         ("Gordium: Zone", lot["zoning"]["district"], f"the City zoning map ({lot['zoning']['source']})"),
         ("Gordium: Use", "multiple_family", "twelve dwelling units in one building"),
         ("Gordium: Lot surveyed", False, "the lot is the tax map's outline (lot.yaml), not a survey"),
@@ -482,6 +487,57 @@ def marks() -> dict:
         ("Gordium: These are all the stairs", True, "the two stairs, one a story each"),
         ("Gordium: These are all the guards and handrails", True, "the stairs' railings only"),
         ("Gordium: Toposolid is finished ground", True, "the Toposolid is the graded finished ground"),
+        # the building's facts and "has none" ticks (re-saved 2026-12-21: the add-in's checklist asks each)
+        ('Gordium: Construction type', 'VA',
+         "Type V-A (BCNYS 602.5, Table 601: one hour for the structure, bearing walls, floors and roof): the eval's stated construction type; the exterior, corridor and stair walls (36 of 93) are typed one hour, the walls inside each unit carry none (non-bearing partitions, 0 hours in Table 601), and the floors' ratings aren't read (README finding 8) (re-saved 2026-12-21: the mark began 2026-12-15)"),
+        ('Gordium: Special height and area provisions', False,
+         'none: the building is within Tables 504.3, 504.4 and 506.2 without an exception'),
+        ('Gordium: Covered areas without walls', False,
+         'no canopy, covered porch or balcony; the entrances are flush doors in the end walls'),
+        ('Gordium: Fire-rated glazing', False,
+         'no fire windows; the rated doors (stair 60 min, unit entry 20 min) are solid leaves without lites, sidelights or transoms'),
+        ('Gordium: Elevators or lifts', False,
+         'a three-story walk-up; no elevator, escalator or lift'),
+        ('Gordium: Special rooms or uses', False,
+         'twelve apartments; no chute, hazardous exhaust or any listed room or use'),
+        ('Gordium: Special interior finishes', False,
+         'gypsum board walls and ceilings, painted; no exposed foam plastic or textile wall coverings'),
+        ('Gordium: Shafts or floor openings', False,
+         'the only floor openings are the two exit stair enclosures (1023); no shaft, chute or open stair'),
+        ('Gordium: Exit passageways', False,
+         'Stair 1 discharges straight outside through D22; Stair 2 into the Level 1 corridor (1028.2 exception 1); no passageway'),
+        ('Gordium: Smoke barriers', False,
+         'none; corridor walls are fire partitions (1020.2)'),
+        ('Gordium: Horizontal exits', False,
+         'none; both exits are stair enclosures and the Level 1 entrances'),
+        ('Gordium: Exterior exit stairways', False,
+         'both stairs are interior exit stairways in their enclosures'),
+        ('Gordium: Smoke partitions', False,
+         'none'),
+        ('Gordium: Fire shutters or special fire doors', False,
+         'every rated door is a side-hinged swinging door'),
+        ('Gordium: Areas of refuge', False,
+         'none (1009.3.3 exceptions 2 and 5: a stairway in a building sprinklered throughout, or in Group R-2, needs none)'),
+        ('Gordium: Egress balconies', False,
+         'no egress balconies'),
+        ('Gordium: Smoke control or pressurization', False,
+         'none'),
+        ('Gordium: Smokeproof enclosures', 'None',
+         'neither stair is a smokeproof enclosure (not a high-rise or underground building)'),
+        ('Gordium: Special door hardware', False,
+         "every door's Gordium: Hardware is Other latch or lock (a lever latch, a unit entry also a deadbolt, as the door marks say); no panic hardware, electric or delayed egress locks"),
+        ('Gordium: Alternative systems or exit signs', False,
+         'NFPA 13R sprinklers and smoke alarms; no alternative system, and no exit sign is drawn'),
+        ('Gordium: Accessory occupancies', False,
+         'every room is part of a dwelling unit, a corridor or a stair'),
+        ('Gordium: This house has no basements', True,
+         'Level 1 is on grade, 6 in above the finished ground; nothing is below it'),
+        ('Gordium: This house has no ramps', True,
+         'none, inside or out'),
+        ('Gordium: This house has no alternating tread devices', True,
+         'none'),
+        ('Gordium: This house has no ship ladders', True,
+         'none; the roof is reached by no stair or ladder'),
     ]
     return {
         "model": "twelve_unit_apartment_built.rvt",

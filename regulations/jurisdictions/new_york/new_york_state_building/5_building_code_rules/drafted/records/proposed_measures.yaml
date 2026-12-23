@@ -532,6 +532,7 @@ occupancy_group:
   - general.bc_1010_2_13_controlled_egress
   - general.bc_1010_2_7_educational_locking
   - general.bc_1010_2_8_panic_hardware
+  - general.bc_1010_3_4_security_grilles
   - general.bc_1011_2_stair_width
   - general.bc_1011_3_stair_headroom
   - general.bc_1011_5_2_riser_height
@@ -1808,6 +1809,7 @@ stories_above_grade_plane:
     them: 903.3.1.2 permits an NFPA 13R system only in a Group R occupancy of four stories or fewer above grade plane'
   unit: count
   needed_by:
+  - general.bc_1011_12_stairway_to_roof
   - general.bc_506_2_1_total_above_three_stories
   - general.bc_905_3_1_class_iii_by_height
   - general.bc_table_504_4_a1

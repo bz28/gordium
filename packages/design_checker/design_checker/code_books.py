@@ -129,10 +129,49 @@ def chosen(facts: dict, p) -> set[str]:
     return set(given)
 
 
-def zoning_runs(facts: dict, p) -> bool:
-    """Whether the check runs the place's zoning: Gordium has it here and it was chosen."""
+OFF = "zoning_off"                    # the lot fact a host sends with zoning turned off (Linear GOD-109)
+ZONING_OFF_NAME = "Zoning: not checked"
+ZONING_OFF_WHY = ("Gordium doesn't check zoning for now: this check covers the building codes only, so the design "
+                  "isn't said to comply with zoning. Review zoning against the local zoning code yourself")
+
+
+def zoning_off(facts: dict) -> bool:
+    """Whether the host turned zoning off (the lot fact zoning_off: the Revit add-in's ZoningSwitch, Linear GOD-109)."""
+    return (facts or {}).get(OFF) is True
+
+
+def facts_read(p) -> dict[str, list[str]]:
+    """Which lot facts each code book Gordium checks at the place reads, by its key: what the Setup form asks only where
+    a book in use reads it (Linear GOD-109: a fact no rule in use reads is never asked; its saved value stays). Derived,
+    never kept by hand:
+
+    - a state law: the lot facts its rules' formulas name (applies_when, met_when, check, review_when), the facts its
+      code choice reads (code_scope.FACTS and READS: which book governs), and the ground its story places are measured
+      from (story_place.GROUND_FACTS);
+    - the place's zoning: every lot fact. Its measuring reads the lot (yards, the street, the ground) beside its
+      rulebooks' formulas, and what that measuring reads isn't listed anywhere, so the superset: never a fact it reads
+      left unasked."""
+    from model_measurement.project import FACT_FIELDS
+    from model_measurement.routes.story_place import GROUND_FACTS
+    from design_checker import code_scope, egress
+    from design_checker.setup_facts import _formulas
     p = place(p)
-    return p.has_zoning and ZONING in chosen(facts, p)
+    lot = set(FACT_FIELDS)
+    always = set(code_scope.READS) | set(GROUND_FACTS)
+    out = {}
+    for law in egress.laws(p.jurisdiction)["laws"]:
+        named = set().union(*(n for _, _, n in _formulas(law["rules"]))) if law["rules"] else set()
+        out[law["key"]] = sorted((named | always) & lot)
+    if p.has_zoning:
+        out[ZONING] = sorted(lot)
+    return out
+
+
+def zoning_runs(facts: dict, p) -> bool:
+    """Whether the check runs the place's zoning: Gordium has it here, it was chosen, and the host hasn't turned
+    zoning off."""
+    p = place(p)
+    return p.has_zoning and ZONING in chosen(facts, p) and not zoning_off(facts)
 
 
 def _item(item_id: str, name: str, reason: str, **more) -> dict:
@@ -143,8 +182,11 @@ def _item(item_id: str, name: str, reason: str, **more) -> dict:
                                           "scope": "", "precision": "", "at_limit": None}, **more}
 
 
-def zoning_title(p) -> str:
-    """The zoning section's title: "Zoning (City of Ithaca)", or "Local zoning" where Gordium has none."""
+def zoning_title(p, facts: dict | None = None) -> str:
+    """The zoning section's title: "Zoning (City of Ithaca)", or "Local zoning" where Gordium has none, or "Zoning"
+    where the host turned zoning off (zoning_off)."""
+    if zoning_off(facts):
+        return "Zoning"
     p = place(p)
     return f"Zoning ({p.name})" if p.has_zoning else "Local zoning"
 
@@ -171,6 +213,8 @@ def zoning_item(facts: dict, p) -> dict | None:
     p = place(p)
     if zoning_runs(facts, p):
         return None
+    if zoning_off(facts):              # turned off by the host: one line, the same at every place (GOD-109)
+        return _item(ZONING_ID, ZONING_OFF_NAME, ZONING_OFF_WHY, code_book=ZONING)
     if not p.has_zoning:
         words = no_zoning_words(p, (facts or {}).get("address"))
         return _item(ZONING_ID, "Local zoning: not checked", words, code_book=ZONING)

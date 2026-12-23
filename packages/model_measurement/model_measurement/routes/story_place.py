@@ -95,6 +95,10 @@ LEVELS_READING = ("Gordium's reading: a story stands where the model has a level
 
 # --- the ground the architect stated --------------------------------------------------------------------------------
 
+# the lot facts ground_of reads (what the Setup form must keep asking wherever a code book's story places are measured)
+GROUND_FACTS = ("grade_is", "grade_points", "grade_from", "ground_is_flat", "grade_elevation", "ground_assumed")
+
+
 def ground_of(facts: dict | None, unsafe_flat: str | None = None) -> dict:
     """The ground the story places are worked out from, from the check's lot facts (feet): {"flat": elevation},
     {"spots": [[x, y, z], ...]}, or {"none": reason}. `unsafe_flat`: why flat ground the host only assumed can't be

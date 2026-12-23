@@ -171,3 +171,40 @@ def test_a_number_made_exact_is_the_decimal_it_is_written_as_whatever_was_kept_b
             assert type(got) is Fraction and got == Fraction(x), x
         else:
             assert got is x, x
+
+
+def test_evaluate_works_from_the_compiled_formula_never_the_walk(monkeypatch):
+    """The speed-up itself (GOD-144): evaluate runs each formula's compiled functions, made once per text, and never
+    walks the tree (_eval) again; reverting to the walk fails this. That the two give the same answer is the test
+    above, on every formula of every rulebook."""
+    def walked(*a):
+        raise AssertionError("evaluate walked the tree")
+    monkeypatch.setattr(formula, "_eval", walked)
+    formula._compiled.cache_clear()
+    kinds = {"a": "number", "b": "number", "u": frozenset({"x", "y"})}
+    assert formula.evaluate("a >= max(b, 2) and u in ['x'] or not (a < 1)", {"a": 3, "b": 1, "u": "x"}, kinds) is True
+    assert formula.evaluate("(a if a > b else b) * 2 / 4", {"a": 3, "b": 1}, kinds) == 1.5
+    assert formula.evaluate("-a + b", {"a": 3, "b": 1.0}, kinds) == -2.0
+    assert formula._compiled.cache_info().currsize == 3
+    formula.evaluate("-a + b", {"a": 4, "b": 1}, kinds)
+    assert formula._compiled.cache_info().hits >= 1
+
+
+@pytest.mark.parametrize("text", ["a / 0 > 1", "a / b > 1", "[a, 'x']", "a if b else c", "(a / b if b > 0 else 0) >= 1",
+                                  "(1 if a > 1 else a / b) <= c",
+                                  "a < b < c", "not a", "min(a, b, c) == 2"])
+def test_the_compiled_formula_raises_what_the_walk_raises(text):
+    """Errors at the same points (an if works out only the branch it takes, so a division by zero in the other
+    never raises: review round 2): a division by zero or by an unknown, a mixed list, an if on
+    an unknown, a chain, every kind of operand of every sort (each setting against the walk)."""
+    rng = random.Random(144)
+    for values, kinds in _settings(text, rng, 200):
+        new, old = _outcome(formula.evaluate, text, values, kinds), _outcome(_old_evaluate, text, values, kinds)
+        assert new == old or (new[2] != new[2] and old[2] != old[2]), (text, values, kinds, new, old)
+
+
+def test_an_if_works_out_only_the_branch_it_takes():
+    """Review round 2: the other branch's division by zero is never worked out (a compiled if that worked out both
+    would make this needs review where the walk gives an answer)."""
+    assert formula.evaluate("x >= (a / b if b > 0 else 0)", {"a": 1, "b": 0, "x": 1},
+                            {"a": "number", "b": "number", "x": "number"}) is True

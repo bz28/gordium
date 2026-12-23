@@ -53,6 +53,10 @@ public sealed record CheckFailure(FailureKind Kind, string Title, string Words, 
         _ => null,
     };
 
+    /// <summary>The name of the project whose check failed, said in the pane's header (the design pass, screen 15: the
+    /// error screen keeps the project's name on top), or null (the project closed: no name, never the last one's).</summary>
+    public string? Project { get; init; }
+
     /// <summary>What Gordium had already written to the project before it failed (the makers' clear openings filled as
     /// drafts, or why they couldn't be: ClearPrefills.Head), shown on screen under the words, or null.</summary>
     public string? Done { get; init; }
@@ -220,7 +224,7 @@ public sealed record CheckStep(string Words, StepState State, string? Time);
 public static class CheckSteps
 {
     public const string Read = "Read the model";
-    public const string Check = "Checking zoning and egress rules";
+    public static string Check => ZoningSwitch.On ? "Checking zoning and egress rules" : "Checking egress rules";   // zoning off: GOD-109
     public const string Show = "Showing results";
 
     /// <summary>The line under the steps while Gordium reads (in slices, Revit free between them: GOD-6).</summary>

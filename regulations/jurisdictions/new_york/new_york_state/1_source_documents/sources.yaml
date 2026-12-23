@@ -18,6 +18,7 @@ documents:
     publisher: International Code Council, for the New York State Department of State (publication date July 2025)
     edition: 2025   # ISBN 978-1-967590-81-0 (PDF download), as its page 3 prints
     url: https://archive.org/details/gov.ny.residential.2025
+    pdf_url: https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf   # the PDF itself: Open the law opens it at the page
     downloaded_on: 2026-11-12   # https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf
     sha256: 36490d8c8b11dd2b12c50bb11bd78c4aa228b38245d2fe99225cabe059398451
     pages: 1079

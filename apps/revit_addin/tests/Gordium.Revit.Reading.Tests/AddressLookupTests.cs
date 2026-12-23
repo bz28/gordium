@@ -423,7 +423,8 @@ public sealed class AddressLookupTests
         Assert.Contains("Draft.ForgetZoneConfirmed();", flow, StringComparison.Ordinal);
         Assert.Contains("ScreenOne.Confirm(Screen(), Draft, zone)", flow, StringComparison.Ordinal);
         var step = Addin("ProjectStep.cs");
-        Assert.Contains("ScreenOne.Doubt(_screen, _draft) is { } doubt", step, StringComparison.Ordinal);
+        Assert.Contains("var doubted = step.Field?.Mark == Marks.Zone ? ScreenOne.Doubt(_screen, _draft) : null;", step, StringComparison.Ordinal);
+        Assert.Contains("if (doubted is { } doubt)", step, StringComparison.Ordinal);
         Assert.Contains("body.Children.Add(ZoneDoubtRow(doubt));", step, StringComparison.Ordinal);
     }
 
@@ -440,7 +441,7 @@ public sealed class AddressLookupTests
         Assert.Equal(ScreenOne.LookUpFirst, ScreenOne.ContinueWaits(none, draft, SetupSteps.Of(none, draft)));
         var running = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", "Reading the map…", null));
         Assert.False(ScreenOne.Settled(running, draft));
-        var failed = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, AddressFinding.Failed("The lookup failed: set the facts by hand.")));
+        var failed = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, AddressFinding.Failed("The lookup failed: set the facts yourself.")));
         Assert.True(ScreenOne.Settled(failed, draft));                     // failed: the rows open to type the answers
         var found = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, Looked("106 Ithaca Rd", "106_ithaca_rd")));
         Assert.True(ScreenOne.Settled(found, draft));
