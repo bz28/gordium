@@ -337,9 +337,10 @@ internal static class SetupRun
         // it doubts) are kept no longer, nor shown as current anywhere (merge of #541: the Results tab shows them again)
         if (_doc is not null && ResultsDoubted(_doc))
             ResultsPane.ZoneDoubted(_doc);
-        ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
+        var drew = ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for
-        Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = kind });
+        if (drew)                                            // no form shown (the Results tab): nothing drawn, nothing timed
+            Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = kind });
     }
 
     /// <summary>The project shown in the form changed (Revit's DocumentChanged: a value set in Properties after Select
@@ -838,8 +839,8 @@ internal static class SetupRun
             // relevant code books"), left in view under the check's progress until its results come
             ShowTab(SetupView.CodesTab);
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
-            Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = "save" });
+            if (ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open))
+                Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = "save" });
             if (CheckRun.Start(ui, doc, anyway: !screen.Ready) is { } refusedCheck)
                 ResultsPane.Say(refusedCheck);
             return;

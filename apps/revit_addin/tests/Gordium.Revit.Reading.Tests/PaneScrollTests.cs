@@ -56,7 +56,7 @@ public sealed class PaneScrollTests
         // an open dropdown keeps its wheel
         Assert.Contains("I.Mouse.Captured is C.ComboBox { IsDropDownOpen: true }", view, StringComparison.Ordinal);
         // the form made again keeps the control just used where it was, and gives it the keyboard back
-        var redraw = view[view.IndexOf("internal void RedrawSetup(", StringComparison.Ordinal)..];
+        var redraw = view[view.IndexOf("internal bool RedrawSetup(", StringComparison.Ordinal)..];
         redraw = redraw[..redraw.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.Contains("var anchor = SetupAnchor(_setup, _setupScroll);", redraw, StringComparison.Ordinal);
         Assert.Contains("KeepAnchor(_setup, _setupScroll, a, _setupPad);", redraw, StringComparison.Ordinal);

@@ -46,7 +46,7 @@ public sealed class SetupTimingTests
         Assert.Contains("[\"setup_pane_activated\"] = DateTimeOffset.Now.ToString(\"o\")", pane, StringComparison.Ordinal);
         // the decision is PaneReturn's, a control a redraw took off the pane read as Detached (never a return)
         Assert.Contains("PresentationSource.FromDependencyObject(d) is null\n                    ? FocusFrom.Detached : FocusFrom.Outside;", pane, StringComparison.Ordinal);
-        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);", pane, StringComparison.Ordinal);
+        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now, _swapped);", pane, StringComparison.Ordinal);
         Assert.DoesNotContain("if (away is null or >= 1)", pane, StringComparison.Ordinal);
     }
 
@@ -66,6 +66,43 @@ public sealed class SetupTimingTests
         Assert.False(PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-0.4), now).Log);         // a menu's choice: no switch
     }
 
+    /// <summary>Review round 2 of #622 (P2): a page changed, the footer swapped, or the form shown anew with nothing
+    /// focused in it: the control with the keyboard is taken off the pane, WPF moves the keyboard out, and the leaving,
+    /// routed through the detached control, never reaches the pane. The next click inside came from outside with no
+    /// leaving seen, and logged a return from nowhere. The keyboard leaving with its last control detached and no leaving
+    /// seen is a swap, and the return after it no return. Fails on revert (no swap: the click after it logged).</summary>
+    [Fact]
+    public void The_keyboard_put_out_of_the_pane_by_a_swap_is_never_a_return()
+    {
+        var now = new DateTime(2026, 12, 22, 14, 0, 0);
+        Assert.True(PaneReturn.Swap(lastDetached: true, left: null));
+        Assert.False(PaneReturn.Swap(lastDetached: false, left: null));                  // the architect left: Revit's view
+        Assert.False(PaneReturn.Swap(lastDetached: true, left: now.AddSeconds(-3)));     // a leaving seen is the architect's
+        Assert.Equal((false, (double?)null), PaneReturn.Decide(FocusFrom.Outside, null, now, swapped: true));
+        Assert.Equal((true, (double?)null), PaneReturn.Decide(FocusFrom.Outside, null, now, swapped: false));
+        Assert.Equal((true, (double?)3), PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-3), now, swapped: true));
+        // the pane: the swap noted as the keyboard goes, read and cleared at its next return, the last control kept
+        var pane = Addin("ResultsPane.cs");
+        Assert.Contains("pane.IsKeyboardFocusWithinChanged += (_, e) =>", pane, StringComparison.Ordinal);
+        Assert.Contains("_swapped = PaneReturn.Swap(_last is System.Windows.DependencyObject d && System.Windows.PresentationSource.FromDependencyObject(d) is null, _left);", pane, StringComparison.Ordinal);
+        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now, _swapped);\n            _left = null;\n            _swapped = false;\n            _last = e.NewFocus as System.Windows.DependencyObject;", pane, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 2 of #622 (P3): a redraw asked for while the form isn't shown (the Results tab, the place's
+    /// options or the lookup arriving later) drew nothing, yet logged a setup_click_ms. Logged only when the form was
+    /// drawn. Fails on revert.</summary>
+    [Fact]
+    public void A_redraw_that_drew_nothing_logs_no_time()
+    {
+        var view = Addin("ResultsView.cs");
+        Assert.Contains("internal bool RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool force = false)\n    {\n        if (_setupScroll is null || !force && !ShowsSetup)\n            return false;", view, StringComparison.Ordinal);
+        Assert.Contains("_view?.RedrawSetup(screen, draft, handlers, notice, open) == true;", Addin("ResultsPane.cs"), StringComparison.Ordinal);
+        var flow = Addin("SetupFlow.cs");
+        Assert.Contains("var drew = ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);", flow, StringComparison.Ordinal);
+        Assert.Contains("if (drew)", flow, StringComparison.Ordinal);
+        Assert.Contains("if (ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open))\n                Log(new() { [\"setup_click_ms\"]", flow, StringComparison.Ordinal);
+    }
+
     /// <summary>Review of #622 (P3): the doc said every redraw of the form logs setup_click_ms, but the form shown anew
     /// (opened, resumed, its facts read again after a write or a Revit edit, a Save whose check isn't sent) and Save's own
     /// redraw logged nothing; GOD-50's redraw after a Revit edit among them. Each logs now, with its own action. Fails on
@@ -82,7 +119,7 @@ public sealed class SetupTimingTests
         Assert.Equal(4, calls.Count);
         foreach (var kind in new[] { "\"open\"", "\"resume\"", "\"read\"", "\"not_sent\"" })
             Assert.Contains(calls, c => c.Contains(kind, StringComparison.Ordinal));
-        Assert.Contains("ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);\n            Log(new() { [\"setup_click_ms\"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), [\"setup_action\"] = \"save\" });", flow, StringComparison.Ordinal);
+        Assert.Contains("if (ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open))\n                Log(new() { [\"setup_click_ms\"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), [\"setup_action\"] = \"save\" });", flow, StringComparison.Ordinal);
         var doc = Read("docs", "decisions", "2026-12-06_check_speed.md");
         Assert.Contains("`read` (its facts read again after a write or a Revit edit", doc, StringComparison.Ordinal);
     }

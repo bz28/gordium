@@ -207,7 +207,7 @@ public sealed class CalmSetupTests
         Assert.Contains("if (value)\n                ShowTipsDisabled(this);", setup, StringComparison.Ordinal);
         // round 3: a check refused again (the same notice) opens afresh, at its top; the kept offset less the dropped gap
         var flow = Source("SetupFlow.cs");
-        Assert.Contains("ShowKept(ui, doc, screen, notice, fresh: true);", flow, StringComparison.Ordinal);
+        Assert.Contains("ShowKept(ui, doc, screen, notice, \"open\", fresh: true);", flow, StringComparison.Ordinal);
         Assert.Contains("ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open, fresh);", flow, StringComparison.Ordinal);
         Assert.Contains("View().ShowSetup(doc.Title, screen, draft, handlers, notice, open, DocKeys.Of(doc), fresh);", Source("ResultsPane.cs"), StringComparison.Ordinal);
         Assert.Contains("PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));", view, StringComparison.Ordinal);

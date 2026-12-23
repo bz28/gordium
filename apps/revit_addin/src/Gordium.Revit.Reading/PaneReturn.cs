@@ -23,13 +23,21 @@ public static class PaneReturn
     /// <summary>Away less than this is no switch (a choice made in a menu's own window within a second).</summary>
     public const double LeastAwayS = 1;
 
+    /// <summary>Whether the keyboard leaving the pane was a swap: the control that last had it in the pane is in no window
+    /// (<paramref name="lastDetached"/>: a page changed, the footer or the form replaced, nothing focused in the new one,
+    /// so WPF moved the keyboard out and the leaving, routed through the detached control, never reached the pane), and no
+    /// leaving was seen (<paramref name="left"/> null). A leaving seen is the architect's, whatever else.</summary>
+    public static bool Swap(bool lastDetached, DateTime? left) => lastDetached && left is null;
+
     /// <summary>(log it, seconds away or null where no departure was seen): from inside or from a detached control, only
     /// a departure seen (<paramref name="left"/>) a second or more before counts; from outside, a return is logged
     /// whether or not its departure was seen (Revit's own windows don't always take WPF's keyboard focus), but never
     /// one away less than a second.</summary>
-    public static (bool Log, double? AwayS) Decide(FocusFrom from, DateTime? left, DateTime now)
+    /// <remarks><paramref name="swapped"/>: the keyboard last left the pane in a swap (<see cref="Swap"/>), not by the architect:
+    /// its return is no return either (review round 2 of #622).</remarks>
+    public static (bool Log, double? AwayS) Decide(FocusFrom from, DateTime? left, DateTime now, bool swapped = false)
     {
-        if (from != FocusFrom.Outside && left is null)
+        if ((from != FocusFrom.Outside || swapped) && left is null)
             return (false, null);                         // moved within the pane, a redraw's swap included
         double? away = left is { } l ? (now - l).TotalSeconds : null;
         return (away is null or >= LeastAwayS, away);
