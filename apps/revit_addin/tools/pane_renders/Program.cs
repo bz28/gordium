@@ -229,6 +229,63 @@ internal static class Program
                               $"03c: the groups' box says all three groups (“{said}”), the step set");
                         HelpInInfoCodeFolded(p.View, "03c apartment");
                     });
+                    // GOD-64: the groups held (A-1, ticked for a house) after the use is changed to a bed and breakfast:
+                    // the step asks to confirm them for the new use, the groups still shown, and nothing is checked on them
+                    var staleMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                    {
+                        [Marks.Use.Guid] = new(true, Text: "one_family_detached"), [Marks.OccupancyGroups.Guid] = new(true, Text: "A-1"),
+                        [Marks.GroupsSetForUse.Guid] = new(true, Text: "one_family_detached"),
+                    };
+                    var staleModel = model with { ProjectMarks = staleMarks };
+                    var staleDraft = new SetupDraft();
+                    staleDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var staleScreen = SetupScreen.Build(staleModel, sides, options, staleDraft);
+                    Step(make(theme, []), "03c2_setup_groups_confirm_new_use", 740, dark, p =>
+                    {
+                        p.Setup(title, staleScreen, staleDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(staleScreen.Steps.SingleOrDefault(st => st.Field?.Mark == Marks.OccupancyGroups) is { Done: false }
+                              && said.Any(t => t.Contains("confirm them for", StringComparison.Ordinal))
+                              && FindAll<Button>(form).Any(b => b.IsVisible && (b.Content as string == GroupsFollowUse.KeepWords || FindAll<TextBlock>(b).Select(TextOf).Contains(GroupsFollowUse.KeepWords)))
+                              && staleScreen.Needed.Contains(SetupScreen.GroupsStaleKey),
+                              "03c2: groups ticked for a house, the use now a bed and breakfast: the step asks to confirm them, Keep offered, no check sent");
+                        // the live eval's wording (#601): the use by its plain name, the tag "To confirm" (never "Needed" over
+                        // groups shown), and the summary "groups to confirm" (never "blank")
+                        var line = said.FirstOrDefault(t => t.Contains("confirm them for", StringComparison.Ordinal)) ?? "(none)";
+                        var tags = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, ProjectStep.NeededTag)).Select(TextOf).ToList();
+                        var summary = SetupSummary.ProjectLine(staleScreen, staleDraft);
+                        Check(line.EndsWith("confirm them for “Bed-and-breakfast inn”.", StringComparison.Ordinal)
+                              && tags.Contains(SetupSteps.ConfirmWord)
+                              && summary.Contains(SetupSummary.ConfirmGroupsWords, StringComparison.Ordinal),
+                              $"03c2: the line names the use plainly ({line}), a step's tag says To confirm ({string.Join(" | ", tags)}), " +
+                              $"the summary says groups to confirm ({summary})");
+                    });
+                    // GOD-64 live re-check: a project not saved yet, the use chosen (multiple family), R-2 accepted from it ("From
+                    // the use"), then the use changed to a bed and breakfast: the groups wait to be confirmed, and no chip says
+                    // they come from the use (it read as Gordium's suggestion of R-2 for the bed and breakfast)
+                    var unsavedMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
+                    foreach (var m in new[] { Marks.Use, Marks.OccupancyGroups, Marks.GroupsSetForUse })
+                        unsavedMarks.Remove(m.Guid);
+                    var unsavedModel = model with { ProjectMarks = unsavedMarks };
+                    var unsavedDraft = new SetupDraft();
+                    unsavedDraft.Choose(Marks.Use, "multiple_family");
+                    unsavedDraft.Choose(Marks.OccupancyGroups, "R-2", SetupSources.Use);
+                    GroupsFollowUse.Confirm(SetupScreen.Build(unsavedModel, sides, options, unsavedDraft), unsavedDraft);
+                    unsavedDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var unsavedScreen = SetupScreen.Build(unsavedModel, sides, options, unsavedDraft);
+                    Step(make(theme, []), "03c3_setup_groups_confirm_new_use_unsaved", 740, dark, p =>
+                    {
+                        p.Setup(title, unsavedScreen, unsavedDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Any(t => t.Contains("confirm them for “Bed-and-breakfast inn”", StringComparison.Ordinal))
+                              && !said.Contains(SetupSources.Use),
+                              $"03c3: R-2 accepted for a multiple family dwelling, the use then a bed and breakfast: the groups wait, and no " +
+                              $"\"{SetupSources.Use}\" chip beside them ({string.Join(" | ", said.Where(t => t.StartsWith("From", StringComparison.Ordinal)))})");
+                    });
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
@@ -776,6 +833,62 @@ internal static class Program
                                 Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)), "05e: Accept all only inside a Review");
                                 Check(!said.Contains("Do this later") && said.Contains(RoomsMarks.BlankNote), "05e: no Do this later; a blank never passes, said");
                             });
+                            // GOD-74: the clear opening's page, each type's stamp as the check reads it. A door type stamped by the
+                            // trial's Record houses (a valid stamp, its Clear source "made up") and a window type an architect
+                            // confirmed: the door named a test stamp and not counted; the window counted, with its source shown
+                            const string recordHouses = ClearStamp.TestBy;
+                            const string madeUp = "the maker's clear opening (made up: the less favourable of house.yaml's drawn and stated clear opening, as the measuring code works it out)";
+                            MarkedElement Stamped(string id, bool door, string family, string name, string type, double w, double h, string op,
+                                                  double cw, double ch, double? off, string source, string by) =>
+                                new()
+                                {
+                                    UniqueId = id, BuiltInCategory = door ? Marks.Doors : Marks.Windows, Name = name, Family = family, TypeUniqueId = type,
+                                    TypeWidth = w, TypeHeight = h,
+                                    Type = new Dictionary<Guid, MarkValue>
+                                    {
+                                        [Marks.Operation.Guid] = new(true, Text: op), [Marks.ClearWidth.Guid] = new(true, Number: cw),
+                                        [Marks.ClearHeight.Guid] = new(true, Number: ch), [Marks.ClearSource.Guid] = new(true, Text: source),
+                                        [Marks.ClearOffset.Guid] = off is { } o ? new(true, Number: o) : new(false),
+                                        [Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(new ClearValues(type, w, h, op, cw, ch, off, source, Door: door), by, "2026-12-21")),
+                                    },
+                                };
+                            var stampedWindow = Stamped("clear-w1", false, "Casement", "36 x 60", "clear-tw", 3, 5, "Casement", 2.9, 4.5, 2.0,
+                                                        "Andersen 400 Series casement CN35, net clear opening (catalogue p.12)", "An Architect");
+                            var recordDoors = new[] { "clear-d1", "clear-d2" }.Select(id => Stamped(id, true, "Single-Flush", "36 x 81", "clear-td", 3, 6.75,
+                                                        "Side-hinged", 2.667, 6.5, null, madeUp, recordHouses)).ToList();
+                            // a door type stamped on an eval's assumption (MarksRequest, as the twelve-unit sample's): To confirm
+                            // (GOD-74 live re-check; docs/revit/ui_design_pass.md, "The marking checklist")
+                            var evalDoor = Stamped("clear-d3", true, "Single-Flush", "36 x 84", "clear-te", 3, 7, "Side-hinged", 2.792, 6.938, null,
+                                                   "the architect's door schedule", "eval assumption (Gordium standing in for a careful architect)");
+                            foreach (var (label, opening) in new[] { ("05q_setup_clear_opening_test_stamp_apartment", recordDoors.Append(evalDoor).Append(stampedWindow).ToList()),
+                                                                     ("05r_setup_clear_opening_confirmed_sources_apartment", new List<MarkedElement> { stampedWindow }) })
+                            {
+                                var clearModel = flatsModel with { Marked = [.. flatsModel.Marked.Where(e => e.BuiltInCategory != Marks.Doors && e.BuiltInCategory != Marks.Windows), .. opening] };
+                                var clearDraft = new SetupDraft();
+                                var clearScreen = SetupScreen.Build(clearModel, flatsSides, real, clearDraft);
+                                Step(make(theme, []), label, 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", clearScreen, clearDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("clear_opening")]);
+                                    Settle(p.View);
+                                    var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    var line = clearScreen.Lines.Single(l => l.Key == "clear_opening");
+                                    var test = opening.Count > 1;
+                                    Check(line.Set == 1 && line.Total == (test ? 3 : 1),
+                                          $"{label[..3]}: only the architect's stamp counts ({line.Set} of {line.Total})");
+                                    Check(said.Any(t => t.Contains("confirmed by An Architect on 2026-12-21, Clear source “Andersen 400 Series", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the confirmed type shows its Clear source");
+                                    Check(!test || said.Any(t => t.Contains("test stamp", StringComparison.Ordinal) && t.Contains("made up", StringComparison.Ordinal)
+                                                               && t.Contains("the check takes no size from it", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the Record houses door named a test stamp, with its made-up source, never taken");
+                                    // each unconfirmed type's tag beside its name on the page (GOD-74 live re-check: only a done line had them)
+                                    var tags = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.UnsetTypeTag))
+                                                                      .Select(b => TextOf((TextBlock)b.Child)).ToList();
+                                    Check(!test || tags.Contains(SetupFacts.TestStampTag) && tags.Contains(SetupFacts.ToConfirmTag),
+                                          $"{label[..3]}: the Test stamp and To confirm tags beside their types ({string.Join(", ", tags)})");
+                                    Check(!test || said.Any(t => t.Contains("to confirm: set by eval assumption (Gordium standing in for a careful architect)", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the eval-stamped type is To confirm, naming who set it");
+                                }, width: 680);
+                            }
                             // GOD-21 idea 2: Locked rooms opened as tick boxes, every room not answered (the model holds no Can be
                             // locked): nothing ticked, no "No" beside any, the amber line counting them all
                             if (marksScreen.Lines.FirstOrDefault(l => l.Key == "can_be_locked") is { YesNo.Count: > 0 } lockedLine)
