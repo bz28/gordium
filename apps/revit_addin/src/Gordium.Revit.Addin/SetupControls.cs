@@ -441,7 +441,7 @@ internal sealed class SetupControls
             more.Children.Add(Muted(suggests, top: 3, wrap: true));
         foreach (var sug in l.Suggestions)
             more.Children.Add(SuggestionRow(sug));
-        foreach (var n in l.Notes)
+        foreach (var n in l.Notes.Concat(l.Sources))      // each set one's source after the notes (GOD-74)
             more.Children.Add(Muted(n, top: 3, wrap: true));
         return more;
     }
