@@ -82,6 +82,9 @@ PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {hig
                        "sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, the "
                        "story's area outside every room): a rule reading it complies only if it complies at the most, "
                        "fails only if it fails at the least")   # (review round 5 of #598: the most's cause, said)
+# a room with a load of its own, marked or served through, where who passes through it isn't known: an aside to its
+# own words (_passed_loads), so its sum isn't worked out (permit_sheets/building.py: its own load only, NEEDS REVIEW)
+PASSED_UNKNOWN = "1004.2: others' egress may pass through it, adding to its own, and who isn't known: "
 PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant loads add to its own), and the sum isn't "
                "worked out ({why})")
 # a room's cumulative load's two readings (_passed_loads): their own names, never the room's own area readings'
@@ -655,8 +658,11 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
                 said = p["not_measured"].get(name)
                 own_figure = name in p["measures"] or (p.get("readings") or {}).get(name)
                 if isinstance(said, str) and said and not own_figure:   # marked or served through: its words, and why
-                    if not said.rstrip(")").endswith(why.rstrip(")")):      # said once (round 6)
-                        p["not_measured"][name] = said + " (the sum: " + why + ")"
+                    if PASSED_UNKNOWN not in said and not said.rstrip(")").endswith(why.rstrip(")")):              # said once (round 6), plainly, never the routes'
+                        # whole reason again (a story's routes not measured: that reason is the story's, on the line
+                        # already; the round 3 review of #598 by two skeptics)
+                        p["not_measured"][name] = said + " (" + PASSED_UNKNOWN + (
+                            "the story's routes aren't measured" if more.get(ROUTES_NOT_MEASURED) else _first(why)) + ")"
                 else:                                   # its own load alone may be too small: not worked out
                     _drop(p, name)
                     p["not_measured"][name] = PASSED_OPEN.format(why=why) + ": " + LOAD_STATED
@@ -698,6 +704,14 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
                 names=", ".join(names.get(r, r) for r in sorted(may)))
         else:
             p["not_measured"][name] = PASSED_OWN_READINGS.format(low=_tenth(low, "down"), high=_tenth(high, "up"))
+
+
+def _first(why: str) -> str:
+    """A reason's first clause, without its asides in brackets (a short why, said in an aside of its own)."""
+    head = why.split(": ")[0].split("; ")[0]
+    while "(" in head and ")" not in head[head.index("("):]:
+        head = head[:head.index("(")].rstrip()
+    return head
 
 
 def _drop(p: dict, name: str) -> None:

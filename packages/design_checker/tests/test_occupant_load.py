@@ -644,7 +644,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",
                  "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
                  "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY",   # and names
-                 "PASSED_OWN"}                                 # a `more` key: the room's own load beside the sum
+                 "PASSED_OWN",                                 # a `more` key: the room's own load beside the sum
+                 "PASSED_UNKNOWN"}                             # an aside to a room's own words (who passes unknown)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1939,3 +1940,24 @@ def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ru
     assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: at one occupant per "
                            "7 sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, "
                            "the story's area outside every room)"), said    # both causes, never one "or" the other
+
+
+def test_a_toilet_on_a_story_whose_routes_arent_measured_says_who_passes_isnt_known_once_and_plainly():
+    """Round 3 review of #598 (two skeptics): a toilet with no function (none of its own) on a story whose routes aren't
+    measured. Others may pass through it (1004.2), and who isn't known: its words say so plainly, never "(the sum: "
+    with the routes' whole reason, which the story's line already gives; said once. The permit sheet then prints its
+    own load only, 0, NEEDS REVIEW (never a plain 0 while the check says the sum isn't worked out)."""
+    from model_measurement.routes import ROUTES_NOT_MEASURED
+    from permit_sheets import building
+    why = "the story's routes aren't measured: the room Commercial Kitchen (7) isn't read, (a long list)"
+    words = occupant_load.NO_LOAD.format(use="toilet") if "{use}" in occupant_load.NO_LOAD else occupant_load.NO_LOAD
+    p = {"id": "t", "name": "Men", "measures": {}, "not_measured": {"space_occupant_load": words},
+         "more": {"passed_by_why": why, ROUTES_NOT_MEASURED: why}}
+    for _ in range(2):                                     # twice: said once
+        occupant_load._passed_loads([p], {"t": (0.0, 0.0)}, {"t": "Men"}, "no share", {}, {}, {})
+    said = p["not_measured"]["space_occupant_load"]
+    assert said == words + " (" + occupant_load.PASSED_UNKNOWN + "the story's routes aren't measured)", said
+    assert "(the sum: " not in said and "Commercial Kitchen" not in said
+    row = building.room_load(p)
+    assert (row["load"], row["status"], row["note"]) == (0, building.NR, building.OWN_ONLY)
+    assert building.load_words(row) == "0 own: NEEDS REVIEW"

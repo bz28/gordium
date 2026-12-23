@@ -1,8 +1,8 @@
 """Whose egress passes through each room (GOD-130; 2025 BCNYS 1004.2, "the cumulative occupant load shall be the
 total of occupant loads of all spaces that egress through it"): serves.room_passed, worked on the story's rooms and
-doors as the doors' loads are. `may`: every room from which a walk may come in through a door of the room with a way
-out beyond it; `must`: those with no way out once the room is taken away. Every set worked by hand from the layout.
-Feet in the layouts."""
+doors as the doors' loads are. `may`: every other room with a walk out through the room that never enters a room
+twice (serves._Graph.through); `must`: those of `may` with no way out once the room is taken away. Every set worked by
+hand from the layout, and checked against brute force on random layouts. Feet in the layouts."""
 
 import sys
 from pathlib import Path

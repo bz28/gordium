@@ -235,7 +235,9 @@ def _two(lo_value, hi_value, area, factor, basis, own: bool = False) -> dict:
 def words_area(area) -> str:
     return words.area(area, "up") if type(area) in (int, float) else "its area"
 LOWER_ONLY = "at least {low} from its own area; its grossed-up reading needs the story's gross area, not measured"
-OWN_ONLY = "its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes "            "aren't measured"
+OWN_UNKNOWN = "its own load only: anyone whose way out passes through it would add (1004.2), and who isn't known"
+OWN_ONLY = ("its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes "
+            "aren't measured")
 
 
 def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
@@ -248,8 +250,8 @@ def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
     r = _room_load(p, function, m, nm, more, entry or {})
     _passed_own(r, more)
     whole = _plain(nm.get("space_occupant_load") or "")
-    r["cut"] = bool(r["note"]) and r["note"] not in (whole, OWN_ONLY, CLASH, NOT_MEASURED) and not r["note"].startswith(
-        "at least")                                   # a note shorter than the check's reason: the sheet points on
+    r["cut"] = bool(r["note"]) and r["note"] not in (whole, OWN_ONLY, OWN_UNKNOWN, CLASH, NOT_MEASURED) and \
+        not r["note"].startswith("at least")                                 # a note shorter than the check's reason: the sheet points on
     return r
 
 
@@ -276,6 +278,11 @@ def _room_load(p, function, m, nm, more, entry) -> dict:
                 "status": NR}
     if function is not None and any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
         return {"load": None, "low": None, "at_least": None, "footnote": None, "note": CLASH, "status": NR}
+    if any(pat.match(why) for pat in NONE_IF_NO_FUNCTION) and occupant_load.PASSED_UNKNOWN in why:
+        # none of its own, but others may pass through it and who isn't known (1004.2): its own load only, as the
+        # check says the sum isn't worked out (round 3 review of #598)
+        return {"load": 0, "low": 0, "at_least": None, "footnote": None, "own": True, "status": NR,
+                "note": OWN_ONLY if "routes aren't measured" in why else OWN_UNKNOWN}
     if VESTIBULE.match(why) or any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
         return {"load": 0, "low": 0, "at_least": None, "footnote": None,
                 "note": short(_plain(why).split(", so a rule")[0], 100), "status": None}
