@@ -99,7 +99,7 @@ public sealed class AnswerInPlaceTests
         Assert.Equal("Yes", held);
         Assert.True(YesNoSwitchState.IsSelected(null, held, "Yes"));
         Assert.Equal(YesNoTap.Keep, YesNoAnswer.Tap(null, held, "Yes"));
-        Assert.Contains("Clicking it again changes nothing", YesNoSwitchState.SideWords(null, held, "Yes", v => v), StringComparison.Ordinal);
+        Assert.Contains("Clicking Yes again changes nothing: click the other side", YesNoSwitchState.SideWords(null, held, "Yes", v => v), StringComparison.Ordinal);
         Assert.False(YesNoSwitchState.CanUndo(null, held));                         // no arrow: nothing of the architect's
         var draft = new SetupDraft();
         Click(draft, f.Mark, held, "No");

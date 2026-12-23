@@ -143,7 +143,7 @@ public sealed class YesNoSwitchTests
                             Assert.NotEqual(YesNoAnswer.Words(chosen, held, labelOf), words);
                     }
         Assert.Equal(16, selected);                                  // 8 answered pairs, 2 label sets: each one selected side
-        Assert.Contains("Clicking it again changes nothing", YesNoAnswer.Words(null, "Yes", v => v), StringComparison.Ordinal);
+        Assert.Contains("Clicking Yes again changes nothing: click the other side", YesNoAnswer.Words(null, "Yes", v => v), StringComparison.Ordinal);
     }
 
     /// <summary>Review round 1: the hover words say "click" as the rest of the pane does (Revit is used with a mouse).</summary>

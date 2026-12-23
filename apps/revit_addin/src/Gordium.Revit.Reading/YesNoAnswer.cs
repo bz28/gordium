@@ -52,7 +52,7 @@ public static class YesNoAnswer
             return NotAnswered;
         var side = labelOf(shown);
         if (chosen is null)
-            return $"Saved as {side} in Project Information. Clicking it again changes nothing: click another side to change it, or empty it in Project Information.";
+            return $"Saved as {side} in Project Information. Clicking {side} again changes nothing: click the other side to change it, or empty it in Project Information.";
         if (held is null || held == chosen)
             return held is null
                 ? $"{side}, saved when you click Save. Click {side} again to leave it unanswered."
