@@ -1,21 +1,21 @@
 {
  "files": {
-  "A-601.svg": "c1e2781cbc8a690a2abec0670d76d1432e394bd4ea91898a80aabdc1534a38b0",
-  "G-001.svg": "029bd12922e5288a5ff358a1209df3d263f95a0e35c23155d3febb1fc7e972bc",
-  "G-002.svg": "f4e8379dbdbabc28d7a0ca5e6c30fbc99c4d5c6ac67b0ae96267d87d17a3f8a7",
-  "G-003.svg": "69f4d902a98bdadddfb05a5fbb49cebfdc2abd71726c58bec6ee6e2272a52df9",
-  "G-004.svg": "0883639ee354a8594fd7bfa644c377f8eae4855bd070bc464173643259d91154",
-  "G-005.svg": "c3101c0414f723bc97486af83488c4959c6c41a1b3d8e738d7f3d4f6617becba",
-  "LS-101.svg": "efd058b889b46b3a4de174986a25da0792d20cd0ba6115904da735af992ce74f",
-  "code_analysis.csv": "76814f431afe78736144b7ac933fac67af85039f01cebf45a4c3347f2e106b26",
+  "A-601.svg": "9b5f48bf9bdf9c61ab469c489c9f7d96b606251d86a158012e4df3d382c1199c",
+  "G-001.svg": "6d281e8632136058a1e9cbb9c27c054c36c18ace3bbb854cae78cf6e6f75370d",
+  "G-002.svg": "bee9f0d4bda9b4c9b46cca9740fc7db3a682c010abbac074cc651c9d67373d4f",
+  "G-003.svg": "0c1afb7de5bafffff0275f464c39d5c66565e60eeb1fd0d58a96f14f35f6d8f2",
+  "G-004.svg": "5df458ca7ea6ca46da0baef905a886ea51d509f361d4831a26c7ad8ccdf4aa6e",
+  "G-005.svg": "edc23516658bb79b9623edeae3fb183306b44b893b9efb2179e5861a9609877d",
+  "LS-101.svg": "e7c06a5f4b20fa42c9b0af5d0519b50df212651c88b0599434bb87db7adf2a13",
+  "code_analysis.csv": "42140375a78cc6d19298f94730026f645d87d58f626f209208c8fc8f5473aff2",
   "escape_window_schedule.csv": "fa4bd76188aabb938595589e0a68f8dc8fa45c195dc399b5e1ef04b988c3b5b9",
-  "permit_sheets.pdf": "01b62e9c3baa475511c5594bed3c4e295d45a2ab8be52406a4c9c56ff42f56c0"
+  "permit_sheets.pdf": "2a35eeb1d14c0e8029d40766229ffb1177d585c3f5793120c6c39e647a238433"
  },
  "rulebook_sha256": {
   "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "1f285794b619d4f6fb755c407151ddb2ade2fda4fb6df9f13d5173ecbc214c3a"
+  "new_york/ithaca_city": "a4418fcd0a95cba881f0f9697d22471925a9a045b4b6b1215e0c781b9b272e54"
  },
  "worker_fingerprint": "27de2ce82f3f989c5b66db614c1350bc108779507b2eec5a50748acf7f5a26b4"
 }
