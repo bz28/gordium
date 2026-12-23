@@ -325,3 +325,87 @@ def test_the_recorded_request_is_only_gordiums_read(replay):
     stated = {SENT_AS[m] for m in facts["facts"]}
     assert set(building) == {key for key, where in stated if where == "building"}
     assert ("stories" in sent["facts"]) == ("Gordium: Stories" in facts["facts"])
+
+
+# ---- GOD-185: a law dropped from the check is never recorded ---------------------------------------------------
+
+SLUG, WHICH = "422_auburn_ave", "after_setup"        # the quickest model to check (about 9 s)
+
+
+def _copy_of_the_model(tmp_path, monkeypatch) -> Path:
+    import shutil
+    shutil.copytree(FOLDER / SLUG, tmp_path / SLUG)
+    monkeypatch.setattr(tool, "FOLDER", tmp_path)
+    return tmp_path / SLUG
+
+
+def _before(folder: Path) -> dict:
+    return {p.name: p.read_bytes() for p in sorted(folder.iterdir()) if p.is_file()}
+
+
+def test_replay_with_a_law_dropped_stops_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    """The Building Code's certificate removed (its path a file that isn't there, in a temporary copy of the model's
+    records), and the republish replay makes first doing nothing (as when the checkout is pulled under the run):
+    the answer is short of that law, so replay stops naming it and why, and no record changes."""
+    from rule_format import published
+    from rule_format.place import place
+    from rule_format.rulebook import REPO as CODE
+    folder = _copy_of_the_model(tmp_path, monkeypatch)
+    before = _before(folder)
+    building = next(f for f, _ in place(CODE / "regulations/jurisdictions/new_york/ithaca_city").inherited_rulebooks()
+                    if f.name == "new_york_state_building")
+    real = published.certificate_path
+    gone = tmp_path / "removed" / "general.published.json"
+    monkeypatch.setattr(published, "certificate_path", lambda f, b: gone if Path(f) == building else real(f, b))
+    monkeypatch.setattr(published, "ensure", lambda missing_only=False: [])
+    with pytest.raises(SystemExit) as stopped:
+        tool.main(["replay", SLUG, WHICH])
+    said = str(stopped.value)
+    assert said.startswith("Stopped, nothing written") and "new_york/new_york_state_building" in said
+    assert "no certificate at" in said
+    assert _before(folder) == before and not gone.exists()
+
+
+def test_replay_and_extract_publish_first_and_stop_when_a_law_cant_be(tmp_path, monkeypatch):
+    """As goldens does: every certificate made current before anything is replayed; a law that can't be published
+    stops the tool before the checker is asked, and nothing is written."""
+    from rule_format import published
+    folder = _copy_of_the_model(tmp_path, monkeypatch)
+    before = _before(folder)
+    asked, published_ = [], []
+    monkeypatch.setattr(tool, "answer", lambda request: asked.append(request) or {})
+    monkeypatch.setattr(published, "ensure", lambda missing_only=False: published_.append(missing_only)
+                        or ["new_york/new_york_state_building: refused"])
+    log = tmp_path / "results.jsonl"
+    log.write_text("", encoding="utf-8")
+    for argv in (["replay", SLUG, WHICH], ["extract", SLUG, str(log), WHICH]):
+        with pytest.raises(SystemExit, match="a law can't be published.*new_york_state_building: refused"):
+            tool.main(argv)
+    assert published_ == [False, False] and asked == [] and _before(folder) == before
+
+
+def test_extract_refuses_an_answer_revit_got_short_of_a_law(tmp_path):
+    """Revit's own worker can drop a law (its checkout pulled while Revit is open): the answer it got lists the law,
+    and extract writes nothing, even where today's replay is whole."""
+    whole = {"which_code": {"code": "building_code", "why": "w"}, "summary": {"state": "review", "text": "t"},
+             "egress": {"rows": [], "results": {}}}
+    short = dict(whole, dropped_laws=[{"law": "new_york/new_york_state_building", "title": "Egress (NY Building)",
+                                       "why": ["no certificate at x: run python -m rule_format publish"],
+                                       "certificate": True}])
+    entry = {"what": "check_project", "file": "C:/t/x_2027.rvt", "read_s": 1.0,
+             "request": json.dumps({"site": {}, "facts": {}, "interior": {}}), "answer": json.dumps({"result": short})}
+    with pytest.raises(SystemExit, match="the answer Revit got.*new_york_state_building.*no certificate at x"):
+        tool.record(entry, "after_setup", tmp_path, replay=lambda request: whole)
+    entry["answer"] = json.dumps({"result": whole})
+    with pytest.raises(SystemExit, match="today's checker's answer"):
+        tool.record(entry, "after_setup", tmp_path, replay=lambda request: short)
+    assert not list(tmp_path.iterdir())
+
+
+def test_rerecord_refuses_a_short_answer(tmp_path, monkeypatch):
+    folder = _copy_of_the_model(tmp_path, monkeypatch)
+    before = _before(folder)
+    short = {"dropped_laws": [{"law": "new_york/new_york_state", "title": "Egress (NY Residential)", "why": ["stale"]}]}
+    with pytest.raises(SystemExit, match="new_york/new_york_state.*stale"):
+        tool.rerecord(SLUG, WHICH, replay=lambda request: short)
+    assert _before(folder) == before

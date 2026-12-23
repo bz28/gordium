@@ -28,7 +28,7 @@ import yaml
 
 import excel_export
 from excel_export import topics
-from design_checker import code_books, code_scope, egress, present, reading_set, site_json, ui_data
+from design_checker import code_books, code_scope, egress, present, reading_set, recorders, site_json, ui_data
 from design_checker import rhino_logic as logic
 from design_checker.rhino_logic import COLUMN_DELTA
 from envelope_builder import start as generator
@@ -1271,7 +1271,9 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             **({"setup_facts_unread": law["setup_facts_unread"]} if law.get("setup_facts_unread") is not None else {}),
             # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
             # words for the Revit checklist and the pane, never a verdict
-            **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings") if k in law}}
+            **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings") if k in law},
+            # each law whose rules weren't used, with why (egress.dropped_laws): only where one was
+            **({recorders.DROPPED: law[recorders.DROPPED]} if law.get(recorders.DROPPED) else {})}
 
 
 def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_path: Path | None, extras: dict | None,
@@ -1344,7 +1346,9 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
             **({"setup_facts_unread": law["setup_facts_unread"]} if law.get("setup_facts_unread") is not None else {}),
             # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
             # words for the Revit checklist and the pane, never a verdict
-            **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings") if k in law}}
+            **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings") if k in law},
+            # each law whose rules weren't used, with why (egress.dropped_laws): only where one was
+            **({recorders.DROPPED: law[recorders.DROPPED]} if law.get(recorders.DROPPED) else {})}
 
 
 def _flat_margin(measured: dict, rules: list, allowed: dict, facts: dict) -> dict:
