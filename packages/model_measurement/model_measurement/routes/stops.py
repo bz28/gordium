@@ -546,7 +546,7 @@ STOPS = {
                                        "it as each",
     "door_required_rating_unread": "the rating Table 716.1(2) asks of the door {name} isn't read yet (the wall it is "
                                    "in may be an exit enclosure's, a corridor's, a shaft's, a fire barrier's or a fire "
-                                   "wall's, up to 3 hours): its own rating never passes it yet",
+                                   "wall's, up to 3 hours), so the door's own rating can't be compared with it yet",
     "enclosure_walls_unchecked": "whether the walls given for {name} are every wall round it on its story, from its "
                                  "floor to the floor above, isn't proved yet: its walls' ratings never pass it",
     "enclosure_rating_short": "fewer Fire Ratings are given for the walls of {name} than its outline has sides: a piece "
@@ -560,6 +560,8 @@ STOPS = {
                          "person checks it as one",
     "door_horizontal_exit": "the door {name} is marked a horizontal exit: its wall is a fire barrier (1026.2), not a "
                             "corridor's",
+    "door_not_corridor_unit": "the door {name} isn't read as in the wall between a rated corridor and a dwelling "
+                              "unit's room ({what}), so the rating Table 716.1(2) asks of it isn't known",
     "door_between_corridors": "both sides of the door {name} are corridors (a door across a corridor, or a horizontal "
                               "exit): it isn't in a corridor's wall, so which rating it needs isn't known",
     "door_between_exits": "both sides of the door {name} are exits (a stair and an exit passageway, say): 1023.3.1 may "

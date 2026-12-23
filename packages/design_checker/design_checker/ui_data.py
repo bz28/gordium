@@ -163,6 +163,8 @@ FIELD_HEADLINES = {
     "building.townhouse_units": "Are the units townhouse units?",
     "building.stories_above_grade_plane": "Set the stories above grade plane",
     "building.discharge_level_separated_below": "Say whether the level of exit discharge is separated from the areas below at the exit stairway enclosure's fire-resistance rating (1028.2 exception 1.2, 2.1)",
+    "building.fire_walls": "Say whether the building has a fire wall (706)",
+    "building.other_fire_separations": "Say whether the building has a fire barrier or fire partition other than the enclosures of its interior exit stairways and ramps and shafts, its corridor walls and the walls between its dwelling or sleeping units (420.2): one separating occupancies (508.4), fire areas (707.3.10) or incidental uses (509), a control area (414.2), an atrium (404.6), an exit passageway (1024), a horizontal exit (1026), an enclosed elevator lobby (3006.3), a discharge vestibule (1028.2), or units' 1-hour separations from public or common areas taken for 907.2.8.1's or 907.2.9.1's exception 1 in place of a fire alarm (708.1 item 7)",
     "building.discharge_vestibule_fire_partition": "Say whether every vestibule a stair discharges through is separated from the rest of the level by a fire partition (1028.2 exception 2.3)",
     "building.nfpa_13r_heights_within": "Say whether the NFPA 13R system is within 903.3.1.2's heights of fire department access (roof to its highest eave or parapet, top floor, lowest floor)",
     "facts.use": "Set the building's use",

@@ -839,6 +839,24 @@ public static class Marks
         "Read only where a stair empties into such a vestibule: with its other conditions (at most 10 ft deep and 30 ft long, used only for egress, its own exterior exit door), Yes lets the stair count as an exit on the stories above. " +
         "No or blank: it doesn't.");
 
+    /// <summary>Whether the building has a fire wall (<c>building.fire_walls</c>, BCNYS 706; GOD-95).</summary>
+    public static readonly MarkDefinition FireWalls = new(
+        "Gordium: Fire walls", new("b9518224-d15b-4516-af95-fbbc5b8cfc28"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.fire_walls",
+        "Yes when the building has a fire wall (BCNYS 202 and Section 706: a fire-resistance-rated wall that extends from the foundation to or through the roof and divides the building into separate buildings). " +
+        "Read only where it would change a row: No, with Other fire separations No, lets a door between a rated corridor and a dwelling unit's room alone be held to the corridor's 20 minutes (Table 716.1(2)), in a building of one Group R where the wall's rating is stated no more than the corridor's, both no more than 1 hour. " +
+        "Yes or blank: such a door needs review.");
+
+    /// <summary>Whether the building has a fire barrier or fire partition other than its exit enclosures, shafts,
+    /// corridor walls and walls between units (<c>building.other_fire_separations</c>, BCNYS 707.3,
+    /// 708.1; GOD-95).</summary>
+    public static readonly MarkDefinition OtherFireSeparations = new(
+        "Gordium: Other fire separations", new("6f967bb2-bfa7-4db8-8cc5-1f0b06689e2e"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.other_fire_separations",
+        "Yes when the building has a fire barrier (BCNYS 707) or fire partition (708) other than the enclosures of its interior exit stairways and ramps and shafts, its corridor walls and the walls between its dwelling or sleeping units (420.2): one separating occupancies (508.4), fire areas (707.3.10) or incidental uses (509), a control area (414.2), an atrium (404.6), an exit passageway (1024), a horizontal exit (1026), an enclosed elevator lobby (3006.3), a discharge vestibule (1028.2), or units' 1-hour separations from public or common areas taken for 907.2.8.1's or 907.2.9.1's exception 1 in place of a fire alarm (708.1 item 7). " +
+        "Read only where it would change a row: No, with Fire walls No, lets a door between a rated corridor and a dwelling unit's room alone be held to the corridor's 20 minutes (Table 716.1(2)), in a building of one Group R where the wall's rating is stated no more than the corridor's, both no more than 1 hour. " +
+        "Yes or blank: such a door needs review.");
+
     /// <summary>Which interior exit stairways and ramps are smokeproof enclosures per BCNYS 909.20 and 1023.12, one of
     /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some "some"; the
     /// building facts' marks, PR C): which stairs are smokeproof isn't read from the model's rooms, so the architect
@@ -1279,6 +1297,15 @@ public static class Marks
         "applies and its words. A result whose rule, place or words change is no longer ticked. Gordium's checker never reads " +
         "it: a tick is the architect's own review, never a pass. Blank: nothing ticked.");
 
+    /// <summary>The use the occupancy groups were last confirmed for in Gordium's Project details (GOD-64:
+    /// <see cref="GroupsFollowUse"/>): while the use is another, the groups step asks to confirm them again. Never a fact:
+    /// it is not in <see cref="All"/> and never sent to the checker; Save adds it the first time the groups are ticked.</summary>
+    public static readonly MarkDefinition GroupsSetForUse = new(
+        "Gordium: Groups set for use", new("c6b0d1c4-3f7e-4a52-9b8e-6e1f2a7d9c35"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "",
+        "Written by Gordium when you tick the occupancy groups in Gordium's Project details: the use they were ticked for. " +
+        "When Gordium: Use changes, Project details asks you to confirm the groups for the new use. Don't type in it.");
+
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =
     [
@@ -1294,7 +1321,7 @@ public static class Marks
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType, SpecialHeightAreaProvisions, UnwalledCoveredAreas,
         FireRatedGlazing, SpecialFireProtectives, SmokeBarriers, SmokePartitions, ElevatorsOrLifts, AreasOfRefuge, ShaftsOrFloorOpenings, ExitPassageways, HorizontalExits,
         EgressBalconies, ExteriorExitStairways, SmokeControl, SpecialRoomsOrUses, SpecialInteriorFinishes, SpecialDoorHardware, AlternativeSystems, AccessoryOccupancies,
-        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,
+        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, FireWalls, OtherFireSeparations, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,
         WorkArea, Addition, ReplacementWindow, BedAndBreakfast, PreviousOccupancyGroup,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,

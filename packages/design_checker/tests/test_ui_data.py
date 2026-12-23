@@ -46,6 +46,7 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           "smokeproof_enclosures": False,                    # the marks' PR C
                                           "discharge_level_separated_below": True,           # 1028.2's (routes)
                                           "discharge_vestibule_fire_partition": False,
+                                          "fire_walls": False, "other_fire_separations": False,   # GOD-95's
                                           # the Existing Building Code's part c2: the work's facts
                                           "existing_building_method": "work_area", "alteration_level": "level_2",
                                           "change_of_occupancy": False, "shared_exits_or_corridors": True,

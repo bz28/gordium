@@ -33,6 +33,49 @@ public static class ClearStamp
     public const string Format = "gordium.clear_confirmed/1";
     private const double Same = 1e-9;
 
+    /// <summary>Who a test stamp names: the trial's Record houses (HouseDraw), never an architect. Its sizes come from the
+    /// trial's hand-worked houses, whose Clear source says they are made up (GOD-74), so Project details never counts
+    /// it as a confirmation.</summary>
+    public const string TestBy = "Gordium add-in, Record houses (the trial's drawing of a hand-worked house)";
+
+    /// <summary>Who the stamp says confirmed it, or null: no stamp, or one that can't be read.</summary>
+    public static string? By(string? stamp) => Field(stamp, "by");
+
+    /// <summary>When the stamp says it was confirmed ("2026-12-21"), or null.</summary>
+    public static string? At(string? stamp) => Field(stamp, "at");
+
+    private static string? Field(string? stamp, string key)
+    {
+        if (string.IsNullOrWhiteSpace(stamp))
+            return null;
+        try
+        {
+            return JsonNode.Parse(stamp) is JsonObject s ? Text(s, key) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>What every test stamp's author begins with, whatever <see cref="TestBy"/>'s wording after it: a stamp already
+    /// in a recorded model stays a test stamp if the words are ever edited (review round 1 of the GOD-74 fix).</summary>
+    public const string TestByPrefix = "Gordium add-in, Record houses";
+
+    /// <summary>Whether the stamp is a test stamp (<see cref="TestBy"/>), written by the trial's Record houses.</summary>
+    public static bool IsTest(string? stamp) => By(stamp)?.StartsWith(TestByPrefix, StringComparison.Ordinal) == true;
+
+    /// <summary>Whether the stamp was written on an eval's assumption, not by an architect: its author begins with the
+    /// word "eval" (MarksRequest's eval requests: "eval assumption (Gordium standing in for a careful architect)", "eval";
+    /// never an architect named Evan, or one whose words mention assumptions: review round 1). Such a stamp is "To confirm", never confirmed (docs/revit/ui_design_pass.md, "The marking checklist":
+    /// a mark set "on an assumption the list names (the Odyssey: every mark is an eval assumption, Gordium standing in
+    /// for the architect)" is To confirm). The check still takes its size while it holds.</summary>
+    public static bool IsAssumption(string? stamp) =>
+        By(stamp)?.Trim() is { } by && !IsTest(stamp)
+        && by.StartsWith(EvalWord, StringComparison.OrdinalIgnoreCase) && (by.Length == EvalWord.Length || !char.IsLetter(by[EvalWord.Length]));
+
+    private const string EvalWord = "eval";
+
     /// <summary>The stamp's text for the values confirmed; refused (an <see cref="ArgumentException"/>) when any value
     /// the stamp must record is missing: nothing is ever confirmed half way.</summary>
     public static string Make(ClearValues v, string by, string at)

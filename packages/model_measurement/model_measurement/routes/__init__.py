@@ -214,7 +214,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         # a stair room drawn before its flights may hold one (the second skeptics' check of PR D)
         holding = None
     enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms,   # Table 716.1(2)
-                    holding, not_occupied)
+                    holding, not_occupied, _unit_marks(description))
     # a room a flight stands in, though no door marked an exit enters it on this story (the stair's discharge story, a
     # story it passes): its enclosure is 1023.2's all the same, so the walls rule asks it too, never "no exit" there
     # (the skeptics' check of PR D)
@@ -2638,6 +2638,22 @@ ENTERED_EXITS = ("exit_enclosure", "exit_passageway")    # the exits a door ente
 
 OUTSIDE_FACT = "story_rooms_exit_directly_outside"
 UNITS_FACT = "story_dwelling_units"
+
+
+def _unit_marks(description) -> dict:
+    """Each room's unit mark (Gordium: Unit) as dwelling_units reads one name, by room id: the name, or the Stop where
+    the mark isn't one name; a room with no mark has no entry (GOD-95: a door between a rated corridor and a unit)."""
+    out = {}
+    for r in _listed(description, "rooms"):
+        if not isinstance(r, dict) or not isinstance(r.get("id"), str):
+            continue
+        try:
+            got = dwelling_units._name(r.get(dwelling_units.UNIT), name_of(r))
+        except Stop as stop:
+            got = stop
+        if got is not None:
+            out[r["id"]] = got
+    return out
 
 
 def rooms_exit_outside(story, items: dict | None = None, building: dict | None = None, stairs=(), listed=()) -> bool:
