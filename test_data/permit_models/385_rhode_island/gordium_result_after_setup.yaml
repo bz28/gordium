@@ -4,7 +4,7 @@ which_code:
 summary:
   state: review
   text: 'Zoning: 16 need review · 1 complies · 1 not checked in this release · Egress: 979 to review · 1 part not read yet
-    · 125 sections not checked yet'
+    · 158 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 1
