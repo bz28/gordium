@@ -246,6 +246,7 @@ def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
     (the lower reading), for a story's "at least". `function`: the room's stated Table 1004.5 function, if any."""
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
     r = _room_load(p, function, m, nm, more, entry or {})
+    _passed_own(r, more)
     whole = _plain(nm.get("space_occupant_load") or "")
     r["cut"] = bool(r["note"]) and r["note"] not in (whole, OWN_ONLY, CLASH, NOT_MEASURED) and not r["note"].startswith(
         "at least")                                   # a note shorter than the check's reason: the sheet points on
@@ -282,6 +283,27 @@ def _room_load(p, function, m, nm, more, entry) -> dict:
             "note": short(_plain(why) or NOT_MEASURED, 100), "status": NR}
 
 
+# a room others pass through (1004.2, GOD-130): its printed load is the sum with theirs; its own load is what a story's
+# sum of its rooms adds (review round 1 of #598, finding 1: the sum added the passers twice)
+PASSED = ("{load} with the rooms whose egress passes through it (1004.2, their loads added to its own); its own: {own}")
+PASSED_TWO = ("{low} with the rooms whose every way out passes through it, {high} with every room whose way out may "
+              "(1004.2, their loads added to its own); its own: {own}")
+
+
+def _passed_own(r: dict, more: dict) -> None:
+    """A room whose load is 1004.2's sum with the rooms passing through it (occupant_load.PASSED_OWN in `more`): the
+    footnote says so and gives its own load, and `sum_load` and `sum_low` are its own, which the story's total adds
+    (each passer is a row of its own)."""
+    mine = more.get(occupant_load.PASSED_OWN)
+    if not isinstance(mine, dict) or type(mine.get("lower")) not in (int, float) or r.get("load") is None:
+        return
+    upper = mine["upper"] if type(mine.get("upper")) in (int, float) else mine["lower"]
+    own = persons(upper)
+    r["sum_load"], r["sum_low"] = own, persons(mine["lower"])
+    r["footnote"] = PASSED.format(load=r["load"], own=own) if r["low"] == r["load"] else         PASSED_TWO.format(low=r["low"], high=r["load"], own=own)
+    r["seven"] = False                   # (the readings are who passes, never 1004.5.1's increased load)
+
+
 def _plain(why: str) -> str:
     """The check's reason with its asides in brackets taken out, so its one line says why (never cut mid-aside)."""
     return re.sub(r" \([^()]*\)", "", " ".join(str(why or "").split()))
@@ -299,8 +321,9 @@ def load_words(r: dict) -> str:
 
 def occupant_loads(got: dict) -> list[dict]:
     """Per story, lowest first: each space's row (room, area, function, factor, load) and the story's total: the
-    check's own story figure where it gives one, rounded up, never less than the sum of the rooms' printed loads; where
-    the check gives none, NEEDS REVIEW, with "at least" the sum of what the rooms' loads can't be less than (each
+    check's own story figure where it gives one, rounded up, never less than the sum of the rooms' own loads (a room
+    others pass through prints 1004.2's sum, but adds its own load only: each passer is a row of its own); where
+    the check gives none, NEEDS REVIEW, with "at least" the sum of what the rooms' own loads can't be less than (each
     room's lower reading, rounded up), never a total the check didn't work out."""
     interior = got.get("interior") or {}
     rooms = {r.get("id"): r for r in interior.get("rooms") or [] if isinstance(r, dict)}
@@ -334,7 +357,7 @@ def occupant_loads(got: dict) -> list[dict]:
             type(v) in (int, float) for v in readings) else None)
         if check is not None:
             own = persons(check)
-            total, status = max(own, sum(r["load"] or 0 for r in rows)), None
+            total, status = max(own, sum(r.get("sum_load", r["load"]) or 0 for r in rows)), None
             if total > own:                 # the rooms' printed loads add to more: theirs, the check's beside it
                 words_ = f"{total} (its rooms' loads, each rounded up; the check's own figure: {own})"
             else:
@@ -349,7 +372,7 @@ def occupant_loads(got: dict) -> list[dict]:
                 status = NR
                 words_ += "" if words_.endswith("NEEDS REVIEW") else ": NEEDS REVIEW"
         else:
-            least = sum(r["low"] for r in rows if r["low"] is not None)
+            least = sum(r.get("sum_low", r["low"]) for r in rows if r.get("sum_low", r["low"]) is not None)
             total, status = None, NR
             words_ = (f"at least {least}: NEEDS REVIEW" if least else "NEEDS REVIEW")
         out.append({"story": s, "rows": rows, "total": total, "total_words": words_ or str(total),

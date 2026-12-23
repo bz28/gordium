@@ -117,3 +117,27 @@ def test_a_long_chain_of_rooms_is_quick():
     assert time.perf_counter() - t < 4.0
     # by hand: r5's must is empty (every room has a way out at either end), its may every room but itself
     assert got["r5"].must == [] and len(got["r5"].may) == n - 1
+
+
+def test_two_doors_onto_one_corridor_are_no_way_through():
+    """Review round 1 of #598, finding 2: room M with two doors onto corridor C and nothing else. A walk from C into M
+    can only go back into C, so nobody's egress passes through M: its load stays its own (one door gave the same)."""
+    rooms = [room("C", rect(0, 0, 40, 6)), room("M", rect(0, 6.5, 40, 20), use="other")]
+    doors = [door("x", (20, -0.25), (1, 0), ("C", "outside"), exit_id="A"),
+             door("m1", (10, 6.25), (1, 0), ("M", "C")), door("m2", (30, 6.25), (1, 0), ("M", "C"))]
+    got = _passed(description(rooms, doors))
+    assert got["M"].may == [] and got["M"].must == []
+
+
+def test_a_lobby_joining_two_corridors_lists_both_sides_even_where_they_meet_elsewhere():
+    """Review round 1 of #598, finding 2's guard: lobby L joins corridor C1 (exit below) and C2 (exit above); room R
+    joins them too, so they meet without L. A walk from either corridor may still cut through L to the other's exit:
+    both sides (and R, reaching them without L) are in L's `may`, never dropped because another way exists."""
+    rooms = [room("C1", rect(0, 0, 40, 6)), room("C2", rect(0, 20.5, 40, 26.5)),
+             room("L", rect(0, 6.5, 20, 20), use="other"), room("R", rect(20.5, 6.5, 40, 20), use="other")]
+    doors = [door("x1", (20, -0.25), (1, 0), ("C1", "outside"), exit_id="A"),
+             door("x2", (20, 26.75), (1, 0), ("C2", "outside"), exit_id="B"),
+             door("l1", (10, 6.25), (1, 0), ("L", "C1")), door("l2", (10, 20.25), (1, 0), ("L", "C2")),
+             door("r1", (30, 6.25), (1, 0), ("R", "C1")), door("r2", (30, 20.25), (1, 0), ("R", "C2"))]
+    got = _passed(description(rooms, doors))
+    assert got["L"].may == ["C1", "C2", "R"] and got["L"].must == []

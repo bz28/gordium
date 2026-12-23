@@ -700,3 +700,32 @@ def test_g001_gives_the_construction_type_only_as_stated_and_one_of_602s(kind, s
         block["construction_type"] = kind
     rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
     assert ("Construction type", shown, status) in rows
+
+
+def test_a_room_others_pass_through_adds_its_own_load_to_the_storys_sum_never_theirs_twice():
+    """Review round 1 of #598, finding 1: a kitchen (100 sq ft, classroom, 20 net: 5) a closet (12 sq ft, exhibit
+    gallery, 30 net: 0.4) egresses through prints 1004.2's sum, 5.4, rounded up to 6, and says its own is 5. The
+    story's total is the check's own figure, 6 (5.4): the closet's 1 and the kitchen's own 5, never the kitchen's 6 and
+    the closet's 1 again (7)."""
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    corridor = room("c", rect(0, 0, 40, 6))
+    exit_door = door("x", (20, -0.25), (1, 0), ("c", "outside"), exit_id="A")
+    k = room("k", rect(10, 6.5, 20, 16.5), use="kitchen", lockable=False, function="classroom")
+    cl = room("cl", rect(10, 17, 14, 20), use="closet", lockable=True, function="exhibit_gallery_museum")
+    desc = description([corridor, k, cl], [exit_door, door("kc", (15, 6.25), (1, 0), ("k", "c")),
+                                           door("clk", (12, 16.75), (1, 0), ("cl", "k"))])
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    rows = {r["id"]: r for r in story["rows"]}
+    assert rows["k"]["load"] == 6 and "its own: 5" in rows["k"]["footnote"]
+    assert rows["cl"]["load"] == 1
+    assert story["total"] == 6 and story["total_words"] == "6"

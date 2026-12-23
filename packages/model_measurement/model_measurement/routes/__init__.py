@@ -563,11 +563,6 @@ def _passed_through(parts, level, story, got: dict) -> None:
         p["more"]["passed_by"] = {"may": list(v.may), "must": list(v.must), "outside": list(v.outside)}
 
 
-def name_of_room(story, rid) -> str:
-    r = story.rooms.get(rid)
-    return r.name if r is not None else rid
-
-
 def _floor_spans(description, elev) -> dict:
     """{level id: (its lowest floor, its highest) in inches}: its rooms' floors (`floor_elevation`), else the level's
     elevation; a level with a room whose floor can't be read, or no elevation at all, is left out (unknown)."""

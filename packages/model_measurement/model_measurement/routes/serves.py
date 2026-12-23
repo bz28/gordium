@@ -59,8 +59,9 @@ def room_passed(story, access, holding, anywhere, is_exit, unknown_here=(), disc
     """{room id: Serves, or the Stop why not}: whose egress passes through each room of the story that isn't itself an
     exit (1004.2: "where egress from rooms, areas or spaces passes through an adjacent room, area or space, the
     cumulative occupant load shall be the total of occupant loads of all spaces that egress through it"; GOD-130), as
-    the doors' are worked out and as sound: `may`, every other room from which a walk may come in through a door or
-    passage of the room with a way out beyond it (a walk crossing that door enters the room); `must`, those of `may`
+    the doors' are worked out and as sound: `may`, every other room from which a walk may come in from a neighbouring
+    room and leave for a way out without going back into that neighbour (a room with two doors onto one corridor is
+    no way through: review round 1 of #598); `must`, those of `may`
     with no way out at all once the room is taken away (every walk of theirs passes through it). The room itself is in
     neither. `other_levels`: the rooms of `may` (or the room itself) where another story's occupants may arrive;
     `outside`: those of `may` (or the room itself) with a door to outside that isn't an exit (1004.7). A story the
@@ -167,6 +168,25 @@ class _Graph:
                     todo.append(x)
         return seen, out
 
+    def part_avoiding(self, start, room) -> tuple:
+        """part's result for a walk from `start` that never enters `room` (through any of its doors or passages)."""
+        if self.ends(start):
+            return set(), True
+        seen, todo, out = {start}, [start], start in self.exits
+        while todo:
+            r = todo.pop()
+            for _, x in self.adj[r]:
+                if x == room:
+                    continue
+                if self.ends(x):
+                    out = True
+                    continue
+                if x not in seen:
+                    seen.add(x)
+                    out = out or x in self.exits
+                    todo.append(x)
+        return seen, out
+
     def into(self, x, banned) -> set:
         """The rooms from which a walk may reach exit room x (through any door or passage but `banned`, never on
         from another exit reached): its occupants, as the exit carries them out."""
@@ -260,11 +280,16 @@ class _Graph:
                 result[x] = Stop("passed_no_way_out", name=self.rooms[x].name if self.rooms[x] else x)
                 continue
             may = set()
-            for key, y in self.adj[x]:
+            # a walk from neighbour y's side passes through x only if it may leave x for somewhere other than y: x
+            # reaching a way out without entering y at all (two doors onto one corridor are no way through: a walk
+            # back into the corridor it came from; review round 1 of #598, finding 2). Then every room reaching y
+            # without entering x may: a superset of every walk through x (each enters it from some neighbour and
+            # leaves for another), so the most stays sound, never banning only the one door crossed
+            for y in {y for _, y in self.adj[x]}:
                 if y == OUT or y in self.sinks or y == x:
                     continue
-                if self.part(x, key)[1]:        # a walk from y's side may cross into x and on out
-                    may |= self.part(y, key)[0]
+                if self.part_avoiding(x, y)[1]:
+                    may |= self.part_avoiding(y, x)[0]
             may -= self.sinks | {x}
             must = may - self.out_without(x) if may else set()
             mine = may | {x}                    # the room's own arrivals and door outside count too (round 1)

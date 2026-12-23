@@ -84,6 +84,9 @@ PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant lo
                "worked out ({why})")
 # a room's cumulative load's two readings (_passed_loads): their own names, never the room's own area readings'
 PASSED_QUESTION, PASSED_MUST, PASSED_MAY = "room_occupants_passing", "rooms_that_must_pass", "rooms_that_may_pass"
+# a room whose load is 1004.2's sum with others': its own load alone (`more`), which a story's sum of its rooms adds
+# (permit_sheets/building.py), never the sum, which already holds the rooms passing through it (review round 1, finding 1)
+PASSED_OWN = "own_occupant_load_before_1004_2"
 STORY_OPEN = "a room on the story has no occupant load worked out ({names}), so the story's isn't either"
 # where a room is open for want of a stated function, the story's words ask for that function (the room mark: the
 # panel's one "Set the room's function" card, selecting the rooms, never the story's level); where one is open for a
@@ -672,6 +675,9 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
             p["not_measured"][name] = (PASSED_OPEN.format(why=said) if may else said) + ask   # (a name keeps its case)
             continue
         low, high = bounds
+        mine = own.get(p["id"])
+        if may and mine is not None:   # its own load beside the sum, so a story's sum of rooms never counts a passer twice
+            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1]}    # (review round 1, finding 1)
         if abs(high - low) < 1e-9:
             p["measures"][name] = low
             continue
