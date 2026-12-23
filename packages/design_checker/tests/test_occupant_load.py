@@ -1937,4 +1937,5 @@ def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ru
     assert _values(k, "space_occupant_load") == pytest.approx([10, 200 / 7])
     said = k["not_measured"]["space_occupant_load"]
     assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: at one occupant per "
-                           "7 sq ft where 1004.5.1's increase isn't ruled out"), said
+                           "7 sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, "
+                           "the story's area outside every room)"), said    # both causes, never one "or" the other

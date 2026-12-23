@@ -79,8 +79,8 @@ PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose e
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
 PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: at one occupant per 7 "
-                       "sq ft where 1004.5.1's increase isn't ruled out, or with the story's area outside every room "
-                       "where its gross factor counts it): a rule reading it complies only if it complies at the most, "
+                       "sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, the "
+                       "story's area outside every room): a rule reading it complies only if it complies at the most, "
                        "fails only if it fails at the least")   # (review round 5 of #598: the most's cause, said)
 PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant loads add to its own), and the sum isn't "
                "worked out ({why})")
