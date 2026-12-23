@@ -44,8 +44,47 @@ public sealed class SetupTimingTests
         Assert.Contains("pane.LostKeyboardFocus += ", pane, StringComparison.Ordinal);
         Assert.Contains("pane.GotKeyboardFocus += ", pane, StringComparison.Ordinal);
         Assert.Contains("[\"setup_pane_activated\"] = DateTimeOffset.Now.ToString(\"o\")", pane, StringComparison.Ordinal);
-        // a redraw's own blip of focus is no switch back: only a second or more away is logged
-        Assert.Contains("if (away is null or >= 1)", pane, StringComparison.Ordinal);
+        // the decision is PaneReturn's, a control a redraw took off the pane read as Detached (never a return)
+        Assert.Contains("PresentationSource.FromDependencyObject(d) is null\n                    ? FocusFrom.Detached : FocusFrom.Outside;", pane, StringComparison.Ordinal);
+        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);", pane, StringComparison.Ordinal);
+        Assert.DoesNotContain("if (away is null or >= 1)", pane, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review of #622 (P2): a Setup click's redraw swaps the form, the focus moves from the old control (now in
+    /// no window) to its match in the new one, and that read as the architect coming back: a setup_pane_activated line
+    /// before almost every setup_click_ms, burying GOD-50's real returns. Fails on revert (no such decision: the
+    /// detached control with no departure logged).</summary>
+    [Fact]
+    public void A_redraws_own_focus_swap_is_never_logged_as_a_return_to_the_pane()
+    {
+        var now = new DateTime(2026, 12, 22, 14, 0, 0);
+        Assert.Equal((false, (double?)null), PaneReturn.Decide(FocusFrom.Detached, null, now));
+        Assert.Equal((false, (double?)null), PaneReturn.Decide(FocusFrom.Inside, null, now));
+        Assert.Equal((true, (double?)2), PaneReturn.Decide(FocusFrom.Detached, now.AddSeconds(-2), now));
+        Assert.Equal((true, (double?)2), PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-2), now));
+        Assert.Equal((true, (double?)null), PaneReturn.Decide(FocusFrom.Outside, null, now));      // back from Revit, unseen leaving
+        Assert.False(PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-0.4), now).Log);         // a menu's choice: no switch
+    }
+
+    /// <summary>Review of #622 (P3): the doc said every redraw of the form logs setup_click_ms, but the form shown anew
+    /// (opened, resumed, its facts read again after a write or a Revit edit, a Save whose check isn't sent) and Save's own
+    /// redraw logged nothing; GOD-50's redraw after a Revit edit among them. Each logs now, with its own action. Fails on
+    /// revert.</summary>
+    [Fact]
+    public void Every_way_the_form_is_drawn_anew_logs_its_time_too()
+    {
+        var flow = Addin("SetupFlow.cs");
+        var kept = flow[flow.IndexOf("private static void ShowKept(", StringComparison.Ordinal)..];
+        kept = kept[..kept.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.True(kept.IndexOf("Stopwatch.StartNew()", StringComparison.Ordinal) < kept.IndexOf("ResultsPane.ShowSetup(", StringComparison.Ordinal)
+                    && kept.IndexOf("ResultsPane.ShowSetup(", StringComparison.Ordinal) < kept.IndexOf("[\"setup_action\"] = kind", StringComparison.Ordinal), kept);
+        var calls = Regex.Matches(flow, @"\bShowKept\(ui, [^;]*\);").Select(m => m.Value).ToList();
+        Assert.Equal(4, calls.Count);
+        foreach (var kind in new[] { "\"open\"", "\"resume\"", "\"read\"", "\"not_sent\"" })
+            Assert.Contains(calls, c => c.Contains(kind, StringComparison.Ordinal));
+        Assert.Contains("ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);\n            Log(new() { [\"setup_click_ms\"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), [\"setup_action\"] = \"save\" });", flow, StringComparison.Ordinal);
+        var doc = Read("docs", "decisions", "2026-12-06_check_speed.md");
+        Assert.Contains("`read` (its facts read again after a write or a Revit edit", doc, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -284,7 +284,7 @@ internal static class SetupRun
         // opened afresh: the summary for a project already set up, else step 1 (GOD-21; the screen shown is kept only
         // while the form stays open)
         SetupPages.Show(Open, SetupPages.Opening(screen, notice));
-        ShowKept(ui, doc, screen, notice, fresh: true);    // opened afresh: at its top (round 3 of the GOD-7 Setup)
+        ShowKept(ui, doc, screen, notice, "open", fresh: true);   // opened afresh: at its top (round 3 of the GOD-7 Setup)
     }
 
     /// <summary>The pane's Project details tab (GOD-21 idea 3): the form of <paramref name="doc"/> shown again where the
@@ -295,20 +295,26 @@ internal static class SetupRun
     {
         if (_doc is null || !_doc.Equals(doc) || _shown is null)
             return false;
-        ShowKept(ui, doc, Read(doc), _notice);
+        ShowKept(ui, doc, Read(doc), _notice, "resume");
         return true;
     }
 
     /// <summary>Shows the form with the notice it had, while the facts it names are still the ones needed
     /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
-    private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice, bool fresh = false)
+    /// <summary>The form shown anew from <paramref name="screen"/>, as read (<paramref name="kind"/>: what asked for it,
+    /// logged with how long the drawing took, as every Redraw logs: `open`, `resume`, `read` for the facts read again
+    /// after a write or a Revit edit, `not_sent` for a Save whose check isn't sent; review of #622: these redraws went
+    /// unlogged, the Revit edit's among them, which GOD-50 is about). The marks' read before it isn't timed here.</summary>
+    private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice, string kind, bool fresh = false)
     {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         screen = SeenRooms(screen, onScreen: true);          // about to be shown
         _notice = SetupNotice.Keep(notice, _noticeFor, screen);
         notice = _notice;
         _shown = screen;
         AskOptions();
         ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open, fresh);
+        Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = kind });
     }
 
     /// <summary>The form drawn again from what is kept (the panel's thread, no Revit call): after a choice, or when the
@@ -823,7 +829,7 @@ internal static class SetupRun
                     said = (said + " " + ScreenOne.ConfirmZoneFirst).Trim();
                     ResultsPane.Say(said);
                 }
-                ShowKept(ui, doc, screen, null);
+                ShowKept(ui, doc, screen, null, "not_sent");
                 return;
             }
             if (!screen.Ready)
@@ -831,7 +837,9 @@ internal static class SetupRun
             // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the
             // relevant code books"), left in view under the check's progress until its results come
             ShowTab(SetupView.CodesTab);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
+            Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = "save" });
             if (CheckRun.Start(ui, doc, anyway: !screen.Ready) is { } refusedCheck)
                 ResultsPane.Say(refusedCheck);
             return;
@@ -853,7 +861,7 @@ internal static class SetupRun
                 ResultsPane.Say(refused);
             return;
         }
-        ShowKept(ui, doc, screen, _notice);                 // the notice only while it still holds
+        ShowKept(ui, doc, screen, _notice, "read");         // the notice only while it still holds
         ResultsPane.Say(said);
     }
 

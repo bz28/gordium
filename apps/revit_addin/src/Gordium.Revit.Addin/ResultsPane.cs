@@ -66,11 +66,15 @@ internal sealed class ResultsPane : IDockablePaneProvider
         };
         pane.GotKeyboardFocus += (_, e) =>
         {
-            if (Inside(e.OldFocus) && _left is null)
-                return;                                      // moved within the pane
-            double? away = _left is { } left ? (DateTime.Now - left).TotalSeconds : null;
+            // a control a redraw took off the pane (its form swapped for a new one: ResultsView.KeepAnchor then focuses the
+            // new one) has no window: the focus moved within the pane, never a return (review of #622: almost every
+            // Setup click logged a return from nowhere)
+            var from = Inside(e.OldFocus) ? FocusFrom.Inside
+                : e.OldFocus is System.Windows.DependencyObject d && System.Windows.PresentationSource.FromDependencyObject(d) is null
+                    ? FocusFrom.Detached : FocusFrom.Outside;
+            var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);
             _left = null;
-            if (away is null or >= 1)
+            if (log)
                 Activated("focus", away);
         };
     }
