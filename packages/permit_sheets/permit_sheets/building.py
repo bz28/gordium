@@ -311,8 +311,8 @@ def _passed_own(r: dict, more: dict) -> None:
     hi = persons(mine["upper"]) if type(mine.get("upper")) in (int, float) else lo
     own = str(hi) if hi == lo else f"{lo} to {hi}"
     r["sum_load"] = hi
-    got = more.get("passed_by") if isinstance(more.get("passed_by"), dict) else {}
-    who = sorted(got.get("may") or []) != sorted(got.get("must") or [])
+    who = mine.get("who") is not False      # (the checker's own test, exit rooms left out: round 3 of #598; unsaid:
+    #                                         the wording that names who passes, as before)
     r["footnote"] = (PASSED.format(load=r["load"], own=own) if r["low"] == r["load"] else
                      PASSED_TWO.format(low=r["low"], high=r["load"], own=own) if who else
                      PASSED_READ.format(low=r["low"], high=r["load"], own=own))

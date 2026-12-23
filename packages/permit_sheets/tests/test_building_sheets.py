@@ -776,3 +776,19 @@ def test_a_passed_rooms_two_readings_from_1004_5_1_say_so_never_who_passes():
     assert k["footnote"].startswith(f"{k['low']} to {k['load']} with the rooms whose egress passes through it")
     assert "1004.5.1" in k["footnote"] and k["footnote"].endswith("its own: 5 to 15")
     assert "way out may" not in k["footnote"]
+
+
+def test_a_discharging_exit_among_the_passers_is_not_who_differs():
+    """Review round 3 of #598, finding 1: the routes list a stair discharging through the room among those who may
+    pass, never among those who must, while the sum leaves exit rooms out. With the same rooms passing otherwise, the
+    readings differ by the room's own 1004.5.1 readings: the footnote says so (the checker's `who`, exit rooms left
+    out), never "every room whose way out may"."""
+    r = {"load": 20, "low": 15, "footnote": None, "seven": False}
+    more = {"passed_by": {"may": ["D", "S"], "must": ["D"]},
+            occupant_load.PASSED_OWN: {"lower": 5, "upper": 10, "who": False}}
+    building._passed_own(r, more)
+    assert r["footnote"].startswith("15 to 20 with the rooms whose egress passes through it")
+    assert "way out may" not in r["footnote"] and r["footnote"].endswith("its own: 5 to 10")
+    more[occupant_load.PASSED_OWN]["who"] = True
+    building._passed_own(r, more)
+    assert "every room whose way out may" in r["footnote"]

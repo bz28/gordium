@@ -673,7 +673,9 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
         if may and mine is not None:   # its own load beside the sum, so a story's sum of rooms never counts a passer twice
             # (review round 1, finding 1), and kept where the sum isn't worked out, so a story's "at least" still adds
             # the room's own (review round 2, finding 3)
-            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1]}
+            # `who`: whether those who may pass differ from those who must, exit rooms left out as in the sum (round
+            # 3, finding 1: a discharging stair, never in `must`, isn't who differs)
+            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1], "who": may != must}
         if bounds is None:
             said, ask = _room_words(scratch["not_measured"].get("moe_door_occupant_load") or "")
             # (round 7: with nobody else passing, the door's reason alone, never "other rooms' egress passes through it")
