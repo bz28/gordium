@@ -337,19 +337,20 @@ public sealed class RoomChipsTests
         var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
         var chip = ui[ui.IndexOf("private W.UIElement Box(TickList list, TickBox b)", StringComparison.Ordinal)..];
         chip = chip[..chip.IndexOf("\n    }\n", StringComparison.Ordinal)];
-        // a double click ends where it began (orchestrator, Dec 22): its second press undoes the first wherever it lands in
-        // the list (review round 2: the chip redrawn wider can wrap, leaving the pointer over nothing), caught by the list
-        // itself (hit-testable: a transparent background), and any first press in the list forgets an earlier one
-        var ticks = ui[ui.IndexOf("private W.UIElement Ticks(TickList list, ChecklistLine? line, bool needs)", StringComparison.Ordinal)..];
-        ticks = ticks[..ticks.IndexOf("foreach (var (level, all) in TickBoxes.Levels(list))", StringComparison.Ordinal)];
-        Assert.Contains("Tag = TicksTag, Background = M.Brushes.Transparent };", ticks, StringComparison.Ordinal);
-        Assert.Contains("inside.PreviewMouseLeftButtonDown += (_, e) =>\n        {\n            if (!SetupPages.SecondClick(e.ClickCount))\n            {\n                _lastChipClick = null;", ticks, StringComparison.Ordinal);
-        Assert.Contains("if (undo is not null && RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))\n            {\n                e.Handled = true;\n                undo();", ticks, StringComparison.Ordinal);
+        // a double click ends where it began (orchestrator, Dec 22): its second press undoes the first wherever it lands on
+        // the page (review rounds 2-3: the chip redrawn wider can wrap, leaving the pointer over nothing or a margin),
+        // caught by the page body itself (hit-testable: a transparent background), and any first press forgets an earlier one
+        Assert.Contains("_body.Background = M.Brushes.Transparent;\n        _body.PreviewMouseLeftButtonDown += ChipSecondPress;", ui, StringComparison.Ordinal);
+        var second = ui[ui.IndexOf("private static void ChipSecondPress(", StringComparison.Ordinal)..];
+        second = second[..second.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Contains("if (!SetupPages.SecondClick(e.ClickCount))\n        {\n            _lastChipClick = null;", second, StringComparison.Ordinal);
+        Assert.Contains("if (undo is not null && RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))\n        {\n            e.Handled = true;\n            undo();", second, StringComparison.Ordinal);
         // a chip still never takes a double click's second press itself; only its own mouse press arms the undo (a key or
         // a screen reader's Toggle never: review round 2)
         Assert.Contains("if (SetupPages.SecondClick(e.ClickCount))\n                e.Handled = true;\n            else\n                byMouse = true;", chip, StringComparison.Ordinal);
         Assert.Contains("_lastChipClick = mouse ? () => _do.ChipBack(list.Key, list.Mark, b) : null;", chip, StringComparison.Ordinal);
         Assert.Contains("pill.MouseLeave += (_, _) => byMouse = false;", chip, StringComparison.Ordinal);
+        Assert.Contains("pill.AddHandler(W.UIElement.MouseLeftButtonUpEvent, new System.Windows.Input.MouseButtonEventHandler((_, _) => byMouse = false), handledEventsToo: true);", chip, StringComparison.Ordinal);
         // a second press long after (a double click begun off any chip) never undoes that chip
         Assert.True(RoomChips.WithinDoubleClick(1_000, 1_400, RoomChips.DoubleClickWindow(500)));
         Assert.False(RoomChips.WithinDoubleClick(1_000, 3_000, RoomChips.DoubleClickWindow(500)));

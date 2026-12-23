@@ -45,6 +45,26 @@ internal sealed class RoomsStep : ISetupStep
     private readonly bool _focusTitle;
     private readonly string? _focusCard;
 
+    /// <summary>A press anywhere on the page (its head, its list, the gaps between them: a transparent background): a
+    /// double click on a chip ends where it began (review rounds 1-3 of GOD-76). Its second press undoes the first wherever
+    /// it lands (the chip is drawn again between the two, wider or narrower, and may wrap, leaving the pointer over another
+    /// chip or over nothing), and any first press forgets an earlier chip click.</summary>
+    private static void ChipSecondPress(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (!SetupPages.SecondClick(e.ClickCount))
+        {
+            _lastChipClick = null;                        // a first press: only a chip click it makes is undone
+            return;
+        }
+        var undo = _lastChipClick;
+        _lastChipClick = null;
+        if (undo is not null && RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))
+        {
+            e.Handled = true;
+            undo();
+        }
+    }
+
     /// <summary>The open set, read only (the filter's own reading of it).</summary>
     private IReadOnlySet<string> _seen => _open as IReadOnlySet<string> ?? new HashSet<string>(_open);
 
@@ -55,6 +75,8 @@ internal sealed class RoomsStep : ISetupStep
         _draft = controls.Draft;
         _do = controls.Do;
         _open = controls.Open;
+        _body.Background = M.Brushes.Transparent;
+        _body.PreviewMouseLeftButtonDown += ChipSecondPress;
         // the page open, while its list is still on the screen (a line gone from the model: step 3's cards)
         List = ListPages.Keep(_open, _screen);                // its list gone: forgotten, never reopened unasked (round 2)
         if (SetupPages.Of(_open) == SetupPage.Rooms)
@@ -645,25 +667,7 @@ internal sealed class RoomsStep : ISetupStep
     /// all shown). The windows and doors are flat tick lists of their own (<see cref="Flat"/>).</summary>
     private W.UIElement Ticks(TickList list, ChecklistLine? line, bool needs)
     {
-        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = TicksTag, Background = M.Brushes.Transparent };   // its ask: the head's (GOD-76)
-        // a double click on a chip ends where it began (review rounds 1-2 of GOD-76): its second press undoes the first
-        // wherever it lands in the list (the chip is drawn again between the two, wider or narrower, and may wrap to the
-        // next line, leaving the pointer over another chip or over nothing), and any first press forgets an earlier one
-        inside.PreviewMouseLeftButtonDown += (_, e) =>
-        {
-            if (!SetupPages.SecondClick(e.ClickCount))
-            {
-                _lastChipClick = null;                    // a first press: only a chip click it makes is undone
-                return;
-            }
-            var undo = _lastChipClick;
-            _lastChipClick = null;
-            if (undo is not null && RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))
-            {
-                e.Handled = true;
-                undo();
-            }
-        };
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = TicksTag };   // its ask: the head's (GOD-76)
         foreach (var (level, all) in TickBoxes.Levels(list))
         {
             var boxes = all.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b))).ToList();
@@ -1419,6 +1423,8 @@ internal sealed class RoomsStep : ISetupStep
                 byMouse = true;
         };
         pill.MouseLeave += (_, _) => byMouse = false;          // a press let go off the chip never clicked it
+        // nor one let go on its Mark No or its padding (after the chip's own click, which runs first: review round 3)
+        pill.AddHandler(W.UIElement.MouseLeftButtonUpEvent, new System.Windows.Input.MouseButtonEventHandler((_, _) => byMouse = false), handledEventsToo: true);
         // a right-click on the chip does as its Mark No (no menu); only one begun on this chip, never a double
         // right-click's second (it would mark the next chip No)
         var right = false;
