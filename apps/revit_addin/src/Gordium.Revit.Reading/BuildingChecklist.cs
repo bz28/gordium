@@ -111,13 +111,15 @@ public static class BuildingChecklist
     /// <summary>The checklist's facts, in the card's order: each a building-wide "does it have X?" fact the Building
     /// Code's rules read (design_checker/code_scope.py FACTS of kind yes_no, the where-provided features of
     /// docs/decisions/2026-12-01_where_provided_features.md and their like), and the "has none" ticks of the rules the
-    /// twelve-unit test building waits on (ramps, basements). Each with its title where the mark's name isn't one.</summary>
+    /// twelve-unit test building waits on (ramps, alternating tread devices, ship's ladders, basements: GOD-97). Each with its title where the mark's name isn't one.</summary>
     public static IReadOnlyList<(MarkDefinition Mark, string? Title)> Facts { get; } =
     [
         (Marks.FireRatedGlazing, "Fire-rated glazing"),
         (Marks.ElevatorsOrLifts, null),
         (Marks.SpecialRoomsOrUses, null),
         (Marks.NoRamps, "Ramps"),
+        (Marks.NoAlternatingTreadDevices, "Alternating tread devices"),
+        (Marks.NoShipLadders, "Ship's ladders"),
         (Marks.SpecialInteriorFinishes, null),
         (Marks.ShaftsOrFloorOpenings, null),
         (Marks.ExitPassageways, null),
@@ -146,7 +148,8 @@ public static class BuildingChecklist
     public static bool Covers(MarkDefinition m) => Facts.Any(f => f.Mark == m);
 
     /// <summary>A "has none" tick (Yes on the mark: the building has none).</summary>
-    private static bool IsNoneTick(MarkDefinition m) => m == Marks.NoRamps || m == Marks.NoBasements;
+    private static bool IsNoneTick(MarkDefinition m) =>
+        m == Marks.NoRamps || m == Marks.NoBasements || m == Marks.NoAlternatingTreadDevices || m == Marks.NoShipLadders;
 
     /// <summary>What a line's answer can settle, in one phrase (plan A3; the card says it in two parts,
     /// <see cref="RulesBeside"/> and <see cref="RulesUnder"/>), or null when not counted: "29 rules"; "9 rules;
@@ -234,7 +237,9 @@ public static class BuildingChecklist
             ChecklistItem Counted(ChecklistItem item)
             {
                 // what the model shows of it (plan A2)
-                item = item with { Hint = hints.TryGetValue(m.Guid, out var h) ? h : null };
+                // and what the last check read it to show none of (GOD-97): a reading, the architect's to confirm
+                item = item with { Hint = ChecklistFromModel.WithReading(m, hints.TryGetValue(m.Guid, out var h) ? h : null,
+                                                                         screen.NoneReadings, item.NoneValue) };
                 // taken from the model by the last check: no count, nothing to answer (review of #491)
                 if (Key(m) is { } used && screen.ModelSettled.Contains(used))
                     return item with { ModelUsed = item.Hint is { Drawn: true } };
@@ -266,8 +271,12 @@ public static class BuildingChecklist
         // the lines already answered (the checker counts the facts left to answer: review round 1). A line it said
         // settles nothing isn't here at all (setup_facts: moot, not asked), but one it took from the model (ModelSettled:
         // drawn, so read Yes), said with nothing to answer; an order only, never an answer
+        // first of all the lines carrying a reading of none (GOD-97), right under the "Use what the model shows" that
+        // takes them: never folded under "N more", where nothing said a reading waits (Revit eval of #572: the
+        // twelve-unit's four sat under "17 more", the button far above, and with the fold closed it didn't offer them)
         static int Group(ChecklistItem i) => i.Rules is > 0 ? 0 : i.Rules is not null ? 1 : i.Whole ? 2 : 3;
-        return [.. items.Select((item, i) => (item, i)).OrderBy(x => Group(x.item))
+        return [.. items.Select((item, i) => (item, i)).OrderBy(x => x.item.Hint is { ReadNone: true } ? 0 : 1)
+                         .ThenBy(x => Group(x.item))
                          .ThenByDescending(x => x.item.Rules ?? 0).ThenByDescending(x => x.item.MoreRules)
                          .ThenBy(x => x.i).Select(x => x.item)];
     }

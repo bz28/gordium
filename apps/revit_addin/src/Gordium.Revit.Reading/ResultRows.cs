@@ -223,6 +223,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// <c>has_none_not_used</c>); empty when every claim was taken or none made.</summary>
     public IReadOnlyDictionary<string, string> HasNoneNotUsed { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>What the check read the model to show none of, by tick (<see cref="Reading.NoneReadings"/>): offered on
+    /// the Setup checklist, never sent by themselves.</summary>
+    public IReadOnlyDictionary<Guid, string> NoneReadings { get; init; } = new Dictionary<Guid, string>();
+
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
@@ -308,6 +312,7 @@ public static class ResultRows
             SetupFactRules = SetupSettles.ReadRules(result.Raw),
             SetupFactsUnread = SetupSettles.ReadUnread(result.Raw),
             BasementShown = Reading.BasementShown.Read(result.Raw), HasNoneNotUsed = HasNone.ReadNotUsed(result.Raw),
+            NoneReadings = Reading.NoneReadings.Read(result.Raw),
             UseReadings = Reading.UseReadings.Read(result.Raw),
             NotAStairReadings = inside?.NotAStairSuggested ?? [],
             CountsSaid = PaneWords.CountsSaid(rows.Values.Select(r => (r.Verdict, r.RuleKey)), result.Summary),
