@@ -344,7 +344,16 @@ public sealed class RoomChipsTests
         // and on the foot, pinned outside the body and redrawn taller by the first click (orchestrator round 2): an armed
         // second press there undoes the click, and no foot button ever takes a second press (All No, Save)
         Assert.Contains("PageFoot = l is not null && FlatTicks.Applies(l) ? FlatFoot(i, l) : Foot(i);", ui, StringComparison.Ordinal);
-        Assert.Contains("PageFoot.Background ??= M.Brushes.Transparent;\n        PageFoot.PreviewMouseLeftButtonDown += FootPress;", ui, StringComparison.Ordinal);
+        Assert.Contains("PageFoot.PreviewMouseLeftButtonDown += FootPress;", ui, StringComparison.Ordinal);
+        // never its own fill written over: the foot keeps the theme's surface, as the form footer (round 3: a Transparent
+        // set before the foot joined the tree replaced the bg.surface reference with the pane's beige)
+        Assert.DoesNotContain("PageFoot.Background", ui, StringComparison.Ordinal);
+        foreach (var maker in new[] { "private C.Border Foot(Item i)", "private C.Border FlatFoot(Item i, ChecklistLine l)" })
+        {
+            var body = ui[ui.IndexOf(maker, StringComparison.Ordinal)..];
+            body = body[..body.IndexOf("\n    }\n", StringComparison.Ordinal)];
+            Assert.Contains("foot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);", body, StringComparison.Ordinal);
+        }
         var foot = ui[ui.IndexOf("private static void FootPress(", StringComparison.Ordinal)..];
         foot = foot[..foot.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.Contains("ChipSecondPress(sender, e);\n        if (!e.Handled && SetupPages.SecondClick(e.ClickCount))\n            e.Handled = true;", foot, StringComparison.Ordinal);

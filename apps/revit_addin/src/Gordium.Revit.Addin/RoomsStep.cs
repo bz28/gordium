@@ -319,8 +319,7 @@ internal sealed class RoomsStep : ISetupStep
         // the foot is pinned outside the page body, and the first chip click can redraw it taller (a Save or a statement
         // button added, wrapping in a narrow pane) over the list's bottom: a double click's second press landing on it
         // still undoes the chip click, and never presses a foot button (an All No or a Save the architect never chose:
-        // orchestrator review round 2 of GOD-76)
-        PageFoot.Background ??= M.Brushes.Transparent;
+        // orchestrator review round 2 of GOD-76). Its own surface fill (bg.surface, Foot / FlatFoot) makes it hit-testable
         PageFoot.PreviewMouseLeftButtonDown += FootPress;
     }
 
