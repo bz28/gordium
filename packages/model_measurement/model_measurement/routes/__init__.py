@@ -472,6 +472,8 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
         stated = None
     # the stories stated above grade plane against the levels listed at or above the way in (the lowest door to
     # outside: a basement below it is no story above grade plane), never every level listed (review round 2)
+    roomed = {str(lv) for lv, st in (floor.stories.items() if floor is not None else []) if st.rooms}
+    # (the levels with rooms read: a Story is made for every level listed, a roof with a door on it too: #644's review)
     entrance = _entrance_elevation(floor, elev)
     counted = [x for x in listed if entrance is not None and elev.get(x) is not None and elev[x] >= entrance - TOUCH_LEVEL]
     n = stated[0] if stated is not None else None
@@ -479,10 +481,10 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
         n = n[0]
     if stated is not None and not (isinstance(n, (int, float)) and not isinstance(n, bool)):
         n = math.inf                                         # a count not read: never taken as met
-    # stories, never levels (GOD-183): only levels with rooms read (a level with none may be a roof: a skeptic of
-    # #643), and levels near enough to be one story (a split level, one within a foot below the way in: _close) one,
+    # stories, never levels (GOD-183): only levels with rooms read (`roomed`: a level with none may be a roof, a skeptic of
+    # #643; #644's review), and levels near enough to be one story (a split level, one within a foot below the way in: _close) one,
     # so neither a roof nor a split level drawn as its own level meets the count with a story missing
-    stories_counted = _close([x for x in counted if x in read], spans)
+    stories_counted = _close([x for x in counted if x in roomed], spans)
     if n is not None and n > len(stories_counted) and UNLISTED_LEVEL not in unlisted:
         unlisted.append(UNLISTED_LEVEL)
     out = {}

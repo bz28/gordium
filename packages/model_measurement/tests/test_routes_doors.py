@@ -1211,5 +1211,6 @@ def test_a_roof_level_never_meets_the_stated_story_count():
     desc = _two_stories()
     desc["levels"].append({"id": "R", "name": "Roof", "elevation": 20})
     desc["building"] = {"stories_above_grade_plane": 3}
-    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2"], None, read(desc))
-    assert any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1] + got["L1"][3])
+    floor = read(desc)
+    got = routes._arrivals(desc, routes._stair_points(desc), floor.stories, None, floor)   # (as measure() calls it:
+    assert any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1] + got["L1"][3])   # a Story per level)
