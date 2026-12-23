@@ -622,6 +622,9 @@ exits:
 - door: D21
   exit: Exterior door at discharge
   why: the east entrance, Level 1
+- door: D22
+  exit: Exterior door at discharge
+  why: Stair 1's own door straight outside from its Level 1 floor landing (its discharge; re-saved 2026-12-21)
 windows:
 - window: WN01
   escape: true
@@ -1013,6 +1016,12 @@ element_marks:
     'Gordium: Operation': Double hung
   why: room 304-4's window (a type mark)
 project_information:
+- mark: 'Gordium: Address'
+  value: 480 Floral Avenue, Ithaca, NY, 14850
+  why: the sample's lot (lot.yaml address; which codes apply turns on the place, re-saved 2026-12-21)
+- mark: 'Gordium: Place'
+  value: regulations/jurisdictions/new_york/ithaca_city | 480 Floral Avenue, Ithaca, NY, 14850
+  why: what Look up writes once the City of Ithaca's own parcel map finds the lot (SavedPlace; the City's zoning is then checked)
 - mark: 'Gordium: Zone'
   value: R-3a
   why: 'the City zoning map (City of Ithaca zoning map (online, informational), last edited 2024-09-26: a suggestion to confirm)'
@@ -1158,3 +1167,82 @@ project_information:
 - mark: 'Gordium: Toposolid is finished ground'
   value: true
   why: the Toposolid is the graded finished ground
+- mark: 'Gordium: Construction type'
+  value: VA
+  why: 'Type V-A (BCNYS 602.5, Table 601: one hour for the structure, bearing walls, floors and roof): the eval''s stated
+    construction type; the exterior, corridor and stair walls (36 of 93) are typed one hour, the walls inside each unit carry
+    none (non-bearing partitions, 0 hours in Table 601), and the floors'' ratings aren''t read (README finding 8) (re-saved
+    2026-12-21: the mark began 2026-12-15)'
+- mark: 'Gordium: Special height and area provisions'
+  value: false
+  why: 'none: the building is within Tables 504.3, 504.4 and 506.2 without an exception'
+- mark: 'Gordium: Covered areas without walls'
+  value: false
+  why: no canopy, covered porch or balcony; the entrances are flush doors in the end walls
+- mark: 'Gordium: Fire-rated glazing'
+  value: false
+  why: no fire windows; the rated doors (stair 60 min, unit entry 20 min) are solid leaves without lites, sidelights or transoms
+- mark: 'Gordium: Elevators or lifts'
+  value: false
+  why: a three-story walk-up; no elevator, escalator or lift
+- mark: 'Gordium: Special rooms or uses'
+  value: false
+  why: twelve apartments; no chute, hazardous exhaust or any listed room or use
+- mark: 'Gordium: Special interior finishes'
+  value: false
+  why: gypsum board walls and ceilings, painted; no exposed foam plastic or textile wall coverings
+- mark: 'Gordium: Shafts or floor openings'
+  value: false
+  why: the only floor openings are the two exit stair enclosures (1023); no shaft, chute or open stair
+- mark: 'Gordium: Exit passageways'
+  value: false
+  why: Stair 1 discharges straight outside through D22; Stair 2 into the Level 1 corridor (1028.2 exception 1); no passageway
+- mark: 'Gordium: Smoke barriers'
+  value: false
+  why: none; corridor walls are fire partitions (1020.2)
+- mark: 'Gordium: Horizontal exits'
+  value: false
+  why: none; both exits are stair enclosures and the Level 1 entrances
+- mark: 'Gordium: Exterior exit stairways'
+  value: false
+  why: both stairs are interior exit stairways in their enclosures
+- mark: 'Gordium: Smoke partitions'
+  value: false
+  why: none
+- mark: 'Gordium: Fire shutters or special fire doors'
+  value: false
+  why: every rated door is a side-hinged swinging door
+- mark: 'Gordium: Areas of refuge'
+  value: false
+  why: 'none (1009.3.3 exceptions 2 and 5: a stairway in a building sprinklered throughout, or in Group R-2, needs none)'
+- mark: 'Gordium: Egress balconies'
+  value: false
+  why: no egress balconies
+- mark: 'Gordium: Smoke control or pressurization'
+  value: false
+  why: none
+- mark: 'Gordium: Smokeproof enclosures'
+  value: None
+  why: neither stair is a smokeproof enclosure (not a high-rise or underground building)
+- mark: 'Gordium: Special door hardware'
+  value: false
+  why: 'every door''s Gordium: Hardware is Other latch or lock (a lever latch, a unit entry also a deadbolt, as the door marks
+    say); no panic hardware, electric or delayed egress locks'
+- mark: 'Gordium: Alternative systems or exit signs'
+  value: false
+  why: NFPA 13R sprinklers and smoke alarms; no alternative system, and no exit sign is drawn
+- mark: 'Gordium: Accessory occupancies'
+  value: false
+  why: every room is part of a dwelling unit, a corridor or a stair
+- mark: 'Gordium: This house has no basements'
+  value: true
+  why: Level 1 is on grade, 6 in above the finished ground; nothing is below it
+- mark: 'Gordium: This house has no ramps'
+  value: true
+  why: none, inside or out
+- mark: 'Gordium: This house has no alternating tread devices'
+  value: true
+  why: none
+- mark: 'Gordium: This house has no ship ladders'
+  value: true
+  why: none; the roof is reached by no stair or ladder
