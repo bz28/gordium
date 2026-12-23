@@ -37,12 +37,6 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>When the keyboard last left the pane (to Revit's view or another app), for the log line of its return.</summary>
     private static DateTime? _left;
 
-    /// <summary>The keyboard went from the pane because a redraw took off the control that had it (PaneReturn.Swap).</summary>
-    private static bool _swapped;
-
-    /// <summary>The control in the pane that last took the keyboard (its own focus moves included).</summary>
-    private static System.Windows.DependencyObject? _last;
-
     /// <summary>The pane shown, and the keyboard back in it after a second or more away (the architect back from Revit's
     /// view or another app; a redraw's own blip of focus is shorter), each logged with its time (setup_pane_activated), so
     /// the Windows trial lines it up with the next setup_click_ms: GOD-50, "More facts responds slowly after switching back
@@ -70,15 +64,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
             if (!Inside(e.NewFocus))
                 _left = DateTime.Now;
         };
-        // the keyboard gone from the pane with the control that last had it taken off the pane (a page changed, the footer
-        // swapped, the form shown anew with nothing focused in it): WPF moved it out, and the leaving, routed through the
-        // detached control, never reached the pane: a swap, never the architect leaving (review round 2 of #622: the
-        // next click inside logged a return from nowhere)
-        pane.IsKeyboardFocusWithinChanged += (_, e) =>
-        {
-            if (e.NewValue is false)
-                _swapped = PaneReturn.Swap(_last is System.Windows.DependencyObject d && System.Windows.PresentationSource.FromDependencyObject(d) is null, _left);
-        };
+        // a redraw never puts the keyboard out of the pane: ResultsView.HandBack gives it to the new form when the control
+        // that had it was taken off (review round 3 of #622), so every real leaving is seen here, and a return after one is
+        // logged (no swap state to track: twice it opened a new gap)
         pane.GotKeyboardFocus += (_, e) =>
         {
             // a control a redraw took off the pane (its form swapped for a new one: ResultsView.KeepAnchor then focuses the
@@ -87,10 +75,8 @@ internal sealed class ResultsPane : IDockablePaneProvider
             var from = Inside(e.OldFocus) ? FocusFrom.Inside
                 : e.OldFocus is System.Windows.DependencyObject d && System.Windows.PresentationSource.FromDependencyObject(d) is null
                     ? FocusFrom.Detached : FocusFrom.Outside;
-            var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now, _swapped);
+            var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);
             _left = null;
-            _swapped = false;
-            _last = e.NewFocus as System.Windows.DependencyObject;
             if (log)
                 Activated("focus", away);
         };

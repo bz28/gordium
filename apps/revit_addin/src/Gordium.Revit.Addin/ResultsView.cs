@@ -2247,6 +2247,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // saying why is in view; the kept offset less the gap under the tabs, which the form shown anew no longer has)
         // (round 4: the notice compared is the one the form shows, which RedrawSetup keeps too; a notice that went away,
         // the refusal settled by the write itself, keeps the place: only a new notice opens at the top)
+        var had = IsKeyboardFocusWithin;                        // the keyboard in the pane before its page is replaced
         var sameView = !fresh && ShowsSetup && _setup is not null && (notice is null || notice == _setupNotice)
                        && _setup.Page == SetupPages.Of(open);
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
@@ -2318,6 +2319,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         Relayout();
         UpdateTabs();
+        HandBack(had);                                          // ShowBody took the old page, the keyboard with it
     }
 
     /// <summary>The Project details summary has one check button, its footer's (the redesign's "Summary": Start check
@@ -2343,6 +2345,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_setupScroll is null || !force && !ShowsSetup)
             return false;
+        var had = IsKeyboardFocusWithin;                        // the keyboard in the pane before the form is drawn anew
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
@@ -2371,7 +2374,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _setupPad = KeepAnchor(_setup, _setupScroll, a, _setupPad);
             _setupBelow = _setup.BottomGap;
         }
+        HandBack(had);
         return true;
+    }
+
+    /// <summary>The keyboard handed back to the new form when a redraw took away the control that had it and
+    /// <see cref="KeepAnchor"/> put it on none: it stays in the pane (a keyboard user's Tab goes on from the form), and
+    /// the pane's own redraw is never a departure and return logged as one (review round 3 of #622: the focus tracked
+    /// through a swap opened a new gap twice; simple and safe over clever). On the form's scroll, with no focus box.</summary>
+    private void HandBack(bool had)
+    {
+        if (!had || _setupScroll is null
+            || I.Keyboard.FocusedElement is W.DependencyObject f && W.PresentationSource.FromDependencyObject(f) is not null
+               && IsWithin(f, this))
+            return;
+        _setupScroll.Focusable = true;
+        _setupScroll.FocusVisualStyle = null;
+        _setupScroll.Focus();
     }
 
     /// <summary>The gap under the Setup form's tabs taken away, the view scrolled up by as much so the rows stay where

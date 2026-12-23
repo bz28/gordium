@@ -46,7 +46,7 @@ public sealed class SetupTimingTests
         Assert.Contains("[\"setup_pane_activated\"] = DateTimeOffset.Now.ToString(\"o\")", pane, StringComparison.Ordinal);
         // the decision is PaneReturn's, a control a redraw took off the pane read as Detached (never a return)
         Assert.Contains("PresentationSource.FromDependencyObject(d) is null\n                    ? FocusFrom.Detached : FocusFrom.Outside;", pane, StringComparison.Ordinal);
-        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now, _swapped);", pane, StringComparison.Ordinal);
+        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);", pane, StringComparison.Ordinal);
         Assert.DoesNotContain("if (away is null or >= 1)", pane, StringComparison.Ordinal);
     }
 
@@ -66,26 +66,63 @@ public sealed class SetupTimingTests
         Assert.False(PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-0.4), now).Log);         // a menu's choice: no switch
     }
 
-    /// <summary>Review round 2 of #622 (P2): a page changed, the footer swapped, or the form shown anew with nothing
-    /// focused in it: the control with the keyboard is taken off the pane, WPF moves the keyboard out, and the leaving,
-    /// routed through the detached control, never reaches the pane. The next click inside came from outside with no
-    /// leaving seen, and logged a return from nowhere. The keyboard leaving with its last control detached and no leaving
-    /// seen is a swap, and the return after it no return. Fails on revert (no swap: the click after it logged).</summary>
+    /// <summary>Review rounds 2 and 3 of #622 (P2): a page changed, the footer swapped, or the form shown anew with
+    /// nothing focused in it took the control with the keyboard off the pane, WPF moved the keyboard out, and the leaving,
+    /// routed through the detached control, never reached the pane: the next click logged a return from nowhere. Tracking
+    /// that swap opened a new gap twice, so a redraw now hands the keyboard back to the new form whenever it was in the
+    /// pane and KeepAnchor put it on nothing: it never leaves the pane in a redraw, and every real leaving is seen. Both
+    /// redraw paths (RedrawSetup, and ShowSetup, whose ShowBody takes the old page) hand it back. Fails on revert (no
+    /// hand-back in either path, or the swap state back).</summary>
     [Fact]
-    public void The_keyboard_put_out_of_the_pane_by_a_swap_is_never_a_return()
+    public void Both_redraws_hand_the_keyboard_back_to_the_new_form_when_it_was_in_the_pane()
+    {
+        var view = Addin("ResultsView.cs");
+        static string Body(string src, string head)
+        {
+            var at = src.IndexOf(head, StringComparison.Ordinal);
+            Assert.True(at >= 0, head);
+            var end = src.IndexOf("\n    }\n", at, StringComparison.Ordinal);
+            return src[at..end];
+        }
+        var redraw = Body(view, "internal bool RedrawSetup(");
+        var show = Body(view, "internal void ShowSetup(");
+        foreach (var body in new[] { redraw, show })
+        {
+            var had = body.IndexOf("var had = IsKeyboardFocusWithin;", StringComparison.Ordinal);
+            var back = body.IndexOf("HandBack(had);", StringComparison.Ordinal);
+            Assert.True(had >= 0 && back > had, body);
+        }
+        // the keyboard noted before the form is made anew (RedrawSetup) or the old page taken off (ShowBody), handed back after KeepAnchor
+        Assert.True(redraw.IndexOf("var had = ", StringComparison.Ordinal) < redraw.IndexOf("_setup = new SetupView(", StringComparison.Ordinal));
+        Assert.True(redraw.IndexOf("KeepAnchor(", StringComparison.Ordinal) < redraw.IndexOf("HandBack(had);", StringComparison.Ordinal));
+        Assert.True(show.IndexOf("var had = ", StringComparison.Ordinal) < show.IndexOf("ShowBody(page);", StringComparison.Ordinal));
+        Assert.True(show.IndexOf("ShowBody(page);", StringComparison.Ordinal) < show.IndexOf("HandBack(had);", StringComparison.Ordinal));
+        // given back only when it was in the pane and nothing in it has it now (KeepAnchor's control kept), with no focus box
+        var hand = Body(view, "private void HandBack(bool had)");
+        Assert.Contains("if (!had || _setupScroll is null\n            || I.Keyboard.FocusedElement is W.DependencyObject f && W.PresentationSource.FromDependencyObject(f) is not null\n               && IsWithin(f, this))\n            return;", hand, StringComparison.Ordinal);
+        Assert.Contains("_setupScroll.Focusable = true;", hand, StringComparison.Ordinal);
+        Assert.Contains("_setupScroll.FocusVisualStyle = null;", hand, StringComparison.Ordinal);
+        Assert.Contains("_setupScroll.Focus();", hand, StringComparison.Ordinal);
+        // no swap state left to go wrong
+        var pane = Addin("ResultsPane.cs");
+        Assert.DoesNotContain("_swapped", pane, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsKeyboardFocusWithinChanged", pane, StringComparison.Ordinal);
+        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now);\n            _left = null;\n            if (log)", pane, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 3 of #622 (P2): after a swap, a real leaving seen (Revit's view clicked) and the keyboard
+    /// back from outside a second or more later was suppressed by the swap flag. With no swap state, a seen departure and
+    /// a return from Outside after at least a second always logs, with its time away. Fails on revert (the swap flag
+    /// suppressing it, or a swapped parameter back).</summary>
+    [Fact]
+    public void A_seen_departure_and_a_return_from_outside_a_second_or_more_later_is_logged()
     {
         var now = new DateTime(2026, 12, 22, 14, 0, 0);
-        Assert.True(PaneReturn.Swap(lastDetached: true, left: null));
-        Assert.False(PaneReturn.Swap(lastDetached: false, left: null));                  // the architect left: Revit's view
-        Assert.False(PaneReturn.Swap(lastDetached: true, left: now.AddSeconds(-3)));     // a leaving seen is the architect's
-        Assert.Equal((false, (double?)null), PaneReturn.Decide(FocusFrom.Outside, null, now, swapped: true));
-        Assert.Equal((true, (double?)null), PaneReturn.Decide(FocusFrom.Outside, null, now, swapped: false));
-        Assert.Equal((true, (double?)3), PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-3), now, swapped: true));
-        // the pane: the swap noted as the keyboard goes, read and cleared at its next return, the last control kept
-        var pane = Addin("ResultsPane.cs");
-        Assert.Contains("pane.IsKeyboardFocusWithinChanged += (_, e) =>", pane, StringComparison.Ordinal);
-        Assert.Contains("_swapped = PaneReturn.Swap(_last is System.Windows.DependencyObject d && System.Windows.PresentationSource.FromDependencyObject(d) is null, _left);", pane, StringComparison.Ordinal);
-        Assert.Contains("var (log, away) = PaneReturn.Decide(from, _left, DateTime.Now, _swapped);\n            _left = null;\n            _swapped = false;\n            _last = e.NewFocus as System.Windows.DependencyObject;", pane, StringComparison.Ordinal);
+        Assert.Equal((true, (double?)1), PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-1), now));
+        Assert.Equal((true, (double?)3), PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-3), now));
+        Assert.False(PaneReturn.Decide(FocusFrom.Outside, now.AddSeconds(-0.5), now).Log);
+        Assert.Null(typeof(PaneReturn).GetMethod("Swap"));
+        Assert.Equal(3, typeof(PaneReturn).GetMethod(nameof(PaneReturn.Decide))!.GetParameters().Length);
     }
 
     /// <summary>Review round 2 of #622 (P3): a redraw asked for while the form isn't shown (the Results tab, the place's
