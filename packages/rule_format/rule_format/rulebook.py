@@ -1898,20 +1898,40 @@ def _answer_problems(answers, ctx: Context, entry: dict | None = None) -> list[s
     return p
 
 
-NEAR_MISS = 0.85     # difflib's likeness of two questions at or above which one reads as a slip of the other
+NEAR_MISS = 2   # letters apart (after case, spaces and punctuation are set aside) at or under which a question
+                # reads as a slip of a reading's: a typo, a doubled space, a dropped "?". Two questions a word or more
+                # apart ("side yard", "rear yard") are different questions; one a letter apart ("13D", "13R") can't
+                # be told from a slip, so is refused, loudly (rewording it passes), never left to miss its reading
+
+
+def _plain_question(q: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", "", q.casefold()).split())
+
+
+def _letters_apart(a: str, b: str, most: int) -> int:
+    """The edit distance between a and b, or most + 1 once it is past `most`."""
+    if abs(len(a) - len(b)) > most:
+        return most + 1
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (x != y))
+        if min(row) > most:
+            return most + 1
+    return row[-1]
 
 
 def _near_reading(question: str, entry: dict):
-    """The id (or question) of the reading whose question `question` is a slip of: alike (NEAR_MISS) but not the
-    same words. None when it is one word for word, or like none."""
-    import difflib
+    """The id (or question) of the reading whose question `question` is a slip of (NEAR_MISS letters or fewer apart
+    once case, spaces and punctuation are set aside, but not the same words). None when it is one word for word, or
+    near none."""
     asked = [(x.get("id") or x["question"], x["question"]) for x in entry.get("findings") or []
              if isinstance(x, dict) and x.get("kind") == "reading" and isinstance(x.get("question"), str)]
     if any(q == question for _, q in asked):
         return None
-    folded = " ".join(question.casefold().split())
-    return next((i for i, q in asked
-                 if difflib.SequenceMatcher(None, folded, " ".join(q.casefold().split())).ratio() >= NEAR_MISS), None)
+    plain = _plain_question(question)
+    return next((i for i, q in asked if _letters_apart(plain, _plain_question(q), NEAR_MISS) <= NEAR_MISS), None)
 
 
 def validate_terms(entries, ctx: Context, schema: str) -> list[str]:

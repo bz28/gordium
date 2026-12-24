@@ -2333,8 +2333,11 @@ def use_choices(rules: list, names: dict, district: str) -> list:
     applies to the special-permit uses, every other city use permitted (R-3a's "every other listed use is
     permitted"). Every city use, none marked, when the district has no use rule (nothing to narrow it by)."""
     from rule_format import formula
+    from rule_format.readings import overruled_ids
     rule = next((r for r in rules if r.get("topic") == "uses" and (r.get("check") or r.get("applies_when"))), None)
-    if rule is None:
+    # an answer overrules a reading the use rule rests on (the chart's marks, GOD-198 review round 5): its lists may
+    # be wrong, so none is marked, as with no use rule; the Use row's reason says why
+    if rule is None or rule.get("id") in overruled_ids(rules):
         return [{"id": k, "name": n, "permitted": None, "note": None} for k, n in names.items()]
     page = next((s.get("page") for s in rule.get("sources") or [] if "chart" in (s.get("file") or "")), None)
     cite = f"zoning chart p.{page}" if page else "the zoning chart"

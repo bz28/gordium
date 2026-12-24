@@ -1751,8 +1751,13 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             }})
         if node is not None and node.left.id == "building_height":
             out[-1]["detail"].update(_height_detail(j, facts, values, node, numbers))
-        if row.get("Overruled") and not row.get("Crossing"):    # a building partly off the lot fails whatever the
-            _overruled_item(out[-1], row["Overruled"])          # answer: its own words and advice (round 3)
+        if row.get("Overruled"):
+            # a building partly off the lot fails whatever the answer: its own fail, words and advice stay (round
+            # 3), and nothing else of the formula's (its limit, margin, line: round 5)
+            keep = ({k: out[-1][k] for k in ("status", "mark", "reason", "hint", "_advice") if k in out[-1]}
+                    if row.get("Crossing") else {})
+            _overruled_item(out[-1], row["Overruled"])
+            out[-1].update(keep)
     return out
 
 

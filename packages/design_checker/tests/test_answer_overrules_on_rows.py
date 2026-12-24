@@ -378,3 +378,33 @@ def test_setup_counts_no_row_another_rules_overruled_reading_decides():
                           "answered_on": "2026-12-24"}]
     got = detail()
     assert rid not in got.get(fact, {}).get("alone", set()) and rid not in got.get(fact, {}).get("together", {})
+
+
+# ---- review round 5 ---------------------------------------------------------------------------------------------
+
+def test_the_use_dropdown_marks_nothing_from_a_use_rule_an_answer_overrules():
+    """The Use dropdown's permitted / special-permit marks are R-1b.use's lists, read by its chart_marks reading;
+    with that reading overruled none is marked (the Use row's reason says why), never "permitted" from it."""
+    from design_checker import check
+    from rule_format.rulebook import load
+    rules = load(REPO / "regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-1b.yaml")["rules"]
+    names = {"one_family_detached": "One-family dwelling", "cemetery": "Cemetery", "school": "School"}
+    plain = {c["id"]: c["permitted"] for c in check.use_choices(rules, names, "R-1b")}
+    assert True in plain.values() and False in plain.values()
+    use = next(r for r in rules if r["id"] == "R-1b.use")
+    reading = next(f for f in use["findings"] if f.get("kind") == "reading")
+    over = [{**r, "answers": [{"question": reading["question"], "answer": "The dot means a special permit.",
+                               "answered_by": "jane_doe", "answered_on": "2026-12-24"}]} if r is use else r
+            for r in rules]
+    got = check.use_choices(over, names, "R-1b")
+    assert {c["id"] for c in got} == set(names) and all(c["permitted"] is None and c["note"] is None for c in got)
+
+
+def test_a_building_off_the_lot_shows_none_of_an_overruled_formulas_figures(monkeypatch):
+    """Round 5: the crossing's fail and advice stay on an overruled row, and nothing of the formula (the 35 ft
+    limit, the margin, the line, the section's limit line)."""
+    _overrule_on_r1b(monkeypatch, "R-1b.height")
+    (item,) = ev.rows(ev.run(ev.floors(-5, 30, 25, 70, 2, h=18.0)), "R-1b.height")
+    assert item["status"] == present.FAILS and "move it back onto the lot" in (item.get("hint") or "")
+    assert (item["required"], item["margin"], item["limit_ft"], item["detail"]["line"]) == ("", "", None, "")
+    assert not item.get("delta") and item["detail"]["diagram"]["limit"] is None

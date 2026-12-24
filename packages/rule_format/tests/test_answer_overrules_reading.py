@@ -172,6 +172,11 @@ def test_an_answer_a_slip_away_from_a_readings_question_is_refused(book, ctx):
     for slip in (rule["answers"][0]["question"] + " ", rule["answers"][0]["question"].lower(), rule["answers"][0]["question"].replace("e", "a", 1)):
         typo = {**rule["answers"][0], "question": slip}
         assert any("near miss" in p for p in _answer_problems([typo], ctx, rule)), slip
+    # a different question a word or more apart (review round 5: difflib's likeness refused these) stands
+    for other in ("Which side yard is measured to the porch?", "Is the rear yard measured to the porch?"):
+        assert _answer_problems([{**rule["answers"][0], "question": other}], ctx,
+                                {**rule, "findings": [{"kind": "reading", "id": "f",
+                                                       "question": "Is the side yard measured to the porch?"}]}) == []
     # an open question answered leaves the entry's list: an answer to a question it no longer asks stands
     other = {**rule["answers"][0], "question": "Does the fire chief need to see the plans?"}
     assert _answer_problems([other], ctx, rule) == []

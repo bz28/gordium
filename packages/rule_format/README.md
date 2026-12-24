@@ -148,7 +148,8 @@ the reading, so every row the reading decides (its own rule's, from `outcome()` 
 where its `when` holds) needs review, its reason the answer and the reading, never the formula's pass, fail or not
 applicable, until Gordium's rule is updated to the answer (GOD-198). Worked examples still test the formula as
 written (`readings.formula_only`), so an answer never stops a rulebook validating. An answer finds its reading by its `question`,
-word for word, so one a slip away from a reading's question (alike, `NEAR_MISS`, but not the same words) is
+word for word, so one a slip away from a reading's question (`NEAR_MISS` letters or fewer apart once case, spaces and
+punctuation are set aside, but not the same words) is
 refused, and each question is answered once. Code that reads a rule's formula for a value of its own (the escape
 openings counted compliant, the envelope) takes no value from a rule any overruled reading decides
 (`readings.overruled_ids`).
