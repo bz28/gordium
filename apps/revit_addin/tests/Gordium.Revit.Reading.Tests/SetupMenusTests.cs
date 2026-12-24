@@ -110,6 +110,25 @@ public sealed class SetupMenusTests
         Assert.Contains("if (Within<C.ComboBox>(e.OriginalSource) is null)", view, StringComparison.Ordinal);
         // and Space opens the menu's list itself (a WPF ComboBox doesn't): the render 16c checks it on a real page
         Assert.Contains("combo.IsDropDownOpen = true;", Src("AnswerSwitch.cs"), StringComparison.Ordinal);
+        // Alt+Up / Alt+Down left to the dropdown, never a step to another result (orchestrator review round 2: unpinned)
+        Assert.Contains("return key is I.Key.Up or I.Key.Down && I.Keyboard.Modifiers == I.ModifierKeys.Alt", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_closed_dropdown_never_changes_its_answer_on_a_key()
+    {
+        // orchestrator review round 2 of #666: Down, End or a typed letter on a closed ComboBox moved its selection, taken
+        // as the architect's pick; a Save then wrote it. Those keys open the list; text search is off
+        var menu = Src("AnswerSwitch.cs");
+        Assert.Contains("IsEditable = false, IsTextSearchEnabled = false,", menu, StringComparison.Ordinal);
+        Assert.Contains("if (!combo.IsDropDownOpen && !alt && OpensList(key))", menu, StringComparison.Ordinal);
+        // the root rule (review round 6): only a selection in the open list, or by a committing key there, is a pick;
+        // any other (Shift or Ctrl with a key, the wheel) is put back and passed on as nothing
+        // a committing key in the open list keeps its pick (Enter closes the list, then selects): render 16c picks by Enter and a click
+        Assert.Contains("else if (combo.IsDropDownOpen && (key is W.Input.Key.Enter or W.Input.Key.F4 || alt && key is W.Input.Key.Up or W.Input.Key.Down))\n            {\n                committing = true;\n                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Input);", menu, StringComparison.Ordinal);
+        Assert.Contains("if (!combo.IsDropDownOpen && !committing)\n            {\n                reverting = true;\n                combo.SelectedItem = start;", menu, StringComparison.Ordinal);
+        foreach (var key in new[] { "Space", "Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown" })
+            Assert.Contains("W.Input.Key." + key, menu[menu.IndexOf("internal static bool OpensList(", StringComparison.Ordinal)..], StringComparison.Ordinal);
     }
 
     [Fact]

@@ -2808,6 +2808,70 @@ internal static class Program
                                 Check(menu.IsDropDownOpen && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
                                       "16c: Space on the question's menu opens its list, the result's page kept");
                                 menu.IsDropDownOpen = false;
+                                Settle(p.View);
+                                // a key on the closed menu never answers (orchestrator review round 2 of #666): Down and End
+                                // open the list, the answer and the Save count as they were
+                                string? SaveSaid() => FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.SaveFootTag))?.Content as string;
+                                var before = (menu.SelectedIndex, SaveSaid());
+                                foreach (var key in new[] { Key.Down, Key.End })
+                                {
+                                    menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                    menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+                                    Settle(p.View);
+                                    var now = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                    Check(now is not null && ReferenceEquals(now, menu) && menu.IsDropDownOpen && (menu.SelectedIndex, SaveSaid()) == before,
+                                          $"16c: {key} on the closed menu opens its list and answers nothing (selected {menu.SelectedIndex}, was {before.SelectedIndex}; Save “{SaveSaid()}”)");
+                                    menu.IsDropDownOpen = false;
+                                    Settle(p.View);
+                                }
+                                // a selection moved while the menu is closed (as Shift+Down or the wheel move it) is put
+                                // back and answers nothing (focused review round 6)
+                                menu.SelectedIndex = menu.SelectedIndex + 1 < menu.Items.Count ? menu.SelectedIndex + 1 : 0;
+                                Settle(p.View);
+                                var menuNow = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                Check(ReferenceEquals(menuNow, menu) && (menu.SelectedIndex, SaveSaid()) == before,
+                                      $"16c: a selection moved on the closed menu is put back, nothing answered (selected {menu.SelectedIndex}, was {before.SelectedIndex}; Save “{SaveSaid()}”)");
+                                // and a real pick still answers (focused review round 7): Enter in the open list (WPF closes the
+                                // list, then selects), and a click (it selects while the list is open)
+                                int Other(ComboBox c) => c.Items.IndexOf(c.Items.OfType<ComboBoxItem>().First(i => i.Tag is string t && t != AnswerSwitch.ClearTag
+                                                                                                      && !ReferenceEquals(i, c.SelectedItem) && i.IsEnabled));
+                                menu.IsDropDownOpen = true;
+                                Settle(p.View);
+                                menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                menu.IsDropDownOpen = false;                                      // as WPF's Enter: closed, then selected
+                                menu.SelectedIndex = Other(menu);
+                                Settle(p.View);
+                                var afterEnter = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                Check(afterEnter is not null && !ReferenceEquals(afterEnter, menu) && SaveSaid() != before.Item2,
+                                      $"16c: Enter on a line of the open list answers it (Save “{before.Item2}” → “{SaveSaid()}”)");
+                                if (afterEnter is not null)
+                                {
+                                    var saidNow = SaveSaid();
+                                    afterEnter.IsDropDownOpen = true;
+                                    Settle(p.View);
+                                    afterEnter.SelectedIndex = Other(afterEnter);                 // as a click: selected while open
+                                    Settle(p.View);
+                                    var afterClick = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                    Check(afterClick is not null && !ReferenceEquals(afterClick, afterEnter),
+                                          $"16c: a click on a line of the open list answers it (the menu drawn again; Save “{saidNow}” → “{SaveSaid()}”)");
+                                    // Enter on the line already shown changes nothing and keeps the menu; once the dispatcher
+                                    // settles, the guard is back: a move while closed is put back (focused review round 8)
+                                    if (afterClick is not null)
+                                    {
+                                        var saidClick = SaveSaid();
+                                        afterClick.IsDropDownOpen = true;
+                                        Settle(p.View);
+                                        afterClick.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(afterClick)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                        afterClick.IsDropDownOpen = false;
+                                        Settle(p.View);
+                                        var kept = afterClick.SelectedIndex;
+                                        afterClick.SelectedIndex = Other(afterClick);
+                                        Settle(p.View);
+                                        var afterMove = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                        Check(ReferenceEquals(afterMove, afterClick) && afterClick.SelectedIndex == kept && SaveSaid() == saidClick,
+                                              $"16c: after an Enter that changed nothing, a move on the closed menu is still put back (selected {afterClick.SelectedIndex}, was {kept})");
+                                    }
+                                }
                             }
                             var still = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
                             Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),

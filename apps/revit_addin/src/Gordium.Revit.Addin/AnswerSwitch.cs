@@ -34,7 +34,7 @@ internal static class AnswerSwitch
         var blank = shown is null;
         var combo = new C.ComboBox
         {
-            Tag = MenuTag, IsEditable = false, MinWidth = 110, MaxDropDownHeight = SetupFacts.DropDownHeight(choices.Count + 1),
+            Tag = MenuTag, IsEditable = false, IsTextSearchEnabled = false, MinWidth = 110, MaxDropDownHeight = SetupFacts.DropDownHeight(choices.Count + 1),
             HorizontalAlignment = W.HorizontalAlignment.Right, VerticalAlignment = W.VerticalAlignment.Center,
             ToolTip = blank ? "Not answered: the rules that need it say needs review." : said,
         };
@@ -54,10 +54,25 @@ internal static class AnswerSwitch
         };
         C.ToolTipService.SetShowOnDisabled(clear, true);
         combo.Items.Add(clear);
-        combo.SelectedItem = shown is null ? null : combo.Items.OfType<C.ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, shown));
-        // only the architect's own pick is a choice: selecting what is shown above is not
+        var start = shown is null ? null : combo.Items.OfType<C.ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, shown));
+        combo.SelectedItem = start;
+        // only the architect's own pick is a choice (focused review of #666's key fix, round 6): a selection made in the
+        // open list, by a click or by Enter / F4 / Alt+Up / Alt+Down there. Any other change of selection (a key with
+        // Shift or Ctrl on the closed menu, the wheel over it while it has the keyboard: WPF moves a closed ComboBox's
+        // selection on each) is put back as it was and passed on as nothing, so no Save writes what nobody chose
+        var committing = false;
+        var reverting = false;
         combo.SelectionChanged += (_, _) =>
         {
+            if (reverting)
+                return;
+            if (!combo.IsDropDownOpen && !committing)
+            {
+                reverting = true;
+                combo.SelectedItem = start;
+                reverting = false;
+                return;
+            }
             if (combo.SelectedItem is not C.ComboBoxItem item)
                 return;
             if (ReferenceEquals(item, clear))
@@ -71,14 +86,22 @@ internal static class AnswerSwitch
             else if (tap.Tap == YesNoTap.Forget)
                 forget(combo);
         };
-        // Space opens the list, as the button it replaced did (a WPF ComboBox opens only on Alt+Down and F4: focused
-        // review of #666's detail-page fix)
+        // closed, a key opens the list rather than moving the answer, as the button it replaced did: Space, the arrows,
+        // Home, End and the page keys, with any modifier but Alt (a ComboBox opens by itself only on Alt+Up / Alt+Down and
+        // F4; text search is off). Open, a key that commits the highlighted line is marked, so its selection counts
         combo.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == W.Input.Key.Space && W.Input.Keyboard.Modifiers == W.Input.ModifierKeys.None && !combo.IsDropDownOpen)
+            var alt = (W.Input.Keyboard.Modifiers & W.Input.ModifierKeys.Alt) != 0;
+            var key = e.Key == W.Input.Key.System ? e.SystemKey : e.Key;
+            if (!combo.IsDropDownOpen && !alt && OpensList(key))
             {
                 combo.IsDropDownOpen = true;
                 e.Handled = true;
+            }
+            else if (combo.IsDropDownOpen && (key is W.Input.Key.Enter or W.Input.Key.F4 || alt && key is W.Input.Key.Up or W.Input.Key.Down))
+            {
+                committing = true;
+                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Input);
             }
         };
         var hint = new C.TextBlock { Text = ChooseMenu.Blank, IsHitTestVisible = false, Margin = new W.Thickness(9, 0, 24, 0), VerticalAlignment = W.VerticalAlignment.Center };
@@ -90,6 +113,10 @@ internal static class AnswerSwitch
         grid.Children.Add(hint);
         return grid;
     }
+
+    /// <summary>The keys that open a closed <see cref="Menu"/>'s list, never moving its answer.</summary>
+    internal static bool OpensList(W.Input.Key key) => key is W.Input.Key.Space or W.Input.Key.Up or W.Input.Key.Down or W.Input.Key.Left
+        or W.Input.Key.Right or W.Input.Key.Home or W.Input.Key.End or W.Input.Key.PageUp or W.Input.Key.PageDown;
 
     /// <summary>The dropdown inside a <see cref="Menu"/>, or null: the control isn't one.</summary>
     internal static C.ComboBox? Box(W.DependencyObject control) =>
