@@ -908,3 +908,33 @@ def test_a_room_outside_the_outline_named_with_brackets_of_its_own_keeps_its_who
     note = building._plain(why)
     assert f"rooms or enclosed spaces ({name}, Kitchen (k2)) lie" in note, note
     assert "inside faces" not in note, note
+
+
+def test_overlapping_rooms_floor_is_added_once_to_the_storys_at_least():
+    """GOD-194 review round 1: two library reading rooms (50 net) overlap by 1000 sq ft (A 70 by 50 ft, B 50 by 50 ft),
+    the increase ruled out. Each room prints its whole outline (70, 50: never under it), but the story's "at least"
+    adds each one's least (its area less the floor it shares, 50 and 30): 80, the check's own lower reading, never the
+    120 that counts the shared floor twice (whoever's it is, the rooms hold 100)."""
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    desc = description([room("A", rect(0, 0, 70, 50), use="other", lockable=False, function="library_reading_room"),
+                        room("B", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room")],
+                       [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A"),
+                        door("y", (100.25, 25), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    rows = {r["id"]: r for r in story["rows"]}
+    assert (rows["A"]["load"], rows["B"]["load"]) == (70, 50), rows
+    assert story["total"] is None and story["total_words"] == "at least 80: NEEDS REVIEW", story["total_words"]

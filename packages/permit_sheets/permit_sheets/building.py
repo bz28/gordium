@@ -266,6 +266,9 @@ def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
     (the lower reading), for a story's "at least". `function`: the room's stated Table 1004.5 function, if any."""
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
     r = _room_load(p, function, m, nm, more, entry or {})
+    least = more.get(occupant_load.LEAST)          # a room overlapping another: the floor it shares may be the other's
+    if type(least) in (int, float) and r.get("low") is not None:     # (GOD-194 review round 1: never added twice)
+        r["low"] = min(r["low"], persons(least))
     _passed_own(r, more)
     whole = _plain(nm.get("space_occupant_load") or "")
     r["cut"] = bool(r["note"]) and r["note"] not in (whole, OWN_ONLY, OWN_UNKNOWN, CLASH, NOT_MEASURED) and \

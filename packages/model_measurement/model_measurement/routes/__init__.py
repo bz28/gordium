@@ -1754,6 +1754,43 @@ def _beyond_outline(story, items, reader) -> dict:
     return out
 
 
+EDGE_NOISE = 1e-5     # in: an exported coordinate's float error (Revit's feet to 15 digits, far under 1e-5 in)
+
+
+def _overlapping(story, items, reader) -> dict:
+    """{room id: the sq ft of its area's outline that another room's outline on the story also takes in}, for each room
+    whose outline overlaps another's by more than float noise (GOD-194): each room's area (`space_floor_area`,
+    _floor_area) is its whole outline, from `floor` else `area_outline`, so floor two rooms both take in is counted in
+    each, and the area the occupant loads leave outside every room (the story's gross floor area less its rooms'
+    areas) reads short by it, while whose floor it is (at whose factor) can't be told. Read from the same outlines as
+    the areas, every room on the plan with one (the routes' own check, floor._zones, reads only the rooms they route
+    through, and only past 1/16 in along a room's edge); float error along a shared edge (EDGE_NOISE) isn't an
+    overlap. Rooms overlapping none are left out."""
+    shapes = {}
+    for rid in story.rooms:
+        item = (items or {}).get(rid)
+        if not isinstance(item, dict) or item.get("on_plan") is False or reader is None:
+            continue
+        key = ("floor" if item.get("floor") is not None
+               else "area_outline" if item.get("area_outline") is not None else None)
+        if key is None:
+            continue
+        try:
+            shapes[rid] = reader.outline(item[key], "the room's area outline")
+        except InteriorStop:
+            continue
+    out, ids = {}, sorted(shapes)
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            both = shapes[a].intersection(shapes[b]).area / SF
+            # rooms drawn meeting on a shared line differ by float error alone: an exported coordinate's along the
+            # shorter room's edge (review round 1), never a room's worth of floor
+            if both > max(SLIVER_NOISE, EDGE_NOISE * min(shapes[a].length, shapes[b].length) / SF):
+                out[a] = out.get(a, 0.0) + both
+                out[b] = out.get(b, 0.0) + both
+    return out
+
+
 def _on_no_story(items: dict, unknown: list, stories: dict) -> list:
     """The rooms and enclosed spaces with no room drawn in them that no story holds, by name, sorted (GOD-173 review
     round 5): a room on the plan whose level is missing or isn't one of the stories (no_level, level_unknown), an
@@ -1792,6 +1829,12 @@ def _story_areas(sp, story, uses, unknown, items=None, building=None, reader=Non
     else:
         sp["not_measured"]["story_gross_floor_area"] = Stop(
             "outline_needed", reason=story.outline_stop or "no outline is given for it").reason
+    try:                                        # floor two rooms both take in (GOD-194), outline or none (review
+        lap = _overlapping(story, items, reader)   # round 1: a story's count of net rooms needs no outline)
+    except (ValueError, ShapelyError):
+        lap = OVERLAP_UNREAD
+    if lap:
+        sp["more"][ROOMS_OVERLAP] = lap
     got = _try(sp, "story_building_area", lambda: areas.building_area(story))
     if got is not None:
         _readings(sp, "story_building_area", [(x.value / SF, x.question, x.answer) for x in got],
@@ -2887,6 +2930,10 @@ ROOMS_OUTSIDE = "rooms_outside_outline"
 # {room id: sq ft of its area's outline past the story's inner outline}, for rooms the outline holds to within
 # straight.SLACK yet not exactly (_beyond_outline, GOD-174): added back to the area outside every room (occupant_load)
 ROOMS_BEYOND = "rooms_beyond_outline_area"
+# {room id: sq ft of its area's outline another room's also takes in} (_overlapping, GOD-194), or OVERLAP_UNREAD: whose
+# that floor is can't be told, so no share of the story's floor and no count of the story (occupant_load)
+ROOMS_OVERLAP = "rooms_overlap_area"
+OVERLAP_UNREAD = "whether the story's rooms overlap one another couldn't be read (the shapes couldn't be compared)"
 # a room on the plan whose shape isn't read (GOD-173): whether the story's outline holds it isn't known
 ROOMS_SHAPE_UNREAD = "rooms_shape_unread"
 # a room or enclosed space that no story holds (GOD-173 review round 5): set on every story, whose area may be short by it
