@@ -71,6 +71,16 @@ internal static class AnswerSwitch
             else if (tap.Tap == YesNoTap.Forget)
                 forget(combo);
         };
+        // Space opens the list, as the button it replaced did (a WPF ComboBox opens only on Alt+Down and F4: focused
+        // review of #666's detail-page fix)
+        combo.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == W.Input.Key.Space && W.Input.Keyboard.Modifiers == W.Input.ModifierKeys.None && !combo.IsDropDownOpen)
+            {
+                combo.IsDropDownOpen = true;
+                e.Handled = true;
+            }
+        };
         var hint = new C.TextBlock { Text = ChooseMenu.Blank, IsHitTestVisible = false, Margin = new W.Thickness(9, 0, 24, 0), VerticalAlignment = W.VerticalAlignment.Center };
         EntryView.Typed(hint, "type.body");
         hint.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
