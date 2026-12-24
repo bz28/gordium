@@ -12,7 +12,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// review, Pass) counts rules, each rule once (<see cref="PaneTree.FilterRules"/>): its button, the tree's lines under it,
 /// the rules it lists, the verdict line, the saved Summary and Excel say one number. Before, on the twelve-unit apartment,
 /// Needs input said 121 on its button (jobs), ?244 in the tree (rules) and listed 91 rows. Run on the apartments' real
-/// answers (the four-unit always made before the C# tests; the twelve-unit where it is made, as the pane renders make it);
+/// answers (both made before the C# tests, as CI makes them: MadeAnswers.Need, a missing one failing and saying how to make it);
 /// each test fails if any one of the six places counts something else. Also pinned here: a row the checker decided
 /// ("doesn't apply", "met as you stated") says so, never "Not checked", and what Gordium checks is said from what the
 /// check covered, never typed in.</summary>
@@ -26,9 +26,8 @@ public sealed class OneCountPerFilterTests(ITestOutputHelper output)
     {
         foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_answer.json"), ("twelve-unit", "twelve_unit_apartment_check_answer.json") })
         {
-            var path = Path.Combine(Answers, file);
-            if (!File.Exists(path))
-                continue;
+            // a made answer, held to exist (#578: never a test skipping quietly; missing, it says how to make it)
+            var path = MadeAnswers.Need(Path.Combine(Answers, file));
             var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
             var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
             yield return (name, path, ResultRows.Build(r, "New Construction", [], null) with { Views = ResultViews.Build(r, CheckSetChoice.All) });
