@@ -14,7 +14,8 @@ namespace Gordium.Worker;
 /// <para>Requests go one at a time, each with the next id. Any answer that can't be trusted to be this request's
 /// (not JSON, another id, a field missing) stops the worker, as does a timeout, a cancel or a crash: its later lines
 /// might belong to an earlier request, and an earlier check shown as this one's would be a false pass. After that
-/// every call throws <see cref="WorkerStoppedException"/> (<see cref="IsStopped"/> says so): start a new client; the
+/// every call throws <see cref="WorkerStoppedException"/> (<see cref="IsStopped"/> says so), as it does once
+/// <see cref="StopBetweenRequestsAsync"/> stopped a worker on purpose (to restart it): start a new client; the
 /// worker keeps nothing between requests, so nothing is lost. <see cref="WorkerRefusedException"/>,
 /// <see cref="PartRefusedException"/> and <see cref="AnswerMissingException"/> leave the worker serving.</para>
 /// <para>What it throws: a <see cref="WorkerException"/> for anything the worker did or didn't answer;

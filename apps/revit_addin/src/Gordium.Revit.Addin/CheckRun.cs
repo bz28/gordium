@@ -76,7 +76,7 @@ internal sealed class CheckRun
 
     /// <summary>The read's two models (CheckRead, once copied): the request is made from them again, the worker's
     /// questions answered by a fresh worker, when the check restarts its worker (GOD-189).</summary>
-    internal (RevitModel Outside, RevitModel Inside)? Models { get; set; }
+    internal (RevitModel Outside, RevitModel Inside, PlaceInfo? Place)? Models { get; set; }
     internal int MarksAdded { get; private set; }
 
     /// <summary>Whether this check wrote to the project before it failed (marks added, drafts filled, a street edge
@@ -185,8 +185,8 @@ internal sealed class CheckRun
         // an answer saying Gordium's files changed on disk since the checker started: asked again, once, of a checker
         // started afresh (GOD-189), the pane still "Checking…" with its step line saying so
         var models = Models;
-        var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside)
-            ? Task.Run(() => CheckProjectCommand.Prepare(outside, inside, Task.FromResult(fresh), Anyway).Request, cancel)
+        var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside, var place)
+            ? Task.Run(() => CheckProjectCommand.Prepare(outside, inside, Task.FromResult(fresh), Anyway, place).Request, cancel)
             : Task.FromResult<ProjectRequest?>(null));
         _ = Flow.Send(Ticket, Worker, request, (sent, seconds) =>
             ResultsPane.Post("Show the check's answer", app =>

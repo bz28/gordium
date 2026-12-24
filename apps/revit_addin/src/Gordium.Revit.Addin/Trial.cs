@@ -119,11 +119,12 @@ internal static class Trial
                 case RestartUse.Running:
                     return Task.FromResult(App.Worker!);
             }
+            var launched = Launch();                                  // first: a missing clone throws, the old worker kept
             _ = old.StopBetweenRequestsAsync(CheckerRestart.Why);     // never asked again
             if (App.Worker is { } stopped && !ReferenceEquals(stopped, old))
                 stopped.Dispose();                                    // a session worker that had failed
-            App.Worker = null;
-            return Launch();
+            App.Worker = null;                                        // the launch sets it, under this lock, once started
+            return launched;
         }
     }
 

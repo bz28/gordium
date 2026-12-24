@@ -146,7 +146,9 @@ public sealed class CheckerRestartTests
             if (mode == "files_changed")
             {
                 var got = await restart.AskAsync(old, Request, sent.Ask).WaitAsync(TimeSpan.FromSeconds(60));
-                Assert.True(got.FilesChanged && got.AfterRestart);
+                // shown as it says: never "restarted to read its files as they are now" beside rows saying close Revit
+                Assert.True(got.FilesChanged);
+                Assert.False(got.AfterRestart);
                 Assert.Equal(Verdict.NeedsReview, got.State);
             }
             else
@@ -155,6 +157,7 @@ public sealed class CheckerRestartTests
                 Assert.True(e.FilesChanged);
                 Assert.StartsWith("Gordium's files changed while Revit was open: close and reopen Revit", e.Error, StringComparison.Ordinal);
             }
+            Assert.Equal(CheckerRestart.StillChanged, restart.LogFields()!["failed"]);
             Assert.Single(fresh.Calls);
             Assert.Equal(2, sent.Each.Count);
             // asked again on the same restart (a second call for the same check): never another restart
@@ -273,6 +276,14 @@ public sealed class CheckerRestartTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => restart.AskAsync(old, Request, new Sent().Ask, cancel: cancel.Token));
         Assert.Empty(fresh.Calls);
         Assert.False(old.IsStopped);
+        Assert.Null(restart.LogFields());                                  // no restart logged for it
+        // cancelled while the fresh worker starts: logged as tried and cancelled, never as a restart that worked
+        using var during = new CancellationTokenSource();
+        var slow = new CheckerRestart((_, c) => { during.Cancel(); return Task.Delay(Timeout.Infinite, c).ContinueWith(_ => (WorkerClient)null!, TaskScheduler.Default); },
+                                      (_, _) => Task.FromResult<ProjectRequest?>(Request));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => slow.AskAsync(old, Request, new Sent().Ask, cancel: during.Token));
+        Assert.Equal("cancelled", slow.LogFields()!["failed"]);
+        Assert.Null(slow.LogFields()!["new_worker"]);
     }
 
     /// <summary>Two checks on one worker (the pane's and the check by file): the one whose request waited behind the
@@ -384,16 +395,29 @@ public sealed class CheckerRestartTests
         string Src(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", f))
                                     .Replace("\r\n", "\n", StringComparison.Ordinal);
         var run = Src("CheckRun.cs");
-        Assert.Contains("var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside)", run, StringComparison.Ordinal);
-        Assert.Contains("CheckProjectCommand.Prepare(outside, inside, Task.FromResult(fresh), Anyway).Request", run, StringComparison.Ordinal);
+        Assert.Contains("var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside, var place)", run, StringComparison.Ordinal);
+        Assert.Contains("CheckProjectCommand.Prepare(outside, inside, Task.FromResult(fresh), Anyway, place).Request", run, StringComparison.Ordinal);
         Assert.Contains("report, restart);", run, StringComparison.Ordinal);
         Assert.Contains("Restarted(restart, Log, Ticket);", run, StringComparison.Ordinal);
         Assert.Contains("Trial.Log(\"worker_restarted\"", run, StringComparison.Ordinal);
-        Assert.Contains("_check.Models = (outside, inside);", Src("CheckRead.cs"), StringComparison.Ordinal);
+        // the request made again from the same read and with Setup's place as it was at that read
+        var read = Src("CheckRead.cs");
+        Assert.Contains("var place = SetupRun.Place;", read, StringComparison.Ordinal);
+        Assert.Contains("_check.Models = (outside, inside, place);", read, StringComparison.Ordinal);
+        Assert.Contains("CheckProjectCommand.Prepare(outside, inside, worker, anyway, place)", read, StringComparison.Ordinal);
         var project = Src("CheckProject.cs");
-        Assert.Contains("read: (o, i) => models = (o, i)", project, StringComparison.Ordinal);
-        Assert.Contains("Prepare(outside, inside, Task.FromResult(fresh), anyway).Request", project, StringComparison.Ordinal);
-        Assert.Contains("restart.AskAsync(await Trial.WorkerAsync().ConfigureAwait(false), request, Ask)", project, StringComparison.Ordinal);
+        Assert.Contains("read: (o, i, p) => models = (o, i, p)", project, StringComparison.Ordinal);
+        Assert.Contains("Prepare(outside, inside, Task.FromResult(fresh), anyway, place).Request", project, StringComparison.Ordinal);
+        Assert.Contains("place: place).GetAwaiter().GetResult()", project, StringComparison.Ordinal);
+        Assert.DoesNotContain("place: SetupRun.Place", project, StringComparison.Ordinal);
+        // the check by file reads and sends on one worker: a request never goes to a worker its read didn't ask
+        var byFile = project[project.IndexOf("    internal static Ran Run(", StringComparison.Ordinal)..];
+        byFile = byFile[..byFile.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(byFile, @"Trial\.WorkerAsync\(\)"));
+        Assert.Contains("restart.AskAsync(await worker.ConfigureAwait(false), request, Ask)", byFile, StringComparison.Ordinal);
+        // a read's question on a worker another check's restart stopped: asked once of the fresh worker
+        Assert.Contains("catch (WorkerStoppedException) when (client.StoppedBecause == CheckerRestart.Why)\n            {\n                var fresh = await Trial.WorkerAsync().WaitAsync(cancel).ConfigureAwait(false);", project, StringComparison.Ordinal);
+        Assert.Contains("return Answered(Asked(client, lot, objects, buildings, definitions, cancel), asked);", project, StringComparison.Ordinal);
         Assert.Contains("CheckRun.Restarted(restart, log, null);", project, StringComparison.Ordinal);
         var trial = Src("Trial.cs");
         var restartAsync = trial[trial.IndexOf("    internal static Task<WorkerClient> RestartAsync(", StringComparison.Ordinal)..];
@@ -402,7 +426,10 @@ public sealed class CheckerRestartTests
                     restartAsync.IndexOf("cancel.ThrowIfCancellationRequested();", StringComparison.Ordinal));
         Assert.Contains("switch (CheckerRestart.Choose(App.Worker, _starting is { IsCompleted: false }, old))", restartAsync, StringComparison.Ordinal);
         Assert.Contains("_ = old.StopBetweenRequestsAsync(CheckerRestart.Why);", restartAsync, StringComparison.Ordinal);
+        // launched (its clone found) before the old worker is stopped: a missing clone leaves the old worker serving
+        Assert.True(restartAsync.IndexOf("var launched = Launch();", StringComparison.Ordinal) is var l && l > 0 &&
+                    l < restartAsync.IndexOf("_ = old.StopBetweenRequestsAsync(", StringComparison.Ordinal));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(trial, @"WorkerClient\.StartAsync\("));
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(trial, @"return Launch\(\);").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(trial, @"return Launch\(\);"));
     }
 }

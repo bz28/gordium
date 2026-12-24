@@ -520,8 +520,10 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// no panel, nothing to keep free); everything in the log, whatever happens.</summary>
     internal static Ran Run(Document doc, RevitApplication app, Dictionary<string, object?> log, bool anyway = false)
     {
-        (RevitModel Outside, RevitModel Inside)? models = null;
-        var prepared = ReadModel(doc, app, log, Trial.WorkerAsync(), anyway, read: (o, i) => models = (o, i));
+        (RevitModel Outside, RevitModel Inside, PlaceInfo? Place)? models = null;
+        // one worker for the read's question and the send: a request is never sent to a worker its read didn't ask (GOD-189)
+        var worker = Trial.WorkerAsync();
+        var prepared = ReadModel(doc, app, log, worker, anyway, read: (o, i, p) => models = (o, i, p));
         if (prepared.Request is not { } request)
         {
             Trial.Log("check_project", log);
@@ -534,14 +536,14 @@ public sealed class CheckProjectCommand : IExternalCommand
         // 3 minutes on the trial laptop under load, every silence 15 s)
         // and asked again, once, of a checker started afresh when Gordium's files changed on disk since it started (GOD-189)
         // (its request made again from the same read, the fresh worker answering the read's questions)
-        var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside)
-            ? Task.Run(() => Prepare(outside, inside, Task.FromResult(fresh), anyway).Request, cancel)
+        var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside, var place)
+            ? Task.Run(() => Prepare(outside, inside, Task.FromResult(fresh), anyway, place).Request, cancel)
             : Task.FromResult<ProjectRequest?>(null));
         static Task<CheckResult> Ask(WorkerClient w, ProjectRequest r) => ProjectCheck.SendAsync(w, r, silence: CheckFailures.FirstSilence);
         CheckResult result;
         try
         {
-            result = Task.Run(async () => await restart.AskAsync(await Trial.WorkerAsync().ConfigureAwait(false), request, Ask)
+            result = Task.Run(async () => await restart.AskAsync(await worker.ConfigureAwait(false), request, Ask)
                                                        .ConfigureAwait(false))
                          .GetAwaiter().GetResult();
         }
@@ -560,7 +562,7 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// logged with whatever was read, a failure's too). <paramref name="worker"/> is the worker being started: waited
     /// for here only when the read asks it which objects are left out.</summary>
     internal static ProjectPrepared ReadModel(Document doc, RevitApplication app, Dictionary<string, object?> log, Task<WorkerClient> worker,
-                                              bool anyway = false, Action<RevitModel, RevitModel>? read = null)
+                                              bool anyway = false, Action<RevitModel, RevitModel, PlaceInfo?>? read = null)
     {
         var steps = new ReadSteps();
         using var keep = ReadSteps.Begin(steps);
@@ -576,27 +578,30 @@ public sealed class CheckProjectCommand : IExternalCommand
     }
 
     private static ProjectPrepared ReadModel(Document doc, RevitApplication app, Dictionary<string, object?> log, Task<WorkerClient> worker,
-                                             ReadSteps steps, bool anyway, Action<RevitModel, RevitModel>? read = null)
+                                             ReadSteps steps, bool anyway, Action<RevitModel, RevitModel, PlaceInfo?>? read = null)
     {
         var sw = Stopwatch.StartNew();
         // both reads on Revit's thread, one after the other, of the same document: the same phases and options
         var outside = ReadSteps.Time("outside", () => RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance));
         var inside = ReadSteps.Time("inside", () => RevitInterior.Model(doc));
-        read?.Invoke(outside, inside);
-        var prepared = Prepare(outside, inside, worker, anyway);
+        var place = SetupRun.Place;
+        read?.Invoke(outside, inside, place);
+        var prepared = Prepare(outside, inside, worker, anyway, place);
         Logged(log, outside, prepared, steps, sw.Elapsed.TotalSeconds);
         return prepared;
     }
 
     /// <summary>The request made from the read's two models (on any thread: nothing in it calls Revit, a curved lot
-    /// line's points having been worked out during the read, LotCurvePoints).</summary>
-    internal static ProjectPrepared Prepare(RevitModel outside, RevitModel inside, Task<WorkerClient> worker, bool anyway)
+    /// line's points having been worked out during the read, LotCurvePoints), with <paramref name="place"/>: Setup's
+    /// place and code books as they were at the read (SetupRun.Place, read on Revit's thread), the same when the request
+    /// is made again for a restarted worker (GOD-189).</summary>
+    internal static ProjectPrepared Prepare(RevitModel outside, RevitModel inside, Task<WorkerClient> worker, bool anyway, PlaceInfo? place)
     {
         // (its two readers timed apart, prepare.interior_reader and prepare.site_reader, the worker's left-out answer in
         // the second as prepare.left_out_ask)
         // the place the address is in, as the worker decided it with the Setup options (null: none known, so the worker places the address itself; with no address nothing is sent)
         return ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,
-                                                                         timed: name => ReadSteps.Step(name), place: SetupRun.Place).GetAwaiter().GetResult());
+                                                                         timed: name => ReadSteps.Step(name), place: place).GetAwaiter().GetResult());
     }
 
     /// <summary>What the read gave, in the log (Revit's thread: the check's log line is written there): its seconds,
@@ -649,7 +654,24 @@ public sealed class CheckProjectCommand : IExternalCommand
                 asked.Dispose();
                 throw;
             }
-            return Answered(new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel), asked);
+            return Answered(Asked(client, lot, objects, buildings, definitions, cancel), asked);
+        }
+
+        /// <summary>The question asked of <paramref name="client"/>; when another check's restart stopped it before it
+        /// took the question (GOD-189: <see cref="CheckerRestart.Why"/>), asked once of the session's fresh worker
+        /// (launched after that stop, so it reads Gordium's files as they are now). The check's send then restarts too.</summary>
+        private static async Task<IReadOnlyList<LeftOutDecision>> Asked(WorkerClient client, JsonObject? lot, JsonArray objects,
+                                                                        JsonArray buildings, JsonObject definitions, CancellationToken cancel)
+        {
+            try
+            {
+                return await new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel).ConfigureAwait(false);
+            }
+            catch (WorkerStoppedException) when (client.StoppedBecause == CheckerRestart.Why)
+            {
+                var fresh = await Trial.WorkerAsync().WaitAsync(cancel).ConfigureAwait(false);
+                return await new WorkerLeftOut(fresh).AskAsync(lot, objects, buildings, definitions, cancel).ConfigureAwait(false);
+            }
         }
 
         private static async Task<IReadOnlyList<LeftOutDecision>> Answered(Task<IReadOnlyList<LeftOutDecision>> answer, ReadSteps.Timer asked)

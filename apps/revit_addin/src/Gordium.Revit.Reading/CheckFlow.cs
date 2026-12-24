@@ -295,10 +295,10 @@ public sealed class CheckFlow
 /// and says so (GOD-185 part 3: a refusal's or a dropped law's <see cref="Protocol.FilesChanged"/>). Then the check
 /// asks its <c>fresh</c> for a worker started after that answer came (the old one stopped between requests), and
 /// asks it the same check, once, its request made again from the same read of the model with the fresh worker
-/// answering the request's own questions (which objects are left out: the old worker's code answered them), so no
-/// part of it is the old code's: the architect gets the rows of the files as they are now, with no restart of Revit.
+/// answering the request's own questions (which objects are left out: the old worker's code answered them), Setup's
+/// place and code books as they were at the read (the architect's choices, carried over): the architect gets the rows of the files as they are now, with no restart of Revit.
 /// Never a loop: at most one restart per check, and a fresh worker that still says its files changed (they changed
-/// again) is shown as it says, with #653's own words. Nothing is ever kinder for it: the old answer was all needs
+/// again) is shown as it says, with #653's own words and no restart line. Nothing is ever kinder for it: the old answer was all needs
 /// review, and the new one is the checker's own.
 /// </summary>
 /// <param name="fresh">A worker launched after the old one's answer came (the old one given), the old one stopped: the
@@ -325,6 +325,9 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
 
     /// <summary>Why the worker was restarted, for the log (<c>worker_restarted</c>).</summary>
     public const string Why = "Gordium's files changed, or couldn't be read, since the checker started";
+
+    /// <summary>The log's <c>failed</c> when the fresh worker's answer still says its files changed.</summary>
+    public const string StillChanged = "the fresh checker says Gordium's files changed too";
 
     private int _tried;
 
@@ -377,14 +380,15 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
 
     /// <summary>The check asked again of a fresh worker: once only (a second call gives <paramref name="asWas"/>), not
     /// after a cancel; <paramref name="asWas"/> (the old answer, or its refusal thrown) when no fresh worker can be
-    /// had; else the fresh worker's own answer (marked <see cref="CheckResult.AfterRestart"/>) or its own failure.</summary>
+    /// had; else the fresh worker's own answer (marked <see cref="CheckResult.AfterRestart"/>, unless it too says the files
+    /// changed: then shown as it says) or its own failure.</summary>
     internal async Task<CheckResult> AgainAsync(WorkerClient old, Func<CheckResult> asWas,
                                                 Func<WorkerClient, ProjectRequest, Task<CheckResult>> ask,
                                                 IProgress<string>? step, CancellationToken cancel)
     {
+        cancel.ThrowIfCancellationRequested();              // a cancelled check never restarts, nor logs one
         if (Interlocked.Exchange(ref _tried, 1) == 1)
             return asWas();
-        cancel.ThrowIfCancellationRequested();
         var oldId = old.ProcessId;                          // read now: the old worker is stopped and disposed next
         Old = oldId;
         step?.Report(Step);
@@ -393,7 +397,12 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
         {
             client = await fresh(old, cancel).WaitAsync(cancel).ConfigureAwait(false);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            Failed = "cancelled";
+            throw;
+        }
+        catch (Exception e)
         {
             Failed = $"{e.GetType().Name}: {e.Message}";
             return asWas();                                  // the old answer: every law it dropped needs review
@@ -410,7 +419,12 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
         {
             request = await remake(client, cancel).ConfigureAwait(false);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            Failed = "cancelled";
+            throw;
+        }
+        catch (Exception e)
         {
             Failed = $"the check's request couldn't be made again: {e.GetType().Name}: {e.Message}";
             return asWas();
@@ -420,7 +434,20 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
             Failed = "the check's request couldn't be made again";
             return asWas();
         }
-        return (await ask(client, request).ConfigureAwait(false)).FromRestartedWorker();
+        CheckResult again;
+        try
+        {
+            again = await ask(client, request).ConfigureAwait(false);
+        }
+        catch (WorkerRefusedException e) when (e.FilesChanged)
+        {
+            Failed = StillChanged;                           // its refusal shown as it says
+            throw;
+        }
+        if (!again.FilesChanged)
+            return again.FromRestartedWorker();
+        Failed = StillChanged;                               // changed again: shown as it says, never "as they are now"
+        return again;
     }
 }
 

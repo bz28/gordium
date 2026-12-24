@@ -178,14 +178,14 @@ public sealed class ReadStepsTests
         Assert.DoesNotContain("worker_start", source);
         // (UI polish PR 5: the wait's failure is the checker's, WorkerUnavailableException; the step is still timed)
         Assert.Contains("client = ReadSteps.Time(\"worker_wait\", () => worker.GetAwaiter().GetResult());", source);
-        Assert.Contains("return Answered(new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel), asked);", source);
+        Assert.Contains("return Answered(Asked(client, lot, objects, buildings, definitions, cancel), asked);", source);   // GOD-189: asked again of a restarted worker
         // GOD-6: the left-out question timed whole, ended when its answer is in or it throws; the two readers timed apart
         var lf = source.Replace("\r\n", "\n");
         Assert.Contains("var asked = ReadSteps.Step(\"prepare.left_out_ask\");", lf);
         Assert.Equal(2, Count(lf, "asked.Dispose();\n                throw"));
         Assert.Contains("finally\n            {\n                asked.Dispose();", lf);
         Assert.Contains("return ReadSteps.Time(\"prepare\", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,\n" +
-                        "                                                                         timed: name => ReadSteps.Step(name), place: SetupRun.Place).GetAwaiter().GetResult());", lf);
+                        "                                                                         timed: name => ReadSteps.Step(name), place: place).GetAwaiter().GetResult());", lf);
         Assert.Contains("using (ReadSteps.Step(\"log_request\"))", source);
         // logged whatever was read (Logged: sent or not), and on a failure (then rethrown)
         Assert.Equal(2, Count(source, "log[\"read_steps\"] = steps.ToLog();"));
@@ -197,14 +197,14 @@ public sealed class ReadStepsTests
         Assert.Contains("using (ReadSteps.Begin(_steps))\n                end = _sliced.Step();", sliced);
         Assert.Contains("using (ReadSteps.Step(\"outside\"))\n            foreach (var said in RevitRead.Slices(", sliced);
         Assert.Contains("using (ReadSteps.Step(\"inside\"))\n            foreach (var said in RevitInterior.Slices(", sliced);
-        Assert.Contains("using (ReadSteps.Begin(steps))\n                    return (Prepared: CheckProjectCommand.Prepare(outside, inside, worker, anyway)", sliced);
+        Assert.Contains("using (ReadSteps.Begin(steps))\n                    return (Prepared: CheckProjectCommand.Prepare(outside, inside, worker, anyway, place)", sliced);
         Assert.Contains("CheckProjectCommand.Logged(_check.Log, outside, prepared, _steps, ", sliced);
         Assert.Equal(2, Count(sliced, "_check.Log[\"read_steps\"] = _steps.ToLog();"));
         Assert.Equal(2, Count(sliced, "_check.Log[\"read_slices\"] = Slices();"));
         // the request sent is the one prepared, as before: never with the steps
         // (sent off Revit's thread by CheckFlow.Send for the panel; on this thread for a check asked for by file)
         // (and asked again of a fresh worker, its request made again, when Gordium's files changed: GOD-189)
-        Assert.Contains("restart.AskAsync(await Trial.WorkerAsync().ConfigureAwait(false), request, Ask)", source);
+        Assert.Contains("restart.AskAsync(await worker.ConfigureAwait(false), request, Ask)", source);
         Assert.Contains("ProjectCheck.SendAsync(w, r, silence: CheckFailures.FirstSilence)", source);
         // timed as the pane's Check: stopped only on the checker's silence (PR #319: three stories' routes take minutes)
         Assert.Contains("silence: CheckFailures.FirstSilence", source);

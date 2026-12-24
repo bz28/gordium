@@ -86,7 +86,8 @@ public sealed class WorkerTimeoutException : WorkerException
 }
 
 /// <summary>This client stopped its worker after an earlier failure (a timeout, a crash, an answer it couldn't
-/// trust, a cancel). Start a new <see cref="WorkerClient"/>; the worker keeps nothing between requests, so nothing
+/// trust, a cancel), or between requests to restart it (<see cref="WorkerClient.StopBetweenRequestsAsync"/>, its why in
+/// <see cref="WorkerClient.StoppedBecause"/>). Start a new <see cref="WorkerClient"/>; the worker keeps nothing between requests, so nothing
 /// is lost.</summary>
 public sealed class WorkerStoppedException : WorkerException
 {
