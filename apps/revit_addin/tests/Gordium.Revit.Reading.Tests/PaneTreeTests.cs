@@ -205,7 +205,10 @@ public sealed class PaneTreeTests
             var node = JsonNode.Parse(File.ReadAllText(Path.Combine(UxAnswers.Here, "answers", file), Encoding.UTF8))!["result"]!.AsObject();
             var r = UxAnswers.Parse(node);
             if (CheckSetCatalog.Of(r.Raw) is null)
+            {
+                MadeAnswers.NotLeftOut(file, "it has no check sets");
                 continue;
+            }
             var m = Model(r);
             AssertAddsUp(m);
             // and no filter hides a fail, nor shows a pass that isn't one
