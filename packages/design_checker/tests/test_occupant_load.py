@@ -2510,7 +2510,7 @@ def test_a_doors_other_story_held_back_is_told_by_that_storys_own_reason_never_n
     why = occupant_load._story_why(story)
     assert "the lower reading" not in why and why in story["not_measured"]["story_occupant_load"], why
     if words:
-        assert "k2 lies partly or wholly outside the story's inner outline" in why and words in why, why
+        assert "(k2) lies partly or wholly outside the story's inner outline" in why and words in why, why   # GOD-173
     else:
         assert "inner outline" not in why, why
     for roof in (False, True):
