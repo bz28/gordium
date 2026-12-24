@@ -284,6 +284,7 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `pin_off_leaf` | the hinge pin stands {off} in back from the leaf's hinge-side corner (behind the face it swings toward, or toward the hinge jamb; within 1/16 in is drawing noise): the leaf drawn isn't hung on that pin |
 | `door_stated_shape` | the door's maker's clear opening isn't a width, a height and a source: neither clear size counts |
 | `door_stated_keys` | the door's maker's clear opening gives more than its width, height and source (also {keys}): neither clear size counts |
+| `clear_test_stamp` | the {what}'s maker's clear opening rests on a test stamp (written by the Revit trial's Record houses, its size made up, not an architect's): its clear size isn't measured; confirm its type's clear opening |
 | `door_stated_no_source` | the door's maker's clear opening doesn't say where it comes from (its source, such as the maker's catalogue): neither clear size counts |
 | `door_drawn_unread` | the door's clear {what} is drawn but can't be measured from the drawing ({reason}): the maker's stated one alone could be more than the door as drawn, so neither counts |
 | `not_positive` | {what} is {value} in: not more than zero |

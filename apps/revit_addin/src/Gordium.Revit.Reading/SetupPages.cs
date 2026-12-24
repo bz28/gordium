@@ -180,12 +180,16 @@ public static class SetupSummary
     /// <summary>The open set's key prefix for code books confirmed with the facts as they are.</summary>
     public const string ConfirmedPrefix = "books_confirmed:";
 
+    /// <summary>Step 1's line's words while the occupancy groups shown wait to be confirmed for the use (GOD-64).</summary>
+    public const string ConfirmGroupsWords = "groups to confirm";
+
     /// <summary>A fact as the form holds it: chosen and not saved, else saved; null when blank.</summary>
     private static string? Held(SetupField f, SetupDraft? draft) =>
         (draft?.Chosen(f.Mark) ?? f.CurrentChoice?.Value ?? f.Current) is { } v && v.Trim().Length > 0 ? v.Trim() : null;
 
-    /// <summary>A choice's label ("Multiple family dwelling"), or the value itself.</summary>
-    private static string Label(SetupField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
+    /// <summary>A choice's plain name ("Multiple family dwelling"), never the dropdown's zoning note (review round 1 of the
+    /// GOD-64 wording fix), or the value itself.</summary>
+    private static string Label(SetupField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Name ?? value;
 
     /// <summary>Step 1's line: the address (or that none is given), then each of the facts the form holds, and how many of
     /// the facts are still blank ("12 Oak St · district R-3a · Multiple family dwelling · R-2 · 3 stories · 2 of 5 facts
@@ -206,9 +210,13 @@ public static class SetupSummary
         if (F(Marks.StoriesAboveGradePlane) is { } s && Held(s, draft) is { } stories)
             parts.Add(stories == "1" ? "1 story" : stories + " stories");
         var facts = SetupSteps.Of(screen, draft).Where(SetupSteps.IsFact).ToList();
-        var blank = facts.Count(x => !x.Done);
+        // a value shown and waiting to be confirmed (the groups set for another use) isn't blank: said apart (GOD-64 live
+        // eval: "1 of 5 facts blank" with R-2 shown)
+        var blank = facts.Count(x => !x.Done && !x.ToConfirm);
         if (blank > 0)
             parts.Add($"{blank} of {facts.Count} facts blank");
+        if (facts.Any(x => !x.Done && x.ToConfirm))
+            parts.Add(ConfirmGroupsWords);
         return string.Join(" · ", parts);
     }
 
@@ -306,14 +314,12 @@ public static class SetupSummary
         return total == 0 ? "Nothing else to answer" : $"{answered} of {total} answered · {Optional}";
     }
 
-    /// <summary>Step 4's facts counted (MoreLine's numbers): answered, and in all.</summary>
+    /// <summary>Step 4's facts counted (MoreLine's numbers): answered, and in all, from the one list the step draws
+    /// (<see cref="MoreFacts.Asked"/>).</summary>
     private static (int Answered, int Total) MoreCounts(SetupScreen screen, SetupDraft? draft)
     {
-        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
-        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
-                               .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
-                               .DistinctBy(f => f.Mark.Guid).ToList();
-        return (fields.Count(f => Held(f, draft) is not null), fields.Count);
+        var four = MoreFacts.Asked(screen, draft);
+        return (four.Answered(draft), four.Total);
     }
 
     /// <summary>Said after step 4's count (the design pass, screen 6: "2 of 94 answered · optional"): its facts are never
@@ -402,6 +408,23 @@ public static class SetupSources
 
     /// <summary>The occupancy group from the use (<see cref="GroupSuggestion"/>: the Building Code names that use in one group).</summary>
     public const string Use = "From the use";
+
+    /// <summary>The source the form's chip says beside <paramref name="mark"/>'s value (<see cref="SetupDraft.SourceOf"/>),
+    /// or null. "From the use" only while the groups are what the use now chosen suggests (<see cref="GroupSuggestion"/>)
+    /// and don't wait to be confirmed for it (<see cref="GroupsFollowUse.Stale"/>): never beside groups that came from an
+    /// earlier use (GOD-64 live re-check: R-2 from a multiple family dwelling read as Gordium's suggestion for a bed and
+    /// breakfast; review: kept with "Keep these groups", it came back).</summary>
+    public static string? Shown(SetupScreen screen, SetupDraft draft, MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(mark);
+        var source = draft.SourceOf(mark);
+        if (mark != Marks.OccupancyGroups || source != Use)
+            return source;
+        var use = draft.Chosen(Marks.Use) ?? screen.Fields.FirstOrDefault(f => f.Mark == Marks.Use)?.Current;
+        return GroupsFollowUse.Stale(screen, draft) is null && GroupSuggestion.For(use)?.Group == draft.Chosen(mark) ? source : null;
+    }
 
     /// <summary>The stories from the model's levels (<see cref="StoryCount"/>).</summary>
     public const string Levels = "From the model's levels";

@@ -63,7 +63,7 @@ internal static class RevitMarks
         Marked = Marked.SelectMany(c => new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType())
             .Select(e => Element(doc, e)).ToList(),
         Bindings = Bindings(doc),
-        ProjectMarks = doc.ProjectInformation is { } info ? Values(info) : new Dictionary<Guid, MarkValue>(),
+        ProjectMarks = doc.ProjectInformation is { } info ? Values(info, Marks.GroupsSetForUse) : new Dictionary<Guid, MarkValue>(),
         // the Setup form shows and takes a length in the project's units, as Revit's own dialogs do
         DisplayUnits = doc.GetUnits().GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId,
         AreaDisplayUnits = doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId,
@@ -81,7 +81,33 @@ internal static class RevitMarks
         Drawn = drawn?.Features,
         // what that read couldn't see (a link not loaded, a floor's outline not read): such a line is never "none"
         DrawnGaps = drawn?.Gaps ?? [],
+        // the stairs and the railings no stair hosts: Setup doesn't ask a blank "no stairs" or "no guards" tick while
+        // they are drawn (GOD-88)
+        StairsAndRailings = ReadStairsAndRailings(doc),
     };
+    }
+
+    /// <summary>Every model element in Stairs (a stair however drawn), and every Railing no stair hosts (a guard, as the
+    /// "no guards" tick reads one), each with its phase and design option (GOD-88). Null when they can't be listed: then
+    /// every tick is asked, as before.</summary>
+    private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)
+    {
+        try
+        {
+            DrawnFeature Feature(string kind, Element e) =>
+                new(kind, e.UniqueId, e.Name, e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id));
+            var list = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Stairs).WhereElementIsNotElementType()
+                .Where(e => !e.ViewSpecific).Select(e => Feature(NoneTicksDrawn.Stair, e)).ToList();
+            list.AddRange(new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_StairsRailing).WhereElementIsNotElementType()
+                .OfType<Railing>().Where(r => !r.ViewSpecific && !(r.HasHost && doc.GetElement(r.HostId) is Stairs))
+                .Select(r => Feature(NoneTicksDrawn.Guard, r)));
+            return list;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                       or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The elements the building checklist reads (plan A2), in this model and in each linked model loaded
@@ -497,10 +523,10 @@ internal static class RevitMarks
     }
 
     /// <summary>Every Gordium mark the element has, by GUID (never by name), as Revit gives it.</summary>
-    internal static Dictionary<Guid, MarkValue> Values(Element e)
+    internal static Dictionary<Guid, MarkValue> Values(Element e, params MarkDefinition[] more)
     {
         var values = new Dictionary<Guid, MarkValue>();
-        foreach (var m in Marks.All)
+        foreach (var m in Marks.All.Concat(more))
         {
             if (e.get_Parameter(m.Guid) is not { } p)
                 continue;

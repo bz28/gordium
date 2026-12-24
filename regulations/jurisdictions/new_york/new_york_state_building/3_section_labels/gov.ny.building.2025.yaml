@@ -19189,7 +19189,8 @@ labels:
       connection reaches the floor areas next to it), at a mall''s public entrances and its exit passageway and corridor entrances,
       at the roof or the highest landing with roof access per 1011.12 where the roof''s slope is under 4 in 12, and more where
       the fire code official asks (a floor''s most remote point over 150 feet from one, 200 feet sprinklered): a person''s
-      check (general.bc_905_4_class_i_hose_connections).'
+      check. Where the building states no Class I or Class III system, it is still asked while
+      905.3.1 (Class III standpipes by height) may require one (general.bc_905_4_class_i_hose_connections).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 280
@@ -19226,7 +19227,8 @@ labels:
     topic: means_of_egress
     reason: 'Where a Class I or Class III standpipe system is installed (Class III through 905.6 and 905.6.1), required or
       not (901.2), its risers and laterals not in an interior exit stairway have the fire resistance the building''s vertical
-      enclosures need (laterals left unenclosed in a building sprinklered throughout): a person''s check (general.bc_905_4_1_standpipe_protection).'
+      enclosures need (laterals left unenclosed in a building sprinklered throughout): a person''s check. Where the building states no Class I or Class III system, it is still asked while
+      905.3.1 (Class III standpipes by height) may require one (general.bc_905_4_1_standpipe_protection).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 280

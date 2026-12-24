@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "9459e168f0eba99bb34f87e527fcebcb3be707f34fdb29ef78d06180410feee1",
-  "G-001.svg": "646f6fe777f1c5ac43b45a5a1436ca2c14b1c0698e5434a16b4cd7afd3de9d07",
-  "G-002.svg": "6bc94b25196dcfc4fc249e7751cdcf49dd87eed2eed5b5bb32077a2e8c0feb87",
-  "LS-101.svg": "d77e85171e71b06f9550cb3f1e4f572670b6ef230b1aeaaad2ba809076d30f5e",
-  "LS-102.svg": "44640c14e3f2be4f7b55990b05e252c4c35f558dc8a2447b719925c545520cf8",
-  "code_analysis.csv": "6804ea6ca23e539d14703706529ad05e9a751474a11cb883eca5273243e53c57",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "23a1cb0f7433afc175507519e06f52cb8793947ce9eb1ac073c6426e5a20479a"
+  "A-601.svg": "4da1ae71e295839ad21db59015047f975c96707d20e30bbc73a7a1e58d7d519b",
+  "G-001.svg": "5797ad1cfec338cfb434d30f92e1c542d5b6a43657efec1797be63ae49cae5d6",
+  "G-002.svg": "a2bb746a92fa2a88d5179e19ab44f13f70b7de0f81ef59c3da591f0102365af8",
+  "LS-101.svg": "8b2f8b22f42b1f98440d4996973673df568780683c839fb851b1d60681054297",
+  "LS-102.svg": "83b28050eba35ce394e5b7c121bd99d04f5c8b5f707cdac7706abb49971eaa37",
+  "code_analysis.csv": "f1813d641bf1253fed379c6c68f45c26ccb200221b05d5028b34eece477a76a0",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "69c686ec481773bd6338989276f9f5ffbebd52060ff1409323a6f33fba8e8b9d"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "1bc52068a21a6a968c40bb594aa023fe6aeaab7933b80e752995fb66969b14bc"
+  "new_york/new_york_state": "cc540f2a0571613d45b2acf13d78b8ae8428b95ed06ad36ae5c2ac15203831c9"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "91845b0a91a812f69e4cc79c0ad97c117e19e80547931535d121fa69b5ee2f5c"
+  "new_york/ithaca_city": "5c74989ac8ef3df0343a3b51b4efd376ae57be63683161ae1300c58b329ad713"
  },
- "worker_fingerprint": "8e051e2fa00d25f7574a9c1462e8e41098132ad73aa5a5e93e1a06c1b3c635f7"
+ "worker_fingerprint": "4f641415bf8f5283f274c9ad0c3bc06be1540ceeb0c44742ab132f63da093d63"
 }

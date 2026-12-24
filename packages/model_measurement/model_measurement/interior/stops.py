@@ -189,6 +189,9 @@ STOPS = {
                          "size counts",
     "door_stated_keys": "the door's maker's clear opening gives more than its width, height and source (also "
                         "{keys}): neither clear size counts",
+    "clear_test_stamp": "the {what}'s maker's clear opening rests on a test stamp (written by the Revit trial's Record "
+                        "houses, its size made up, not an architect's): its clear size isn't measured; confirm "
+                        "its type's clear opening",
     "door_stated_no_source": "the door's maker's clear opening doesn't say where it comes from "
                              "(its source, such as the maker's catalogue): neither clear size counts",
     "door_drawn_unread": "the door's clear {what} is drawn but can't be measured from the drawing ({reason}): the "
