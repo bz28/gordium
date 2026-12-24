@@ -105,8 +105,11 @@ def test_an_answer_outranks_the_reading():
     two = [_rule("x.a", [dict(READING, also_decides=["x.b"])], [picks]), _rule("x.b")]
     assert readings.on_rules(two, lambda r: "§1")["x.b"][0]["text"] == \
         "Answered (§1): Yes, we agree. (answered by Luke Evans, 2026-12-24)"
-    other = dict(picks, reading="r2")
-    assert readings.on_rules([_rule("x.a", [READING], [other])]) == {}
+    # review round 3: an answer that picks anything else (or names no reading) is shown, never dropped: the rule's
+    # formula is written to the reading, so the row still rests on it
+    for other in (dict(picks, reading="r2"), {k: v for k, v in picks.items() if k != "reading"}):
+        (got_other,) = readings.on_rules([_rule("x.a", [READING], [other])])["x.a"]
+        assert got_other["kind"] == "answer" and got_other["text"].startswith("Answered: Yes, we agree.")
     elsewhere = dict(picks, question="Another question?")
     assert readings.on_rules([_rule("x.a", [READING], [elsewhere])])["x.a"][0]["kind"] == "reading"
 
@@ -208,13 +211,14 @@ def test_the_13d_reading_also_decides_table_1017_2s_row():
              if f.get("kind") == "reading"}
     assert found[("general.bc_1006_2_2_6_r3_r4_nfpa_13d", "nfpa_13d_installed")] == [
         {"rule": "general.bc_table_1017_2_a_e_f1_m_r_s1",
-         "when": 'occupancy_group in ["R-3", "R-4"] and not sprinklered_903_3_1_3'}]
+         "when": 'occupancy_group in ["R-3", "R-4", "mixed"] and not sprinklered_903_3_1_3'}]
     linked = {k for j in JURISDICTIONS for p in rulebook_paths(rules_folder(j)) for r in (load(p) or {}).get("rules") or []
               for f in r.get("findings") or [] if f.get("also_decides") for k in [(r["id"], f["id"])]}
     assert linked == {("general.bc_1006_2_2_6_r3_r4_nfpa_13d", "nfpa_13d_installed")}
     got = readings.on_rules(rules, lambda r: "1006.2.2.6")
     assert [g["text"] for g in got["general.bc_table_1017_2_a_e_f1_m_r_s1"]] == [
-        "Gordium's reading (1006.2.2.6) · yours to confirm: Only where the building is equipped with a 13D system"]
+        "Gordium's reading (1006.2.2.6) · yours to confirm: 1006.2.2.6's travel limits (125 ft for R-3, 75 ft for "
+        "R-4) apply only where the building is equipped with a 13D system"]
     rules = copy.deepcopy(rules)                                 # revert the link: the row says nothing of it
     for r in rules:
         for f in r.get("findings") or []:

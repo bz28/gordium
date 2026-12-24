@@ -14,11 +14,12 @@ BUILDING = next(law for law in egress.laws(ITHACA)["laws"] if law["scope"] == co
 RULES = {r["id"]: r for r in BUILDING["rules"]}
 TABLE = "general.bc_table_1017_2_a_e_f1_m_r_s1"
 R13D = "general.bc_1006_2_2_6_r3_r4_nfpa_13d"
-LINE = "yours to confirm: Only where the building is equipped with a 13D system"
+LINE = ("yours to confirm: 1006.2.2.6's travel limits (125 ft for R-3, 75 ft for R-4) apply only where the building "
+        "is equipped with a 13D system")
 
 
-def _values(system: str, group: str = "R-3") -> dict:
-    building = {"occupancy_groups": [group], "sprinkler_system": system, "special_egress_spaces": False,
+def _values(system: str, group="R-3") -> dict:
+    building = {"occupancy_groups": group if isinstance(group, list) else [group], "sprinkler_system": system, "special_egress_spaces": False,
                 "assembly_fixed_seating": False, "assembly_spaces": False, "building_has_atrium": False,
                 "egress_balcony_increase_taken": False}
     return {**code_scope.building_measures(building), set_aside.GIVEN: code_scope._given(building)[0]}
@@ -61,11 +62,14 @@ def test_a_sprinklered_r3_s_travel_row_shows_the_13d_reading_it_rests_on():
 
 @pytest.mark.parametrize("group, system, travel", [
     ("R-3", "nfpa_13r", 200),
-    # review round 2: read literally, 1006.2.2.6 caps every R-3 at 125 ft (903.2.8 permits 13D in every R-3),
+    # review round 2: read literally, 1006.2.2.6 caps every R-3 at 125 ft (903.2.8.1 permits 13D in every R-3),
     # unsprinklered too, so an unsprinklered R-3's 150 ft passes Table 1017.2's 200 ft on the reading
     ("R-3", "none", 150),
-    ("R-4", "none", 100),             # R-4: 75 ft literally
+    ("R-4", "none", 100),             # R-4 Condition 1: 75 ft literally (903.2.8.2); its condition is never stated
     ("R-4", "nfpa_13", 100),
+    # review round 3: two or more groups, R-3 among them: the person checking the R-3 part is told the reading
+    (["R-3", "B"], "nfpa_13", 200),
+    (["R-4", "M"], "none", 100),
 ])
 def test_every_r3_or_r4_without_13d_rests_on_it_too(group, system, travel):
     outcome, (item,) = _items([TABLE], system, travel, group)[TABLE]

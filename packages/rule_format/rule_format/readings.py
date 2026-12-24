@@ -14,13 +14,15 @@ Which rows (`on_rules`):
   The ids are data, checked by `also_decides_problems`, never guessed from shared fact names. An entry may say
   `{rule, when}`: `when` is a condition on that rule's own row values, naming only facts the rule reads, for the
   rows the reading settles (Table 1017.2 covers A, E, F-1, M, R and S-1; the 13D reading settles an R-3's or R-4's
-  row unless a 13D system is installed, unsprinklered included, as the literal reading caps every one at 125 or 75
-  ft: a store's row never asks about it, review rounds 1 and 2). A row whose values can't answer it shows the reading
-  (`decides`): shown once too often, never missed.
+  row unless a 13D system is installed, unsprinklered included, as the literal reading caps every R-3 at 125 ft and
+  every R-4 Condition 1 at 75 ft; and a building of two or more groups, which may hold one: a store's row never asks
+  about it, review rounds 1 to 3). A row whose values can't answer it shows the reading (`decides`): shown once too
+  often, never missed.
 
-An answer from the architects or the City outranks a reading and replaces it (as interpretations.finding does): one
-that picks the reading (`reading: <its id>`) is shown as the answer, with who gave it; one to the same question that
-picks anything else drops the reading's line.
+An answer from the architects or the City outranks a reading and replaces it: any answer to the reading's question
+is shown in its place, with who gave it ("Answered: …"). An answer that picks something else is shown too, never
+dropped: the rule's formula is written to the reading, so a row checked by it rests on it until the rule is redrawn,
+and the answer says so where the architect looks (review round 3).
 
 The words (`reading_line`): "Gordium's reading · confirm with the City zoning office: <its first sentence>". The
 reader of a pane is the architect, so a reading the architects confirm reads "Gordium's reading · yours to confirm:
@@ -90,13 +92,11 @@ def answer_line(text: str, section: str | None = None) -> str:
 
 
 def _as_shown(rule: dict, f: dict) -> dict | None:
-    """A reading as it is shown, or None where an answer replaces it with another reading."""
+    """A reading as it is shown: an answer to its question in its place (whichever reading it picks), else itself."""
     for a in _list(rule.get("answers")):
         if not isinstance(a, dict) or a.get("question") != f.get("question"):
             continue
-        if a.get("reading") == f.get("id"):
-            return {"kind": "answer", "text": f"{' '.join(str(a.get('answer')).split())} ({_who(a)})"}
-        return None
+        return {"kind": "answer", "text": f"{' '.join(str(a.get('answer')).split())} ({_who(a)})"}
     return {"kind": "reading"}
 
 
