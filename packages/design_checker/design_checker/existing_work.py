@@ -1147,7 +1147,8 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
         out.insert(0, own_item(GOVERNS_ID, GOVERNS_NAME, present.REVIEW,
                                GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
                                                   else "the method can't be read: " + "; ".join(bad))
-                               .replace(ALL_REVIEW, LIFTED_REVIEW if lift else ALL_REVIEW) + said))
+                               .replace(ALL_REVIEW, LIFTED_REVIEW if lift else ALL_REVIEW) + said
+                               + level_set_aside_words(building, values)))
         out[0]["causes"] = [cause(True)]
         # the groups before the change asked only where they would change a row: a Chapter 10 rule's pass or fail here
         waiting = any(i.get("rule") in chapter_10() and i.get("status") in (present.COMPLIES, present.MET, present.FAILS)
@@ -1650,6 +1651,52 @@ def two_ways(building, values) -> list[str]:
     return [k for k in WORK_FACTS if k in building and k in values and building[k] != values[k]]
 
 
+LEVEL_SET_ASIDE = (". The alteration level stated ({level}; Gordium: Alteration level) isn't read: the Existing Building "
+                   "Code uses it only under the work area method (Chapters 6 to 12; 301.3.2), and {method}. Clear it, unless "
+                   "the work follows the work area method: then state that method (Gordium: Existing building method)")
+LEVEL_METHOD_WORDS = {"prescriptive": "the method stated is prescriptive", "performance": "the method stated is performance",
+                      None: "no method is stated"}
+
+
+def level_read(building, values=None) -> bool:
+    """Whether the stated alteration level is read: only under the work area method, stated and read (`stated`: the
+    building block's over the check's values, never stated two ways). Every rule of the Existing Building Code that reads
+    the level sits behind work_area_method (its rulebook's applies_when), so under another method, or none, a level
+    kept from an earlier choice is set aside, never read: no level line, no chapter taken away by it (GOD-81)."""
+    got, _ = stated(building, values)
+    return got.get(METHOD) == "work_area" and METHOD not in two_ways(building, values)
+
+
+def level_given(building, values=None) -> str | None:
+    """The alteration level as given (the building block's over the check's values), in words, or None where none is:
+    "Level 2", or the words given where they aren't a level Gordium reads."""
+    said = [d[LEVEL_FACT] for d in (building, values) if isinstance(d, dict) and d.get(LEVEL_FACT) not in (None, "")]
+    if not said:
+        return None
+    return LEVEL_WORDS.get(said[0], f'"{said[0]}"') if isinstance(said[0], str) else f'"{said[0]}"'
+
+
+def level_set_aside_words(building, values=None) -> str:
+    """The words the Existing Building Code's line adds where a level is given but not read (level_read), else ""."""
+    level = level_given(building, values)
+    if level is None or level_read(building, values):
+        return ""
+    method = stated(building, values)[0].get(METHOD)
+    words = LEVEL_METHOD_WORDS.get(method) if METHOD not in two_ways(building, values) else None
+    if words is None or (method is None and any(isinstance(d, dict) and d.get(METHOD) not in (None, "")
+                                                for d in (building, values))):
+        words = "the method can't be read"
+    return LEVEL_SET_ASIDE.format(level=level, method=words)
+
+
+def without_level(building, values):
+    """(building, values) with the stated alteration level left out where it isn't read (level_read), else as given."""
+    if level_read(building, values):
+        return building, values
+    return ({k: v for k, v in building.items() if k != LEVEL_FACT} if isinstance(building, dict) else building,
+            {k: v for k, v in values.items() if k != LEVEL_FACT} if isinstance(values, dict) else values)
+
+
 def level_checked(building, interior, values=None):
     """The building block as the Existing Building Code's law reads it: the stated alteration level left out where
     level_contradiction says the work area drawn contradicts it (unknown: its rows need review)."""
@@ -1659,7 +1706,10 @@ def level_checked(building, interior, values=None):
 
 
 def level_items(law: dict, building, interior, own_item, values=None) -> list[dict]:
-    """The law's one line where the stated level and the work area drawn disagree (needs review), else none."""
+    """The law's one line where the stated level and the work area drawn disagree (needs review), else none; never
+    under another method than the work area method, or none, where the level isn't read (level_read)."""
+    if not level_read(building, values):
+        return []
     why = level_contradiction(building, interior, values)
     if not why:
         return []

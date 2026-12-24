@@ -100,8 +100,14 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             var listed = new Dictionary<PaneFilter, HashSet<string>>();
             foreach (var f in PaneTree.Filters)
             {
-                var rows = Opened(m, f).OfType<ListRowEntry>().ToList();
-                listed[f] = rows.Select(e => e.Row.Row.Id).ToHashSet(StringComparer.Ordinal);
+                var opened = Opened(m, f);
+                var rows = opened.OfType<ListRowEntry>().ToList();
+                // what the filter lists: its rows, and the fails letter's items (the Fail filter's list since GOD-28, its
+                // fails numbered there, never as rows: FailLetter.cs), each item every failing result of its rule
+                var lettered = opened.OfType<FailItemEntry>().SelectMany(i => i.Fail.Rows).ToList();
+                listed[f] = rows.Select(e => e.Row.Row.Id).Concat(lettered.Select(r => r.Id)).ToHashSet(StringComparer.Ordinal);
+                // the letter holds fails only
+                Assert.All(lettered, r => Assert.Equal(RowStatus.Fail, tally.Marks[r.Id].Status));
                 // only labels and grouping change: a result's status under any filter is its own (its verdict's)
                 Assert.All(rows, e => Assert.Equal(tally.Marks[e.Row.Row.Id].Status, e.Mark!.Status));
                 // only a row waiting on the architect says "Architect review"; a place not checked yet keeps its word

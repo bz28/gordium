@@ -180,6 +180,8 @@ def cite(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     utf8_console()
     if sys.argv[1:] == ["place", "--write"]:
         places.PLUGIN_FILE.write_text(places.plugin_file_text(), encoding="utf-8")

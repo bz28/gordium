@@ -71,7 +71,10 @@ def answer(interior: dict) -> dict:
     view = {"items": []}
     egress.add_to_view(view, got, found["place"])
     view["sections"] = [s for s in view["sections"] if s["key"] != "zoning"]
-    return {"id": 1, "ok": True, "result": {"view": view, "report_error": None}, "about": protocol.about()}
+    from design_checker.recorders import DROPPED
+    return {"id": 1, "ok": True, "result": {"view": view, "report_error": None,
+                                            **({DROPPED: got[DROPPED]} if got.get(DROPPED) else {})},
+            "about": protocol.about()}
 
 
 def main(src: Path, out: Path) -> dict:
@@ -79,9 +82,13 @@ def main(src: Path, out: Path) -> dict:
     if notes := published.ensure():        # Maine's certificate current, or no answer written (its rows would be
         raise SystemExit("not written: " + "; ".join(notes))   # needs review: the frozen law refused)
     got = answer(json.loads(src.read_text(encoding="utf-8")))
+    from design_checker.recorders import refuse_dropped
+    refuse_dropped(got, "the Odyssey answer")      # short of Maine's law: never written (GOD-185)
     out.write_text(json.dumps(got, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     return got
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     main(Path(sys.argv[1]), Path(sys.argv[2]))

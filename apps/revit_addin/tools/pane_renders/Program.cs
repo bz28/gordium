@@ -229,6 +229,108 @@ internal static class Program
                               $"03c: the groups' box says all three groups (“{said}”), the step set");
                         HelpInInfoCodeFolded(p.View, "03c apartment");
                     });
+                    // GOD-64: the groups held (A-1, ticked for a house) after the use is changed to a bed and breakfast:
+                    // the step asks to confirm them for the new use, the groups still shown, and nothing is checked on them
+                    var staleMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                    {
+                        [Marks.Use.Guid] = new(true, Text: "one_family_detached"), [Marks.OccupancyGroups.Guid] = new(true, Text: "A-1"),
+                        [Marks.GroupsSetForUse.Guid] = new(true, Text: "one_family_detached"),
+                    };
+                    var staleModel = model with { ProjectMarks = staleMarks };
+                    var staleDraft = new SetupDraft();
+                    staleDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var staleScreen = SetupScreen.Build(staleModel, sides, options, staleDraft);
+                    Step(make(theme, []), "03c2_setup_groups_confirm_new_use", 740, dark, p =>
+                    {
+                        p.Setup(title, staleScreen, staleDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(staleScreen.Steps.SingleOrDefault(st => st.Field?.Mark == Marks.OccupancyGroups) is { Done: false }
+                              && said.Any(t => t.Contains("confirm them for", StringComparison.Ordinal))
+                              && FindAll<Button>(form).Any(b => b.IsVisible && (b.Content as string == GroupsFollowUse.KeepWords || FindAll<TextBlock>(b).Select(TextOf).Contains(GroupsFollowUse.KeepWords)))
+                              && staleScreen.Needed.Contains(SetupScreen.GroupsStaleKey),
+                              "03c2: groups ticked for a house, the use now a bed and breakfast: the step asks to confirm them, Keep offered, no check sent");
+                        // the live eval's wording (#601): the use by its plain name, the tag "To confirm" (never "Needed" over
+                        // groups shown), and the summary "groups to confirm" (never "blank")
+                        var line = said.FirstOrDefault(t => t.Contains("confirm them for", StringComparison.Ordinal)) ?? "(none)";
+                        var tags = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, ProjectStep.NeededTag)).Select(TextOf).ToList();
+                        var summary = SetupSummary.ProjectLine(staleScreen, staleDraft);
+                        Check(line.EndsWith("confirm them for “Bed-and-breakfast inn”.", StringComparison.Ordinal)
+                              && tags.Contains(SetupSteps.ConfirmWord)
+                              && summary.Contains(SetupSummary.ConfirmGroupsWords, StringComparison.Ordinal),
+                              $"03c2: the line names the use plainly ({line}), a step's tag says To confirm ({string.Join(" | ", tags)}), " +
+                              $"the summary says groups to confirm ({summary})");
+                    });
+                    // GOD-64 live re-check: a project not saved yet, the use chosen (multiple family), R-2 accepted from it ("From
+                    // the use"), then the use changed to a bed and breakfast: the groups wait to be confirmed, and no chip says
+                    // they come from the use (it read as Gordium's suggestion of R-2 for the bed and breakfast)
+                    var unsavedMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
+                    foreach (var m in new[] { Marks.Use, Marks.OccupancyGroups, Marks.GroupsSetForUse })
+                        unsavedMarks.Remove(m.Guid);
+                    var unsavedModel = model with { ProjectMarks = unsavedMarks };
+                    var unsavedDraft = new SetupDraft();
+                    unsavedDraft.Choose(Marks.Use, "multiple_family");
+                    unsavedDraft.Choose(Marks.OccupancyGroups, "R-2", SetupSources.Use);
+                    GroupsFollowUse.Confirm(SetupScreen.Build(unsavedModel, sides, options, unsavedDraft), unsavedDraft);
+                    unsavedDraft.Choose(Marks.Use, "bed_and_breakfast_inn");
+                    var unsavedScreen = SetupScreen.Build(unsavedModel, sides, options, unsavedDraft);
+                    Step(make(theme, []), "03c3_setup_groups_confirm_new_use_unsaved", 740, dark, p =>
+                    {
+                        p.Setup(title, unsavedScreen, unsavedDraft);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Any(t => t.Contains("confirm them for “Bed-and-breakfast inn”", StringComparison.Ordinal))
+                              && !said.Contains(SetupSources.Use),
+                              $"03c3: R-2 accepted for a multiple family dwelling, the use then a bed and breakfast: the groups wait, and no " +
+                              $"\"{SetupSources.Use}\" chip beside them ({string.Join(" | ", said.Where(t => t.StartsWith("From", StringComparison.Ordinal)))})");
+                    });
+                    // GOD-59 and GOD-81: More facts follows the project's work. Existing building work: its topic first
+                    // (open), the alteration level held under the prescriptive method kept in view, saying it isn't used
+                    // and how to clear it (never cleared by the form); a new building: the topic, holding nothing, not drawn
+                    {
+                        var kept = model with
+                        {
+                            ProjectMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                            {
+                                [Marks.ExistingBuildingMethod.Guid] = new(true, Text: "Prescriptive"),
+                                [Marks.AlterationLevel.Guid] = new(true, Text: "Level 2"),
+                            },
+                        };
+                        var existingDraft = Filled(blank, "apartment");
+                        existingDraft.Choose(Marks.ProjectWork, "Existing building work");
+                        var existingScreen = SetupScreen.Build(kept, sides, options, existingDraft);
+                        Step(make(theme, []), "03p_setup_more_facts_existing_work_first_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, existingScreen, existingDraft, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var folds = FindAll<Expander>(form).Where(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag)).ToList();
+                            // the header's whole words (its first text is the count, "5": review of GOD-81), as 03q reads them
+                            var names = folds.Select(e => string.Join(" ", FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf))).ToList();
+                            Check(folds.Count > 0 && names[0].Contains(FactTopics.Existing, StringComparison.Ordinal) && folds[0].IsExpanded,
+                                  $"03p: Existing building work's topic first and open ({string.Join(" | ", names)})");
+                            var notes = FindAll<TextBlock>(folds[0]).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.MoreNoteLineTag)).Select(TextOf).ToList();
+                            Check(notes.SequenceEqual([ExistingWorkFacts.NotUsedWords]),
+                                  $"03p: the level held under the prescriptive method says it isn't used, once ({string.Join(" | ", notes)})");
+                            var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                            scroll.ScrollToVerticalOffset(folds[0].TranslatePoint(new Point(0, 0), form).Y - 8);
+                        });
+                        var newDraft = Filled(blank, "apartment");
+                        newDraft.Choose(Marks.ProjectWork, "New building");
+                        var newScreen = SetupScreen.Build(model, sides, options, newDraft);
+                        Step(make(theme, []), "03q_setup_more_facts_new_building_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, newScreen, newDraft, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var names = FindAll<Expander>(form).Where(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag))
+                                .Select(e => string.Join(" ", FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf))).ToList();
+                            Check(names.Count > 0 && !names.Any(n => n.Contains(FactTopics.Existing, StringComparison.Ordinal)),
+                                  $"03q: a new building, its existing-work topic holding nothing, not drawn ({string.Join(" | ", names)})");
+                        });
+                    }
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
@@ -236,6 +338,12 @@ internal static class Program
                         p.Setup(title, filled, draft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
                         Settle(p.View);
                         ChecklistShown(p.View, "03d blank", filled, draft, stated: false);
+                        // GOD-87: before the tick, the lines it will cover named under it (shortened), never only a count
+                        var coversCard = FindAll<StackPanel>(FindAll<SetupView>(p.View).Single()).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        var coversSaid = coversCard is null ? null : FindAll<TextBlock>(coversCard).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NoneCoversTag)) is { } ct ? TextOf(ct) : null;
+                        var coversWanted = BuildingChecklist.CoversWords(BuildingChecklist.NoneCovers(BuildingChecklist.Items(filled), draft, foldOpen: true));
+                        Check(coversSaid is not null && coversSaid == coversWanted && coversSaid.StartsWith("Covers: ", StringComparison.Ordinal),
+                              $"03d: under \"None of the others\" the lines it will cover, named (“{coversSaid}”)");
                         var form = FindAll<SetupView>(p.View).Single();
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
@@ -359,22 +467,58 @@ internal static class Program
                             var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, MoreFactsStep.MoreRulesTag)) is { } t ? TextOf(t) : null).ToList();
                             Check(first is not null && rows.Count == first.Facts.Count && said.SequenceEqual(first.Facts.Select(MoreFacts.RulesWords)),
                                   $"03m: the open topic's facts in order, each saying what it settles ({string.Join(" | ", said)})");
-                            // each blank yes/no fact a toggle that starts blank ("Not answered"), never a side selected; a yes/no
-                            // fact whose answers aren't Yes and No (the lot's survey: Survey or Tax map) is a menu, blank as
-                            // "Choose…" (Decision 5: any other single answer is a menu)
+                            // each blank yes/no fact the No | Yes switch with neither side selected ("Not answered",
+                            // GOD-54: never a toggle whose blank looks like No) and no undo arrow; a yes/no fact whose answers
+                            // aren't Yes and No (the lot's survey: Survey or Tax map) is a menu, blank as "Choose…" (Decision 5:
+                            // any other single answer is a menu)
                             var blank = rows.Select((r, k) => (r, f: first!.Facts[k].Field))
                                 .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null && moreDraft.Chosen(x.f.Mark) is null).ToList();
-                            var toggleSaid = blank.Where(x => YesNoToggle.Fits(SetupSteps.Choices(x.f)))
-                                .Select(x => (x.f.Mark.Name, Said: FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.ToggleTag)) is { } b
-                                    ? System.Windows.Automation.AutomationProperties.GetItemStatus(b) : "no toggle")).ToList();
-                            Check(toggleSaid.Count > 0 && toggleSaid.All(x => x.Said == YesNoToggle.NotAnswered),
-                                  $"03m: every blank fact's toggle starts blank ({string.Join(", ", toggleSaid.Select(x => $"{x.Name}: {x.Said}"))})");
-                            var menuSaid = blank.Where(x => !YesNoToggle.Fits(SetupSteps.Choices(x.f)))
+                            var switchSaid = blank.Where(x => YesNoSwitchState.Fits(SetupSteps.Choices(x.f)))
+                                .Select(x => (x.f.Mark.Name, Said: Switches.All(x.r).SingleOrDefault() is { } w
+                                    ? $"{Switches.Status(w)}, sides {string.Join(" | ", Switches.Sides(w).Select(t => $"{t.Content}{(t.IsChecked == true ? " (selected)" : "")}"))}"
+                                      + (Switches.Undo(w) is null ? "" : ", undo arrow")
+                                    : "no switch",
+                                    Ok: Switches.All(x.r).SingleOrDefault() is { } v && Switches.Status(v) == ChooseMenu.NotAnswered && Switches.NeitherSelected(v)
+                                        && Switches.Sides(v).Select(t => t.Content as string).SequenceEqual(["No", "Yes"]) && Switches.Undo(v) is null)).ToList();
+                            Check(switchSaid.Count > 0 && switchSaid.All(x => x.Ok),
+                                  $"03m: every blank fact's switch reads No | Yes with neither side selected and no undo arrow ({string.Join("; ", switchSaid.Select(x => $"{x.Name}: {x.Said}"))})");
+                            var menuSaid = blank.Where(x => !YesNoSwitchState.Fits(SetupSteps.Choices(x.f)))
                                 .Select(x => (x.f.Mark.Name, Said: FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.MenuTag)) is { } m
                                     ? System.Windows.Automation.AutomationProperties.GetItemStatus(m) : "no menu")).ToList();
-                            Check(menuSaid.All(x => x.Said == YesNoToggle.NotAnswered),
+                            Check(menuSaid.All(x => x.Said == ChooseMenu.NotAnswered),
                                   $"03m: every blank yes/no fact with other answers is a menu, not answered ({string.Join(", ", menuSaid.Select(x => $"{x.Name}: {x.Said}"))})");
                             Check(FindAll<TextBox>(form).Any(b => b.IsVisible && Equals(b.Tag, MoreFactsStep.SearchTag)), "03m: the search over the facts");
+                            // T10: R101.2's "Designed to the Building Code" asked once: on the code books step once the books
+                            // are listed, never here then; on step 4 while there is no list, the code books step then asking
+                            // nothing (review of #611: never on neither step)
+                            var four = MoreFacts.Asked(rankedScreen, moreDraft);
+                            var allSaid = FindAll<TextBlock>(form).Select(TextOf).ToList();
+                            var askedHere = four.Fields.Any(f => f.Mark == Marks.FollowsBuildingCode);
+                            var optional = SetupSteps.MoreFields(rankedScreen).Concat(SetupSteps.OffTopicFields(rankedScreen))
+                                                     .Any(f => f.Mark == Marks.FollowsBuildingCode);
+                            Check(askedHere == (rankedScreen.Codes is null && optional)
+                                  && (askedHere || !allSaid.Any(t => t.Contains("Designed to the Building Code", StringComparison.Ordinal))),
+                                  $"03m: \"Designed to the Building Code\" asked once: on step 4 only while the books aren't listed (listed: {rankedScreen.Codes is not null}, a fact of this use: {optional}, asked here: {askedHere})");
+                            // T10: one total: each topic's count, as its fold says it, adds up to the summary row's
+                            var drawnTopics = FactTopics.Group(four.Facts).Select(t => (t.Name, Fields: t.Facts.Select(f => f.Field).ToList()))
+                                .Append((Name: FactTopics.Building, Fields: four.Checklist.Select(i => i.Field).ToList())).Where(t => t.Fields.Count > 0).ToList();
+                            var headsSay = drawnTopics.All(t => names.Any(n => n.Contains(t.Name)
+                                && n.Contains(FactTopics.CountWords(t.Fields.Count(f => FactTopics.Answered(f, moreDraft)), t.Fields.Count))));
+                            var counted = drawnTopics.Sum(t => t.Fields.Count);
+                            // the row as it says it once the code books are listed (this render's options list none, so the row
+                            // waits: its words then carry no total to compare)
+                            var listed = rankedScreen with { Codes = [] };
+                            var line = SetupSummary.MoreLine(listed, moreDraft);
+                            var listedTotal = MoreFacts.Asked(listed, moreDraft).Total;
+                            Check(headsSay && counted + four.OffTopic.Count == four.Total
+                                  && line.Contains($" of {listedTotal} answered", StringComparison.Ordinal)
+                                  && SetupSummary.MoreLine(rankedScreen, moreDraft) == SetupSummary.MoreWaits,
+                                  $"03m: each topic's fold says its count, and they add up ({counted}, + {four.OffTopic.Count} folded) to the summary row's total (“{line}”)");
+                            // T10: two facts settling the same rules say so on both lines, never two counts that look added
+                            var sameNamed = four.Facts.Where(i => i.SameAs is not null).Select(MoreFacts.RulesWords)
+                                .Concat(four.Checklist.Where(i => i.SameAs is not null).Select(BuildingChecklist.RulesWords)).ToList();
+                            Check(sameNamed.All(w => w is not null && w.Contains("the same ", StringComparison.Ordinal)),
+                                  $"03m: each fact settling the same rules as another says so ({sameNamed.Count}: {string.Join(" | ", sameNamed.Take(4))})");
                             scrollTo(p, card);
                         });
                     }
@@ -403,14 +547,26 @@ internal static class Program
                         var drawnScreen = SetupScreen.Build(drawnModel, sides, options, drawnDraft);
                         Step(make(theme, []), "03g_setup_building_checklist_from_model_apartment", 1150, dark, p =>
                         {
-                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
+                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building),
+                                                                     MoreFactsStep.NotFoundKey]);
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
                             var hints = card is null ? [] : FindAll<TextBlock>(card).Where(t => Equals(t.Tag, SetupView.ChecklistHintTag)).Select(TextOf).ToList();
+                            // GOD-87: the shaft's "none found" said once under "Not found in model" (opened here), never on its line
+                            var notFound = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NotFoundLineTag)).Select(TextOf).ToList();
+                            var fold = card is null ? null : FindAll<Expander>(card).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.NotFoundTag));
                             Check(hints.Any(h => h.StartsWith("From the model: Yes · " + ChecklistFromModel.ElevatorFamilies + ": ", StringComparison.Ordinal))
-                                  && hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
-                                  $"03g: the elevator suggested with what was found, a shaft none found said with where it looked ({string.Join(" | ", hints)})");
+                                  && !hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords, StringComparison.Ordinal))
+                                  && fold is not null && (fold.Header is TextBlock head && TextOf(head) == BuildingChecklist.NotFoundHeading
+                                                          || fold.Header is DependencyObject h && FindAll<TextBlock>(h).Any(t => TextOf(t) == BuildingChecklist.NotFoundHeading))
+                                  && notFound.Any(h => h.Contains(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
+                                  $"03g: the elevator suggested on its line, the shaft's none found under \"{BuildingChecklist.NotFoundHeading}\" with where it looked ({string.Join(" | ", hints)} / {string.Join(" | ", notFound)})");
+                            // GOD-87: ticked, it names the lines it answers
+                            var covers = card is null ? null : FindAll<TextBlock>(card).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.NoneCoversTag)) is { } c ? TextOf(c) : null;
+                            Check(covers == BuildingChecklist.CoversWords(BuildingChecklist.NoneCovers(BuildingChecklist.Items(drawnScreen), drawnDraft, foldOpen: true))
+                                  && covers is not null && !covers.Contains("Elevators or lifts", StringComparison.Ordinal),
+                                  $"03g: the statement names the lines it covers, never a drawn one (“{covers}”)");
                             var items = BuildingChecklist.Items(drawnScreen);
                             Check(items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Blank(drawnDraft) && items.Single(i => i.Mark == Marks.NoRamps).Blank(drawnDraft),
                                   "03g: None of the others left the drawn lines blank (never none where one is drawn)");
@@ -470,6 +626,38 @@ internal static class Program
                                   && texts.Any(t => t.EndsWith(ChecklistFromModel.UsedWords, StringComparison.Ordinal)),
                                   "03h: the card says every line is answered or taken from the model, the shafts hint says Gordium uses it");
                             scrollTo(p, card);
+                        });
+                    }
+                    // GOD-88: Other facts asks only what is left: the apartment draws doors and (here) 8 stairs, so the blank
+                    // "no doors" tick isn't asked, and a saved "no stairs" Yes stays, said drawn against (never cleared)
+                    {
+                        var drawnMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks) { [Marks.NoStairs.Guid] = new(true, 1) };
+                        var stairsModel = model with
+                        {
+                            ProjectMarks = drawnMarks,
+                            StairsAndRailings = [.. Enumerable.Range(1, 8).Select(i => new DrawnFeature(NoneTicksDrawn.Stair, "s" + i, "Stair " + i, "Stairs"))],
+                        };
+                        var otherDraft = Filled(blank, "apartment");
+                        var otherScreen = SetupScreen.Build(stairsModel, sides, options, otherDraft);
+                        Step(make(theme, []), "03n_setup_other_facts_drawn_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, otherScreen, otherDraft, [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Other)]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var fold = FindAll<Expander>(form).FirstOrDefault(e => Equals(e.Tag, MoreFactsStep.TopicTag)
+                                && FindAll<TextBlock>((DependencyObject)e.Header).Any(t => TextOf(t) == FactTopics.Other));
+                            var rows = fold is null ? [] : FindAll<DockPanel>(fold).Where(d => d.IsVisible && Equals(d.Tag, MoreFactsStep.MoreFactTag)).ToList();
+                            var said = rows.SelectMany(r => FindAll<TextBlock>(r)).Select(TextOf).ToList();
+                            var noDoors = otherScreen.Fields.Single(f => f.Mark == Marks.NoDoors);
+                            var noStairs = otherScreen.Fields.Single(f => f.Mark == Marks.NoStairs);
+                            Check(fold is not null && otherScreen.NoneDrawn.GetValueOrDefault(Marks.NoDoors.Guid) > 0
+                                  && !said.Contains(SetupSteps.Question(noDoors) ?? noDoors.Label),
+                                  $"03n: the blank \"no doors\" tick isn't asked while doors are drawn ({string.Join(" | ", said.Take(12))})");
+                            var against = rows.SelectMany(r => FindAll<TextBlock>(r)).FirstOrDefault(t => Equals(t.Tag, MoreFactsStep.MoreDrawnTag));
+                            Check(said.Contains(SetupSteps.Question(noStairs) ?? noStairs.Label) && against is not null
+                                  && TextOf(against) == "Yes, but 8 stairs are drawn, so Gordium doesn't use it",
+                                  $"03n: the saved \"no stairs\" Yes stays, said drawn against (“{(against is null ? null : TextOf(against))}”)");
+                            scrollTo(p, fold);
                         });
                     }
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
@@ -776,6 +964,62 @@ internal static class Program
                                 Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)), "05e: Accept all only inside a Review");
                                 Check(!said.Contains("Do this later") && said.Contains(RoomsMarks.BlankNote), "05e: no Do this later; a blank never passes, said");
                             });
+                            // GOD-74: the clear opening's page, each type's stamp as the check reads it. A door type stamped by the
+                            // trial's Record houses (a valid stamp, its Clear source "made up") and a window type an architect
+                            // confirmed: the door named a test stamp and not counted; the window counted, with its source shown
+                            const string recordHouses = ClearStamp.TestBy;
+                            const string madeUp = "the maker's clear opening (made up: the less favourable of house.yaml's drawn and stated clear opening, as the measuring code works it out)";
+                            MarkedElement Stamped(string id, bool door, string family, string name, string type, double w, double h, string op,
+                                                  double cw, double ch, double? off, string source, string by) =>
+                                new()
+                                {
+                                    UniqueId = id, BuiltInCategory = door ? Marks.Doors : Marks.Windows, Name = name, Family = family, TypeUniqueId = type,
+                                    TypeWidth = w, TypeHeight = h,
+                                    Type = new Dictionary<Guid, MarkValue>
+                                    {
+                                        [Marks.Operation.Guid] = new(true, Text: op), [Marks.ClearWidth.Guid] = new(true, Number: cw),
+                                        [Marks.ClearHeight.Guid] = new(true, Number: ch), [Marks.ClearSource.Guid] = new(true, Text: source),
+                                        [Marks.ClearOffset.Guid] = off is { } o ? new(true, Number: o) : new(false),
+                                        [Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(new ClearValues(type, w, h, op, cw, ch, off, source, Door: door), by, "2026-12-21")),
+                                    },
+                                };
+                            var stampedWindow = Stamped("clear-w1", false, "Casement", "36 x 60", "clear-tw", 3, 5, "Casement", 2.9, 4.5, 2.0,
+                                                        "Andersen 400 Series casement CN35, net clear opening (catalogue p.12)", "An Architect");
+                            var recordDoors = new[] { "clear-d1", "clear-d2" }.Select(id => Stamped(id, true, "Single-Flush", "36 x 81", "clear-td", 3, 6.75,
+                                                        "Side-hinged", 2.667, 6.5, null, madeUp, recordHouses)).ToList();
+                            // a door type stamped on an eval's assumption (MarksRequest, as the twelve-unit sample's): To confirm
+                            // (GOD-74 live re-check; docs/revit/ui_design_pass.md, "The marking checklist")
+                            var evalDoor = Stamped("clear-d3", true, "Single-Flush", "36 x 84", "clear-te", 3, 7, "Side-hinged", 2.792, 6.938, null,
+                                                   "the architect's door schedule", "eval assumption (Gordium standing in for a careful architect)");
+                            foreach (var (label, opening) in new[] { ("05q_setup_clear_opening_test_stamp_apartment", recordDoors.Append(evalDoor).Append(stampedWindow).ToList()),
+                                                                     ("05r_setup_clear_opening_confirmed_sources_apartment", new List<MarkedElement> { stampedWindow }) })
+                            {
+                                var clearModel = flatsModel with { Marked = [.. flatsModel.Marked.Where(e => e.BuiltInCategory != Marks.Doors && e.BuiltInCategory != Marks.Windows), .. opening] };
+                                var clearDraft = new SetupDraft();
+                                var clearScreen = SetupScreen.Build(clearModel, flatsSides, real, clearDraft);
+                                Step(make(theme, []), label, 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", clearScreen, clearDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("clear_opening")]);
+                                    Settle(p.View);
+                                    var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    var line = clearScreen.Lines.Single(l => l.Key == "clear_opening");
+                                    var test = opening.Count > 1;
+                                    Check(line.Set == 1 && line.Total == (test ? 3 : 1),
+                                          $"{label[..3]}: only the architect's stamp counts ({line.Set} of {line.Total})");
+                                    Check(said.Any(t => t.Contains("confirmed by An Architect on 2026-12-21, Clear source “Andersen 400 Series", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the confirmed type shows its Clear source");
+                                    Check(!test || said.Any(t => t.Contains("test stamp", StringComparison.Ordinal) && t.Contains("made up", StringComparison.Ordinal)
+                                                               && t.Contains("the check takes no size from it", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the Record houses door named a test stamp, with its made-up source, never taken");
+                                    // each unconfirmed type's tag beside its name on the page (GOD-74 live re-check: only a done line had them)
+                                    var tags = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.UnsetTypeTag))
+                                                                      .Select(b => TextOf((TextBlock)b.Child)).ToList();
+                                    Check(!test || tags.Contains(SetupFacts.TestStampTag) && tags.Contains(SetupFacts.ToConfirmTag),
+                                          $"{label[..3]}: the Test stamp and To confirm tags beside their types ({string.Join(", ", tags)})");
+                                    Check(!test || said.Any(t => t.Contains("to confirm: set by eval assumption (Gordium standing in for a careful architect)", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the eval-stamped type is To confirm, naming who set it");
+                                }, width: 680);
+                            }
                             // GOD-21 idea 2: Locked rooms opened as tick boxes, every room not answered (the model holds no Can be
                             // locked): nothing ticked, no "No" beside any, the amber line counting them all
                             if (marksScreen.Lines.FirstOrDefault(l => l.Key == "can_be_locked") is { YesNo.Count: > 0 } lockedLine)
@@ -873,6 +1117,22 @@ internal static class Program
                                     var tags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
                                     Check(tags == list.Boxes.Count(b => b.Pending), $"05i: each suggestion says so ({tags})");
                                     Check(PickLists.Writes(useLine, whyDraft).Count == 0, "05i: nothing shown is written by Save, a suggestion included");
+                                    // GOD-79: named by what reads it, and its line says so (never read as Room function asked again)
+                                    var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(words.Contains(PickLists.RoomUseAsk) && !words.Contains(PickLists.RoomFunctionAsk)
+                                          && RoomsMarks.PlainName(useLine) == "Room use (escape routes)",
+                                          $"05i: the page is \"Room use (escape routes)\", its line saying the escape routes read it");
+                                }, width: 680);
+                            // GOD-79: the other room list, named by what reads it: the occupant count (BCNYS Table 1004.5)
+                            if (whyScreen.Lines.FirstOrDefault(l => l.Key == "room_function") is { Picks.Count: > 0 } functionLine)
+                                Step(make(theme, []), "05i2_setup_room_function_menus_apartment", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("room_function")]);
+                                    Settle(p.View);
+                                    var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(words.Contains(PickLists.RoomFunctionAsk) && !words.Contains(PickLists.RoomUseAsk)
+                                          && RoomsMarks.PlainName(functionLine) == "Room function (occupant count)",
+                                          $"05i2: the page is \"Room function (occupant count)\", its line naming Table 1004.5's occupant load factor");
                                 }, width: 680);
                         }
                         // the step 3 redesign (Ben, 2026-12-19): escape windows one pick per bedroom, under its apartment, each
@@ -1995,13 +2255,14 @@ internal static class Program
                         // the occupancy groups' question is a box of ticks (Europa, 2026-12-02): a list control like a dropdown
                         var combos = FindAll<ComboBox>(p.View).Count(c => c.IsVisible)
                                      + FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
-                        // answered in place (GOD-29, Decision 6): each yes/no question its toggle, blank ("Not answered"), any
-                        // other single answer its "Choose… ▾" menu
-                        var toggles = FindAll<Button>(p.View).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag)).ToList();
+                        // answered in place (GOD-29, Decision 6): each yes/no question its No | Yes switch with neither side
+                        // selected ("Not answered", GOD-54), any other single answer its "Choose… ▾" menu
+                        var switches = Switches.All(p.View).ToList();
                         combos += FindAll<Button>(p.View).Count(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.MenuTag));
-                        Check(combos >= 2 && toggles.Count >= 2, $"16 questions: asked in the card ({combos} menus and lists, {toggles.Count} Yes/No toggles)");
-                        Check(toggles.All(t => System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NotAnswered),
-                              "16 questions: every toggle starts blank, \"Not answered\" (never a No nobody gave)");
+                        Check(combos >= 2 && switches.Count >= 2, $"16 questions: asked in the card ({combos} menus and lists, {switches.Count} No | Yes switches)");
+                        Check(switches.All(w => Switches.NeitherSelected(w) && Switches.Status(w) == ChooseMenu.NotAnswered && Switches.Undo(w) is null
+                                                && Switches.Sides(w).Select(t => t.Content as string).SequenceEqual(["No", "Yes"])),
+                              "16 questions: every switch reads No | Yes with neither side selected, \"Not answered\", no undo arrow (never a No nobody gave)");
                         // no Save of the card's own: the pane foot's one Save, shown only once something is chosen
                         ToAnswerFoot(p.View);
                         Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string)?.StartsWith("Save", StringComparison.Ordinal) == true),
@@ -2009,32 +2270,47 @@ internal static class Program
                         var cardScoped = answerGroup.Rows.Any(r => views.Scoped.Contains(r.Id));
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)) == cardScoped, $"16 questions: the scope note is in the card only when its own results say it ({cardScoped})");
                     });
-                    // GOD-29: a question answered on its card (Y on its toggle), then the pane foot's one Save counts it; a
-                    // click with no side (Space, Enter: no half) answers nothing
+                    // GOD-29, GOD-54: a question answered on its card (its Yes side clicked): the side filled, the undo arrow
+                    // beside it, the keyboard kept on the side; the pane foot's one Save counts it. The selected side clicked
+                    // again, or the undo arrow, drops the choice: neither side selected again, nothing to save
                     Step(make(theme, []), "16t_questions_answered_in_place_apartment", 1100, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
-                        Button Toggle(int k) => FindAll<Button>(p.View).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag)).ElementAt(k);
-                        var name = System.Windows.Automation.AutomationProperties.GetName(Toggle(0));
-                        Toggle(0).Focus();
-                        Toggle(0).RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(Toggle(0))!, 0, Key.Y) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
-                        Settle(p.View);
-                        var answered = FindAll<Button>(p.View).First(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && System.Windows.Automation.AutomationProperties.GetName(t) == name);
-                        Check(System.Windows.Automation.AutomationProperties.GetItemStatus(answered) == YesNoToggle.YesLabel,
-                              $"16t: Y answers Yes on the card ({System.Windows.Automation.AutomationProperties.GetItemStatus(answered)})");
+                        var name = Switches.Name(Switches.All(p.View).First());
+                        StackPanel Now(string n) => Switches.All(p.View).First(w => Switches.Name(w) == n);
                         Button? Save() => FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.SaveFootTag));
+                        Switches.Click(Switches.Side(Now(name), "Yes"));
+                        Settle(p.View);
+                        var focused = Keyboard.FocusedElement as FrameworkElement;
+                        Check(Switches.Status(Now(name)) == "Yes" && Switches.Selected(Now(name)) == "Yes" && Switches.Undo(Now(name)) is not null
+                              && focused is not null && System.Windows.Automation.AutomationProperties.GetName(focused) == $"{name}: Yes",
+                              $"16t: clicking Yes fills the Yes side, the undo arrow beside it, the keyboard on Yes ({Switches.Status(Now(name))}, " +
+                              $"keyboard on {(focused is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(focused))})");
+                        Check(Switches.Undo(Now(name)) is { } arrow && System.Windows.Automation.AutomationProperties.GetName(arrow) == YesNoSwitchState.UndoName(name),
+                              "16t: the undo arrow is named for its question");
                         Check(Save() is { IsEnabled: true } one && one.Content as string == ProjectQuestions.SaveWords(1),
                               $"16t: the pane foot says {ProjectQuestions.SaveWords(1)} ({Save()?.Content})");
-                        var other = FindAll<Button>(p.View).First(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag)
-                            && System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NotAnswered);
-                        var otherName = System.Windows.Automation.AutomationProperties.GetName(other);
-                        other.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, other));
+                        // the selected side again: the choice dropped, neither side selected, no Save
+                        Switches.Click(Switches.Side(Now(name), "Yes"));
                         Settle(p.View);
-                        Check(FindAll<Button>(p.View).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && System.Windows.Automation.AutomationProperties.GetName(t) == otherName)
-                                  .All(t => System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NotAnswered)
-                              && Save()?.Content as string == ProjectQuestions.SaveWords(1),
-                              "16t: a click with no side clicked answers nothing (still blank, still 1 to save)");
+                        Check(Switches.NeitherSelected(Now(name)) && Switches.Status(Now(name)) == ChooseMenu.NotAnswered && Switches.Undo(Now(name)) is null
+                              && Save() is null or { IsVisible: false },
+                              $"16t: clicking the selected Yes again drops it: neither side selected, no undo arrow, nothing to save ({Switches.Status(Now(name))}, {Save()?.Content})");
+                        // No, then the undo arrow: back to not answered, nothing written
+                        Switches.Click(Switches.Side(Now(name), "No"));
+                        Settle(p.View);
+                        Check(Switches.Selected(Now(name)) == "No" && Switches.Undo(Now(name)) is not null, "16t: clicking No fills the No side, the undo arrow beside it");
+                        Switches.Click(Switches.Undo(Now(name))!);
+                        Settle(p.View);
+                        focused = Keyboard.FocusedElement as FrameworkElement;
+                        Check(Switches.NeitherSelected(Now(name)) && Switches.Undo(Now(name)) is null && Save() is null or { IsVisible: false }
+                              && focused is not null && System.Windows.Automation.AutomationProperties.GetName(focused) == $"{name}: No",
+                              $"16t: the undo arrow drops the No: neither side selected, nothing to save, the keyboard on the side it was on " +
+                              $"({Switches.Status(Now(name))}, keyboard on {(focused is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(focused))})");
+                        // answered again for the picture: Yes, its arrow beside it
+                        Switches.Click(Switches.Side(Now(name), "Yes"));
+                        Settle(p.View);
                     });
                     // GOD-21 walkthrough (53_recheck_64s): an answer chosen, then a check begun: Save, Summary and Excel greyed
                     // while it runs, the foot saying "Checking…", never "Stale: run the check again" over the check it asked for
@@ -2264,33 +2540,31 @@ internal static class Program
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: back on the list, still under Check by hand");
                         });
                     }
-                    // GOD-29: a question answered on its result's page (Y on its toggle): the pane foot's one Save counts it,
-                    // and back on the list the same question shows the same answer (one draft)
+                    // GOD-29: a question answered on its result's page (its No side clicked): the pane foot's one Save counts
+                    // it, and back on the list the same question shows the same answer (one draft)
                     Step(make(theme, []), "18_detail_answered_in_place_apartment", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment), questions);
                         p.OpenResult(exits.Id);
                         Settle(p.View);
                         var box = FindAll<StackPanel>(p.View).Single(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag));
-                        var toggle = FindAll<Button>(box).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag));
-                        Check(toggle is not null, "18: the page holds a Yes / No toggle for its question");
-                        if (toggle is null)
+                        var onPage = Switches.All(box).FirstOrDefault();
+                        Check(onPage is not null, "18: the page holds a No | Yes switch for its question");
+                        if (onPage is null)
                             return;
-                        var name = System.Windows.Automation.AutomationProperties.GetName(toggle);
-                        Check(System.Windows.Automation.AutomationProperties.GetItemStatus(toggle) == YesNoToggle.NotAnswered, "18: it starts blank");
-                        toggle.Focus();
-                        toggle.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(toggle)!, 0, Key.N) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                        var name = Switches.Name(onPage);
+                        Check(Switches.NeitherSelected(onPage) && Switches.Status(onPage) == ChooseMenu.NotAnswered, "18: neither side selected to start");
+                        Switches.Click(Switches.Side(onPage, "No"));
                         Settle(p.View);
                         box = FindAll<StackPanel>(p.View).Single(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag));
-                        Check(FindAll<Button>(box).Any(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && System.Windows.Automation.AutomationProperties.GetName(t) == name
-                                                         && System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NoLabel),
-                              "18: N answers No on the page");
+                        Check(Switches.All(box).Any(w => Switches.Name(w) == name && Switches.Selected(w) == "No" && Switches.Status(w) == "No" && Switches.Undo(w) is not null),
+                              "18: clicking No answers No on the page, the undo arrow beside it");
                         var save = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.SaveFootTag));
                         Check(save is { IsEnabled: true } && save.Content as string == ProjectQuestions.SaveWords(1), $"18: the pane foot says {ProjectQuestions.SaveWords(1)} ({save?.Content})");
                         p.BackToList();
                         Settle(p.View);
-                        var copies = FindAll<Button>(p.View).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && System.Windows.Automation.AutomationProperties.GetName(t) == name).ToList();
-                        Check(copies.All(t => System.Windows.Automation.AutomationProperties.GetItemStatus(t) == YesNoToggle.NoLabel),
+                        var copies = Switches.All(p.View).Where(w => Switches.Name(w) == name).ToList();
+                        Check(copies.All(w => Switches.Selected(w) == "No"),
                               $"18: back on the list, the same question says No ({copies.Count} shown)");
                         p.OpenResult(exits.Id);
                         Settle(p.View);
@@ -3791,6 +4065,8 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
+            Switches.ScreenReaderToggle();
         }
         // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
         foreach (var dark in new[] { false, true })

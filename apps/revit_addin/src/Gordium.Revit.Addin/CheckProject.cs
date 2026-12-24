@@ -751,6 +751,9 @@ public sealed class CheckProjectCommand : IExternalCommand
         if (zoningOnly && sets is not null && model?.Views?.Sets?.Catalog is { } cat && cat.Set(FiveFacts.ZoningSet) is not null)
             sets = sets.Only(FiveFacts.ZoningSet, cat);
         var questions = model?.Views is not null ? SetupRun.Questions(marks) : null;
+        // New building beside answers only existing work has, as the model holds it now: said after the results' line
+        // on every check, not only after the Save that made it (the orchestrator's live check of #616)
+        ResultsPane.Notice(model is not null ? SetupRun.NewButExisting(marks) : null, DocKeys.Of(doc));
         // kept for Check to show again only when shown fresh, with rows, nothing sent without and nothing to fill in
         // (KeptCheck); any other answer forgets what was kept
         // and only for the context the model was read in (skeptic round 1: a design option switched while the checker
