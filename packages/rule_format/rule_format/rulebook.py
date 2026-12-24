@@ -27,6 +27,7 @@ from pathlib import Path
 
 import yaml
 
+from .readings import formula_only, overruled
 from . import fixed_on, formula, parts
 from .formula import EvaluationError, FormulaError, MissingMeasure
 
@@ -146,6 +147,10 @@ def _kinds(allowed: dict, extra: dict | None = None) -> dict:
 def _outcome(rule: dict, values: dict, allowed: dict[str, set], extra: dict | None = None) -> str:
     """outcome() itself, for one set of values: the whole building's, or (parts.part_outcome) one part's, with
     `extra` describing the part's own measures."""
+    if overruled(rule):
+        # an answer overrules one of the rule's own readings, which its formula is written to: no result of the
+        # formula's is taken (pass, fail, not applicable, met) until Gordium's rule is updated to it (GOD-198)
+        return "needs_review"
     kinds = _kinds(allowed, extra)
     try:
         if "applies_when" in rule:
@@ -1513,10 +1518,10 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
             p.append(f"example {n}: unknown district {given['district']!r}")
         elif ex.get("expect") not in OUTCOMES:
             p.append(f"example {n}: expect must be one of {OUTCOMES}")
-        elif not per_part and not p and (got := outcome(rule, given, ctx.allowed())) != ex["expect"]:
+        elif not per_part and not p and (got := outcome(formula_only(rule), given, ctx.allowed())) != ex["expect"]:
             p.append(f"example {n}: expected {ex['expect']}, got {got}")
     if per_part:
-        p += parts.examples_problems(rule, examples or [], ctx.allowed(), run=not p)
+        p += parts.examples_problems(formula_only(rule), examples or [], ctx.allowed(), run=not p)
     p += _drafted_check_problems(rule, examples or [], ctx, run=not p)
 
     p += rule_revision_problems(rule.get("revised", []))

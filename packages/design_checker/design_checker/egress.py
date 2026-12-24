@@ -1072,7 +1072,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
         return [_own_item(law, f"{law['short'].lower()}.rules", f"{law['short']} rules", present.REVIEW,
                           words.format(title=law["title"], why=why))]
     claims = measured.get("has_none") or {}
-    got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"))
+    got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"),
+                                _holder_section(law))
     rows += got["rows"]
     for key, answer in got["results"].items():   # one rule id in two laws: the more cautious answer, never kinder
         results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}]
@@ -1204,6 +1205,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
             (present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split())))   # never met without its statement
     elif reached:
         status, why = present.REVIEW, set_aside.reached_why(values, reached)
+    elif overruled := shown_readings.overruled(rule):     # an answer overrules its reading (GOD-198): say so, alone
+        status, why = present.REVIEW, overruled
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
         when = rule.get("applies_when")
@@ -1460,6 +1463,16 @@ def _decorated(item: dict, law: dict, rule: dict | None, values: dict | None = N
                        **({"readings": got} if (got := _readings_of(law, item.get("rule"), values, kinds)) else {})}}
 
 
+def _holder_section(law: dict):
+    """A rule's section as another rule's row names it: its first quote's (none where it can't be said)."""
+    def section_of(r):
+        s = next((x for x in r.get("sources") or [] if isinstance(x, dict) and x.get("file")), {})
+        lines = s.get("lines") if isinstance(s.get("lines"), list) else []
+        return (law["section_of"](s.get("file"), s.get("page"), lines[0])
+                if law.get("section_of") and lines else None) or None
+    return section_of
+
+
 _READINGS: dict = {}            # id of a law's rules -> (the rules, {rule id: its readings}): read once per rulebook
 
 
@@ -1471,12 +1484,7 @@ def _readings_of(law: dict, rule_id, values: dict | None = None, kinds: dict | N
     with _READINGS_LOCK:
         got = _READINGS.get(id(rules))
         if got is None or got[0] is not rules:
-            def section_of(r):
-                s = next((x for x in r.get("sources") or [] if isinstance(x, dict) and x.get("file")), {})
-                lines = s.get("lines") if isinstance(s.get("lines"), list) else []
-                return (law["section_of"](s.get("file"), s.get("page"), lines[0])
-                        if law.get("section_of") and lines else None) or None
-            got = (rules, shown_readings.on_rules(rules, section_of))
+            got = (rules, shown_readings.on_rules(rules, _holder_section(law)))
             _READINGS[id(rules)] = got
             while len(_READINGS) > 8:
                 _READINGS.pop(next(iter(_READINGS)))

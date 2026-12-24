@@ -9,6 +9,7 @@ present.state's, the same as the zoning rows'. Design: docs/decisions/2026-11-12
 import ast
 
 from rule_format import figures, formula, parts
+from rule_format import readings as shown_readings
 from rule_format.formula import names as formula_names
 from rule_format.parts import part_outcome
 from rule_format.rulebook import MET
@@ -32,7 +33,7 @@ def part_rules(rules: list[dict]) -> list[dict]:
 
 
 def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none: dict | None = None,
-                refused: dict | None = None) -> dict:
+                refused: dict | None = None, section_of=None) -> dict:
     """Every per-part rule's rows, each rule's one answer, and the panel items.
 
     given: the parts read, {kind: [part, …]} (parts.rows), or None when the interior isn't being checked at all
@@ -42,6 +43,8 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
     model_measurement.interior's): each row it makes not applicable says so, with its source, and `set_aside` lists
     them by claim ({kind: [rule key, …]}) for the panel to show (egress.py). refused: the kinds whose "none" the
     measuring refused ({kind: why}): their rows say so, never that the kind wasn't sent."""
+    # another rule's reading that an answer overrules, on the rows it decides (GOD-198; its own rule's rows: parts.rows)
+    crossed = shown_readings.overruled_on(rules, section_of)
     rules = part_rules(rules)
     if given is None:
         items = [_item(INTERIOR_NOT_STARTED, None, "Interior", present.REVIEW, INTERIOR_NOT_STARTED_WHY)] \
@@ -61,6 +64,16 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
         for row in got:
             if not row.get("within") and row["id"] is not None:   # a window checked on its own: its room named too
                 row["home"] = home.get((row["part"], row["id"]))
+            if not row.get("overruled") and (why := shown_readings.overrules(
+                    crossed.get(rule.get("id")), {**parts.building_values(values), **(row.get("values") or {})},
+                    allowed)):
+                row.update(outcome="needs_review", reason=why, overruled=True)
+            if row.get("overruled"):     # an answer overrules a reading it rests on: its words, nothing to enter
+                row["line"] = row["reason"]
+                open_[id(row)] = {"gordium": None, "measures": [], "gaps": [], "inputs": [], "notes": [row["reason"]],
+                                  "decide": True}
+                panel[id(row)] = {}
+                continue
             claim = _claim_of(rule, row, given, claims, stated, values, allowed)
             if claim is None and row["outcome"] == "pass" and (doubt := _reading_read(rule, row, claims, stated)):
                 # a pass that reads a measure resting on a reading still to confirm: never a pass on it

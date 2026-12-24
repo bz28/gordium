@@ -390,8 +390,17 @@ def tables(project_path: Path) -> dict:
 
     rows, links, params, param_links, later = [], [], [], [], []
     by_rule = shown_readings.on_rules(book.get("rules") or [])
+    crossed = shown_readings.overruled_on(book.get("rules") or [])
+    overruled_rows = {}           # {rule id: why}: the rows an answer overrules a reading of (the checker's verdict)
     for rule in book.get("rules") or []:
         result = outcome(rule, values, allowed)
+        # an answer that overrules a reading the result rests on (its own: outcome() says so; another rule's, by its
+        # also_decides): needs review, its reason the answer and the reading (GOD-198)
+        overruled = shown_readings.overruled(rule) or shown_readings.overrules(crossed.get(rule.get("id")), values,
+                                                                                kinds)
+        if overruled:
+            result = "needs_review"
+            overruled_rows[rule.get("id")] = overruled
         sources = rule.get("sources") or [{}]
         first = sources[0]
         link = page_link(j, documents, first.get("file", ""), first.get("page")) if first.get("file") else None
@@ -399,7 +408,7 @@ def tables(project_path: Path) -> dict:
                                   else ("a person decides", "", ""))
         row = [rule.get("title", rule.get("id", "")), limit, proposed, units, COMPARISON[result],
                first.get("page", ""), RESULT[result], rule.get("id", ""), rule.get("check", ""),
-               needs_review_reason(rule, values, kinds) if result == "needs_review" else "",
+               overruled or (needs_review_reason(rule, values, kinds) if result == "needs_review" else ""),
                " | ".join(r["text"] for r in by_rule.get(rule.get("id")) or []),
                cite(first), " ".join(str(first.get("quote", "")).split()),
                f"Open p.{first['page']}" if first.get("file") else "",
@@ -412,7 +421,7 @@ def tables(project_path: Path) -> dict:
             param_links.append(link)
     return {"title": project["title"], "use_names": use_names, "inputs": inputs, "parameters": params,
             "rules": book.get("rules") or [], "uses": allowed["use"],      # what the rows were worked out from
-            "parameter_links": param_links,
+            "parameter_links": param_links, "overruled": overruled_rows,
             "output": [r for r, _ in rows], "output_links": [l for _, l in rows],
             "not_applicable": [r for r, _ in later], "not_applicable_links": [l for _, l in later]}
 

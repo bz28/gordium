@@ -1,0 +1,149 @@
+"""An answer that overrules Gordium's reading, on the rows the architect sees (GOD-198): a state law's row and a
+zoning row need review, their reason the answer and the reading, never the formula's pass; another rule's rows
+(also_decides) only where the reading's `when` holds. Plain code, no AI."""
+
+import copy
+import sys
+
+import pytest
+
+from design_checker import check, egress, present
+from rule_format.rulebook import REPO
+
+sys.path.insert(0, str(REPO / "packages/design_checker/tests"))
+import test_every_reading as ev                       # noqa: E402
+import test_readings_on_rows as on_rows               # noqa: E402
+
+ANSWER = "No: the 125 ft holds in every Group R-3."
+SAID = f'"{ANSWER.rstrip(".")}"'
+
+
+def _answered(rule: dict, finding: str, answer: str = ANSWER, **more) -> dict:
+    rule = copy.deepcopy(rule)
+    f = next(x for x in rule["findings"] if x.get("id") == finding)
+    rule["answers"] = [{"question": f["question"], "answer": answer, "answered_by": "jane_doe",
+                        "answered_on": "2026-12-24", **more}]
+    return rule
+
+
+def _egress(holder: dict, system: str, travel: float, group: str = "R-3") -> dict:
+    """{rule id: (its answer, its rows)} for one story, as egress._law_items checks it, with this 1006.2.2.6 rule."""
+    law = {**on_rows.BUILDING, "rules": [on_rows.RULES[on_rows.TABLE], holder], "problems": []}
+    story = {"id": "L1", "name": "Level 1", "measures": {"egress_travel_distance": travel,
+                                                         "story_assembly_seating_possible": False}}
+    measured = {"parts": {"story": [copy.deepcopy(story)]}, "problems": [], "not_checked": []}
+    rows, results = [], {}
+    items = egress._law_items(law, measured, on_rows._values(system, group), on_rows.BUILDING["kinds"], rows,
+                              results)
+    return {r: (results.get(r), [i for i in items if i.get("rule") == r]) for r in (on_rows.TABLE, on_rows.R13D)}
+
+
+def test_an_answer_against_the_13d_reading_puts_the_sprinklered_r3s_pass_in_review():
+    """The pin (GOD-198): an R-3 with an NFPA 13 system and 200 ft of travel passes Table 1017.2's row only on the 13D
+    reading (read literally, 1006.2.2.6 caps it at 125 ft). An answer that doesn't pick the reading: the row needs
+    review, its reason the answer and the reading, never "complies"; the rule's one answer too."""
+    plain = on_rows.RULES[on_rows.R13D]
+    assert _egress(plain, "nfpa_13", 200)[on_rows.TABLE][0] == "pass"
+    got = _egress(_answered(plain, "nfpa_13d_installed"), "nfpa_13", 200)
+    outcome, (item,) = got[on_rows.TABLE]
+    assert outcome == "needs_review" and item["status"] == present.REVIEW
+    assert item["reason"].startswith("Needs review: jane_doe answered the question Gordium's reading (1006.2.2.6) "
+                                     "settles, on 2026-12-24: " + SAID)
+    assert "1006.2.2.6's travel limits (125 ft for R-3, 75 ft for R-4) apply only where" in item["reason"]
+    assert "complies" not in item["reason"].lower() and "250" not in item["reason"]
+    assert not (item.get("open") or {}).get("measures")            # nothing to enter would settle it
+    # the answer shows in the detail, in place of the reading (GOD-184)
+    assert [r["kind"] for r in item["detail"]["readings"]] == ["answer"]
+
+
+@pytest.mark.parametrize("group, system", [("M", "nfpa_13"), ("R-3", "nfpa_13d")])
+def test_a_row_the_reading_does_not_decide_keeps_its_result(group, system):
+    """A store's row, and an R-3 with a 13D system (125 ft under either reading), never rest on the reading: their
+    result is the formula's, the answer or not."""
+    plain = _egress(on_rows.RULES[on_rows.R13D], system, 100, group)[on_rows.TABLE]
+    got = _egress(_answered(on_rows.RULES[on_rows.R13D], "nfpa_13d_installed"), system, 100, group)[on_rows.TABLE]
+    assert got[0] == plain[0] and [i["status"] for i in got[1]] == [i["status"] for i in plain[1]]
+    assert all("jane_doe" not in (i.get("reason") or "") for i in got[1])
+
+
+def test_an_answer_that_picks_the_reading_keeps_the_pass():
+    got = _egress(_answered(on_rows.RULES[on_rows.R13D], "nfpa_13d_installed", reading="nfpa_13d_installed"),
+                  "nfpa_13", 200)
+    assert got[on_rows.TABLE][0] == "pass"
+
+
+def test_the_readings_own_rule_needs_review_with_the_answer():
+    """1006.2.2.6's own row: an R-3 with 13D and 100 ft passes on the formula; overruled, it needs review."""
+    assert _egress(on_rows.RULES[on_rows.R13D], "nfpa_13d", 100)[on_rows.R13D][0] == "pass"
+    outcome, items = _egress(_answered(on_rows.RULES[on_rows.R13D], "nfpa_13d_installed"), "nfpa_13d", 100)[
+        on_rows.R13D]
+    assert outcome == "needs_review" and items and all(i["status"] == present.REVIEW for i in items)
+    assert all(SAID in i["reason"] for i in items)
+
+
+# ---- a zoning row ------------------------------------------------------------------------------------------------
+
+COVERAGE, HEIGHT = "R-1b.lot_coverage", "R-1b.height"
+
+
+@pytest.fixture
+def answered_book(monkeypatch):
+    """The checker reading R-1b with an answer on lot coverage's reading (parts wholly below ground), and the reading
+    also deciding the height rule (a stand-in for another rule's row), through the bytes the report reads."""
+    from project_report import report
+    real_joined = report.joined_rulebook
+    state = {"reading": None, "also": False}
+
+    def changed(book):
+        if not (isinstance(book, dict) and "rules" in book):
+            return book
+        book = copy.deepcopy(book)
+        for i, r in enumerate(book["rules"]):
+            if r["id"] == COVERAGE:
+                more = {"reading": state["reading"]} if state["reading"] else {}
+                r = _answered(r, "below_ground_not_counted", "Parts below ground count.", **more)
+                if state["also"]:
+                    next(f for f in r["findings"] if f.get("id") == "below_ground_not_counted")["also_decides"] = [
+                        HEIGHT]
+                book["rules"][i] = r
+        return book
+
+    monkeypatch.setattr(report, "joined_rulebook", lambda book, files: changed(real_joined(book, files)))
+    return state
+
+
+def _house():
+    return ev.run(ev.floors(15, 30, 45, 70, 2))
+
+
+def test_a_zoning_rows_pass_on_an_overruled_reading_needs_review(answered_book):
+    """R-1b's lot coverage passes a small house; an answer that overrules its reading puts it in review, with the
+    answer and the reading as its reason, and the checker's own verdict agrees (never "complies")."""
+    answered_book["reading"] = "below_ground_not_counted"
+    assert ev.status(_house(), COVERAGE) == present.COMPLIES              # an exact pick keeps the pass
+    answered_book["reading"] = None
+    got = _house()
+    assert ev.status(got, COVERAGE) == present.REVIEW
+    (item,) = ev.rows(got, COVERAGE)
+    assert '"Parts below ground count"' in item["reason"] and "Gordium's rule is updated to your answer" in \
+        item["reason"], item["reason"]
+    assert ev.status(got, HEIGHT) == present.COMPLIES                     # another rule: untouched
+
+
+def test_a_zoning_row_another_rules_overruled_reading_decides_needs_review(answered_book):
+    answered_book["also"] = True
+    got = _house()
+    assert ev.status(got, HEIGHT) == present.REVIEW
+    (item,) = ev.rows(got, HEIGHT)
+    assert '"Parts below ground count"' in item["reason"], item["reason"]
+
+
+def test_the_project_report_row_says_so_too(answered_book):
+    """The project report (and the permit sheets it feeds) reads the same: needs review, the answer its reason."""
+    from project_report import report
+    cols = report.OUTPUT_HEADERS + report.OUTPUT_EXTRA
+    t = report.tables(REPO / "test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design.yaml")
+    row = next(r for r in t["output"] + t["not_applicable"] if r[cols.index("Rule id")] == COVERAGE)
+    assert row[cols.index("Error")] == report.RESULT["needs_review"]
+    assert '"Parts below ground count"' in row[cols.index("Why it needs review")]
+    assert COVERAGE in t["overruled"]
