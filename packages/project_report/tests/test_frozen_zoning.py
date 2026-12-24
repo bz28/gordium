@@ -88,6 +88,7 @@ def test_the_worker_publishes_as_it_starts_and_answers_meanwhile(monkeypatch):
     import sys
     import threading
     from design_checker import __main__ as worker
+    from rule_format import revalidation
     release, served = threading.Event(), []
     monkeypatch.setattr(published, "ensure", lambda missing_only=False: release.wait(30) and [])
     monkeypatch.setattr(worker, "serve", lambda **kw: served.append(release.is_set()))
@@ -95,11 +96,17 @@ def test_the_worker_publishes_as_it_starts_and_answers_meanwhile(monkeypatch):
     monkeypatch.setattr(os, "fdopen", lambda fd, *a, **k: io.StringIO())
     monkeypatch.setattr(os, "dup2", lambda a, b: None)
     monkeypatch.setattr(sys, "stdout", sys.stdout)
-    assert worker.main(["serve"]) == 0
-    assert served == [False]                       # answered while the publish was still running
-    release.set()
-    monkeypatch.setattr(published, "ensure", lambda missing_only=False: 1 / 0)
-    worker._publish_laws()                         # logged, never raised
+    try:
+        assert worker.main(["serve"]) == 0
+        assert served == [False]                       # answered while the publish was still running
+        release.set()
+        assert revalidation.wait(30)
+        monkeypatch.setattr(published, "ensure", lambda missing_only=False: 1 / 0)
+        revalidation._run()                            # logged, never raised
+    finally:
+        release.set()
+        revalidation.stop()
+        revalidation.wait(30)
 
 
 def test_a_lock_left_by_a_publisher_that_died_is_taken_at_once(monkeypatch, tmp_path):

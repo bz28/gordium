@@ -59,7 +59,8 @@ from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
 from rule_format.place import place as place_of
-from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
+from rule_format.published import PUBLISH, frozen, unreadable as _unreadable   # the validation, frozen (published.py)
+from rule_format import revalidation                               # the worker publishing a stale one again (GOD-185)
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
 from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, recorders,
@@ -76,6 +77,19 @@ BAD_RULES = "The {title} rules don't pass the rule checks (python -m rule_format
 # matches the files gives no rules, never a check against rules no one validated
 UNPUBLISHED = ("None of the {title} rules was used: they are validated once and frozen, and the frozen copy can't be "
                "used ({why}). Review this law yourself")
+# the worker publishing a stale certificate again in the background (rule_format/revalidation.py, GOD-185 part 3): until
+# it is done the law's rules aren't used (one needs-review item, never a pass); the next check once it is has the rows
+REVALIDATING_NAME = "{short} rules: being re-validated"
+REVALIDATING = ("Rules being re-validated: review for now. Gordium validates the {title} rules before using any, and "
+                "their frozen copy is missing or out of date with the files ({why}), so it is validating them again "
+                "now; none of them was used in this check. Check again in a few minutes for the full rows")
+REVALIDATION_FAILED = "None of the {title} rules was used: they couldn't be validated ({why}). Review this law yourself"
+# ... and never once Gordium's own code changed on disk since the worker started: rules validated by one version of
+# the code are never checked by another (the worker still runs the code it started with)
+RESTART_NAME = "{short} rules: restart to use them"
+RESTART = ("None of the {title} rules was used: Gordium's own code changed on disk since it started ({why}), and "
+           "its rules are used only as validated by the code that checks them. Close and reopen Revit (or Rhino), then "
+           "check again. Review this law for now")
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "
@@ -151,15 +165,20 @@ def laws(jurisdiction) -> dict:
     for folder, book in p.inherited_rulebooks():
         law = {"key": f"{folder.parent.name}/{folder.name}", "title": _title(folder), "folder": folder,
                "rulebook": book, "rules": [], "problems": [], "section_of": None, "documents": {},
-               "not_checked_yet": [], "coverage_problem": None, "kinds": {}, "unpublished": False,
+               "not_checked_yet": [], "coverage_problem": None, "kinds": {}, "unpublished": False, "revalidation": None,
                **_scope_settings(folder)}
         law["short"] = law["title"].split(" (")[0]
         if book is None:
             law["problems"] = [NO_RULES.format(folder=law["key"])]
         else:
             got = frozen(folder, book, memo=memo)
+            again = revalidation.status(folder, book, got["problems"])
+            if again and again.get("state") == revalidation.CODE_CHANGED and not got["problems"]:
+                # current, but published by code other than this process's: its rules aren't used either
+                got = {"problems": [f"published by Gordium code other than this worker's: {_few(again['why'])}"],
+                       "documents": {}, "kinds": {}, "book": None}
             law.update(problems=got["problems"], documents=got["documents"], kinds=got["kinds"],
-                       unpublished=bool(got["problems"]))
+                       unpublished=bool(got["problems"]), revalidation=again)
             if not law["problems"]:
                 try:      # never a crash (zoning's answer goes with it); the very bytes the certificate's sha256 is of
                     law["rules"] = joined_rulebook(book, got["book"])["rules"]
@@ -430,13 +449,21 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             **_fact_rules(settle_rules)}
 
 
+def _few(words: list) -> str:
+    """The first three of a list, then how many more."""
+    return "; ".join(str(w) for w in words[:3]) + (f" (and {len(words) - 3} more)" if len(words) > 3 else "")
+
+
 def dropped_laws(run: list) -> list[dict]:
     """[{law: its key, title, why: [each reason], certificate: True where its frozen copy (published.frozen) was the
     reason}] for each law run whose rules weren't used (a certificate missing or stale, no rulebook, a rulebook that
     can't be read): its answer is one needs-review item saying so, never a pass, but an answer short of a whole law,
     which no recorder may keep as if it were the checker's whole answer (GOD-185)."""
     return [{"law": law["key"], "title": law["title"], "why": list(law["problems"]),
-             "certificate": bool(law.get("unpublished"))} for law in run if law["problems"]]
+             "certificate": bool(law.get("unpublished")),
+             # the worker's re-validation of it, where one runs: "running" or "failed" (rule_format/revalidation.py)
+             **({"revalidation": law["revalidation"]["state"]} if law.get("revalidation") else {})}
+            for law in run if law["problems"]]
 
 
 def _fact_rules(kept: dict | None) -> dict:
@@ -1049,8 +1076,17 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     if law["problems"]:
         why = "; ".join(law["problems"][:3]) + (f" (and {len(law['problems']) - 3} more)" if len(law["problems"]) > 3
                                                  else "")
-        words = UNPUBLISHED if law.get("unpublished") else BAD_RULES
-        return [_own_item(law, f"{law['short'].lower()}.rules", f"{law['short']} rules", present.REVIEW,
+        again = law.get("revalidation") or {}
+        state = again.get("state")
+        if state == revalidation.RUNNING:       # it is being published: the "run publish" advice isn't the reader's
+            why = "; ".join(w.removesuffix(f": run {PUBLISH}") for w in law["problems"][:3])
+        elif state in (revalidation.FAILED, revalidation.CODE_CHANGED):
+            why = _few(again.get("why") or [why])
+        words = {revalidation.RUNNING: REVALIDATING, revalidation.FAILED: REVALIDATION_FAILED,
+                 revalidation.CODE_CHANGED: RESTART}.get(state) or (UNPUBLISHED if law.get("unpublished") else BAD_RULES)
+        name = {revalidation.RUNNING: REVALIDATING_NAME, revalidation.CODE_CHANGED: RESTART_NAME}.get(state,
+                                                                                                    "{short} rules")
+        return [_own_item(law, f"{law['short'].lower()}.rules", name.format(short=law["short"]), present.REVIEW,
                           words.format(title=law["title"], why=why))]
     claims = measured.get("has_none") or {}
     got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"))

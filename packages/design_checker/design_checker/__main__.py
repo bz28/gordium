@@ -46,6 +46,7 @@ import traceback
 from pathlib import Path
 
 from model_measurement.project import fact_problems, load_facts
+from rule_format import revalidation
 from rule_format.rulebook import utf8_console
 
 from . import code_books, protocol, site_json
@@ -201,27 +202,17 @@ class _Steps:
         self._beat.join()
 
 
-def _publish_laws() -> None:
-    """published.ensure() for the worker: what can't be published is logged (its checks then say so), and no error
-    stops the worker."""
-    try:
-        from rule_format import published
-        for note in published.ensure():
-            print(f"not published: {note}", file=sys.stderr)
-    except Exception as e:
-        print(f"publishing the law certificates failed ({type(e).__name__}: {e}): run python -m rule_format publish",
-              file=sys.stderr)
-
-
 def main(argv: list[str]) -> int:
     if argv == ["serve"]:
         # compile, then freeze: the law certificates made current as the worker starts (a missing or stale zoning one
         # refuses every check; review round 3 of PR 4), beside answering, never before `hello`: a full publish takes
         # longer than the hosts wait for a worker to start (review round 4). A check made meanwhile reads the
         # certificates as they are, so a stale one still refuses (never a pass) and the next check, once published,
-        # is answered. Only the fresh-process publish, never a live check
-        publishing = threading.Thread(target=_publish_laws, name="publish laws", daemon=True)
-        publishing.start()
+        # is answered. Only the fresh-process publish, never a live check. And while the worker runs, a check that
+        # finds a certificate out of date (the checkout pulled or merged while Revit is open) publishes it again the
+        # same way, in the background, saying so meanwhile (rule_format/revalidation.py, GOD-185 part 3): the next
+        # check once it is done has the law's full rows, with no restart
+        revalidation.start()
         # The plugin reads one answer per line. Anything else written to stdout (a library's print, C code writing
         # to file descriptor 1) would put every later answer one request behind, so answers go out on a copy of
         # the real stdout, and stdout itself, at the file-descriptor level, now goes to the log (stderr).
