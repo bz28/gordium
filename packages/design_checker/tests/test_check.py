@@ -4858,6 +4858,26 @@ def test_the_detail_shows_plain_words_first_and_the_working_behind_a_toggle(fact
     assert 'if parts.get("worked_out"):' in detail and "logic.WORKED_OUT" in detail   # collapsed until opened
     assert detail.index('d.AddRow(_wide(det["citation"], size=11))') < detail.index("logic.WORKED_OUT")   # in view
     assert detail.index('for c in det.get("cited") or []:') < detail.index("logic.WORKED_OUT")
+
+
+def test_the_rhino_detail_shows_each_reading_the_result_rests_on(facts):
+    """GOD-184 (review round 1): a zoning row's readings reach the Rhino panel's detail too, each line once, in view
+    beside the citation (never behind the toggle, never in the status line)."""
+    from design_checker import rhino_logic as logic
+    det = {"readings": [{"text": "Gordium's reading · yours to confirm: A"}, {"text": "Gordium's reading · yours to confirm: A"},
+                        {"text": ""}, "not a reading"]}
+    assert logic.detail_parts(det)["readings"] == ["Gordium's reading · yours to confirm: A"]
+    assert logic.detail_parts({})["readings"] == []
+    shown = 0
+    for i in check(MODEL, facts)["view"]["items"]:
+        want = list(dict.fromkeys(r["text"] for r in (i["detail"].get("readings") or [])))
+        assert logic.detail_parts(i["detail"])["readings"] == want, i["name"]
+        shown += len(want)
+    assert shown, "the model's zoning rows carry their readings"
+    ui = host_text("rhino", "ui", purpose="wiring")
+    detail = ui[ui.index("def show_detail("):ui.index("def _section(")]
+    assert 'for text in split["readings"]:' in detail
+    assert detail.index('for text in split["readings"]:') < detail.index("logic.WORKED_OUT")      # in view
     assert '"worked_out"' not in ui[:ui.index("def show_detail(")]          # nobody opens it but the architect
 
 

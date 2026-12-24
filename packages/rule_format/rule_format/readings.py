@@ -11,7 +11,11 @@ Which rows (`on_rules`):
   makes its rule not apply);
 - and on every row of each rule its `also_decides` lists: a rule whose result the reading settles, though the rule
   doesn't hold it (1006.2.2.6's NFPA 13D reading settles Table 1017.2's row: a sprinklered R-3 takes 250 ft there).
-  The ids are data, checked by `also_decides_problems`, never guessed from shared fact names.
+  The ids are data, checked by `also_decides_problems`, never guessed from shared fact names. An entry may say
+  `{rule, when}`: `when` is a condition on that rule's own row values, naming only facts the rule reads, for the
+  rows the reading settles (Table 1017.2 covers A, E, F-1, M, R and S-1; the 13D reading settles only an R-3 or R-4
+  with an NFPA 13 or 13R system: a store's row never asks about it, review round 1). A row whose values can't
+  answer it shows the reading (`decides`): shown once too often, never missed.
 
 An answer from the architects or the City outranks a reading and replaces it (as interpretations.finding does): one
 that picks the reading (`reading: <its id>`) is shown as the answer, with who gave it; one to the same question that
@@ -24,6 +28,8 @@ reader of a pane is the architect, so a reading the architects confirm reads "Go
 
 import re
 
+from . import formula
+
 ARCHITECTS = "the architects"
 YOURS = "yours to confirm"
 
@@ -32,7 +38,7 @@ def confirm_words(confirm_with: str | None) -> str:
     """Who confirms a reading, as the architect reads it in their own pane: "yours to confirm" where it is the
     architects, else "confirm with <them>" (the City zoning office, the building department)."""
     who = " ".join(str(confirm_with or "").split())
-    if not who or who.lower() == ARCHITECTS or who.lower().startswith(ARCHITECTS + " "):
+    if not who or who.lower() == ARCHITECTS:      # exactly: "the architects and the City" names the City too
         return YOURS
     return f"confirm with {who}"
 
@@ -43,12 +49,20 @@ def prefix(confirm_with: str | None, section: str | None = None) -> str:
     return f"Gordium's reading{where} · {confirm_words(confirm_with)}"
 
 
+SHORTEST = 4    # words: a first sentence shorter ("No.", "Yes, it is.") says nothing without its question
+
+
 def first_sentence(answer: str) -> str:
     """A finding's answer up to its first sentence's end (a full stop followed by a space and a capital, or the end),
-    without the full stop: "Only where the building is equipped with a 13D system"."""
+    without the full stop: "Only where the building is equipped with a 13D system". A first sentence of fewer than
+    SHORTEST words keeps the next one too ("No. It is a drafting remark …"): a bare "No" on a row says nothing."""
     text = " ".join(str(answer or "").split())
-    m = re.search(r"\.\s+(?=[A-Z(\"“])", text)
-    return (text[:m.start()] if m else text).rstrip(".").strip()
+    end = 0
+    for m in re.finditer(r"\.\s+(?=[A-Z(\"“])", text):
+        if len(text[:m.start()].split()) >= SHORTEST:
+            end = m.start()
+            break
+    return (text[:end] if end else text).rstrip(".").strip()
 
 
 def reading_line(finding: dict, section: str | None = None) -> str:
@@ -60,9 +74,23 @@ def _who(a: dict) -> str:
     return f"answered by {a.get('answered_by')}, {a.get('answered_on')}"
 
 
+def _list(x) -> list:
+    """A field that should be a list, or [] (a malformed rulebook is validate's to report, never a crash here)."""
+    return x if isinstance(x, list) else []
+
+
+ANSWERED = "Answered"
+
+
+def answer_line(text: str, section: str | None = None) -> str:
+    """An answer's line, in place of the reading it picks: "Answered: <answer> (answered by …)", with the section
+    that holds it on another rule's row ("Answered (1006.2.2.6): …"), as a reading's line names it (review round 1)."""
+    return f"{ANSWERED}{f' ({section})' if section else ''}: {text}"
+
+
 def _as_shown(rule: dict, f: dict) -> dict | None:
     """A reading as it is shown, or None where an answer replaces it with another reading."""
-    for a in rule.get("answers") or []:
+    for a in _list(rule.get("answers")):
         if not isinstance(a, dict) or a.get("question") != f.get("question"):
             continue
         if a.get("reading") == f.get("id"):
@@ -72,7 +100,7 @@ def _as_shown(rule: dict, f: dict) -> dict | None:
 
 
 def _first_source(f: dict) -> dict:
-    return next((s for s in f.get("sources") or [] if isinstance(s, dict) and s.get("file")), {})
+    return next((s for s in _list(f.get("sources")) if isinstance(s, dict) and s.get("file")), {})
 
 
 def on_rules(rules: list, section_of=None) -> dict[str, list[dict]]:
@@ -85,46 +113,95 @@ def on_rules(rules: list, section_of=None) -> dict[str, list[dict]]:
     for holder in rules:
         if not isinstance(holder, dict) or not isinstance(holder.get("id"), str):
             continue
-        for f in holder.get("findings") or []:
+        for f in _list(holder.get("findings")):
             if not isinstance(f, dict) or f.get("kind") != "reading":
                 continue
             shown = _as_shown(holder, f)
             if shown is None:
                 continue
-            for target in [holder.get("id")] + [t for t in f.get("also_decides") or [] if t in by_id]:
+            for target, when in [(holder.get("id"), None)] + [e for e in map(_entry, _list(f.get("also_decides")))
+                                                                  if e and e[0] in by_id]:
                 own = target == holder.get("id")
                 section = None if own or section_of is None else section_of(holder)
-                text = shown["text"] if shown["kind"] == "answer" else reading_line(f, section)
+                text = answer_line(shown["text"], section) if shown["kind"] == "answer" else reading_line(f, section)
                 out.setdefault(target, []).append({"id": f.get("id"), "holder": holder.get("id"),
                                                    "kind": shown["kind"], "confirm_with": f.get("confirm_with"),
-                                                   "text": text, "source": _first_source(f)})
+                                                   "text": text, "source": _first_source(f), "when": when})
     for rid, got in out.items():
         own = [g for g in got if g["holder"] == rid]
         out[rid] = own + [g for g in got if g["holder"] != rid]
     return out
 
 
+def _entry(x) -> tuple[str, str | None] | None:
+    """An `also_decides` entry as (rule id, its condition or None): a rule id, or {rule, when}; None if neither."""
+    if isinstance(x, str):
+        return x, None
+    if isinstance(x, dict) and isinstance(x.get("rule"), str) and isinstance(x.get("when", ""), str):
+        return x["rule"], x.get("when") or None
+    return None
+
+
+def decides(shown: dict, values, kinds) -> bool:
+    """Whether a reading on a rule's rows (one of on_rules') is shown on a row with these values: always, but for
+    another rule's reading with a `when` the row's values answer False (unknown, unreadable or no values: shown)."""
+    when = shown.get("when")
+    if not when or not isinstance(values, dict) or not isinstance(kinds, dict):
+        return True
+    try:
+        return formula.evaluate(when, values, kinds) is not False
+    except Exception:          # MissingMeasure, EvaluationError: the row can't answer it, so the reading is shown
+        return True
+
+
+def _reads(rule: dict) -> set[str]:
+    """The facts a rule's own formulas read (its applies_when and check)."""
+    got = set()
+    for k in ("applies_when", "check"):
+        if isinstance(rule.get(k), str):
+            try:
+                got |= formula.names(rule[k])
+            except Exception:  # an unreadable formula is the rule's own checks' to refuse
+                pass
+    return got
+
+
 def also_decides_problems(rules: list) -> list[str]:
     """Each reading's `also_decides`: a list of the ids of other rules in the same rulebook (not the finding's own,
     not a flag), each once."""
     kinds = {r["id"]: r.get("kind") for r in rules if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    by_id = {r["id"]: r for r in rules if isinstance(r, dict) and isinstance(r.get("id"), str)}
     p = []
     for r in rules:
         if not isinstance(r, dict):
             continue
-        for f in r.get("findings") or []:
+        for f in _list(r.get("findings")):           # not a list: validate says so already
             if not isinstance(f, dict) or "also_decides" not in f:
                 continue
             where = f"{r.get('id')}: finding {f.get('id')!r}"
             ids = f["also_decides"]
             if f.get("kind") != "reading":
                 p.append(f"{where}: only a reading has 'also_decides' (the rules whose result it settles)")
-            if not (isinstance(ids, list) and ids and all(isinstance(i, str) for i in ids)):
-                p.append(f"{where}: 'also_decides' must be a non-empty list of rule ids")
+            entries = [_entry(x) for x in ids] if isinstance(ids, list) else []
+            if not entries or None in entries or any(isinstance(x, dict) and set(x) - {"rule", "when"} for x in ids):
+                p.append(f"{where}: 'also_decides' must be a non-empty list of rule ids, each a rule id or "
+                         f"{{rule, when}}")
                 continue
-            if len(set(ids)) != len(ids):
+            if len({i for i, _ in entries}) != len(entries):
                 p.append(f"{where}: 'also_decides' lists a rule twice")
-            for i in ids:
+            for i, when in entries:
+                if when is not None and i in by_id:
+                    try:
+                        named = formula.names(when)
+                        formula.parse(when)
+                    except Exception as e:
+                        p.append(f"{where}: 'also_decides' {i!r}: its 'when' can't be read ({e})")
+                        named = set()
+                    if named and not formula.is_condition(when):
+                        p.append(f"{where}: 'also_decides' {i!r}: its 'when' must be a condition (true or false)")
+                    if named - _reads(by_id[i]):
+                        p.append(f"{where}: 'also_decides' {i!r}: its 'when' reads {sorted(named - _reads(by_id[i]))}, "
+                                 f"which that rule doesn't (its row's values can't answer it)")
                 if i == r.get("id"):
                     p.append(f"{where}: 'also_decides' names its own rule (its own rows show it already)")
                 elif i not in kinds:

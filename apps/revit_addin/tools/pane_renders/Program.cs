@@ -2488,10 +2488,10 @@ internal static class Program
                         Check(p.SavedAnswers == 2, "16x: and a click on it then saves");
                     });
                     var exits = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal) && r.Name.Contains("APARTMENT SOUTH L1", StringComparison.Ordinal));
-                    // GOD-184: a result another rule's reading decides (Table 1017.2's travel limit, by 1006.2.2.6's 13D
-                    // reading) shows the reading on its page, under the law's words, named by its section; not on its row
-                    var decided = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Readings.Any(x => x.StartsWith("Gordium's reading (1006.2.2.6) · ", StringComparison.Ordinal)));
-                    Check(decided is not null, "17r: a result Table 1017.2's travel limit decides carries 1006.2.2.6's reading");
+                    // GOD-184: a result one of Gordium's readings decides (the four-unit apartment's three-exits rows: a
+                    // space over 500 needs three) shows the reading on its page, under the law's words; not on its row
+                    var decided = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Readings.Count > 0 && r.Rule is { } id && id.StartsWith("general.", StringComparison.Ordinal));
+                    Check(decided is not null, "17r: a Building Code result the apartment's check rests on a reading for carries it");
                     if (decided is not null)
                         Step(make(theme, []), "17r_detail_reading_apartment", 900, dark, p =>
                         {

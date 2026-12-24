@@ -1078,7 +1078,12 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
         results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}]
                                                                        if key in results else []))
     by_id = {r["id"]: r for r in law["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str)}
-    out = [_decorated(i, law, by_id.get(i["rule"])) for i in got["items"]]
+    # each part's row with its values (the building's, then its part's own): another rule's reading shows only on
+    # the rows it settles (its `when`)
+    shown = [r for r in got["rows"] if r["outcome"] in each_part.STATUS]
+    of_row = shown if len(shown) == len(got["items"]) else [None] * len(got["items"])   # never paired wrongly
+    out = [_decorated(i, law, by_id.get(i["rule"]), {**values, **r["values"]} if r else None, allowed)
+           for i, r in zip(got["items"], of_row)]
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
@@ -1411,7 +1416,7 @@ def _moot_items(law: dict, aside: list) -> list[dict]:
     return out
 
 
-def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
+def _decorated(item: dict, law: dict, rule: dict | None, values: dict | None = None, kinds: dict | None = None) -> dict:
     """A part's row as the panel shows it: the part and the rule in its name, the code section and the rule's own
     quote (with where it is) in its detail, its law to group it by."""
     rule = rule or {}
@@ -1452,15 +1457,16 @@ def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
                            for w in where],
                        # Gordium's readings that decide this rule (its own, and any another rule's also_decides gives
                        # it): one line each, in the detail only, never the status (GOD-184; rule_format.readings)
-                       **({"readings": got} if (got := _readings_of(law, item.get("rule"))) else {})}}
+                       **({"readings": got} if (got := _readings_of(law, item.get("rule"), values, kinds)) else {})}}
 
 
 _READINGS: dict = {}            # id of a law's rules -> (the rules, {rule id: its readings}): read once per rulebook
 
 
-def _readings_of(law: dict, rule_id) -> list[dict]:
-    """The readings shown on a rule's rows (rule_format.readings.on_rules), each {id, holder, kind, text}; another
-    rule's reading names that rule's section (its first quote's), as a row's own cite does."""
+def _readings_of(law: dict, rule_id, values: dict | None = None, kinds: dict | None = None) -> list[dict]:
+    """The readings shown on a rule's row (rule_format.readings.on_rules), each {id, holder, kind, text}; another
+    rule's reading names that rule's section (its first quote's), as a row's own cite does, and shows where the row's
+    values don't rule out its `when` (readings.decides: a row without values shows it)."""
     rules = law.get("rules") or []
     with _READINGS_LOCK:
         got = _READINGS.get(id(rules))
@@ -1474,7 +1480,8 @@ def _readings_of(law: dict, rule_id) -> list[dict]:
             _READINGS[id(rules)] = got
             while len(_READINGS) > 8:
                 _READINGS.pop(next(iter(_READINGS)))
-    return [{k: r[k] for k in ("id", "holder", "kind", "text")} for r in got[1].get(rule_id) or []]
+    return [{k: r[k] for k in ("id", "holder", "kind", "text")} for r in got[1].get(rule_id) or []
+            if shown_readings.decides(r, values, kinds)]
 
 
 _READINGS_LOCK = threading.Lock()

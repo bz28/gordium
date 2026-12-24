@@ -17,65 +17,87 @@ R13D = "general.bc_1006_2_2_6_r3_r4_nfpa_13d"
 LINE = "yours to confirm: Only where the building is equipped with a 13D system"
 
 
-def _values(system: str) -> dict:
-    building = {"occupancy_groups": ["R-3"], "sprinkler_system": system, "special_egress_spaces": False,
+def _values(system: str, group: str = "R-3") -> dict:
+    building = {"occupancy_groups": [group], "sprinkler_system": system, "special_egress_spaces": False,
                 "assembly_fixed_seating": False, "assembly_spaces": False, "building_has_atrium": False,
                 "egress_balcony_increase_taken": False}
     return {**code_scope.building_measures(building), set_aside.GIVEN: code_scope._given(building)[0]}
 
 
-def _row(rule_id: str, system: str, travel: float):
-    """The rule's row for one story of a Group R-3 with the stated sprinkler system and travel distance, as the
-    pane gets it (egress._decorated)."""
-    building = {"occupancy_groups": ["R-3"], "sprinkler_system": system, "special_egress_spaces": False,
-                "assembly_fixed_seating": False, "assembly_spaces": False, "building_has_atrium": False,
-                "egress_balcony_increase_taken": False}
-    values = _values(system)
+def _items(rule_ids, system: str, travel: float, group: str = "R-3") -> dict:
+    """{rule id: (its outcome, its rows as the pane gets them)} for one story of a building of this group, with this
+    sprinkler system and travel distance, as the law checks it (egress._law_items: each part's row decorated with its
+    own values, so another rule's reading shows on the rows it settles only)."""
+    # the reading's own rule is always in the law, as it is in the real rulebook (a reading is the rulebook's)
+    law = {**BUILDING, "rules": [RULES[r] for r in dict.fromkeys([*rule_ids, R13D])], "problems": []}
     story = {"id": "L1", "name": "Level 1", "measures": {"egress_travel_distance": travel,
                                                          "story_assembly_seating_possible": False}}
-    got = each_part.check_parts([RULES[rule_id]], {"story": [copy.deepcopy(story)]}, values, BUILDING["kinds"])
-    row, item = got["rows"][0], got["items"][0]
-    return row, egress._decorated(item, BUILDING, RULES[rule_id])
+    measured = {"parts": {"story": [copy.deepcopy(story)]}, "problems": [], "not_checked": []}
+    rows, results = [], {}
+    items = egress._law_items(law, measured, _values(system, group), BUILDING["kinds"], rows, results)
+    return {r: (results.get(r), [i for i in items if i.get("rule") == r]) for r in rule_ids}
+
+
+def _texts(item) -> list[str]:
+    return [r["text"] for r in item["detail"].get("readings") or []]
 
 
 def test_a_sprinklered_r3_s_travel_row_shows_the_13d_reading_it_rests_on():
     """The issue's pin: an R-3 with an NFPA 13 system and 200 ft of travel passes Table 1017.2's row at 250 ft. Read
     literally, 1006.2.2.6 would cap it at 125 ft; Gordium's reading (only where a 13D system is installed) is what
     lets it pass, so the row says so, in its detail: the reading 1006.2.2.6 holds, named by its section."""
-    row, item = _row(TABLE, "nfpa_13", 200)
-    assert row["outcome"] == "pass", row
+    got = _items([TABLE, R13D], "nfpa_13", 200)
+    outcome, (item,) = got[TABLE]
+    assert outcome == "pass"
     (shown,) = item["detail"]["readings"]
     assert shown["id"] == "nfpa_13d_installed" and shown["holder"] == R13D
     assert shown["text"] == f"Gordium's reading (1006.2.2.6) · {LINE}", shown
     assert "Gordium's reading" not in item["name"] and "Gordium's reading" not in (item.get("reason") or "")
     assert item["status"] == present.COMPLIES                        # the reading never moves the status
-    # the reading decides it: with a 13D system installed the same 200 ft fails (125 ft)
-    row13d, _ = _row(TABLE, "nfpa_13d", 200)
-    assert row13d["outcome"] == "fail", row13d
+    # 1006.2.2.6 itself, by the reading, doesn't apply: no row of its own on the story (its reading is on Table
+    # 1017.2's row instead, the row it settles)
+    assert got[R13D][0] == "not_applicable" and got[R13D][1] == []
 
 
-def _not_applicable(rule_id: str) -> dict:
-    """A rule's not-applicable row as the law gives it when it reads no part (egress._law_items: NOT_PER_PART),
-    decorated as every row is."""
-    item = each_part._item(f"{rule_id}@-", rule_id, RULES[rule_id]["title"], present.NOT_APPLICABLE, "")
-    return egress._decorated(item, BUILDING, RULES[rule_id])
+@pytest.mark.parametrize("system", ["nfpa_13r"])
+def test_an_r3_with_a_13r_system_rests_on_it_too(system):
+    outcome, (item,) = _items([TABLE], system, 200)[TABLE]
+    assert _texts(item) == [f"Gordium's reading (1006.2.2.6) · {LINE}"], outcome
 
 
-def test_the_rule_that_holds_the_reading_shows_it_where_it_does_not_apply():
-    """1006.2.2.6 doesn't apply to an R-3 with an NFPA 13 system, by Gordium's reading (its rows: none per story):
-    its not-applicable row says it, without a section (its own)."""
-    from design_checker import each_part as ep
-    got = ep.check_parts([RULES[R13D]], {"story": [{"id": "L1", "name": "Level 1",
-                                                     "measures": {"egress_travel_distance": 200}}]},
-                         _values("nfpa_13"), BUILDING["kinds"])
-    assert got["results"][R13D] == "not_applicable", got
-    item = _not_applicable(R13D)
-    assert [r["text"] for r in item["detail"]["readings"]] == [f"Gordium's reading · {LINE}"]
-    assert item["status"] == present.NOT_APPLICABLE
+@pytest.mark.parametrize("group, system", [
+    ("M", "nfpa_13"),            # a store: 1006.2.2.6 is about R-3 and R-4 only (review round 1)
+    ("A-2", "nfpa_13"),
+    ("R-3", "none"),             # an unsprinklered R-3: the row takes the unsprinklered figure either way
+])
+def test_a_row_the_13d_reading_does_not_settle_never_shows_it(group, system):
+    outcome, items = _items([TABLE], system, 200, group)[TABLE]
+    assert items, outcome
+    for item in items:
+        assert not any("1006.2.2.6" in t for t in _texts(item)), (group, system, _texts(item))
+
+
+def test_with_a_13d_system_1006_2_2_6_s_own_row_shows_its_reading():
+    """With a 13D system the 125 ft applies: 1006.2.2.6's own row fails 200 ft and shows its reading without a
+    section (its own); Table 1017.2's row isn't settled by it (13D isn't 903.3.1.1 or .2), so it shows none."""
+    got = _items([TABLE, R13D], "nfpa_13d", 200)
+    outcome, (item,) = got[R13D]
+    assert outcome == "fail" and item["status"] == present.FAILS
+    assert _texts(item) == [f"Gordium's reading · {LINE}"]
+    assert not any("1006.2.2.6" in t for i in got[TABLE][1] for t in _texts(i))
 
 
 def test_a_row_no_reading_decides_has_none():
-    assert "readings" not in _not_applicable("general.bc_table_1017_2_b")["detail"]
+    outcome, items = _items(["general.bc_table_1017_2_b"], "nfpa_13", 200, "B")["general.bc_table_1017_2_b"]
+    assert items, outcome
+    assert all("readings" not in i["detail"] for i in items)
+
+
+def test_a_row_without_values_shows_another_rule_s_reading_never_misses_it():
+    """A row the law gives without a part's values (a rule not written per part, an existing building's guard):
+    the condition can't be answered, so the reading is shown (once too often, never missed)."""
+    item = each_part._item(f"{TABLE}@-", TABLE, RULES[TABLE]["title"], present.REVIEW, "")
+    assert _texts(egress._decorated(item, BUILDING, RULES[TABLE])) == [f"Gordium's reading (1006.2.2.6) · {LINE}"]
 
 
 def test_a_zoning_row_shows_its_rules_reading_and_who_confirms_it():

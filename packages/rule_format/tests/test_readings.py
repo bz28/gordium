@@ -19,6 +19,8 @@ JURISDICTIONS = sorted({p.parent for p in (REPO / "regulations/jurisdictions").g
      "confirm with the City zoning office (ideally from the BZA's written #3202 resolution)"),
     ("the building department", "confirm with the building department"),
     (None, "yours to confirm"),
+    # review round 1: only the architects alone are "yours"; another party named with them is said
+    ("the architects and the City zoning office", "confirm with the architects and the City zoning office"),
 ])
 def test_who_confirms_is_said_as_the_architect_reads_it(confirm_with, words):
     """The coordinator, 2026-12-24: the architect reads the pane, so "confirm with the architects" reads wrong
@@ -36,7 +38,7 @@ def test_every_confirm_with_in_the_rulebooks_has_its_words():
     for who in seen:
         words = readings.confirm_words(who)
         assert words == readings.YOURS or words == f"confirm with {' '.join(who.split())}", who
-        assert "the architects" not in words, who
+        assert words == readings.YOURS or not who.lower().startswith("the architects"), who
 
 
 def test_the_line_is_the_answers_first_sentence():
@@ -44,24 +46,47 @@ def test_the_line_is_the_answers_first_sentence():
          "1006.2.1's note g sends it there."}
     assert readings.reading_line(f) == "Gordium's reading · yours to confirm: Only where the building is equipped " \
                                        "with a 13D system"
-    assert readings.first_sentence("No. It is a drafting remark (\"could\", \"if\").") == "No"
     assert readings.first_sentence("One sentence without a stop") == "One sentence without a stop"
-    assert readings.first_sentence("Of §325-8A(2). Then more.") == "Of §325-8A(2)"
+    assert readings.first_sentence("Of the lot in §325-8A(2). Then more.") == "Of the lot in §325-8A(2)"
+
+
+@pytest.mark.parametrize("answer, line", [
+    # review round 1: a bare "No" on a row says nothing without its question, so the next sentence comes with it
+    ("No. It is a drafting remark (\"could\", \"if\"). More.", "No. It is a drafting remark (\"could\", \"if\")"),
+    ("Yes, it is. A space over 500 needs three. More.", "Yes, it is. A space over 500 needs three"),
+    ("No. Yes. Then the rest.", "No. Yes. Then the rest"),               # short sentences run on to one long enough
+    ("No.", "No"),                                                       # nothing more to say: the answer whole
+])
+def test_a_first_sentence_too_short_to_mean_anything_keeps_the_next(answer, line):
+    assert readings.first_sentence(answer) == line
+
+
+def test_no_reading_in_the_rulebooks_shows_as_a_bare_word():
+    """Every rule reading's line says something: R-2c's note 4 reading ("No. It is a drafting remark …") was a bare
+    "No" (review round 1)."""
+    lines = {f"{rid}: {g['text']}" for j in JURISDICTIONS for path in rulebook_paths(rules_folder(j))
+             for rid, got in readings.on_rules((load(path) or {}).get("rules") or []).items() for g in got}
+    assert lines
+    short = [x for x in lines if len(x.split(": ", 2)[-1].split()) < readings.SHORTEST]
+    assert not short, short
+    assert any(x.startswith("R-2c.lot_area_one_family_detached: ") and ": No. It is a drafting remark" in x
+               for x in lines), sorted(x for x in lines if x.startswith("R-2c.lot_area"))
 
 
 def _rule(rid, findings=(), answers=(), kind="rule"):
-    return {"id": rid, "kind": kind, "findings": list(findings), "answers": list(answers)}
+    return {"id": rid, "kind": kind, "findings": list(findings), "answers": list(answers),
+            "applies_when": 'occupancy_group in ["R-3", "M"]', "check": "egress_travel_distance <= 250"}
 
 
-READING = {"id": "r1", "kind": "reading", "question": "Q?", "answer": "Yes. Because.", "confirm_with": "the architects",
+READING = {"id": "r1", "kind": "reading", "question": "Q?", "answer": "Yes, it applies here. Because.", "confirm_with": "the architects",
            "sources": [{"file": "a.pdf", "page": 3}]}
 
 
 def test_a_reading_goes_on_its_own_rule_and_each_rule_it_also_decides():
     rules = [_rule("x.a", [dict(READING, also_decides=["x.b"])]), _rule("x.b"), _rule("x.c")]
     got = readings.on_rules(rules, lambda r: "§1")
-    assert [g["text"] for g in got["x.a"]] == ["Gordium's reading · yours to confirm: Yes"]
-    assert [g["text"] for g in got["x.b"]] == ["Gordium's reading (§1) · yours to confirm: Yes"]
+    assert [g["text"] for g in got["x.a"]] == ["Gordium's reading · yours to confirm: Yes, it applies here"]
+    assert [g["text"] for g in got["x.b"]] == ["Gordium's reading (§1) · yours to confirm: Yes, it applies here"]
     assert got["x.b"][0]["holder"] == "x.a" and got["x.b"][0]["source"] == {"file": "a.pdf", "page": 3}
     assert "x.c" not in got
     law = dict(READING, id="l1", kind="law")                     # the law's own words: not a reading
@@ -75,7 +100,11 @@ def test_an_answer_outranks_the_reading():
              "reading": "r1"}
     got = readings.on_rules([_rule("x.a", [READING], [picks])])
     assert got["x.a"][0]["kind"] == "answer"
-    assert got["x.a"][0]["text"] == "Yes, we agree. (answered by Luke Evans, 2026-12-24)"
+    assert got["x.a"][0]["text"] == "Answered: Yes, we agree. (answered by Luke Evans, 2026-12-24)"
+    # on a rule it also decides, the answer names the section that holds it, as the reading did (review round 1)
+    two = [_rule("x.a", [dict(READING, also_decides=["x.b"])], [picks]), _rule("x.b")]
+    assert readings.on_rules(two, lambda r: "§1")["x.b"][0]["text"] == \
+        "Answered (§1): Yes, we agree. (answered by Luke Evans, 2026-12-24)"
     other = dict(picks, reading="r2")
     assert readings.on_rules([_rule("x.a", [READING], [other])]) == {}
     elsewhere = dict(picks, question="Another question?")
@@ -89,6 +118,12 @@ def test_an_answer_outranks_the_reading():
     (["x.b", "x.b"], "lists a rule twice"),
     ([], "non-empty list"),
     ("x.b", "non-empty list"),
+    # review round 1: a condition on the rows it settles, read from that rule's own facts only
+    ([{"rule": "x.b", "when": "sprinklered_903_3_1_1"}], "which that rule doesn't"),
+    ([{"rule": "x.b", "when": "occupancy_group in ["}], "can't be read"),
+    ([{"rule": "x.b", "when": "egress_travel_distance + 1"}], "must be a condition"),
+    ([{"rule": "x.b", "when": 'occupancy_group == "R-3"', "also": 1}], "non-empty list"),
+    ([{"rule": "x.b"}, "x.b"], "lists a rule twice"),
 ])
 def test_also_decides_names_other_rules_only(also, problem):
     rules = [_rule("x.a", [dict(READING, also_decides=also)]), _rule("x.b"), _rule("x.f", kind="flag")]
@@ -97,6 +132,38 @@ def test_also_decides_names_other_rules_only(also, problem):
     assert readings.also_decides_problems([_rule("x.a", [dict(READING, also_decides=["x.b"])]), _rule("x.b")]) == []
     law = dict(READING, kind="law", also_decides=["x.b"])
     assert any("only a reading" in p for p in readings.also_decides_problems([_rule("x.a", [law]), _rule("x.b")]))
+
+
+@pytest.mark.parametrize("bad", [
+    {"findings": 5}, {"findings": [dict(READING, sources=5)]}, {"findings": [READING], "answers": 5},
+    {"findings": [dict(READING, also_decides=[["x.b"]])]}, {"findings": [dict(READING, also_decides=7)]},
+])
+def test_a_malformed_rulebook_is_reported_never_a_crash(bad):
+    """Review round 1: validate said "'findings' must be a list" on main; the readings never turn that into a crash
+    (in validate or on the rows)."""
+    from rule_format.rulebook import validate
+    rules = [{**_rule("x.a"), **bad}, _rule("x.b")]
+    readings.on_rules(rules)
+    readings.also_decides_problems(rules)
+    book = {"rules": rules}
+    try:
+        validate(book, Context({}, {}, set(), {}))
+    except TypeError as e:          # pragma: no cover - the failure this pins
+        pytest.fail(f"validate raised {e!r}")
+
+
+def test_a_when_condition_is_accepted_and_shows_only_where_the_row_does_not_rule_it_out():
+    rules = [_rule("x.a", [dict(READING, also_decides=[{"rule": "x.b", "when": 'occupancy_group == "R-3"'}])]),
+             _rule("x.b")]
+    assert readings.also_decides_problems(rules) == []
+    (on_b,) = readings.on_rules(rules)["x.b"]
+    kinds = {"occupancy_group": {"R-3", "M"}}
+    assert readings.decides(on_b, {"occupancy_group": "R-3"}, kinds)
+    assert not readings.decides(on_b, {"occupancy_group": "M"}, kinds)          # a store's row: not its reading
+    assert readings.decides(on_b, {}, kinds)                                    # can't tell: shown, never missed
+    assert readings.decides(on_b, None, None)
+    (own,) = readings.on_rules(rules)["x.a"]
+    assert own["when"] is None and readings.decides(own, {"occupancy_group": "M"}, kinds)   # its own rows: always
 
 
 def test_also_decides_is_refused_outside_a_rule():
@@ -119,7 +186,7 @@ def test_every_rule_reading_reaches_its_rules_rows(jurisdiction):
                 if f.get("kind") != "reading" or any(a.get("question") == f.get("question")
                                                      for a in r.get("answers") or []):
                     continue
-                for target in [r["id"]] + list(f.get("also_decides") or []):
+                for target in [r["id"]] + [readings._entry(x)[0] for x in f.get("also_decides") or []]:
                     assert (f["id"], r["id"]) in {(g["id"], g["holder"]) for g in got.get(target) or []}, \
                         (path.name, r["id"], f["id"], target)
 
@@ -131,8 +198,9 @@ def test_the_13d_reading_also_decides_table_1017_2s_row():
     rules = [r for p in rulebook_paths(rules_folder(state)) for r in (load(p) or {}).get("rules") or []]
     found = {(r["id"], f["id"]): f.get("also_decides") for r in rules for f in r.get("findings") or []
              if f.get("kind") == "reading"}
-    assert found[("general.bc_1006_2_2_6_r3_r4_nfpa_13d", "nfpa_13d_installed")] == \
-        ["general.bc_table_1017_2_a_e_f1_m_r_s1"]
+    assert found[("general.bc_1006_2_2_6_r3_r4_nfpa_13d", "nfpa_13d_installed")] == [
+        {"rule": "general.bc_table_1017_2_a_e_f1_m_r_s1",
+         "when": 'occupancy_group in ["R-3", "R-4"] and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2)'}]
     linked = {k for j in JURISDICTIONS for p in rulebook_paths(rules_folder(j)) for r in (load(p) or {}).get("rules") or []
               for f in r.get("findings") or [] if f.get("also_decides") for k in [(r["id"], f["id"])]}
     assert linked == {("general.bc_1006_2_2_6_r3_r4_nfpa_13d", "nfpa_13d_installed")}
