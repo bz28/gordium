@@ -302,8 +302,8 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
    stair room (STAIR 1 and STAIR 2, every level) no floor outline, and Stair 1's door straight outside (D22) no sides
    (`sides: []`). (Merge train 2: the request re-recorded with the stair rooms read, in merge train 1, sends both: the
    rooms' floors, and D22's sides, STAIR 1 and the outside. Stair 1 still isn't traced there: D22 isn't marked an
-   exterior exit door, and #357 derives a door out only with the ground stated within 1/2 in of the stair room's
-   floor, while the request states no ground and the real ground is 6 in lower. Marking D22 Gordium: Exit traces it.)
+   exterior exit door. Since GOD-98 an unmarked door out is never traced: the check offers D22 as a reading, the
+   ground read 6 in below Stair 1's floor, and accepting it on the Setup's Exits line marks it, which traces it.)
    So the stairs can't be traced story by story to a door out: since fix/untraced-stair-exits, a stair
    not traced counts as no exit, and the upper stories' exit count, travel, remoteness, common path and the
    corridors' dead ends need review (the eval's "stair rooms read" tests say so, `test_twelve_unit_eval.py`

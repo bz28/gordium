@@ -163,9 +163,12 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     parts = {k: [] for k in KINDS}
     toward, via = {}, set()                         # door id -> the side egress travel goes into, or why not known;
                                                     # the doors whose side is read from a door to outside
-    # (a stair's door out derived only from a door the model sends as leading outside, never one onto a room read as
-    # outdoors: merge train 2, a skeptic on #357 with #340)
+    # (a stair's door out offered for the architect to confirm only from a door the model sends as leading outside,
+    # never one onto a room read as outdoors: merge train 2, a skeptic on #357 with #340)
     discharging = _discharging(floor.stories, description, ground, _sent_outside(whole), facts)
+    # GOD-98: the stairs' doors out offered as readings to confirm, {door id: why}: words for the Revit Setup's Exits
+    # line (one click marks one), never read by a row
+    out["exit_door_readings"] = dict(getattr(discharging, "offered", None) or {})
     serves = {}                                     # door id -> whose egress passes through it (serves.py), or why not
     holding = stair_rooms.rooms_holding_stairs(description)   # the rooms a flight stands in (None: not known)
     elevations = _level_elevations(description)
@@ -182,8 +185,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         here = [u for u in unknown if u.get("level") == level]
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
                               _links_listed(description), discharging, Reader(description["units"]), apart, named)
-        toward.update(_egress_sides(story, access, getattr(discharging, "derived_doors", frozenset()), via,
-                                    _untraced(story, discharging)))
+        toward.update(_egress_sides(story, access, via, _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
         reached = holding is None or anywhere or bool(set(story.rooms) & holding)
         got = door_serves(story, access, holding, anywhere, _is_exit, here,
@@ -205,7 +207,6 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         sp["not_measured"].update(got["not_measured"])
         sp["more"].update(got["more"])
     parts["means_of_egress_door"] = door_parts(description, floor, toward, serves)   # every door (section group 6a)
-    _say_derived_swings(parts["means_of_egress_door"], floor, discharging)
     _via_outside(parts["means_of_egress_door"], via)
     exit_rooms = {d.get("exit_id") for d in _listed(description, "doors") if isinstance(d, dict)
                   and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
@@ -1025,7 +1026,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                     _say_rests(part, m, said)
     untraced = _untraced(story, discharging) if routes is not None else set()
     whys = getattr(discharging, "whys", None) or {}
-    leans = {r: w for r, w in (getattr(discharging, "readings", None) or {}).items()
+    offered = getattr(discharging, "offered_whys", None) or {}   # GOD-98: {stair room: its door out offered to confirm}
+    leans ={r: w for r, w in (getattr(discharging, "readings", None) or {}).items()
              if routes is not None and any(r in (discharging.get((story.level, x)) or ()) for x in routes.exits)}
     if leans and not untraced:                           # a stair counted through the level of exit discharge: every
         said = "; ".join(sorted(leans.values()))         # figure routing to it stands on that reading (skeptic A: the
@@ -1041,10 +1043,10 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         if story.level == getattr(discharging, "lowest", None):   # (fix/1028-credit-on round 2: on the level itself
             here += [discharge_level.NOT_HERE.format(stair=story.rooms[e].name) for e in sorted(whys)   # a stair not
                      if e in untraced and story.rooms.get(e) is not None]   # credited is no exit either way: never a
-            said = here                                  # fact asked of the level's own rows)
-        else:                                            # (round 3, R3-7: only the stairs whose stacks reach it)
-            reach = getattr(discharging, "reach", None)
-            said = here + [whys[e] for e in sorted(whys)
+            said = here + [w for e, w in sorted(offered.items()) if e in untraced]   # fact asked of the level's own
+        else:                                            # rows; GOD-98: a door out offered, said) (round 3, R3-7: only
+            reach = getattr(discharging, "reach", None)  # the stairs whose stacks reach it)
+            said = here + [w for e, w in sorted({**whys, **offered}.items())
                            if not isinstance(reach, dict) or e in reach.get(story.level, ())]
         if said:                                         # (1028.2: what the level of exit discharge's credit lacks)
             why += " (" + "; ".join(said) + ")"
@@ -1054,20 +1056,6 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                 if m in part["measures"] or part["not_measured"].get(m) == base:
                     part["measures"].pop(m, None)
                     part["not_measured"][m] = why
-    derived = getattr(discharging, "derived", frozenset())   # the coordinator (after merge train 2): every figure
-    if routes is not None and derived and not untraced:     # routing to a stair whose door out was derived from the
-        names = sorted({getattr(discharging, "derived_names", {}).get(r, r[1])   # model, not marked, says so (the
-                        for e in routes.exits for r in (discharging or {}).get((story.level, e), set()) & derived})
-                        # stair rooms holding the doors: a skeptic, the upper stories named their own rooms) as
-        if names:                                            # 804.5.1.1's does (work_area.DERIVED_DOORS)
-            said = work_area.DERIVED_DOORS.format(
-                names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
-                its="their doors out" if len(names) > 1 else "its door out", each="each" if len(names) > 1 else "it",
-                ground=getattr(discharging, "ground", "") or "stated")
-            for part in [sp] + (parts.get("space") or [])[first_space:] +                     (parts.get("corridor") or [])[first_corridor:]:
-                for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):
-                    if m in part["measures"] or m in (part.get("readings") or {}):
-                        _say_rests(part, m, said)
     if story.exit_alias and routes is not None:          # joined exit rooms: one exit, which the common path's and
         names = ", ".join(sorted(story.rooms[e].name if story.rooms.get(e) is not None else e   # the dead ends'
                                  for e in story.exit_alias))                                    # pairs of exits
@@ -1429,8 +1417,7 @@ def _say_confirm(part, m, said) -> None:
 def _say_rests(part, m, said) -> None:
     """Say a reading figure `m` rests on beside any already said for it, never in place of one (merge train 4: a story
     traced by plan alone (#370), through a stair credited at the level of exit discharge (#368) and to a door out
-    derived from the model (#367) rests on each; the first one said hid the others, and on the four-unit Level 2 the
-    plan-alone line hid that its stairs' doors out were derived)."""
+    derived from the model (#367, retired by GOD-98) rested on each; the first one said hid the others)."""
     got = part.setdefault("rests_on", {})
     old = got.get(m)
     got[m] = said if not old else old if said in old else f"{old}; {said}"
@@ -1448,7 +1435,7 @@ UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_trave
 
 def _via_outside(doors, via) -> None:
     """Each door's `moe_door_egress_by_outside_door`: whether the way egress runs through it is read from a door to the
-    outside being only a way out (a door out, marked or derived from the model, and a stair's entry door read from its
+    outside being only a way out (a door out marked an exterior exit door, and a stair's entry door read from its
     door out), so a patio's or yard's occupants coming in through that door would reverse it (1004.7; the coordinator,
     #369: never a pass while occupied outdoor areas aren't ruled out). Measured on every door (a skeptic: left
     unmeasured, it sent doors whose way rests on no outside door to review)."""
@@ -1458,31 +1445,7 @@ def _via_outside(doors, via) -> None:
             (p.get("not_measured") or {}).pop("moe_door_egress_by_outside_door", None)
 
 
-def _say_derived_swings(doors, floor, discharging) -> None:
-    """A swing read from a stair's door out derived from the model (its egress side outside, and the stair's entry
-    doors' into it) says so, as every figure resting on one does (work_area.DERIVED_DOORS)."""
-    derived = getattr(discharging, "derived_doors", frozenset())
-    if not derived or not isinstance(doors, list):
-        return
-    every = {d.id: d for st in floor.stories.values() for d in st.doors.values()}
-    stair_rooms = {s for i in derived if i in every for s in every[i].sides if s != OUTSIDE}
-    names = {i: [] for i in every}
-    for i, d in every.items():
-        if i in derived:
-            names[i] = [next((st.rooms[s].name for st in floor.stories.values() for s in d.sides
-                              if s != OUTSIDE and st.rooms.get(s) is not None), d.name)]
-        elif d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in stair_rooms:
-            names[i] = [next((st.rooms[d.exit_id].name for st in floor.stories.values()
-                              if st.rooms.get(d.exit_id) is not None), d.exit_id)]
-    ground = getattr(discharging, "ground", "") or "stated"
-    for p in doors:
-        got = names.get(p.get("id")) if isinstance(p, dict) else None
-        if got and "moe_door_swings_with_egress" in (p.get("measures") or {}):
-            p.setdefault("rests_on", {})["moe_door_swings_with_egress"] = work_area.DERIVED_DOORS.format(
-                names=f"{got[0]} is", its="its door out", each="it", ground=ground)
-
-
-def _egress_sides(story, access, derived_doors=frozenset(), via=None, untraced=frozenset()) -> dict:
+def _egress_sides(story, access, via=None, untraced=frozenset()) -> dict:
     """{door id: the side (a room id, or "outside") egress travel goes into through it, or the Stop why that isn't
     known} for each door the story's routes read (section group 6b, 1010.1.2.1: "swing in the direction of egress
     travel"). Known only where the door can carry egress one way alone (review round 1 of section group 6b):
@@ -1517,9 +1480,8 @@ def _egress_sides(story, access, derived_doors=frozenset(), via=None, untraced=f
                 via.add(d.id) if via is not None else None
                 out[d.id] = OUTSIDE if d.exit_kind == "exterior_at_discharge" else unclear(d)   # a roof's door
             elif d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides:
-                own_outside = any(d.exit_id in story.doors[o].sides and (story.doors[o].exit_kind == "exterior_at_discharge"
-                                  or o in derived_doors) for o in outside_doors)   # round 7: an unmarked one may be a
-                                                                # way in; a door out derived from the model is its own
+                own_outside = any(d.exit_id in story.doors[o].sides and story.doors[o].exit_kind == "exterior_at_discharge"
+                                  for o in outside_doors)       # round 7: an unmarked one may be a way in
                 out[d.id] = d.exit_id if (own_outside or not outside_doors) and d.exit_id not in untraced                     else unclear(d)                  # (#364: a stair not traced to its door out may bring people down
                 if own_outside and outside_doors and d.exit_id not in untraced:   # through it; #369: its way read from
                     via.add(d.id) if via is not None else None   # the stair's door out, a patio's occupants may come in)
@@ -1527,9 +1489,9 @@ def _egress_sides(story, access, derived_doors=frozenset(), via=None, untraced=f
                 out[d.id] = unclear(d)
             continue
         if OUTSIDE in d.sides:                       # round 4: only an exit's own way out (a balcony's door back in)
-            out[d.id] = OUTSIDE if d.id in derived_doors else unclear(d)   # (a stair's door out derived from the
-            via.add(d.id) if via is not None else None
-            continue                                 # model: its discharge, outside)
+            out[d.id] = unclear(d)                   # (GOD-98: a stair's door out unmarked, even one offered to
+            via.add(d.id) if via is not None else None   # confirm, may be a way in until the architect marks it)
+            continue
         rooms = [s for s in d.sides if s != OUTSIDE]
         if any(isinstance(access.get(s), Stop) for s in rooms):
             out[d.id] = unclear(d)
@@ -2062,6 +2024,82 @@ def _past_the_outline(story, d, room) -> bool:
     return not story.outer.contains(at(-side)) and story.outer.contains(at(side))
 
 
+# GOD-98: a door from an exit stair's room straight outside is offered as the stair's exterior exit door at the level of
+# exit discharge only where the ground outside it is at most this far below the stair room's floor: BCNYS 1010.1.4
+# exception 2, "the landing at an exterior door shall not be more than 7 inches (178 mm) below the landing on the egress
+# side of the door" (Groups F, H, R-2 and S, a door not on an accessible route). It only tells a door out at the ground
+# from one onto a deck, a balcony or an areaway: it never passes 1010.1.4, whose own rows measure the door's floors
+EXTERIOR_STEP_MOST = 7.0     # in
+
+OFFERED = ("{door} leads straight outside from {stair}'s floor on {level}, the lowest level, {source} "
+           "{ground} (BCNYS 1010.1.4 exception 2 allows {most:g} in: this only tells a door at the ground, its landing "
+           "is checked on its own)")
+OFFERED_WHY = ("{stair}'s door out ({door}) isn't marked an exterior exit door: Gordium reads it as one; if it is "
+               "{stair}'s exit, mark it Exterior door at discharge in Setup's Exits (it may be offered there), so {stair} "
+               "isn't traced to it until then")   # (round 2: true after a refusal too, which the worker can't know)
+
+
+def _door_grounds(description) -> dict:
+    """{door id: [the ground read outside it, in description units]} from the openings list (a door is listed there too,
+    by its id, with `ground_outside`: one value or a list). A door with any value not a number is listed with None
+    (review round 1 of GOD-98: left out, it fell back to the stated ground alone and could be offered on a ground its
+    own read value rules out): never offered."""
+    out = {}
+    for o in _listed(description, "openings"):
+        if not isinstance(o, dict) or not isinstance(o.get("id"), str) or o.get("ground_outside") is None:
+            continue
+        g = o["ground_outside"]
+        values = g if isinstance(g, list) else [g]
+        out[o["id"]] = [v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+                        for v in values] or [None]
+    return out
+
+
+def _exit_doors_offered(story, stairs_here, own, lowest, floors_of, description, grade, sent_outside) -> tuple:
+    """GOD-98 (the read-everything plan's F15): ({door id: why}, {stair room id: why}) for each exit stair's room on the
+    lowest level with no door out marked of its own, and each door of it that the model sends straight outside (past
+    the building's outline, never onto a porch or balcony room), not marked any exit, with the ground read outside it
+    (the door's own `ground_outside`, and the stated flat ground where there is one: every value) at or below the stair
+    room's floor and at most EXTERIOR_STEP_MOST below it. Each is a reading the architect confirms with one click
+    (Setup's Exits suggests Exterior door at discharge), never traced by itself: the Revit add-in writes "Not an exit"
+    as a blank, so an unmarked door may be one the architect refused (plan review item 9). A door any mark speaks of
+    (an exit kind of any sort) is the architect's, never offered over."""
+    from model_measurement.routes.floor import OUTSIDE
+    grounds = _door_grounds(description)
+    offered, whys = {}, {}
+    for e in sorted(stairs_here):
+        if (lowest, e) in own or story.rooms.get(e) is None:
+            continue                                     # a door out marked of its own: nothing to offer
+        own_floor = floors_of.get(e)
+        if not isinstance(own_floor, (int, float)) or isinstance(own_floor, bool):
+            continue                                     # its floor not read: where the door stands isn't known
+        at = _inches(description, own_floor)
+        if at is None:
+            continue
+        names = []
+        for d in sorted(story.doors.values(), key=lambda d: d.id):
+            if set(d.sides) != {e, OUTSIDE} or d.exit_kind or not _past_the_outline(story, d, e) or (
+                    sent_outside is not None and d.id not in sent_outside):
+                continue
+            read = grounds.get(d.id, [])
+            here = [None if g is None else _inches(description, g) for g in read] + ([grade] if grade is not None else [])
+            if not here or None in here or not all(at - EXTERIOR_STEP_MOST - SAME <= g <= at + SAME for g in here):
+                continue                                 # no ground read at it, or ground above the floor or a step
+            drop = at - min(here)                        # more below: a deck's, a balcony's or an areaway's door
+            ground = "level with its floor" if drop <= SAME else f"{drop:.1f} in below its floor"
+            # rounds 1 and 2: the ground named by the value the figure comes from (the lowest): the door's own read
+            # one, or the stated flat ground
+            at_door = here[:len(read)]          # (round 4: never `own`, the stairs with a door out marked)
+            source = ("the ground read outside it" if at_door and min(at_door) <= min(here)
+                      else "the stated flat ground")
+            offered[d.id] = OFFERED.format(door=d.name, stair=story.rooms[e].name, level=story.name, ground=ground,
+                                           source=source, most=EXTERIOR_STEP_MOST)
+            names.append(d.name)
+        if names:
+            whys[e] = OFFERED_WHY.format(stair=story.rooms[e].name, door=", ".join(names))
+    return offered, whys
+
+
 def _lowest_grade(ground) -> float | None:
     """The stated flat ground's elevation, in inches (story_place.ground_of's), or None: none stated, or spot grades
     (round 2: the lowest spot anywhere isn't the ground at the door; nothing derived from them)."""
@@ -2136,7 +2174,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
     flights = _flights(runs)                           # each flight: its runs chained, landing to landing
     drawn = lambda poly: any(poly.contains(Point(x, y)) for run_ in runs for x, y, _ in run_)
-    out, canon, derived, walked_into, derived_doors, unproven = {}, {}, set(), {}, set(), set()   # with a door out of
+    out, canon, walked_into, unproven = {}, {}, {}, set()   # with a door out of
                                                        # their own; {plain room with one: outline};
                                                        # level -> {room: its joined group's room}
     for lid in order:
@@ -2183,40 +2221,25 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
         for e in rooms[lid]:
             if (lid, e) in own:
                 out[(lid, e)] = {(lid, canon[lid][e])}
-    lowest = order[0] if order else None               # a stair's door out, derived (the coordinator: as few marks
-    grade = _lowest_grade(ground)                       # as possible): an unmarked door from its room straight
-    floor_at = _inches(description, seen[lowest]) if lowest is not None else None   # outside, only on the lowest
-    story = stories.get(lowest) if lowest is not None else None   # level listed, its floor not below the stated
-    listed_rooms = description.get("rooms")         # (round 3: rooms not a list crashed)
+    lowest = order[0] if order else None               # GOD-98: a stair's door straight outside, not marked, is
+    grade = _lowest_grade(ground)                       # offered as a reading the architect confirms in Setup (one
+    floor_at = _inches(description, seen[lowest]) if lowest is not None else None   # click marks it), never traced
+    story = stories.get(lowest) if lowest is not None else None   # by itself: Revit writes "Not an exit" as a blank,
+    listed_rooms = description.get("rooms")         # so an unmarked door may be one the architect refused (#357's
     floors_of = {r["id"]: r.get("floor_elevation") for r in (listed_rooms if isinstance(listed_rooms, list) else [])
-                 if isinstance(r, dict) and isinstance(r.get("id"), str)}
-    if story is not None and grade is not None and floor_at is not None:   # (a skeptic: a podium's, a balcony's, an
-        for e in stairs[lowest]:                         # areaway's door, a level not drawn below, runs only upward:
-            if (lowest, e) in own:                       # none derived; no ground stated, none)
-                continue
-            own_floor = floors_of.get(e)                 # the stair room's own floor (round 2: a sunk one; round 3:
-            if not isinstance(own_floor, (int, float)) or isinstance(own_floor, bool):   # none given, none derived:
-                continue                                 # the reader leaves it out where something is odd)
-            at = _inches(description, own_floor)         # at the ground: not below it, nor over a step above
-            if at is None or not grade - SAME <= at <= grade + AT_GRADE:
-                continue
-            if story.outer is None:                      # round 3: no outline read, the door's far side unknown
-                continue
-            outs = [d for d in story.doors.values() if set(d.sides) == {e, OUTSIDE} and not d.exit_kind
-                    and _past_the_outline(story, d, e)
-                    and (sent_outside is None or d.id in sent_outside)]   # (merge train 2: never onto a porch room)
-            if outs:
-                own.add((lowest, e))
-                out[(lowest, e)] = {(lowest, canon[lowest][e])}
-                derived.add((lowest, e))
-                derived_doors.update(d.id for d in outs)
+                 if isinstance(r, dict) and isinstance(r.get("id"), str)}   # silent derivation, retired; round 3:
+    offered, offered_whys = {}, {}                     # rooms not a list crashed)
+    if story is not None and floor_at is not None and story.outer is not None:
+        offered, offered_whys = _exit_doors_offered(story, stairs[lowest], own, lowest, floors_of, description,
+                                                    grade, sent_outside)
     readings, whys, dry, candidates = {}, {}, {}, []   # BCNYS 1028.2 exceptions 1 and 2: a stair at the ground with
     if story is not None and floor_at is not None:     # no door out of its own, opening into the level of exit
         candidates = []                                # discharge, credited only where each condition is known
         for e in stairs[lowest]:                       # (discharge_level.py): its room's floor that level's (skeptic
             own_floor = floors_of.get(e)               # B: the ground a step below the front door isn't asked; the
-            if (lowest, e) in own or not isinstance(own_floor, (int, float)) or isinstance(own_floor, bool):
-                continue                               # level's marked exterior exit doors are its discharge)
+            if (lowest, e) in own or e in offered_whys or not isinstance(own_floor, (int, float)) or isinstance(
+                    own_floor, bool):                  # level's marked exterior exit doors are its discharge; GOD-98:
+                continue                               # a stair whose door out is offered has one of its own)
             at = _inches(description, own_floor)
             if at is not None and floor_at - SAME <= at <= floor_at + AT_GRADE:
                 candidates.append(e)
@@ -2405,8 +2428,9 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
             if later.get(e):
                 whys[e] = later[e]
     reach = {}                                         # (round 3, R3-7: the stories each candidate's stack reaches,
-    if candidates and story is not None:               # seeded as if credited, so its reason is said only there)
-        tags = {e: (lowest, "\0" + e) for e in candidates if (lowest, e) not in own}
+    if (candidates or offered_whys) and story is not None:   # seeded as if credited, so its reason is said only
+        tags = {e: (lowest, "\0" + e) for e in [*candidates, *offered_whys]   # there; GOD-98: a stair whose door
+                if (lowest, e) not in own}                                    # out is offered, likewise)
         held = {(lowest, e) for e in tags}
         own.update(held)
         o3 = _trace({**{k: set(v) for k, v in seeds.items()}, **{(lowest, e): {t} for e, t in tags.items()}})
@@ -2438,14 +2462,10 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                 else:
                     del out[(lid, x)]
                     back.add(x)
-    got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
+    got = _Traced(out)
     got.unproven = frozenset(k for k in unproven if k in out)   # traced by plan alone (no flights drawn)
-    got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
-    got.derived_names = {(lid, canon[lid][e]): stories[lid].rooms[canon[lid][e]].name for lid, e in derived
-                         if stories.get(lid) is not None and stories[lid].rooms.get(canon[lid][e]) is not None}
-    got.derived_doors = frozenset(derived_doors)       # the doors out derived (their swing: outside)
-    flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
-    got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
+    got.offered = offered                              # GOD-98: {door id: why}, each a reading to confirm
+    got.offered_whys = offered_whys                    # {stair room id: why it isn't traced from its unmarked door}
     got.readings = {(lowest, canon[lowest][e]): w for e, w in readings.items()}
     got.whys = whys
     got.reach = reach
@@ -2571,13 +2591,12 @@ def _treads(description) -> list:
 
 
 class _Traced(dict):
-    """_discharging's answer, with the door-out rooms of the stairs whose door out was derived from the model (#357),
-    not marked, and the ground they were derived at, in words; and what the level of exit discharge's credit said
+    """_discharging's answer, with the doors out offered as readings to confirm (GOD-98: `offered`, {door id: why};
+    `offered_whys`, {stair room id: why it isn't traced yet}); and what the level of exit discharge's credit said
     (discharge_level.py): `readings` {root: the reading a credit stands on}, `whys` {stair room id: why one isn't
     credited}, `through` {(level, stair room id): why it is no exit on its own level}."""
-    derived = frozenset()
-    derived_doors = frozenset()
-    derived_names: dict = {}                            # each derived root's room name (the stair room with the door)
+    offered: dict = {}
+    offered_whys: dict = {}
     unproven = frozenset()                              # (level, stair) traced story to story by plan alone
     ground = ""
     readings: dict = {}
@@ -2726,19 +2745,13 @@ def _separate(story, reached, discharging=None) -> dict:
                        "(under half), not shown to be separate "
                        "(BCNYS 1007.1.1: half the diagonal, a third with sprinklers throughout)"
                 if isinstance(ratio, (int, float)) else "how far apart the exits it reaches are isn't measured"}
-    derived = getattr(discharging, "derived", frozenset())   # (merge train 2: a count resting on a stair's door out
-    names = getattr(discharging, "derived_names", {})      # (a skeptic on #351's guard: the stair rooms holding the
-    on = sorted({names.get(r, r[1])                         # doors, never the upper story's own)
-                 for got in (reached.get("doors") or {}).values() for e in got
-                 for r in (discharging or {}).get((story.level, e), set()) & derived})
     leans = sorted({w for r, w in (getattr(discharging, "readings", None) or {}).items()   # (1028 round 2: a count
                     for got in (reached.get("doors") or {}).values() for e in got          # resting on a stair through
                     if r in ((discharging or {}).get((story.level, e)) or ())})            # the level says so)
     plan = sorted({story.rooms[e].name for got in (reached.get("doors") or {}).values() for e in got   # (a trace by
                    if (story.level, e) in getattr(discharging, "unproven", ()) and story.rooms.get(e) is not None})
     leans += [PLAN_ONLY.format(names=", ".join(plan))] if plan else []                 # plan alone, said: #370)
-    return {"count": reached["separate"], **({"derived": on, "ground": discharging.ground} if on else {}),
-            **({"readings": leans} if leans else {})}
+    return {"count": reached["separate"], **({"readings": leans} if leans else {})}
 
 
 def _exits_reached(story, routes, room, access, figure, building=None, discharging=None) -> dict:

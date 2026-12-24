@@ -461,21 +461,26 @@ def test_a_room_marked_function_vestibule_is_exception_2s_vestibule_within_its_l
         assert "story_exit_count" not in got["measures"], marks
 
 
-def test_a_count_on_a_credited_stair_and_a_derived_door_out_says_both_readings():
-    """Merge train 4 (#367 with #368): SW's door out unmarked, so derived from the model at the stated ground, and SE
-    credited through the lobby. L1's count rests on both readings and says both: the credit's line was written first
-    and the derived door's, said only where none was, was lost (a pass resting on a derived door out not saying so)."""
+def test_a_stair_whose_door_out_is_only_offered_is_neither_traced_nor_credited_through_the_level():
+    """GOD-98 (it replaced #367's derivation): SW's door out unmarked is offered as a reading to confirm, never traced
+    by itself, and SW is no candidate for 1028.2's credit (it has a door out of its own); L1's count waits, saying the
+    reading, and once SW's door is marked (the architect's click) the count is worked out again."""
+    import copy
     d = building()
     for x in d["doors"]:
         if x["id"] == "wo":
             x.pop("exit_kind", None), x.pop("exit_id", None)
+    assert list(measure(d, ground=GROUND, facts=FACTS)["exit_door_readings"]) == ["wo"]
     l1 = _l1(d)
-    assert l1["measures"]["story_exit_count"] == 2, l1["not_measured"].get("story_exit_count")
-    said = l1["rests_on"]["story_exit_count"]
-    assert "1028.2 exception 1" in said and "worked out from the model" in said, said
-    for m in ("egress_travel_distance", "common_path_of_travel"):
-        if m in l1["measures"]:
-            assert "1028.2 exception 1" in l1["rests_on"][m] and "worked out from the model" in l1["rests_on"][m], m
+    assert "story_exit_count" not in l1["measures"]
+    why = l1["not_measured"]["story_exit_count"]
+    assert "isn't marked an exterior exit door: Gordium reads it as one; if it is" in why, why
+    assert "no door out of its own" not in why, why
+    marked = copy.deepcopy(d)
+    for x in marked["doors"]:
+        if x["id"] == "wo":
+            x.update(exit_kind="exterior_at_discharge", exit_id="wo")
+    assert _l1(marked)["measures"]["story_exit_count"] == 2
 
 
 def test_a_story_with_no_door_out_through_a_credited_stair_counts_its_exits_saying_the_reading():

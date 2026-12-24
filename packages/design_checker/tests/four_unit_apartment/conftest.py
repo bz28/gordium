@@ -22,8 +22,8 @@ def laws():
 @pytest.fixture(scope="session")
 def routes():
     """The building's routes, measured once (a room's function changes no geometry), on the eval's stated ground (flat
-    at 0, as the architect's Setup gives it): each stair's door out is then derived from the model (#357), never marked
-    by hand (merge train 2)."""
+    at 0, as the architect's Setup gives it), each stair's door out marked as the architect marks it by accepting
+    Gordium's reading (GOD-98: never traced unmarked)."""
     return egress.measure_routes(build.interior_of(), ground=FLAT)
 
 

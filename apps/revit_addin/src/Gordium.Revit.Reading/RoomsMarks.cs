@@ -84,10 +84,16 @@ public static class RoomsMarks
 
     /// <summary>A needs-you card's line in the list's own count words (the exits marked; a room to clear), never the
     /// suggestions' count over them (review round 3 of the walkthrough fixes: "2 suggested" hid "1 to clear").</summary>
-    public static string OwnLine(ChecklistLine l)
+    /// <param name="l">The line.</param>
+    /// <param name="suggested">Gordium's suggestions still waiting for the architect's click, said after the count words
+    /// ("Exits: 7 doors marked as exits · 1 suggested"): GOD-98's live check, a door out offered behind count words that
+    /// read as finished.</param>
+    public static string OwnLine(ChecklistLine l, int suggested = 0)
     {
         ArgumentNullException.ThrowIfNull(l);
         var state = l.CountWords is not null ? MarkState(l).TrimEnd('.') : NeedsLine(l);
+        if (l.CountWords is not null && suggested > 0)
+            state += $" · {suggested} suggested";
         return l.CountWords is not null && Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
     }
 

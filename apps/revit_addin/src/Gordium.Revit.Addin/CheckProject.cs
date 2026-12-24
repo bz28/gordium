@@ -737,7 +737,9 @@ public sealed class CheckProjectCommand : IExternalCommand
                          readings: run.Model is not null && !stale ? run.Model.NoneReadings : null,
                          // offered only while the model's state no event marks is the one read (the read's own
                          // KeptContext still the same now; never for a workshared project or one with links)
-                         readingsContext: KeptContext(doc) is { } readNow && readNow == readContext ? ReadingsContext(doc) : null);
+                         readingsContext: KeptContext(doc) is { } readNow && readNow == readContext ? ReadingsContext(doc) : null,
+                         // the stairs' doors out read, not marked (GOD-98), likewise: suggested, written only by Accept
+                         exitDoors: run.Model is not null && !stale ? run.Model.ExitDoorReadings : null);
         // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
         SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other

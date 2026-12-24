@@ -41,9 +41,12 @@ internal static class Program
         var fix = Path.Combine(here, "fixtures");
         var answers = Path.Combine(here, "answers");
         var options = Options(Path.Combine(fix, "setup_options.json"));
-        // how long showing an answer takes, step by step (Timing.cs)
+        // how long showing an answer takes, step by step, and the Setup form's clicks on the apartment's form (Timing.cs)
         if (args.Length > 1 && args[1] == "--timing")
-            return Timing.Run(_out, answers);
+        {
+            var (_, timingModel, timingSides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
+            return Timing.Run(_out, answers, options, timingModel, timingSides);
+        }
         // the egress audit: each answer given, as text and pictures (Audit.cs)
         if (args.Length > 1 && args[1] == "--audit")
         {
@@ -345,6 +348,78 @@ internal static class Program
                         Check(coversSaid is not null && coversSaid == coversWanted && coversSaid.StartsWith("Covers: ", StringComparison.Ordinal),
                               $"03d: under \"None of the others\" the lines it will cover, named (“{coversSaid}”)");
                         var form = FindAll<SetupView>(p.View).Single();
+                        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                        var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
+                    });
+                    // GOD-124: the pass reading what the model shows, as Setup opens. While it reads, "None of the others"
+                    // waits (each line by hand); once read, a stair through a floor and a level below the rooms keep their
+                    // lines from it, said on each
+                    string[] checklistKeys = [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)];
+                    var reading = SetupScreen.Build(model, sides, options, draft, pass: ModelPass.Started);
+                    Step(make(theme, []), "03d2_setup_checklist_reading_the_model", 1150, dark, p =>
+                    {
+                        p.Setup(title, reading, draft, [.. checklistKeys]);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Any(t => t.StartsWith("Reading what the model shows", StringComparison.Ordinal))
+                              && !FindAll<CheckBox>(form).Any(b => b.IsVisible && Equals(b.Tag, SetupView.NoneOfTheOthersTag))
+                              && BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(reading), draft).Count == 0,
+                              "03d2: while the pass reads, None of the others is not offered and the card says why");
+                        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                        var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
+                    });
+                    var shownPass = new ModelPass(ModelPassState.Read, new ModelShown
+                    {
+                        Features = new Dictionary<string, ShownFeature>
+                        {
+                            ["shafts_or_floor_openings"] = new(false, "stair Stair A runs from Level 1 to Level 2, in room Hall, which no door marked an exit enclosure opens into: the floor it reaches needs an opening"),
+                        },
+                        // as the worker sends it (model_shows: a level below the rooms always comes with its words)
+                        Basement = new BasementShown("Level B1", -9.0, 0)
+                        {
+                            What = "Level B1 (-9 ft) is below the lowest floor of rooms (0 ft) and has no room drawn: a basement may stand there",
+                        },
+                    });
+                    // the model scanned too, as Revit's read always scans it (none drawn: each scanned line's "none found"),
+                    // so the Shafts line carries a sure "none found" beside the pass's "may show one" (merge review of #607
+                    // with #611: it was filed under "Not found in model" while its line said the model may show one)
+                    var shownScreen = SetupScreen.Build(model with { Drawn = model.Drawn ?? [] }, sides, options, draft, pass: shownPass);
+                    Step(make(theme, []), "03d3_setup_checklist_model_shows", 1150, dark, p =>
+                    {
+                        p.Setup(title, shownScreen, draft, [.. checklistKeys]);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        var covered = BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(shownScreen), draft);
+                        Check(said.Any(t => t.Contains("The model may show one: stair Stair A", StringComparison.Ordinal))
+                              && said.Any(t => t.Contains("The model may show one: Level B1", StringComparison.Ordinal))
+                              && !covered.Any(c => c.Mark == Marks.ShaftsOrFloorOpenings || c.Mark == Marks.NoBasements) && covered.Count > 0,
+                              "03d3: the stair and the level below the rooms are said on their lines and None of the others leaves them");
+                        // merge review of #607 with #611: a line the pass shows is never filed under "Not found in model"
+                        // too (the fold opened to read it, then closed again for the picture)
+                        var shafts = BuildingChecklist.Items(shownScreen).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings);
+                        Check(BuildingChecklist.SureNoneFound(shafts.Hint) && shafts.Shows is not null,
+                              "03d3: the Shafts line carries both the scan's sure none found and the pass's may show one (the case checked next)");
+                        var foldNotFound = FindAll<Expander>(form).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.NotFoundTag));
+                        var wasOpen = foldNotFound?.IsExpanded ?? false;
+                        if (foldNotFound is not null)
+                        {
+                            foldNotFound.IsExpanded = true;
+                            Settle(p.View);
+                        }
+                        var notFoundSaid = FindAll<TextBlock>(form).Where(t => Equals(t.Tag, MoreFactsStep.NotFoundLineTag)).Select(TextOf).ToList();
+                        if (foldNotFound is not null)
+                        {
+                            foldNotFound.IsExpanded = wasOpen;
+                            Settle(p.View);
+                        }
+                        Check(!BuildingChecklist.NotFound(BuildingChecklist.Items(shownScreen), draft).Any(i => i.Mark == Marks.ShaftsOrFloorOpenings)
+                              && !notFoundSaid.Any(t => t.StartsWith(shafts.Title, StringComparison.Ordinal))
+                              && !said.Any(t => t.StartsWith(ChecklistFromModel.NoneWords, StringComparison.Ordinal) && t.Contains("Shaft", StringComparison.Ordinal)),
+                              $"03d3: Shafts, which the pass shows, is not under \"{BuildingChecklist.NotFoundHeading}\" nor said none found ({string.Join(" | ", notFoundSaid)})");
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
                         scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
@@ -1235,6 +1310,39 @@ internal static class Program
                                     Check(words.Contains(PickLists.RoomFunctionAsk) && !words.Contains(PickLists.RoomUseAsk)
                                           && RoomsMarks.PlainName(functionLine) == "Room function (occupant count)",
                                           $"05i2: the page is \"Room function (occupant count)\", its line naming Table 1004.5's occupant load factor");
+                                }, width: 680);
+                            // GOD-98: each stair's door straight outside the last check read, not marked (D05, D06: the
+                            // eval's discharge doors), suggested "Exterior door at discharge" on the Exits menus with the
+                            // check's reason, never counted answered, never written by Save (a blank Exit may be a refusal)
+                            var outs = living.Marked.Where(e => e.Number is "D05" or "D06").ToDictionary(e => e.UniqueId,
+                                e => $"Door {e.Number} leads straight outside from {(e.Number == "D05" ? "STAIR WEST L1" : "STAIR EAST L1")}'s " +
+                                     "floor on Level 1, the lowest level, the ground read outside it 6.0 in below its floor (BCNYS 1010.1.4 " +
+                                     "exception 2 allows 7 in: this only tells a door at the ground, its landing is checked on its own)");
+                            var outsDraft = new SetupDraft();      // the apartment's facts chosen, as for 05f (the exits asked)
+                            outsDraft.Choose(Marks.Zone, "R-3a");
+                            outsDraft.Choose(Marks.Use, "multiple_family");
+                            outsDraft.Choose(Marks.OccupancyGroups, "R-2");
+                            outsDraft.Choose(Marks.StoriesAboveGradePlane, "3");
+                            outsDraft.Choose(Marks.SprinklerSystem, "None");
+                            outsDraft.Choose(Marks.ProjectWork, "New building");
+                            var outsScreen = SetupScreen.Build(living, flatsSides, real, outsDraft, exitDoorReadings: outs);
+                            var exitsLine = outsScreen.Lines.FirstOrDefault(l => l.Key == "exit");
+                            Check(exitsLine is { Picks.Count: > 0 }, "05q: the apartment's Exits line asked, a menu per door");
+                            if (exitsLine is { Picks.Count: > 0 })
+                                Step(make(theme, []), "05q_setup_exits_door_out_readings_apartment", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", outsScreen, outsDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("exit")]);
+                                    Settle(p.View);
+                                    var list = PickLists.Of(exitsLine, outsDraft);
+                                    var pending = list.Boxes.Where(b => b.Pending).Select(b => b.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
+                                    Check(outs.Count == 2 && pending.SequenceEqual(outs.Keys.OrderBy(x => x, StringComparer.Ordinal)),
+                                          $"05q: the two stairs' doors out suggested, no other door ({pending.Count})");
+                                    Check(list.Boxes.Where(b => b.Pending).All(b => b.Shown == "Exterior door at discharge" && b.Why.Contains("1010.1.4 exception 2", StringComparison.Ordinal)),
+                                          "05q: each suggests Exterior door at discharge with the check's reason");
+                                    var tags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
+                                    Check(tags == 2, $"05q: each suggestion says so ({tags})");
+                                    Check(PickLists.Writes(exitsLine, outsDraft).Count == 0 && list.NotAnswered == 2,
+                                          "05q: nothing written by Save, the two waiting for Accept");
                                 }, width: 680);
                         }
                         // the step 3 redesign (Ben, 2026-12-19): escape windows one pick per bedroom, under its apartment, each

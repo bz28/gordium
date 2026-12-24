@@ -636,8 +636,8 @@ walls on exception 1's path, a vestibule pinched by its own walls), each fixed a
 fact is named only on the stories the stair's stack reaches and only where the trace's later checks would keep the
 credit; 1.3's sprinkler condition asks its own fact (the sprinkler system, or a stated 13R system's first limit not
 stated); a stair the trace already takes to a door out of its own (a walk-out level's) is never credited through it.
-An empty datum level drawn below the level of exit discharge still turns the credit off (cautious, as #357 derives no
-door out there); whether to read the lowest drawn level instead is an open question. Its round 4 found one more
+An empty datum level drawn below the level of exit discharge still turns the credit off (cautious, as no door out is
+offered there either: GOD-98's reading, which replaced #357's derivation); whether to read the lowest drawn level instead is an open question. Its round 4 found one more
 false pass: exceptions 1 and 2 used together were counted within half of the exits drawn, a reading never said, though
 1028.2 limits their combined use to half of the required exits (a remoteness passed on it); now a building using both
 together isn't credited (a person's check). With a false pass in each of its four rounds, the review loop's cap, the

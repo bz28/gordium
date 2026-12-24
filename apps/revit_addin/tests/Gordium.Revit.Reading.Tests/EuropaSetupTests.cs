@@ -305,7 +305,7 @@ public sealed class EuropaSetupTests
         var anchor = Method(pane, "internal static SetupAnchorAt? SetupAnchor(");
         var used = anchor.IndexOf("form.Used is C.Control used", StringComparison.Ordinal);
         Assert.True(used >= 0 && used < anchor.IndexOf("I.Keyboard.FocusedElement", StringComparison.Ordinal), "the control used comes first");
-        var redraw = Method(pane, "internal void RedrawSetup(");
+        var redraw = Method(pane, "internal bool RedrawSetup(");
         Assert.Contains("_setup.Gap = _setupPad;", redraw, StringComparison.Ordinal);
         Assert.True(view.IndexOf("Children.Add(_tabs);", StringComparison.Ordinal) < view.IndexOf("Children.Add(_gap);", StringComparison.Ordinal)
                     && view.IndexOf("Children.Add(_gap);", StringComparison.Ordinal) < view.IndexOf("if (notice is { Length: > 0 })", StringComparison.Ordinal),

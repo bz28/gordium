@@ -66,4 +66,8 @@ uses (GOD-85: about 51 rules).
 4. **Nothing read is never none.** A part of the description the pass can't read (its units, a level's elevation,
    a nosing) shows its line as may-be (the Shafts line for stairs, Basements for levels), never as none, and never
    crashes the worker. Until the pass answers, or when it can't (an older worker, an error), "None of the
-   others" isn't offered: the architect answers each line (Ben's decision 1). This half is the add-in's (PR 2b).
+   others" isn't offered: the architect answers each line (Ben's decision 1). This half is the add-in's (PR 2b): the pass reads the inside of the model in slices as
+   Check's read does, one read at a time (Check's read stops it; it never begins while Check reads), and asks the
+   worker for the facts as the form holds them, a choice not saved included. It is held for the model as read: an
+   edit reads it again while the form shows the project, and a "None of the others" ticked before the model showed one
+   on a line is taken back from that line. While it reads, the last check's readings of none aren't offered either.

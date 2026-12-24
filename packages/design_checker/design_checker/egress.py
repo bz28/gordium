@@ -424,6 +424,12 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # checklist offers beside each tick, stated only by the architect's click. Words only: no row reads them
             **({"none_readings": offered} if isinstance(interior, dict)
                and (offered := none_readings.readings(interior)) else {}),
+            # the stairs' doors straight outside not marked (routes._exit_doors_offered; GOD-98): readings the Revit
+            # Setup's Exits line suggests as Exterior door at discharge, marked only by the architect's click. Words
+            # only: no row reads them (a stair isn't traced to one until it is marked)
+            **({"exit_door_readings": doors_offered} if (doors_offered := {
+                k: v for m in readings.values() if isinstance(m, dict)
+                for k, v in sorted((m.get("exit_door_readings") or {}).items())}) else {}),
             # how each Setup fact settles rules (setup_facts.settling_detail; eval 2026-12-15, C6): the Revit Setup
             # form asks the building checklist's biggest first (plan A3) by the rules an answer settles on its own;
             # words only: an order, never part of a verdict (_fact_rules)
@@ -889,7 +895,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 # 8d: the law's limits, which comply; 1007.1.1's separation with the law's own kinds (Chapter 9)
                 escape_openings.link(parts, interior, law.get("rules"), law.get("kinds"), facts)
             readings[kind] = {"parts": parts, "problems": problems, "not_checked": [], "has_none": {},
-                              "refused": refused, "building": got.get("building"), "set_aside": aside}
+                              "refused": refused, "building": got.get("building"), "set_aside": aside,
+                              "exit_door_readings": got.get("exit_door_readings") or {}}
             if factors.exists() and isinstance(interior, dict):
                 readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:

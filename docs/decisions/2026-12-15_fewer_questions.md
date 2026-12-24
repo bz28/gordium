@@ -51,7 +51,7 @@ waiting on 37 building yes/no facts, each asked one by one in the results.
    out, is left to the comparison with the ground given) (or, with no door out read, below other rooms' floors by that
    much): about half a story, more than a step down within a floor (Europa's mercantile is
    10 3/4" down) and less than any story under another. After a check that found one (`basement_shown`), the Basements
-   line says "The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms. Answer it by hand." and "None of the others"
+   line says "The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms. Answer it." and "None of the others"
    leaves it blank. A tick stated Yes but not used (held back by the add-in or refused by the checker,
    `has_none_not_used`) is said so in What changed: "…: Yes, stated, but not used: <why>", never as used.
 3. **A blank stays blank.** A line left blank is not stated, never No: nothing is sent for it and every rule reading it

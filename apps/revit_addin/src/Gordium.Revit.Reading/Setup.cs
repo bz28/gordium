@@ -287,6 +287,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// or null: the checklist's Basements line then says it, and "None of the others" never states it none.</summary>
     public BasementShown? BasementShown { get; init; }
 
+    /// <summary>The "what the model shows" pass as Setup opens (GOD-124), or null where no pass is asked (a screen made
+    /// outside the pane, as the tests and renders make it): then "None of the others" is gated as before.</summary>
+    public ModelPass? Pass { get; init; }
+
     /// <summary>What the last check read the model to show none of, by tick (<see cref="Gordium.Revit.Reading.NoneReadings"/>):
     /// the checklist offers each on its line, taken only by the architect's click. Empty: none read, or no check held.</summary>
     public IReadOnlyDictionary<Guid, string> NoneReadings { get; init; } = new Dictionary<Guid, string>();
@@ -427,7 +431,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
                                     CheckSetChoice? sets = null, bool setsAsked = false, IReadOnlySet<string>? unread = null,
                                     BasementShown? basement = null, SettleCounts? settleRules = null,
-                                    IReadOnlyDictionary<Guid, string>? noneReadings = null)
+                                    IReadOnlyDictionary<Guid, string>? noneReadings = null, ModelPass? pass = null,
+                                    string? readingsContext = null, IReadOnlyDictionary<string, string>? exitDoorReadings = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -460,7 +465,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // the code the last check decided, while nothing that decides it has changed since: the step 3 suggestions cite its
         // sections where the form's own facts don't already say the Building Code (StepThreeLaw.Code)
         var checkedCode = checkedUnder is { Decided: true } && !decidingChangedSince ? checkedUnder.Code : null;
-        var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use, checkedCode);
+        var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use, checkedCode,
+                                         exitDoorReadings);
         var fixFirst = MarkReading.RoomBlockers(model).Concat(MarkReading.UnplacedMaybeSleeping(model)).Select(e =>
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
@@ -479,7 +485,15 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement,
-            NoneReadings = noneReadings ?? new Dictionary<Guid, string>(), Rooms = SleepingRooms.Rows(model, draft),
+            // the pass's readings of none are of the model as it is now: they stand over the last check's (GOD-124), by
+            // the check's own rules (NoneReadings.Current: each only while the answers it rests on stand, in the model and
+            // the form, and only in the context it was read in, readingsContext now, never where that is
+            // null: review of #607's merge). While it reads (or couldn't), the last check's are of a model that may have
+            // changed: none offered (round 1). With no pass asked, the last check's as the caller kept them (Current too)
+            NoneReadings = pass is null ? noneReadings ?? new Dictionary<Guid, string>()
+                : pass.State == ModelPassState.Read ? Gordium.Revit.Reading.NoneReadings.Current(pass.Readings, model, draft, readingsContext)
+                : new Dictionary<Guid, string>(),
+            Pass = pass, Rooms = SleepingRooms.Rows(model, draft),
             ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
@@ -784,7 +798,24 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(screen);
+        // "None of the others" is saved only over lines the pass, read for the model and the facts as they are now, shows
+        // none of (GOD-124, 2b review round 3): while it reads, or when it couldn't, the statement isn't saved; a line it
+        // now shows one of keeps no "none" from before. Said, and the lines left blank to answer
+        IReadOnlyList<string> notSaved = [];
+        if (screen.Pass is { } pass && draft.NoneOfTheOthersMarks is { Count: > 0 } stated)
+        {
+            var shownNow = BuildingChecklist.ShownMarks(screen);
+            IReadOnlyList<Guid> drop = pass.State != ModelPassState.Read ? stated : [.. stated.Where(shownNow.Contains)];
+            if (drop.Count > 0 && draft.TakeBackNoneOfTheOthers(drop))
+                notSaved = [pass.State switch
+                {
+                    ModelPassState.Read => "“None of the others” wasn't saved on the lines the model now shows one of: answer them.",
+                    ModelPassState.Reading => "“None of the others” wasn't saved: Gordium hadn't read what the model shows yet. Tick it again once it has.",
+                    _ => "“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line.",
+                }];
+        }
         var (writes, problems) = draft.Writes(screen.Fields);
+        problems = [.. problems, .. notSaved];
         // the use the groups are ticked (or kept) for, beside them (GOD-64), worked out before the draft forgets the ticks
         var groupsFor = writes.Any(w => w.Mark == Marks.OccupancyGroups) || draft.Chosen(Marks.OccupancyGroups) is not null
             ? GroupsFollowUse.Write(screen, draft) : null;
@@ -1452,6 +1483,15 @@ public sealed class SetupDraft
             _picked[(mark.Guid, id)] = (word, name);
     }
 
+    /// <summary>Whether the architect picked anything for the element's mark on its menu, whatever the name it was picked
+    /// under: a pick that writes nothing (Not an exit over a blank) still answers it, so no suggestion of Gordium's is
+    /// written over it (review round 1 of GOD-98: a page's Accept wrote one over the architect's Not an exit).</summary>
+    public bool HasPick(MarkDefinition mark, string id)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return _picked.ContainsKey((mark.Guid, id));
+    }
+
     /// <summary>The architect's pick for the element, while it has the name it was picked under; else null.</summary>
     public string? Picked(MarkDefinition mark, string id, string name)
     {
@@ -1555,6 +1595,34 @@ public sealed class SetupDraft
                 _chosen.Remove(guid);
         _noneOfTheOthers.Clear();
     }
+
+    /// <summary>The statement taken back from <paramref name="marks"/> only (lines the model is now read to show one of,
+    /// GOD-124: never left stating "none" over them); true when any was.</summary>
+    public bool TakeBackNoneOfTheOthers(IEnumerable<Guid> marks)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        var any = false;
+        foreach (var guid in marks.ToList())
+        {
+            if (!_noneOfTheOthers.TryGetValue(guid, out var value))
+                continue;
+            if (_chosen.TryGetValue(guid, out var now) && now == value)
+            {
+                _chosen.Remove(guid);
+                any = true;
+            }
+            _noneOfTheOthers.Remove(guid);
+        }
+        return any;
+    }
+
+    /// <summary>The lines "None of the others" still answers (chosen by it, not changed since), by mark.</summary>
+    public IReadOnlyList<Guid> NoneOfTheOthersMarks =>
+        [.. _noneOfTheOthers.Where(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value).Select(kv => kv.Key)];
+
+    /// <summary>Every choice the form holds, by mark: what the "what the model shows" pass reads beside the model's own
+    /// marks (GOD-124: a use chosen and not saved still shows a lodging house).</summary>
+    public IReadOnlyDictionary<Guid, string> AllChosen => _chosen;
 
     /// <summary>Whether the statement still answers <paramref name="mark"/>'s line (chosen by it, not changed since).</summary>
     public bool NoneOfTheOthersStates(MarkDefinition mark) =>
@@ -1963,6 +2031,23 @@ public static class SetupChecklist
         Marks.Text(MarkReading.Value(e, m)) is { } w && table.Of(w) is not null
             ? table.Words.First(x => string.Equals(x, w.Trim(), StringComparison.OrdinalIgnoreCase)) : null;
 
+    /// <summary>The Exits line's suggestions (GOD-98): each door the last check read as a stair's door straight out at
+    /// the level of exit discharge (<see cref="ExitDoorReadings"/>), suggested "Exterior door at discharge" with the
+    /// check's reason, written only by Accept. Only over a door whose Exit is blank: never over any word it holds (one
+    /// Gordium doesn't read included), nor where the architect's own note on the door says otherwise
+    /// (<see cref="RevitNotes.Contrary"/>). A blank may be a refusal (Save writes "Not an exit" blank), which is why it
+    /// is a suggestion and never sent unclicked.</summary>
+    internal static List<Suggestion> StairDoorsOut(IEnumerable<MarkedElement> doors, IReadOnlyDictionary<string, string>? read)
+    {
+        if (read is not { Count: > 0 })
+            return [];
+        var word = ExitKinds.Table.Words.First(w => ExitKinds.Table.Of(w) == ExitKinds.Discharge);
+        return [.. doors.Where(d => read.ContainsKey(d.UniqueId) && string.IsNullOrWhiteSpace(Marks.Text(MarkReading.Value(d, Marks.Exit)))
+                                    && RevitNotes.Contrary(d) is null)
+                        .Select(d => new Suggestion(d.UniqueId, false, Marks.Exit, new MarkValue(true, Text: word), word, OpeningName(d),
+                                                    $"the last check's reading: {read[d.UniqueId]}"))];
+    }
+
     /// <summary>Each room a menu of <paramref name="table"/>'s words, under its level (GOD-21's drop-downs).</summary>
     private static List<PickElement> Pick(IEnumerable<MarkedElement> rooms, MarkDefinition m, WordTable table) =>
         [.. rooms.Select(r => new PickElement(r.UniqueId, RoomName(r), TickBoxes.LevelOf(r.LevelName), Word(r, m, table), table.Words))];
@@ -2026,9 +2111,12 @@ public static class SetupChecklist
     /// <param name="checkedCode">The code the last check decided ("residential_code", "building_code"), while none of the
     /// facts that decide it has changed since; else null. With <paramref name="buildingCode"/>,
     /// it says which code's sections the suggestions cite (<see cref="StepThreeLaw.Code"/>).</param>
+    /// <param name="exitDoorReadings">The stairs' doors out the last check read, not marked, by UniqueId
+    /// (<see cref="ExitDoorReadings"/>): the Exits line suggests each (<see cref="StairDoorsOut"/>).</param>
     public static IReadOnlyList<ChecklistLine> Build(RevitModel model, IReadOnlyList<OpeningSides> sides, string noun, bool routes,
                                                      bool buildingCode = false, string? groupsTyped = null, string? projectUse = null,
-                                                     string? checkedCode = null)
+                                                     string? checkedCode = null,
+                                                     IReadOnlyDictionary<string, string>? exitDoorReadings = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(sides);
@@ -2402,15 +2490,18 @@ public static class SetupChecklist
                       { YesNo = Each(Marks.PassThrough) });
             // only the exits are marked: every other door stays blank (not an exit), so the line counts the exits
             var exits = Given(Marks.Exit, doors, ExitSet);
+            var outs = StairDoorsOut(doors, exitDoorReadings);
             lines.Add(new("exit", Marks.Exit, "Exits", "doors", exits, doors.Count,
                           NotGiven(Marks.Exit, doors, ExitSet), false, false,
                           "Which doors are the building's exits, and which kind (IBC 1016.1's list), is the design's intent; " +
-                          "mark only the exits (every other door stays blank).", route, [], [])
+                          "mark only the exits (every other door stays blank).", route, outs, [])
             {
                 // each door a menu: the kinds, or "Not an exit" (Save writes it blank: not an exit is the blank's meaning)
                 Picks = [.. doors.Select(d => new PickElement(d.UniqueId, OpeningName(d), TickBoxes.LevelOf(LevelOfDoor(d)), Word(d, Marks.Exit, ExitKinds.Table), ExitKinds.Words))],
                 NoneWord = PickLists.NotAnExit,
-                DoneWhen = exits > 0,
+                // a door out offered to confirm keeps the line a needs-you card (GOD-98's live Revit check: with 7 exits
+                // marked the line read "All set" and the reading sat behind "4 more", unseen)
+                DoneWhen = exits > 0 && outs.Count == 0,
                 CountWords = $"Exits: {exits} {(exits == 1 ? "door" : "doors")} marked as {(exits == 1 ? "an exit" : "exits")}",
             });
         }

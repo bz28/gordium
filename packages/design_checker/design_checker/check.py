@@ -1271,7 +1271,8 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             **({"setup_facts_unread": law["setup_facts_unread"]} if law.get("setup_facts_unread") is not None else {}),
             # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
             # words for the Revit checklist and the pane, never a verdict
-            **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings") if k in law},
+            **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings",
+                                                 "exit_door_readings") if k in law},
             # each law whose rules weren't used, with why (egress.dropped_laws): only where one was
             **({recorders.DROPPED: law[recorders.DROPPED]} if law.get(recorders.DROPPED) else {})}
 
@@ -1346,7 +1347,8 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
             **({"setup_facts_unread": law["setup_facts_unread"]} if law.get("setup_facts_unread") is not None else {}),
             # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
             # words for the Revit checklist and the pane, never a verdict
-            **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings") if k in law},
+            **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings",
+                                                 "exit_door_readings") if k in law},
             # each law whose rules weren't used, with why (egress.dropped_laws): only where one was
             **({recorders.DROPPED: law[recorders.DROPPED]} if law.get(recorders.DROPPED) else {})}
 

@@ -299,13 +299,16 @@ def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_sh
     outside: its stairs are shown to reach the exit discharge only where each is traced to its door out by a flight
     drawn between the stories (BCNYS 1006.3.3; #351's guard, dropped where the trace shows it: the coordinator, after
     merge train 2); the eval draws no flights, so its trace is by plan alone: needs review. Level 1's stairs may discharge back through the story (1028.1) where
-    their doors out aren't known: with no ground stated nothing is derived, and it needs review too. (Merge train 2:
-    with the eval's stated ground, flat at 0, each stair's door straight outside is derived as its discharge (#357),
-    so every room of Level 1 reaches the two stairs, 0.599 of the diagonal apart: it passes where the building states
-    no corridor is within a dwelling unit, and needs review where that isn't stated (a corridor is then never taken as
-    shared: #351), never a fail.)"""
-    def rows(within, ground=FLAT):
+    their doors out aren't known. Each stair's door straight outside marked Exterior door at discharge (the eval's
+    marks, accepting Gordium's reading: GOD-98), every room of Level 1 reaches the two stairs, 0.599 of the diagonal
+    apart: it passes where the building states no corridor is within a dwelling unit, and needs review where that isn't
+    stated (a corridor is then never taken as shared: #351), never a fail. Unmarked, the doors out are only offered to
+    confirm (no longer derived, #357's form): Level 1 needs review, the ground stated or not."""
+    def rows(within, ground=FLAT, marked=True):
         desc = build.interior_of()
+        for d in desc["doors"]:
+            if not marked and d["id"] in ("L1WO", "L1EO"):
+                d.pop("exit_kind", None), d.pop("exit_id", None)
         desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
         desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
                             "existing_building_work": True, "existing_building_method": "work_area",
@@ -316,14 +319,12 @@ def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_sh
         rows.items = [i for i in got["items"] if i.get("rule") == "general.ebc_804_5_1_1_single_exit_buildings"]
         return {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"}
     assert rows(False) == {"L1": "pass", "L2": "needs_review"}
-    # the pass says what it rests on: the stairs' doors out derived from the model, at the ground stated (the
-    # coordinator, merge train 2), beside the corridors read as shared
+    # the pass says what it rests on: the corridors read as shared (the doors out marked; unmarked, below, no pass)
     (l1,) = [i for i in rows.items if i["status"] == present.COMPLIES]
-    assert ("Stair East L1 and Stair West L1 are taken to discharge by their doors out worked out from the model, not "
-            "marked" in l1["reason"] and "at the ground stated, flat at 0 ft" in l1["reason"]
-            and "counted as shared" in l1["reason"]), l1["reason"]
+    assert "counted as shared" in l1["reason"], l1["reason"]
     assert rows(None) == {"L1": "needs_review", "L2": "needs_review"}
-    assert rows(False, None) == {"L1": "needs_review", "L2": "needs_review"}      # no ground: no door out derived
+    for ground in (FLAT, None):                          # unmarked: offered to confirm, never traced by themselves
+        assert rows(False, ground, marked=False) == {"L1": "needs_review", "L2": "needs_review"}, ground
 
 
 def _corridor_story(tenant_hall=False, rows=False):

@@ -765,39 +765,6 @@ def test_an_untraced_stair_withholds_the_storys_routed_figures_even_beside_a_doo
     assert "story_exit_count" not in story["measures"] and "aren't traced" in story["not_measured"]["story_exit_count"]
 
 
-def test_a_stairs_door_straight_outside_at_its_foot_is_its_door_out_unmarked():
-    """The coordinator: as few marks as possible. A door from a stair's room straight outside, not marked, at the
-    stair's foot (the lowest story its shaft is drawn on) is its exterior exit door at discharge, derived: the four-unit
-    eval with its stairs' doors out unmarked traces both stairs, and each story keeps its 2 exits. Never at a story with
-    the shaft below: a door from the stair's room outside on an upper story (a roof's or balcony's) proves nothing."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
-    import make_ny_build_data as build
-    from model_measurement.routes import _discharging
-    from model_measurement.routes.floor import read
-    d = build.interior_of()
-    for x in d["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            x.pop("exit_kind", None), x.pop("exit_id", None)
-    traced = _discharging(read(d).stories, d, {"flat": 0})    # the eval's ground: flat at 0
-    assert traced[("L2", "L2SW")] == {("L1", "L1SW")} and traced[("L2", "L2SE")] == {("L1", "L1SE")}
-    assert [s["measures"].get("story_exit_count") for s in measure(d, ground={"flat": 0})["parts"]["story"]] == [2, 2]
-    assert ("L1", "L1SW") not in _discharging(read(d).stories, d)   # no ground stated: nothing derived
-    roof = discharged(_upper_two_stairs(), ("SW",))                # SE drawn below too, with no door out there,
-    roof["rooms"].append(_r0("SE_0", rect(36, -6.5, 44.5, -0.5)))   # and a door straight outside from SE upstairs
-    roof["doors"].append(door("seo", (44.75, -3.5), (0, 1), ("SE", "outside")))
-    assert ("L1", "SE") not in _discharging(read(roof).stories, roof, {"flat": -10})
-    # round 2 (a skeptic): far above the ground (a deck: the level 20 ft over it), spot grades (the lowest spot isn't
-    # the ground at the door), a stair room sunk below the ground: none derived
-    assert ("L1", "L1SW") not in _discharging(read(d).stories, d, {"flat": -20})
-    assert ("L1", "L1SW") not in _discharging(read(d).stories, d, {"spots": [[0, 0, 0], [60, 30, -12]]})
-    sunk = build.interior_of()
-    for x in sunk["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            x.pop("exit_kind", None), x.pop("exit_id", None)
-    for r in sunk["rooms"]:
-        if r["id"] == "L1SW":
-            r["floor_elevation"] = -10
-    assert ("L1", "L1SW") not in _discharging(read(sunk).stories, sunk, {"flat": 0})
 def test_an_untraced_stair_named_by_another_id_or_standing_in_a_corridor_is_never_passed_on():
     """Skeptic B on the untraced-stair fix: a stair door whose exit_id isn't its room's (the decision doc allows the
     stair's own id) was never untraced, so it counted; and a dead end measured as if an untraced stair weren't there
@@ -856,39 +823,6 @@ def test_stairs_joining_one_passageway_below_through_its_doors_are_one_exit_abov
     assert l1["measures"]["story_exit_count"] == 1
 
 
-def test_round_3_a_derived_door_out_needs_its_rooms_floor_the_ground_a_step_below_and_to_lead_out():
-    """Derive round 3 (a skeptic): rooms not a list crashed; a stair room with no floor height of its own was derived
-    from its level's; a door 5 ft over the ground (a deck: steps the model doesn't show) was derived; a door onto
-    "outside" inside the building's outline (an open undercroft) was derived. None derived now."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
-    import copy
-    import make_ny_build_data as build
-    from model_measurement.routes import _discharging
-    from model_measurement.routes.floor import read
-    base = build.interior_of()
-    for x in base["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            x.pop("exit_kind", None), x.pop("exit_id", None)
-    assert ("L1", "L1SW") in _discharging(read(base).stories, base, {"flat": 0})          # the control: derived
-    bad = copy.deepcopy(base)
-    bad["rooms"] = 5
-    _discharging(read(base).stories, bad, {"flat": 0})                                    # no crash
-    no_floor = copy.deepcopy(base)
-    for r in no_floor["rooms"]:
-        r.pop("floor_elevation", None)
-    assert ("L1", "L1SW") not in _discharging(read(no_floor).stories, no_floor, {"flat": 0})
-    assert ("L1", "L1SW") not in _discharging(read(base).stories, base, {"flat": -5})     # 5 ft over the ground
-    under = copy.deepcopy(base)                                                           # the outline runs on past
-    for o in under.get("story_outlines") or []:                                           # the west door
-        o["outer"] = [[x - 20 if x <= 0 else x, y] for x, y in o["outer"]]
-    assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})
-    from shapely.geometry import box                                                     # round 4 (a skeptic): the
-    notch = box(-20, -0.5, 60.5, 30.5).difference(box(-0.25, 11.75, 9.25, 18.25).union(box(4, 18, 5, 31)))
-    for o in under.get("story_outlines") or []:                                           # outline leaving the stair
-        o["outer"] = [list(p) for p in notch.exterior.coords[:-1]]                         # room out: its own side
-    assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})     # was read as past it
-
-
 def test_round_4_merged_stairs_withhold_the_common_path():
     """Derive round 4 (a skeptic): the common path's pairs of exits read stairs merging below as two, so it was measured
     to where the routes to their doors part (14.7 ft where, one exit, the whole travel is it). Withheld where any merge
@@ -902,34 +836,6 @@ def test_round_4_merged_stairs_withhold_the_common_path():
     (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
     assert "common_path_of_travel" not in l1["measures"]
     assert all("space_common_path" not in p["measures"] for p in out["parts"]["space"] if p["id"].startswith("b"))
-
-
-def test_a_stairs_door_onto_a_porch_room_is_never_derived_as_its_door_out():
-    """Merge train 2 (a skeptic on #357 meeting #340): a door from the stair's room onto a room whose function is
-    porch is read as a door to the outside (outdoor.indoors), and #357 derived it as the stair's door out, tracing the
-    stair, where #357 alone (the porch an indoor room) traced nothing. A door out is derived only from a door the model
-    sends as leading outside: the four-unit eval with its doors out unmarked and the west one onto a porch keeps its
-    exit count withheld, as on #357's own branch."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
-    import make_ny_build_data as build
-    d = build.interior_of()
-    for x in d["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            x.pop("exit_kind", None), x.pop("exit_id", None)
-    w = next(x for x in d["doors"] if x["id"] == "L1WO")
-    sw = next(r for r in d["rooms"] if r["id"] == "L1SW")
-    cx, cy = w["plan"]["centre"]
-    d["rooms"].append({**sw, "id": "PORCH", "name": "Porch", "function": "porch", "use": "other",
-                       "floor": [[cx - 8, cy - 4], [cx - 0.25, cy - 4], [cx - 0.25, cy + 4], [cx - 8, cy + 4]]})
-    w["sides"] = ["L1SW" if s == "L1SW" else "PORCH" for s in w["sides"]]
-    stories = measure(d, ground={"flat": 0})["parts"]["story"]
-    assert stories and all("story_exit_count" not in s["measures"] for s in stories), \
-        [(s["id"], s["measures"].get("story_exit_count")) for s in stories]
-    plain = build.interior_of()                                 # the same door straight outside: derived, 2 exits
-    for x in plain["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            x.pop("exit_kind", None), x.pop("exit_id", None)
-    assert [s["measures"].get("story_exit_count") for s in measure(plain, ground={"flat": 0})["parts"]["story"]] == [2, 2]
 
 
 def test_a_rooms_own_exit_count_is_withheld_beside_an_untraced_stair():
@@ -946,55 +852,6 @@ def test_a_rooms_own_exit_count_is_withheld_beside_an_untraced_stair():
     both = measure(discharged(_upper_two_stairs(), ("SW", "SE")))
     b0 = next(p for p in both["parts"]["space"] if p["id"] == "b0")
     assert b0["measures"]["space_exit_count"] == 1          # its one door out of the room, given as before
-
-
-def test_figures_resting_on_a_derived_door_out_say_so():
-    """The coordinator (after merge train 2): a pass that rests on a stair's door out derived from the model, not
-    marked, says so on its line, as 804.5.1.1's does (work_area.DERIVED_DOORS): the story's exit count, travel and
-    common path and each room's common path, on the four-unit with its ground stated flat. Marked, nothing is said."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
-    import copy
-    import make_ny_build_data as build
-    base = build.interior_of()
-    for x in base["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            x.pop("exit_kind", None), x.pop("exit_id", None)
-    out = measure(base, ground={"flat": 0})
-    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
-    for m in ("story_exit_count", "egress_travel_distance", "common_path_of_travel"):
-        assert m in l1["measures"] and "worked out from the model" in l1["rests_on"][m], m
-    assert "flat at 0 ft" in l1["rests_on"]["story_exit_count"]
-    (l2,) = [s for s in out["parts"]["story"] if s["id"] == "L2"]       # (a skeptic: the stair rooms holding the
-    said = l2["rests_on"]["story_exit_count"]                           # doors, never the upper story's own)
-    # (merge train 4: the derived doors' line, beside #370's plan-alone line naming Level 2's own stair rooms)
-    derived_line = next(x for x in said.split("Gordium's reading, to confirm: ") if "taken to discharge" in x)
-    assert "Stair West L1" in derived_line and "L2" not in derived_line.split("taken to discharge")[0], said
-    marked = copy.deepcopy(base)
-    for x in marked["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            room = next(s for s in x["sides"] if s != "outside")
-            x.update(exit_kind="exterior_at_discharge", exit_id=room)
-    (l1,) = [s for s in measure(marked, ground={"flat": 0})["parts"]["story"] if s["id"] == "L1"]
-    assert "worked out from the model" not in str(l1.get("rests_on") or {})
-
-
-def test_a_derived_door_outs_swing_is_read_outward_saying_so():
-    """The coordinator (after merge train 2): a stair's door out derived from the model is its discharge, so its
-    egress side is outside (1010.1.2.1: a door swinging out swings with egress), said as a reading to confirm; no
-    ground stated, nothing derived: not known."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
-    import make_ny_build_data as build
-    d = build.interior_of()
-    for x in d["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            x.pop("exit_kind", None), x.pop("exit_id", None)
-            x["swings_into"] = "outside"
-    doors = {p["id"]: p for p in measure(d, ground={"flat": 0})["parts"]["means_of_egress_door"]}
-    for i in ("L1WO", "L1EO"):
-        assert doors[i]["measures"]["moe_door_swings_with_egress"] is True, doors[i]["not_measured"]
-        assert "worked out from the model" in doors[i]["rests_on"]["moe_door_swings_with_egress"]
-    doors = {p["id"]: p for p in measure(d)["parts"]["means_of_egress_door"]}
-    assert "moe_door_swings_with_egress" not in doors["L1WO"]["measures"]
 
 
 def test_two_stair_rooms_stacked_in_plan_are_one_shaft_only_with_a_flight_drawn_between_them():
@@ -1485,45 +1342,182 @@ def test_a_textbook_vestibules_stair_door_enters_the_stair_by_the_vestibule_mark
         assert "sv" not in st.doors or st.doors["sv"].exit_id is None, change
 
 
-def test_a_story_traced_by_plan_alone_to_derived_doors_out_says_both_readings():
-    """Merge train 4 (#367 with #370): the four-unit draws no flights, so Level 2 is traced to Level 1 by plan alone,
-    and Level 1's stair doors out are derived from the model at the stated ground. Level 2's figures rest on both and
-    say both: the plan-alone line, said first, hid the derived doors' (each was said only where none was)."""
+def _four_unit_unmarked(swing_out=False):
+    """The four-unit eval's building with its two stairs' doors out (L1WO, L1EO) left unmarked."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
     import make_ny_build_data as build
-    base = build.interior_of()
-    for x in base["doors"]:
-        if x["id"] in ("L1WO", "L1EO"):
-            x.pop("exit_kind", None), x.pop("exit_id", None)
-    (l2,) = [s for s in measure(base, ground={"flat": 0})["parts"]["story"] if s["id"] == "L2"]
-    assert "story_exit_count" in l2["measures"], l2["not_measured"].get("story_exit_count")
-    said = l2["rests_on"]["story_exit_count"]
-    assert "no flight of theirs drawn between them" in said and "worked out from the model" in said, said
-    assert said.count("worked out from the model") == 1 and said.count("no flight of theirs") == 1, said
-
-
-def test_an_upper_storys_count_names_the_stair_rooms_holding_the_derived_doors_out():
-    """Merge train 4 (#372 with #367, skeptic A): on a work-area story with a door outside, a room's count through
-    stairs whose doors out were derived on the story below names the stair rooms that hold those doors (Level 1's),
-    never the story's own stair rooms."""
-    import copy
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
-    import make_ny_build_data as build
-    from model_measurement.routes import work_area
     d = build.interior_of()
     for x in d["doors"]:
         if x["id"] in ("L1WO", "L1EO"):
             x.pop("exit_kind", None), x.pop("exit_id", None)
-    src = next(x for x in d["doors"] if x["id"] == "L2DS")
-    bal = copy.deepcopy(src)                                   # a door outside on Level 2 (so #351's guard is moot)
-    bal.update(id="L2BAL", name="Stair West window door L2", sides=["L2SW", "outside"])
-    bal["plan"] = dict(src["plan"], centre=[-0.25, 15], along=[0, 1])
-    d["building"]["corridors_within_dwelling_units"] = False
-    d["doors"].append(bal)
-    for r in d["rooms"]:
-        r[work_area.WORK] = True
-    (l2,) = [s for s in measure(d, ground={"flat": 0})["parts"]["story"] if s["id"] == "L2"]
-    said = (l2.get("rests_on") or {}).get(work_area.STORY_EXITS) or ""
-    assert "Stair East L1 and Stair West L1 are taken to discharge" in said, (said, l2["not_measured"].get(
-        work_area.STORY_EXITS))
-    assert "Stair East L2 and Stair West L2 are taken to discharge" not in said, said
+            if swing_out:
+                x["swings_into"] = "outside"
+    return d
+
+
+def _mark(d, ids=("L1WO", "L1EO")):
+    """The architect's click: each door marked Exterior door at discharge, as the Revit add-in writes it."""
+    for x in d["doors"]:
+        if x["id"] in ids:
+            x.update(exit_kind="exterior_at_discharge", exit_id=x["id"])
+    return d
+
+
+def test_a_stairs_door_straight_outside_at_its_foot_is_offered_to_confirm_never_traced_unmarked():
+    """GOD-98 (the read-everything plan's F15, review item 9): a door from a stair's room straight outside, not marked,
+    at the lowest level with the ground at its floor, is offered as the stair's exterior exit door (a reading the
+    architect confirms with one click), never traced by itself: the Revit add-in writes "Not an exit" as a blank, so
+    an unmarked door may be one the architect refused. #357 traced it silently; now the story's figures wait (the
+    stairs aren't traced) and say the reading, and once the doors are marked (the click) they are traced as before."""
+    from model_measurement.routes import _discharging
+    from model_measurement.routes.floor import read
+    d = _four_unit_unmarked()
+    got = measure(d, ground={"flat": 0})
+    assert sorted(got["exit_door_readings"]) == ["L1EO", "L1WO"]
+    assert all("1010.1.4 exception 2" in w and "level with its floor" in w and "the lowest level" in w
+               for w in got["exit_door_readings"].values()), got["exit_door_readings"]
+    assert ("L1", "L1SW") not in _discharging(read(d).stories, d, {"flat": 0})          # never traced unmarked
+    for s in got["parts"]["story"]:
+        assert "story_exit_count" not in s["measures"], s["id"]
+        assert "isn't marked an exterior exit door: Gordium reads it as one; if it is" in \
+            s["not_measured"]["story_exit_count"], (s["id"], s["not_measured"]["story_exit_count"])
+    marked = measure(_mark(copy.deepcopy(d)), ground={"flat": 0})                         # the click: as #357 was
+    assert [s["measures"].get("story_exit_count") for s in marked["parts"]["story"]] == [2, 2]
+    assert marked["exit_door_readings"] == {}                                             # nothing left to offer
+    assert measure(d)["exit_door_readings"] == {}                     # no ground stated nor read at the door: none
+
+
+def test_a_door_out_is_offered_only_at_the_ground_within_1010_1_4_exception_2():
+    """The elevation test only tells a door at the ground from one onto a deck, a balcony or an areaway (BCNYS 1010.1.4
+    exception 2: the exterior landing at most 7 in below): the ground read at the door itself (`ground_outside`) is
+    enough with none stated; 7 in below is offered, more is not, ground above the floor is not, every value read must
+    hold, a value not a number reads nothing, and stated ground and the door's own must both hold."""
+    from model_measurement.routes import EXTERIOR_STEP_MOST
+    assert EXTERIOR_STEP_MOST == 7.0
+    base = _four_unit_unmarked()
+
+    def offered(grounds, flat=None):
+        d = copy.deepcopy(base)
+        d["openings"] = list(d.get("openings") or []) + [
+            {"id": "L1WO", "name": "west door", "room": "L1SW", "operation": "side_hinged_door", "ground_outside": grounds}]
+        return sorted(measure(d, ground=None if flat is None else {"flat": flat})["exit_door_readings"])
+
+    assert offered([-7 / 12]) == ["L1WO"]                    # 7 in below: offered (only this door's ground is read)
+    assert offered([0, -0.5, -0.25]) == ["L1WO"]
+    assert offered(-0.5) == ["L1WO"]                         # one value, not a list
+    assert offered([-7.5 / 12]) == []                        # a step more: a deck's or an areaway's door
+    assert offered([0.25]) == []                             # ground above the floor: a door below grade
+    assert offered([0, -1]) == []                            # every value must hold
+    assert offered(["x"]) == []                              # not a number: nothing read
+    assert offered([-0.5, None], flat=0) == ["L1EO"]         # round 1: one value unreadable: never offered
+    assert offered([-36 / 12, "x"], flat=0) == ["L1EO"]      #   (it never falls back to the stated ground alone)
+    assert offered([-0.5], flat=-5) == []                    # stated ground 5 ft below: both must hold
+    assert offered([-0.5], flat=0) == ["L1EO", "L1WO"]       # (L1EO on the stated ground alone)
+
+
+def test_a_door_out_is_never_offered_off_the_lowest_level_off_the_outline_marked_onto_a_porch_or_sunk():
+    """What isn't a stair's door out at the ground is never offered: a door from a stair's room outside on an upper story
+    (a roof's or a balcony's), the ground far below (a deck), spot grades (the lowest spot isn't the ground at the
+    door), a stair room sunk below the ground or with no floor of its own, a door onto "outside" inside the building's
+    outline (an open undercroft, or the outline leaving the room out), a door onto a porch room, and any door marked
+    another kind of exit (the architect's word stands). #357's rounds 2 to 4 and merge train 2, kept for the reading."""
+    from shapely.geometry import box
+    base = _four_unit_unmarked()
+
+    def got(d, ground={"flat": 0}):
+        return sorted(measure(d, ground=ground)["exit_door_readings"])
+
+    assert got(base) == ["L1EO", "L1WO"]                                                  # the control
+    # an upper stair room's door outside, its own ground read level with that floor (round 1: the ground alone must
+    # not be what keeps it out): only the lowest-level gate does; the same door's twin on Level 1 is the control
+    roof = copy.deepcopy(base)
+    for lv, z in (("L2", 10), ("L1", 0)):
+        roof["doors"].append({**next(x for x in base["doors"] if x["id"] == "L1WO"), "id": f"{lv}WX", "level": lv,
+                              "sides": [f"{lv}SW", "outside"], "sill_elevation": z})
+        roof.setdefault("openings", []).append({"id": f"{lv}WX", "name": f"{lv} west door", "room": f"{lv}SW",
+                                                "operation": "side_hinged_door", "ground_outside": [z]})
+    assert got(roof, None) == ["L1WX"]          # no flat ground stated: each on its own ground, Level 2's kept out
+    assert got(base, {"flat": -20}) == [] and got(base, {"spots": [[0, 0, 0], [60, 30, -12]]}) == []
+    for floor in (-10, None):
+        sunk = copy.deepcopy(base)
+        for r in sunk["rooms"]:
+            if r["id"] == "L1SW":
+                r["floor_elevation"] = floor
+                if floor is None:
+                    r.pop("floor_elevation")
+        assert got(sunk) == ["L1EO"], floor
+    bad = copy.deepcopy(base)
+    bad["rooms"] = 5
+    measure(bad, ground={"flat": 0})                                                      # no crash
+    under = copy.deepcopy(base)
+    for o in under.get("story_outlines") or []:
+        o["outer"] = [[x - 20 if x <= 0 else x, y] for x, y in o["outer"]]
+    assert got(under) == ["L1EO"]
+    notch = box(-20, -0.5, 60.5, 30.5).difference(box(-0.25, 11.75, 9.25, 18.25).union(box(4, 18, 5, 31)))
+    for o in under.get("story_outlines") or []:
+        o["outer"] = [list(p) for p in notch.exterior.coords[:-1]]
+    assert "L1WO" not in got(under)
+    porch = copy.deepcopy(base)
+    w = next(x for x in porch["doors"] if x["id"] == "L1WO")
+    sw = next(r for r in porch["rooms"] if r["id"] == "L1SW")
+    cx, cy = w["plan"]["centre"]
+    porch["rooms"].append({**sw, "id": "PORCH", "name": "Porch", "function": "porch", "use": "other",
+                           "floor": [[cx - 8, cy - 4], [cx - 0.25, cy - 4], [cx - 0.25, cy + 4], [cx - 8, cy + 4]]})
+    w["sides"] = ["L1SW" if s == "L1SW" else "PORCH" for s in w["sides"]]
+    assert got(porch) == ["L1EO"]
+    other = copy.deepcopy(base)
+    for x in other["doors"]:
+        if x["id"] == "L1WO":
+            x.update(exit_kind="exterior_stair_or_ramp", exit_id="L1WO")
+    assert got(other) == ["L1EO"]
+
+
+def test_an_offered_door_outs_swing_is_not_known_until_it_is_marked():
+    """#357 read a derived door out's swing as with egress (outside); unmarked, it may be a way in (a patio's), so its
+    swing is not known until the architect marks it, then outward as any marked door out."""
+    d = _four_unit_unmarked(swing_out=True)
+    doors = {p["id"]: p for p in measure(d, ground={"flat": 0})["parts"]["means_of_egress_door"]}
+    assert "moe_door_swings_with_egress" not in doors["L1WO"]["measures"]
+    doors = {p["id"]: p for p in measure(_mark(copy.deepcopy(d)), ground={"flat": 0})["parts"]["means_of_egress_door"]}
+    assert doors["L1WO"]["measures"]["moe_door_swings_with_egress"] is True, doors["L1WO"]["not_measured"]
+
+
+def test_the_revit_add_in_reads_the_readings_by_the_answers_key():
+    """The worker's answer key the Revit add-in reads (ExitDoorReadings.cs) is the one egress.check returns (pinned
+    end to end by design_checker's test_exit_door_reading_lines) and the one check.py forwards to the answer's top level
+    in both its answers, beside C2's none_readings (round 1: a bare string anywhere in a file proved nothing)."""
+    import re
+    repo = Path(__file__).resolve().parents[3]
+    cs = (repo / "apps/revit_addin/src/Gordium.Revit.Reading/ExitDoorReadings.cs").read_text(encoding="utf-8")
+    assert re.search(r'GetProperty\("exit_door_readings"|TryGetProperty\("exit_door_readings"', cs), "the add-in's key"
+    check = (repo / "packages/design_checker/design_checker/check.py").read_text(encoding="utf-8")
+    forwarded = re.findall(r'"none_readings",\s*"exit_door_readings"\) if k in law\}', check)
+    assert len(forwarded) == 2, forwarded
+
+
+def test_an_offers_words_say_read_only_where_the_doors_own_ground_was_read():
+    """Round 1: the reason said "the ground read outside it" where only the stated flat ground stood behind it."""
+    d = _four_unit_unmarked()
+    d["openings"] = list(d.get("openings") or []) + [
+        {"id": "L1WO", "name": "west door", "room": "L1SW", "operation": "side_hinged_door", "ground_outside": [-0.5]}]
+    got = measure(d, ground={"flat": 0})["exit_door_readings"]
+    assert "the ground read outside it 6.0 in below its floor" in got["L1WO"], got["L1WO"]
+    assert "the stated flat ground level with its floor" in got["L1EO"], got["L1EO"]
+    assert "read outside" not in got["L1EO"]
+    # round 2: the door's own ground level, the stated ground lower: the figure is the stated ground's, and says so
+    d["openings"][-1]["ground_outside"] = [0]
+    got = measure(d, ground={"flat": -0.5})["exit_door_readings"]
+    assert "the stated flat ground 6.0 in below its floor" in got["L1WO"], got["L1WO"]
+
+
+def test_a_stair_with_a_door_out_marked_never_has_another_offered_after_an_earlier_offer():
+    """Round 4: the ground's source named `own`, the stairs with a door out marked, so after the first stair's offer
+    every later stair was offered too: a second door straight outside from a stair already marked (one the architect
+    may have refused) was suggested, and the stair said not traced."""
+    d = _four_unit_unmarked()
+    wo = next(x for x in d["doors"] if x["id"] == "L1WO")
+    extra = {**copy.deepcopy(wo), "id": "L1WO2"}
+    _mark(d, ["L1WO"])
+    d["doors"].append(extra)                                      # west: one door out marked, a second not
+    assert sorted(measure(d, ground={"flat": 0})["exit_door_readings"]) == ["L1EO"]   # east offered first, alone
+

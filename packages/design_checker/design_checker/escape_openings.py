@@ -83,8 +83,8 @@ COUNT = "sleeping_room_compliant_openings"           # section group 8d: on each
 
 def _rests_on(part, story, theirs, mine) -> None:
     """The story figure's reading, said with the room's figure worked from it (a skeptic on #367, and 1028 round 2:
-    1031.2 passed on a stair's door out derived from the model, or a stair counted through the level of exit
-    discharge, without saying so)."""
+    1031.2 passed on a stair's door out derived from the model, since retired (GOD-98), or a stair counted through the
+    level of exit discharge, without saying so)."""
     said = _map(story.get("rests_on")).get(theirs)
     if said:
         _own_map(part, "rests_on")[mine] = said

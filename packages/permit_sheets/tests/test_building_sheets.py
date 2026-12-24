@@ -675,8 +675,8 @@ def test_a_moved_rows_person_check_is_counted_as_one_and_a_fail_keeps_its_readin
 
 
 def test_a_pass_on_a_reading_says_it_in_the_workbook():
-    """Round 2 (skeptic B): on a Building Code building a pass may stand on Gordium's reading (rests_on: a derived door
-    out, a plan-only stair); the workbook's "Why" was blank for every pass, so it read as a plain pass. Now it says
+    """Round 2 (skeptic B): on a Building Code building a pass may stand on Gordium's reading (rests_on: a plan-only
+    stair, a 1028.2 credit); the workbook's "Why" was blank for every pass, so it read as a plain pass. Now it says
     the reason with the reading, as the panel does."""
     g = got(FOUR)
     rows = {r["Item id"]: r for r in building.code_rows(g)}

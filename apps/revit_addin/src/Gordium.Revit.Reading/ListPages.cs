@@ -288,8 +288,37 @@ public static class ListPages
     {
         ArgumentNullException.ThrowIfNull(accepted);
         var own = Writes(screen, draft, list);
-        var mine = own.Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        var mine = Answered(screen, draft, list);
         return [.. SetupWrites.Accept(accepted).Where(w => !mine.Contains((w.Element, w.Mark.Guid))), .. own];
+    }
+
+    /// <summary>Whether the architect picked a word on the suggestion's element, as its menu box shows the pick: under
+    /// the name it was picked (an element renamed since shows its suggestion again, and either Accept takes it: review
+    /// round 4, the two Accepts disagreed). An element no menu lists: any pick of it (the strict side).</summary>
+    public static bool PickedOn(SetupScreen screen, SetupDraft? draft, Suggestion suggestion)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(suggestion);
+        if (draft is null)
+            return false;
+        var boxes = screen.Lines.Where(l => l.Mark.Guid == suggestion.Mark.Guid).SelectMany(l => l.Picks)
+                                .Where(e => e.Id == suggestion.Element).ToList();
+        return boxes.Count == 0 ? draft.HasPick(suggestion.Mark, suggestion.Element)
+                                : boxes.Any(e => draft.Picked(suggestion.Mark, e.Id, e.Name) is not null);
+    }
+
+    /// <summary>The elements and marks the architect answered on the page: each the page's own Save writes, and each
+    /// picked on a menu even where the pick writes nothing (Not an exit over a blank Exit: review round 1 of GOD-98, a
+    /// page's Accept wrote Gordium's suggested exit over the architect's refusal). Gordium's suggestion is never taken
+    /// over either.</summary>
+    private static HashSet<(string, Guid)> Answered(SetupScreen screen, SetupDraft? draft, string list)
+    {
+        var set = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        if (draft is not null && screen.Lines.FirstOrDefault(l => l.Key == list) is { Picks.Count: > 0 } line)
+            // a pick as its box shows it, under the name it was picked (round 3: a renamed element's old pick counted)
+            foreach (var e in line.Picks.Where(e => draft.Picked(line.Mark, e.Id, e.Name) is not null))
+                set.Add((e.Id, line.Mark.Guid));
+        return set;
     }
 
     /// <summary>What step 3 says once a page's Accept is written: Gordium's picks and answers (<paramref name="picks"/>,
@@ -298,7 +327,7 @@ public static class ListPages
     {
         ArgumentNullException.ThrowIfNull(accepted);
         var (p, a) = UnsavedParts(screen, draft, list);
-        var mine = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        var mine = Answered(screen, draft, list);
         var replaced = SetupWrites.Accept(accepted).Count(w => mine.Contains((w.Element, w.Mark.Guid)));
         var fromAnswers = Math.Min(replaced, answers);
         return SavedWords(Math.Max(0, picks - (replaced - fromAnswers)) + p, answers - fromAnswers + a, name);
@@ -313,7 +342,7 @@ public static class ListPages
     {
         ArgumentNullException.ThrowIfNull(line);
         if (line.CountWords is not null)
-            return RoomsMarks.OwnLine(line);
+            return RoomsMarks.OwnLine(line, NotAnswered(screen, draft, line.Key, line.Suggestions).Count);
         var (need, total) = Counts(screen, draft, line.Key);
         if (need <= 0 && Unsaved(screen, draft, line.Key) > 0)
             return RoomsMarks.NeedsLine(line, 0, total);
@@ -326,7 +355,7 @@ public static class ListPages
     public static IReadOnlyList<Suggestion> NotAnswered(SetupScreen screen, SetupDraft? draft, string list, IReadOnlyList<Suggestion> suggestions)
     {
         ArgumentNullException.ThrowIfNull(suggestions);
-        var mine = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        var mine = Answered(screen, draft, list);
         return [.. suggestions.Where(x => !SetupWrites.Accept([x]).Any(w => mine.Contains((w.Element, w.Mark.Guid))))];
     }
 

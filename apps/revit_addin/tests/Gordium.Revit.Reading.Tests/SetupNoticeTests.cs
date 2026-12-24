@@ -58,7 +58,7 @@ public sealed class SetupNoticeTests
                        .Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Contains("_notice = SetupNotice.Keep(_notice, _noticeFor, _shown);", flow, StringComparison.Ordinal);
         Assert.Contains("_notice = SetupNotice.Keep(notice, _noticeFor, screen);", flow, StringComparison.Ordinal);
-        Assert.Contains("ShowKept(ui, doc, screen, _notice);", flow, StringComparison.Ordinal);
+        Assert.Contains("ShowKept(ui, doc, screen, _notice, \"read\");", flow, StringComparison.Ordinal);
         Assert.Contains("_noticeFor = screen.Needed;", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("Show(ui, doc, screen, _notice);", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("RedrawSetup(_shown = Screen(), Draft, Handlers, _notice, Open);", flow, StringComparison.Ordinal);
