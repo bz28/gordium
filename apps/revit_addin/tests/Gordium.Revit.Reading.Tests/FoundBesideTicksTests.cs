@@ -150,6 +150,10 @@ public sealed class FoundBesideTicksTests
         // a stair sketched the old way is measured (RevitInterior.LegacySketched), so never said "not measured"
         Assert.Contains("notRevit: e is not Stairs && !RevitInterior.LegacySketched(doc, e)", marks, StringComparison.Ordinal);
         Assert.Contains("BuiltInParameter.STAIRS_BASE_LEVEL_PARAM", marks, StringComparison.Ordinal);
+        // each named as Setup names an element, by its Mark, else its type and id: never four stairs all "Stair" (live check)
+        Assert.Contains("FoundName(e), e.Category?.Name", marks, StringComparison.Ordinal);
+        Assert.Contains("? ElementNames.Of(e.Category?.Name, e.Name, null, mark, e.Id.Value)", marks, StringComparison.Ordinal);
+        Assert.Equal("Stair S1-1", ElementNames.Of("Stairs", "Stair", null, "S1-1", 341207));
         // a multistory stair's reach as the stair read finds it (review round 3): never a one-storey stair's own top
         Assert.Contains("BuiltInParameter.STAIRS_MULTISTORY_TOP_LEVEL_PARAM", marks, StringComparison.Ordinal);
         Assert.Contains("group.GetStairsPlacementLevels(s)", marks, StringComparison.Ordinal);

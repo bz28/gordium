@@ -97,6 +97,12 @@ internal static class RevitMarks
     /// the form says the list couldn't be made (GOD-82).</summary>
     private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)
     {
+        // named as the rest of Setup names an element (ElementNames: "Stair S1-1" by its Mark), each told apart: one with
+        // no Mark by its type and Revit's id, which Select by ID finds (live check of #659: four stairs all "Stair")
+        static string FoundName(Element e) =>
+            e.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() is { } mark && mark.Trim().Length > 0
+                ? ElementNames.Of(e.Category?.Name, e.Name, null, mark, e.Id.Value)
+                : $"{ElementNames.Of(e.Category?.Name, e.Name, null, null, e.Id.Value)}, id {e.Id.Value.ToString(CultureInfo.InvariantCulture)}";
         try
         {
             static bool Set(ElementId? id) => id is not null && id != ElementId.InvalidElementId;
@@ -147,7 +153,7 @@ internal static class RevitMarks
             {
                 var level = doc.GetElement(LevelId(e)) as Level;
                 var (multistory, reaches) = kind == NoneTicksDrawn.Stair ? Repeats(e) : (false, null);
-                return new(kind, e.UniqueId, e.Name, e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
+                return new(kind, e.UniqueId, FoundName(e), e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
                 {
                     Level = level?.Name, LevelElevation = level?.Elevation,
                     // a multistory stair: listed with the level it repeats to, said not measured (its copies aren't read)
