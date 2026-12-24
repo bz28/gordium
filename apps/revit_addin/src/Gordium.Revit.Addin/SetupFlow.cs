@@ -30,6 +30,10 @@ internal static class SetupRun
     private static readonly SetupDraft Draft = new();
     private static readonly HashSet<string> Open = new(StringComparer.Ordinal);
 
+    /// <summary>The chip clicked last and its own answer just before (RoomChips.Capture): a double click's second press
+    /// puts it back (SetupView.ChipBack).</summary>
+    private static (string List, string Id, ChipBefore Before)? _chipBefore;
+
     /// <summary>What the architect chose "Check now anyway" for, per project, this session: the form isn't shown
     /// again for the same facts missing (a fact newly missing shows it again).</summary>
     private static readonly Dictionary<string, HashSet<string>> Anyway = new(StringComparer.Ordinal);
@@ -676,6 +680,23 @@ internal static class SetupRun
         Pick = (mark, id, name, word) =>
         {
             Draft.Pick(mark, id, name, word);
+            Redraw();
+        },
+        // a room's chip pressed (GOD-76): Yes, cleared, or (Mark No) No, from the draft as it is now; a saved Yes clicked
+        // stays, the page saying how to change it
+        Chip = (list, mark, box, action) =>
+        {
+            if (RoomChips.Press(Draft, list, mark, box, action) == ChipResult.HeldYes)
+                Open.Add(RoomChips.HeldKey(box.Id));
+            Redraw();
+        },
+        // a double click on a chip ends where it began: its first click's answer kept, then put back by the second
+        ChipBefore = (list, mark, box) => _chipBefore = (list, box.Id, RoomChips.Capture(Draft, list, mark, box)),
+        ChipBack = (list, mark, box) =>
+        {
+            if (_chipBefore is { } c && c.List == list && c.Id == box.Id)
+                RoomChips.Restore(Draft, list, mark, box, c.Before);
+            _chipBefore = null;
             Redraw();
         },
         TickMark = (mark, room, name, yes) =>
