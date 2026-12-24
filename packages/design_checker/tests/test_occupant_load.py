@@ -16,6 +16,7 @@ import pytest
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
 from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_BEYOND, ROOMS_OUTSIDE, measure
+from model_measurement import routes as routes_module
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -661,7 +662,10 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "DOOR_QUESTION_OTHER", "DOOR_OWN_LEAST", "DOOR_WITH_OTHERS",   # its readings' names  # and with other stories' (GOD-19); a `more` key
                  # the ceiling's (a load bounded, never a reason a load isn't given; BOUND_FACT_WHY is a fact's ask)
                  "NOT_BY_AREA", "OUTDOOR", "MEZZANINES", "BOUND", "IF_STATED",
-                 "BOUND_WHY", "BOUND_FACT_WHY",
+                 "BOUND_WHY", "BOUND_FACT_WHY", "DOOR_OTHER_ROOF",   # (a fragment of DOOR_OTHER_OPEN's, GOD-135)
+                 "DOOR_OTHER_OUTSIDE",                  # (another of DOOR_OTHER_OPEN's, GOD-172)
+                 "UNLISTED_LEVEL", "WAY_IN_UNPROVEN", "WAY_IN_BELOW", "WAY_IN_GROUND_REFUSED",   # the routes' own notes, imported (GOD-135)
+                 "STORIES_SHORT", "STORIES_PENTHOUSE", "STORIES_FLOOR_UNREAD",    # and GOD-183's (#644)
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
@@ -672,6 +676,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "ONE_OUTSIDE", "MANY_OUTSIDE",          # ROOMS_OUTSIDE_WORDS' subject (outline_areas, GOD-173)
                  "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
                  "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY",   # and names
+                 "PASSED_SAME_READINGS",                         # GOD-190: the same rooms at either end: words
+                 "PASSED_SAME_QUESTION", "PASSED_LEAST", "PASSED_MOST",   # and names
                  "PASSED_OWN",                                 # a `more` key: the room's own load beside the sum
                  "PASSED_UNKNOWN"}                             # an aside to a room's own words (who passes unknown)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
@@ -1221,7 +1227,7 @@ NO_MEZZANINE_OR_OUTDOORS = {"occupant_load_increased": False, "mezzanines": Fals
 
 
 def _door_loads(desc, building=None):
-    parts = measure(desc)["parts"]
+    parts = measure(desc, ground={"flat": 0.0})["parts"]     # (GOD-135: the way in shown above grade plane)
     occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS if building is None else building)
     return {d["id"]: d for d in parts["means_of_egress_door"]}
 
@@ -2120,7 +2126,7 @@ def test_an_exit_stairs_own_room_where_it_discharges_holds_no_load_and_its_doors
     e = next(d for d in desc["doors"] if d["id"] == "eL1")
     for k in ("exit_id", "exit_kind"):
         e.pop(k, None)
-    parts = measure(desc)["parts"]
+    parts = measure(desc, ground={"flat": 0.0})["parts"]   # (GOD-135: the way in shown)
     occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
     s1 = next(p for p in parts["space"] if p["id"] == "sL1")
     assert s1["not_measured"]["space_occupant_load"].startswith("it is the exit stair's own enclosure"), s1
@@ -2327,6 +2333,29 @@ def test_a_story_of_two_gross_uses_at_different_factors_is_gordiums_reading_to_c
     parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("business", "business"))
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
     assert "story_occupant_load" not in (parts["story"][0].get("rests_on") or {})
+
+
+# every note the routes put among a door's other levels, read from the routes module itself (never from
+# occupant_load.ROUTES_NOTES, which this pins: a note left out of it would lose its case, #643's review round 3)
+ROUTES_OWN_NOTES = [v for k, v in sorted(vars(routes_module).items())
+                    if (k == "UNLISTED_LEVEL" or k.startswith(("WAY_IN_", "STORIES_"))) and isinstance(v, str)]
+
+
+def test_every_routes_note_is_one_of_occupant_loads_routes_notes():
+    assert len(ROUTES_OWN_NOTES) >= 7 and set(ROUTES_OWN_NOTES) == set(occupant_load.ROUTES_NOTES)
+
+
+@pytest.mark.parametrize("levels, roof", [([note], False) for note in ROUTES_OWN_NOTES]
+                         + [(["L3"], True), (["L3", routes_module.UNLISTED_LEVEL], True)])
+def test_a_doors_other_levels_ask_for_not_a_story_only_where_a_real_level_is_open(levels, roof):
+    """GOD-135 (round 4 of #643's review): a door whose other levels not worked out are only the routes' own notes (a
+    level not listed, a way in not proven) is never told Gordium: Not a story settles it; with a real level among
+    them (Level 3, its rooms not read), it is."""
+    d = {"not_measured": {"moe_door_occupant_load": "x"},
+         "more": {"egress_through": {"other_levels": {"above": [levels], "below": [], "beside": []}}}}
+    occupant_load._other_stories([(d, 1.0, 2.0)], {}, {"L3": "Level 3"}, {})
+    said = d["not_measured"]["moe_door_occupant_load"]
+    assert (occupant_load.DOOR_OTHER_ROOF in said) is roof, said
 
 
 def test_a_room_others_pass_through_carries_their_loads_once_no_other_story_can_come(  # GOD-130
@@ -2596,3 +2625,103 @@ def test_a_room_others_pass_through_on_a_story_with_a_room_outside_its_outline_g
         if not given:
             assert "a room or enclosed space (k2) lies partly or wholly outside the story's inner outline" in \
                 k1["not_measured"]["space_occupant_load"], k1["not_measured"]
+
+
+def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_passes_differs():
+    """GOD-190: the kitchen (classroom, 20 net) with the closet served through it (exhibit gallery, 30 net), 1004.5.1's
+    increase not ruled out: 5.4 and 16.0, the same room (cl) passing at either end, so what separates them is the
+    increase, never who passes. Its readings are named so and its words say "the same rooms at their most", never
+    "every room whose way out may". Where a loaded room may pass but needn't, the readings stay named by who passes;
+    where only rooms of no load pass, the room's own words."""
+    from design_checker.occupant_load import (MEZZANINES, OUTDOOR, PASSED_LEAST, PASSED_MAY, PASSED_MOST, PASSED_MUST,
+                                              PASSED_QUESTION, PASSED_SAME_QUESTION, _passed_loads)
+    from rule_format import parts as part_rules
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert [r["named"] for r in k["readings"]["space_occupant_load"]] == [
+        {PASSED_SAME_QUESTION: PASSED_LEAST}, {PASSED_SAME_QUESTION: PASSED_MOST}]
+    assert _values(k, "space_occupant_load") == pytest.approx([5.4, 16.0], abs=0.05)
+    said = k["not_measured"]["space_occupant_load"]
+    assert said.startswith("given as two readings (5.4, its own with the rooms whose way out passes through it (cl), "
+                           "at their least; 16.0, the same rooms at their most: at one occupant per 7 sq ft"), said
+    assert "every room whose way out may" not in said
+    asked = part_rules.question_words([PASSED_SAME_QUESTION])
+    assert "the same rooms passing through it" in asked and "may pass" not in asked
+    least = part_rules.READING_QUESTIONS[PASSED_SAME_QUESTION]["answers"][PASSED_LEAST]
+    assert least.startswith("itself and the rooms passing through it")        # each answer says whose load it is
+    most = part_rules.READING_QUESTIONS[PASSED_SAME_QUESTION]["answers"][PASSED_MOST]
+    assert "1004.5.1's increase isn't ruled out" in most and "gross factor" in most
+    assert PASSED_SAME_QUESTION in part_rules.READING_QUESTIONS
+
+    def named(may, must, own):
+        p = {"id": "k", "measures": {}, "not_measured": {}, "more": {"passed_by": {"may": may, "must": must}}}
+        _passed_loads([p], {"k": (5.0, 14.3), **own}, {}, "no share", {MEZZANINES: False, OUTDOOR: False}, {}, None)
+        return [r["named"] for r in p["readings"]["space_occupant_load"]], p["not_measured"]["space_occupant_load"]
+    got, said = named(["d", "m"], ["d"], {"d": (5.0, 14.3), "m": (2.0, 3.0)})     # m may pass, bringing 2 to 3
+    assert got == [{PASSED_QUESTION: PASSED_MUST}, {PASSED_QUESTION: PASSED_MAY}]
+    assert "with every room whose way out may (d, m)" in said
+    got, said = named(["cl"], ["cl"], {"cl": (0.0, 0.0)})     # only a closet of no load passes: the room's own names
+    assert got == [{occupant_load.QUESTION: occupant_load.LOWER}, {occupant_load.QUESTION: occupant_load.UPPER}]
+    assert said.startswith("given as two readings (5, its own at its least; 14.3, at its most"), said
+
+
+def _door_beside(story: dict, roof_too: bool = False) -> str:
+    """What a door another story's occupants may reach says, that story (Level 2) `story`; with `roof_too`, a level of
+    no rooms read (Level 3) among them too."""
+    d = {"not_measured": {"moe_door_occupant_load": "x"},
+         "more": {"egress_through": {"other_levels": {"above": [["L2"]] + ([["L3"]] if roof_too else []),
+                                                      "below": [], "beside": []}}}}
+    occupant_load._other_stories([(d, 1.0, 2.0)], {"L2": story}, {"L2": "Level 2", "L3": "Level 3"}, {})
+    return d["not_measured"]["moe_door_occupant_load"]
+
+
+def _outside_story(function: str | None, increase=False) -> dict:
+    """The outline layout's story (k2 outside its inner outline), k1 and k2 of `function`, measured and loaded."""
+    desc = _outline_layout(110.0)
+    for r in desc["rooms"][1:]:
+        if function is None:
+            r.pop("function", None)
+        else:
+            r["function"] = function
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, dict(NO_MEZZANINE_OR_OUTDOORS, occupant_load_increased=increase))
+    story = parts["story"][0]
+    assert story["more"].get(ROOMS_OUTSIDE) == ["k2"] and occupant_load._story_most(story)[0] is None, story
+    return story
+
+
+@pytest.mark.parametrize("function, increase, words", [
+    ("business", False, "the gross-function rooms' share of it can't be worked out"),
+    ("classroom", None, "the whole floor's reading at one occupant per 7 sq ft"),
+    (None, False, None)])
+def test_a_doors_other_story_held_back_is_told_by_that_storys_own_reason_never_no_rooms_read(function, increase, words):
+    """Chain D's review (GOD-172 beside GOD-135): a door another story's occupants may reach, that story's load not
+    worked out while a room of it lies outside its inner outline, names that story's own reason, whatever it is: the
+    gross share (a gross story), the whole floor at 7 sq ft (a net-only story, the increase not ruled out), or its
+    rooms' functions (none given: the outline isn't what holds it back); never "a level with no rooms read" (Gordium:
+    Not a story would settle nothing), nor the lower reading's figure. A level with no story read keeps the roof's."""
+    story = _outside_story(function, increase)
+    why = occupant_load._story_why(story)
+    assert "the lower reading" not in why and why in story["not_measured"]["story_occupant_load"], why
+    if words:
+        assert "(k2) lies partly or wholly outside the story's inner outline" in why and words in why, why   # GOD-173
+    else:
+        assert "inner outline" not in why, why
+    for roof in (False, True):
+        said = _door_beside(story, roof)
+        assert f"(Level 2: {why})" in said and said.endswith(", so the door's isn't either"), said
+        assert (occupant_load.DOOR_OTHER_ROOF in said) is roof, said
+
+
+def test_a_doors_other_story_whose_outline_cant_be_read_says_so_never_that_rooms_lie_outside():
+    """OUTSIDE_UNREAD (whether every room lies inside the inner outline couldn't be read): the door says that, from
+    the story's own words, never that rooms lie outside."""
+    story = {"id": "L2", "more": {ROOMS_OUTSIDE: OUTSIDE_UNREAD}, "measures": {},
+             "not_measured": {"story_occupant_load": occupant_load._outside_words(OUTSIDE_UNREAD) +
+                              occupant_load.LOWER_ONLY.format(whose="its rooms' own areas alone give", low="3.0")}}
+    said = _door_beside(story)
+    assert f"(Level 2: {occupant_load._outside_words(OUTSIDE_UNREAD)})" in said, said
+    assert "lie partly or wholly outside" not in said and occupant_load.DOOR_OTHER_ROOF not in said, said
