@@ -715,6 +715,15 @@ def features_shown(interior) -> dict:
         elif kind is not None and kind not in EXIT_KINDS_READ:   # a mark that can't be read may be any of them
             for fact, what in EXIT_KIND_SHOWS.values():
                 add(fact, False, f"door {_named(d)}'s exit mark can't be read, so it may be an exit into {what}")
+        elif kind is None and d.get("exit_word_not_read") is not None:
+            # the Revit add-in leaves `exit_kind` off a door whose Exit word isn't one of the format's and sends the
+            # word as typed (`exit_word_not_read`, RouteReader): "Stair" may be an exit passageway's, a horizontal
+            # exit's or an exterior stair's door, so a No on any of them isn't taken beside it (GOD-96; principle 4,
+            # never a false pass: an unread mark is never "not one")
+            word = d["exit_word_not_read"]
+            said = f'"{word}"' if isinstance(word, str) else "given"
+            for fact, what in EXIT_KIND_SHOWS.values():
+                add(fact, False, f"door {_named(d)}'s exit mark {said} can't be read, so it may be an exit into {what}")
         hardware = d.get("hardware")
         if isinstance(hardware, str) and hardware in HARDWARE_SHOWS:
             add("special_door_hardware", True, f"door {_named(d)}'s hardware is marked {HARDWARE_SHOWS[hardware]}")

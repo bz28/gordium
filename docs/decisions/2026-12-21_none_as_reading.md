@@ -1,7 +1,7 @@
 # What the model shows none of: a reading to confirm, never a statement (2026-12-21)
 
 **Purpose:** why Gordium offers "the model shows none" on a building checklist line as a reading to confirm, stated only by the architect's one click, never as an answer of its own; which lines it reads, and the proof each needs.\
-**For:** engineers changing the building checklist (`BuildingChecklist.cs`, `ChecklistFromModel.cs`, `NoneReadings.cs`) or the readings (`model_measurement/interior/none_readings.py`); Ben; reviewers of GOD-97.\
+**For:** engineers changing the building checklist (`BuildingChecklist.cs`, `ChecklistFromModel.cs`, `NoneReadings.cs`) or the readings (`model_measurement/interior/none_readings.py`); Ben; reviewers of GOD-97 and GOD-96.\
 **Kept current by:** the engineer who adds a reading or changes what one needs, in that same PR.
 
 The plan "Read everything from the model" (GOD-91, the coordinator's decision 1, 2026-12-21) asks the architect only
@@ -91,3 +91,39 @@ level "not a story" (a Level mark, asked on another screen: GOD-97's follow-up).
 out); `ChecklistFromModelTests` (offered, taken only by the click, never over a drawn or unsure line, the kinds the
 worker's); the twelve-unit eval in the PR (the re-saved request with its four ticks removed: Setup offers three
 readings, and with them clicked the results equal the ticked request's).
+
+## The building checklist's facts wait (GOD-96)
+
+None of the building checklist's facts (a line of "What's in the building", the fact `building.<fact>`) is offered as
+a "No" reading yet. Nine review rounds each found a new case where a reading would offer a wrong "No", and every
+line was taken out. What stays is one piece a later reading needs: an exit mark the add-in can't read is sent as
+typed (`exit_word_not_read` on the door), since it may be any exit (review round 5). The check already uses it: an
+architect's stated No on exit passageways, horizontal exits or exterior exit stairways isn't taken beside such a door
+(`code_scope.features_shown`), so their rows need review rather than not applying.
+
+**Exterior exit stairways wait** (BCNYS 1027, GOD-96's follow-up). The reading rested on the architect's own "no
+stairs" and "no ramps", and no door marked one. Review rounds 7 to 9 found that this "No" also rests on what the
+check takes of the "no stairs" (never beside more than one floor or two or more stories, where an outside stair not
+drawn yet may be the way up), and that readings are kept in the add-in until the next check: a story count, the
+Ramps line or the "no stairs" tick changed after the check left a "No" the one click would still write, setting
+1027.2 to 1027.6 aside. Offering it safely needs each reading kept with what it rested on at the check (as the Setup
+form's settled rules keep their basis), dropped once any of it changes. That is now built (point 3: `RestsOn`, kept
+by `NoneReadings.Hold`, compared by `NoneReadings.Current`; GOD-162), so the reading can come back in a later PR,
+declaring every answer it rests on, the story counts included, with its own review.
+
+**Horizontal exits wait** (BCNYS 1026, GOD-96's follow-up). Review round 6 found that walls rated under 2 hours are
+no sign there is none: a horizontal exit whose walls are under 2 hours is the very failure 1026.2 ("The minimum
+fire-resistance rating of the separation shall be 2 hours") exists to catch, whether from a mistyped rating or a
+2-hour separation drawn as two 1-hour walls, and a "No" would hide it.
+
+**Accessory occupancies wait** (BCNYS 508.2, GOD-96's follow-up). Review round 5 found that rooms can't show what
+isn't one: open parking under a building, beside a lobby on the same story, is no room and no enclosed space, and a
+roof deck isn't a room either. No "No" read from the rooms is certain, so none is offered: the line stays for the
+architect.
+
+Two more wait for GOD-96's follow-up, both on the doors being read whole (the add-in sends doors with a workset
+closed or a link unloaded, since a missed escape door can only make a bedroom fail; a missed rolling fire door could
+hide one): **special fire protectives** (BCNYS 716: every door drawn as a door side-hinged, with shutters, curtains
+and doors drawn as something else for the click to confirm), and **special door hardware**, which also waits on a
+door hardware vocabulary that rules out panic hardware, delayed egress (1010.2.12) and access control (1010.2.9) in
+one word: today's "Other latch or lock" can be any of them.
