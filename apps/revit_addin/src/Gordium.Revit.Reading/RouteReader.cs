@@ -2614,13 +2614,11 @@ public static class RouteReader
         return null;
     }
 
-    /// <summary>A door's place in its wall, in shared plan coordinates: its clear opening's centre in the middle of the
-    /// wall (half way between the wall's two side faces, at the middle along the wall of the opening it cuts, or, only
-    /// when no cut is found, of what is drawn of it strictly between the faces), a unit direction along the wall, the maker's clear width (the stamp-confirmed <c>stated_clear</c>, never
-    /// a size Gordium works out), and the wall's thickness between its faces.</summary>
-    /// <summary>Where an opening stands in its wall: its middle on the wall's centre plane, along the wall, the wall's
-    /// thickness and normal, and (<see cref="Lo"/>, <see cref="Hi"/>) the ends along <see cref="Along"/> of the opening it
-    /// cuts in the wall (else of what is drawn of it between the wall's faces).</summary>
+    /// <summary>A door's or window's place in its wall, in shared plan coordinates: its centre in the middle of the wall
+    /// (half way between the wall's two side faces, at the middle along the wall of the opening it cuts, or, only when no
+    /// cut is found, of what is drawn of it strictly between the faces), a unit direction along the wall, the wall's
+    /// thickness between its faces and its normal, and (<see cref="Lo"/>, <see cref="Hi"/>) the ends along
+    /// <see cref="Along"/> of that cut (or of what is drawn).</summary>
     internal sealed record DoorPlace(P2 Centre, P2 Along, double Thickness, P2 Normal, double Lo = double.NaN, double Hi = double.NaN);
 
     internal static DoorPlace? Place(RevitModel model, OpeningRecord rec, out string? why, double? clearWidth = null,

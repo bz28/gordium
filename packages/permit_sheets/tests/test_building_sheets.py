@@ -827,5 +827,7 @@ def test_a_sleeping_room_with_no_escape_opening_prints_1031_2s_answer_on_a_601(o
     assert item["status"] == status
     assert len(rows) == 1 and rows[0]["Opening"] == "none marked"
     assert rows[0]["status"] == status, rows[0]
-    assert "no row" not in rows[0]["Why"]
-    assert "1031.2" in rows[0]["Code sections"] or status == present.COMPLIES
+    assert "no row" not in rows[0]["Why"] and rows[0]["Why"]
+    # the rule that decides it is cited, and no cell says NEEDS REVIEW beside it (review round 2)
+    assert "1031.2" in rows[0]["Code sections"]
+    assert set(rows[0]["cell_status"].values()) == {status}

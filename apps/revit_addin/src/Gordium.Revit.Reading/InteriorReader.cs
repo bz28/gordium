@@ -1927,7 +1927,8 @@ public static class InteriorReader
 
     /// <summary>Whether <paramref name="room"/>, the one Revit names for the opening (its From/To Room, taken at one
     /// calculation point), is the room beside it in its wall: on one side of the wall, the same side, an inch beyond
-    /// the wall's face at the opening's middle and an inch in from each of its ends (its rough opening, else what is drawn of it
+    /// the wall's face at the opening's middle and an inch in from each of its ends (a quarter of its width in, where that
+    /// is less; its ends those of its rough opening, else of what is drawn of it
     /// between the wall's faces), and no other room there. A room not read is never checked here (its rows say so). Else
     /// false, with <paramref name="unsure"/> saying why in words naming the rooms (GOD-202): never a room guessed.</summary>
     internal static bool Beside(RevitModel model, OpeningRecord rec, string room, string what,
@@ -1981,7 +1982,7 @@ public static class InteriorReader
         var others = string.Join(" and ", beside.Select(roomName));
         unsure = beside.Count > 0
             ? $"Revit puts it in {named}, but it stands beside {others} in its wall{(ok ? "" : $", not {named} along all of it")}: which room it is the escape opening of isn't known"
-            : $"Revit puts it in {named}, but {named} isn't beside it along all of its wall: which room it is the escape opening of isn't known";
+            : $"Revit puts it in {named}, but {named} isn't found on one side of its wall, the same side, at its middle and near each end (it is on neither side somewhere, or on both): which room it is the escape opening of isn't known";
         return false;
     }
 

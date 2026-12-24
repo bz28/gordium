@@ -212,6 +212,11 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
     def line(o, room_id, xs):
         cells = {m: _cell(xs, m) for m, _, _ in COLUMNS}
         status = worst(x["status"] for x in xs)
+        # a room with none marked, answered by its own rule (BCNYS 1031.2): that rule decides the line, so its cells
+        # carry the line's result, never NEEDS REVIEW beside a COMPLIES (review round 2)
+        own = [x for x in xs if ((x["item"].get("part") or {}).get("part")) != OPENING] if o is None else []
+        if own:
+            cells = {m: ("none", "", status, []) for m, _, _ in COLUMNS}
         # grade floor as the check read it: the value a rule's row carries (the net clear area's limit depends on it)
         grade = next(((x["row"].get("values") or {})[GRADE] for x in xs
                       if x["row"] and GRADE in (x["row"].get("values") or {})), None)
@@ -225,6 +230,8 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
             why.append("escape openings not read from the drawing")
         elif not xs:
             why.append("the check gave no row for this opening")
+        why += [f"{x['item'].get('name') or x['item'].get('rule')}: complies with none marked"
+                for x in own if x["status"] == present.COMPLIES]
         shown = [x for m, _, _ in COLUMNS for x in xs if x["item"].get("rule") in cells[m][3]]
         src = given.get(o["id"]) if o else None
         return {
@@ -235,8 +242,8 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
             **{h: cells[m][0] for m, h, _ in COLUMNS},
             "Grade floor": words.value(grade, "yes_no") if o else "",
             "Result": result_words(status), "status": status,
-            "Code sections": ", ".join(sorted({section(x) for x in shown + [x for x in xs
-                                                                          if x["status"] == present.FAILS]
+            "Code sections": ", ".join(sorted({section(x) for x in shown + own + [x for x in xs
+                                                                                if x["status"] == present.FAILS]
                                                if section(x)}, key=_natural)),
             "Why": "; ".join(why),
             **{f"{s} result": result_words(cells[m][2]) for m, _, s in COLUMNS},
