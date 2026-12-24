@@ -1940,7 +1940,7 @@ internal static class Program
                                 Settle(p.View);
                                 Check(!p.ShowsFirstCard && !PhaseAsked(p), "02l: a first check's results open on the list, no phase card (GOD-7)");
                             });
-                            // GOD-21 part 1: the summary a project already set up opens on, one row per step with Edit; the
+                            // GOD-21 part 1: the summary a project already set up opens on, one row per step, the whole row opening it (GOD-57); the
                             // code books row highlighted while a fact deciding them changed since the last check (here the
                             // five chosen and not saved on a project checked before), and Save waits for their Continue
                             var returning = started with { CheckedBefore = true };

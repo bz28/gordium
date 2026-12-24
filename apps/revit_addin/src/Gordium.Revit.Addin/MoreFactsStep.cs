@@ -93,7 +93,9 @@ internal sealed class MoreFactsStep : ISetupStep
     private const string SnapKey = "facts.unanswered.snap";
 
     private bool Hidden(SetupField f) =>
-        UnansweredOnly && (_open.Contains(SnapKey) ? _open.Contains(HideKey + f.Mark.Guid.ToString("N")) : FactTopics.Answered(f, _draft));
+        UnansweredOnly && FactTopics.HiddenByFilter(f, _draft, _open.Contains(SnapKey)
+            ? _open.Where(k => k.StartsWith(HideKey, StringComparison.Ordinal)).Select(k => Guid.ParseExact(k[HideKey.Length..], "N")).ToHashSet()
+            : null);
     private readonly List<W.UIElement> _noneParts = [];
     // "Use what the model shows" when it answers a reading of none, and what's said in its place while a search hides
     // lines (GOD-97 review round 3)

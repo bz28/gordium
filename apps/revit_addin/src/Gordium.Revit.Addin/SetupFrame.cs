@@ -100,8 +100,8 @@ internal static class SetupFrame
     }
 
     /// <summary>The summary screen: "Project details", its lead, and one row per step (its name, what it holds; the row opens it); a step that
-    /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the marked colour with why, its link
-    /// "Confirm". <paramref name="edit"/> opens a step from the summary.</summary>
+    /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the marked colour with why, the
+    /// row opening the step to confirm it. <paramref name="edit"/> opens a step from the summary.</summary>
     internal static C.StackPanel Summary(IReadOnlyList<(SetupPage Page, ISetupStep Step)> steps, Action<SetupPage> edit)
     {
         ArgumentNullException.ThrowIfNull(steps);

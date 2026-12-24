@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading;
 /// <summary>A screen of the Setup flow: the four steps, in order, and the summary a project already set up opens on.</summary>
 public enum SetupPage
 {
-    /// <summary>One row per step with its answers and an Edit link (a project already set up).</summary>
+    /// <summary>One row per step with its answers, the whole row opening its step (GOD-57; a project already set up).</summary>
     Summary = 0,
 
     /// <summary>Step 1: the address, then the building's five facts.</summary>

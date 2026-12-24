@@ -171,6 +171,16 @@ public static class FactTopics
         return fields.Where(f => Answered(f, draft)).Select(f => f.Mark.Guid).ToHashSet();
     }
 
+    /// <summary>Whether "Unanswered only" hides a fact: answered when the box was ticked (<paramref name="snapshot"/>, see
+    /// <see cref="AnsweredWhenTicked"/>) and still answered now, so one blank again (Undo changes, a value cleared in
+    /// Project Information) shows again (review round 2 of PR 4); with no snapshot taken, any fact answered.</summary>
+    public static bool HiddenByFilter(SetupField field, SetupDraft draft, IReadOnlySet<Guid>? snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(draft);
+        return Answered(field, draft) && (snapshot is null || snapshot.Contains(field.Mark.Guid));
+    }
+
     /// <summary>What is said in place of a part that states only lines on screen ("None of the others", "Use what the
     /// model shows") while lines are hidden, by what hides them: the search, "Unanswered only", or both (review round 1
     /// of PR 4: "Clear the search" was said with no search typed).</summary>
