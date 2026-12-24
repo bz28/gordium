@@ -48,10 +48,14 @@ public static class FactTopics
         ["building.emergency_voice_alarm_system"] = Fire, ["building.nfpa_13r_heights_within"] = Fire,
         ["building.construction_type"] = Fire, ["building.high_rise_building"] = Fire, ["building.underground_building"] = Fire,
         ["building.special_height_area_provisions"] = Fire, ["building.stories_above_grade_plane"] = Fire,
-        // work on an existing building
+        // work on an existing building: only the facts work on an existing building has (existing_work.py WORK_SIGNS
+        // and the work itself), so a new building may leave the topic out while it is empty (ExistingWorkFacts.Hidden)
         ["building.existing_building_work"] = Existing, ["building.existing_building_method"] = Existing,
         ["building.alteration_level"] = Existing, ["building.change_of_occupancy"] = Existing,
-        ["building.previous_occupancy_groups"] = Existing, ["building.occupant_load_increased"] = Existing,
+        ["building.previous_occupancy_groups"] = Existing,
+        // exits and egress: the occupant load's increase is the Building Code's for any building (1004.5.1,
+        // occupant_load.py), never existing work's (review of GOD-59: filed there, a new building hid it)
+        ["building.occupant_load_increased"] = Egress,
     };
 
     /// <summary>The fact a mark feeds: its Feeds up to the first space ("facts.use (on Project Information), …" is
@@ -73,11 +77,16 @@ public static class FactTopics
 
     /// <summary>The More facts screen's facts by topic, in <see cref="Order"/>, each topic's facts in the screen's order;
     /// topics with none left out. Every fact given is in exactly one topic.</summary>
-    public static IReadOnlyList<FactTopic> Group(IReadOnlyList<MoreFact> facts)
+    public static IReadOnlyList<FactTopic> Group(IReadOnlyList<MoreFact> facts) => Group(facts, Order);
+
+    /// <summary><see cref="Group(IReadOnlyList{MoreFact})"/> in <paramref name="order"/> (a project's own:
+    /// <see cref="ExistingWorkFacts.TopicOrder"/>, GOD-59), every topic of <see cref="Order"/> in it.</summary>
+    public static IReadOnlyList<FactTopic> Group(IReadOnlyList<MoreFact> facts, IReadOnlyList<string> order)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        ArgumentNullException.ThrowIfNull(order);
         var by = facts.GroupBy(f => Of(f.Field.Mark)).ToDictionary(g => g.Key, g => (IReadOnlyList<MoreFact>)[.. g], StringComparer.Ordinal);
-        return [.. Order.Where(by.ContainsKey).Select(t => new FactTopic(t, by[t]))];
+        return [.. order.Where(by.ContainsKey).Select(t => new FactTopic(t, by[t]))];
     }
 
     /// <summary>Whether a fact's question matches the search (every word typed found in it, case ignored); an empty
@@ -97,8 +106,8 @@ public static class FactTopics
         answered > 0 ? $"{answered} answered" : facts.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Whether a field holds an answer, chosen here or saved (a blank is not answered). A field with choices
-    /// holds one only as one of its choices (<see cref="ChooseMenu.Held"/>, what its toggle or menu shows: review round
-    /// 1, words Revit holds that match no choice counted as answered beside a toggle saying "Not answered"); a typed
+    /// holds one only as one of its choices (<see cref="ChooseMenu.Held"/>, what its switch or menu shows: review round
+    /// 1, words Revit holds that match no choice counted as answered beside a blank toggle); a typed
     /// field (a number, a length, words) holds what it says.</summary>
     public static bool Answered(SetupField field, SetupDraft draft)
     {
@@ -114,6 +123,11 @@ public static class FactTopics
     /// <summary>Said while a search is typed and the building checklist's "None of the others" is hidden: it states only
     /// lines on screen, and a search hides some.</summary>
     public const string NoneHiddenWords = "Clear the search to use \"None of the others\".";
+
+    /// <summary>Said in place of "Use what the model shows" while a search hides lines and the button would answer a
+    /// reading of none: a "none" is stated only over lines on screen (GOD-97 review round 3, as "None of the
+    /// others").</summary>
+    public const string UseHiddenWords = "Clear the search to use what the model shows.";
 
     /// <summary>Said when no fact matches the search.</summary>
     public const string NoMatchWords = "No fact matches the search.";

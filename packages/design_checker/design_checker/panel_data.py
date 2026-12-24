@@ -63,7 +63,12 @@ UNIT_WORDS = {"ft": "ft", "in": "in", "sf": "sq ft"}
 # a ratio of two lengths the measuring gives beside the ratio (`more`): the measure, its numerator and denominator
 # keys, and how the row says them. Only where the ratio is exactly their quotient (checked) is a length worked out.
 RATIO_LENGTHS = {"exit_remoteness_ratio": ("nearest_edges", "diagonal", "exits {measured} apart",
-                                           "of the {of} diagonal")}
+                                           "of the {of} diagonal"),
+                 "space_exit_remoteness_ratio": ("apart", "diagonal", "doorways {measured} apart",   # a room's own
+                                                 # (GOD-136): the room's outline grown all round by the
+                                                 # thickest door wall on its story, never its own walls' faces
+                                                 "of the room's {of} diagonal, grown by the thickest wall read on "
+                                                 "its story (Gordium's reading)")}
 FLAG_WORDS = "a flag rule: a person decides, even once it is measured"
 REVIEW_WHEN_WORDS = "the law asks a person to decide here (its review condition holds)"
 NO_ROUTE = ("no_route", "no_route_host_blocked", "no_route_via_host", "no_exit_access")
@@ -182,6 +187,31 @@ def _ceil(x: float) -> float:
     return _to_step(x, up=True)
 
 
+# the finest fraction of an inch the codes write a limit in (3/8 in: BCNYS 1011.5.4, RCNYS R318.7.5.1; 1/16 in: a
+# door's or a riser's tolerances): a length in inches that is an exact multiple of it, and that 2 decimals can't say
+# (0.375 reads "0.37"), is written as the law writes it, "3/8 in" (the 2026-12-21 correctness audit)
+INCH_DENOMINATOR = 16
+
+
+def inch_fraction(x) -> str | None:
+    """An exact length in inches that two decimals can't write, as the law writes it ("3/8", "1 1/8"); None for
+    any other (0.5, 7.75, 0.37 stay decimals)."""
+    try:
+        exact = x if isinstance(x, Fraction) else Fraction(repr(float(x)))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if exact <= 0 or (exact * INCH_DENOMINATOR).denominator != 1 or (exact * 100).denominator == 1:
+        return None
+    whole, part = divmod(exact, 1)
+    return (f"{whole} " if whole else "") + f"{part.numerator}/{part.denominator}"
+
+
+def _inches(x, unit: str) -> str | None:
+    """`x` in inches written as the law writes a fraction of one ("3/8 in"), or None (inch_fraction)."""
+    got = inch_fraction(x) if unit == "in" else None
+    return f"{got} in" if got else None
+
+
 def _amount(x: float, unit: str) -> str:
     text = f"{x:,.2f}".rstrip("0").rstrip(".")
     if text == "-0":
@@ -232,27 +262,27 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
             return words if status == present.FAILS else words + "; see why"
         elif room <= 0:
             words = about + ("at the limit" if one else "at the limit at worst")
-        else:
-            words = ("" if one else "at least ") + _amount(room, unit) + " to spare"
+        else:       # an exact fraction of an inch (3/8 in to spare) as the law writes one, never rounded off
+            words = ("" if one else "at least ") + (_inches(low, unit) or _amount(room, unit)) + " to spare"
         if status == present.REVIEW:
             return words + " if confirmed"
         if status == present.FAILS:
             if room > 0 or low > 0:                  # room on a row failing another way
                 return ("less than " + _amount(STEP, unit) if room <= 0 else ("" if one else "at least ")
-                        + _amount(room, unit)) + " room here" + ("" if one or room > 0 else " at worst") + "; see why"
+                        + (_inches(low, unit) or _amount(room, unit))) + " room here" + ("" if one or room > 0 else " at worst") + "; see why"
             # "about": counted equal on the decimal the limit was read as, where the checker may hold the exact one
             # (100 / 7) a hair the other way; never "here", which says this comparison is met (review round 4)
             return words + ("; see why" if about else " here; see why")
         return words
     if high < 0:
         if one:
-            words = _amount(max(_ceil(-high), STEP), unit) + " " + gap
+            words = (_inches(-high, unit) or _amount(max(_ceil(-high), STEP), unit)) + " " + gap
         elif _floor(-high) <= 0:     # the least shortfall rounds to nothing, another may be far more: the
             words = f"{gap} under every reading"          # direction alone, never "less than 0.01 short"
         else:
-            words = "at least " + _amount(_floor(-high), unit) + " " + gap
+            words = "at least " + (_inches(-high, unit) or _amount(_floor(-high), unit)) + " " + gap
         return words if status == present.FAILS else words + "; see why"
-    return f"up to {_amount(max(_ceil(-low), STEP), unit)} {gap} under some reading" + (
+    return f"up to {_inches(-low, unit) or _amount(max(_ceil(-low), STEP), unit)} {gap} under some reading" + (
         "" if status == present.FAILS else "; see why")
 
 
@@ -299,6 +329,8 @@ def _deciding(node, values: dict, kinds: dict) -> ast.Compare | None:
                 return None
             if got is not False:
                 left.append(t)
+        if not left:                    # every branch false (a fail): the branches a gate of theirs shuts are no way
+            return _failed_or(node, values, kinds)      # to comply, so the rest decide it (_failed_or)
         return _deciding(left[0], values, kinds) if len(left) == 1 else None
     terms = node.values if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And) else [node]
     found, rest = [], []
@@ -313,6 +345,65 @@ def _deciding(node, values: dict, kinds: dict) -> ast.Compare | None:
     if len(found) != 1 or any(_holds(t, values, kinds) is not True for t in rest):
         return None
     return found[0]
+
+
+def _shut(branch, values: dict, kinds: dict, compared: set) -> bool:
+    """Whether an `or` branch is shut on these values by a gate: an `and` one of whose terms names none of the `or`'s
+    compared measures (`compared`: every name an ordering comparison in it reads, either side) and is worked out
+    false (`occupancy_group == "R-3"`), so no value of its measure could make it hold. A false term that reads a
+    compared measure (`7.75 >= riser`, a nested `or` of limits) is never a gate: the branch stays open (review round
+    1: it was set aside, and "1 in over" overstated a 0.25 in miss)."""
+    if not (isinstance(branch, ast.BoolOp) and isinstance(branch.op, ast.And)):
+        return False
+    return any(not ({n.id for n in ast.walk(t) if isinstance(n, ast.Name)} & compared)
+               and _holds(t, values, kinds) is False for t in branch.values)
+
+
+def _compared(node) -> set:
+    """Every name an ordering comparison (<, <=, >, >=) under `node` reads, on either side."""
+    return {n.id for c in ast.walk(node) if isinstance(c, ast.Compare)
+            and any(type(op) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt) for op in c.ops)
+            for side in (c.left, *c.comparators) for n in ast.walk(side) if isinstance(n, ast.Name)}
+
+
+def _failed_or(node: ast.BoolOp, values: dict, kinds: dict) -> ast.Compare | None:
+    """The comparison an `or` that fails is missed by, for how far off: its branches a gate shuts set aside (_shut),
+    the one left's own comparison; several left, each one comparison of the same measure the same way, the loosest
+    limit's (meeting it is the least that would comply: 1011.5.2's `riser <= 7 or (R-3 and riser <= 7.75)` in Group
+    R-3, 7.75). None where that can't be told (a gate not worked out, measures or ways that differ). Words only."""
+    compared = _compared(node)
+    open_ = [b for b in node.values if not _shut(b, values, kinds, compared)]
+    if not open_ or any(_holds(b, values, kinds) is not False for b in open_):
+        return None
+    if len(open_) == 1 and not (isinstance(open_[0], ast.BoolOp) and isinstance(open_[0].op, ast.Or)):
+        # its terms all hold but the comparison: _deciding finds it as it finds a pass's
+        return _gated(open_[0], values, kinds)
+    found = [_gated(b, values, kinds) for b in open_]
+    if any(f is None for f in found) or len({(f.left.id, type(f.ops[0])) for f in found}) != 1:
+        return None
+    limits = []
+    for f in found:
+        got = _holds(f.comparators[0], values, kinds)
+        if type(got) not in (int, float):
+            return None
+        limits.append(got)
+    loosest = max if type(found[0].ops[0]) in (ast.LtE, ast.Lt) else min
+    return found[limits.index(loosest(limits))]
+
+
+def _gated(branch, values: dict, kinds: dict) -> ast.Compare | None:
+    """A failed branch's one comparison: the branch itself, or an `and` whose every other term holds."""
+    if isinstance(branch, ast.Compare):
+        return branch if (isinstance(branch.left, ast.Name) and len(branch.ops) == 1
+                          and type(branch.ops[0]) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt)) else None
+    if isinstance(branch, ast.BoolOp) and isinstance(branch.op, ast.And):
+        comps = [t for t in branch.values if isinstance(t, ast.Compare) and isinstance(t.left, ast.Name)
+                 and len(t.ops) == 1 and type(t.ops[0]) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt)
+                 and _holds(t, values, kinds) is False]
+        rest = [t for t in branch.values if not any(t is c for c in comps)]
+        if len(comps) == 1 and all(_holds(t, values, kinds) is True for t in rest):
+            return comps[0]
+    return None
 
 
 # a building measure a part's rule compares that counts (no part registry gives its unit): Table 504.4's stories
@@ -521,7 +612,8 @@ def figure(values: list, limits: list, op, unit: str, status: str | None = None)
     worst = min(shown, key=lambda k: _margin(values[k], op, limits[k]))
     got, limit = float(values[worst]), float(limits[worst])
     said_got = _amount(_ceil(got) if maximum else _floor(got), unit)
-    said_need = _amount(_floor(limit) if maximum else _ceil(limit), unit)
+    # a limit the law writes as a fraction of an inch two decimals can't say (3/8 in), as the law writes it
+    said_need = _inches(limit, unit) or _amount(_floor(limit) if maximum else _ceil(limit), unit)
     apart = abs(formula._exact(got) - formula._exact(limit))
     if 0 < apart <= formula._at_limit(formula._exact(got), formula._exact(limit)):
         said_got = "about " + said_need
@@ -538,11 +630,18 @@ def figure(values: list, limits: list, op, unit: str, status: str | None = None)
 
 def said_number(said: str) -> Fraction | None:
     """The number a said amount reads as ("1,200.5 sq ft" -> 2401/2), exactly as written; None for "at …" words."""
-    text = said.split(" ")[0].replace(",", "")
+    words = said.split(" ")
+    text = words[0].replace(",", "")
     try:
-        return Fraction(text)
+        got = Fraction(text)
     except ValueError:
         return None
+    if len(words) > 1 and "/" in words[1] and "/" not in text:        # "1 1/8 in" (inch_fraction)
+        try:
+            got += Fraction(words[1])
+        except ValueError:
+            pass
+    return got
 
 
 def _reads_met(op, said_got: str, said_need: str) -> bool:
@@ -1321,10 +1420,24 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     elif not flag and readings and parts.is_reading_words(row.get("reason")) and not always:
         # (a review holding at every setting under every reading: no answer to the question changes the row, so the
         # review is said, not the question: review round 3)
-        tags = sorted({t for m in missing if isinstance(readings.get(m), list) for r in readings[m]
+        # the questions the row's own measures' readings name (GOD-140: every measure its formula reads, not only
+        # those still waiting, which left a reading's card keyed "question:" with no question, so different
+        # questions shared one card)
+        try:
+            read = set(parts.formula_names(rule)) | set(missing)
+        except Exception:                        # noqa: BLE001 (a formula that can't be read: the waiting ones)
+            read = set(missing)
+        tags = sorted({t for m in read if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
-        add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
-             "questions": tags})
+        if any(m not in readings for m in missing):
+            # the row waits on a measure (its own card, above): a reading that is no question for the architects
+            # (READING_QUESTIONS `asks: False`, its two ends said in the row's words) gives no card beside it (a
+            # story's 508.2.3 row waiting on its accessory area, its net area's bounds: #596's review round 1, kept
+            # beside GOD-140's every-measure tags in chain D)
+            tags = [t for t in tags if parts.READING_QUESTIONS.get(t, {}).get("asks", True)]
+        if tags:      # no question among its readings: nothing to decide
+            add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
+                 "questions": tags})
     elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always and \
             not (always and parts.is_reading_words(row["reason"])):
         # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)

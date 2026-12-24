@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "28a8428aeb92578846faaacfcabb4eb7011c421e831eb0bf7d544bfee023a1c2",
-  "G-001.svg": "dc8d3a87d146fc288986899744eea816a4627b51a0cc4b599af2956716030409",
-  "G-002.svg": "1d9514ec287b5420ada1dedde2e76b8061fba1a0fb20b571fb9f247e6dc1f9b4",
-  "LS-101.svg": "a886a7d5d611cd56d2ecb397348cc273b3f868a91e5111ceed3372d357e405f1",
-  "LS-102.svg": "5c240f11e3ba54ba6a67074fa4abe0d258a6ade0740c9da76d439670488405bf",
-  "code_analysis.csv": "e60410d66ad2d24545b1594327623af7f49954f94afd5ed5770911718750e76b",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "0baea39f3e6b2a5821d91001910627ed4262199d1358605804d2c54b095394fe"
+  "A-601.svg": "9d56f26cd9e5c04006aef8297d63bb028e28a561213dc43c14c14e5c7f9f0781",
+  "G-001.svg": "5685d592fff63a04583f17fd1d6697162593eb7f63f165ca8050530588001651",
+  "G-002.svg": "90451bdaa38e6ae903b98e1ff9ca4bb6261e020f9c5d08bbfcba5974ce3be7cc",
+  "LS-101.svg": "c40740ef5e02de94e6d7aa620d722cb535e91434e4aeac887bf7f577a239f27e",
+  "LS-102.svg": "335933056454c6486cc0abf2e29b5358e3a31d5293c0342888a303e723ce84bf",
+  "code_analysis.csv": "e7a4e156880f76f4117611529fbe2384cac08785cbf771b8452cdb5e76fcd9ed",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "d9d2aaf4f4dcbd7be2bb01a28db1140fe4f86fc968e77a6ed48ad725946cbd07"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd640fa0"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "3cda2c8bcb0c8bfe1acc4cbcd23b695fdb65828744f97fa84a7cf6e407182c1e"
+  "new_york/ithaca_city": "05f4832f4b0b5492e3489a7ecf4c4b83cb1adb0e8bd670046e1837e31f361e5b"
  },
- "worker_fingerprint": "94700fae8eb2a1e4fb1cc22cef71a02d7a78314d3a16cc745c9b9c217cb32e7c"
+ "worker_fingerprint": "f8f3821e7ce4d20c58d5107b9b3d33425127b0feefe123992df6619a58c971e6"
 }

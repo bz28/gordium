@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from routes_layouts import description, door, rect, room  # noqa: E402
 
 from model_measurement.routes import EXITS_REACHED, measure  # noqa: E402
+from model_measurement.routes.stops import Stop  # noqa: E402
 
 
 def corridor(split=False, exits=("x", "y"), bedroom_exit=False, served=False, passage=False, within=False):
@@ -889,16 +890,22 @@ def test_round_3_a_derived_door_out_needs_its_rooms_floor_the_ground_a_step_belo
     assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})     # was read as past it
 
 
-def test_round_4_merged_stairs_withhold_the_common_path():
-    """Derive round 4 (a skeptic): the common path's pairs of exits read stairs merging below as two, so it was measured
-    to where the routes to their doors part (14.7 ft where, one exit, the whole travel is it). Withheld where any merge
-    happens, the story's and each space's."""
+def merged_stairs():
+    """Two stairs from L1 merging into one exit passageway below (test_round_4_merged_stairs_withhold_the_common_path's
+    layout): one exit, its doors read as two on L1."""
     m = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"), ("h0", rect(-9, 0, 44.5, 6), "corridor")],
                [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
                 ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
     m["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + 6, -6, -10 + 0.6 * n]]
                                                               for n in range(1, 16)]} for k, x in ((0, -8), (1, 37))]
-    out = measure(m)
+    return m
+
+
+def test_round_4_merged_stairs_withhold_the_common_path():
+    """Derive round 4 (a skeptic): the common path's pairs of exits read stairs merging below as two, so it was measured
+    to where the routes to their doors part (14.7 ft where, one exit, the whole travel is it). Withheld where any merge
+    happens, the story's and each space's."""
+    out = measure(merged_stairs())
     (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
     assert "common_path_of_travel" not in l1["measures"]
     assert all("space_common_path" not in p["measures"] for p in out["parts"]["space"] if p["id"].startswith("b"))
@@ -1530,3 +1537,19 @@ def test_an_upper_storys_count_names_the_stair_rooms_holding_the_derived_doors_o
     assert "Stair East L1 and Stair West L1 are taken to discharge" in said, (said, l2["not_measured"].get(
         work_area.STORY_EXITS))
     assert "Stair East L2 and Stair West L2 are taken to discharge" not in said, said
+
+
+def test_merged_stairs_withhold_a_spaces_own_doorways_apart():
+    """#633's round 3 (the coordinator, 2 skeptics): the same layout with c a lobby, its doorways onto the two stairs
+    that merge below: the space's ratio read them as two exits (0.955 alone, 0.877 with the rooms through it) where they
+    are one. Withheld, as the story's remoteness is, saying the merge: never a figure, and never 0 (a fail)."""
+    from model_measurement.routes import SPACE_RATIO
+    m = merged_stairs()
+    next(r for r in m["rooms"] if r["id"] == "c")["use"] = "lobby"
+    out = measure(m)
+    c = next(p for p in out["parts"]["space"] if p["id"] == "c")
+    assert SPACE_RATIO not in c["measures"] and SPACE_RATIO not in (c.get("readings") or {}), c
+    assert SPACE_RATIO not in c["more"], c["more"]
+    assert c["not_measured"][SPACE_RATIO] == Stop("exits_merge_below").reason
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert l1["not_measured"]["exit_remoteness_ratio"] == Stop("exits_merge_below").reason   # one rule for both

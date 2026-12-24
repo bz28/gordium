@@ -5388,6 +5388,36 @@ rules:
     Claude Code session (2026-11-23, review round 1). Review round 2 (2026-11-23): fixed seating stated or not ruled out,
     in any group, needs review (1030.7); a space note a sends elsewhere, stated or not ruled out, needs review (as its sibling
     rows).'
+  findings:
+  - id: nfpa_13d_installed
+    question: '1006.2.2.6 limits travel "Where Group R-3 occupancies are permitted by Section 903.2.8 to be protected by" an
+      NFPA 13D system, and 903.2.8 permits one in every Group R-3. Does the 125 ft (R-4: 75 ft) hold in every Group R-3, or
+      only where a 13D system is the one installed?'
+    kind: reading
+    answer: 'Only where the building is equipped with a 13D system. Table 1006.2.1''s note g sends "Groups R-3 and R-4 equipped
+      throughout with an automatic sprinkler system in accordance with Section 903.3.1.3" to 1006.2.2.6 for their travel
+      limits, and Table 1017.2''s note e, on the 200 ft cell without a sprinkler system, puts "Group R-3 and R-4 buildings
+      equipped throughout" with a 13D system in that column and sends to 903.2.8 for where 13D is permitted. Both tie the
+      13D limits to buildings that have a 13D system; a building with an NFPA 13 or 13R system takes Table 1017.2''s sprinklered
+      figure. Gordium''s reading, for the architects to confirm (the citation audit, 2026-12-22, GOD-158).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 341
+      lines:
+      - 58
+      - 59
+      quote: e. Group R-3 and R-4 buildings equipped throughout with an automatic sprinkler system in accordance with Section
+        903.3.1.3. See Section 903.2.8 for occupancies where auto- matic sprinkler systems are permitted in accordance with Section
+        903.3.1.3.
+    - file: gov.ny.building.2025.pdf
+      page: 315
+      lines:
+      - 43
+      - 44
+      quote: g.For the travel distance limitations in Groups R-3 and R-4 equipped throughout with an automatic sprinkler system
+        in accordance with Section 903.3.1.3, see Section 1006.2.2.6.
+    strength: strong
+    confirm_with: the architects
   drafted_by: claude_code/claude-opus-5-5
   status: draft
   review_when:
@@ -6136,21 +6166,6 @@ rules:
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 48
-    - 50
-    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
-      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
-      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
-  - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 55
-    - 57
-    quote: 1-500 2 501-1,000 3 More than 1,000 4
-  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -6166,6 +6181,21 @@ rules:
       unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
       discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
       door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -6597,6 +6627,11 @@ rules:
     is never proven from spot grades. No ground stated, or existing ground: needs review.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1006.3.3, not the rule''s own section (1006.3.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_table_1006_3_4_2__h_i_r
   kind: rule
   topic: means_of_egress
@@ -6704,21 +6739,6 @@ rules:
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 48
-    - 50
-    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
-      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
-      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
-  - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 55
-    - 57
-    quote: 1-500 2 501-1,000 3 More than 1,000 4
-  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -6734,6 +6754,21 @@ rules:
       unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
       discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
       door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -7058,6 +7093,11 @@ rules:
     proven from spot grades. No ground stated, or existing ground: needs review.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1006.3.3, not the rule''s own section (1006.3.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_table_1006_3_4_2__s
   kind: rule
   topic: means_of_egress
@@ -7136,21 +7176,6 @@ rules:
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 48
-    - 50
-    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
-      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
-      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
-  - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 55
-    - 57
-    quote: 1-500 2 501-1,000 3 More than 1,000 4
-  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -7166,6 +7191,21 @@ rules:
       unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
       discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
       door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -7489,6 +7529,11 @@ rules:
     is never proven from spot grades. No ground stated, or existing ground: needs review.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1006.3.3, not the rule''s own section (1006.3.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_table_1006_3_4_1__r2_dwelling_units
   kind: rule
   topic: means_of_egress
@@ -7555,21 +7600,6 @@ rules:
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 48
-    - 50
-    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
-      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
-      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
-  - file: gov.ny.building.2025.pdf
-    page: 316
-    lines:
-    - 55
-    - 57
-    quote: 1-500 2 501-1,000 3 More than 1,000 4
-  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -7585,6 +7615,21 @@ rules:
       unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
       discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
       door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -7942,6 +7987,11 @@ rules:
     every rule: its own review here was dropped there, since it would hold back a 13R system counted).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1006.3.3, not the rule''s own section (1006.3.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1007_1_1_remoteness
   kind: rule
   topic: means_of_egress
@@ -8361,19 +8411,19 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 318
     lines:
-    - 4
-    - 5
-    quote: 1007.1 General. Exits, exit access doorways, and exit access stairways and ramps serving spaces, including individual
-      building stories, shall be separated in accordance with the provisions of this section.
-  - file: gov.ny.building.2025.pdf
-    page: 318
-    lines:
     - 6
     - 8
     quote: 1007.1.1 Two exits or exit access doorways. Where two exits, exit access doorways, exit access stairways or ramps,
       or any combi- nation thereof, are required from any portion of the exit access, they shall be placed a distance apart
       equal to not less than one- half of the length of the maximum overall diagonal dimension of the building or area to
       be served measured in a straight line
+  - file: gov.ny.building.2025.pdf
+    page: 318
+    lines:
+    - 4
+    - 5
+    quote: 1007.1 General. Exits, exit access doorways, and exit access stairways and ramps serving spaces, including individual
+      building stories, shall be separated in accordance with the provisions of this section.
   - file: gov.ny.building.2025.pdf
     page: 318
     lines:
@@ -8572,6 +8622,11 @@ rules:
     1, 2026-11-27).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1007.1, not the rule''s own section (1007.1.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1007_1_2_space_three_or_more
   kind: rule
   topic: means_of_egress
@@ -12419,7 +12474,44 @@ rules:
       shall be not less than 66 inches (1676 mm). Exception: Access to exits is permitted by way of a dead-end mall that does
       not exceed a length equal to twice the width of the mall measured at the narrowest location within the dead-end portion
       of the mall.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 51
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any story or occupiable roof shall be maintained until arrival at the exit discharge
+      or a public way.
+  - file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 3
+    - 8
+    quote: '1006.3.4 Single exits. A single exit or access to a single exit shall be permitted from any story or occupiable
+      roof where one of the following conditions exists: 1. The occupant load, number of dwelling units and exit access travel
+      distance do not exceed the values in Table 1006.3.4(1) or 1006.3.4(2). 2. Rooms, areas and spaces complying with Section
+      1006.2.1 with exits that discharge directly to the exterior at the level of exit discharge, are permitted to have one
+      exit or access to a single exit.'
+  - file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 39
+    - 44
+    quote: A, B[fnb], E, F[fnb], M, U 49 75 First story above or below grade plane and occupiable H-2, H-3 3 25 roofs over
+      the first story above grade plane H-4, H-5, I, R-1, R-2a, c 10 75 S[fnb,] [fnd] 29 75 Second story above grade plane
+      B, F, M, S[fnd] 29 75 Third story above grade plane and higher NP NA NA
   review_when:
+  - when: not (corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width) and not (occupancy_group
+      == "I-4" and not corridor_story_rooms_exit_directly_outside and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade))
+    reason: 'Over 1020.5''s 20 ft and not under 2.5 times its least width, but more than one exit may not be required, and
+      1020.5 limits dead ends only where it is. 1006.3.4 permits a single exit where Table 1006.3.4(2) allows it (Group I:
+      10 occupants at most, on the first story above or below grade plane only) or where the rooms exit directly outside
+      (item 2). Here the story isn''t shown to hold more than 10 or to be another story, with rooms that don''t exit directly
+      outside (or its figures aren''t worked out); or Group I-4 isn''t the building''s only group, so the corridor may serve
+      another group, with its own single-exit limits and dead-end length (50 ft for Group R-2 with NFPA 13, exception 2):
+      a person checks.'
   - when: special_egress_spaces and corridor_dead_end_length > corridor_dead_end_least_width + corridor_dead_end_least_width
       and (corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width)
     reason: 'Within 1020.5''s limit but longer than twice its least width, in a building that may hold a covered or open mall
@@ -12429,6 +12521,7 @@ rules:
   examples:
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12447,6 +12540,7 @@ rules:
       than 2.5 x 10 ft = 25 ft: exception 3, passes.'
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12457,13 +12551,104 @@ rules:
         measures:
           corridor_dead_end_length: 26
           corridor_dead_end_least_width: 10
+          corridor_story_occupant_load: 60
+          corridor_story_rooms_exit_directly_outside: false
     rows:
     - part: p2
       outcome: fail
     expect: fail
-    note: 26 ft is over 20 ft and not under 25 ft.
+    note: 26 ft is over 20 ft and not under 25 ft, on a story of 60 occupants (more than one exit required).
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p2
+        name: Long dead end, small story
+        measures:
+          corridor_dead_end_length: 26
+          corridor_dead_end_least_width: 10
+          corridor_story_occupant_load: 8
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p2
+      outcome: needs_review
+    expect: needs_review
+    note: 'The same dead end on a first story of 8 occupants: Table 1006.3.4(2) may allow a single exit (a Group I first story
+      of 10 at most), and then 1020.5 sets no limit: a person checks.'
+  - given:
+      occupancy_group_i4: true
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p2
+        name: Long dead end, small second story
+        measures:
+          corridor_dead_end_length: 26
+          corridor_dead_end_least_width: 10
+          corridor_story_occupant_load: 8
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+    rows:
+    - part: p2
+      outcome: fail
+    expect: fail
+    note: 'The same small story, above the first: Table 1006.3.4(2)''s Group I row allows one exit only on the first story,
+      so more than one is required and 20 ft holds.'
+  - given:
+      occupancy_group_i4: true
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p2
+        name: Long dead end, first story of 11
+        measures:
+          corridor_dead_end_length: 26
+          corridor_dead_end_least_width: 10
+          corridor_story_occupant_load: 11
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p2
+      outcome: fail
+    expect: fail
+    note: 'A first story of 11: over Table 1006.3.4(2)''s 10 for Group I, so more than one exit is required and 20 ft holds.'
+  - given:
+      occupancy_group_i4: true
+      occupancy_group: mixed
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p2
+        name: Apartment corridor in a building with a day care
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 20
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+    rows:
+    - part: p2
+      outcome: needs_review
+    expect: needs_review
+    note: 'Groups I-4 and R-2 (13R): the corridor may be the apartments'', and a sprinklered Group R-2 story of 4 dwelling
+      units may have a single exit (Table 1006.3.4(1), note a), where 1020.5 sets no limit: a person checks, never a fail
+      on the I-4 row''s 20 ft.'
+  - given:
+      occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12480,6 +12665,7 @@ rules:
     expect: pass
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12491,6 +12677,7 @@ rules:
     note: 'No corridor: with none, the rule doesn''t apply.'
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: true
@@ -12508,11 +12695,100 @@ rules:
     note: 'The same pass where the building states it may hold a covered or open mall (special egress spaces yes): 402.8 may
       ask more here, so a person checks.'
   notes: 'Exception 2''s 50 ft (sprinklered per 903.3.1.1) lists Groups B, E, F, I-1, M, R-1, R-2, S and U, not I-4; exceptions
-    1 and 4 are I-3 and I-2. It applies where more than one exit or exit access doorway is required (1006.2.1): with one,
-    there is no limit, so this rule may only be stricter there. The 2009 IBC (1018.4, the Maine sheet''s code) set the same.
+    1 and 4 are I-3 and I-2. It applies where more than one exit or exit access doorway is required (1006.3.3, 1006.3.4):
+    with one, there is no limit, so a dead end over the limit fails only where Group I-4 is the building''s only group and
+    the story surely needs more than one exit (Table 1006.3.4(2)''s Group I row), and needs review elsewhere (the citation
+    audit, GOD-156). The 2009 IBC (1018.4, the Maine sheet''s code) set the same.
     Hand-drafted in a Claude Code session (2026-11-21).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: review_when
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-21
+    why: '1020.5 (p.344): "Where more than one exit or exit access doorway is required, the exit access shall be arranged
+      such that dead-end corridors do not exceed 20 feet". The limit holds only where more than one exit is required; where
+      1006.3.4 permits a single exit (Tables 1006.3.4(1) and (2): 49 occupants at most on any story, R-2 only sprinklered;
+      or rooms that exit directly outside) it sets none. The rule failed every long dead end, so a story that needs only one
+      exit but has two failed. A dead end over the limit now fails only where the story surely needs more than one exit
+      (the test general.ebc_804_8_dead_end_corridors uses for the same question); elsewhere it needs review. Only a fail
+      becomes a review: no pass is added. Found by the citation audit (GOD-156, 2026-12-21).'
+  - field: sources
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-21
+    why: '1020.5 (p.344): "Where more than one exit or exit access doorway is required, the exit access shall be arranged
+      such that dead-end corridors do not exceed 20 feet". The limit holds only where more than one exit is required; where
+      1006.3.4 permits a single exit (Tables 1006.3.4(1) and (2): 49 occupants at most on any story, R-2 only sprinklered;
+      or rooms that exit directly outside) it sets none. The rule failed every long dead end, so a story that needs only one
+      exit but has two failed. A dead end over the limit now fails only where the story surely needs more than one exit
+      (the test general.ebc_804_8_dead_end_corridors uses for the same question); elsewhere it needs review. Only a fail
+      becomes a review: no pass is added. Found by the citation audit (GOD-156, 2026-12-21).'
+  - field: examples
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-21
+    why: '1020.5 (p.344): "Where more than one exit or exit access doorway is required, the exit access shall be arranged
+      such that dead-end corridors do not exceed 20 feet". The limit holds only where more than one exit is required; where
+      1006.3.4 permits a single exit (Tables 1006.3.4(1) and (2): 49 occupants at most on any story, R-2 only sprinklered;
+      or rooms that exit directly outside) it sets none. The rule failed every long dead end, so a story that needs only one
+      exit but has two failed. A dead end over the limit now fails only where the story surely needs more than one exit
+      (the test general.ebc_804_8_dead_end_corridors uses for the same question); elsewhere it needs review. Only a fail
+      becomes a review: no pass is added. Found by the citation audit (GOD-156, 2026-12-21).'
+  - field: review_when
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 1 (GOD-156): "surely needs more than one exit" read only the story''s load over 49; it now reads the
+      story''s place too: Table 1006.3.4(2)''s Group I row allows a single exit only on the first story above or below grade
+      plane, so above it more than one is required. Still only a fail becomes needs review.'
+  - field: sources
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 1 (GOD-156): "surely needs more than one exit" read only the story''s load over 49; it now reads the
+      story''s place too: Table 1006.3.4(2)''s Group I row allows a single exit only on the first story above or below grade
+      plane, so above it more than one is required. Still only a fail becomes needs review.'
+  - field: review_when
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): the rule failed a long dead end in any building listing Group I-4, so in a
+      building of Groups I-4 and R-2 an apartment corridor that may have a single exit (Table 1006.3.4(1), note a) failed
+      on the I-4 row''s 20 ft. A fail now needs Group I-4 to be the building''s only group, and the story to surely need
+      more than one exit by Table 1006.3.4(2)''s own Group I row ("H-4, H-5, I, R-1, R-2a, c 10 75", first story above or
+      below grade plane only), not 49. 1006.3.3 (p.316) is cited: "Each story ... shall have the minimum number of
+      separate and distinct exits ... as specified in Table 1006.3.3. A single exit ... shall be permitted in accordance
+      with Section 1006.3.4". The small-story example states its first story. Only a fail can become needs review, or a
+      needs review a fail where the table makes two exits certain; no pass is added.'
+  - field: sources
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): the rule failed a long dead end in any building listing Group I-4, so in a
+      building of Groups I-4 and R-2 an apartment corridor that may have a single exit (Table 1006.3.4(1), note a) failed
+      on the I-4 row''s 20 ft. A fail now needs Group I-4 to be the building''s only group, and the story to surely need
+      more than one exit by Table 1006.3.4(2)''s own Group I row ("H-4, H-5, I, R-1, R-2a, c 10 75", first story above or
+      below grade plane only), not 49. 1006.3.3 (p.316) is cited: "Each story ... shall have the minimum number of
+      separate and distinct exits ... as specified in Table 1006.3.3. A single exit ... shall be permitted in accordance
+      with Section 1006.3.4". The small-story example states its first story. Only a fail can become needs review, or a
+      needs review a fail where the table makes two exits certain; no pass is added.'
+  - field: examples
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): the rule failed a long dead end in any building listing Group I-4, so in a
+      building of Groups I-4 and R-2 an apartment corridor that may have a single exit (Table 1006.3.4(1), note a) failed
+      on the I-4 row''s 20 ft. A fail now needs Group I-4 to be the building''s only group, and the story to surely need
+      more than one exit by Table 1006.3.4(2)''s own Group I row ("H-4, H-5, I, R-1, R-2a, c 10 75", first story above or
+      below grade plane only), not 49. 1006.3.3 (p.316) is cited: "Each story ... shall have the minimum number of
+      separate and distinct exits ... as specified in Table 1006.3.3. A single exit ... shall be permitted in accordance
+      with Section 1006.3.4". The small-story example states its first story. Only a fail can become needs review, or a
+      needs review a fail where the table makes two exits certain; no pass is added.'
+  - field: notes
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): the rule failed a long dead end in any building listing Group I-4, so in a
+      building of Groups I-4 and R-2 an apartment corridor that may have a single exit (Table 1006.3.4(1), note a) failed
+      on the I-4 row''s 20 ft. A fail now needs Group I-4 to be the building''s only group, and the story to surely need
+      more than one exit by Table 1006.3.4(2)''s own Group I row ("H-4, H-5, I, R-1, R-2a, c 10 75", first story above or
+      below grade plane only), not 49. 1006.3.3 (p.316) is cited: "Each story ... shall have the minimum number of
+      separate and distinct exits ... as specified in Table 1006.3.3. A single exit ... shall be permitted in accordance
+      with Section 1006.3.4". The small-story example states its first story. Only a fail can become needs review, or a
+      needs review a fail where the table makes two exits certain; no pass is added.'
 - id: general.bc_1020_5_other_occupancies
   kind: flag
   topic: means_of_egress
@@ -12562,6 +12838,25 @@ rules:
   check: corridor_dead_end_length <= (50 if occupancy_group in ["B", "E", "F-1", "F-2", "I-1", "M", "R-1", "R-2", "S-1", "S-2",
     "U"] and sprinklered_903_3_1_1 else 20) or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width
   review_when:
+  - when: not (corridor_dead_end_length <= (50 if occupancy_group in ["B", "E", "F-1", "F-2", "I-1", "M", "R-1", "R-2", "S-1", "S-2",
+      "U"] and sprinklered_903_3_1_1 else 20) or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width) and not (not corridor_story_rooms_exit_directly_outside
+      and (occupancy_group == "H-1" or occupancy_group in ["H-2", "H-3"] and (corridor_story_occupant_load > 3 or not corridor_story_first_above_or_below_grade)
+      or occupancy_group in ["H-4", "H-5", "I-1", "I-2", "I-3", "R-1"] and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade)
+      or occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "E", "U"] and (corridor_story_occupant_load > 49 or not corridor_story_first_above_or_below_grade)
+      or occupancy_group in ["B", "F-1", "F-2", "M"] and (corridor_story_occupant_load > 49 or not corridor_story_first_above_or_below_grade and (corridor_story_occupant_load > 29 or not corridor_story_second_above_grade_plane))
+      or occupancy_group == "S-1" and (corridor_story_occupant_load > 29 or not corridor_story_first_above_or_below_grade and not corridor_story_second_above_grade_plane)
+      or occupancy_group == "R-2" and (not sprinklered_903_3_1_1 and not sprinklered_903_3_1_2
+      or corridor_story_fourth_or_higher or corridor_story_dwelling_units > 4 and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade)
+      or not r2_sleeping_units and corridor_story_dwelling_units > 4 or r2_sleeping_units and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade))))
+    reason: 'Over 1020.5''s limit and not under 2.5 times its least width, but more than one exit may not be required, and
+      1020.5 limits dead ends only where it is. 1006.3.4 permits a single exit where Table 1006.3.4(1) or (2) allows it: on
+      the first story above or below grade plane, at most 49 occupants in Groups A, B, E, F, M and U, 29 in Group S, 10 in
+      Groups H-4, H-5, I and R-1 and 3 in Groups H-2 and H-3 (Group H-1 has no row); on the second story above grade plane,
+      29 in Groups B, F, M and S; for Group R-2, only sprinklered (note a),
+      below the fourth story, 4 dwelling units at most (Table 1006.3.4(1)) or, of sleeping units, 10 occupants on the first
+      story (Table 1006.3.4(2), note c). It permits one too in a mechanically parked garage (item 3), in Groups R-3 and R-4
+      (item 4), and where the rooms exit directly outside (item 2). Here none of that is ruled out (or the story''s figures
+      aren''t worked out): a person checks.'
   - when: occupancy_group == "I-3" and corridor_dead_end_length > 20 and corridor_dead_end_length <= 50 and corridor_dead_end_length
       >= 2.5 * corridor_dead_end_least_width
     reason: 'Group I-3: within exception 1''s 50 ft, which applies in Conditions 2, 3 and 4 (the condition isn''t stated):
@@ -12648,7 +12943,456 @@ rules:
       than 4 feet (1219 mm) in length. There shall be not less than two exits, and not more than one-half of the required
       means of egress shall require travel into a fabrication area. Doors from service corridors shall swing in the direction
       of egress travel and shall be self-closing.'
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 51
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any story or occupiable roof shall be maintained until arrival at the exit discharge
+      or a public way.
+  - file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 3
+    - 16
+    quote: '1006.3.4 Single exits. A single exit or access to a single exit shall be permitted from any story or occupiable
+      roof where one of the following conditions exists: 1. The occupant load, number of dwelling units and exit access travel
+      distance do not exceed the values in Table 1006.3.4(1) or 1006.3.4(2). 2. Rooms, areas and spaces complying with Section
+      1006.2.1 with exits that discharge directly to the exterior at the level of exit discharge, are permitted to have one
+      exit or access to a single exit. 3. Parking garages where vehicles are mechanically parked shall be permitted to have
+      one exit or access to a single exit. 4. Group R-3 and R-4 occupancies shall be permitted to have one exit or access
+      to a single exit. 5. Individual single-story or multistory dwelling units shall be permitted to have a single exit or
+      access to a single exit from the dwelling unit provided that both of the following criteria are met: 5.1. The dwelling
+      unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
+      discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
+      door provides access to not less than two approved independent exits.'
+  - file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 39
+    - 44
+    quote: A, B[fnb], E, F[fnb], M, U 49 75 First story above or below grade plane and occupiable H-2, H-3 3 25 roofs over
+      the first story above grade plane H-4, H-5, I, R-1, R-2a, c 10 75 S[fnb,] [fnd] 29 75 Second story above grade plane
+      B, F, M, S[fnd] 29 75 Third story above grade plane and higher NP NA NA
+  - file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 21
+    - 24
+    quote: Basement, first, second or third story above grade plane and occupi- R-2[fna,] [fnb,] [fnc] 4 dwelling units 125
+      feet able roofs over the first or second story above grade plane Fourth story above grade plane and higher NP NA NA
+  - file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 28
+    - 30
+    quote: a.Buildings classified as Group R-2 equipped throughout with an automatic sprinkler system in accordance with Section
+      903.3.1.1 or 903.3.1.2 and provided with emergency escape and rescue openings in accordance with Section 1031. b.This
+      table is used for Group R-2 occupancies consisting of dwelling units.
+  - file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 48
+    - 53
+    quote: a.Buildings classified as Group R-2 equipped throughout with an automatic sprinkler system in accordance with Section
+      903.3.1.1 or 903.3.1.2 and provided with emergency escape and rescue openings in accordance with Section 1031. b.Group
+      B, F and S occupancies in buildings equipped throughout with an automatic sprinkler system in accordance with Section
+      903.3.1.1 or an occupiable roof of such build- ings shall have a maximum exit access travel distance of 100 feet. c.
+      This table is used for Group R-2 occupancies consisting of sleeping units. For Group R-2 occupancies consisting of dwelling
+      units, use Table 1006.3.4(1). d.The length of exit access travel distance in a Group S-2 open parking garage shall be
+      not more than 100 feet.
   examples:
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Small office floor, two exits provided
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 30
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A 30 ft dead end on a first story of 30 occupants: Table 1006.3.4(2) may allow one exit (49 at most, 75 ft of travel),
+      and then 1020.5 sets no limit, whatever the building provides: a person checks.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Large office floor
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 50
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'The same dead end on a story of 50 occupants: no row of Table 1006.3.4(2) allows one exit, so more than one is
+      required and 20 ft holds.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Small office floor, third story
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 30
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'A story of 30 on the third story: Table 1006.3.4(2) allows no single exit there (third story and higher: NP), so
+      more than one is required and 20 ft holds.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+      r2_sleeping_units: false
+    parts:
+      corridor:
+      - id: p1
+        name: Apartment corridor, 13R, eight units
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 40
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_dwelling_units: 8
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'A sprinklered Group R-2 story of 8 dwelling units: Table 1006.3.4(1) allows one exit only for 4 at most, so more
+      than one is required and 20 ft holds (13R isn''t exception 2''s NFPA 13).'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+      r2_sleeping_units: false
+    parts:
+      corridor:
+      - id: p1
+        name: Apartment corridor, 13R, four units
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 20
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_dwelling_units: 4
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The same corridor on a story of 4 units: Table 1006.3.4(1) may allow a single exit (with escape openings and 125 ft
+      of travel at most), and then 1020.5 sets no limit: a person checks.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+      r2_sleeping_units: true
+    parts:
+      corridor:
+      - id: p1
+        name: Boarding house corridor, first story
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 10
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_dwelling_units: 5
+          corridor_story_first_above_or_below_grade: true
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group R-2 of sleeping units: Table 1006.3.4(1) isn''t theirs (note b), and Table 1006.3.4(2) may allow a single
+      exit from a first story of 10 at most, whatever the units counted: a person checks.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+      r2_sleeping_units: true
+    parts:
+      corridor:
+      - id: p1
+        name: Boarding house corridor, first story, larger
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 11
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group R-2 of sleeping units, 11 on the story: over Table 1006.3.4(2)''s 10, so more than one exit is required.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+      r2_sleeping_units: true
+    parts:
+      corridor:
+      - id: p1
+        name: Boarding house corridor, second story
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 8
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group R-2 of sleeping units above the first story: Table 1006.3.4(2)''s R-2 row is the first story''s only, so more
+      than one exit is required.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+      r2_sleeping_units: false
+    parts:
+      corridor:
+      - id: p1
+        name: Apartment corridor, fourth story, two units
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 10
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_dwelling_units: 2
+          corridor_story_fourth_or_higher: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'A sprinklered Group R-2 story of 2 units on the fourth story: Table 1006.3.4(1) allows no single exit there
+      ("Fourth story above grade plane and higher NP"), so more than one is required.'
+  - given:
+      occupancy_group: A-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Small hall, second story
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 30
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'A Group A story of 30 on the second story: Table 1006.3.4(2)''s second-story row is Groups B, F, M and S only, so
+      more than one exit is required.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Hazard storage corridor, first story
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 2
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group H-1 has no row in Table 1006.3.4(2), so even 2 occupants need more than one exit and 20 ft holds.'
+  - given:
+      occupancy_group: H-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Hazard corridor, first story of 5
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 5
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group H-2 on the first story: over Table 1006.3.4(2)''s 3, so more than one exit is required.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Hotel corridor, first story of 20
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 20
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group R-1 on the first story: over Table 1006.3.4(2)''s 10, so more than one exit is required.'
+  - given:
+      occupancy_group: S-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Warehouse corridor, first story of 40
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 40
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group S-1 on the first story: over Table 1006.3.4(2)''s 29, so more than one exit is required.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Office corridor, second story of 40
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 40
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group B on the second story: over Table 1006.3.4(2)''s 29 there, so more than one exit is required.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Office corridor, second story of 20
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 20
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group B on the second story, 20 occupants: Table 1006.3.4(2) may allow one exit (29 at most, 75 ft of travel), and then 1020.5 sets no limit: a person checks.'
+  - given:
+      occupancy_group: S-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Garage corridor, third story of 200
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 200
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: false
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group S-2: a garage where vehicles are mechanically parked may have one exit (1006.3.4 item 3), which isn''t stated: a person checks, however many occupants.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Apartment corridor, 13R, eight units, units or sleeping units not stated
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 40
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: true
+          corridor_story_dwelling_units: 8
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group R-2 (13R) on the second story, 8 dwelling units, 40 occupants, whether its units are dwelling or sleeping units not stated: as dwelling units over Table 1006.3.4(1)''s 4, as sleeping units off Table 1006.3.4(2)''s first story; more than one exit either way, so 20 ft holds.'
   - given:
       occupancy_group: B
       sprinklered_903_3_1_1: true
@@ -12678,6 +13422,8 @@ rules:
         measures:
           corridor_dead_end_length: 50.5
           corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
     rows:
     - part: p1
       outcome: fail
@@ -12712,6 +13458,7 @@ rules:
         measures:
           corridor_dead_end_length: 20.5
           corridor_dead_end_least_width: 5
+          corridor_story_rooms_exit_directly_outside: false
     rows:
     - part: p1
       outcome: fail
@@ -12746,6 +13493,8 @@ rules:
         measures:
           corridor_dead_end_length: 30
           corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
     rows:
     - part: p1
       outcome: fail
@@ -12763,11 +13512,14 @@ rules:
         measures:
           corridor_dead_end_length: 30
           corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
     rows:
     - part: p1
-      outcome: fail
-    expect: fail
-    note: 'Exception 2 asks for 903.3.1.1 (NFPA 13): a 13R system keeps 20 ft.'
+      outcome: needs_review
+    expect: needs_review
+    note: 'Exception 2 asks for 903.3.1.1 (NFPA 13): a 13R system keeps 20 ft. But a sprinklered Group R-2 story may have a
+      single exit (Table 1006.3.4(1), note a: 903.3.1.1 or 903.3.1.2), and then 1020.5 sets no limit: a person checks.'
   - given:
       occupancy_group: I-3
       sprinklered_903_3_1_1: true
@@ -12871,10 +13623,114 @@ rules:
     2; a 13R system does not meet it); any length under 2.5 times the least width (exception 3). Exceptions 1 (Group I-3,
     Conditions 2 to 4: 50 ft) and 4 (Group I-2, Condition 2, corridors not serving patient rooms or treatment spaces: 30 ft)
     turn on a condition the architect doesn''t state yet, so within them it needs review, never a pass. As the I-4 rule: it
-    applies where more than one exit or exit access doorway is required, and with one there is no limit, so it may only be
-    stricter there. Hand-drafted in a Claude Code session (2026-11-23).'
+    applies where more than one exit or exit access doorway is required (1006.3.3, 1006.3.4), and with one there is no
+    limit, so a dead end over the limit fails only where the story surely needs more than one exit (Tables 1006.3.4(1)
+    and (2), each group''s own row) and needs review elsewhere (the citation audit, GOD-156). Hand-drafted in a Claude Code
+    session (2026-11-23).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: review_when
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-21
+    why: '1020.5 (p.344): "Where more than one exit or exit access doorway is required, the exit access shall be arranged
+      such that dead-end corridors do not exceed 20 feet". The limit holds only where more than one exit is required; where
+      1006.3.4 permits a single exit (Tables 1006.3.4(1) and (2): 49 occupants at most on any story, R-2 only sprinklered;
+      or rooms that exit directly outside) it sets none. The rule failed every long dead end, so a story that needs only one
+      exit but has two failed. A dead end over the limit now fails only where the story surely needs more than one exit
+      (the test general.ebc_804_8_dead_end_corridors uses for the same question); elsewhere it needs review. Only a fail
+      becomes a review: no pass is added. Found by the citation audit (GOD-156, 2026-12-21).'
+  - field: sources
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-21
+    why: '1020.5 (p.344): "Where more than one exit or exit access doorway is required, the exit access shall be arranged
+      such that dead-end corridors do not exceed 20 feet". The limit holds only where more than one exit is required; where
+      1006.3.4 permits a single exit (Tables 1006.3.4(1) and (2): 49 occupants at most on any story, R-2 only sprinklered;
+      or rooms that exit directly outside) it sets none. The rule failed every long dead end, so a story that needs only one
+      exit but has two failed. A dead end over the limit now fails only where the story surely needs more than one exit
+      (the test general.ebc_804_8_dead_end_corridors uses for the same question); elsewhere it needs review. Only a fail
+      becomes a review: no pass is added. Found by the citation audit (GOD-156, 2026-12-21).'
+  - field: examples
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-21
+    why: '1020.5 (p.344): "Where more than one exit or exit access doorway is required, the exit access shall be arranged
+      such that dead-end corridors do not exceed 20 feet". The limit holds only where more than one exit is required; where
+      1006.3.4 permits a single exit (Tables 1006.3.4(1) and (2): 49 occupants at most on any story, R-2 only sprinklered;
+      or rooms that exit directly outside) it sets none. The rule failed every long dead end, so a story that needs only one
+      exit but has two failed. A dead end over the limit now fails only where the story surely needs more than one exit
+      (the test general.ebc_804_8_dead_end_corridors uses for the same question); elsewhere it needs review. Only a fail
+      becomes a review: no pass is added. Found by the citation audit (GOD-156, 2026-12-21).'
+  - field: review_when
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 1 and 2 (GOD-156): "surely needs more than one exit" read only a story''s load over 49 and R-2 unsprinklered,
+      so a sprinklered R-2 story of 8 units, or a small story on the third floor, could never fail. It now reads the story''s place
+      (Table 1006.3.4(2): no single exit above the first story, or the second in Groups B, F, M and S) and, for Group R-2,
+      the fourth story, the dwelling units over 4 (Table 1006.3.4(1), only for R-2 of dwelling units: note b, "This table is
+      used for Group R-2 occupancies consisting of dwelling units") and, for R-2 of sleeping units, Table 1006.3.4(2)''s 10
+      occupants on the first story. Still only a fail becomes needs review; no pass is added.'
+  - field: sources
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 1 and 2 (GOD-156): "surely needs more than one exit" read only a story''s load over 49 and R-2 unsprinklered,
+      so a sprinklered R-2 story of 8 units, or a small story on the third floor, could never fail. It now reads the story''s place
+      (Table 1006.3.4(2): no single exit above the first story, or the second in Groups B, F, M and S) and, for Group R-2,
+      the fourth story, the dwelling units over 4 (Table 1006.3.4(1), only for R-2 of dwelling units: note b, "This table is
+      used for Group R-2 occupancies consisting of dwelling units") and, for R-2 of sleeping units, Table 1006.3.4(2)''s 10
+      occupants on the first story. Still only a fail becomes needs review; no pass is added.'
+  - field: examples
+    by: Claude for Ben (citation audit, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 1 and 2 (GOD-156): "surely needs more than one exit" read only a story''s load over 49 and R-2 unsprinklered,
+      so a sprinklered R-2 story of 8 units, or a small story on the third floor, could never fail. It now reads the story''s place
+      (Table 1006.3.4(2): no single exit above the first story, or the second in Groups B, F, M and S) and, for Group R-2,
+      the fourth story, the dwelling units over 4 (Table 1006.3.4(1), only for R-2 of dwelling units: note b, "This table is
+      used for Group R-2 occupancies consisting of dwelling units") and, for R-2 of sleeping units, Table 1006.3.4(2)''s 10
+      occupants on the first story. Still only a fail becomes needs review; no pass is added.'
+  - field: review_when
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
+      Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
+      plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
+      where its units aren''t stated dwelling or sleeping
+      units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
+      Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
+      rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
+      added.'
+  - field: sources
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
+      Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
+      plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
+      where its units aren''t stated dwelling or sleeping
+      units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
+      Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
+      rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
+      added.'
+  - field: examples
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
+      Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
+      plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
+      where its units aren''t stated dwelling or sleeping
+      units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
+      Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
+      rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
+      added.'
+  - field: notes
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
+      Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
+      plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
+      where its units aren''t stated dwelling or sleeping
+      units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
+      Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
+      rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
+      added.'
 - id: general.bc_table_1020_2_h1_h2_h3
   kind: rule
   topic: means_of_egress
@@ -15215,17 +16071,17 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 314
     lines:
-    - 37
-    - 38
-    quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
-      of this section.
-  - file: gov.ny.building.2025.pdf
-    page: 314
-    lines:
     - 39
     - 40
     quote: 1005.7.1 Doors. Doors, when fully opened, shall not reduce the required width by more than 7 inches (178 mm). Doors
       in any position shall not reduce the required width by more than one-half.
+  - file: gov.ny.building.2025.pdf
+    page: 314
+    lines:
+    - 37
+    - 38
+    quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
+      of this section.
   - file: gov.ny.building.2025.pdf
     page: 314
     lines:
@@ -15249,18 +16105,16 @@ rules:
     within R-2 dwelling or sleeping units and R-3 dwelling units) only loosens it.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1005.7, not the rule''s own section (1005.7.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1005_7_2_projections
   kind: flag
   topic: means_of_egress
   title: Trim at most 1 1/2 in each side into the width (BCNYS 1005.7.2)
   sources:
-  - file: gov.ny.building.2025.pdf
-    page: 314
-    lines:
-    - 37
-    - 38
-    quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
-      of this section.
   - file: gov.ny.building.2025.pdf
     page: 314
     lines:
@@ -15270,6 +16124,13 @@ rules:
       Other nonstruc- tural projections such as trim and similar decorative features shall be permitted to project into the
       required width not more than 1 1/2 inches (38 mm) on each side. Exception: Projections are permitted in corridors within
       Group I-2, Condition 1 in accordance with Section 407.4.3.'
+  - file: gov.ny.building.2025.pdf
+    page: 314
+    lines:
+    - 37
+    - 38
+    quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
+      of this section.
   examples:
   - given: {}
     expect: needs_review
@@ -15281,6 +16142,11 @@ rules:
     flag of Chapter 4 part c) too.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1005.7, not the rule''s own section (1005.7.2). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1005_7_3_protruding_objects
   kind: flag
   topic: means_of_egress
@@ -15289,16 +16155,16 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 314
     lines:
+    - 54
+    - 54
+    quote: 1005.7.3 Protruding objects. Protruding objects shall comply with the applicable requirements of Section 1003.3.
+  - file: gov.ny.building.2025.pdf
+    page: 314
+    lines:
     - 37
     - 38
     quote: 1005.7 Encroachment. Encroachments into the required means of egress width shall be in accordance with the provisions
       of this section.
-  - file: gov.ny.building.2025.pdf
-    page: 314
-    lines:
-    - 54
-    - 54
-    quote: 1005.7.3 Protruding objects. Protruding objects shall comply with the applicable requirements of Section 1003.3.
   examples:
   - given: {}
     expect: needs_review
@@ -15307,6 +16173,11 @@ rules:
     measured.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1005.7, not the rule''s own section (1005.7.3). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1010_1_doors_general
   kind: flag
   topic: means_of_egress
@@ -16747,9 +17618,9 @@ rules:
   kind: rule
   topic: means_of_egress
   title: Panic hardware on latched swinging doors, Groups A, E, H (BCNYS 1010.2.8)
+  applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "E", "H-1", "H-2", "H-3", "H-4", "H-5", "mixed"]
   check: not moe_door_swinging or not moe_door_latched or (moe_door_panic_hardware and not moe_door_electric_lock) or
-    occupancy_group not in ["A-1", "A-2", "A-3", "A-4", "A-5", "E", "H-1", "H-2", "H-3", "H-4", "H-5", "mixed"] or (moe_door_occupant_load
-    < 50 and occupancy_group not in ["H-1", "H-2", "H-3", "H-4", "H-5", "mixed"])
+    (moe_door_occupant_load < 50 and occupancy_group not in ["H-1", "H-2", "H-3", "H-4", "H-5", "mixed"])
   review_when:
   - when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5"] and moe_door_swinging and moe_door_latched and (not moe_door_panic_hardware or moe_door_electric_lock)
       and not moe_door_occupant_load < 50
@@ -16933,7 +17804,8 @@ rules:
     - part: p1
       outcome: pass
     expect: pass
-    note: Under 50 in Group E.
+    note: 'Under 50 in Group E: 1010.2.8 reaches only rooms or spaces of 50 or more in Group A or E (a door serves at least
+      the whole load of each room whose egress passes through it, 1004.2.1, so a door under 50 serves no such room).'
   - given:
       occupied_outdoor_areas: false
       occupancy_group: E
@@ -17003,9 +17875,99 @@ rules:
           moe_door_occupant_load: 120
     rows:
     - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 1010.2.8 asks nothing of a building of one group other than A, E or H.
+  - given:
+      occupied_outdoor_areas: false
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Apartment entry door with a lever latch, serving 4
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: false
+          moe_door_occupant_load: 4
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'Group R-2 is none of A, E or H: not applicable, never a pass (the correctness audit, 2026-12-21: 60 apartment
+      doors read "complies").'
+  - given:
+      occupied_outdoor_areas: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Door with panic hardware, the building's group not stated
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: true
+          moe_door_electric_lock: false
+          moe_door_occupant_load: 120
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The occupancy group not stated: whether 1010.2.8 reaches the door can''t be told, so a person checks (never a
+      pass or not applicable).'
+  - given:
+      occupied_outdoor_areas: false
+      occupancy_group: A-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Restaurant door with panic hardware, how many it serves not worked out
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: true
+          moe_door_electric_lock: false
+    rows:
+    - part: p1
       outcome: pass
     expect: pass
-    note: 1010.2.8 asks nothing of a building of one group other than A, E or H.
+    note: 'Group A with the load not worked out: panic hardware its only latch complies whatever it serves (never not
+      applicable: whether it serves a room or space of 50 or more isn''t known).'
+  - given:
+      occupied_outdoor_areas: false
+      occupancy_group: A-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Restaurant door with a lever latch, how many it serves not worked out
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: false
+          moe_door_electric_lock: false
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group A, a lever latch, the load not worked out: whether it serves a room or space of 50 or more can''t be told,
+      so a person checks (never a pass or not applicable).'
+  - given:
+      occupied_outdoor_areas: false
+      occupancy_group: A-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Restaurant door with panic hardware, serving 80
+        measures:
+          moe_door_swinging: true
+          moe_door_latched: true
+          moe_door_panic_hardware: true
+          moe_door_electric_lock: false
+          moe_door_occupant_load: 80
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: Group A, 50 or more, panic hardware its only latch.
   - given:
       occupied_outdoor_areas: false
       occupancy_group: mixed
@@ -17067,9 +18029,10 @@ rules:
     note: 'No door read: a person checks.'
   notes: 'Section group 6e: every door the model gives. What latches or locks it is the description''s door hardware (panic
     hardware, panic hardware with an electric lock it releases, another latch, or none; no Revit mark yet). It complies not
-    swinging, with no latch or lock, with panic or fire exit hardware as its only latch or lock, or in a building of one stated
-    group other than A, E and H; under 50 in Group A or E only where that load is stated by hand (how many people each door
-    serves isn''t worked out, as for 1010.1.2.1). The load is counted as 1004.2 counts it: the rooms, areas or spaces whose
+    swinging, with no latch or lock, with panic or fire exit hardware as its only latch or lock, or under 50 in Group A or E
+    (a door serves at least the whole load of each room whose egress passes through it, so a door under 50 serves no room or
+    space of 50 or more); it is not applicable in a building of one stated group other than A, E and H, and with the group
+    not stated it needs review (a door is never set aside by its own load, so under 50 in A or E stays a pass). The load is counted as 1004.2 counts it: the rooms, areas or spaces whose
     egress passes through the door combined (1004.2.1: a corridor door behind two classrooms of 30 serves 60), and where more
     than one story''s occupants pass through it, at least the largest of those stories'' loads, no story left out (1005.4),
     the stories added only where egress from above and below converges at it (1004.2.3, 1005.6). It fails a latched swinging
@@ -17082,6 +18045,19 @@ rules:
     nothing a fail rests on. Hand-drafted in a Claude Code session (2026-11-26).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: applies_when
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): 1010.2.8 reaches only "swinging doors serving a Group H occupancy and swinging
+      doors serving rooms or spaces with an occupant load of 50 or more in a Group A or E occupancy" (p.326), yet the check
+      passed every latched door in other groups (60 apartment doors of a Group R-2 building read "complies"). The groups and
+      the stated group now decides whether it applies: not applicable outside A, E and H, resting on the statement; with the
+      group not stated, needs review, never a pass or not applicable.'
+  - field: check
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The groups moved to applies_when (above); the check keeps what complies where the section applies.'
 - id: general.bc_1010_2_8_1_refrigeration_machinery_rooms
   kind: flag
   topic: means_of_egress
@@ -25310,13 +26286,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 310
     lines:
-    - 47
-    - 48
-    quote: 1003.3 Protruding objects. Protruding objects on circulation paths shall comply with the requirements of Sections
-      1003.3.1 through 1003.3.4.
-  - file: gov.ny.building.2025.pdf
-    page: 310
-    lines:
     - 49
     - 53
     quote: '1003.3.1 Headroom. Protruding objects are permitted to extend below the minimum ceiling height required by Section
@@ -25324,6 +26293,13 @@ rules:
       aisles and passageways. Not more than 50 percent of the ceiling area of a means of egress shall be reduced in height
       by protruding objects. Exception: Door closers, overhead doorstops, frame stops, power door operators and electromagnetic
       door locks shall be permitted to project into the door opening height not lower than 78 inches (1980 mm) above the floor.'
+  - file: gov.ny.building.2025.pdf
+    page: 310
+    lines:
+    - 47
+    - 48
+    quote: 1003.3 Protruding objects. Protruding objects on circulation paths shall comply with the requirements of Sections
+      1003.3.1 through 1003.3.4.
   - file: gov.ny.building.2025.pdf
     page: 311
     lines:
@@ -25345,6 +26321,11 @@ rules:
     is quoted here; 1003.3.2 to 1003.3.4 are their own flags.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1003.3, not the rule''s own section (1003.3.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1003_3_2_post_mounted_objects
   kind: flag
   topic: means_of_egress
@@ -25545,6 +26526,14 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 335
     lines:
+    - 30
+    - 32
+    quote: 1012.2 Slope. Ramps used as part of a means of egress shall have a running slope not steeper than 1 unit vertical
+      in 12 units horizon- tal (8.3-percent slope). The slope of other pedestrian ramps shall not be steeper than 1 unit vertical
+      in 8 units horizontal (12.5- percent slope).
+  - file: gov.ny.building.2025.pdf
+    page: 335
+    lines:
     - 23
     - 29
     quote: '1012.1 Scope. The provisions of this section shall apply to ramps used as a component of a means of egress. Exceptions:
@@ -25552,14 +26541,6 @@ rules:
       comply with ICC A117.1. 3. Vehicle ramps in parking garages for pedestrian exit access shall not be required to comply
       with Sections 1012.3 through 1012.10 where they are not an accessible route serving accessible parking spaces, other
       required accessible elements or part of an accessible means of egress.'
-  - file: gov.ny.building.2025.pdf
-    page: 335
-    lines:
-    - 30
-    - 32
-    quote: 1012.2 Slope. Ramps used as part of a means of egress shall have a running slope not steeper than 1 unit vertical
-      in 12 units horizon- tal (8.3-percent slope). The slope of other pedestrian ramps shall not be steeper than 1 unit vertical
-      in 8 units horizontal (12.5- percent slope).
   examples:
   - given: {}
     expect: needs_review
@@ -25588,6 +26569,11 @@ rules:
     This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1012.1, not the rule''s own section (1012.2). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1012_3_cross_slope
   kind: flag
   topic: means_of_egress
@@ -25674,18 +26660,18 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 335
     lines:
-    - 36
-    - 37
-    quote: 1012.5 Minimum dimensions. The minimum dimensions of means of egress ramps shall comply with Sections 1012.5.1
-      through 1012.5.3.
-  - file: gov.ny.building.2025.pdf
-    page: 335
-    lines:
     - 38
     - 40
     quote: 1012.5.1 Width and capacity. The minimum width and required capacity of a means of egress ramp shall be not less
       than that required for corridors by Section 1020.3. The clear width of a ramp between handrails, if provided, or other
       permissible projections shall be 36 inches (914 mm) minimum.
+  - file: gov.ny.building.2025.pdf
+    page: 335
+    lines:
+    - 36
+    - 37
+    quote: 1012.5 Minimum dimensions. The minimum dimensions of means of egress ramps shall comply with Sections 1012.5.1
+      through 1012.5.3.
   examples:
   - given: {}
     expect: needs_review
@@ -25713,6 +26699,11 @@ rules:
     This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1012.5, not the rule''s own section (1012.5.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1012_5_2_headroom
   kind: flag
   topic: means_of_egress
@@ -26271,19 +27262,19 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 318
     lines:
-    - 31
-    - 32
-    quote: 1008.1 Means of egress illumination. Illumination shall be provided in the means of egress in accordance with Section
-      1008.2. In the event of power supply failure, means of egress illumination shall comply with Section 1008.3.
-  - file: gov.ny.building.2025.pdf
-    page: 318
-    lines:
     - 33
     - 40
     quote: '1008.2 Illumination required. The means of egress serving a room or space shall be illuminated at all times that
       the room or space is occupied. Exceptions: 1. Occupancies in Group U. 2. Self-service storage units 400 square feet
       (37.2 m[fn2]) or less in area and accessed directly from the exterior of the building. 3. Aisle accessways in Group
       A. 4. Dwelling units and sleeping units in Groups R-1, R-2 and R-3. 5. Sleeping units of Group I occupancies.'
+  - file: gov.ny.building.2025.pdf
+    page: 318
+    lines:
+    - 31
+    - 32
+    quote: 1008.1 Means of egress illumination. Illumination shall be provided in the means of egress in accordance with Section
+      1008.2. In the event of power supply failure, means of egress illumination shall comply with Section 1008.3.
   examples:
   - given:
       occupancy_group: R-2
@@ -26305,6 +27296,11 @@ rules:
     and 1008.3) is quoted here.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1008.1, not the rule''s own section (1008.2). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1008_2_1_illumination_level
   kind: flag
   topic: means_of_egress
@@ -26730,13 +27726,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 337
     lines:
-    - 8
-    - 8
-    quote: 1013.6 Externally illuminated exit signs. Externally illuminated exit signs shall comply with Sections 1013.6.1
-      through 1013.6.3.
-  - file: gov.ny.building.2025.pdf
-    page: 337
-    lines:
     - 9
     - 16
     quote: 1013.6.1 Graphics. Every exit sign and directional exit sign shall have plainly legible letters not less than 6
@@ -26747,6 +27736,13 @@ rules:
       with the background and shall be clearly discernible when the means of exit sign illu- mination is or is not energized.
       If a chevron directional indicator is provided as part of the exit sign, the construction shall be such that the direction
       of the chevron directional indicator cannot be readily changed.
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 8
+    - 8
+    quote: 1013.6 Externally illuminated exit signs. Externally illuminated exit signs shall comply with Sections 1013.6.1
+      through 1013.6.3.
   examples:
   - given: {}
     expect: needs_review
@@ -26761,6 +27757,11 @@ rules:
     the person to confirm. UL 924 isn't brought in.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1013.6, not the rule''s own section (1013.6.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1013_6_2_exit_sign_illumination_intensity
   kind: flag
   topic: means_of_egress
@@ -28432,18 +29433,18 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 320
     lines:
-    - 15
-    - 16
-    quote: 1009.3 Stairways. In order to be considered part of an accessible means of egress, a stairway between stories shall
-      comply with Sections 1009.3.1 through 1009.3.3.
-  - file: gov.ny.building.2025.pdf
-    page: 320
-    lines:
     - 17
     - 20
     quote: '1009.3.1 Exit access stairways. Exit access stairways that connect levels in the same story are not permitted
       as part of an acces- sible means of egress. Exception: Exit access stairways providing means of egress from mezzanines
       are permitted as part of an accessible means of egress.'
+  - file: gov.ny.building.2025.pdf
+    page: 320
+    lines:
+    - 15
+    - 16
+    quote: 1009.3 Stairways. In order to be considered part of an accessible means of egress, a stairway between stories shall
+      comply with Sections 1009.3.1 through 1009.3.3.
   examples:
   - given: {}
     expect: needs_review
@@ -28456,6 +29457,11 @@ rules:
     is a person's check, never a pass or a fail.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1009.3, not the rule''s own section (1009.3.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1009_3_2_stairway_width
   kind: flag
   topic: means_of_egress
@@ -28584,17 +29590,17 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 320
     lines:
-    - 39
-    - 40
-    quote: 1009.4 Elevators. In order to be considered part of an accessible means of egress, an elevator shall comply with
-      Sections 1009.4.1 and 1009.4.2.
-  - file: gov.ny.building.2025.pdf
-    page: 320
-    lines:
     - 41
     - 42
     quote: 1009.4.1 Standby power. The elevator shall meet the emergency operation and signaling device requirements of Section
       2.27 of ASME A17.1/CSA B44. Standby power shall be provided in accordance with Chapter 27 and Section 3003.
+  - file: gov.ny.building.2025.pdf
+    page: 320
+    lines:
+    - 39
+    - 40
+    quote: 1009.4 Elevators. In order to be considered part of an accessible means of egress, an elevator shall comply with
+      Sections 1009.4.1 and 1009.4.2.
   examples:
   - given: {}
     expect: needs_review
@@ -28620,6 +29626,11 @@ rules:
     or lifts; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1009.4, not the rule''s own section (1009.4.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1009_4_2_elevator_area_of_refuge
   kind: flag
   topic: means_of_egress
@@ -29512,21 +30523,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 343
     lines:
-    - 9
-    - 11
-    quote: 1019.1 General. Exit access stairways and ramps serving as an exit access component in a means of egress system
-      shall comply with the requirements of this section. The number of stories connected by exit access stairways and ramps
-      shall include basements, but not mezzanines.
-  - file: gov.ny.building.2025.pdf
-    page: 343
-    lines:
-    - 12
-    - 12
-    quote: 1019.2 All occupancies. Exit access stairways and ramps that serve floor levels within a single story are not required
-      to be enclosed.
-  - file: gov.ny.building.2025.pdf
-    page: 343
-    lines:
     - 13
     - 32
     quote: '1019.3 Occupancies other than Groups I-2 and I-3. In other than Group I-2 and I-3 occupancies, floor openings
@@ -29545,6 +30541,21 @@ rules:
       access stairways and ramps between the balcony, gallery or press box and the main assembly floor in occupancies such
       as theaters, places of religious worship, auditoriums and sports facilities. 9. Exterior exit access stairways or ramps
       between occupiable roofs.'
+  - file: gov.ny.building.2025.pdf
+    page: 343
+    lines:
+    - 9
+    - 11
+    quote: 1019.1 General. Exit access stairways and ramps serving as an exit access component in a means of egress system
+      shall comply with the requirements of this section. The number of stories connected by exit access stairways and ramps
+      shall include basements, but not mezzanines.
+  - file: gov.ny.building.2025.pdf
+    page: 343
+    lines:
+    - 12
+    - 12
+    quote: 1019.2 All occupancies. Exit access stairways and ramps that serve floor levels within a single story are not required
+      to be enclosed.
   examples:
   - given:
       occupancy_group: B
@@ -29573,12 +30584,26 @@ rules:
     covers them).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1019.1, not the rule''s own section (1019.3). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1019_4_exit_access_stairways_groups_i2_i3
   kind: flag
   topic: means_of_egress
   title: Exit access stairways enclosed in Groups I-2 and I-3 (BCNYS 1019.4)
   applies_when: occupancy_group in ["I-2", "I-3", "mixed"]
   sources:
+  - file: gov.ny.building.2025.pdf
+    page: 343
+    lines:
+    - 33
+    - 36
+    quote: '1019.4 Group I-2 and I-3 occupancies. In Group I-2 and I-3 occupancies, floor openings between stories containing
+      exit access stair- ways or ramps are required to be enclosed with a shaft enclosure constructed in accordance with Section
+      713. Exception: In Group I-3 occupancies, exit access stairways or ramps constructed in accordance with Section 408
+      are not required to be enclosed.'
   - file: gov.ny.building.2025.pdf
     page: 343
     lines:
@@ -29594,15 +30619,6 @@ rules:
     - 12
     quote: 1019.2 All occupancies. Exit access stairways and ramps that serve floor levels within a single story are not required
       to be enclosed.
-  - file: gov.ny.building.2025.pdf
-    page: 343
-    lines:
-    - 33
-    - 36
-    quote: '1019.4 Group I-2 and I-3 occupancies. In Group I-2 and I-3 occupancies, floor openings between stories containing
-      exit access stair- ways or ramps are required to be enclosed with a shaft enclosure constructed in accordance with Section
-      713. Exception: In Group I-3 occupancies, exit access stairways or ramps constructed in accordance with Section 408
-      are not required to be enclosed.'
   examples:
   - given:
       occupancy_group: I-3
@@ -29627,6 +30643,11 @@ rules:
     and 408.8 part e's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1019.1, not the rule''s own section (1019.4). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1021_1_egress_balconies_as_corridors
   kind: flag
   topic: means_of_egress
@@ -32829,14 +33850,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 353
     lines:
-    - 44
-    - 46
-    quote: 1030.6 Capacity of aisle for assembly. The required capacity of aisles shall be not less than that determined in
-      accordance with Section 1030.6.1 where smoke-protected assembly seating is not provided, Section 1030.6.2 where smoke-protected
-      assembly seating is provided and Section 1030.6.3 where open-air assembly seating is provided.
-  - file: gov.ny.building.2025.pdf
-    page: 353
-    lines:
     - 47
     - 59
     quote: '1030.6.1 Without smoke protection. The required capacity in inches (mm) of the aisles for assembly seating without
@@ -32850,6 +33863,14 @@ rules:
       4. Ramped aisles, where slopes are steeper than one unit vertical in 12 units horizontal (8-percent slope), shall have
       not less than 0.22 inch (5.6 mm) of clear aisle capacity for each occupant served. Level or ramped aisles, where slopes
       are not'
+  - file: gov.ny.building.2025.pdf
+    page: 353
+    lines:
+    - 44
+    - 46
+    quote: 1030.6 Capacity of aisle for assembly. The required capacity of aisles shall be not less than that determined in
+      accordance with Section 1030.6.1 where smoke-protected assembly seating is not provided, Section 1030.6.2 where smoke-protected
+      assembly seating is provided and Section 1030.6.3 where open-air assembly seating is provided.
   - file: gov.ny.building.2025.pdf
     page: 354
     lines:
@@ -32901,6 +33922,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9h.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.6, not the rule''s own section (1030.6.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_6_2_smoke_protected_aisle_capacity
   kind: flag
   topic: means_of_egress
@@ -33924,18 +34950,18 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 356
     lines:
-    - 24
-    - 24
-    quote: 1030.10 Transitions. Transitions between stairways and stepped aisles shall comply with either Section 1030.10.1
-      or 1030.10.2.
-  - file: gov.ny.building.2025.pdf
-    page: 356
-    lines:
     - 25
     - 27
     quote: 1030.10.1 Transitions to stairways that maintain stepped aisle riser and tread dimensions. Stepped aisles, transitions
       and stairways that maintain the stepped aisle riser and tread dimensions shall comply with Section 1030.14 as one exit
       access component.
+  - file: gov.ny.building.2025.pdf
+    page: 356
+    lines:
+    - 24
+    - 24
+    quote: 1030.10 Transitions. Transitions between stairways and stepped aisles shall comply with either Section 1030.10.1
+      or 1030.10.2.
   examples:
   - given: {}
     expect: needs_review
@@ -33976,6 +35002,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.10, not the rule''s own section (1030.10.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_10_2_1_straight_run_transitions
   kind: flag
   topic: means_of_egress
@@ -33985,20 +35016,20 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 356
     lines:
-    - 28
-    - 30
-    quote: 1030.10.2 Transitions to stairways that do not maintain stepped aisle riser and tread dimensions. Transitions between
-      stairways and stepped aisles having different riser and tread dimensions shall comply with Sections 1030.10.2.1 through
-      1030.10.3.
-  - file: gov.ny.building.2025.pdf
-    page: 356
-    lines:
     - 31
     - 36
     quote: '1030.10.2.1 Stairways and stepped aisles in a straight run. Where stairways and stepped aisles are in a straight
       run, transi- tions shall have one of the following: 1. A depth of not less than 22 inches (559 mm) where the treads
       on the descending side of the transition have greater depth. 2. A depth of not less than 30 inches (762 mm) where the
       treads on the descending side of the transition have lesser depth.'
+  - file: gov.ny.building.2025.pdf
+    page: 356
+    lines:
+    - 28
+    - 30
+    quote: 1030.10.2 Transitions to stairways that do not maintain stepped aisle riser and tread dimensions. Transitions between
+      stairways and stepped aisles having different riser and tread dimensions shall comply with Sections 1030.10.2.1 through
+      1030.10.3.
   examples:
   - given: {}
     expect: needs_review
@@ -34039,6 +35070,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.10.2, not the rule''s own section (1030.10.2.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_10_2_2_transitions_changing_direction
   kind: flag
   topic: means_of_egress
@@ -34155,19 +35191,19 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 356
     lines:
-    - 43
-    - 44
-    quote: 1030.11 Stepped aisles at vomitories. Stepped aisles that change direction at vomitories shall comply with Section
-      1030.11.1 Tran- sitions between a stepped aisle above a vomitory and a stepped aisle to the side of a vomitory shall
-      comply with Section 1030.11.2.
-  - file: gov.ny.building.2025.pdf
-    page: 356
-    lines:
     - 45
     - 47
     quote: 1030.11.1 Stepped aisles that change direction at vomitories. Stepped aisle treads where the stepped aisle changes
       direction at a vomitory shall have a depth of not less than 11 inches (280 mm) or the stepped aisle tread depth, whichever
       is greater. The height of a stepped aisle tread above a transition at a vomitory shall comply with Section 1030.14.2.2.
+  - file: gov.ny.building.2025.pdf
+    page: 356
+    lines:
+    - 43
+    - 44
+    quote: 1030.11 Stepped aisles at vomitories. Stepped aisles that change direction at vomitories shall comply with Section
+      1030.11.1 Tran- sitions between a stepped aisle above a vomitory and a stepped aisle to the side of a vomitory shall
+      comply with Section 1030.11.2.
   examples:
   - given: {}
     expect: needs_review
@@ -34208,6 +35244,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.11, not the rule''s own section (1030.11.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_11_2_transitions_at_top_of_vomitories
   kind: flag
   topic: means_of_egress
@@ -34425,13 +35466,6 @@ rules:
   applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"] or assembly_fixed_seating or assembly_spaces
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 356
-    lines:
-    - 58
-    - 59
-    quote: 1030.13 Aisle accessways. Aisle accessways for seating at tables shall comply with Section 1030.13.1. Aisle accessways
-      for seating in rows shall comply with Section 1030.13.2.
-  - file: gov.ny.building.2025.pdf
     page: 357
     lines:
     - 3
@@ -34442,6 +35476,13 @@ rules:
       perpendicular to the side of the table or counter. In the case of other side boundaries for aisles or aisle accessways,
       the clear width shall be measured to walls, edges of seating and tread edges. Exception: Where tables or counters are
       served by fixed seats, the width of the aisle or aisle accessway shall be measured from the back of the seat.'
+  - file: gov.ny.building.2025.pdf
+    page: 356
+    lines:
+    - 58
+    - 59
+    quote: 1030.13 Aisle accessways. Aisle accessways for seating at tables shall comply with Section 1030.13.1. Aisle accessways
+      for seating in rows shall comply with Section 1030.13.2.
   examples:
   - given: {}
     expect: needs_review
@@ -34484,6 +35525,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.13, not the rule''s own section (1030.13.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_13_1_1_table_aisle_accessway_width
   kind: flag
   topic: means_of_egress
@@ -34837,13 +35883,6 @@ rules:
   applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"] or assembly_fixed_seating or assembly_spaces
   sources:
   - file: gov.ny.building.2025.pdf
-    page: 357
-    lines:
-    - 56
-    - 57
-    quote: 1030.14 Assembly aisle walking surfaces. Ramped aisles shall comply with Sections 1030.14.1 through 1030.14.1.3.
-      Stepped aisles shall comply with Sections 1030.14.2 through 1030.14.2.4.
-  - file: gov.ny.building.2025.pdf
     page: 358
     lines:
     - 3
@@ -34852,6 +35891,13 @@ rules:
       shall be consid- ered to be a ramped aisle. Ramped aisles that serve as part of an accessible route in accordance with
       Sections 1009 and 1109.2 shall have a maximum slope of 1 unit vertical in 12 units horizontal (8-percent slope). The
       slope of other ramped aisles shall not exceed 1 unit vertical in 8 units horizontal (12.5-percent slope).
+  - file: gov.ny.building.2025.pdf
+    page: 357
+    lines:
+    - 56
+    - 57
+    quote: 1030.14 Assembly aisle walking surfaces. Ramped aisles shall comply with Sections 1030.14.1 through 1030.14.1.3.
+      Stepped aisles shall comply with Sections 1030.14.2 through 1030.14.2.4.
   examples:
   - given: {}
     expect: needs_review
@@ -34892,6 +35938,11 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1109.2 isn't brought in.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: sources
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the results pane, the By code view and Open the law cite a rule by its first quote, which was 1030.14, not the rule''s own section (1030.14.1). Its own quote moved first; no quote''s words, page or lines changed.'
 - id: general.bc_1030_14_1_1_cross_slope
   kind: flag
   topic: means_of_egress

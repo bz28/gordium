@@ -169,8 +169,11 @@ def _corridor(rule_id, groups, **measures):
     return row
 
 
+# a story of 120: more than one exit surely required, so 1020.5's limit holds (a story that may have a single exit
+# needs review, the citation audit, GOD-156)
 DEAD_END = {"corridor_width": 60, "corridor_occupant_load": 10, "corridor_dead_end_length": 200,
-            "corridor_dead_end_least_width": 44, "corridor_dead_end_through_door": False}
+            "corridor_dead_end_least_width": 44, "corridor_dead_end_through_door": False,
+            "corridor_story_occupant_load": 120, "corridor_story_rooms_exit_directly_outside": False}
 
 
 @pytest.mark.parametrize("rule_id, groups, measures", [
@@ -270,8 +273,59 @@ def test_a_moved_row_asks_the_fact_that_can_set_it_aside():
     assert check(r2_sleeping_units=True)["rows"][0]["outcome"] == "not_applicable"     # the answer moves it
 
 
+def test_the_i4_dead_end_fails_only_where_i4_is_the_only_group():
+    """Review rounds 1 and 2 of #609 (GOD-156, F3): the I-4 rule reaches every corridor of a building listing Group I-4,
+    so in a building of Groups I-4 and R-2 (13R) an apartment corridor on a second story of 4 dwelling units, which may
+    have a single exit (Table 1006.3.4(1), note a), where 1020.5 sets no limit, failed on the I-4 row's 20 ft. Its fail
+    is certain only where Group I-4 is the building's only group; with another group it needs review. Alone, Group I-4
+    still fails where Table 1006.3.4(2)'s Group I row ("10", first story only) makes two exits certain."""
+    def row(groups, sprinklers, **story):
+        values = _values(occupancy_groups=groups, **{**STATED, "sprinkler_system": sprinklers})
+        from design_checker import each_part
+        got = each_part.check_parts([RULES["general.bc_1020_5_dead_end"]], {"corridor": [
+            {"id": "c1", "name": "C1", "measures": {"corridor_dead_end_length": 30, "corridor_dead_end_least_width": 5,
+                                                    "corridor_story_rooms_exit_directly_outside": False, **story}}]},
+            values, BUILDING_KINDS)["rows"]
+        return got[0]["outcome"]
+    second = {"corridor_story_occupant_load": 20, "corridor_story_first_above_or_below_grade": False,
+              "corridor_story_dwelling_units": 4}
+    # Groups I-4 and B with NFPA 13: the corridor may be the offices', where exception 2 gives 50 ft, so a 30 ft dead end
+    # needs review on the I-4 row's 20 ft (with 13R it would fail under both groups: a fail the rule can't yet tell,
+    # known and said in the PR, never a false one)
+    assert row(["I-4", "B"], "nfpa_13", corridor_story_occupant_load=300) == "needs_review"
+    for sprinklers in ("nfpa_13r", "nfpa_13"):
+        assert row(["I-4", "R-2"], sprinklers, **second) == "needs_review", sprinklers
+        assert row(["I-4"], sprinklers, **second) == "fail", sprinklers          # alone, off the first story
+        assert row(["I-4"], sprinklers, corridor_story_occupant_load=11,
+                   corridor_story_first_above_or_below_grade=True) == "fail", sprinklers   # over Group I's 10
+        assert row(["I-4"], sprinklers, corridor_story_occupant_load=10,
+                   corridor_story_first_above_or_below_grade=True) == "needs_review", sprinklers
+
+
+def test_the_upper_story_reading_is_said_beside_a_fail_and_never_unmakes_a_pass():
+    """Review round 3 of the #609 fixes: the measured "no" (no room exits directly outside) on Gordium's reading of
+    1006.3.4 item 2 (routes.NO_WAY_OUT_READING) rests the corridor's figure on that reading. A long dead end on an upper
+    office floor fails with the reading said beside it; a short one still passes (the reading can't change it)."""
+    from design_checker import each_part
+    from model_measurement.routes import NO_WAY_OUT_READING
+    def row(length):
+        corridor = {"id": "c1", "name": "C1", "measures": {
+            "corridor_dead_end_length": length, "corridor_dead_end_least_width": 5, "corridor_story_occupant_load": 60,
+            "corridor_story_rooms_exit_directly_outside": False, "corridor_story_first_above_or_below_grade": False,
+            "corridor_story_second_above_grade_plane": True},
+            "rests_on": {"corridor_story_rooms_exit_directly_outside": NO_WAY_OUT_READING}}
+        values = _values(occupancy_groups=["B"], **{**STATED, "sprinkler_system": "none"})
+        return each_part.check_parts([RULES["general.bc_1020_5_dead_end_other_groups"]], {"corridor": [corridor]},
+                                     values, BUILDING_KINDS)["rows"][0]
+    long, short = row(30), row(10)
+    assert long["outcome"] == "fail" and NO_WAY_OUT_READING in long["rests_on"]
+    assert short["outcome"] == "pass"
+
+
 def test_a_fail_under_every_group_says_a_line_alike_once():
-    row = _corridor("general.bc_1020_5_dead_end_other_groups", ["A-2", "B", "R-2"], **DEAD_END)
+    # Group M, not R-2: a sprinklered R-2 story may have a single exit (Table 1006.3.4(1) note a), so 1020.5 may not
+    # apply to it and its row needs review (the citation audit, GOD-156)
+    row = _corridor("general.bc_1020_5_dead_end_other_groups", ["A-2", "B", "M"], **DEAD_END)
     assert row["outcome"] == "fail" and "as Group" not in row["reason"]
     assert row["reason"].count("Dead ends, every group but I-4") == 1
     row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B"], corridor_width=20, corridor_occupant_load=10)

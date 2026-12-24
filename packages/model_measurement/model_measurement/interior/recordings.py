@@ -16,6 +16,7 @@ edited to fit a host); every other measure must come back not measured, never a 
 all must not be read. A recording differing either way fails.
 """
 
+import copy
 import json
 import math
 import sys
@@ -27,6 +28,7 @@ from shapely.geometry.polygon import orient
 from shapely.ops import split, unary_union
 
 from model_measurement.interior import measure
+from model_measurement.interior.doors import TEST_STAMP
 from model_measurement.interior.has_none import KINDS as NONE_KINDS
 from model_measurement.interior.read import INCHES
 
@@ -185,6 +187,24 @@ def _same(a, b) -> bool:
     return a == b
 
 
+def house_sizes(interior):
+    """The recording's interior with each maker's clear opening taken as the house's own: a host drawing a hand-worked
+    house stamps its types with the house's stated clear opening (house.yaml, made up for the house), and says so
+    (`test_stamp`: the Revit trial's Record houses). A check refuses such a size (doors.stated_clear, openings.stated:
+    GOD-74, never a pass on a made-up size); only here, comparing the host's reading with the house's own figures, is
+    it the figure to measure. Only a `test_stamp` of true is taken off; anything else is left for the measuring code to
+    refuse."""
+    if not isinstance(interior, dict):
+        return interior
+    out = copy.deepcopy(interior)
+    for kind in ("openings", "doors"):
+        for item in out.get(kind) or []:
+            s = item.get("stated_clear") if isinstance(item, dict) else None
+            if isinstance(s, dict) and s.get(TEST_STAMP) is True:
+                del s[TEST_STAMP]
+    return out
+
+
 def recording_problems(rec: dict) -> list[str]:
     """Why a recording fails this step's interior conformance ([] when it passes)."""
     if not isinstance(rec, dict):
@@ -208,7 +228,7 @@ def recording_problems(rec: dict) -> list[str]:
         if host_id in back:
             problems.append(f"{where}: {back[host_id]} and {house_id} recorded as the same element {host_id}")
         back[host_id] = house_id
-    got = measure(rec.get("interior"))
+    got = measure(house_sizes(rec.get("interior")))
     ref = reference(name)
     for kind, parts in got["parts"].items():
         if kind not in SCOPE:
@@ -1032,4 +1052,6 @@ def main(argv) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     sys.exit(main(sys.argv[1:]))

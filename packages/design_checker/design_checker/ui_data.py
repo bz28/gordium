@@ -74,6 +74,8 @@ KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
+# a row whose occupant load the design increases under 1004.5.1 (stated), its own figure not given (GOD-140)
+INCREASE_TAKEN_HEADLINE = "Review the design's increased occupant load (1004.5.1: at most one per 7 sq ft)"
 FIELD_HEADLINES = {
     "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
     "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",
@@ -134,6 +136,7 @@ FIELD_HEADLINES = {
     "building.manual_fire_alarm_system": "Say whether the whole building has a manual fire alarm system that activates occupant notification (907.2, 907.5)",
     "building.other_level_egress_into_corridors": "Say whether another level's occupants reach the corridors",
     "building.mezzanines": "Say whether the building has a mezzanine (505.2)",
+    "building.occupant_load_increased": "Say whether the design takes 1004.5.1's increased occupant load (up to one occupant per 7 sq ft)",
     "building.loads_not_by_area": "Say whether any area is counted by seats, lanes or actual load (fixed seats, bowling, call centers)",
     "doors[].leaves": "Set each door type's leaves (a pair with a mullion: 1 only at the narrower leaf's clear width)",
     "doors[].hardware": "Set what latches or locks each door (panic hardware, an electric lock with it, a latch, or none)",
@@ -398,6 +401,21 @@ def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> d
     if key == "flag":
         return {**base, "kind": DECIDE, "headline": JUDGMENT}
     if key.startswith("question:"):
+        # a question researched to Gordium's reading (rule_format.parts.READING_QUESTIONS `reading`) is a reading to
+        # confirm, and one the building doesn't state (`unstated`) is that fact's own card; only the law's open
+        # questions are open questions (GOD-140, docs/research/2026-12-21_floor_area_readings.md)
+        from rule_format import parts as part_rules
+        tags = [t for t in key.split(":", 1)[1].split(",") if t]
+        qs = [part_rules.READING_QUESTIONS.get(t) or {} for t in tags]
+        if tags and all(q.get("reading") or q.get("unstated") or q.get("taken") for q in qs):
+            facts = [q["fact"] for q in qs if q.get("unstated") and isinstance(q.get("fact"), str)]
+            if facts:
+                f = "building." + facts[0]
+                return {**base, "kind": MARK, "key": f"field:{f}", "field": f,
+                        "headline": FIELD_HEADLINES.get(f) or "Set the mark this asks for"}
+            if any(q.get("taken") for q in qs):  # the design takes 1004.5.1's increase: its own load, by a person
+                return {**base, "kind": DECIDE, "headline": INCREASE_TAKEN_HEADLINE}
+            return {**base, "kind": DECIDE, "headline": "Confirm the reading Gordium used"}
         return {**base, "kind": OPEN_QUESTION, "headline": "An open question about the law decides this"}
     if key.startswith(("reading:", "has_none:")):
         return {**base, "kind": DECIDE, "headline": "Confirm the reading this depends on"}
@@ -628,8 +646,22 @@ def asks_of(item: dict, ctx: dict) -> list[dict] | None:
                      "headline": said if isinstance(said, str) and said.strip() else _scope_headline(f),
                      "why": str(item.get("reason") or ""), "elements": [], "field": _scope_field(f)} for f in facts]
         kind = (ctx.get("rule_kinds") or {}).get(item.get("rule"))
-        return _deduped([_from_cause(c, kind, _not_yet_line(item)) for c in item.get("causes") or []])
+        return _method_first(_deduped([_from_cause(c, kind, _not_yet_line(item)) for c in item.get("causes") or []]))
     return _zoning_asks(item, ctx)
+
+
+METHOD_FIELD, LEVEL_FIELD = "building.existing_building_method", "building.alteration_level"
+
+
+def _method_first(asks: list[dict]) -> list[dict]:
+    """A row's asks less the alteration level's where it asks the method too (GOD-81): the level is read only under the
+    work area method (existing_work.level_read), so while the method isn't settled the method is asked first, never a
+    level that would be set aside unread (the Setup form doesn't ask it then either: ExistingWorkFacts.Level). Answered
+    Work area, the row asks the level on the next check; any other method takes the rows that read it away. Asks only:
+    the row's status is unchanged."""
+    if not any(a.get("field") == METHOD_FIELD for a in asks):
+        return asks
+    return [a for a in asks if a.get("field") != LEVEL_FIELD]
 
 
 def _owned(ask: dict, rule_kind: str | None) -> dict:

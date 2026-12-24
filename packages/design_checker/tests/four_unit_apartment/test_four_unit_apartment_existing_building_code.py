@@ -80,6 +80,76 @@ def test_a_contradicted_level_is_unread_from_the_values_too(routes):
         assert any(k.endswith("existing_building.level_check") for k in mine), in_values
 
 
+def test_a_level_kept_under_another_method_or_none_is_never_read(routes):
+    """GOD-81: the alteration level is read only under the work area method. Every room marked in the work area with
+    Level 1 kept under the prescriptive method, or with no method stated: no level line (the level isn't read, so
+    nothing contradicts it), the Existing Building Code's line says the level was set aside, and with no method stated
+    Chapter 8's flags show (802.4 needs review: before, the unread Level 1 still took them away). Under the work area
+    method, the level line is as before. Nothing passes."""
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
+    base = {k: v for k, v in desc["building"].items() if k not in ("existing_building_work", "existing_building_method")}
+    for method in ("prescriptive", None, "work_area"):
+        desc["building"] = {**base, "existing_building_work": True, "alteration_level": "level_1",
+                            "change_of_occupancy": False, **({"existing_building_method": method} if method else {})}
+        with pytest.MonkeyPatch.context() as m:
+            m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
+            got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
+                               VALUES, ALLOWED, ground=FLAT)
+        mine = {i.get("rule") or i["id"]: i["status"] for i in _ebc(got)}
+        level_line = any(k.endswith("existing_building.level_check") for k in mine)
+        governs = next(i for i in got["items"] if i["id"].endswith("existing_building.governs"))
+        assert level_line == (method == "work_area"), method
+        assert ("isn't read" in governs["reason"]) == (method != "work_area"), (method, governs["reason"])
+        if method is None:
+            assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW
+        assert present.COMPLIES not in mine.values(), method
+
+
+def test_no_row_asks_the_level_while_the_method_is_unstated(routes):
+    """GOD-81 (review of the hidden fields): with no method stated, Setup doesn't ask the alteration level, and the
+    level given then is set aside unread; so no row's asks name the level (they name the method), with a level given or
+    not. Under the work area method, rows ask it again; nothing passes."""
+    from design_checker import ui_data
+    ctx = {"site": None, "place": None, "open_ids": [], "rule_kinds": {}}
+
+    def asked(**facts):
+        got = _ebc(_work(routes, existing_building_work=True, **facts))
+        assert present.COMPLIES not in {i["status"] for i in got}
+        return [{a.get("field") for a in ui_data.asks_of(i, ctx) or []} for i in got]
+    for facts in ({}, {"alteration_level": "level_2"}):
+        rows = asked(**facts)
+        assert any(ui_data.METHOD_FIELD in f for f in rows), facts
+        assert not any(ui_data.LEVEL_FIELD in f for f in rows), facts
+    assert any(ui_data.LEVEL_FIELD in f for f in asked(existing_building_method="work_area"))
+
+
+def test_a_level_set_aside_asks_and_settles_as_no_level_does(routes):
+    """Review round 1 of #616 (finding A): a level kept under another method, or none, is set aside unread, so it never
+    counts as an answer: every row asks what it asks with no level given (a blank is never read as an answer, never a
+    question silenced; the four-unit with Level 2 and no method left 43 rows asking nothing), and Setup's counts of
+    what each fact settles are those with no level. With no method stated, 802.4 asks the method."""
+    from design_checker import ui_data
+    ctx = {"site": None, "place": None, "open_ids": [], "rule_kinds": {}}
+    keys = ("setup_facts", "setup_fact_sets", "setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole")
+
+    def seen(**facts):
+        got = _work(routes, existing_building_work=True, **facts)
+        rows = {i.get("rule") or i["id"]: (i["status"], i.get("waiting_facts"),
+                                           sorted(a.get("field") or "" for a in ui_data.asks_of(i, ctx) or []))
+                for i in _ebc(got)}
+        return rows, {k: got.get(k) for k in keys}
+    for method in (None, "prescriptive", "performance"):
+        given = {"existing_building_method": method} if method else {}
+        kept, kept_counts = seen(alteration_level="level_2", **given)
+        none, none_counts = seen(**given)
+        assert kept == none, method
+        assert kept_counts == none_counts, method
+        if method is None:
+            assert "work_area_method" in (kept["general.ebc_802_4_interior_finish"][1] or [])
+        assert present.COMPLIES not in {s for s, *_ in kept.values()}, method
+
+
 def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(routes):
     """Review round 2 of part c2: Level 1 and no change of occupancy in the building block, but a change of occupancy
     in the check's values: neither is read, so Chapter 8's flags show (802.4 needs review), never hidden by the
@@ -174,7 +244,8 @@ def test_804_8_passes_the_apartments_corridors_and_reads_the_building_codes_occu
     rows = {(r["rule"], r["id"]): r for r in got["rows"]}
     assert rows[("general.ebc_804_8_dead_end_corridors", "L1C")]["outcome"] == "pass"
     assert rows[("general.ebc_804_8_dead_end_corridors", "L2C")]["outcome"] == "pass"
-    assert "occupant load area" in rows[("general.ebc_804_6_1_1_two_egress_doorways", "L1N")]["reason"]
+    # the apartment's 690 / 200 against 690 / 7: the readings differ by 1004.5.1's increase alone, not stated (GOD-140)
+    assert "whether the design takes 1004.5.1's increased occupant load" in rows[("general.ebc_804_6_1_1_two_egress_doorways", "L1N")]["reason"]
 
 
 def test_804_8_fails_a_long_dead_end_only_where_the_story_surely_needs_two_exits():

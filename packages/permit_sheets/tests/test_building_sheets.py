@@ -713,3 +713,137 @@ def test_a_sampled_common_path_is_shown_only_where_the_rules_read_it_as_at_most(
     assert building.sampled_common(unproved, m) == f"{building.feet(30.0)} sampled, not proved"
     withheld = {"more": {m: {"figure": 13.4}}}                     # no `proved`: withheld before the last step
     assert building.sampled_common(withheld, m) is None
+
+
+def _class_b_words() -> str:
+    """The words occupant_load.apply gives a real class B story (a classroom's net area beside a residential gross
+    use) for the reading its count stands on (`rests_on`)."""
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    factors = occupant_load.factors_of(goldens.REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+                                       / OCCUPANT_LOAD_FACTORS)
+    parts = {"story": [{"id": "L1", "measures": {"story_gross_floor_area": 1800.0}, "not_measured": {}}],
+             "space": [{"id": f"r{i}", "name": f"Room {i}", "within": "L1", "not_measured": {},
+                        "measures": {"space_floor_area": 690.0, "space_is_exit": False}} for i in range(2)]}
+    desc = {"rooms": [{"id": "r0", "function": "classroom"}, {"id": "r1", "function": "residential"}]}
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False})
+    words = parts["story"][0]["rests_on"]["story_occupant_load"]
+    assert "Gordium's reading, to confirm" in words
+    return words
+
+
+def test_a_class_b_storys_load_is_said_as_gordiums_reading_to_confirm_as_the_check_says_it():
+    """Review round 5 of #602: a story whose net-factor rooms sit beside a gross use is Gordium's reading, to confirm
+    (occupant_load._give_story's `rests_on`); the sheet says so beside its total, as the check does, and a story of one
+    gross use alone (the four-unit's) stays the law's count, plain. No golden house has such a story yet, so the
+    four-unit's stories are given the check's words."""
+    g = got(FOUR)
+    assert all(building.STORY_READ not in s["total_words"] for s in building.occupant_loads(g))
+    for s in g["measured"]["parts"]["story"]:
+        s.setdefault("rests_on", {})["story_occupant_load"] = _class_b_words()
+    loads = building.occupant_loads(g)
+    assert loads and all(building.STORY_READ in s["total_words"] and s["status"] == present.REVIEW for s in loads)
+
+
+def test_a_storys_reading_is_said_when_its_rooms_loads_add_to_more_too():
+    """Review round 6 of #602: where the rooms' printed loads add to more than the check's story figure, the sheet's
+    total still says the story's count is Gordium's reading, to confirm."""
+    g = got(FOUR)
+    for s in g["measured"]["parts"]["story"]:
+        s.setdefault("rests_on", {})["story_occupant_load"] = _class_b_words()
+        s.pop("readings", None)
+        s["measures"]["story_occupant_load"] = 1.0           # less than its rooms' printed loads
+    loads = building.occupant_loads(g)
+    assert loads and all("its rooms' loads" in s["total_words"] and building.STORY_READ in s["total_words"]
+                         for s in loads), [s["total_words"] for s in loads]
+
+
+def test_a_room_others_pass_through_adds_its_own_load_to_the_storys_sum_never_theirs_twice():
+    """Review round 1 of #598, finding 1: a kitchen (100 sq ft, classroom, 20 net: 5) a closet (12 sq ft, exhibit
+    gallery, 30 net: 0.4) egresses through prints 1004.2's sum, 5.4, rounded up to 6, and says its own is 5. The
+    story's total is the check's own figure, 6 (5.4): the closet's 1 and the kitchen's own 5, never the kitchen's 6 and
+    the closet's 1 again (7)."""
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    corridor = room("c", rect(0, 0, 40, 6))
+    exit_door = door("x", (20, -0.25), (1, 0), ("c", "outside"), exit_id="A")
+    k = room("k", rect(10, 6.5, 20, 16.5), use="kitchen", lockable=False, function="classroom")
+    cl = room("cl", rect(10, 17, 14, 20), use="closet", lockable=True, function="exhibit_gallery_museum")
+    desc = description([corridor, k, cl], [exit_door, door("kc", (15, 6.25), (1, 0), ("k", "c")),
+                                           door("clk", (12, 16.75), (1, 0), ("cl", "k"))])
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    rows = {r["id"]: r for r in story["rows"]}
+    assert rows["k"]["load"] == 6 and "its own: 5" in rows["k"]["footnote"]
+    assert rows["cl"]["load"] == 1
+    assert story["total"] == 6 and story["total_words"] == "6"
+
+
+def _kitchen_and_closet(closet_function="exhibit_gallery_museum", increased=False):
+    """The kitchen (100 sq ft, classroom, 20 net) off a corridor, and a closet (12 sq ft) whose only way out is through
+    the kitchen: the story's occupant loads as the sheets print them."""
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    corridor = room("c", rect(0, 0, 40, 6))
+    exit_door = door("x", (20, -0.25), (1, 0), ("c", "outside"), exit_id="A")
+    k = room("k", rect(10, 6.5, 20, 16.5), use="kitchen", lockable=False, function="classroom")
+    cl = room("cl", rect(10, 17, 14, 20), use="closet" if closet_function else "other", lockable=True,
+              function=closet_function)
+    desc = description([corridor, k, cl], [exit_door, door("kc", (15, 6.25), (1, 0), ("k", "c")),
+                                           door("clk", (12, 16.75), (1, 0), ("cl", "k"))])
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": increased, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    return story, {r["id"]: r for r in story["rows"]}
+
+
+def test_a_passed_rooms_own_load_still_counts_toward_the_storys_at_least_where_its_sum_isnt_worked_out():
+    """Review round 2 of #598, finding 3: the closet (an ordinary room, not a closet) has no function stated, so neither its load nor the kitchen's sum
+    with it is worked out, and neither is the story's. The kitchen's own load (5) is still known: the story is at
+    least 5, never only "NEEDS REVIEW" (and never the sum, which isn't known)."""
+    story, rows = _kitchen_and_closet(closet_function=None)
+    assert rows["k"]["load"] is None and rows["cl"]["load"] is None
+    assert story["total"] is None and story["total_words"] == "at least 5: NEEDS REVIEW"
+
+
+def test_a_passed_rooms_two_readings_from_1004_5_1_say_so_never_who_passes():
+    """Review round 2 of #598, finding 2: with 1004.5.1's increased load not ruled out, the kitchen's two readings
+    differ because of it (100 / 20 = 5 or 100 / 7 = 14.3, with the closet's), while the same closet passes in both:
+    the footnote says the higher is the increase (or a gross share), gives the kitchen's own as both its readings, 5
+    to 15, and never says "every room whose way out may" as though who passes differed."""
+    story, rows = _kitchen_and_closet(increased=None)
+    k = rows["k"]
+    assert k["low"] < k["load"]
+    assert k["footnote"].startswith(f"{k['low']} to {k['load']} with the rooms whose egress passes through it")
+    assert "1004.5.1" in k["footnote"] and k["footnote"].endswith("its own: 5 to 15")
+    assert "way out may" not in k["footnote"]
+
+
+def test_a_discharging_exit_among_the_passers_is_not_who_differs():
+    """Review round 3 of #598, finding 1: the routes list a stair discharging through the room among those who may
+    pass, never among those who must, while the sum leaves exit rooms out. With the same rooms passing otherwise, the
+    readings differ by the room's own 1004.5.1 readings: the footnote says so (the checker's `who`, exit rooms left
+    out), never "every room whose way out may"."""
+    r = {"load": 20, "low": 15, "footnote": None, "seven": False}
+    more = {"passed_by": {"may": ["D", "S"], "must": ["D"]},
+            occupant_load.PASSED_OWN: {"lower": 5, "upper": 10, "who": False}}
+    building._passed_own(r, more)
+    assert r["footnote"].startswith("15 to 20 with the rooms whose egress passes through it")
+    assert "way out may" not in r["footnote"] and r["footnote"].endswith("its own: 5 to 10")
+    more[occupant_load.PASSED_OWN]["who"] = True
+    building._passed_own(r, more)
+    assert "every room whose way out may" in r["footnote"]

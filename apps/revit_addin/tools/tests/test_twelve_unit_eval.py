@@ -2,8 +2,8 @@
 check request the add-in sent from the model built and marked in Revit 2027.4 (revit_check_site_request.json),
 checked by today's checker, against the hand-worked expected.yaml: the Building Code governs; no measured egress
 rule's row is kinder than the hand-worked truth (never a false pass); each rule's rows come out as recorded (a
-change, kinder or more cautious, is a change to look at and record, never the truth adjusted); and the three planted
-mistakes fail with the hand-worked figures, read from the Revit model itself (since the stair rooms are read: README
+change, kinder or more cautious, is a change to look at and record, never the truth adjusted); and the two remaining
+planted mistakes (the door and the risers; the dead end isn't one, GOD-156) fail with the hand-worked figures, read from the Revit model itself (since the stair rooms are read: README
 finding 1). Plain code, no AI."""
 
 from __future__ import annotations
@@ -33,8 +33,10 @@ def _answer(request: dict) -> dict:
     from design_checker.__main__ import answer
     from rule_format.published import ensure
     assert not ensure(), "a rulebook isn't published"
+    from design_checker.recorders import refusal
     got = answer(request)
     assert got.get("ok") is True, json.dumps(got)[:2000]
+    assert refusal(got) is None, refusal(got)     # a law dropped: the eval would grade a check without it (GOD-185)
     return got["result"]
 
 
@@ -106,22 +108,20 @@ def test_no_row_is_kinder_than_the_hand_worked_truth(result):
     assert not _kinder(result), f"false pass: {_kinder(result)}"
 
 
-UNTRACED_NOTE = ("the stairs aren't traced to a door out (fix/untraced-stair-exits): the request states no ground (its "
-                 "grade: source none), so Stair 1's door out (D22, sent with its sides) isn't derived (fix/derive-stair-"
-                 "door-out) and isn't marked an exterior exit door; Stair 2 empties into corridor C-1 (1028.1 exception "
-                 "1, not credited yet). Stair 1 traces once D22 is marked (or derived, with the ground stated within 1/2 "
-                 "in of the stair room's floor: here it is 6 in lower); Stair 2 once 1028.1 exception 1 is credited "
-                 "(merge train 2: the request re-recorded in train 1 sends D22's sides)")
+UNTRACED_NOTE = ("Stair 2 isn't traced to a door out (fix/untraced-stair-exits): it empties into corridor C-1 (1028.2 "
+                 "exception 1, not credited yet), so Levels 2 and 3, which it serves, wait on it; Stair 1 traces "
+                 "since the 2026-12-21 re-save marks its door out, D22, an exterior exit door at discharge")
 
 
-def test_each_corridors_west_dead_end_is_its_own_row_and_complies(result):
-    # review round 1: "(C-2)" must not name "CORRIDOR (C-2) (dead end 2)", the 2.25 ft west end, which complies. Until
-    # the stairs are traced (UNTRACED_NOTE) no corridor's dead ends are worked out: no "(dead end 2)" row, and every
-    # corridor's 1020.5 row needs review, never a pass (merge train 2: main's form, the west ends at 2.25 ft passing,
-    # returns once the stairs trace)
+def test_each_corridors_dead_ends_wait_on_its_stair_being_traced(result):
+    # review round 1: "(C-2)" must not name "CORRIDOR (C-2) (dead end 2)", the 2.25 ft west end, which complies. Level
+    # 1's corridor, reaching Stair 1 (traced) and the entrances, is worked out and passes; until Stair 2 traces
+    # (UNTRACED_NOTE) Levels 2 and 3's corridors, which end at its door, aren't: no "(dead end 2)" row, and their 1020.5
+    # rows need review, never a pass (merge train 2: main's form, the west ends at 2.25 ft passing, returns once it does)
     rows = [r for r in result["egress"]["rows"] if r["rule"] == "general.bc_1020_5_dead_end_other_groups"]
     assert rows and not [r for r in rows if r["name"].endswith("(dead end 2)")], UNTRACED_NOTE
-    assert {r["outcome"] for r in rows} == {"needs_review"}, UNTRACED_NOTE
+    assert {r["name"]: r["outcome"] for r in rows} == {"CORRIDOR (C-1)": "pass", "CORRIDOR (C-2)": "needs_review",
+                                                        "CORRIDOR (C-3)": "needs_review"}, UNTRACED_NOTE
 
 
 def test_the_whole_building_flags_are_never_kinder_than_the_truth(result):
@@ -147,12 +147,9 @@ def test_every_except_names_a_row(result):
 
 def test_the_planted_mistakes_fail_with_the_hand_worked_figures(result):
     rows = result["egress"]["rows"]
-    dead = "general.bc_1020_5_dead_end_other_groups"      # the planted 30.75 ft dead ends: needs review until the
-    for f in EXPECTED["planted"]["fails"]:                # stairs are traced (UNTRACED_NOTE), never a pass
-        if f["rule"] == dead:
-            assert {r["outcome"] for r in rows if r["rule"] == dead and _named(f["part"], r)} == {"needs_review"}, (
-                UNTRACED_NOTE)
-            continue
+    # no planted dead end is left (the citation audit, GOD-156: 1020.5 doesn't bind here), so every planted mistake
+    # fails (test_the_docs_no_longer_count_the_dead_end_a_planted_mistake pins that none is the dead-end rule's)
+    for f in EXPECTED["planted"]["fails"]:
         got = [r for r in rows if r["rule"] == f["rule"] and _named(f["part"], r) and r["outcome"] == "fail"]
         assert got, f
         for k, v in f["figure"].items():
@@ -184,6 +181,18 @@ def test_the_planted_mistakes_fail_with_the_hand_worked_figures(result):
         assert c["hand_worked"] - 0.5 <= got[0] <= c["hand_worked"] + max(2.0, 0.02 * c["hand_worked"]), room
 
 
+def test_level_1_measured_with_stair_1_traced_gives_its_figures(result):
+    """Review round 4: Stair 1 traced (D22 marked), Level 1's exit count and separation are measured: Gordium's figures
+    pinned (EXPECTED["traced"]), each within 0.01 of the hand-worked ratio and over the 1/3 needed."""
+    stories = {p["name"]: p for p in result["egress"]["interior"]["parts"]["story"]}
+    for level, want in EXPECTED["traced"].items():
+        got = stories[level]["measures"]
+        assert got["story_exit_count"] == want["story_exit_count"], level
+        assert got["exit_remoteness_ratio"] == pytest.approx(want["exit_remoteness_ratio"], abs=5e-5), level
+        hand = EXPECTED["hand_work"]["separation"][level]["ratio"]
+        assert abs(got["exit_remoteness_ratio"] - hand) < 0.01 and got["exit_remoteness_ratio"] > 1 / 3, level
+
+
 def _enclosure_rows(answer: dict) -> list:
     return [r for r in answer["egress"]["rows"] if r["rule"] == "general.bc_1023_2_exit_enclosure_walls_rating"
             and any(f"({k})" in r["name"] for k in ("S1-1", "S1-2", "S1-3", "S2-1", "S2-2", "S2-3"))]
@@ -196,8 +205,8 @@ NO_BASEMENT = [{"kind": "basement", "source": "Gordium: This house has no baseme
 @pytest.mark.parametrize("stated", ["as sent", "no basement", "no basement, four stories"])
 def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth(stated, result):
     """README finding 8: 1023.2 asks 2 hours only of an enclosure connecting four stories or more, basements counted.
-    As sent (3 stories above grade plane, a basement not ruled out) the stories connected aren't known; stated no
-    basement, three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
+    As sent (3 stories above grade plane; the marks state no basement since the 2026-12-21 re-save, but a habitable
+    attic isn't ruled out) the stories connected aren't known; stated NO_BASEMENT (no basement and no habitable attic), three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
     (not read) and the walls' completeness are left; with four stories stated, four may connect. Never a pass at 1 hr:
     every enclosure row needs review whichever is stated."""
     request = copy.deepcopy(REQUEST)
@@ -243,24 +252,45 @@ def _faces_split(request: dict) -> dict:
     return out
 
 
+def _faces_joined(request: dict) -> dict:
+    """The request with one wall's faces as the old reader sent them (README finding 9; broken_face_wall.json, kept
+    from the 2026-11-29 request): a face cut in two by a door's opening sent as one face, its second piece a hole
+    outside its outline. The rebuild put the wall at the same place, so only its faces change."""
+    fixture = json.loads((SITE / "broken_face_wall.json").read_text(encoding="utf-8"))
+    out = copy.deepcopy(request)
+    walls = [b for b in out["site"]["buildings"] if b["id"].endswith("-" + fixture["wall"])]
+    assert len(walls) == 1, fixture["wall"]
+    walls[0]["faces"] = fixture["faces"]
+    return out
+
+
 def _zoning(answer: dict) -> dict:
     return {r["Rule id"]: r for r in answer["rows"]}
 
 
-def test_as_sent_the_walls_cut_by_openings_arent_closed_solids_so_zonings_building_rows_need_review(result):
-    rows = _zoning(result)
+def test_a_face_sent_with_a_hole_outside_its_outline_still_sends_zonings_building_rows_to_review():
+    """README finding 9, kept pinned now the request is re-saved: the old reader sent a wall face cut in two as one
+    face with its second piece a hole outside its outline; the wall then enclosed no volume, so every zoning row that
+    measures the building needed review, never a pass (as the 2026-11-29 request did)."""
+    rows = _zoning(_answer(_faces_joined(REQUEST)))
     for rid in EXPECTED["zoning"]["closed_solid_rows"]:
         assert rows[rid]["Error"] == "NEEDS REVIEW", rid
     assert any("closed solid" in str(r.get("Why")) for r in rows.values())
 
 
-def test_with_each_faces_loops_split_the_yards_pass_with_the_hand_worked_figures():
-    """README finding 9: once a face cut in two is two faces, every wall is a closed solid, and the yards and the
-    building's area are measured as worked by hand from lot.yaml; what still needs review does so for its own reason
-    (the survey, the grade plane), never the outline."""
-    got = _answer(_faces_split(REQUEST))
+def test_the_reader_sends_each_faces_loops_split():
+    """README finding 9: the request re-saved on 2026-12-21 is what the fixed reader sends, each face cut in two sent
+    as two faces, so splitting them (the eval's stand-in until then) changes nothing."""
+    assert _faces_split(REQUEST) == REQUEST
+
+
+def test_as_sent_the_yards_pass_with_the_hand_worked_figures(result):
+    """README finding 9: every wall is a closed solid, and the yards and the building's area are measured as worked by
+    hand from lot.yaml; what still needs review does so for its own reason (the survey, the grade plane), never the
+    outline."""
+    got = result
     rows, measured = _zoning(got), got["measurements"]
-    want = EXPECTED["zoning"]["if_faces_split"]
+    want = EXPECTED["zoning"]["as_sent"]
     for rid, figures in want["passes"].items():
         assert rows[rid]["Error"] == "PASS", (rid, rows[rid].get("Why"))
         for k, v in figures.items():
@@ -347,8 +377,13 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     one["has_none"] = NO_BASEMENT[:1]
     known = code_scope.building_measures({"stories_above_grade_plane": 3}, one)
     assert code_scope.field_of("stories_connected_most", known) == "has_none: habitable_attic"
-    known = code_scope.building_measures({"stories_above_grade_plane": 3}, REQUEST["interior"])
+    bare = copy.deepcopy(REQUEST["interior"])
+    bare.pop("has_none", None)                                                # nothing stated: the basement asked first
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, bare)
     assert code_scope.field_of("stories_connected_most", known) == "has_none: basement"
+    # as sent (the 2026-12-21 marks state no basements): the habitable attic is the tick still waiting
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, REQUEST["interior"])
+    assert code_scope.field_of("stories_connected_most", known) == "has_none: habitable_attic"
     # a tick stated but not taken (an enclosed space with no room may be a basement): never asked again
     refused = copy.deepcopy(REQUEST["interior"])
     refused["has_none"] = NO_BASEMENT
@@ -381,4 +416,23 @@ def test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50(
     rows = [r for r in got["egress"]["rows"] if r["rule"] == "general.bc_1010_1_2_1_direction_of_swing"
             and any(r["name"].endswith(f"({d['name'].split('(')[-1]}") for d in doors)]
     assert rows and not [r for r in rows if r["outcome"] == "fail"]
+
+
+def test_the_docs_no_longer_count_the_dead_end_a_planted_mistake():
+    """The citation audit (GOD-156): 1020.5 doesn't bind here (Table 1006.3.4(1) may allow a single exit), so the dead end
+    left the planted mistakes; the README and this module say so too (review round 3)."""
+    readme = (REPO / "test_data" / "test_sites" / "new_york" / "ithaca_city" / "twelve_unit_apartment" / "README.md"
+              ).read_text(encoding="utf-8")
+    assert "the dead ends once the stairs are traced too" not in readme
+    # every sentence that names the dead end among the planted mistakes says it isn't one (review round 4)
+    assert "**Three planted mistakes:**" not in readme      # its heading says two remain (review round 2 of #609)
+    named = 0                                          # every paragraph naming the planted dead end says it
+    for para in readme.split("\n\n"):                  # isn't a mistake (GOD-156), whatever its wording
+        flat = " ".join(para.split())
+        if "planted" in flat and "dead end" in flat:
+            named += 1
+            assert "GOD-156" in flat, flat[:200]
+    assert named >= 2, named                           # the heading's paragraph and the 2026-11-29 check's at least
+    assert "three planted\nmistakes fail" not in __doc__ and "the three planted mistakes fail" not in __doc__
+    assert all(f["rule"] != "general.bc_1020_5_dead_end_other_groups" for f in EXPECTED["planted"]["fails"])
 

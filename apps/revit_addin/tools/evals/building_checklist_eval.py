@@ -11,7 +11,7 @@ facts on the twelve-unit building's Revit request
 with this checkout's checker (make_apartment_answer.text, the pane's own answers' maker):
 
   blank      the request as it is: the checklist left blank
-  checklist  every checklist fact the request doesn't state set to "none", and the ramps and basements claims
+  checklist  every checklist fact the request doesn't state set to "none", and its "has none" claims (HAS_NONE)
 
 and prints, for each, the rules that need review, fail and pass, and the questions by kind; then holds:
 
@@ -52,16 +52,17 @@ BUILDING = [
     "aircraft_related_occupancy",
 ]
 # the card's "has none" ticks, in HasNone.Claims' order, each sent with the source HasNone.Source gives it
-HAS_NONE = ["basement", "ramp"]
+HAS_NONE = ["basement", "ramp", "alternating_tread_device", "ships_ladder"]
 SOURCE = "ticked by the architect (Gordium: This house has no {words}: Yes, on Project Information)"
-WORDS = {"basement": "basements", "ramp": "ramps"}
+WORDS = {"basement": "basements", "ramp": "ramps", "alternating_tread_device": "alternating tread devices",
+         "ships_ladder": "ship ladders"}
 
 PASS = ("complies", "met_as_stated")
 
 
 def stated(request: dict) -> dict:
     """The request with the checklist's "None of the others" stated: each checklist fact it leaves unstated set false,
-    and the ramps and basements claims added (a fact the request states keeps its answer: the statement covers only
+    and the "has none" claims (HAS_NONE) added (a fact the request states keeps its answer: the statement covers only
     the lines left blank)."""
     r = copy.deepcopy(request)
     building = r["interior"].setdefault("building", {})
@@ -147,4 +148,6 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     sys.exit(main(sys.argv[1:]))

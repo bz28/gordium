@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from model_measurement.routes import measure
+from model_measurement.routes.stops import STOPS
 from rule_format import parts as part_rules
 from rule_format.rulebook import REPO, Context, load
 
@@ -105,6 +106,13 @@ def test_the_story_part_holds_the_route_measures(plain):
     assert m["story_day_care_net_area"] == pytest.approx(1039.5, abs=1e-9)
     assert "story_occupant_load" in story["not_measured"]
     assert [r["value"] for r in story["readings"]["story_building_area"]] == [1800.0, 61 * 31]
+    # the storage area stands for every accessory occupancy only where the building's main occupancy is known
+    # (GOD-129): no group stated here, so it isn't; stated Group I-4, the classrooms are day care, its main one (and
+    # no covered area without walls stated, #596's review F2)
+    assert story["not_measured"]["story_accessory_area"] == STOPS["area_main_occupancy_unknown"].format(name="k1")
+    desc = day_care()
+    desc["building"] = {"occupancy_groups": ["I-4"], "unwalled_covered_areas": False}
+    story, = measure(desc)["parts"]["story"]
     assert story["readings"]["story_accessory_area"][0]["value"] == pytest.approx(105.0)    # 10 x 10.5
     assert "story_accessory_area" in story["not_measured"]
 

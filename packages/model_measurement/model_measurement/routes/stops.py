@@ -215,6 +215,18 @@ STOPS = {
                                      "aren't worked out ({why}): whether they are still in one dead end, and so not "
                                      "yet two separate ways out, isn't known",
     # remoteness and the diagonal (straight.py)
+    "space_ratio_open": "the room {name} opens into another without a door (a passage: a room separation line or an "
+                        "opening drawn as a gap), so the space its exit access doorways serve runs on beyond it: how "
+                        "far apart they are against its diagonal (BCNYS 1007.1.1) isn't worked out",
+    "space_ratio_readings": "the exit access doorways of {name} may also serve the rooms behind it or beyond its "
+                            "doorways, whose people may pass through it ({rooms}), so how far apart they are "
+                            "against the diagonal (BCNYS 1007.1.1: \"the area to be served\") is worked both ways: "
+                            "it passes only if the doorways are far enough apart even counting those rooms, and fails "
+                            "only if they are too close for the room on its own",
+    "space_ratio_unread": "a room whose way out may pass through {name} isn't read, so the area its exit access "
+                          "doorways serve, and its diagonal (BCNYS 1007.1.1), aren't known",
+    "space_ratio_no_diagonal": "the room {name}'s outline has no length across, so its diagonal (BCNYS 1007.1.1) "
+                               "isn't measured",
     "too_few_exits": "the story has {count} distinct exit(s) (counted by the exit each exit door leads into): "
                      "remoteness needs two",
     "outline_needed": "the story's outline isn't read, so its diagonal and areas aren't measured: {reason}",
@@ -292,6 +304,49 @@ STOPS = {
     # areas (areas.py)
     "area_room_not_read": "the room {name} isn't read, so what it adds to the story's areas isn't known",
     "area_no_rooms": "no indoor room is drawn on {name}, so the areas its rooms count in aren't known",
+    "area_main_occupancy_unknown": "the room {name} may be an accessory occupancy (508.2), and which occupancy is the "
+                                   "building's main one isn't settled by its stated groups (Gordium reads it for Groups R, "
+                                   "I-4 and E only, and only where one group is stated), "
+                                   "so the story's accessory area isn't known",
+    "area_accessory_maybe": "the room {name} has no Gordium: Function of the building's main occupancy ({main}), so it may "
+                            "be an accessory occupancy (508.2) besides the storage rooms: the story's accessory area "
+                            "isn't known",
+    "area_day_care_not_main": "the room {name} is marked {use}, and day care isn't the building's main "
+                              "occupancy ({main}), so it may be an accessory occupancy (508.2) besides the storage "
+                              "rooms: the story's accessory area isn't known",
+    "area_not_occupied_function": "the room {name} is marked Gordium: Not occupied but Gordium: Function {function}: "
+                                  "a room nobody occupies isn't used for storage or anything else, so the two marks "
+                                  "disagree, and whether it is an accessory occupancy (508.2) turns on which is right: "
+                                  "the story's accessory area isn't known",
+    "area_not_occupied_use": "the room {name} is marked Gordium: Not occupied but {use}: a room nobody "
+                             "occupies isn't used as one, so the two marks disagree, and whether it is an accessory "
+                             "occupancy (508.2) turns on which is right: the story's accessory area isn't known",
+    "area_exit_function": "the room {name} is an exit (a stair enclosure or an exit passageway, used for nothing but "
+                          "egress, 1023.1, 1024.1) but is marked Gordium: Function {function}: the two disagree, and whether "
+                          "it is an accessory occupancy (508.2) turns on which is right: the story's accessory area "
+                          "isn't known",
+    "area_exit_use": "the room {name} is an exit (a stair enclosure or an exit passageway, used for nothing but egress, "
+                     "1023.1, 1024.1) but is marked {use}: the two disagree, and whether it is an "
+                     "accessory occupancy (508.2) turns on which is right: the story's accessory area isn't known",
+    "area_unwalled_covered": "whether the building has covered areas with no walls (a carport, or parking under the floor "
+                             "above, open on a side) isn't stated as No (Gordium: Covered areas without walls): such an "
+                             "area lies outside {name}'s exterior walls, so no room shows it, and it may be an "
+                             "accessory occupancy (508.2): the story's accessory area isn't known",
+    "area_use_function_contradict": "the room {name} is marked Gordium: Use {use} but Gordium: Function {function}: "
+                                    "whether it is an accessory occupancy (508.2) turns on which is right, so the "
+                                    "story's accessory area isn't known",
+    "area_mechanical_maybe_storage": "the room {name} is marked Gordium: Use Other beside Gordium: Function Accessory "
+                                     "storage or mechanical equipment room: it may be a storeroom, an accessory "
+                                     "occupancy (508.2), so the story's accessory area isn't known (Gordium: Use "
+                                     "Workroom says a mechanical room; Gordium: Use Accessory storage counts it)",
+    "area_not_covered": "{sf} sq ft of {name} inside its exterior walls is in no room (an open area, such as parking "
+                        "under the building, may be an accessory occupancy no room shows): the story's accessory area "
+                        "isn't known",
+    "net_area_bounds": "given as its least and its most (none: no room's outline proves how much of it is occupied, a "
+                       "room may hold a closet, a toilet or a mechanical space; {high} sf, every area that may be "
+                       "occupied, the floor in no room included): 202 FLOOR AREA, NET leaves out corridors, stairways, "
+                       "ramps, toilet rooms, mechanical rooms and closets: a rule reading it complies only if it complies "
+                       "at both, fails only if it fails at both",
     "area_no_use": "the room {name} has no use given: which of the story's areas it counts in isn't known",
     # a room's use read from its function (room_use.py): where a corridor or a lobby, which no function rules out,
     # could make a figure kinder, the figure waits on the mark, its reason naming the reading
@@ -509,6 +564,7 @@ STOPS = {
                               "known",
     "door_load_unknown_space": "the story has an enclosed space with no room drawn in it ({names}): what it holds and "
                                "which doors its occupants pass isn't known",
+    "passed_no_way_out": "the room {name} has no way out at all on its story: whose egress passes through it isn't known",
     "door_load_no_way_out": "the door {name} joins rooms with no way out at all ({names}): whose egress passes through "
                             "it isn't known",
     "door_load_other_levels": "another story's occupants may pass through the door {name}: it is on the path from "

@@ -64,9 +64,29 @@ def _ask(building):
     return got["result"]
 
 
+# the core check's own call to setup_facts.settling_detail and the _law_values call that fed it (the Building Code's),
+# kept by the core fixture: test_settling_detail_takes_every_answer_to_every_fact calls the real step again from them
+_SETTLING = {}
+
+
 @pytest.fixture(scope="module")
 def core():
-    return _ask(dict(CORE))
+    from design_checker import egress
+    law_values, settling = egress._law_values, setup_facts.settling_detail
+
+    def law_values_kept(law, values, allowed, building, *more):
+        if law.get("scope") == code_scope.BUILDING:
+            _SETTLING["law_values"] = (law, values, allowed, building, *more)
+        return law_values(law, values, allowed, building, *more)
+
+    def settling_kept(*args):
+        _SETTLING["settling"] = args
+        return settling(*args)
+    egress._law_values, setup_facts.settling_detail = law_values_kept, settling_kept
+    try:
+        return _ask(dict(CORE))
+    finally:
+        egress._law_values, setup_facts.settling_detail = law_values, settling
 
 
 def test_the_apartment_asks_only_the_facts_that_can_settle_a_row(core):
@@ -112,7 +132,8 @@ def results_only(core, monkeypatch):
     """The walks below (the facts left out, each fact's topics, each fact's count) compare only the check's rule
     results, parts' rows and the pane's items, never which Setup facts it asks: working those out
     (setup_facts.settling_detail, every blank fact tried against every rule) was three quarters of each check again
-    and writes nothing else (it fills only setup_facts and the three setup_fact_* parts), so the checks the walks run
+    and writes nothing else (it fills only setup_facts and the four setup_fact_* parts: setup_fact_sets,
+    setup_fact_rules, setup_fact_rules_with and setup_fact_whole), so the checks the walks run
     skip it. The core answer (worked out first: this fixture asks for it) keeps the real one: the facts walked and
     what each is said to settle are its own. GOD-120: on 72 of the walks' checks (every fact left out, each way, and
     four asked facts) the results, rows and items were the same with and without it, 145 s against 642 s. Returns the
@@ -126,14 +147,48 @@ def _ask_real(real, building):
     """A check with the real settling_detail, under results_only: the left-out and topics walks run each fact's first
     and last answer so (a yes and a no; one group and two groups; construction types IA and VB; a work sign beside a
     new building), the count walk its yes, so the Setup facts' working-out still meets every fact the walks state, and
-    a crash there still fails the walk. The answers between (other groups, types, levels) skip it: a crash only there
-    would go unseen here (GOD-120 review rounds 1 to 3)."""
+    a crash there still fails the walk. The answers between (other groups, types, levels) skip it here: the Building
+    Code's real step (the only law these new-building checks run it on) runs with each of them in
+    test_settling_detail_takes_every_answer_to_every_fact (GOD-120 review)."""
     stub = setup_facts.settling_detail
     setup_facts.settling_detail = real
     try:
         return _ask(building)
     finally:
         setup_facts.settling_detail = stub
+
+
+@pytest.mark.parametrize("fact", sorted(code_scope.FACTS))
+def test_settling_detail_takes_every_answer_to_every_fact(core, fact):
+    """The real settling step (setup_facts.settling_detail) with the fact stated at each answer it takes, beside the
+    walks' CORE, on the core check's own law, measuring and code choice, the law's values worked out again for the
+    stated building as the check does (egress._law_values): it returns, and gives each blank fact how it settles
+    rules in the shape the check reads (egress.py: "alone" a set of rule ids, "together" rule id -> the facts it
+    waits on, "any" yes/no), never the stated fact. The walks above skip this step on most answers (results_only:
+    GOD-120), so this keeps a crash on any of them failing CI, at about a second an answer, not a whole check."""
+    from design_checker import egress
+    law, values, allowed, building, *more = _SETTLING["law_values"]
+    s_law, measured, *_, interior, decide = _SETTLING["settling"]
+    assert s_law is law and isinstance(building, dict)
+    answers = setup_facts.answers(code_scope.FACTS[fact])
+    assert answers or fact in setup_facts.NOT_ASKED, fact                  # every fact a form asks has answers
+    for v in answers:
+        stated_building = {**building, fact: v}
+        law_values, law_allowed = egress._law_values(law, values, allowed, stated_building, *more)
+        block = {**{k: values[k] for k in code_scope.FACTS if k in values}, **stated_building}
+        detail = setup_facts.settling_detail(law, measured, law_values, law_allowed, block, interior, decide)
+        assert isinstance(detail, dict), (fact, v, detail)
+        # never empty: results_only's stand-in gives {}, and the real step finds 39 blank facts or more on every
+        # answer here (I-4 the fewest), so a stand-in or a step that works out nothing never passes (review round 1)
+        assert detail, (fact, v)
+        assert fact not in detail, (fact, v)                                # a stated fact is never asked again
+        assert set(detail) <= set(code_scope.FACTS), (fact, v, set(detail) - set(code_scope.FACTS))
+        for f, d in detail.items():
+            assert set(d) == {"alone", "together", "any"}, (fact, v, f, d)
+            assert isinstance(d["alone"], set) and all(isinstance(r, str) for r in d["alone"]), (fact, v, f, d)
+            assert isinstance(d["together"], dict) and all(
+                isinstance(r, str) and isinstance(o, set) for r, o in d["together"].items()), (fact, v, f, d)
+            assert isinstance(d["any"], bool), (fact, v, f, d)
 
 
 def test_the_facts_left_out_include_those_that_settle_nothing(core):
@@ -331,6 +386,31 @@ def test_each_fact_says_how_it_settles_rules(core):
     assert counts["elevators"] == 9 and with_["elevators"] == {"rules": 13, "with": ["shafts_or_floor_openings"]}
     assert counts["shafts_or_floor_openings"] == 0 and with_["shafts_or_floor_openings"]["with"] == ["elevators"]
     assert "areas_of_refuge" in counts and "areas_of_refuge" not in with_
+    # T10: the facts settling exactly the same rules alone are named together, each with the same count
+    same = core.get("setup_fact_rules_same") or {}
+    assert all(f in counts and counts[f] >= 1 and all(counts[o] == counts[f] and f in same[o] for o in others)
+               for f, others in same.items()), same
+
+
+def test_two_facts_settling_the_same_rules_are_said_together():
+    """T10 ("62" twice is really 62): `setup_fact_rules_same` names, for each fact whose answer alone settles a set of
+    rules, the other facts settling exactly that set; a set merely the same size, a fact settling none alone, or one
+    moving the whole check is never named. None where no two share one (the answer then carries no such part)."""
+    from design_checker.egress import _fact_rules
+
+    def d(alone=(), together=None, any_=False):
+        return {"alone": set(alone), "together": together or {}, "any": any_}
+    kept = {"special_height_area_provisions": d({"a", "b"}), "unwalled_covered_areas": d({"a", "b"}),
+            "construction_type": d({"a", "b", "c"}), "atrium": d({"x", "y"}), "elevators": d(), "shafts": d(),
+            "mezzanines": d({"a", "b"}, any_=True)}
+    out = _fact_rules(kept)
+    assert out["setup_fact_rules_same"] == {"special_height_area_provisions": ["unwalled_covered_areas"],
+                                            "unwalled_covered_areas": ["special_height_area_provisions"]}
+    assert out["setup_fact_rules"]["atrium"] == 2                  # the same size, other rules: never named
+    three = _fact_rules({**kept, "standpipe_system": d({"b", "a"})})["setup_fact_rules_same"]
+    assert three["standpipe_system"] == ["special_height_area_provisions", "unwalled_covered_areas"]
+    assert _fact_rules({"atrium": d({"x"}), "elevators": d()})["setup_fact_rules_same"] is None
+    assert _fact_rules(None)["setup_fact_rules_same"] is None
 
 
 @pytest.mark.parametrize("fact", ["areas_of_refuge", "elevators", "fire_rated_glazing", "shafts_or_floor_openings"])

@@ -42,8 +42,14 @@ gordium:
   - not_measured_yet
   - readings
   - readings_both
+  - net_area_bounds
+  - area_main_occupancy_unknown
   - passed_served_through
   - exit_access_unclear
+  - space_ratio_open
+  - space_ratio_no_diagonal
+  - space_ratio_readings
+  - space_ratio_unread
   - passage_in_ring
   - place_too_many_levels
   - egress_side_unclear
@@ -173,6 +179,16 @@ you:
   - use_function_differ
   - area_unknown_space
   - area_rooms_overlap
+  - area_accessory_maybe
+  - area_not_covered
+  - area_use_function_contradict
+  - area_mechanical_maybe_storage
+  - area_day_care_not_main
+  - area_not_occupied_function
+  - area_not_occupied_use
+  - area_exit_function
+  - area_exit_use
+  - area_unwalled_covered
   - no_ground
   - ground_existing
   - ground_assumed
@@ -263,6 +279,7 @@ you:
   - door_load_rooms_unread
   - door_load_unknown_space
   - door_load_no_way_out
+  - passed_no_way_out
   - door_operation_not_given
   - door_operation_other
   - door_side_room_not_read

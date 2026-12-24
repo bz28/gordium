@@ -91,6 +91,23 @@ public sealed class CheckProjectCommand : IExternalCommand
     internal static readonly string AddinBuild =
         $"{typeof(CheckProjectCommand).Assembly.ManifestModule.ModuleVersionId:N}/{typeof(KeptCheck).Assembly.ManifestModule.ModuleVersionId:N}";
 
+    /// <summary>What a reading of none is held with (NoneReadings.Held.Context; GOD-162): the model's state no change
+    /// event marks (CheckRead.Settled: the design option, phases, worksets, links) and the parameters bound, compared at
+    /// every form screen, so lighter than <see cref="KeptContext"/> (no phase checked, which follows from the phases and
+    /// the elements: an element changed drops the readings anyway, NoneReadings.AfterChange). Null (never offered) where
+    /// it can't be relied on, as for a kept answer: a workshared project, one with links, one that can't be read.</summary>
+    internal static string? ReadingsContext(Document doc)
+    {
+        try
+        {
+            return doc.IsWorkshared || CheckRead.HasLinks(doc) ? null : $"{CheckRead.Settled(doc)}|{CheckRead.Bindings(doc)}";
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The model's state no change event marks, kept with an answer (KeptAnswer.Context): what the read
     /// compares at every slice (CheckRead.Settled: the active design option, the phases), the parameters bound
     /// (CheckRead.Bindings) and the phase checked. Null (never kept) for a workshared project (a reload from central), a
@@ -715,7 +732,12 @@ public sealed class CheckProjectCommand : IExternalCommand
                          run.Model is not null && !stale ? run.Model.SetupFactsUnread : null,
                          // a check gone stale still keeps a floor below the way in (it only ever withholds the statement)
                          run.Model?.BasementShown, answered: run.Model is not null,
-                         rules: run.Model is not null && !stale ? run.Model.SetupFactRules : null);
+                         rules: run.Model is not null && !stale ? run.Model.SetupFactRules : null,
+                         // a reading of none only from a check that isn't stale (it may suggest a statement)
+                         readings: run.Model is not null && !stale ? run.Model.NoneReadings : null,
+                         // offered only while the model's state no event marks is the one read (the read's own
+                         // KeptContext still the same now; never for a workshared project or one with links)
+                         readingsContext: KeptContext(doc) is { } readNow && readNow == readContext ? ReadingsContext(doc) : null);
         // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
         SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other
@@ -729,6 +751,9 @@ public sealed class CheckProjectCommand : IExternalCommand
         if (zoningOnly && sets is not null && model?.Views?.Sets?.Catalog is { } cat && cat.Set(FiveFacts.ZoningSet) is not null)
             sets = sets.Only(FiveFacts.ZoningSet, cat);
         var questions = model?.Views is not null ? SetupRun.Questions(marks) : null;
+        // New building beside answers only existing work has, as the model holds it now: said after the results' line
+        // on every check, not only after the Save that made it (the orchestrator's live check of #616)
+        ResultsPane.Notice(model is not null ? SetupRun.NewButExisting(marks) : null, DocKeys.Of(doc));
         // kept for Check to show again only when shown fresh, with rows, nothing sent without and nothing to fill in
         // (KeptCheck); any other answer forgets what was kept
         // and only for the context the model was read in (skeptic round 1: a design option switched while the checker
