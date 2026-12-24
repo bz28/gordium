@@ -2999,5 +2999,7 @@ def test_a_story_with_no_outline_asks_whether_the_design_takes_the_increase():
     heads = _asked(why)
     assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] in heads, heads
     assert any(h.startswith("Fix the model") for h in heads), heads
+    from design_checker import panel_data       # (review round 3: an outline drawn but not read, too)
+    assert "isn't drawn or isn't read" in panel_data.INCREASE_WHY, panel_data.INCREASE_WHY
     taken = _asked(occupant_load.NO_FLOOR_AT_SEVEN_TAKEN)
     assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] not in taken, taken
