@@ -54,9 +54,28 @@ def open_beside(name: str) -> bool:
         or (len(name) > 1 and name.startswith("#") and name.endswith("#"))
 
 
+# the suffixes the compile finds the law's files by (rule, label, settings and text files), however they are named
+READ_SUFFIXES = (".yaml", ".yml", ".jsonl")
+
+
+def hidden_law_file(name: str) -> bool:
+    """A hidden name ending in a suffix the compile finds files by (".x.yaml"; "._chapter_03.yaml", the copy macOS
+    writes beside a file): the compile's walks (rglob, glob) see it as any other, so it is never left out as hidden
+    (GOD-191 follow-up: a hidden rule file added after a publish left the certificate current while a fresh compile
+    refused the law). Every certificate and the worker's watch count it, so one appearing makes the certificate
+    stale, and the compile reports it as a problem (rulebook.hidden_file_problems): never read unseen, never left out
+    unseen. Other hidden names (.DS_Store, a publish's lock and temporary files) stay left out."""
+    return name.startswith(".") and name.lower().endswith(READ_SUFFIXES)
+
+
+def hidden(name: str) -> bool:
+    """A hidden name every walk leaves out: a dot name but a hidden_law_file."""
+    return name.startswith(".") and not hidden_law_file(name)
+
+
 def tool_made(name: str) -> bool:
     """A file or folder a tool makes as it runs, or publish writes (GENERATED_NAMES, GENERATED_SUFFIXES, hidden names)."""
-    return name.startswith(".") or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES)
+    return hidden(name) or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES)
 
 
 def generated_name(name: str) -> bool:
@@ -80,8 +99,8 @@ JURISDICTIONS = "regulations/jurisdictions"
 
 
 def uncertified_name(name: str) -> bool:
-    """A file name of the law no certificate counts (UNCERTIFIED_FOLDERS)."""
-    return name.startswith(".") or open_beside(name)
+    """A file name of the law no certificate counts (UNCERTIFIED_FOLDERS): hidden (not a hidden_law_file) or open beside."""
+    return hidden(name) or open_beside(name)
 
 
 def watched_files(repo: Path = REPO) -> list[Path]:

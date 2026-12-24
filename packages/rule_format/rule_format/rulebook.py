@@ -344,6 +344,23 @@ def rulebook_sha256(book) -> str:
     return h.hexdigest()
 
 
+HIDDEN_WORDS = ("a hidden file (its name starts with a dot): Gordium won't check with a law folder that holds one, "
+                "since it couldn't tell whether its rules, labels or text should count; rename it without the dot, or "
+                "remove it (a copy macOS writes beside a file, \"._name\", can be removed)")
+
+
+def hidden_file_problems(folder) -> list[tuple[str, str]]:
+    """(name in the folder, HIDDEN_WORDS) for every hidden file of a law folder the compile's walks could read by its
+    suffix (watched.hidden_law_file), its certificates left out (GOD-191 follow-up): reported loudly as a problem,
+    so the law is never checked with one, whether read (a rulebook "._R-1b.yaml", labels ".x.yaml") or left out (a
+    rule file beside its rulebook's, never listed). Certificates count such a name (published.place_files), so one
+    added after a publish makes the certificate stale, and the fresh compile says this."""
+    folder = Path(folder)
+    return [(p.relative_to(folder).as_posix(), HIDDEN_WORDS) for p in sorted(folder.rglob("*"))
+            if p.is_file() and hidden_law_file(p.name)
+            and not any(part in UNCERTIFIED_FOLDERS for part in p.relative_to(folder).parts)]
+
+
 def rule_files_problems(book) -> list[str]:
     """What is wrong with how a rulebook keeps its files: the folder named as it (beside it) holds exactly the files
     its `rule_files` lists, each `rules:` alone with at least one rule; a rulebook in one file has no such folder of
@@ -820,6 +837,8 @@ class Context:
         for name, entry in listed.items():
             for problem in _source_entry_problems(entry):
                 ctx._problem(name, problem)
+        for name, problem in hidden_file_problems(j):           # a hidden rule, label or text file: never unseen
+            ctx._problem(name, problem)
         ctx._load_documents(j, listed, use_cache)
         ctx.verification = _verification(j)
         ctx._load_cited(j, use_cache)
@@ -2106,7 +2125,7 @@ _repo_file_names: set[str] | None = None
 # what an editor or Office writes beside a file it has open: OFFICE_SUFFIXES, open_beside, GOD-191)
 # live in watched.py, which imports nothing of Gordium's: the worker looks at its files before it loads any of them
 from .watched import (GENERATED_NAMES, GENERATED_SUFFIXES, OFFICE_SUFFIXES, PUBLISHED_SUFFIX,  # noqa: E402,F401
-                      generated_name, open_beside)
+                      UNCERTIFIED_FOLDERS, generated_name, hidden_law_file, open_beside)
 
 
 # What a publish's fresh compile records (rule_format/published.py): every name _in_repo was asked, with its answer.
