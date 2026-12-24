@@ -78,9 +78,9 @@ PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose e
                    "story's area outside every room as theirs): 1004.2's cumulative "
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
-# the same where the same rooms pass at either end (`who` False: none who may pass and needn't brings anyone): the two
-# figures differ only by 1004.5.1's increase not ruled out or a gross factor's share of the story, so the readings say
-# that, never who passes (GOD-190)
+# the same where the same rooms pass at either end (`who` False: none who may pass and needn't brings anyone) and one
+# of them brings someone (with none loaded, PASSED_OWN_READINGS): the two figures differ only by 1004.5.1's increase
+# not ruled out or a gross factor's share of the story, so the readings say that, never who passes (GOD-190)
 PASSED_SAME_READINGS = ("given as two readings ({low}, its own with the rooms whose way out passes through it ({must}), "
                         "at their least; {high}, the same rooms at their most: at one occupant per 7 sq ft where "
                         "1004.5.1's increase isn't ruled out, and where a gross factor counts it, the story's area "
