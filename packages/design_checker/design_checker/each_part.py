@@ -778,10 +778,12 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
 
 
 # why a part passes where its check holds by a set-aside of its own, a yes/no measure the law leaves out of the
-# requirement, never its figures: said after "complies", so a pass with no figure beside it says why (the live eval of
-# the combined chain D build: the four-unit's stair rooms read a bare "complies" on 1007.1.1, no doorways apart)
-SET_ASIDE_WORDS = {"space_is_exit": ", as it is itself an exit (an exit stair's enclosure or an exit passageway, a door "
-                                    "marked so entering it), not a room, area or space within a story that exits serve"}
+# requirement, never its figures: said in brackets after "complies", as a pass's other notes are, so a pass with no
+# figure beside it says why (the live eval of the combined chain D build: the four-unit's stair rooms read a bare
+# "complies" on 1007.1.1, no doorways apart). In brackets, the existing-building guard still takes "complies" off a
+# turned row (existing_work.COMPLIES_END) and the workbook says it once as what the pass rests on (review of #633's fix)
+SET_ASIDE_WORDS = {"space_is_exit": "it is itself an exit, an exit stair's enclosure or an exit passageway, as a door "
+                                    "into it is marked: not a room, area or space within a story that exits serve"}
 
 
 def _set_aside_said(rule: dict, row: dict) -> str:
@@ -797,7 +799,7 @@ def _set_aside_said(rule: dict, row: dict) -> str:
     values = row.get("values") or {}
     for arm in body.values:
         if isinstance(arm, ast.Name) and values.get(arm.id) is True:
-            return SET_ASIDE_WORDS.get(arm.id, "")
+            return f" ({SET_ASIDE_WORDS[arm.id]})" if arm.id in SET_ASIDE_WORDS else ""
         if not isinstance(arm, ast.Name):
             return ""                      # an arm that isn't a set-aside of its own comes first: never said past it
     return ""

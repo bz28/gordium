@@ -94,8 +94,22 @@ def test_a_room_that_is_itself_an_exit_passes_saying_why_never_a_bare_complies()
     parts["space"][0]["measures"] = {"space_is_exit": True}
     row, = check_parts([rule], parts, VALUES, Context.for_jurisdiction(NY).allowed())["rows"]
     assert row["outcome"] == "pass"
-    assert row["line"].endswith(": complies, as it is itself an exit (an exit stair's enclosure or an exit "
-                                "passageway, a door marked so entering it), not a room, area or space within a story "
-                                "that exits serve"), row["line"]
+    assert row["line"].endswith(": complies (it is itself an exit, an exit stair's enclosure or an exit passageway, "
+                                "as a door into it is marked: not a room, area or space within a story that exits "
+                                "serve)"), row["line"]
+    # turned to review by the existing-building guard (the building not stated new), it never still says "complies"
+    # (existing_work.COMPLIES_END: review of #633's fix, P2)
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_existing_work import LAW, TIGHT, _item
+    from design_checker import existing_work, present
+    items = [{**_item(TIGHT, present.COMPLIES), "reason": row["line"]}]
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}  # noqa: E731
+    for given in ({}, {"existing_building_work": True}):
+        turned = next(i for i in existing_work.apply(LAW, [dict(i) for i in items], [], {}, given, own)
+                      if i.get("rule") == TIGHT)
+        assert turned["status"] == present.REVIEW and "complies" not in turned["reason"], turned["reason"]
+    from excel_export.code_tabs import _rests_on       # the workbook says what the pass rests on, once
+    said = _rests_on({"status": present.COMPLIES, "reason": row["line"]})
+    assert said.startswith("it is itself an exit") and said.endswith("exits serve"), said
     passed = _row(shop(xs=(3, 27)))                    # on its own doorways' figures: no exit's words
     assert passed["outcome"] == "pass" and "itself an exit" not in passed["line"]
