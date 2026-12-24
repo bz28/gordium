@@ -41,9 +41,12 @@ internal static class Program
         var fix = Path.Combine(here, "fixtures");
         var answers = Path.Combine(here, "answers");
         var options = Options(Path.Combine(fix, "setup_options.json"));
-        // how long showing an answer takes, step by step (Timing.cs)
+        // how long showing an answer takes, step by step, and the Setup form's clicks on the apartment's form (Timing.cs)
         if (args.Length > 1 && args[1] == "--timing")
-            return Timing.Run(_out, answers);
+        {
+            var (_, timingModel, timingSides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
+            return Timing.Run(_out, answers, options, timingModel, timingSides);
+        }
         // the egress audit: each answer given, as text and pictures (Audit.cs)
         if (args.Length > 1 && args[1] == "--audit")
         {
