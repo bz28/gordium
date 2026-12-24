@@ -368,6 +368,34 @@ def _above_the_ground(description, reader, ground) -> bool:
                              max(floors) < max(lows) * story_place.FT - gap)
 
 
+def no_stairs_refused(description, stated_stories=None, ground=None) -> str | None:
+    """Why the routes don't take "no stairs" (an empty `stairs`), in words, or None where they do: "no stairs" where
+    the building may have more than one story isn't taken (#279's refusal, for the routes too): two or more levels
+    listed (_levels_listed: any not marked not a story may be one, with nothing drawn on it), a building block's story
+    count that isn't a number, the floors drawn a story's height from the ground stated (_above_the_ground), or what
+    interior._stairs_against_floors refuses it beside (with _stories_of's count). One function, read by the routes
+    (_stair_points) and by Setup's "what the model shows" (design_checker.egress.no_stairs_refused), so the two never
+    drift (#603)."""
+    from model_measurement.interior import _stairs_against_floors
+    block = description.get("building") if isinstance(description, dict) else None
+    given = block.get("stories_above_grade_plane") if isinstance(block, dict) else None
+    try:
+        reader = Reader(description["units"])
+        listed = _levels_listed(description)
+        if len(listed) > 1:
+            shown = ", ".join(listed[:3]) + (f" and {len(listed) - 3} more" if len(listed) > 3 else "")
+            return (f"the model says there are no stairs, yet it lists {len(listed)} levels ({shown}), each of which "
+                    "may be a story, so 'no stairs' isn't taken")
+        if given is not None and not (type(given) is int or type(given) is float and math.isfinite(given)):
+            return "the model says there are no stairs, yet its story count can't be read, so 'no stairs' isn't taken"
+        if _above_the_ground(description, reader, ground):
+            return ("the model says there are no stairs, yet its floors stand a story's height from the ground stated, "
+                    "so 'no stairs' isn't taken")
+        return _stairs_against_floors(description, reader, _stories_of(description, stated_stories))
+    except (InteriorStop, TypeError, AttributeError, KeyError, ValueError, OverflowError, IndexError):
+        return "the model says there are no stairs, but its floors can't be read against it, so 'no stairs' isn't taken"
+
+
 def _stair_points(description, stated_stories=None, ground=None) -> list:
     """Every way to another story the description gives or doesn't rule out, each {"points": plan points of its
     nosings' ends in inches}, or ANYWHERE: the stairs (`stairs`, house egress) read entry by entry, one that can't be
@@ -386,20 +414,8 @@ def _stair_points(description, stated_stories=None, ground=None) -> list:
     if not isinstance(stairs, list):
         out.append(ANYWHERE)
         stairs = []
-    elif not stairs:                                     # "no stairs" where there may be another story isn't taken:
-        from model_measurement.interior import _stairs_against_floors    # a stair left undrawn may be anywhere
-        block = description.get("building")               # (#279's refusal, for the routes too)
-        given = block.get("stories_above_grade_plane") if isinstance(block, dict) else None
-        try:
-            stories = _stories_of(description, stated_stories)
-            unread = given is not None and not (type(given) is int or type(given) is float and math.isfinite(given))
-            refused = len(_levels_listed(description)) > 1 or unread or \
-                _above_the_ground(description, reader, ground) or \
-                _stairs_against_floors(description, reader, stories) is not None
-        except (InteriorStop, TypeError, AttributeError, KeyError, ValueError, OverflowError, IndexError):
-            refused = True
-        if refused:
-            out.append(ANYWHERE)
+    elif not stairs and no_stairs_refused(description, stated_stories, ground):     # a stair undrawn: anywhere
+        out.append(ANYWHERE)
     for st in stairs:
         try:
             nosings = st.get("nosings") or []

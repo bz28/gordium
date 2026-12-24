@@ -18,16 +18,16 @@ topics and phases, the catalog a check's answer carries as view.check_sets), {"i
 "model": "<.3dm with the lot>", "facts": {...}, "larger_side": null} (the largest legal starting building, as stacked floors;
 "larger_side": "left" or "right" puts a zone's larger side yard there), {"id": 5, "cmd": "sample_site"} (the
 106 Ithaca Rd lot and facts GordiumStart offers). New-style commands name the protocol they speak (protocol.py,
-docs/protocol/): {"id": 6, "cmd": "hello", "protocol": "1.4"} (the protocol, the site description version and the
-fingerprints of the worker's code and rules), {"id": 7, "cmd": "read_model", "protocol": "1.4", "model": "<.3dm>",
+docs/protocol/): {"id": 6, "cmd": "hello", "protocol": "1.5"} (the protocol, the site description version and the
+fingerprints of the worker's code and rules), {"id": 7, "cmd": "read_model", "protocol": "1.5", "model": "<.3dm>",
 "facts": {...}} (the model as a site description, gordium.site/1: site_json.read_model), {"id": 8, "cmd":
-"check_site", "protocol": "1.4", "site": {...}, "facts": {...}, "report": null, "extras": {...}, "interior":
+"check_site", "protocol": "1.5", "site": {...}, "facts": {...}, "report": null, "extras": {...}, "interior":
 {...}} (check() for a site description: check.check_description; "interior", from protocol 1.2: the house's inside,
-gordium.interior/1, which the egress laws are checked on; without it they wait) and {"id": 9, "cmd": "start_site", "protocol": "1.4", "site": {...}, "facts":
+gordium.interior/1, which the egress laws are checked on; without it they wait) and {"id": 9, "cmd": "start_site", "protocol": "1.5", "site": {...}, "facts":
 {...}, "floor_to_floor": null, "design_buffer": 0, "larger_side": null} (start() for one); their answers carry
 "about" (the same fingerprints) beside "result". The session commands (protocol.COMMANDS: facts.*, box.view,
 box.pick, lookup.*, streets.*, session.*, report.message, panel.rows, objects.left_out) are host_core's functions served by a fixed
-table, e.g. {"id": 10, "cmd": "box.view", "protocol": "1.4", "state": {...}}: every field in
+table, e.g. {"id": 10, "cmd": "box.view", "protocol": "1.5", "state": {...}}: every field in
 docs/protocol/worker_protocol_v1.md. Answers:
 {"id": 1, "ok": true, "result": {...}} or {"id": 1, "ok": false, "error": "..."}. A request with "progress": true
 also gets {"id": 1, "step": "Measuring the building…"} lines before its answer, one as each stage starts (the
@@ -75,9 +75,22 @@ def _start_site(request: dict, step) -> dict:
                              request.get("design_buffer") or 0.0, request.get("larger_side"), step=step)
 
 
+def _model_shows(request: dict) -> dict:
+    """What the model shows, for Setup as it opens (model_shows.py, GOD-124): no routes, no rules, no AI."""
+    from . import model_shows
+    interior = request.get("interior")
+    if interior is not None and not isinstance(interior, dict):
+        raise ValueError("interior should be an interior description (an object) or null")
+    facts = request.get("facts")
+    if facts is not None and not isinstance(facts, dict):
+        raise ValueError("facts should be an object or null")
+    return {"shown": model_shows.shown(interior, facts)}
+
+
 # the new-style commands (protocol 1.x, docs/protocol/): each answer carries "about" (protocol.about)
 NEW = {"hello": lambda request, step: protocol.about(), "read_model": lambda request, step: _read_model(request),
-       "check_site": _check_site, "start_site": _start_site}
+       "check_site": _check_site, "start_site": _start_site,
+       "model_shows": lambda request, step: _model_shows(request)}
 # ... and the session commands, host_core's functions served by a fixed table (protocol.COMMANDS: facts.*, box.*, ...)
 NEW.update({name: (lambda name: lambda request, step: protocol.run(name, request))(name) for name in protocol.COMMANDS})
 
