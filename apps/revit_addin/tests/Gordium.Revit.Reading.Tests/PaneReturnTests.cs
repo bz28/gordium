@@ -71,11 +71,6 @@ public sealed class PaneReturnTests
         Assert.Null(PaneReturn.IsRevit(IntPtr.Zero, 7, 42));
         Assert.Null(PaneReturn.IsRevit(1, null, 42));
         Assert.Null(PaneReturn.IsRevit(1, 0, 42));
-        // a dialog closing with no window in front in passing: no false return
-        var r = new PaneReturn();
-        r.InFront(true, T0, paneShown: true, showsSetup: false);
-        Assert.Null(PaneReturn.IsRevit(IntPtr.Zero, null, 42));       // the add-in returns here: nothing reaches InFront
-        Assert.Null(r.InFront(true, T0.AddSeconds(1), paneShown: true, showsSetup: false));
     }
 
     /// <summary>The time is Windows' own for the window put in front, not when Revit's busy thread got the word (the
@@ -104,7 +99,8 @@ public sealed class PaneReturnTests
         Assert.Contains("ForegroundChanged = 0x0003;", hook, StringComparison.Ordinal);       // EVENT_SYSTEM_FOREGROUND
         Assert.Contains("OutOfContext = 0x0000;", hook, StringComparison.Ordinal);            // WINEVENT_OUTOFCONTEXT
         Assert.Contains("SetWinEventHook(ForegroundChanged, ForegroundChanged, IntPtr.Zero, _proc, 0, 0, OutOfContext)", hook, StringComparison.Ordinal);
-        Assert.Contains("PaneReturn.IsRevit(window, owner, (uint)Environment.ProcessId)", hook, StringComparison.Ordinal);
+        // no change for no window or an unread owner: the add-in returns before InFront, never reads it as "away"
+        Assert.Contains("if (PaneReturn.IsRevit(window, owner, (uint)Environment.ProcessId) is not { } revit)\n                return;", hook.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("PaneReturn.WhenInFront(DateTimeOffset.Now, unchecked((uint)Environment.TickCount), time)", hook, StringComparison.Ordinal);
         Assert.Contains("Trial.Log(\"pane\", fields)", hook, StringComparison.Ordinal);
         Assert.DoesNotContain("Focus", hook, StringComparison.Ordinal);
