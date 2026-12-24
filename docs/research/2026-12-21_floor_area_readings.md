@@ -155,11 +155,17 @@ New York State Department of State, Division of Building Standards and Codes, se
   safe ceiling for an apartment: it spreads the story's leftover area by one ratio, and a closet or toilet with no
   function gets none (a unit of 3,000 sq ft of rooms and 1,200 of its own closets, baths, hall and walls, at a story
   share of 1.2: 15 on its rooms, 18 grossed up, 21 on its outline). So until an apartment's outline is measured
-  (GOD-167), its own load must be a true upper bound or needs review: for example its rooms plus the whole leftover
-  area of every story the apartment is on (a unit on two stories is one space: 1006.3.4 exception 5.1) at the
-  smallest gross factor, or at 7 sq ft per occupant where 1004.5.1's increase isn't ruled out, as a door's bound is
-  (`occupant_load.py`, `_door_bounds`). Why: the gross
-  definition speaks of "the building under consideration", not of a room, and gives no rule for sharing it out; 1004.2
+  (GOD-167), its own load must be a true upper bound or needs review: for example, as a door's bound is (`occupant_load.py`,
+  `_door_bounds`), each of its rooms at its own upper reading (its own factor, net or gross, and at least one occupant per 7 sq ft where 1004.5.1's
+  increase isn't ruled out), plus the whole leftover area of every story the apartment is on at the smallest gross
+  factor among its rooms, or at 7 sq ft per occupant where that increase isn't ruled out. A unit on two stories is one space: 1006.3.4's
+  condition 5, p.317, "Individual single-story or multistory dwelling units", with its criterion 5.1, "The dwelling
+  unit complies with Section 1006.2.1 as a space with one means of egress" (a condition for a single exit, not an
+  exception). The leftover is the story's gross floor area less its rooms that have a factor of their own (a closet or
+  toilet with no function stated stays in it, as in `_door_bounds`: in the unit above, at least 15 + 1,200 / 200 = 21, the story's leftover holding the unit's own
+  1,200 sq ft and whatever else of the story lies outside every room with a factor), so the bound holds only while every room
+  lies inside the story's measured outline; a room drawn outside it shrinks the leftover, and the bound then needs
+  review (a door's bound doesn't check this yet). Why: the gross definition speaks of "the building under consideration", not of a room, and gives no rule for sharing it out; 1004.2
   adds to a room only the people who leave through it, and the people the corridors' area stands for don't leave
   through a bedroom's door; practice counts each apartment, and each room where a room count is asked, at its own area
   (above). Not class A: New York's text doesn't say it in words, and no New
