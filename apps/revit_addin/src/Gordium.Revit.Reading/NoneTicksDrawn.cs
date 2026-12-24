@@ -12,12 +12,13 @@ public static class NoneTicksDrawn
     /// <summary>A stair the Setup read lists (<see cref="RevitModel.StairsAndRailings"/>): any model element in Stairs.</summary>
     public const string Stair = "stair";
 
-    /// <summary>A railing the Setup read lists that no stair hosts (a guard, as <see cref="HasNone"/> reads one).</summary>
+    /// <summary>A railing the Setup read lists that is on no stair (a guard, as <see cref="HasNone"/> reads one).</summary>
     public const string Guard = "guard";
 
-    /// <summary>A railing the Setup read lists that a stair hosts (its handrail, GOD-82): listed beside "These are all the
-    /// guards and handrails", never counted as a guard.</summary>
-    public const string Handrail = "handrail";
+    /// <summary>A railing the Setup read lists that is on a stair (hosted by one, or one of a stair's own railings, as
+    /// <see cref="StairReader.OnStair"/> reads it: a handrail, or a guard along the stair's open side; GOD-82): listed
+    /// beside "These are all the guards and handrails", never counted as a guard on no stair.</summary>
+    public const string StairRailing = "stair_railing";
 
     /// <summary>The ticks this applies to: the description's own lists (stairs, doors, guards).</summary>
     public static IReadOnlyList<MarkDefinition> Ticks { get; } = [Marks.NoStairs, Marks.NoDoors, Marks.NoGuards];
@@ -39,7 +40,7 @@ public static class NoneTicksDrawn
         else if (model.StairsAndRailings is { } drawn)
         {
             out_[Marks.NoStairs.Guid] = drawn.Count(d => d.Kind == Stair && In(d.PhaseDemolished, d.DesignOption));
-            out_[Marks.NoGuards.Guid] = drawn.Count(d => d.Kind == Guard && In(d.PhaseDemolished, d.DesignOption));
+            out_[Marks.NoGuards.Guid] = drawn.Count(d => d.Kind == Guard && !d.NotRevit && In(d.PhaseDemolished, d.DesignOption));
         }
         return out_;
     }

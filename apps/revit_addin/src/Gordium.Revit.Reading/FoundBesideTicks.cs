@@ -4,20 +4,22 @@ namespace Gordium.Revit.Reading;
 
 // Linear GOD-82 (under GOD-125, "Setup: No is always a deliberate choice"): step 4 asked "These are all the stairs" and
 // "These are all the guards and handrails" with nothing beside them, so the architect answered blind. Beside each tick
-// the form now lists what Gordium found, by level, each element with Show; the railings with the handrails (on a stair)
-// apart from the guards (on no stair). The list only informs: the tick stays blank until the architect clicks it, and
-// nothing here ever answers it. Revit-free: the elements come from the Setup's own read (RevitModel.StairsAndRailings).
+// the form now lists what Gordium found, by level, each element with Show; the railings on a stair (handrails, or
+// guards along its open side) apart from the other railings (guards). The list only informs: the tick stays blank until
+// the architect clicks it, and nothing here ever answers it. Revit-free: the elements come from the Setup's own read
+// (RevitModel.StairsAndRailings), this model's own only (a linked model's aren't listed, said so).
 
 /// <summary>One element found.</summary>
 /// <param name="UniqueId">What Show selects.</param>
 /// <param name="Name">The name it is listed under.</param>
-/// <param name="NotRead">A stair that isn't a Revit Stair: listed, said not measured.</param>
-public sealed record FoundElement(string UniqueId, string Name, bool NotRead = false);
+/// <param name="NotRead">A stair or railing Gordium's read doesn't measure (an in-place or family one): listed, said so.</param>
+/// <param name="TopLevel">The top level of a stair that climbs more than one, or null.</param>
+public sealed record FoundElement(string UniqueId, string Name, bool NotRead = false, string? TopLevel = null);
 
 /// <summary>The elements found on one level (<see cref="FoundBesideTicks.NoLevel"/>: its level not read).</summary>
 public sealed record FoundLevel(string Level, IReadOnlyList<FoundElement> Elements);
 
-/// <summary>One kind found (stairs; guards; handrails), by level, bottom up.</summary>
+/// <summary>One kind found (stairs; railings on a stair; other railings), by level, bottom up.</summary>
 public sealed record FoundGroup(string Heading, IReadOnlyList<FoundLevel> Levels)
 {
     /// <summary>How many elements the group lists.</summary>
@@ -43,11 +45,15 @@ public static class FoundBesideTicks
 
     /// <summary>The groups' headings.</summary>
     public const string StairsHeading = "Stairs";
-    public const string GuardsHeading = "Guards (railings on no stair)";
-    public const string HandrailsHeading = "Handrails (railings on a stair)";
+    public const string OnStairHeading = "Railings on a stair (handrails, or guards along it)";
+    public const string OtherHeading = "Other railings (guards)";
 
-    /// <summary>Said beside a stair that isn't a Revit Stair.</summary>
-    public const string NotReadWords = "not a Revit stair: not measured";
+    /// <summary>Said beside a stair or railing Gordium's read doesn't measure.</summary>
+    public const string NotReadStairWords = "not a Revit stair: not measured";
+    public const string NotReadRailingWords = "not a Revit railing: not measured";
+
+    /// <summary>Said under every list: linked models' stairs and railings aren't in it.</summary>
+    public const string LinksWords = "Stairs and railings in linked models aren't listed.";
 
     /// <summary>Said in place of a list when the model's stairs and railings couldn't be listed.</summary>
     public const string NotListedWords = "Gordium couldn't list the stairs and railings in this model. Check them in Revit before you answer.";
@@ -57,7 +63,7 @@ public static class FoundBesideTicks
 
     /// <summary>By tick, what Gordium found in the design checked (demolished and secondary design option elements left
     /// out, as every count of the form): every stair under "These are all the stairs"; under "These are all the guards
-    /// and handrails" the guards, then the handrails. Read false when the model's list wasn't read.</summary>
+    /// and handrails" the railings on a stair, then the other railings. Read false when the model's list wasn't read.</summary>
     public static IReadOnlyDictionary<Guid, FoundList> Of(RevitModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -74,7 +80,7 @@ public static class FoundBesideTicks
                 .ThenBy(g => g.Select(d => d.LevelElevation).FirstOrDefault(e => e is not null) ?? double.MaxValue)
                 .ThenBy(g => g.Key, StringComparer.CurrentCulture)
                 .Select(g => new FoundLevel(g.Key, [.. g.OrderBy(d => d.Name, StringComparer.CurrentCulture).ThenBy(d => d.UniqueId, StringComparer.Ordinal)
-                                                       .Select(d => new FoundElement(d.UniqueId, Named(d), d.NotRevitStair))]))
+                                                       .Select(d => new FoundElement(d.UniqueId, Named(d), d.NotRevit, d.TopLevel))]))
                 .ToList();
             return new FoundGroup(heading, levels);
         }
@@ -82,17 +88,30 @@ public static class FoundBesideTicks
         return new Dictionary<Guid, FoundList>
         {
             [Marks.AllStairs.Guid] = List(Marks.AllStairs, Group(NoneTicksDrawn.Stair, StairsHeading)),
-            [Marks.AllGuards.Guid] = List(Marks.AllGuards, Group(NoneTicksDrawn.Guard, GuardsHeading), Group(NoneTicksDrawn.Handrail, HandrailsHeading)),
+            [Marks.AllGuards.Guid] = List(Marks.AllGuards, Group(NoneTicksDrawn.StairRailing, OnStairHeading), Group(NoneTicksDrawn.Guard, OtherHeading)),
         };
     }
 
-    /// <summary>The name an element is listed under: its own (Revit's type name), else its category, a linked one's
-    /// model said.</summary>
-    private static string Named(DrawnFeature d)
+    /// <summary>The name an element is listed under: its own (Revit's type name), else its category.</summary>
+    private static string Named(DrawnFeature d) =>
+        string.IsNullOrWhiteSpace(d.Name) ? (string.IsNullOrWhiteSpace(d.Category) ? "Unnamed" : d.Category) : d.Name;
+
+    /// <summary>An element's line: "Stair A", "Stair A (Level 1 to Level 3)" for one climbing several levels, with
+    /// what isn't measured said ("Spiral (not a Revit stair: not measured)").</summary>
+    public static string Line(FoundElement e, FoundLevel level, bool stair)
     {
-        var name = string.IsNullOrWhiteSpace(d.Name) ? (string.IsNullOrWhiteSpace(d.Category) ? "Unnamed" : d.Category) : d.Name;
-        return d.Linked is { } link ? $"{name} (in {link})" : name;
+        ArgumentNullException.ThrowIfNull(e);
+        ArgumentNullException.ThrowIfNull(level);
+        var said = new List<string>();
+        if (e.TopLevel is { } top)
+            said.Add($"{level.Level} to {top}");
+        if (e.NotRead)
+            said.Add(stair ? NotReadStairWords : NotReadRailingWords);
+        return said.Count == 0 ? e.Name : $"{e.Name} ({string.Join("; ", said)})";
     }
+
+    /// <summary>What a group's elements are called in a Show all's name ("stairs", "railings").</summary>
+    public static string Noun(FoundGroup g) => (g ?? throw new ArgumentNullException(nameof(g))).Heading == StairsHeading ? "stairs" : "railings";
 
     /// <summary>The line over the list: "Gordium found 3 stairs: 2 on Level 1, 1 on Level 2", "Gordium found 2 guards
     /// and 4 handrails", or what was found of neither ("Gordium found no stair drawn in Stairs").</summary>
@@ -110,11 +129,11 @@ public static class FoundBesideTicks
                        ? $"{l.Elements.Count.ToString(CultureInfo.InvariantCulture)} with no level read"
                        : $"{l.Elements.Count.ToString(CultureInfo.InvariantCulture)} on {l.Level}")) + ".";
         }
-        var guards = list.Groups.FirstOrDefault(g => g.Heading == GuardsHeading)?.Count ?? 0;
-        var handrails = list.Groups.FirstOrDefault(g => g.Heading == HandrailsHeading)?.Count ?? 0;
-        if (guards == 0 && handrails == 0)
+        var onStair = list.Groups.FirstOrDefault(g => g.Heading == OnStairHeading)?.Count ?? 0;
+        var other = list.Groups.FirstOrDefault(g => g.Heading == OtherHeading)?.Count ?? 0;
+        if (onStair == 0 && other == 0)
             return "Gordium found no railing drawn in the model.";
-        return $"Gordium found {Many(guards, "guard", "guards")} and {Many(handrails, "handrail", "handrails")}.";
+        return $"Gordium found {Many(onStair, "railing", "railings")} on a stair and {Many(other, "other railing", "other railings")}.";
     }
 
     private static string Many(int n, string one, string many) =>

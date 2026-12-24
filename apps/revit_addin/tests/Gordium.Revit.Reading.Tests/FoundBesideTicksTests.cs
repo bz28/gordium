@@ -4,8 +4,9 @@ namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>Linear GOD-82 (under GOD-125, "Setup: No is always a deliberate choice"): step 4 asked "These are all the
 /// stairs" and "These are all the guards and handrails" with nothing beside them, so a Yes or a No was given blind.
-/// Beside each tick the form now lists what Gordium found, by level, bottom up, each with Show; the railings with the
-/// handrails (on a stair) apart from the guards (on no stair). The tick stays blank until the architect clicks it.</summary>
+/// Beside each tick the form now lists what Gordium found, by level, bottom up, each with Show; the railings on a stair
+/// (handrails, or guards along it) apart from the other railings (guards). The tick stays blank until the architect
+/// clicks it.</summary>
 public sealed class FoundBesideTicksTests
 {
     private static DrawnFeature Stair(string id, string? level, double? elevation, string name = "Stair") =>
@@ -29,10 +30,12 @@ public sealed class FoundBesideTicksTests
         Stair("s1", "Level 1", 0, "Stair A"),
         Stair("s3", "Level 1", 0, "Stair C"),
         Stair("gone", "Level 1", 0, "Old stair") with { PhaseDemolished = "p1" },
-        Stair("fam", null, null, "Spiral stair family") with { NotRevitStair = true },
+        Stair("fam", null, null, "Spiral stair family") with { NotRevit = true },
+        Stair("up", "Level 1", 0, "Stair D") with { TopLevel = "Level 3" },
         Railing(NoneTicksDrawn.Guard, "g1", "Level 3", 20),
-        Railing(NoneTicksDrawn.Handrail, "h1", "Level 1", 0),
-        Railing(NoneTicksDrawn.Handrail, "h2", "Level 2", 10),
+        Railing(NoneTicksDrawn.StairRailing, "h1", "Level 1", 0),
+        Railing(NoneTicksDrawn.StairRailing, "h2", "Level 2", 10),
+        Railing(NoneTicksDrawn.Guard, "inplace", "Level 2", 10) with { NotRevit = true },
     ];
 
     private static MoreFact Fact(RevitModel model, MarkDefinition tick, SetupDraft? draft = null)
@@ -51,12 +54,16 @@ public sealed class FoundBesideTicksTests
         Assert.Equal(FoundBesideTicks.StairsHeading, stairs.Heading);
         // Level 1, then Level 2, then the stair whose level wasn't read; the demolished one left out
         Assert.Equal(["Level 1", "Level 2", FoundBesideTicks.NoLevel], stairs.Levels.Select(l => l.Level));
-        Assert.Equal(["s1", "s3"], stairs.Levels[0].Elements.Select(e => e.UniqueId));
+        Assert.Equal(["s1", "s3", "up"], stairs.Levels[0].Elements.Select(e => e.UniqueId));
         Assert.DoesNotContain("gone", stairs.Levels.SelectMany(l => l.Elements).Select(e => e.UniqueId));
-        Assert.Equal(4, found.Count);
+        Assert.Equal(5, found.Count);
         // the family stair is listed, said not measured (the stair read takes Revit Stairs only)
         Assert.True(stairs.Levels[2].Elements.Single().NotRead);
-        Assert.Equal("Gordium found 4 stairs: 2 on Level 1, 1 on Level 2, 1 with no level read.", FoundBesideTicks.Words(found));
+        Assert.Equal("Spiral stair family (not a Revit stair: not measured)", FoundBesideTicks.Line(stairs.Levels[2].Elements.Single(), stairs.Levels[2], stair: true));
+        // a stair that climbs several levels says so, so the upper levels never look stairless
+        Assert.Equal("Stair D (Level 1 to Level 3)", FoundBesideTicks.Line(stairs.Levels[0].Elements[2], stairs.Levels[0], stair: true));
+        Assert.Equal("Stair A", FoundBesideTicks.Line(stairs.Levels[0].Elements[0], stairs.Levels[0], stair: true));
+        Assert.Equal("Gordium found 5 stairs: 3 on Level 1, 1 on Level 2, 1 with no level read.", FoundBesideTicks.Words(found));
         // each level's Show all selects exactly that level's stairs, as FoundPanel builds it
         var step = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
         Assert.Contains("[.. level.Elements.Select(e => e.UniqueId)]", step, StringComparison.Ordinal);
@@ -64,16 +71,21 @@ public sealed class FoundBesideTicksTests
     }
 
     [Fact]
-    public void The_railings_are_listed_with_the_handrails_apart_from_the_guards()
+    public void The_railings_on_a_stair_are_listed_apart_from_the_others()
     {
         var found = Fact(Model(Drawn), Marks.AllGuards).Found;
         Assert.NotNull(found);
-        Assert.Equal([FoundBesideTicks.GuardsHeading, FoundBesideTicks.HandrailsHeading], found!.Groups.Select(g => g.Heading));
-        Assert.Equal(["g1"], found.Groups[0].Levels.SelectMany(l => l.Elements).Select(e => e.UniqueId));
-        Assert.Equal(["Level 1", "Level 2"], found.Groups[1].Levels.Select(l => l.Level));
-        Assert.Equal("Gordium found 1 guard and 2 handrails.", FoundBesideTicks.Words(found));
-        // a handrail is never counted as a guard: with only handrails drawn, the blank "no guards" tick is still asked
-        var handrailsOnly = Model([Stair("s1", "Level 1", 0), Railing(NoneTicksDrawn.Handrail, "h1", "Level 1", 0)]);
+        // named by where they are, as the checker reads them: a railing on a stair may be its handrail or a guard along it
+        Assert.Equal([FoundBesideTicks.OnStairHeading, FoundBesideTicks.OtherHeading], found!.Groups.Select(g => g.Heading));
+        Assert.Equal(["Level 1", "Level 2"], found.Groups[0].Levels.Select(l => l.Level));
+        Assert.Equal(["inplace", "g1"], found.Groups[1].Levels.SelectMany(l => l.Elements).Select(e => e.UniqueId));
+        Assert.Equal("Gordium found 2 railings on a stair and 2 other railings.", FoundBesideTicks.Words(found));
+        // an in-place or family railing is listed, said not measured, and never counted as a guard
+        var inplace = found.Groups[1].Levels[0];
+        Assert.Equal("Guard 42\" (not a Revit railing: not measured)", FoundBesideTicks.Line(inplace.Elements.Single(), inplace, stair: false));
+        Assert.Equal(1, NoneTicksDrawn.Of(Model(Drawn))[Marks.NoGuards.Guid]);
+        // a railing on a stair is never counted as a guard on no stair: with only those drawn, "no guards" is still asked
+        var handrailsOnly = Model([Stair("s1", "Level 1", 0), Railing(NoneTicksDrawn.StairRailing, "h1", "Level 1", 0)]);
         Assert.Equal(0, NoneTicksDrawn.Of(handrailsOnly)[Marks.NoGuards.Guid]);
         Assert.Contains(MoreFacts.Asked(SetupScreen.Build(handrailsOnly, [], null), null).Fields, f => f.Mark == Marks.NoGuards);
         // no other fact carries a list
@@ -126,7 +138,15 @@ public sealed class FoundBesideTicksTests
     {
         var marks = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
         Assert.Contains("Level = level?.Name, LevelElevation = level?.Elevation", marks, StringComparison.Ordinal);
-        Assert.Contains("is Stairs ? NoneTicksDrawn.Handrail : NoneTicksDrawn.Guard", marks, StringComparison.Ordinal);
+        // on a stair as the stair read takes it (StairReader.OnStair): a stair's own railings, or hosted by any stair,
+        // sketched ones too (orchestrator review of #659: only a Revit Stairs host was read as a stair)
+        Assert.Contains("ownRailings.Contains(r.Id) || r.HasHost && doc.GetElement(r.HostId)?.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs", marks, StringComparison.Ordinal);
+        Assert.Contains("Feature(OnStair(r) ? NoneTicksDrawn.StairRailing : NoneTicksDrawn.Guard, r, notRevit: false)", marks, StringComparison.Ordinal);
+        Assert.Contains(": Feature(NoneTicksDrawn.Guard, e, notRevit: true));", marks, StringComparison.Ordinal);
+        // a stair sketched the old way is measured (RevitInterior.LegacySketched), so never said "not measured"
+        Assert.Contains("notRevit: e is not Stairs && !RevitInterior.LegacySketched(doc, e)", marks, StringComparison.Ordinal);
+        Assert.Contains("BuiltInParameter.STAIRS_BASE_LEVEL_PARAM", marks, StringComparison.Ordinal);
+        Assert.Contains("BuiltInParameter.STAIRS_TOP_LEVEL_PARAM", marks, StringComparison.Ordinal);
         var step = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
         Assert.Contains("both.Children.Add(FoundPanel(found));", step, StringComparison.Ordinal);
         Assert.Contains("CauseCardsView.Link(words, () => _do.Zoom(ids))", step, StringComparison.Ordinal);

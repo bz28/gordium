@@ -661,7 +661,7 @@ internal static class Program
                         });
                     }
                     // GOD-82: beside "These are all the stairs" and "…all the guards and handrails", what Gordium found,
-                    // by level bottom up, each with Show; the handrails apart from the guards. The ticks stay blank: Show
+                    // by level bottom up, each with Show; the railings on a stair apart from the others. The ticks stay blank: Show
                     // selects in Revit and answers nothing
                     {
                         DrawnFeature F(string kind, string id, string name, string level, double z) =>
@@ -674,8 +674,8 @@ internal static class Program
                                 F(NoneTicksDrawn.Stair, "st1", "Stair A - 7\" max riser", "Level 1", 0),
                                 F(NoneTicksDrawn.Stair, "st3", "Stair C - 7\" max riser", "Level 1", 0),
                                 F(NoneTicksDrawn.Guard, "gd1", "Guard - 42\"", "Level 3", 20),
-                                F(NoneTicksDrawn.Handrail, "hr1", "Handrail - Pipe", "Level 1", 0),
-                                F(NoneTicksDrawn.Handrail, "hr2", "Handrail - Pipe", "Level 2", 10),
+                                F(NoneTicksDrawn.StairRailing, "hr1", "Handrail - Pipe", "Level 1", 0),
+                                F(NoneTicksDrawn.StairRailing, "hr2", "Handrail - Pipe", "Level 2", 10),
                             ],
                         };
                         var foundDraft = Filled(blank, "apartment");
@@ -689,10 +689,10 @@ internal static class Program
                             Check(lists.Count == 2, $"03p: a found list beside each of the two ticks ({lists.Count})");
                             string Head(Border b) => FindAll<TextBlock>(b).Where(t => Equals(t.Tag, MoreFactsStep.FoundWordsTag)).Select(TextOf).FirstOrDefault() ?? "";
                             var stairsList = lists.FirstOrDefault(b => Head(b).StartsWith("Gordium found 3 stairs", StringComparison.Ordinal));
-                            var railsList = lists.FirstOrDefault(b => Head(b) == "Gordium found 1 guard and 2 handrails.");
+                            var railsList = lists.FirstOrDefault(b => Head(b) == "Gordium found 2 railings on a stair and 1 other railing.");
                             Check(stairsList is not null && Head(stairsList) == "Gordium found 3 stairs: 2 on Level 1, 1 on Level 2.",
                                   $"03p: the stairs' line says how many on each level ({string.Join(" | ", lists.Select(Head))})");
-                            Check(railsList is not null, "03p: the railings' line says the guards and the handrails apart");
+                            Check(railsList is not null, "03p: the railings' line says those on a stair and the others apart");
                             // each list sits under its own tick's row, which is still blank
                             foreach (var (list, tick) in new[] { (stairsList, Marks.AllStairs), (railsList, Marks.AllGuards) })
                             {
@@ -710,9 +710,11 @@ internal static class Program
                             var elements = stairsList is null ? [] : FindAll<DockPanel>(stairsList).Where(d => Equals(d.Tag, MoreFactsStep.FoundElementTag)).ToList();
                             Check(elements.Count == 3 && elements.All(e => FindAll<Button>(e).Count(b => Equals(b.Tag, MoreFactsStep.FoundShowTag)) == 1),
                                   $"03p: each of the 3 stairs with its own Show ({elements.Count})");
-                            var heads = railsList is null ? [] : FindAll<TextBlock>(railsList).Select(TextOf).Where(t => t.StartsWith("Guards", StringComparison.Ordinal) || t.StartsWith("Handrails", StringComparison.Ordinal)).ToList();
-                            Check(heads.SequenceEqual([FoundBesideTicks.GuardsHeading + ": 1", FoundBesideTicks.HandrailsHeading + ": 2"]),
-                                  $"03p: the guards, then the handrails, apart ({string.Join(" | ", heads)})");
+                            var heads = railsList is null ? [] : FindAll<TextBlock>(railsList).Select(TextOf).Where(t => t.StartsWith("Railings on", StringComparison.Ordinal) || t.StartsWith("Other railings", StringComparison.Ordinal)).ToList();
+                            Check(heads.SequenceEqual([FoundBesideTicks.OnStairHeading + ": 2", FoundBesideTicks.OtherHeading + ": 1"]),
+                                  $"03p: the railings on a stair, then the others, apart ({string.Join(" | ", heads)})");
+                            Check(lists.All(l => FindAll<TextBlock>(l).Any(t => TextOf(t) == FoundBesideTicks.LinksWords)),
+                                  "03p: each list says linked models' stairs and railings aren't listed");
                             // Show selects in Revit, answers nothing
                             var zooms = p.Zooms;
                             var show = elements.Count > 0 ? FindAll<Button>(elements[0]).First(b => Equals(b.Tag, MoreFactsStep.FoundShowTag)) : null;

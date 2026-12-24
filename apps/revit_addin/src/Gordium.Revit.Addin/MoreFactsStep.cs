@@ -565,6 +565,8 @@ internal sealed class MoreFactsStep : ISetupStep
         {
             var none = new C.StackPanel();
             none.Children.Add(head);
+            if (found.Read)
+                none.Children.Add(Muted(FoundBesideTicks.LinksWords, top: 4, wrap: true));
             none.Children.Add(Muted(FoundBesideTicks.YoursWords, top: 4, wrap: true));
             box.Child = none;
             return box;
@@ -579,7 +581,7 @@ internal sealed class MoreFactsStep : ISetupStep
                 var line = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = FoundLevelTag };
                 if (level.Elements.Count > 1)
                 {
-                    var all = ShowLink($"Show all {level.Elements.Count}", $"Show all {level.Elements.Count} {g.Heading.ToLowerInvariant()} on {level.Level}",
+                    var all = ShowLink($"Show all {level.Elements.Count}", $"Show all {level.Elements.Count} {FoundBesideTicks.Noun(g)} on {level.Level}",
                                        [.. level.Elements.Select(e => e.UniqueId)]);
                     C.DockPanel.SetDock(all, C.Dock.Right);
                     line.Children.Add(all);
@@ -592,13 +594,14 @@ internal sealed class MoreFactsStep : ISetupStep
                     var show = ShowLink("Show", $"Show {e.Name} on {level.Level}", [e.UniqueId]);
                     C.DockPanel.SetDock(show, C.Dock.Right);
                     el.Children.Add(show);
-                    el.Children.Add(Words(e.NotRead ? $"{e.Name} ({FoundBesideTicks.NotReadWords})" : e.Name, Caption, wrap: true));
+                    el.Children.Add(Words(FoundBesideTicks.Line(e, level, stair: g.Heading == FoundBesideTicks.StairsHeading), Caption, wrap: true));
                     W.Automation.AutomationProperties.SetName(el, $"{e.Name}, {level.Level}");
                     inside.Children.Add(el);
                 }
             }
         }
-        inside.Children.Add(Muted(FoundBesideTicks.YoursWords, top: 8, wrap: true));
+        inside.Children.Add(Muted(FoundBesideTicks.LinksWords, top: 8, wrap: true));
+        inside.Children.Add(Muted(FoundBesideTicks.YoursWords, top: 4, wrap: true));
         var key = FoundShutKey(found.Tick);
         var fold = new C.Expander
         {

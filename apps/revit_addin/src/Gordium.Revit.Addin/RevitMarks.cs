@@ -81,49 +81,59 @@ internal static class RevitMarks
         Drawn = drawn?.Features,
         // what that read couldn't see (a link not loaded, a floor's outline not read): such a line is never "none"
         DrawnGaps = drawn?.Gaps ?? [],
-        // the stairs and the railings no stair hosts: Setup doesn't ask a blank "no stairs" or "no guards" tick while
-        // they are drawn (GOD-88)
+        // the stairs and the railings, each with its level: Setup doesn't ask a blank "no stairs" or "no guards" tick
+        // while they are drawn (GOD-88), and lists them beside "These are all …" (GOD-82)
         StairsAndRailings = ReadStairsAndRailings(doc),
     };
     }
 
-    /// <summary>Every model element in Stairs (a stair however drawn: one that isn't a Revit Stair said so), every Railing
-    /// no stair hosts (a guard, as the "no guards" tick reads one: GOD-88), and every Railing a stair hosts (its handrail:
-    /// GOD-82, listed beside "These are all the guards and handrails", never counted as a guard), each with its phase,
-    /// design option and level (a stair's base level; a railing's own, else its stair's). Null when they can't be listed:
-    /// then every tick is asked, as before, and the form says the list couldn't be made.</summary>
+    /// <summary>Every model element in Stairs (a stair however drawn: one Gordium's stair read doesn't measure, neither a
+    /// Revit Stair nor one sketched the old way (<see cref="RevitInterior.LegacySketched"/>), said so), and every element
+    /// in Railings: on a stair (hosted by one, component or sketched, or one of a stair's own railings, as
+    /// StairReader.OnStair reads it: a handrail, or a guard along the stair), or on none (a guard, as the "no guards" tick
+    /// reads one: GOD-88); one that isn't a Revit Railing (in-place or a family) listed, said not measured, never counted
+    /// as a guard. Each with its phase, design option and levels (a stair's base and top level, as the stair read takes
+    /// them; a railing's own, else its stair's). Null when they can't be listed: then every tick is asked, as before, and
+    /// the form says the list couldn't be made (GOD-82).</summary>
     private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)
     {
         try
         {
+            static bool Set(ElementId? id) => id is not null && id != ElementId.InvalidElementId;
             ElementId LevelId(Element e)
             {
-                var id = e switch
-                {
-                    Stairs => e.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId(),
-                    Railing => e.get_Parameter(BuiltInParameter.STAIRS_RAILING_BASE_LEVEL_PARAM)?.AsElementId(),
-                    _ => null,
-                };
-                if (id is null || id == ElementId.InvalidElementId)
+                var id = e.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs
+                    ? e.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId()
+                    : e.get_Parameter(BuiltInParameter.STAIRS_RAILING_BASE_LEVEL_PARAM)?.AsElementId();
+                if (!Set(id))
                     id = e.LevelId;
-                if ((id is null || id == ElementId.InvalidElementId) && e is Railing { HasHost: true } r && doc.GetElement(r.HostId) is { } host)
+                if (!Set(id) && e is Railing { HasHost: true } r && doc.GetElement(r.HostId) is { } host)
                     id = LevelId(host);
                 return id ?? ElementId.InvalidElementId;
             }
-            DrawnFeature Feature(string kind, Element e)
+            var stairs = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Stairs).WhereElementIsNotElementType()
+                .Where(e => !e.ViewSpecific).ToList();
+            // a stair's own railings (Revit's associated railings), as the stair read lists them (StairReader.OnStair)
+            var ownRailings = stairs.OfType<Stairs>().SelectMany(s => s.GetAssociatedRailings()).ToHashSet();
+            bool OnStair(Railing r) =>
+                ownRailings.Contains(r.Id) || r.HasHost && doc.GetElement(r.HostId)?.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs;
+            DrawnFeature Feature(string kind, Element e, bool notRevit)
             {
                 var level = doc.GetElement(LevelId(e)) as Level;
+                var top = kind == NoneTicksDrawn.Stair && e.get_Parameter(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM)?.AsElementId() is { } t && Set(t)
+                    ? doc.GetElement(t) as Level : null;
                 return new(kind, e.UniqueId, e.Name, e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
                 {
                     Level = level?.Name, LevelElevation = level?.Elevation,
-                    NotRevitStair = kind == NoneTicksDrawn.Stair && e is not Stairs,
+                    TopLevel = top is not null && level is not null && top.Id != level.Id ? top.Name : null,
+                    NotRevit = notRevit,
                 };
             }
-            var list = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Stairs).WhereElementIsNotElementType()
-                .Where(e => !e.ViewSpecific).Select(e => Feature(NoneTicksDrawn.Stair, e)).ToList();
-            list.AddRange(new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_StairsRailing).WhereElementIsNotElementType()
-                .OfType<Railing>().Where(r => !r.ViewSpecific)
-                .Select(r => Feature(r.HasHost && doc.GetElement(r.HostId) is Stairs ? NoneTicksDrawn.Handrail : NoneTicksDrawn.Guard, r)));
+            var list = stairs.Select(e => Feature(NoneTicksDrawn.Stair, e, notRevit: e is not Stairs && !RevitInterior.LegacySketched(doc, e))).ToList();
+            foreach (var e in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_StairsRailing).WhereElementIsNotElementType()
+                         .Where(e => !e.ViewSpecific))
+                list.Add(e is Railing r ? Feature(OnStair(r) ? NoneTicksDrawn.StairRailing : NoneTicksDrawn.Guard, r, notRevit: false)
+                                        : Feature(NoneTicksDrawn.Guard, e, notRevit: true));
             return list;
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
