@@ -2237,8 +2237,19 @@ public static class SetupChecklist
         string Blank(MarkDefinition m) => SetupWords.InBuildingWords(m.Description, noun);
         // each window and door asked, with the room it serves (sleeping rooms first), its size and what its mark holds, for
         // the tick boxes (GOD-21 idea 2, extended to the openings: Ben 2026-12-19); never one not asked (MootMarks)
-        string? Served(MarkedElement o) => side.TryGetValue(o.UniqueId, out var s)
-            ? (s.FromRoom is { } f && roomById.ContainsKey(f) ? f : s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null) : null;
+        // between a room and one maybe outdoors (a balcony, a porch drawn as a Room) the indoor room's, whichever side Revit
+        // calls From (round 3 of #681: a bedroom's balcony door swinging in served the balcony, and the bedroom was named
+        // as having no escape window linked)
+        string? Served(MarkedElement o)
+        {
+            if (!side.TryGetValue(o.UniqueId, out var s))
+                return null;
+            var from = s.FromRoom is { } f && roomById.ContainsKey(f) ? f : null;
+            var to = s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null;
+            if (from is not null && to is not null && MootMarks.MayBeOutdoors(roomById[from]) && !MootMarks.MayBeOutdoors(roomById[to]))
+                return to;
+            return from ?? to;
+        }
         // in the flat tick list's order (Ben, 2026-12-20): by apartment (or level), a bedroom's openings before the
         // others' so its windows sit together, then by room and mark; those serving no room last
         List<YesNoElement> Openings(IEnumerable<MarkedElement> of, MarkDefinition m, HashSet<string> moot) =>

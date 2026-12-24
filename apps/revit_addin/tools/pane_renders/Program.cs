@@ -1283,6 +1283,8 @@ internal static class Program
                                           && Part(cards[0], RoomsStep.UnlinkedHelpTag) == FlatTicks.UnlinkedHelp
                                           && Part(cards[0], RoomsStep.UnlinkedStatusTag) == FlatTicks.UnlinkedStatus,
                                           $"05j2: the bedroom with no window linked named at the top, \"To review\", with what to check in Revit ({cards.Count})");
+                                    if (cards.Count != 1)
+                                        return;                                 // the rest reads the one card
                                     var amber = ((SolidColorBrush)p.View.FindResource(PanelTokens.StatusReview)).Color;
                                     var status = FindAll<TextBlock>(cards[0]).First(t => Equals(t.Tag, RoomsStep.UnlinkedStatusTag));
                                     Check(status.Foreground is SolidColorBrush sb && sb.Color == amber, "05j2: \"To review\" in the review colour");

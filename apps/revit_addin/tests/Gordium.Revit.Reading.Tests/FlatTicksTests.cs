@@ -343,6 +343,33 @@ public sealed class FlatTicksTests
     }
 
     [Fact]
+    public void An_opening_between_a_bedroom_and_a_balcony_is_the_bedroom_s_whichever_side_revit_calls_from()
+    {
+        // round 3 of #681: Revit's From room of a door swinging in is the balcony; it served the balcony, so the bedroom
+        // was named "no escape window linked" though the door beside it may be its escape opening
+        foreach (var (from, to) in new[] { ("bal", "102-1"), ("102-1", "bal") })
+        {
+            var model = new RevitModel
+            {
+                Document = "flats",
+                Marked =
+                [
+                    Room("101-1", "Bedroom", "101-1", true), Room("101-2", "Living", "101-2", false),
+                    Room("102-1", "Bedroom", "102-1", true), Room("102-2", "Living", "102-2", false),
+                    Room("bal", "Balcony", "102-3", false), Window("wn01", 3, 5, "Casement"), Door("d1"),
+                ],
+                ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            };
+            var lines = SetupChecklist.Build(model, [new("wn01", "101-1", null, "l1", "Level 1", 0), new("d1", from, to, "l1", "Level 1", 0)],
+                                             "building", routes: true);
+            var escape = lines.Single(l => l.Key == "escape_opening");
+            Assert.Empty(FlatTicks.Unlinked(escape, null));
+            Assert.Equal(["d1"], escape.NeedsOne.Single(g => g.Key == "102-1").Members);
+            Assert.StartsWith("Bedroom", escape.YesNo.Single(e => e.Id == "d1").Place, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public void A_bedroom_with_no_window_linked_stays_to_review_whatever_is_ticked()
     {
         var escape = Unlinked();
