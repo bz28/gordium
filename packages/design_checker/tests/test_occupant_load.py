@@ -3199,3 +3199,36 @@ def test_review_round_3_of_677_a_rooms_bound_where_its_routes_or_floor_arent_kno
     occupant_load.apply(over, _library_floor(True), FACTORS, INCREASE_OPEN)
     y_why = _door(over, "y")["not_measured"]["moe_door_occupant_load"]
     assert occupant_load.DOOR_FLOOR_PHRASE in y_why and "gross-function" not in y_why, y_why
+
+
+def _fits_run(gross: float, functions=("business", "business")):
+    parts, desc = _story(gross=gross, areas=(3515.0, 3515.0), functions=functions)
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    story = parts["story"][0]
+    return (_values(story, "story_occupant_load"), [_values(p, "space_occupant_load") for p in parts["space"]],
+            " ".join(str(w) for p in parts["story"] + parts["space"] for w in (p.get("not_measured") or {}).values()))
+
+
+@pytest.mark.parametrize("functions", [("business", "business"), ("business", "classroom")])
+def test_rooms_over_the_floor_by_float_noise_still_fit_and_count_as_the_rooms_floor(functions):
+    """GOD-205 (from #665's `fits`, debdfe383): rooms of 7,030 sq ft on a floor measured 7,029.9999 (the noise of their
+    outlines' areas) fit it, within FITS_SLACK (Revit's 1/256 ft short-curve tolerance, a foot long): every figure is
+    given, never "add up to more", and each is the one the rooms' own 7,030 sq ft floor gives (the larger), never
+    fewer people than the floor as measured would; a floor of exactly 7,030 gives the same."""
+    noisy, exact = _fits_run(7030.0 - 1e-4, functions), _fits_run(7030.0, functions)
+    assert noisy[0] and all(noisy[1]), noisy
+    assert occupant_load.AREAS_OVER not in noisy[2], noisy[2]
+    assert noisy[:2] == exact[:2], (noisy, exact)
+    at_edge = _fits_run(7030.0 - occupant_load.FITS_SLACK, functions)       # over by the slack itself: fits
+    assert at_edge[:2] == exact[:2] and occupant_load.AREAS_OVER not in at_edge[2], at_edge
+
+
+@pytest.mark.parametrize("over", [0.01, 1.0, 2 * (1 / 256)])
+def test_rooms_truly_over_the_floor_still_give_no_share(over):
+    """GOD-205, the other way: rooms over the floor by more than FITS_SLACK (two of its strips, a hundredth of a
+    square foot, a square foot) are rooms overflowing it (an outline over another's or the walls): no share of the floor
+    is given, the story says the rooms add up to more, as before the slack."""
+    story, rooms, said = _fits_run(7030.0 - over)
+    assert occupant_load.AREAS_OVER in said, said
+    assert not all(rooms), rooms
+    assert occupant_load.FITS_SLACK == 1 / 256 and over > occupant_load.FITS_SLACK
