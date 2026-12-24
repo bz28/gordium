@@ -69,12 +69,13 @@ class _Disk:
 def worker():
     """Re-validation on, as `python -m design_checker serve` turns it on; off and finished afterwards."""
     with revalidation._lock:
-        revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None, pending=set())
+        revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None, pending=set(), asked={},
+                                   held=None)
     yield
     revalidation.stop()
     assert revalidation.wait(30)
     with revalidation._lock:
-        revalidation._state.update(failed={}, files=None, changed=None, looked=None)
+        revalidation._state.update(failed={}, files=None, changed=None, looked=None, pending=set(), asked={}, held=None)
 
 
 def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_the_full_rows(monkeypatch, tmp_path,
@@ -137,6 +138,13 @@ def test_a_law_still_not_current_after_a_publish_that_said_nothing_is_failed_not
         mine = _mine(check_site(_site(), dict(FACTS), interior=house))
         assert mine[0]["name"] == "Egress rules" and "couldn't be validated (" in mine[0]["reason"]
         assert "no certificate at" in mine[0]["reason"] and disk.calls == [1]
+    # and tried again later, never failed for good: a file no watch counts (an Office owner file a certificate lists,
+    # GOD-191) can make it so and go again unseen (skeptic round of #653)
+    key = revalidation._key(disk.folder, disk.book)
+    assert revalidation._state["failed"][key][1] < float("inf")
+    monkeypatch.setattr(revalidation, "_now", lambda: revalidation.time.monotonic() + 10 ** 6)
+    disk.stale = False
+    assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
 
 
 def _watching(monkeypatch, tmp_path):
@@ -145,17 +153,28 @@ def _watching(monkeypatch, tmp_path):
     root = tmp_path / "repo"
     code = root / "packages/model_measurement/model_measurement/plugin_measuring.py"   # one imported only at a check
     law = root / "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"
-    for f, text in ((code, "old = 1\n"), (law, "- id: r310\n  verdict: not_stricter\n"),
-                    (root / "docs/research/a.md", "# A\n")):
+    for f, real in ((code, REPO / "packages/model_measurement/model_measurement/plugin_measuring.py"),
+                    (law, REPO / "regulations/jurisdictions/new_york/new_york_state/records/"
+                                 "rcnys_rules_appendix_bo_can_tighten.yaml"), (root / "docs/research/a.md", None)):
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(text, encoding="utf-8")
+        f.write_bytes(real.read_bytes() if real else b"# A\n")     # the real bytes: the certificates are of them
     monkeypatch.setattr(revalidation, "REPO", root)
     monkeypatch.setattr(revalidation, "LOOKED_S", 0.0)
     files = revalidation._files_now()
     assert len(files) == 3
     with revalidation._lock:
-        revalidation._state["files"] = files
+        # the certificates' files held against the real repo's, as the worker started with them (status: `hashes`)
+        revalidation._state.update(files=files, held=_real_files())
     return root, code, law
+
+
+_REAL: dict = {}
+
+
+def _real_files() -> dict:
+    if not _REAL:
+        _REAL.update(revalidation.watched.files_now())
+    return dict(_REAL)
 
 
 def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_says_restart(monkeypatch, tmp_path,
@@ -222,9 +241,11 @@ def test_a_spreadsheet_or_document_open_beside_the_files_never_says_restart(monk
     "~$name" beside it, an editor's backup "name~" or autosave "#name#", never count."""
     disk = _Disk(monkeypatch, tmp_path)
     root, code, law = _watching(monkeypatch, tmp_path)
-    for name in ("~$ithaca_city_rules.xlsx", "can_tighten.yaml~", "#can_tighten.yaml#"):
+    for name in ("~$ithaca_city_rules.xlsx", "~$notes.DOCX", "can_tighten.yaml~", "#can_tighten.yaml#"):
         (law.parent / name).write_bytes(b"owner")
     assert revalidation.changed_since_start() == []
+    (law.parent / "~$x.yaml").write_text("- id: r1\n", encoding="utf-8")       # read by the rule compile (#656)
+    assert revalidation.changed_since_start() == ["regulations/jurisdictions/new_york/new_york_state/records/~$x.yaml"]
     disk.go.set()
 
 
@@ -556,3 +577,102 @@ def test_a_file_whose_time_is_ahead_of_the_clock_is_not_said_written_since_the_s
     assert revalidation.changed_since_start() == []
     disk.go.set()
     assert revalidation.wait(30)
+
+
+def test_a_law_out_of_date_to_a_check_but_current_to_the_re_validation_is_failed_not_running_forever(
+        monkeypatch, tmp_path, worker):
+    """A rulebook named another way (its case on Windows, a ".."): frozen() says stale, the run finds it current. Said
+    why and tried again later, never "being re-validated" at every check with a full read of the files each time."""
+    disk = _Disk(monkeypatch, tmp_path)
+    disk.stale = False                                          # current to the run
+    seen = ["the rulebook changed: r-1a.yaml"]                  # out of date to the check
+    assert revalidation.status(disk.folder, disk.book, seen)["state"] == revalidation.RUNNING
+    assert revalidation.wait(30) and disk.calls == []
+    assert revalidation.status(disk.folder, disk.book, seen) == {"state": revalidation.FAILED, "why": seen}
+    assert revalidation.wait(0)                                 # and no run started for it
+    disk.go.set()
+
+
+def test_the_worker_looks_at_its_files_before_it_imports_any_of_gordium():
+    """__main__ takes the snapshot (FIRST_LOOK, rule_format/watched.py loaded by its path) before its first import of
+    Gordium's, which reads some files: what those imports read is what it looked at, or a change the next look finds
+    (a save or a time-keeping copy landing while it loads; skeptic round of #653). watched.py imports nothing of
+    Gordium's."""
+    import ast
+    main = ast.parse((REPO / "packages/design_checker/design_checker/__main__.py").read_text(encoding="utf-8"))
+    ours = {"rule_format", "design_checker", "model_measurement", "project_report", "site_lookup", "envelope_builder"}
+    order = []
+    for node in main.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "FIRST_LOOK" for t in node.targets):
+            order.append("look")
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [node.module or ""] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names]
+            if any(n.split(".")[0] in ours for n in names):
+                order.append("import")
+    assert order and order[0] == "look", order
+    tree = ast.parse((REPO / "packages/rule_format/rule_format/watched.py").read_text(encoding="utf-8"))
+    imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    imported |= {(n.module or ".").split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    assert imported <= {"hashlib", "os", "pathlib"}, imported
+
+
+def test_a_file_changed_while_the_worker_loads_says_restart(monkeypatch, tmp_path, worker):
+    """The snapshot taken before the imports (start(first=...)); a file then replaced while it loads, even by a copy
+    that kept an old time: its next look says changed, nothing published."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    first = revalidation._files_now()
+    with revalidation._lock:
+        revalidation._state.update(files=None, changed=None)
+    law.write_text("- id: r310\n  verdict: is_stricter\n", encoding="utf-8")
+    os.utime(law, ns=(10 ** 18, 10 ** 18))                      # an old time, kept by the copy
+    revalidation.start(None, first)
+    assert revalidation.changed_since_start() == [
+        "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"]
+    assert revalidation.wait(30) and disk.calls == []
+    disk.go.set()
+
+
+def test_a_first_look_that_couldnt_read_the_files_says_so(monkeypatch, tmp_path, worker):
+    disk = _Disk(monkeypatch, tmp_path)
+    with revalidation._lock:
+        revalidation._state.update(files=None, changed=None)
+    revalidation.start(None, PermissionError("locked"))
+    got = revalidation.status(disk.folder, disk.book, [])
+    assert got["state"] == revalidation.CHANGED and revalidation.restart_words(got["why"]) == revalidation.UNREADABLE_WORDS
+    disk.go.set()
+
+
+def test_a_current_certificate_of_files_other_than_the_worker_started_with_says_restart(monkeypatch, tmp_path, worker):
+    """Whoever published it and whenever (another process within the 2 s between looks, a file changed and changed
+    back during this worker's own publish, a copy that kept a file's time and size): a certificate is used only if every
+    file it is of has the bytes this worker started with (frozen()'s `hashes` against the start's), else every law says
+    to restart (skeptic round of #653)."""
+    disk = _Disk(monkeypatch, tmp_path)
+    disk.stale = False
+    got = published.frozen(disk.folder, disk.book)
+    assert got["problems"] == [] and got["hashes"]
+    files = revalidation._files_now()
+    with revalidation._lock:
+        revalidation._state["files"] = files
+    assert revalidation.status(disk.folder, disk.book, [], got["hashes"]) is None          # its files: used
+    name = next(n for n in got["hashes"] if n.endswith(".yaml"))
+    other = {**got["hashes"], name: "0" * 64}                    # a certificate of another version of one file
+    found = revalidation.status(disk.folder, disk.book, [], other)
+    assert found == {"state": revalidation.CHANGED, "why": [name]}
+    law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
+    assert law["rules"] == []                                    # and it stands for every law
+    disk.go.set()
+
+
+def test_a_check_asked_during_a_run_is_not_failed_by_the_next_one(monkeypatch, tmp_path, worker):
+    """A law a check finds stale while a run publishes it is told RUNNING, not remembered: the next run (of another
+    law) never fails it with the old mid-publish problems (skeptic round of #653)."""
+    disk = _Disk(monkeypatch, tmp_path)
+    assert revalidation.status(disk.folder, disk.book, ["stale"])["state"] == revalidation.RUNNING   # run 1 starts
+    assert revalidation.status(disk.folder, disk.book, ["stale, mid-publish"])["state"] == revalidation.RUNNING
+    disk.go.set()
+    assert revalidation.wait(30)
+    assert revalidation._state["asked"] == {}
+    revalidation._run()                                          # a later run: L current, nothing asked
+    assert revalidation._key(disk.folder, disk.book) not in revalidation._state["failed"]

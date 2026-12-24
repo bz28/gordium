@@ -2102,33 +2102,9 @@ _repo_file_names: set[str] | None = None
 # Names that are no file of the repo's own: made by tools as they run (Python's caches, pip's egg-info, the add-in's
 # build and test folders, hidden files such as a publish's lock), and what `python -m rule_format publish` writes (the
 # 7_published_rulebooks folders while rules are draft, their certificates). The walk below skips them, and so do the
-# folder listings a published law's certificate keeps (rule_format/published.py): one rule for both, so a certificate
-# never leaves out a name this walk could see, and publishing never changes what it sees.
-# Every name the repo's .gitignore files ignore is one (test_published pins it): Rhino's lock and backup files beside
-# an open model (review round 2) are no more the repo's than a Python cache. Except a name Python can import: a
-# compiled module (.pyd, .pyc) beside a validator's .py is imported in its place, so it must change the listing
-# (review round 3); Python's own caches are in __pycache__, left out whole.
-# The Revit pane's apartment answers are made before the C# tests and the pane renders (apps/revit_addin/tools/evals/
-# make_apartment_answer.py, gitignored) in a folder Maine's compile walks: made after a publish, either would otherwise
-# make that certificate stale.
-GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rulebooks", "venv", "dist", "build",
-                   "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json",
-                   # and the twelve-unit with nothing stated (make_apartment_answer.py, the pane renders' "unstated" answer)
-                   "twelve_unit_apartment_unstated_check_answer.json",
-                   # and the four-unit stated as a house of Group A-1 (make_apartment_answer.py four_unit_use_conflict)
-                   "four_unit_use_conflict_check_answer.json",
-                   # and its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
-                   "four_unit_use_read_check_answer.json",
-                   # and the pane renders' made-up near-limit readings (make_near_limit_answer.py)
-                   "near_limit_check_answer.json")
-PUBLISHED_SUFFIX = ".published.json"
-# "_five_facts_check_answer.json": the pane's tests' answers with the five facts stated, made by
-# apps/revit_addin/tools/evals/make_five_facts_answers.py and gitignored, as the apartment answers above are
-GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak", "_five_facts_check_answer.json")
-
-
-def generated_name(name: str) -> bool:
-    return name.startswith(".") or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES)
+# the names every walk of the repo leaves out (GENERATED_NAMES, PUBLISHED_SUFFIX, GENERATED_SUFFIXES, generated_name)
+# live in watched.py, which imports nothing of Gordium's: the worker looks at its files before it loads any of them
+from .watched import GENERATED_NAMES, GENERATED_SUFFIXES, PUBLISHED_SUFFIX, generated_name  # noqa: E402,F401
 
 
 # What a publish's fresh compile records (rule_format/published.py): every name _in_repo was asked, with its answer.

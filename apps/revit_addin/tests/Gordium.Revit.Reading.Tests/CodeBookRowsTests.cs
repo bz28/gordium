@@ -475,6 +475,18 @@ public sealed class CodeBookRowsTests
         var refused = Law("egress.rules", "needs_review");
         refused["rule"] = "—";
         Assert.Equal(CodeBookRun.RulesNotUsed, CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", Zoned(), refused))[BC]);
+        // its rules unused for a reason with something to do (PR #653): the line says what, not "couldn't be used"
+        foreach (var words in new[] { "Gordium's files changed while Revit was open, close and reopen Revit to check with them",
+                                      "its rules are being re-validated, check again in a few minutes" })
+        {
+            var told = Law("egress.rules", "needs_review");
+            told["rule"] = "—";
+            told["down"] = words;
+            var downTold = CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", Zoned(), told));
+            Assert.Equal(words, downTold[BC]);
+            Assert.Contains($"NY Building Code 2025 (egress didn't run: {words})",
+                            CodeBookRows.CoverageLine(ran, codes, null, downTold), StringComparison.Ordinal);
+        }
         // the law ran (a rule of it with a result, no line saying it didn't): it stays under Checked
         var ranDown = CodeBookRun.DownOf(CalmPaneTests.Answer("complies", Zoned(), Law("e1", "complies")));
         Assert.Empty(ranDown);

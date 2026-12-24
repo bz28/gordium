@@ -369,7 +369,7 @@ def tables(project_path: Path) -> dict:
     got = frozen(j, book_path)
     shown = book_path.relative_to(REPO) if book_path.is_relative_to(REPO) else book_path
     # the worker publishing it again in the background (rule_format/revalidation.py, GOD-185 part 3): said plainly
-    again = revalidation.status(j, book_path, got["problems"]) or {}
+    again = revalidation.status(j, book_path, got["problems"], got.get("hashes")) or {}
     if again.get("state") == revalidation.CHANGED:      # the same words as each law's (egress.RESTART_WORDS)
         raise ValueError(f"{revalidation.restart_words(again['why'])}. "
                          f"The zoning rules ({shown}) weren't used ({'; '.join(again['why'][:3])})")

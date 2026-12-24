@@ -87,6 +87,10 @@ REVALIDATION_FAILED = "None of the {title} rules was used: they couldn't be vali
 # (rule_format/revalidation.py), so rules are never checked by a worker holding another version of either
 RESTART_NAME = "{short} rules: restart to use them"
 RESTART = "{words}. None of the {title} rules was used in this check, so review this law for now ({why})"
+# why the law didn't run, in a few words, for the pane's line under the verdict ("Not checked: NY Building Code 2025
+# (egress didn't run: …)", Revit CodeBookRun.DownOf): what to do, where it isn't the rules that are wrong (live check
+# of #653: "its rules couldn't be used" read like a broken install, the restart hidden in the law's own row)
+REVALIDATING_DOWN = "its rules are being re-validated, check again in a few minutes"
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "
@@ -169,7 +173,7 @@ def laws(jurisdiction) -> dict:
             law["problems"] = [NO_RULES.format(folder=law["key"])]
         else:
             got = frozen(folder, book, memo=memo)
-            again = revalidation.status(folder, book, got["problems"])
+            again = revalidation.status(folder, book, got["problems"], got.get("hashes"))
             if again and again.get("state") == revalidation.RUNNING and not got["problems"]:
                 # just published by this worker, not yet checked against the files: not used yet
                 got = {"problems": list(again["why"]), "documents": {}, "kinds": {}, "book": None}
@@ -1089,9 +1093,12 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
                  revalidation.CHANGED: RESTART}.get(state) or (UNPUBLISHED if law.get("unpublished") else BAD_RULES)
         name = {revalidation.RUNNING: REVALIDATING_NAME, revalidation.CHANGED: RESTART_NAME}.get(state,
                                                                                                     "{short} rules")
+        restart = revalidation.restart_words(again.get("why") or [])
+        down = {revalidation.RUNNING: REVALIDATING_DOWN,
+                revalidation.CHANGED: restart.replace(" was open: ", " was open, ")}.get(state)
         return [_own_item(law, f"{law['short'].lower()}.rules", name.format(short=law["short"]), present.REVIEW,
-                          words.format(title=law["title"], why=why,
-                                       words=revalidation.restart_words(again.get("why") or [])))]
+                          words.format(title=law["title"], why=why, words=restart),
+                          **({"down": down} if down else {}))]
     claims = measured.get("has_none") or {}
     got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"))
     rows += got["rows"]
