@@ -980,12 +980,18 @@ def test_the_1031_2_count_row_says_it_counts_the_openings_only_and_names_the_row
     rid = "general.bc_1031_2_escape_opening_where_required"
     rules, allowed = _rules_by_id()
     _, passed = _rows_1031(_bedroom_and_closet(room="bed"))
+    [row] = passed[rid]
+    assert row["outcome"] == "pass" and row["rests_on"] == [_COUNT_ONLY]
+    assert each_part.line(row, rules[rid], {}, allowed).endswith(f"({_COUNT_ONLY})")
+    # a room with none counted has no openings to say it of: its fail, or its pass on its story (round 1: "complies
+    # (this counts the escape openings only…)" for a fifth-story bedroom with no window), says nothing of them
     _, failed = _rows_1031(_no_window_of_its_own())
-    for rows, outcome in ((passed, "pass"), (failed, "fail")):
-        [row] = rows[rid]
-        assert row["outcome"] == outcome
-        assert row["rests_on"] == [_COUNT_ONLY]
-        assert each_part.line(row, rules[rid], {}, allowed).endswith(f"({_COUNT_ONLY})")
+    assert [r["outcome"] for r in failed[rid]] == ["fail"] and not failed[rid][0].get("rests_on")
+    room, _ = _rows_1031(_no_window_of_its_own())
+    room["measures"]["sleeping_room_fourth_or_higher"] = True
+    from rule_format import parts as part_rules
+    [high] = part_rules.rows(rules[rid], {"sleeping_room": [room]}, {"occupancy_group": "R-3"}, allowed)
+    assert high["outcome"] == "pass" and not high.get("rests_on")
     # a count not made (an opening whose room isn't known) says no count: its reason says why instead
     _, unsure = _rows_1031(_bedroom_and_closet(room_unsure=_UNSURE))
     assert [r["outcome"] for r in unsure[rid]] == ["needs_review"] and not unsure[rid][0].get("rests_on")
@@ -1005,9 +1011,11 @@ def test_the_count_row_names_the_row_for_where_they_lead_by_the_rulebook_s_title
     escape_openings.link(p, desc, renamed)
     room = next(r for r in p["sleeping_room"] if r["id"] == "bed (sleeping room)")
     assert room["rests_on"][escape_openings.COUNT].endswith('"Where escape openings lead"')
-    # linked again: said once, never stale
+    # linked again: said once, never stale; and gone where no count is made then (its openings not read)
     escape_openings.link(p, desc, list(rules.values()))
     assert room["rests_on"][escape_openings.COUNT] == _COUNT_ONLY
+    escape_openings.link({k: v for k, v in p.items() if k != "emergency_escape_opening"}, desc, list(rules.values()))
+    assert escape_openings.COUNT not in room.get("rests_on", {})
 
 
 def test_the_where_they_lead_flag_s_reason_reads_plainly():

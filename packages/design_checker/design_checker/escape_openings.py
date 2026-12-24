@@ -80,7 +80,7 @@ COMPLIES = "opening_room_other_compliant"           # section group 8d: on each 
 COUNT = "sleeping_room_compliant_openings"           # section group 8d: on each sleeping room
 # GOD-211: the count is of openings that meet the size and sill limits only; where each opens (BCNYS 1031.2: "directly
 # into a public way or to a yard or court that opens to a public way, or to an egress balcony that leads to a public
-# way") is the flag general.bc_1031_2_openings_to_public_way, a person's check for every R-2, R-3 and R-4 building.
+# way") is the flag general.bc_1031_2_openings_to_public_way, a person's check wherever 1031.2 applies.
 # Said beside the count's every row (`rests_on`, never holding a pass: rule_format.parts._rests_on), so a row that
 # passes on an outside window never reads as saying where the window leads (a balcony not drawn as a Room is outside to
 # the model)
@@ -363,7 +363,10 @@ def _compliance(parts, rooms: list, openings, rules) -> None:
             answers.append(None)
         if True in answers or None not in answers:
             m[COUNT] = answers.count(True)
-            _own_map(r, "rests_on")[COUNT] = COUNT_ONLY.format(title=lead)
+            # said only where a pass can rest on the openings counted (round 1 of GOD-211: a room with none, failing
+            # or passing on its story, has no openings to say it of)
+            if m[COUNT] >= 1:
+                _own_map(r, "rests_on")[COUNT] = COUNT_ONLY.format(title=lead)
         else:
             why[COUNT] = _unknown_why(pairs, held)
     for o in openings if isinstance(openings, list) else []:
