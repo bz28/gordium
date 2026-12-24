@@ -347,6 +347,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>Whether the pane shows the Setup form now.</summary>
     internal static bool ShowsSetup() => _view?.ShowsSetup == true;
 
+    /// <summary>Whether the pane is shown now (GOD-181's line): WPF's IsVisible, false when the pane is closed, true when
+    /// docked in front or floating; for a pane tabbed behind another, as Revit's docking sets it (PR #664's live check 4).</summary>
+    internal static bool PaneShown() => _view?.IsVisible == true;
+
     /// <summary>A Look up doubts the district on the field of <paramref name="doc"/>: the answer Check may show again
     /// forgotten (Check runs, and the setup gate asks for the district first), and the results held for it greyed, saying
     /// why (ScreenOne.DoubtedSince). Never the old passes shown as current on a district now in doubt.</summary>

@@ -122,7 +122,7 @@ internal static class AnswerSwitch
             {
                 // WPF closes the list, then selects the highlighted line: that selection is the pick
                 committing = true;
-                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Input);
+                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Loaded);
             }
         };
     }
