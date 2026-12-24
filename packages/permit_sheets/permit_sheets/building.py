@@ -255,7 +255,6 @@ def words_area(area) -> str:
 LOWER_ONLY = "at least {low} from its own area; its grossed-up reading needs the story's gross area, not measured"
 # a gross room overlapping another (GOD-194): its least is its area less the floor it shares, and no share is worked out
 OVERLAP_LOWER = "at least {low} from {whose}; its grossed-up reading isn't worked out: the story's rooms overlap"
-OVERLAP_UNREAD_NOTE = "not worked out: whether the story's rooms overlap one another couldn't be read"
 OWN_UNKNOWN = "its own load only: anyone whose way out passes through it would add (1004.2), and who isn't known"
 OWN_ONLY = ("its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes "
             "aren't measured")
@@ -414,12 +413,10 @@ def occupant_loads(got: dict) -> list[dict]:
                 ((entry or {}).get("factor"), (entry or {}).get("area"))
             area = (p.get("measures") or {}).get("space_floor_area")
             row = room_load(p, fn, entry)
+            # where whether the rooms overlap isn't read (or a room is on no story), occupant_load gives a gross room
+            # no least at all, so no row says one (review rounds 4 to 6)
             lap = (s.get("more") or {}).get(occupant_load.ROOMS_OVERLAP)
-            if isinstance(lap, str) and row.get("at_least") is not None:
-                # whether the rooms overlap isn't read: a gross room's least isn't known either (another room may
-                # take in some of its floor), so none is said (review round 4)
-                row.update(low=None, at_least=None, note=OVERLAP_UNREAD_NOTE)
-            elif lap and row.get("at_least") is not None and \
+            if isinstance(lap, dict) and lap and row.get("at_least") is not None and \
                     row.get("note") == LOWER_ONLY.format(low=row["at_least"]):   # (review round 4: a gross room
                 row["note"] = OVERLAP_LOWER.format(low=row["at_least"], whose="its own area")   # beside an overlap)
             rows.append({"id": p["id"], "name": p.get("name") or p["id"],
@@ -458,7 +455,8 @@ def occupant_loads(got: dict) -> list[dict]:
                 words_ += "" if words_.endswith("NEEDS REVIEW") else ": NEEDS REVIEW"
         else:
             least = sum(r.get("sum_low", r["low"]) for r in rows if r.get("sum_low", r["low"]) is not None)
-            if isinstance((s.get("more") or {}).get(occupant_load.ROOMS_OVERLAP), str):
+            if isinstance((s.get("more") or {}).get(occupant_load.ROOMS_OVERLAP), str) or \
+                    (s.get("more") or {}).get(occupant_load.ROOMS_ON_NO_STORY):
                 least = None        # whether its rooms overlap isn't read: their outlines may share floor (GOD-194)
             total, status = None, NR
             words_ = (f"at least {least}: NEEDS REVIEW" if least else "NEEDS REVIEW")

@@ -53,7 +53,8 @@ import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from design_checker.outline_areas import MANY_OUTSIDE, ONE_OUTSIDE, named   # one naming of the rooms outside (GOD-173)
-from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_BEYOND, ROOMS_OUTSIDE, ROOMS_OVERLAP, ROUTES_NOT_MEASURED
+from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_BEYOND, ROOMS_ON_NO_STORY, ROOMS_OUTSIDE, ROOMS_OVERLAP, \
+    ROUTES_NOT_MEASURED
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
@@ -155,6 +156,9 @@ ROOMS_OUTSIDE_NET_WORDS = ("{who} ({names}) {lie} partly or wholly outside the s
 ROOMS_OVERLAP_WORDS = ("the rooms {names} overlap one another (floor drawn inside more than one room's outline), "
                        "so whose floor that is, and the story's area outside every room, can't be told: the "
                        "story's occupant load{share} can't be worked out until they are drawn apart")
+NO_STORY_OVERLAP = ("{what} {names}, which no story holds, may lie on this one, over its rooms, so the story's "
+                    "occupant load{share} can't be worked out until {it} placed on a level")
+NO_STORY_WHAT = {1: ("the room or enclosed space", "it is"), 2: ("the rooms or enclosed spaces", "they are")}
 OVERLAP_SHARE = " and the gross-function rooms' share of its floor"   # (where a room on the story has a gross factor)
 LEAST = "occupant_load_least"   # a `more` key: an overlapping room's least, its area less the floor it shares (GOD-194)
 # GOD-197: a story whose gross floor area isn't measured, where 1004.5.1's increase isn't ruled out: the whole floor's
@@ -610,13 +614,17 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         # floor two rooms both take in (GOD-194): whose it is can't be told, so no share and no count of the story
         lap = (story.get("more") or {}).get(ROOMS_OVERLAP)
         shared = lap if isinstance(lap, dict) else {}     # room id -> sq ft another room's outline also takes in
+        # a room on no story may lie on this one, over its rooms (review rounds 4, 5): whether its rooms' floor is
+        # all theirs isn't known, nor any least of a gross room's, so neither count nor lower reading is given
+        nowhere = (story.get("more") or {}).get(ROOMS_ON_NO_STORY) or []
+        unread_lap = isinstance(lap, str) or bool(nowhere)
         counted = {p["id"] for p, e, _ in plan if e}
         net_in = net_area - sum(past.get(p["id"], 0.0) for p, e, _ in plan if e and e["area"] == "net")
         gross_in = gross_area - sum(past.get(p["id"], 0.0) for p, e, _ in plan if e and e["area"] == "gross")
         fits = gross is not None and gross >= net_in + gross_in    # the rooms' areas inside the outline fit in it
         floor = (gross + sum(past.values())) if fits else None
         base = ((gross - net_in + sum(v for k, v in past.items() if k not in counted)) if fits and gross_in > 0
-                and not outside and not lap else None)  # the floor the gross rooms share
+                and not outside and not lap and not nowhere else None)  # the floor the gross rooms share
         share = (base / gross_in) if base is not None else None
         no_load = {id(p) for p, e, _ in plan if e is None}          # exits, and support rooms with no function
         host_of = {p["id"]: (p.get("more") or {}).get("served_through") for p in mine}
@@ -638,6 +646,13 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                     "; ".join(([GROSS_NOT_MEASURED] if gross is None and gross_area else []) +   # (review round 3: both)
                               [_overlap_words(lap, names_here, gross_area == 0)]) if lap else
                     GROSS_NOT_MEASURED if gross is None else AREAS_OVER)
+        if nowhere:                                   # (review round 5: its own reason, the rooms named; the
+            # rooms adding up to more than the floor only when they do)
+            no_share = "; ".join(([no_share] if no_share != AREAS_OVER or not fits else []) +
+                                 [NO_STORY_OVERLAP.format(names=", ".join(nowhere),
+                                                          what=NO_STORY_WHAT[min(len(nowhere), 2)][0],
+                                                          it=NO_STORY_WHAT[min(len(nowhere), 2)][1],
+                                                          share="" if gross_area == 0 else OVERLAP_SHARE)])
         for p, e, a in plan:
             if e is None:
                 if p["id"] in served:                 # a closet others are served through: theirs is its load
@@ -652,7 +667,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             # rooms it passes through too (never a reading under it: review rounds 1, 2), a gross room its least as its
             # lower reading (no share)
             least = max(a - shared.get(p["id"], 0.0), 0.0) / e["factor"]
-            if shared.get(p["id"]):                   # what a story's "at least" adds of it (the permit sheets)
+            if shared.get(p["id"]) and not nowhere:   # what a story's "at least" adds of it (the permit sheets);
+                # a room on no story may take in more of it: no least then (review round 5)
                 p.setdefault("more", {})[LEAST] = least
             low = least if e["area"] == "gross" else a / e["factor"]
             high = (_gross_up(a, past.get(p["id"], 0.0), base, gross_in) / e["factor"]) \
@@ -675,6 +691,9 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 continue
             loads.append((least, high))
             routes_open = (p.get("more") or {}).get(ROUTES_NOT_MEASURED)
+            if routes_open and unread_lap and e["area"] == "gross":   # no least known (review round 5)
+                p["not_measured"]["space_occupant_load"] = f"{no_share}: {routes_open}"
+                continue
             if routes_open:                           # its own load, counted in its story's; never the space's
                 _own_only(p, max(a - shared.get(p["id"], 0.0), 0.0) if e["area"] == "gross" else a, e, low, high,
                           no_share, routes_open,       # (a gross room's least: its area less what it shares)
@@ -707,7 +726,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             # area, so keeps its count)
             if outside and (gross_factors or (not increase_ruled_out and gross is not None)):
                 law = None
-            if lap:                                   # rooms overlapping (GOD-194): whose floor it is isn't known
+            if lap or nowhere:                        # rooms overlapping (GOD-194): whose floor it is isn't known
                 law = None
             # Gordium's reading, to confirm: a gross use with net-factor rooms beside it (§1a, class B), or two gross
             # uses at different factors sharing the area outside the rooms (§1c); class A (one gross factor and no
@@ -715,7 +734,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             reading = tuple(q for q, on in (
                 (STORY_COUNT, bool(gross_factors) and any(e and e["area"] == "net" for _, e, _ in plan)),
                 (TWO_GROSS, len(set(gross_factors)) > 1)) if on)
-            if law is None and isinstance(lap, str):  # whether rooms overlap isn't known: no lower reading either
+            if law is None and unread_lap:            # whether rooms overlap isn't known: no lower reading either
                 story["not_measured"]["story_occupant_load"] = no_share
             elif law is None:                         # the gross area can't be shared: the lower reading said only
                 _give(story, "story_occupant_load", low, None, no_share)

@@ -1103,5 +1103,40 @@ def test_where_its_rooms_overlap_isnt_read_a_gross_rooms_least_isnt_said():
                                                "mezzanines": False, "loads_not_by_area": False})
     [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
     rows = {r["id"]: r for r in story["rows"]}
-    assert rows["G"]["note"] == building.OVERLAP_UNREAD_NOTE and rows["G"]["low"] is None, rows["G"]
+    assert rows["G"]["low"] is None and rows["G"].get("at_least") is None, rows["G"]
+    assert "at least" not in (rows["G"]["note"] or ""), rows["G"]
     assert story["total_words"] == "NEEDS REVIEW", story["total_words"]
+
+
+@pytest.mark.parametrize("width", [0.0, 5.0])
+def test_a_room_on_no_story_leaves_the_storys_at_least_unsaid(width):
+    """GOD-194 review round 5 (skeptic): a corridor Z on a level no story holds may lie in N (library, 50 net): N's
+    whole outline isn't its least, so the story's total is NEEDS REVIEW with no "at least" (it printed "at least 50"
+    or 55), whether or not N and G overlap."""
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    hall = room("Z", rect(60, 10, 70, 20), use="corridor")
+    hall["level"] = "nowhere"
+    desc = description([room("N", rect(0, 0, 50 + width, 50), use="other", lockable=False,
+                             function="library_reading_room"),
+                        room("G", rect(50, 0, 100, 50), use="other", lockable=False, function="airport_waiting"),
+                        hall],
+                       [door("x", (-0.25, 25), (0, 1), ("N", "outside"), exit_id="N"),
+                        door("y", (100.25, 25), (0, 1), ("G", "outside"), exit_id="G")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    assert story["total_words"] == "NEEDS REVIEW", story["total_words"]
+    for r in story["rows"]:
+        assert r.get("at_least") is None and "at least" not in (r.get("note") or ""), r
