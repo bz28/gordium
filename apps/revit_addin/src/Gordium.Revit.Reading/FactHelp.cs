@@ -34,7 +34,4 @@ public static class FactHelp
     /// <summary>The fold for a question, or null: it needs none.</summary>
     public static FactHelpText? Of(MarkDefinition mark) =>
         ByMark.TryGetValue((mark ?? throw new ArgumentNullException(nameof(mark))).Guid, out var help) ? help : null;
-
-    /// <summary>Every question with a fold.</summary>
-    public static IReadOnlyCollection<Guid> Marks_ => ByMark.Keys;
 }
