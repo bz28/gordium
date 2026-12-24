@@ -319,6 +319,9 @@ FIRE_CASES = {
     "stair_in_corridor": (_with(stair={"exit_door": False}, then=[lambda d: d["rooms"][2].update(use="corridor"),
                                                                   _stairs_drawn]),
                           "space", "st (as a stair's enclosure)", "maybe"),
+    # GOD-95: a door onto a rated corridor whose other room carries no unit mark
+    "door_not_corridor_unit": (_with(stair={"corridor_rating": 1.0}), "means_of_egress_door", "d",
+                               "moe_door_corridor_unit_wall"),
 }
 FIRE_KEYS = set(FIRE_CASES)
 
@@ -348,3 +351,127 @@ def test_the_walls_are_never_complete_whatever_a_host_says(given, measured):
     short["rooms"][2]["boundary_walls_complete"] = True
     spaces, _ = _parts(short)
     assert "space_enclosure_walls_complete" not in spaces["st"]["measures"]
+
+
+# ---- GOD-95: a door between a rated corridor and a dwelling unit's room ------------------------------------------
+# Expected values by hand from the layout (stair(): room r's door d onto corridor c, the stair st entered from c by an
+# exit door e). BCNYS 420.2 (p.127) makes fire partitions of walls between dwelling units, or between them and
+# sleeping units or other occupancies, never of a unit's wall to its own building's corridor (708.1 item 3)
+
+KEY = "moe_door_corridor_unit_wall"
+
+
+def _unit_door(**changes):
+    d = stair(["2 hr"] * 4, corridor_rating=changes.pop("corridor_rating", 1.0))
+    d["rooms"][0]["unit"] = changes.pop("unit", "101")
+    for k, v in changes.items():
+        d["rooms"][0][k] = v
+    return d
+
+
+def test_a_units_door_onto_a_rated_corridor_is_in_the_corridors_wall():
+    _, doors = _parts(_unit_door())
+    assert doors["d"]["measures"][KEY] is True
+    # the stair's door, the corridor's door outside, the stair's door outside: never this measure
+    for other in ("e", "w", "o"):
+        assert KEY not in doors[other]["measures"] and doors[other]["not_measured"][KEY]
+
+
+@pytest.mark.parametrize("changes, words", [
+    ({"unit": None}, "isn't marked a dwelling unit's room"),
+    ({"unit": "101, 102"}, "names"),                         # two units in one mark: not one name
+    ({"not_occupied": True}, "may be an exit, holds a flight or is stated not occupied"),
+    ({"corridor_rating": 0}, "isn't stated rated"),
+])
+def test_anything_short_of_a_rated_corridor_and_one_marked_unit_leaves_it_not_measured(changes, words):
+    _, doors = _parts(_unit_door(**changes))
+    assert KEY not in doors["d"]["measures"]
+    assert words in doors["d"]["not_measured"][KEY]
+
+
+def _flight_in_unit_room(d):
+    d["stairs"] = [{"id": "f1", "level": "L1", "nosings": [[[5, 5, 1], [5, 10, 1]]]}]   # a flight standing in r
+    return d
+
+
+def _unit_room_an_exit(d):
+    d["doors"][0].update(exit_kind="exit_enclosure", exit_id="r")                   # r entered as an exit enclosure
+    return d
+
+
+def _unit_mark_on_the_stair(d):
+    d["rooms"][2]["unit"] = "101"                                                # the stair room st marked a unit
+    return d
+
+
+def _corridor_holds_a_flight(d):
+    d["stairs"] = [{"id": "f1", "level": "L1", "nosings": [[[30, 17, 1], [30, 22, 1]]]}]   # a flight in corridor c
+    return d
+
+
+def _corridor_an_exit(d):
+    d["doors"][1].update(exit_kind="exit_passageway", exit_id="c")              # c entered as an exit passageway
+    return d
+
+
+def _corridor_not_occupied(d):
+    d["rooms"][1]["not_occupied"] = True                                       # review round 17: c may be a shaft
+    return d
+
+
+def _unit_room_on_another_story(d):
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    d["rooms"][0].update(level="L2", floor_elevation=10)                         # r drawn on the story above
+    d["stairs"] = [{"id": "f1", "level": "L1", "nosings": [[[45, 17, 1], [45, 22, 1]]]},    # the stairs worked out,
+                   {"id": "f2", "level": "L2", "nosings": [[[45, 17, 11], [45, 22, 11]]]}]  # so the story guard decides
+    return d
+
+
+def _unit_room_exit_unknown(d):
+    d.setdefault("unknown_spaces", []).append({"id": "u", "name": "u", "level": "L1",
+                                               "outline": [[0, 30], [5, 30], [5, 35], [0, 35]]})
+    d["doors"].append({"id": "ux", "name": "ux", "level": "L1", "sides": ["u", "r"]})   # r's exit not known
+    return d
+
+
+@pytest.mark.parametrize("change, door_id", [
+    (_flight_in_unit_room, "d"), (_unit_room_an_exit, "d"), (_unit_mark_on_the_stair, "e"),
+    (_corridor_holds_a_flight, "d"), (_corridor_an_exit, "d"), (_unit_room_on_another_story, "d"),
+    (_unit_room_exit_unknown, "d"), (_corridor_not_occupied, "d")])
+def test_an_exit_a_flight_or_another_story_on_either_side_leaves_it_not_measured(change, door_id):
+    # review round 1 of GOD-95: each guard pinned on its own (a stair enclosure's door never reads as a unit's)
+    d = change(_unit_door())
+    _, doors = _parts(d)
+    assert KEY not in doors[door_id]["measures"], change.__name__
+    assert doors[door_id]["not_measured"][KEY], change.__name__
+    if change is _unit_room_on_another_story:                       # review round 3: the story guard itself
+        assert "door's story" in doors[door_id]["not_measured"][KEY]
+
+
+def test_a_corridor_carrying_a_unit_mark_is_a_units_own_hall():
+    d = _unit_door()
+    d["rooms"][1]["unit"] = "101"
+    _, doors = _parts(d)
+    assert KEY not in doors["d"]["measures"]
+    assert "carries a unit mark" in doors["d"]["not_measured"][KEY]
+
+
+def test_where_the_stairs_stand_isnt_known_it_isnt_measured():
+    d = _unit_door()
+    del d["stairs"]                                          # stairs not given: any room may hold a flight
+    _, doors = _parts(d)
+    assert KEY not in doors["d"]["measures"]
+
+
+def test_a_horizontal_exit_door_is_never_a_corridors():
+    d = _unit_door()
+    d["doors"][0]["exit_kind"] = "horizontal_exit"
+    _, doors = _parts(d)
+    assert KEY not in doors["d"]["measures"]
+    assert "marked a horizontal exit" in doors["d"]["not_measured"][KEY]    # its own guard (review round 4)
+
+
+def test_the_new_reason_is_in_plain_words():
+    assert not any(w in STOPS["door_not_corridor_unit"] for w in ("fire_rating_hours", "space_is_exit", "_"))
+    assert "on this" not in STOPS["door_required_rating_unread"]          # review round 5: says what it means
+    assert "unit" not in STOPS["door_required_rating_unread"]   # round 6: shown on exit-enclosure doors too

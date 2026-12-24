@@ -2222,7 +2222,8 @@ rules:
   title: A door in a rated corridor's wall rated (BCNYS Table 716.1(2))
   applies_when: moe_door_to_corridor and moe_door_corridor_rating_hours > 0 and not moe_door_in_exit_enclosure and not
     moe_door_exterior
-  check: moe_door_fire_rating_minutes >= 20 and moe_door_fire_rating_hours >= moe_door_required_rating_hours
+  check: moe_door_fire_rating_minutes >= 20 and (moe_door_fire_rating_hours >= moe_door_required_rating_hours or
+    (moe_door_corridor_unit_wall and moe_door_wall_rating_hours <= moe_door_corridor_rating_hours and not fire_walls and not other_fire_separations and occupancy_group in ["R-1", "R-2", "R-3", "R-4"]))
   review_when:
   - when: moe_door_fire_rating_minutes < 20 and occupancy_group in ["I-2", "A-1", "mixed"]
     reason: 'Under 20 minutes by its type''s Fire Rating, in a building that may be Group I-2 (407.3.1: its corridor
@@ -2230,11 +2231,20 @@ rules:
       Group A-1 (716.2.2.1 exception 3: unprotected openings in a multitheater complex''s corridors): a person checks.
       (Group I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and Table
       716.1(2)''s glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
-  - when: moe_door_fire_rating_minutes >= 20 and not moe_door_fire_rating_hours >= moe_door_required_rating_hours
+  - when: moe_door_fire_rating_minutes >= 20 and not (moe_door_fire_rating_hours >= moe_door_required_rating_hours or
+      (moe_door_corridor_unit_wall and moe_door_wall_rating_hours <= moe_door_corridor_rating_hours and not fire_walls and not other_fire_separations and occupancy_group in ["R-1", "R-2", "R-3", "R-4"]))
     reason: '20 minutes or more by its type''s Fire Rating, what the corridor row asks, but the wall it is in may also
-      be a shaft''s (1 1/2 hours where it must be 2, 713.4), a horizontal exit''s or a fire barrier''s or fire wall''s
-      (up to 3 hours), which no stated fact rules out, and which wall the door is in is read from the model''s rooms,
-      which no pass rests on yet (a later step): a person checks.'
+      be a shaft''s (1 1/2 hours where it must be 2, 713.4), a horizontal exit''s, another fire partition''s (708.1: an
+      elevator lobby''s, a vestibule''s, units'' 1-hour separations taken for 907.2.9.1''s exception 1: 3/4 hour in a 1-hour
+      wall) or a fire barrier''s or fire wall''s (up to 3 hours): it passes only where it joins a rated corridor to a
+      dwelling unit''s room alone, in a wall stated rated no more than the corridor, both no more than 1 hour, in a building of one Group R
+      stated to have no fire wall and no other fire separation. Otherwise a person checks.'
+  - when: moe_door_fire_rating_minutes >= 20 and moe_door_corridor_unit_wall and (moe_door_wall_rating_hours > 1 or
+      moe_door_corridor_rating_hours > 1)
+    reason: '20 minutes or more by its type''s Fire Rating, in the wall between a rated corridor and a dwelling unit''s
+      room, but that wall or the corridor is stated rated more than 1 hour, more than Table 1020.2 asks of any corridor,
+      so it may have another role whose doors are rated more (a fire barrier''s, an exit passageway''s) that the
+      statements missed: a person checks.'
   for_each: means_of_egress_door
   fixed_on: type
   when_none: not_applicable
@@ -2270,6 +2280,27 @@ rules:
       has not fewer than one-half of its required exit or exit access doorways opening directly to the exterior or into an
       exit passageway. 4. Horizontal sliding doors in smoke barriers that comply with Sections 408.6 and 408.8.4 in occupancies
       in Group I-3.'
+  - file: gov.ny.building.2025.pdf
+    page: 127
+    lines:
+    - 22
+    - 24
+    quote: 420.2 Separation walls. Walls separating dwelling units in the same building, walls separating sleeping units in
+      the same building, walls separating dwelling units from sleeping units in the same building and walls separating dwelling
+      or sleeping units from other occupancies contiguous to them in the same building shall be constructed as fire partitions
+      in accordance with Section 708.
+  - file: gov.ny.building.2025.pdf
+    page: 173
+    lines:
+    - 13
+    - 21
+    quote: '708.1 General. The following wall assemblies shall comply with this section: 1. Separation walls as required
+      by Section 420.2 for Group I-1 and Group R occupancies. 2. Walls separating tenant spaces in covered and open mall
+      buildings as required by Section 402.4.2.1. 3. Corridor walls as required by Section 1020.3. 4. Enclosed elevator
+      lobby separation as required by Section 3006.3. 5. Egress balconies as required by Section 1021.2 6. Walls separating
+      ambulatory care facilities from adjacent spaces, corridors or tenants as required by Section 422.2. 7. Walls separating
+      dwelling and sleeping units in Groups R-1 and R-2 in accordance with Sections 907.2.8.1 and 907.2.9.1. 8. Vestibules
+      in accordance with Section 1028.2.'
   examples:
   - given:
       occupancy_group: R-2
@@ -2291,7 +2322,7 @@ rules:
       outcome: pass
     expect: pass
     note: '20 minutes where the door''s required rating is stated 1/3 hour (a later step: no door''s required rating is
-      measured yet, so no model passes today).'
+      measured yet).'
   - given:
       occupancy_group: R-2
     parts:
@@ -2333,7 +2364,11 @@ rules:
       have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit) or Group
       A-1 (716.2.2.1 exception 3: unprotected openings in a multitheater complex''s corridors): a person checks. (Group
       I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and Table 716.1(2)''s
-      glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
+      glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags; and the fire
+      partitions 708 (708.1) lists besides corridor walls (which it names 1020.3; 1020.2 sends rated corridor walls there),
+      which a door may also be in: 420.2''s unit separation walls, 1021.2''s egress balconies, 1028.2''s vestibules,
+      3006.3''s elevator lobbies, 402.4.2.1''s mall tenant separations, 422.2''s ambulatory care separations, and
+      907.2.8.1''s and 907.2.9.1''s unit separations.)'
   - given:
       occupancy_group: R-2
     parts:
@@ -2354,8 +2389,204 @@ rules:
     expect: needs_review
     note: '20 minutes or more by its type''s Fire Rating, what the corridor row asks, but the wall it is in may also be
       a shaft''s (1 1/2 hours where it must be 2, 713.4), a horizontal exit''s or a fire barrier''s or fire wall''s (up
-      to 3 hours), which no stated fact rules out, and which wall the door is in is read from the model''s rooms, which
-      no pass rests on yet (a later step): a person checks.'
+      to 3 hours): the door isn''t read as joining a rated corridor to a dwelling unit''s room alone, and the building''s
+      fire walls and other fire separations aren''t stated, so a person checks.'
+  - given:
+      occupancy_group: R-2
+      fire_walls: false
+      other_fire_separations: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_wall_rating_hours: 1
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'GOD-95: a unit''s entry door from a rated corridor, 20 minutes, in a wall stated 1 hour, in a building of Group R-2 alone stated to have no fire wall and no other fire separation: the wall is the corridor''s (708.1 item 3), never a dwelling unit separation (420.2 separates units from each other, from sleeping units and from other occupancies), so Table 716.1(2) asks 20 minutes.'
+  - given:
+      occupancy_group: R-2
+      other_fire_separations: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_wall_rating_hours: 1
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Fire walls not stated: the wall may be a fire wall''s (706), up to 3 hours: a person checks.'
+  - given:
+      occupancy_group: R-2
+      fire_walls: false
+      other_fire_separations: true
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_wall_rating_hours: 1
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The building has another fire separation (a fire area separation, an enclosed elevator lobby, or units'' 1-hour separations taken for 907.2.9.1''s exception 1, say): the wall may be one, 3/4 hour or more: a person checks.'
+  - given:
+      occupancy_group: mixed
+      fire_walls: false
+      other_fire_separations: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_wall_rating_hours: 1
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Two or more groups: the wall may separate the unit from another occupancy (420.2: a dwelling unit separation, 3/4 hour) or be an occupancy separation (508.4): a person checks.'
+  - given:
+      occupancy_group: R-2
+      fire_walls: false
+      other_fire_separations: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_wall_rating_hours: 2
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The wall is stated 2 hours, more than its corridor''s stated 1 hour: it may have another role, a fire barrier the statements missed: a person checks.'
+  - given:
+      occupancy_group: R-2
+      fire_walls: false
+      other_fire_separations: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 2
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_wall_rating_hours: 2
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Corridor and wall both stated 2 hours: no more than each other, but more than Table 1020.2 asks of any corridor (review round 2 of GOD-95), so the wall may have another role the statements missed: a person checks.'
+  - given:
+      occupancy_group: R-2
+      fire_walls: false
+      other_fire_separations: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 2
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_wall_rating_hours: 1
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The corridor stated 2 hours, more than Table 1020.2 asks of any corridor (an exit passageway''s, 1024.3, may be): its wall typed 1 hour disagrees, so which rating the door needs isn''t known: a person checks (review round 6 of GOD-95).'
+  - given:
+      occupancy_group: R-2
+      fire_walls: false
+      other_fire_separations: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The wall''s own rating isn''t read: a person checks.'
+  - given:
+      occupancy_group: R-2
+      fire_walls: false
+      other_fire_separations: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_corridor_unit_wall: true
+          moe_door_wall_rating_hours: 1
+          moe_door_fire_rating_minutes: 0
+          moe_door_fire_rating_hours: 0
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Unrated, between a rated corridor and a unit: under the corridor row''s 20 minutes, a fail whatever else the wall may be.'
   - given:
       occupancy_group: R-2
     parts:
@@ -2440,8 +2671,16 @@ rules:
     note: 'No door in the model: none in a rated corridor''s wall.'
   notes: 'Table 716.1(2)''s corridor row (716.2.2.1''s 20 minutes) read on each door onto a corridor whose rating is
     stated above none, from its type''s Fire Rating as typed in Revit: it fails under 20 minutes (outside Group I-2 and
-    A-1) and otherwise needs review: it passes only against the door''s own required rating, which isn''t measured yet,
-    never on which wall the model says the door is in; a door in an exit enclosure''s wall is the enclosure rule''s. The
+    A-1). It passes against the door''s own required rating (not measured yet), or (GOD-95) where the door joins a rated
+    corridor to a room the architect marks a dwelling unit''s and nothing else (the rooms show no other role for the
+    wall: no exit, no flight, nothing stated not occupied), its wall stated rated no more than the corridor and both no more
+    than 1 hour, what Table 1020.2 asks of a corridor at most (a wall or corridor rated beyond may have another role), in a building of one Group R stated to have no fire wall (706) and no other fire separation (a fire
+    barrier, 707.3, or fire partition, 708.1, beyond its exit enclosures, shafts, corridor walls and
+    walls between units: an exit passageway''s, an elevator lobby''s, a vestibule''s, units'' 1-hour separations taken for 907.2.9.1''s exception 1,
+    708.1 item 7): 420.2 makes fire partitions of walls between units, or between units and sleeping units or other
+    occupancies, never of a unit''s wall to its own building''s corridor, which is the corridor''s (708.1 item 3) with
+    20-minute doors. Otherwise it needs review; a
+    door in an exit enclosure''s wall is the enclosure rule''s. The
     vision panel and sidelight markings and 716.2.2.1''s smoke and draft control stay flags. Hand-drafted in a Claude
     Code session (2026-11-29, the building facts'' marks, PR D).'
   drafted_by: claude_code/claude-opus-5-5

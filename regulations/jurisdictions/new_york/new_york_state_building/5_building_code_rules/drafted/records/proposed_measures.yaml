@@ -2684,3 +2684,31 @@ table_601_upper_floors_least_hours:
   unit: count
   needed_by:
   - general.bc_table_601_floor_construction
+fire_walls:
+  meaning: 'The building has a fire wall (2025 BCNYS 202 and Section 706: a fire-resistance-rated wall dividing it into
+    separate buildings), as the architect states it: construction the model doesn''t show, asked only where it would change
+    a row. A No, with other_fire_separations No, lets a door joining a rated corridor to a dwelling unit''s room alone be held
+    to the corridor row''s 20 minutes (Table 716.1(2); GOD-95). A No isn''t read beside a construction type stated as
+    more than one or that can''t be read (503.1''s portions separated by fire walls)'
+  unit: yes_no
+  stated: true
+  fact: provided
+  needed_by:
+  - general.bc_table_716_1_2__corridor_doors_rating
+other_fire_separations:
+  meaning: 'The building has a fire barrier (2025 BCNYS 707) or fire partition (708) other than the enclosures of its interior
+    exit stairways and ramps and shafts, its corridor walls and the walls between its dwelling or sleeping
+    units (420.2): one separating occupancies (508.4), fire areas (707.3.10) or incidental uses (509), a control area (414.2),
+    an atrium (404.6), an exit passageway (1024), a horizontal exit (1026), an enclosed elevator lobby (3006.3), a discharge vestibule (1028.2), or units''
+    1-hour separations from public or common areas taken for 907.2.8.1''s or 907.2.9.1''s exception 1 in place of a fire
+    alarm (708.1 item 7), as the architect states it: construction the model doesn''t show, asked only where it would change
+    a row. A No, with fire_walls No, lets a door joining a rated corridor to a dwelling unit''s room alone be held to the
+    corridor row''s 20 minutes (Table 716.1(2); GOD-95). A No isn''t read beside a horizontal exit, an atrium, a discharge vestibule''s fire
+    partition or an exit passageway the building states or the model shows or may show, or whose answer can''t be
+    read (code_scope._separation_shown), nor beside
+    a construction type stated as more than one or that can''t be read'
+  unit: yes_no
+  stated: true
+  fact: provided
+  needed_by:
+  - general.bc_table_716_1_2__corridor_doors_rating

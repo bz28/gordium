@@ -298,6 +298,21 @@ building:
                                        # traced, and the reason names this mark
   discharge_vestibule_fire_partition: true  # every vestibule a stair discharges through separated from the rest of
                                        # the level by a fire partition per 708 (1028.2 exception 2.3)
+  fire_walls: false                    # the building has a fire wall (BCNYS 706); construction the architect states,
+                                       # never read from the model. false, with other_fire_separations false: a door
+                                       # joining a rated corridor to a dwelling unit's room alone is held to Table
+                                       # 716.1(2)'s 20 minutes (one Group R; wall stated rated no more than the
+                                       # corridor, both 1 hour or less; GOD-95); left out: not stated, never a No.
+                                       # Not read beside construction_type mixed or unreadable
+  other_fire_separations: false        # a fire barrier or fire partition (707.3, 708.1) other than the enclosures of
+                                       # interior exit stairways and ramps and shafts, corridor walls and walls
+                                       # between units: occupancy, fire area or incidental use separations, control
+                                       # areas, atriums, exit passageways, horizontal exits, enclosed elevator
+                                       # lobbies, discharge vestibules, 708.1 item 7; false: as fire_walls above;
+                                       # left out: not stated. Not read beside a horizontal exit, exit passageway,
+                                       # atrium or discharge vestibule fire partition stated, shown or
+                                       # that may be shown, or whose answer can't be read, nor beside
+                                       # construction_type mixed or unreadable
   existing_building_work: false        # work on an existing building (an alteration, a change of use, an addition),
                                        # which the 2025 Existing Building Code of New York State governs (19 NYCRR
                                        # Part 1227); false: a new building, the Building Code's answers stand; true:
@@ -347,7 +362,8 @@ building:
                                        # out from the model; optional: left out, only the rules that read it need review
                                        # (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md);
                                        # mixed: more than one type (503.1's portions separated by fire walls), every
-                                       # rule that reads it a person's check
+                                       # rule that reads it a person's check; it cancels a false fire_walls or
+                                       # other_fire_separations (GOD-95)
   unwalled_covered_areas: false        # some story has areas with no surrounding walls under the roof or floor above
                                        # (a canopy, a covered porch, balconies under the floor above), which BCNYS 202
                                        # AREA, BUILDING counts in a story's area: true or left out, a story within

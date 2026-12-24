@@ -945,6 +945,9 @@ MEASURE_NAMES = {
     "nfpa_13r_heights_within": "NFPA 13R heights (whether the building is within 903.3.1.2's heights of fire department access)",
     "discharge_level_separated_below": "discharge level separated from below (whether the level of exit discharge is, at the exit stairway's rating, per 1028.2)",
     "discharge_vestibule_fire_partition": "discharge vestibule fire partition (whether a stair's discharge vestibule is separated by a fire partition, per 1028.2)",
+    "fire_walls": "fire walls (whether the building has any, per 706)",
+    "other_fire_separations": "other fire separations (whether the building has a fire barrier or fire partition other than the enclosures of its interior exit stairways and ramps and its shafts, its corridor walls and the walls between its units: an exit passageway's, a horizontal exit's or an elevator lobby's counts, per 707.3 and 708.1)",
+    "moe_door_corridor_unit_wall": "door in a corridor's wall to a dwelling unit (whether the door joins a rated corridor to a room of a dwelling unit, and nothing else)",
     "group_r_alone": "occupancy group (whether every group is a Group R)",
     # the Existing Building Code's part c2: the work's facts its flags read (design_checker/existing_work.py)
     "work_area_method": "work area method (whether the work follows the Existing Building Code's work area method, 301.3.2)",
