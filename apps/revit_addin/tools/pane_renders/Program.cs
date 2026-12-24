@@ -1259,6 +1259,22 @@ internal static class Program
                                     var tags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
                                     Check(tags == list.Boxes.Count(b => b.Pending), $"05i: each suggestion says so ({tags})");
                                     Check(PickLists.Writes(useLine, whyDraft).Count == 0, "05i: nothing shown is written by Save, a suggestion included");
+                                    // GOD-208: a room's closed menu never changes on a key or a move (as Shift+Down or the wheel
+                                    // make): Down opens it, a move is put back, nothing written
+                                    if (menus.FirstOrDefault() is { } roomMenu)
+                                    {
+                                        var was = roomMenu.SelectedIndex;
+                                        roomMenu.SelectedIndex = (was + 1) % roomMenu.Items.Count;
+                                        Settle(p.View);
+                                        Check(roomMenu.SelectedIndex == was && PickLists.Writes(useLine, whyDraft).Count == 0,
+                                              $"05i: a room's menu moved while closed is put back, nothing written (GOD-208; selected {roomMenu.SelectedIndex}, was {was})");
+                                        roomMenu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(roomMenu)!, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                        roomMenu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(roomMenu)!, 0, Key.Down) { RoutedEvent = Keyboard.KeyDownEvent });
+                                        Settle(p.View);
+                                        Check(roomMenu.IsDropDownOpen && roomMenu.SelectedIndex == was, "05i: Down on a room's closed menu opens its list, the room's word kept (GOD-208)");
+                                        roomMenu.IsDropDownOpen = false;
+                                        Settle(p.View);
+                                    }
                                     // GOD-79: named by what reads it, and its line says so (never read as Room function asked again)
                                     var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                     Check(words.Contains(PickLists.RoomUseAsk) && !words.Contains(PickLists.RoomFunctionAsk)
@@ -4283,6 +4299,8 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // GOD-208: Setup's own closed dropdowns never answer on a key or a move
+            Interaction.ClosedDropdownsNeverAnswer(im, isides, options);
             // GOD-49: a fold inside a topic folds only itself
             Interaction.NestedFoldKeepsTopic(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)

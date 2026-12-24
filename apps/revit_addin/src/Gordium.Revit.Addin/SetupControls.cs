@@ -192,12 +192,13 @@ internal sealed class SetupControls
                     combo.Items.Add(new C.ComboBoxItem { Content = c.Label, Tag = c.Value });
                 var at = f.SelectedIndex(chosen);
                 combo.SelectedIndex = at;
-                // only the architect's own pick is a choice: setting the shown value above is not
-                combo.SelectionChanged += (_, _) =>
+                // only the architect's own pick in the open list is a choice: setting the shown value above is not, and
+                // neither is a key or the wheel on the closed list (GOD-208: Setup's one dropdown rule, AnswerSwitch.PickOnly)
+                AnswerSwitch.PickOnly(combo, () =>
                 {
                     if (combo.SelectedItem is C.ComboBoxItem { Tag: string value })
                         ChooseFrom(combo, f.Mark, value);
-                };
+                });
                 // nothing chosen: says so in the box (never a value shown that isn't the mark's or the architect's)
                 var hint = Muted(f.Mark == Marks.Zone ? "Choose the district" : f.Mark == Marks.Use ? "Choose the use"
                                  : f.Mark == Marks.SprinklerSystem ? "Choose the system" : "Choose one");
