@@ -260,6 +260,14 @@ internal sealed class MoreFactsStep : ISetupStep
         _filtering = true;
         try
         {
+            // a fact in the snapshot blank now leaves it for good (review round 3 of PR 4): answered again, it stays put
+            if (only && _open.Contains(SnapKey))
+            {
+                var snapshot = _open.Where(k => k.StartsWith(HideKey, StringComparison.Ordinal)).Select(k => Guid.ParseExact(k[HideKey.Length..], "N")).ToHashSet();
+                var still = FactTopics.StillAnswered(snapshot, _rows.Select(r => r.Field), _draft);
+                foreach (var g in snapshot.Where(g => !still.Contains(g)))
+                    _open.Remove(HideKey + g.ToString("N"));
+            }
             // the question and the law it answers, with the words an architect may use for it (GOD-61)
             foreach (var (row, title, _, field) in _rows)
                 row.Visibility = FactTopics.Shown(field, title, search, Hidden(field)) ? W.Visibility.Visible : W.Visibility.Collapsed;

@@ -181,6 +181,17 @@ public static class FactTopics
         return Answered(field, draft) && (snapshot is null || snapshot.Contains(field.Mark.Guid));
     }
 
+    /// <summary>The snapshot less the facts blank now (review round 3 of PR 4): a fact once blank again leaves it for
+    /// good, so answering it again keeps its row in place, until the box is ticked again.</summary>
+    public static IReadOnlySet<Guid> StillAnswered(IReadOnlySet<Guid> snapshot, IEnumerable<SetupField> fields, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(draft);
+        var blank = fields.Where(f => !Answered(f, draft)).Select(f => f.Mark.Guid).ToHashSet();
+        return snapshot.Where(g => !blank.Contains(g)).ToHashSet();
+    }
+
     /// <summary>What is said in place of a part that states only lines on screen ("None of the others", "Use what the
     /// model shows") while lines are hidden, by what hides them: the search, "Unanswered only", or both (review round 1
     /// of PR 4: "Clear the search" was said with no search typed).</summary>

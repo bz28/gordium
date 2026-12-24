@@ -75,6 +75,11 @@ public sealed class SetupWordingTests
         Assert.False(FactTopics.HiddenByFilter(corner, undone, hidden));
         // no snapshot: any answer hides
         Assert.True(FactTopics.HiddenByFilter(lot, draft, null));
+        // blank again, it leaves the snapshot for good: answered again, it stays in place (review round 3)
+        var pruned = FactTopics.StillAnswered(hidden, [corner, lot], undone);
+        Assert.DoesNotContain(Marks.CornerLot.Guid, pruned);
+        undone.Choose(Marks.CornerLot, "Yes");
+        Assert.False(FactTopics.HiddenByFilter(corner, undone, pruned));
         Assert.Equal("2 of 5 shown", FactTopics.ShownWords(2, 5));
         // what stands in for "None of the others" says what hides the lines (never "Clear the search" with none typed)
         Assert.Equal("Untick \"Unanswered only\" to use \"None of the others\".", FactTopics.HiddenWords("\"None of the others\"", false, true));
@@ -84,6 +89,8 @@ public sealed class SetupWordingTests
         var step = Src("MoreFactsStep.cs");
         Assert.Contains("row.Visibility = FactTopics.Shown(field, title, search, Hidden(field))", step, StringComparison.Ordinal);
         Assert.Contains("UnansweredOnly && FactTopics.HiddenByFilter(f, _draft, _open.Contains(SnapKey)", step, StringComparison.Ordinal);
+        Assert.Contains("var still = FactTopics.StillAnswered(snapshot, _rows.Select(r => r.Field), _draft);", step, StringComparison.Ordinal);
+        Assert.Contains("_open.Remove(HideKey + g.ToString(\"N\"));", step, StringComparison.Ordinal);
         Assert.Contains("foreach (var g in FactTopics.AnsweredWhenTicked(_rows.Select(r => r.Field), _draft))", step, StringComparison.Ordinal);
         Assert.Contains("count.Text = any ? FactTopics.ShownWords(hits, _rows.Count(r => ReferenceEquals(r.Topic, topic))) : words;", step, StringComparison.Ordinal);
         Assert.Contains("var any = search.Trim().Length > 0 || only;", step, StringComparison.Ordinal);
@@ -121,6 +128,8 @@ public sealed class SetupWordingTests
         Assert.Contains("row.Background = M.Brushes.Transparent;", frame, StringComparison.Ordinal);
         Assert.DoesNotContain("Edit link", Src("../Gordium.Revit.Reading/SetupPages.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("its link \"Confirm\"", frame, StringComparison.Ordinal);
+        foreach (var file in new[] { "SetupView.cs", "SetupFlow.cs", "../Gordium.Revit.Reading/SetupPages.cs", "../Gordium.Revit.Reading/SetupPageScroll.cs" })
+            Assert.DoesNotContain("'s Edit", Src(file), StringComparison.Ordinal);
         // a row to confirm only opens its step: the click is edit(page), nothing confirmed on the summary
         var row = frame[frame.IndexOf("private static C.Button Row(", StringComparison.Ordinal)..];
         Assert.DoesNotContain("ConfirmBooks", row, StringComparison.Ordinal);

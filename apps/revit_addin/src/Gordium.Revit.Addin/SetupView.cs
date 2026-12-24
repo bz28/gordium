@@ -25,7 +25,7 @@ internal sealed record SetupHandlers(
     /// <summary>A tab chosen: "" for Project, <see cref="SetupView.RoomsTab"/> or <see cref="SetupView.CodesTab"/>.</summary>
     public Action<string> Tab { get; init; } = _ => { };
 
-    /// <summary>A screen of the flow shown (GOD-21): by Back, Continue, a progress bar part, or the summary's Edit (its
+    /// <summary>A screen of the flow shown (GOD-21): by Back, Continue, a progress bar part, or a summary row (its
     /// second argument true: Back and Continue then return to the summary). Nothing is written.</summary>
     public Action<SetupPage, bool> Page { get; init; } = (_, _) => { };
 
@@ -230,7 +230,7 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>The screen this form draws (<see cref="SetupPages.Of"/>, as the open set held it when it was built).</summary>
     internal SetupPage Page { get; }
 
-    /// <summary>The step shown was opened by the summary's Edit: Back and Continue return to it.</summary>
+    /// <summary>The step shown was opened by a summary row: Back and Continue return to it.</summary>
     internal bool FromSummary { get; }
 
     private readonly Dictionary<SetupPage, ISetupStep> _steps;
@@ -241,7 +241,7 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>The Code books step is shown (a check's progress then leaves it in view: ResultsView.Progress).</summary>
     internal bool ShowsCodes { get; }
 
-    /// <summary>The frame's head (its progress bar), or the summary (its rows, Edit only going to a screen): usable while a
+    /// <summary>The frame's head (its progress bar), or the summary (its rows, each only opening a screen): usable while a
     /// check runs, every screen can be looked at (review round 1 of part 1).</summary>
     private readonly C.StackPanel? _tabs;
 

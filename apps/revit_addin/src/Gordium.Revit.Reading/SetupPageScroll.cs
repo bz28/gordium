@@ -1,7 +1,7 @@
 namespace Gordium.Revit.Reading;
 
 // Linear GOD-58, its scroll part only (Ben's decision, Dec 21): each Setup page keeps its scroll position. Leaving a page
-// (Continue, Back, a step's Edit, a list page opened or closed) and coming back to it found it at its top, so the
+// (Continue, Back, a summary row opened, a list page opened or closed) and coming back to it found it at its top, so the
 // architect scrolled again to where they were. Now the page's place is kept until the form is opened afresh (another
 // project, a new notice); a page never seen yet opens at its top, its step line and question in view, as before.
 
