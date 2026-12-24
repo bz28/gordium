@@ -371,7 +371,7 @@ def tables(project_path: Path) -> dict:
     # the worker publishing it again in the background (rule_format/revalidation.py, GOD-185 part 3): said plainly
     again = revalidation.status(j, book_path, got["problems"]) or {}
     if again.get("state") == revalidation.CHANGED:      # the same words as each law's (egress.RESTART_WORDS)
-        raise ValueError(f"{revalidation.restart_words(again['why'])}. "
+        raise revalidation.FilesChanged(f"{revalidation.restart_words(again['why'])}. "
                          f"The zoning rules ({shown}) weren't used ({'; '.join(again['why'][:3])})")
     if again.get("state") == revalidation.RUNNING:      # also just published, not yet checked against the files
         raise ValueError(f"Rules being re-validated: the zoning rules ({shown}) are validated before they are used, "

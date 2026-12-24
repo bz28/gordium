@@ -126,7 +126,10 @@ def answer(request: dict, step=None) -> dict:
             raise ValueError(f"unknown command {request.get('cmd')!r}")
         return {"id": request.get("id"), "ok": True, "result": result}
     except ValueError as e:                   # a plain refusal (bad facts, a rulebook that fails its checks)
-        return {"id": request.get("id"), "ok": False, "error": str(e)}
+        # Gordium's files changed since this worker started: said by a field too, so a host restarts its worker and
+        # checks again (GOD-189), never by matching the words
+        restart = {"restart": revalidation.CHANGED} if isinstance(e, revalidation.FilesChanged) else {}
+        return {"id": request.get("id"), "ok": False, "error": str(e), **restart}
     except Exception as e:                    # never take the Rhino session down: report and keep serving
         return {"id": request.get("id"), "ok": False, "error": f"{type(e).__name__}: {e}",
                 "trace": traceback.format_exc()}

@@ -67,6 +67,12 @@ JUST_PUBLISHED = "Gordium is publishing rules now, and checks its files again be
 # files: {repo path: (mtime_ns, size, sha256)} of WATCHED as start() found them; changed: those found changed since
 
 
+class FilesChanged(ValueError):
+    """A check refused because Gordium's files changed since this process started (CHANGED: zoning's refusal,
+    project_report/report.py). The worker answers it with `"restart": CHANGED` beside its words, so a host restarts
+    its worker and checks again on the files as they are now (the Revit add-in, GOD-189), never by reading the words."""
+
+
 def restart_words(why: list) -> str:
     """The first words of a law dropped as CHANGED: its files changed, or couldn't be read."""
     first = str(why[0]) if why else ""

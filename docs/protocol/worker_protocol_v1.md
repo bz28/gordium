@@ -22,7 +22,8 @@ A request is one JSON object on one line: `{"id": 7, "cmd": "box.view", "protoco
 - `want` (optional, session commands only): the answers asked for ([below](#session-commands)).
 
 The answer: `{"id": 7, "ok": true, "result": {...}, "about": {...}}`, or `{"id": 7, "ok": false, "error":
-"words"}` (and `"trace"` for a crash). `about` is what `hello` returns, on every answer, so any answer can be traced
+"words"}` (and `"trace"` for a crash, and `"restart": "changed_since_start"` for a refusal because Gordium's files
+changed on disk since the worker started: a worker started afresh reads them, GOD-189). `about` is what `hello` returns, on every answer, so any answer can be traced
 to the exact code and rules that gave it.
 
 **The older commands** `check`, `start`, `facts`, `options` and `sample_site` are the only ones answered without
