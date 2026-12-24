@@ -56,7 +56,10 @@ UNREADABLE_WORDS = "Gordium couldn't read its own files while Revit was open: cl
 
 _now = time.monotonic
 _lock = threading.Lock()
-_state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": None, "looked": None}
+_state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": None, "looked": None, "pending": set()}
+# pending: the _key of each law the running re-validation is publishing: RUNNING even once its new certificate is in
+# place (ensure() puts each in place as it finishes), until every watched file has been read again after the publish
+JUST_PUBLISHED = "its new frozen copy is being checked against the files"
 # failed: {_key of a law's rulebook: (why, when it may be tried again: inf for its rules refused, how many tries)};
 # files: {repo path: (mtime_ns, size, sha256)} of WATCHED as start() found them; changed: those found changed since
 
@@ -126,7 +129,12 @@ def status(folder, book, problems) -> dict | None:
     if changed:
         return {"state": CHANGED, "why": changed}
     if not problems:
-        return None
+        try:
+            with _lock:
+                pending = _key(folder, book) in _state["pending"]
+        except Exception:
+            pending = True              # can't tell: never a just-published certificate used unchecked
+        return {"state": RUNNING, "why": [JUST_PUBLISHED]} if pending else None
     try:
         key = _key(folder, book)
         with _lock:
@@ -182,6 +190,8 @@ def _run() -> None:
         for folder, book in published.published_folders():
             if published.frozen(folder, book, memo=memo)["problems"]:
                 before.append((folder, book))
+        with _lock:                     # each a check says RUNNING until the files are read again after the publish
+            _state["pending"] = {_key(folder, book) for folder, book in before}
         try:
             notes = published.ensure()
         except Exception as e:          # the lock or the disk: every law still stale failed, with why
@@ -212,9 +222,10 @@ def _run() -> None:
     except Exception as e:              # never a thread that dies with the state left running
         print(f"re-validating the law certificates failed ({type(e).__name__}: {e}): run {published.PUBLISH}",
               file=sys.stderr)
-    finally:
+    finally:                            # CHANGED (if found) is set before pending clears: never a gap
         with _lock:
             _state["failed"] = failed
+            _state["pending"] = set()
             _state["thread"] = None
 
 

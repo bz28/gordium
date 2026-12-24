@@ -171,6 +171,9 @@ def laws(jurisdiction) -> dict:
         else:
             got = frozen(folder, book, memo=memo)
             again = revalidation.status(folder, book, got["problems"])
+            if again and again.get("state") == revalidation.RUNNING and not got["problems"]:
+                # just published by this worker, not yet checked against the files: not used yet
+                got = {"problems": list(again["why"]), "documents": {}, "kinds": {}, "book": None}
             if again and again.get("state") == revalidation.CHANGED and not got["problems"]:
                 # current, but Gordium's files changed since this worker started: its rules aren't used either
                 lead = ("Gordium couldn't read its own files since this worker started"

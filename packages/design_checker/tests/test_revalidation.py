@@ -69,7 +69,7 @@ class _Disk:
 def worker():
     """Re-validation on, as `python -m design_checker serve` turns it on; off and finished afterwards."""
     with revalidation._lock:
-        revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None)
+        revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None, pending=set())
     yield
     revalidation.stop()
     assert revalidation.wait(30)
@@ -454,6 +454,30 @@ def test_a_file_rewritten_while_a_publish_runs_is_said_changed_not_certified(mon
     assert revalidation.wait(30) and len(disk.calls) == 1        # it published, then found the file rewritten
     got = revalidation.status(disk.folder, disk.book, [])
     assert got["state"] == revalidation.CHANGED and any("can_tighten" in w for w in got["why"])
+
+
+def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again(monkeypatch, tmp_path, house, worker):
+    """ensure() puts each law's new certificate in place as it finishes, while others may still be compiling: a check
+    in between (the certificate current, the quick look passing a same-time rewrite) must not use it before the full
+    read after the publish. Here a check runs once the new certificate is in place, inside the publish: being
+    re-validated, none of its rules used (zoning: report.tables refuses with the same words)."""
+    disk = _Disk(monkeypatch, tmp_path)
+    seen = {}
+
+    def ensure_then_check(missing_only=False):
+        notes = disk.ensure(missing_only)          # the certificate is current from here
+        law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
+        seen.update(rules=law["rules"], state=law["revalidation"], items=_mine(check_site(_site(), dict(FACTS),
+                                                                                           interior=house)))
+        return notes
+    monkeypatch.setattr(published, "ensure", ensure_then_check)
+    disk.go.set()
+    check_site(_site(), dict(FACTS), interior=house)
+    assert revalidation.wait(30)
+    assert seen["rules"] == [] and seen["state"] == {"state": revalidation.RUNNING, "why": [revalidation.JUST_PUBLISHED]}
+    assert [i["name"] for i in seen["items"]] == ["Egress rules: being re-validated"]
+    assert revalidation.status(disk.folder, disk.book, []) is None             # after: used
+    assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
 
 
 def test_files_that_cant_be_read_before_a_publish_say_so_and_never_start_one_again(monkeypatch, tmp_path, worker):

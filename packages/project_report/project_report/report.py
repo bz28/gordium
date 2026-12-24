@@ -373,12 +373,12 @@ def tables(project_path: Path) -> dict:
     if again.get("state") == revalidation.CHANGED:      # the same words as each law's (egress.RESTART_WORDS)
         raise ValueError(f"{revalidation.restart_words(again['why'])}. "
                          f"The zoning rules ({shown}) weren't used ({'; '.join(again['why'][:3])})")
+    if again.get("state") == revalidation.RUNNING:      # also just published, not yet checked against the files
+        raise ValueError(f"Rules being re-validated: the zoning rules ({shown}) are validated before they are used, "
+                         "and their frozen copy is missing or out of date with the files, so Gordium is validating "
+                         "them again now. Check again in a few minutes: "
+                         + "; ".join(w.removesuffix(f": run {PUBLISH}") for w in got["problems"] or again["why"]))
     if got["problems"]:
-        if again.get("state") == revalidation.RUNNING:
-            raise ValueError(f"Rules being re-validated: the zoning rules ({shown}) are validated before they are used, "
-                             "and their frozen copy is missing or out of date with the files, so Gordium is validating "
-                             "them again now. Check again in a few minutes: "
-                             + "; ".join(w.removesuffix(f": run {PUBLISH}") for w in got["problems"]))
         if again.get("state") == revalidation.FAILED:
             raise ValueError(f"The zoning rules ({shown}) couldn't be validated, so no report: " + "; ".join(again["why"]))
         raise ValueError(f"{shown} doesn't pass the rule checks (python -m rule_format) or its frozen copy can't be "
