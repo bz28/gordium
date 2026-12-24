@@ -84,6 +84,7 @@ DATA = {
     "sets": "on a check-set preset: the keys of its sets (view.check_sets.sets, the sets themselves with their name and "
             "covers, is read)",
     "ask_key": "on a cause: the key the pane's ask takes instead (panel_data.ASK_KEY; the cause's words are `words`)",
+    "holder": "on a reading: the id of the rule that holds it (its words are `text`, checked; GOD-184)",
     "waiting_facts": "on an item: the blank Setup facts a flag waits on, as their keys (present.law_causes says them in "
                      "words, read in the cause)",
 }
@@ -96,7 +97,10 @@ NOT_YET: dict = {
 }
 # ... and where a line lists sections by their headings (the waiting row, the "not checked yet" line), that heading
 # inside it (B1)
-NOT_YET_PARTS: tuple = ("ALLOWABLE AREA FACTOR (A = NS, S1, S13R, S13D or SM, as applicable)",)
+NOT_YET_PARTS: tuple = ("ALLOWABLE AREA FACTOR (A = NS, S1, S13R, S13D or SM, as applicable)",
+                        # the Ithaca use chart's symbol SP said in words, in Gordium's reading of the chart's marks (it
+                        # has no legend; R-1a/R-1b's use-chart reading, shown on its rows since GOD-184)
+                        "SP = needs")
 
 
 def _strings(x, path=()):
