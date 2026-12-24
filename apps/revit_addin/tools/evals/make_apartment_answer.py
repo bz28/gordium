@@ -109,13 +109,13 @@ class CheckerFailed(RuntimeError):
 def own_checkout() -> None:
     """Refuses a checker of another checkout: Python imports Gordium from wherever it is installed (a worktree run with
     the main clone's venv and no PYTHONPATH imports the main clone's), which would publish that checkout's laws and
-    write its answer here, the rules of another branch, with nothing saying so (merge review of PR #266)."""
-    import design_checker
-    import rule_format.rulebook
-    for name, where in (("rule_format", rule_format.rulebook.REPO), ("design_checker", design_checker.__file__)):
-        if not Path(where).resolve().is_relative_to(REPO):
-            raise CheckerFailed(f"{name} is imported from {Path(where).resolve()}, not from this checkout ({REPO}): "
-                                "set PYTHONPATH to this checkout's packages, or pip install -e it")
+    write its answer here, the rules of another branch, with nothing saying so (merge review of PR #266). The shared
+    check every recorder makes (rule_format/own_checkout.py, GOD-185)."""
+    from rule_format.own_checkout import other_checkouts
+    found = other_checkouts(__file__)
+    if found:
+        raise CheckerFailed(f"Gordium's code is not from this checkout ({REPO}): {'; '.join(found)}. Set PYTHONPATH to "
+                            "this checkout's packages, or pip install -e it")
 
 
 def text(request: dict, answer=None, publish=None, name: str = REQUEST.name) -> str:
@@ -135,6 +135,10 @@ def text(request: dict, answer=None, publish=None, name: str = REQUEST.name) -> 
     got = answer(request)
     if not isinstance(got, dict) or got.get("ok") is not True or not isinstance(got.get("result"), dict):
         raise CheckerFailed(f"the checker gave no result for {name}: {json.dumps(got, ensure_ascii=False)[:2000]}")
+    from design_checker.recorders import refusal
+    short = refusal(got, f"the checker's answer to {name}")      # a law dropped: never written (GOD-185)
+    if short:
+        raise CheckerFailed(short)
     return json.dumps(got, indent=1, ensure_ascii=False)
 
 
@@ -186,4 +190,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     sys.exit(main(sys.argv[1:]))
