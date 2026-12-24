@@ -81,8 +81,7 @@ UNPUBLISHED = ("None of the {title} rules was used: they are validated once and 
 # it is done the law's rules aren't used (one needs-review item, never a pass); the next check once it is has the rows
 REVALIDATING_NAME = "{short} rules: being re-validated"
 REVALIDATING = ("Rules being re-validated: review for now. Gordium validates the {title} rules before using any, and "
-                "their frozen copy is missing or out of date with the files ({why}), so it is validating them again "
-                "now; none of them was used in this check. Check again in a few minutes for the full rows")
+                "it is validating them again now ({why}); none of them was used in this check. Check again in a few minutes for the full rows")
 REVALIDATION_FAILED = "None of the {title} rules was used: they couldn't be validated ({why}). Review this law yourself"
 # ... and never once Gordium's files changed on disk since the worker started: it holds the code and law it read then
 # (rule_format/revalidation.py), so rules are never checked by a worker holding another version of either

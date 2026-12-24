@@ -57,8 +57,9 @@ UNREADABLE_WORDS = "Gordium couldn't read its own files while Revit was open: cl
 _now = time.monotonic
 _lock = threading.Lock()
 _state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": None, "looked": None, "pending": set()}
-# pending: the _key of each law the running re-validation is publishing: RUNNING even once its new certificate is in
-# place (ensure() puts each in place as it finishes), until every watched file has been read again after the publish
+# pending: the _key of every law while a re-validation runs (ensure() rewrites every book of a folder it publishes, and
+# looks again under the lock, so any may get a new certificate): RUNNING even once its new certificate is in place
+# (each is put in place as it finishes), until every watched file has been read again after the publish
 JUST_PUBLISHED = "its new frozen copy is being checked against the files"
 # failed: {_key of a law's rulebook: (why, when it may be tried again: inf for its rules refused, how many tries)};
 # files: {repo path: (mtime_ns, size, sha256)} of WATCHED as start() found them; changed: those found changed since
@@ -190,8 +191,9 @@ def _run() -> None:
         for folder, book in published.published_folders():
             if published.frozen(folder, book, memo=memo)["problems"]:
                 before.append((folder, book))
-        with _lock:                     # each a check says RUNNING until the files are read again after the publish
-            _state["pending"] = {_key(folder, book) for folder, book in before}
+        every = {_key(folder, book) for folder, book in published.published_folders()}
+        with _lock:                     # every law a check says RUNNING until the files are read again after it
+            _state["pending"] = every
         try:
             notes = published.ensure()
         except Exception as e:          # the lock or the disk: every law still stale failed, with why

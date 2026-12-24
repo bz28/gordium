@@ -457,18 +457,26 @@ def test_a_file_rewritten_while_a_publish_runs_is_said_changed_not_certified(mon
 
 
 def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again(monkeypatch, tmp_path, house, worker):
-    """ensure() puts each law's new certificate in place as it finishes, while others may still be compiling: a check
-    in between (the certificate current, the quick look passing a same-time rewrite) must not use it before the full
-    read after the publish. Here a check runs once the new certificate is in place, inside the publish: being
-    re-validated, none of its rules used (zoning: report.tables refuses with the same words)."""
+    """ensure() puts each new certificate in place as it finishes, rewrites every book of a folder it publishes and
+    looks again under the lock: a check in between (the certificate current, the quick look passing a same-time
+    rewrite) must use none of them before the full read after the publish. Here a check runs inside the publish, once
+    the Residential Code's new certificate is in place: being re-validated, none of its rules used; and the zoning
+    district's, never stale here, refuses the check the same way (it may have been rewritten too)."""
+    zoning = [(f, b) for f, b in published.published_folders() if f == (REPO / ITHACA)]
     disk = _Disk(monkeypatch, tmp_path)
+    assert zoning
+    monkeypatch.setattr(published, "published_folders", lambda repo=REPO: [(disk.folder, disk.book), *zoning])
     seen = {}
 
     def ensure_then_check(missing_only=False):
         notes = disk.ensure(missing_only)          # the certificate is current from here
         law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
-        seen.update(rules=law["rules"], state=law["revalidation"], items=_mine(check_site(_site(), dict(FACTS),
-                                                                                           interior=house)))
+        seen.update(rules=law["rules"], state=law["revalidation"], items=egress._law_items(
+            {**law, "short": "Egress"}, None, {}, {}, [], {}))
+        try:
+            check_site(_site(), dict(FACTS), interior=house)
+        except ValueError as e:
+            seen["zoning"] = str(e)
         return notes
     monkeypatch.setattr(published, "ensure", ensure_then_check)
     disk.go.set()
@@ -476,6 +484,9 @@ def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again
     assert revalidation.wait(30)
     assert seen["rules"] == [] and seen["state"] == {"state": revalidation.RUNNING, "why": [revalidation.JUST_PUBLISHED]}
     assert [i["name"] for i in seen["items"]] == ["Egress rules: being re-validated"]
+    assert "missing or out of date" not in seen["items"][0]["reason"]
+    assert seen["zoning"].startswith("Rules being re-validated: the zoning rules (") and \
+        revalidation.JUST_PUBLISHED in seen["zoning"]
     assert revalidation.status(disk.folder, disk.book, []) is None             # after: used
     assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
 
