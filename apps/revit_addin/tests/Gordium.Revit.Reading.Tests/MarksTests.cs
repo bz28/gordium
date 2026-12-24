@@ -624,6 +624,6 @@ public sealed class MarksTests
     public void A_model_with_no_rooms_says_so()
     {
         var list = MarkingList.Build(Model(Window("w", true, "Casement")));
-        Assert.Equal("No rooms are drawn: egress waits until the house's Rooms are placed.", list.Summary[0]);
+        Assert.Equal("No rooms are drawn: egress waits until the Rooms are placed.", list.Summary[0]);
     }
 }
