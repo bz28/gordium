@@ -161,7 +161,8 @@ New York State Department of State, Division of Building Standards and Codes, se
   factor among its rooms, or at 7 sq ft per occupant where that increase isn't ruled out. A unit on two stories is one space: 1006.3.4's
   condition 5, p.317, "Individual single-story or multistory dwelling units", with its criterion 5.1, "The dwelling
   unit complies with Section 1006.2.1 as a space with one means of egress" (a condition for a single exit, not an
-  exception). The leftover is the story's gross floor area less its rooms, so the bound holds only while every room
+  exception). The leftover is the story's gross floor area less its rooms that have a factor of their own (a closet or
+  toilet with no function stated stays in it, as in `_door_bounds`: in the unit above, 15 + 1,200 / 200 = 21), so the bound holds only while every room
   lies inside the story's measured outline; a room drawn outside it shrinks the leftover, and the bound then needs
   review (a door's bound doesn't check this yet). Why: the gross definition speaks of "the building under consideration", not of a room, and gives no rule for sharing it out; 1004.2
   adds to a room only the people who leave through it, and the people the corridors' area stands for don't leave
