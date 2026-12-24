@@ -99,7 +99,7 @@ internal static class Trial
     /// <summary>A worker for a check whose worker <paramref name="old"/> said Gordium's files changed on disk since it
     /// started (GOD-189: CheckerRestart). The session's worker when it is another one, running or being started: only
     /// a restart (this, for another check: the check by file beside the pane's) or a failure of the old one after its
-    /// answer replaces the old one, so it was launched after that answer and reads the files as they are now; never a
+    /// answer replaces the old one, and a restart comes only once a worker said its files changed, so it reads them as they were since; never a
     /// start superseded, never another check's worker stopped. Else a new one, launched now, with the old one stopped
     /// between requests (a request it is answering gets its answer first) with every process it started. Under the
     /// same lock as every start, so a check started meanwhile gets the new worker, never the old one. Refused after a
@@ -119,7 +119,7 @@ internal static class Trial
                 case RestartUse.Running:
                     return Task.FromResult(App.Worker!);
             }
-            var launched = Launch();                                  // first: a missing clone throws, the old worker kept
+            var launched = Launch();                                  // first: a missing clone or Python throws, the old worker kept
             _ = old.StopBetweenRequestsAsync(CheckerRestart.Why);     // never asked again
             if (App.Worker is { } stopped && !ReferenceEquals(stopped, old))
                 stopped.Dispose();                                    // a session worker that had failed
@@ -132,10 +132,10 @@ internal static class Trial
     /// session's worker once it has started, unless Revit closed meanwhile.</summary>
     private static Task<WorkerClient> Launch()
     {
-        var clone = Clone();                                  // on the caller's thread: a missing clone throws here
+        var options = Options(Clone());                       // on the caller's thread: a missing clone or Python throws here
         _starting = Task.Run(async () =>
         {
-            var started = await WorkerClient.StartAsync(Options(clone)).ConfigureAwait(false);
+            var started = await WorkerClient.StartAsync(options).ConfigureAwait(false);
             lock (WorkerLock)
             {
                 if (_closing)

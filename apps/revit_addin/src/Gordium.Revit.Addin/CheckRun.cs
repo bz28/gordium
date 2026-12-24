@@ -201,7 +201,11 @@ internal sealed class CheckRun
                     ExcelExport.KeepError(report, why);
                 }
                 CheckProjectCommand.Answered(app, Doc, this, sent);
-            }, refused: () => Refused("the checker's answer")), Silence, new Said(step => ResultsPane.Ui(() => ResultsPane.Step(step))),
+            }, refused: () =>
+            {
+                Restarted(restart, Log, Ticket);                // logged though Revit refused the answer's show
+                Refused("the checker's answer");
+            }), Silence, new Said(step => ResultsPane.Ui(() => ResultsPane.Step(step))),
             report, restart);
     }
 

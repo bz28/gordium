@@ -659,7 +659,8 @@ public sealed class CheckProjectCommand : IExternalCommand
 
         /// <summary>The question asked of <paramref name="client"/>; when another check's restart stopped it before it
         /// took the question (GOD-189: <see cref="CheckerRestart.Why"/>), asked once of the session's fresh worker
-        /// (launched after that stop, so it reads Gordium's files as they are now). The check's send then restarts too.</summary>
+        /// (launched after that stop, so it reads Gordium's files as they are now). The check's send, to that stopped
+        /// worker, then restarts too, or, in a request made again for a restart already tried, leaves the old answer.</summary>
         private static async Task<IReadOnlyList<LeftOutDecision>> Asked(WorkerClient client, JsonObject? lot, JsonArray objects,
                                                                         JsonArray buildings, JsonObject definitions, CancellationToken cancel)
         {

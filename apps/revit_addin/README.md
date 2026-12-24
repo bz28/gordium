@@ -757,14 +757,17 @@ files it read when it started, so after a pull or merge with Revit open its answ
 so (`rule_format/revalidation.py`, GOD-185 part 3): a dropped law's `"revalidation": "changed_since_start"`, or
 zoning's refusal with `"restart": "changed_since_start"` (the same when its files couldn't be read, or its check of
 them after a publish didn't finish). The check then asks a worker started afresh the same check, once
-(`CheckerRestart`, `Gordium.Revit.Reading`; `Trial.RestartAsync`): a worker launched after that answer came (another
-check's fresh worker or start, if there is one), the old one stopped between requests, once the request it is
+(`CheckerRestart`, `Gordium.Revit.Reading`; `Trial.RestartAsync`): a worker launched since the old one was replaced (by
+this check's restart or another check's, or after a failure: so after the files it said changed had changed), the old one stopped between requests, once the request it is
 answering has its answer. Its request is made again from the same read of the model, the fresh worker answering the
 read's questions (which objects are left out), and with Setup's place and code books as they were at that read (the
 architect's choices, carried over: Setup asks the place's options again only when the address changes). The check by
 file reads and sends on one worker. A check whose request, or whose read's question, was waiting on the old worker
 when another check's restart stopped it is asked again of the fresh worker. The fresh worker is launched before the
-old one is stopped, so a clone that can't be found leaves the old one serving. The pane stays "Checking…", its step
+old one is stopped, so a clone or a Python that can't be found leaves the old one serving (a fresh worker that then fails to start leaves
+the old answer as it was). A fresh worker that
+another check's restart stopped too before it answered leaves the old answer as it was, logged `failed`: "the fresh
+checker was stopped too", never restarted a second time. The pane stays "Checking…", its step
 line "Restarting the checker to read Gordium's files as they are now…", and "How it was checked" ends "Gordium
 restarted its checker to read its files as they are on disk now." Never a loop: a fresh worker that still says its
 files changed is shown as it says (#653's words), with no restart line, logged `failed`: "the fresh checker says

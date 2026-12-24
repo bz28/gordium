@@ -293,15 +293,15 @@ public sealed class CheckFlow
 /// One check's restart of its worker (GOD-189). The worker holds the code and law files it read when it started, so
 /// once any of Gordium's files changes on disk (a pull or merge while Revit is open) it uses none of the law's rules
 /// and says so (GOD-185 part 3: a refusal's or a dropped law's <see cref="Protocol.FilesChanged"/>). Then the check
-/// asks its <c>fresh</c> for a worker started after that answer came (the old one stopped between requests), and
+/// asks its <c>fresh</c> for a worker launched since the old one was replaced (the old one stopped between requests), and
 /// asks it the same check, once, its request made again from the same read of the model with the fresh worker
 /// answering the request's own questions (which objects are left out: the old worker's code answered them), Setup's
 /// place and code books as they were at the read (the architect's choices, carried over): the architect gets the rows of the files as they are now, with no restart of Revit.
 /// Never a loop: at most one restart per check, and a fresh worker that still says its files changed (they changed
-/// again) is shown as it says, with #653's own words and no restart line. Nothing is ever kinder for it: the old answer was all needs
-/// review, and the new one is the checker's own.
+/// again) is shown as it says, with #653's own words and no restart line. Nothing is ever kinder for it: every law the old answer
+/// dropped needs review, and the new answer is the checker's own.
 /// </summary>
-/// <param name="fresh">A worker launched after the old one's answer came (the old one given), the old one stopped: the
+/// <param name="fresh">A worker launched since the old one (given) was replaced, the old one stopped: the
 /// add-in's Trial.RestartAsync. Its task may end on any thread.</param>
 /// <param name="remake">The check's request made again from the same read of the model, the given worker answering its
 /// questions (CheckProjectCommand.Prepare); null when the read no longer gives one (then the old answer is shown).</param>
@@ -316,8 +316,8 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
 
     /// <summary>What a restart does with the session's worker (Trial.RestartAsync, under its lock): a start under way
     /// (<paramref name="starting"/>) or a running worker that isn't <paramref name="old"/> is taken as it is (only a
-    /// restart, or a failure of the old worker after its answer, replaces the old one, so it was launched after that
-    /// answer); never a start superseded or another check's worker stopped. Else a new worker is launched.</summary>
+    /// restart, this check's or another's, or a failure replaces the old one, and a restart comes only once a worker
+    /// said its files changed, so it reads them as they were since); never a start superseded or another check's worker stopped. Else a new worker is launched.</summary>
     public static RestartUse Choose(WorkerClient? current, bool starting, WorkerClient old) =>
         starting ? RestartUse.Starting
         : current is { IsStopped: false } && !ReferenceEquals(current, old) ? RestartUse.Running
@@ -328,6 +328,9 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
 
     /// <summary>The log's <c>failed</c> when the fresh worker's answer still says its files changed.</summary>
     public const string StillChanged = "the fresh checker says Gordium's files changed too";
+
+    /// <summary>The log's <c>failed</c> when the fresh worker was stopped (another check's restart) before it answered.</summary>
+    public const string StoppedToo = "the fresh checker was stopped too";
 
     private int _tried;
 
@@ -407,7 +410,7 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
             Failed = $"{e.GetType().Name}: {e.Message}";
             return asWas();                                  // the old answer: every law it dropped needs review
         }
-        if (ReferenceEquals(client, old) || client.ProcessId == oldId)
+        if (ReferenceEquals(client, old))                    // never by pid: Windows gives a dead process's id again
         {
             Failed = "no fresh checker was started";
             return asWas();
@@ -417,7 +420,7 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
         ProjectRequest? request;
         try
         {
-            request = await remake(client, cancel).ConfigureAwait(false);
+            request = await remake(client, cancel).WaitAsync(cancel).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -443,6 +446,11 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
         {
             Failed = StillChanged;                           // its refusal shown as it says
             throw;
+        }
+        catch (WorkerStoppedException)
+        {
+            Failed = StoppedToo;                             // another check's restart stopped it too: never a second one
+            return asWas();                                  // the old answer: every law it dropped needs review
         }
         if (!again.FilesChanged)
             return again.FromRestartedWorker();

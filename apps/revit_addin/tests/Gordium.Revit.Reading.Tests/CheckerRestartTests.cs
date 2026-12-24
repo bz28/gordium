@@ -264,6 +264,40 @@ public sealed class CheckerRestartTests
         Assert.True((await Assert.ThrowsAsync<WorkerRefusedException>(() => none.AskAsync(refusing, Request, sent.Ask))).FilesChanged);
     }
 
+    /// <summary>The fresh worker stopped by a third check's restart before it took the request (the files changed
+    /// again): the old answer as it was, logged so, never a second restart nor an error card saying it worked.</summary>
+    [Fact]
+    public async Task A_fresh_worker_another_restart_stopped_too_leaves_the_old_answer_and_never_restarts_again()
+    {
+        using var old = await Fake("files_changed");
+        using var fresh = await Fake("ok");
+        var starts = 0;
+        var restart = new CheckerRestart((_, _) => { starts++; return Task.FromResult(fresh); },
+                                         async (w, _) => { await w.StopBetweenRequestsAsync(CheckerRestart.Why); return Remade; });
+        var sent = new Sent();
+        var got = await restart.AskAsync(old, Request, sent.Ask).WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.True(got.FilesChanged);
+        Assert.False(got.AfterRestart);
+        Assert.Equal(1, starts);
+        Assert.Equal(CheckerRestart.StoppedToo, restart.LogFields()!["failed"]);
+        Assert.Equal(2, sent.Each.Count);                                      // the old worker once, the stopped one refused
+    }
+
+    /// <summary>A Cancel while the request is made again (its left-out question waiting on the fresh worker) ends the
+    /// check at once, logged as cancelled: never after the question's own time limit.</summary>
+    [Fact]
+    public async Task A_cancel_while_the_request_is_made_again_ends_the_check_at_once()
+    {
+        using var old = await Fake("files_changed");
+        using var fresh = await Fake("ok");
+        using var cancel = new CancellationTokenSource();
+        var restart = new CheckerRestart((_, _) => Task.FromResult(fresh),
+                                         (_, _) => { cancel.Cancel(); return new TaskCompletionSource<ProjectRequest?>().Task; });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            restart.AskAsync(old, Request, new Sent().Ask, cancel: cancel.Token).WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal("cancelled", restart.LogFields()!["failed"]);
+    }
+
     /// <summary>A cancel before the restart: nothing restarted (a check started after the cancel restarts for itself).</summary>
     [Fact]
     public async Task A_cancelled_check_never_restarts_the_worker()
@@ -431,5 +465,13 @@ public sealed class CheckerRestartTests
                     l < restartAsync.IndexOf("_ = old.StopBetweenRequestsAsync(", StringComparison.Ordinal));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(trial, @"WorkerClient\.StartAsync\("));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(trial, @"return Launch\(\);"));
+        // the worker's options (its clone and Python found) made before the launch's task: a missing one keeps the old worker
+        Assert.Contains("var options = Options(Clone());", trial, StringComparison.Ordinal);
+        Assert.Contains("WorkerClient.StartAsync(options)", trial, StringComparison.Ordinal);
+        // a restart logged even when Revit refuses to show the answer
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(run, @"Restarted\(restart, Log, Ticket\);").Count);
+        // a fresh worker is told apart from the old one by itself, never by a process id Windows may give again
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "CheckFlow.cs"));
+        Assert.DoesNotContain("ProcessId == oldId", flow, StringComparison.Ordinal);
     }
 }
