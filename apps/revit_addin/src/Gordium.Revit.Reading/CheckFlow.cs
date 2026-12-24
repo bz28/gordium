@@ -389,7 +389,7 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
         {
             return await AgainAsync(client, () => throw e, ask, step, cancel).ConfigureAwait(false);
         }
-        catch (WorkerStoppedException e) when (client.StoppedBecause == Why)    // stopped by another check's restart
+        catch (WorkerStoppedException e) when (client.StopAskedFor(Why))      // stopped by another check's restart
         {
             return await AgainAsync(client, () => throw e, ask, step, cancel).ConfigureAwait(false);
         }
@@ -466,8 +466,18 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
         catch (WorkerStoppedException)
         {
             // another check's restart stopped it too (never a second one), or it stopped for its own reason
-            Failed = client.StoppedBecause == Why ? StoppedToo : $"the fresh checker was stopped ({client.StoppedBecause})";
+            Failed = client.StopAskedFor(Why) ? StoppedToo : $"the fresh checker was stopped ({client.StoppedBecause})";
             return asWas();                                  // the old answer: every law it dropped needs review
+        }
+        catch (OperationCanceledException)
+        {
+            Failed = "cancelled";
+            throw;
+        }
+        catch (Exception e)                                  // its own failure (a time-out, a crash, an answer not
+        {                                                    // trusted): shown as that, and logged, never as a restart
+            Failed = $"the fresh checker failed: {e.GetType().Name}: {e.Message}";      // that worked (round 5)
+            throw;
         }
         if (!again.FilesChanged)
             return again.FromRestartedWorker();

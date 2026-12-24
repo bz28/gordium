@@ -668,7 +668,7 @@ public sealed class CheckProjectCommand : IExternalCommand
             {
                 return await new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel).ConfigureAwait(false);
             }
-            catch (WorkerStoppedException) when (client.StoppedBecause == CheckerRestart.Why)
+            catch (WorkerStoppedException) when (client.StopAskedFor(CheckerRestart.Why))
             {
                 var fresh = await Trial.WorkerAsync().WaitAsync(cancel).ConfigureAwait(false);
                 return await new WorkerLeftOut(fresh).AskAsync(lot, objects, buildings, definitions, cancel).ConfigureAwait(false);

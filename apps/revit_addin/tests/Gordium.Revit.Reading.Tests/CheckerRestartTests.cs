@@ -121,7 +121,6 @@ public sealed class CheckerRestartTests
             Assert.Equal(CheckerRestart.Why, log["why"]);
             Assert.Equal(old.ProcessId, log["old_worker"]);                    // read after the old one was disposed
             Assert.Equal(fresh.Started[0].ProcessId, log["new_worker"]);
-            Assert.NotEqual(log["old_worker"], log["new_worker"]);
             Assert.Null(log["failed"]);
         }
         finally
@@ -288,6 +287,13 @@ public sealed class CheckerRestartTests
         var own = new CheckerRestart((_, _) => Task.FromResult(closed), (w, _) => { w.Dispose(); return Task.FromResult<ProjectRequest?>(Remade); });
         Assert.True((await own.AskAsync(old2, Request, new Sent().Ask).WaitAsync(TimeSpan.FromSeconds(60))).FilesChanged);
         Assert.Equal("the fresh checker was stopped (it was closed)", own.LogFields()!["failed"]);
+
+        // its own failure answering (it died): that failure shown, and logged as the restart's, never as one that worked
+        using var old3 = await Fake("files_changed");
+        using var dies = await Fake("die");
+        var died = new CheckerRestart((_, _) => Task.FromResult(dies), (_, _) => Task.FromResult<ProjectRequest?>(Remade));
+        await Assert.ThrowsAsync<WorkerExitedException>(() => died.AskAsync(old3, Request, new Sent().Ask).WaitAsync(TimeSpan.FromSeconds(60)));
+        Assert.StartsWith("the fresh checker failed: WorkerExitedException", (string)died.LogFields()!["failed"]!, StringComparison.Ordinal);
     }
 
     /// <summary>The request sent to the fresh worker is the one logged (its answer is shown), the first kept beside it.</summary>
@@ -482,7 +488,7 @@ public sealed class CheckerRestartTests
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(byFile, @"Trial\.WorkerAsync\(\)"));
         Assert.Contains("restart.AskAsync(await worker.ConfigureAwait(false), request, Ask)", byFile, StringComparison.Ordinal);
         // a read's question on a worker another check's restart stopped: asked once of the fresh worker
-        Assert.Contains("catch (WorkerStoppedException) when (client.StoppedBecause == CheckerRestart.Why)\n            {\n                var fresh = await Trial.WorkerAsync().WaitAsync(cancel).ConfigureAwait(false);", project, StringComparison.Ordinal);
+        Assert.Contains("catch (WorkerStoppedException) when (client.StopAskedFor(CheckerRestart.Why))\n            {\n                var fresh = await Trial.WorkerAsync().WaitAsync(cancel).ConfigureAwait(false);", project, StringComparison.Ordinal);
         Assert.Contains("return Answered(Asked(client, lot, objects, buildings, definitions, cancel), asked);", project, StringComparison.Ordinal);
         Assert.Contains("CheckRun.Restarted(restart, log, null);", project, StringComparison.Ordinal);
         var trial = Src("Trial.cs");

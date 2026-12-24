@@ -763,6 +763,28 @@ public sealed class FakeWorkerTests
         Assert.Contains("Gordium's files changed", e.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>A stop between requests asked while the request in flight then fails for its own reason (a cancel, a
+    /// time-out): the worker is stopped for that reason, but the stop asked is still known, so a check waiting behind it
+    /// restarts rather than showing "checker stopped" (GOD-189 round 5).</summary>
+    [Fact]
+    public async Task A_stop_asked_between_requests_is_known_after_the_request_in_flight_failed_first()
+    {
+        using var client = await Start("hang");
+        using var cancel = new CancellationTokenSource();
+        var check = client.CheckSiteAsync(Site, Facts, cancel: cancel.Token);
+        await Task.Delay(200);
+        var waiting = client.CheckSiteAsync(Site, Facts);
+        await Task.Delay(100);
+        var stop = client.StopBetweenRequestsAsync("Gordium's files changed");
+        cancel.Cancel();                                                   // the request in flight fails first
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check.WaitAsync(TimeSpan.FromSeconds(30)));
+        await Assert.ThrowsAsync<WorkerStoppedException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(30)));
+        await stop.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.NotEqual("Gordium's files changed", client.StoppedBecause);   // stopped for the cancel
+        Assert.True(client.StopAskedFor("Gordium's files changed"));
+        Assert.False(client.StopAskedFor("something else"));
+    }
+
     /// <summary>A worker stopped while it publishes a law (its fresh compile, a child process: rule_format/published.py)
     /// takes the child with it, where the tree can be walked: not behind Windows' venv launcher, whose job ends the real
     /// Python the moment the launcher is killed, before its children can be found. A child left so writes nothing (the

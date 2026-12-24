@@ -764,3 +764,11 @@ def test_the_revit_tests_and_renders_feed_the_pane_the_words_egress_says():
                  "apps/revit_addin/tools/pane_renders/Program.cs"):
         text = (REPO / path).read_text(encoding="utf-8")
         assert all(f'"{w}"' in text for w in words), path
+
+
+def test_the_fake_worker_the_revit_tests_run_says_the_workers_own_restart_words():
+    """The C# tests' fake worker (Gordium.Worker.Tests/fake_worker.py) refuses with revalidation.RESTART_WORDS typed by
+    hand: a later change of them fails this, so those tests never quietly check other words (GOD-189 round 5)."""
+    import re
+    text = (REPO / "apps/revit_addin/tests/Gordium.Worker.Tests/fake_worker.py").read_text(encoding="utf-8")
+    assert re.search(r'^CHANGED_WORDS = "([^"]+)"', text, re.M)[1] == revalidation.RESTART_WORDS

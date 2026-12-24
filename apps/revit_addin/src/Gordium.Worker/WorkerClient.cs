@@ -49,6 +49,11 @@ public sealed class WorkerClient : IDisposable
     /// <see cref="StopBetweenRequestsAsync"/>), or null while it serves.</summary>
     public string? StoppedBecause => _stopped ?? Volatile.Read(ref _stopping);
 
+    /// <summary>Whether a stop between requests was asked for <paramref name="why"/>, or the worker was stopped for it:
+    /// true even where the request in flight then failed for its own reason first (a time-out, a cancel), whose reason
+    /// <see cref="StoppedBecause"/> then gives (GOD-189 round 5: a check waiting behind it missed its restart).</summary>
+    public bool StopAskedFor(string why) => StoppedBecause == why || Volatile.Read(ref _stopping) == why;
+
     /// <summary>Whether the worker was stopped (after a failure, or <see cref="Dispose"/>).</summary>
     public bool IsStopped => StoppedBecause is not null;
 
