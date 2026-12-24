@@ -100,7 +100,7 @@ NOT_YET: dict = {
 NOT_YET_PARTS: tuple = ("ALLOWABLE AREA FACTOR (A = NS, S1, S13R, S13D or SM, as applicable)",
                         # the Ithaca use chart's symbol SP said in words, in Gordium's reading of the chart's marks (it
                         # has no legend; R-1a/R-1b's use-chart reading, shown on its rows since GOD-184)
-                        "SP = needs")
+                        "SP = needs a special permit")
 
 
 def _strings(x, path=()):
