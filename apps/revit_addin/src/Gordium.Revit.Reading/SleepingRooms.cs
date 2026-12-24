@@ -28,6 +28,10 @@ public sealed record SleepingRoomRow(string Id, string Name, string? Level, bool
 
     /// <summary>Its floor area in square feet as Revit computes it, or null when not read.</summary>
     public double? Area { get; init; }
+
+    /// <summary>Gordium ticks it from what the model shows (its name, a bed, its room data) and its mark is blank: what
+    /// it shows with no answer of the architect's (GOD-76: a click clears it to blank, never to No).</summary>
+    public bool PreTicked { get; init; }
 }
 
 /// <summary>Where a room's tick comes from: what <see cref="SleepingRooms.Rows"/> read it by (the same reading as its
@@ -147,12 +151,6 @@ public static class SleepingRooms
             var name = ElementNames.Of("Rooms", r.Name, r.Number, null, 0);
             var marked = Marks.YesNo(MarkReading.Value(r, Marks.SleepingRoom));
             var said = Read(r.Name);
-            if (draft?.RoomTick(r.UniqueId) is { } mine)
-            {
-                rows.Add(new(r.UniqueId, name, r.LevelName, mine, marked, mine ? "Ticked by you" : "Unticked by you", true)
-                         { Source = RoomTickSource.You, Area = r.Area });
-                continue;
-            }
             var (ticked, why, source) = marked switch
             {
                 true => (true, "Marked a sleeping room", RoomTickSource.Marked),
@@ -165,9 +163,23 @@ public static class SleepingRooms
                 null when said is { Says: { } s, PartOf: { } part } => (false, $"Not ticked: its name says {s}, but also {part}", RoomTickSource.None),
                 null => (false, "Not ticked: nothing in its name or furniture says sleeping", RoomTickSource.None),
             };
+            var pre = marked is null && ticked;                  // Gordium's pre-tick, whatever the architect chose since
+            if (draft?.RoomTick(r.UniqueId) is { } mine)
+            {
+                rows.Add(new(r.UniqueId, name, r.LevelName, mine, marked, mine ? YesByYou : NoByYou, true)
+                         { Source = RoomTickSource.You, Area = r.Area, PreTicked = pre });
+                continue;
+            }
+            // Gordium's pre-tick cleared by the architect (GOD-76): blank, never written, its rules in review
+            if (pre && draft?.RoomLeftBlank(r.UniqueId) == true)
+            {
+                rows.Add(new(r.UniqueId, name, r.LevelName, false, marked, $"Left blank by you ({why[0..1].ToLowerInvariant()}{why[1..]}): its sleeping-room rules need review", false)
+                         { Source = RoomTickSource.You, Area = r.Area, PreTicked = pre });
+                continue;
+            }
             if (!ticked && marked is null && draft?.StatedNot(r.UniqueId, name) == true)
                 why += "; you said it isn't one";
-            rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false) { Source = source, Area = r.Area });
+            rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false) { Source = source, Area = r.Area, PreTicked = pre });
         }
         return rows;
     }
@@ -178,14 +190,14 @@ public static class SleepingRooms
     /// <summary>The writes Save makes for the tab, only for rooms the tab has shown (<see cref="SetupDraft.Saw"/>) whose
     /// mark changes: a ticked room Yes (the cautious answer: its sleeping-room rules are checked); a room unticked No
     /// only where the architect unticked it themselves, or stated with the tab's own tick that every other room is not
-    /// a sleeping room (<see cref="SetupDraft.StatedNot"/>: only the rooms shown when they ticked it, by the names they had). Otherwise an unticked room not marked stays blank,
+    /// a sleeping room (<see cref="SetupDraft.StatedNot"/>: only the rooms shown when they ticked it, by the names they had; never a room Gordium pre-ticks that the architect left blank). Otherwise an unticked room not marked stays blank,
     /// and egress keeps waiting on it: never a No Gordium chose (it could hide a bedroom).</summary>
     public static IReadOnlyList<MarkWrite> Writes(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
         if (draft is null)
             return [];
-        return rows.Where(r => r.Writes && draft.Saw(r.Id, r.Name) && (r.Ticked || r.ByYou || draft.StatedNot(r.Id, r.Name) && r.Marked is null))
+        return rows.Where(r => r.Writes && draft.Saw(r.Id, r.Name) && (r.Ticked || r.ByYou || draft.StatedNot(r.Id, r.Name) && r.Marked is null && !r.PreTicked))
                    .Select(r => new MarkWrite(r.Id, false, Marks.SleepingRoom, new MarkValue(true, r.Ticked ? 1 : 0), r.Name)).ToList();
     }
 
@@ -200,11 +212,12 @@ public static class SleepingRooms
 
     /// <summary>The rooms the tab shows unticked, not marked and not unticked by the architect, that their statement
     /// doesn't cover yet (a room drawn or renamed since they ticked it included): what ticking it now would cover. Never
-    /// a room whose name says sleeping ("Master Bedroom &amp; Bath"): it needs its own untick, never one click for many.</summary>
+    /// a room whose name says sleeping ("Master Bedroom &amp; Bath"), nor one Gordium pre-ticks that the architect left
+    /// blank (<see cref="LeftOutCleared"/>): each needs its own Mark No, never one click for many.</summary>
     public static IReadOnlyList<SleepingRoomRow> Uncovered(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id, r.Name) != true
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && !r.PreTicked && draft?.StatedNot(r.Id, r.Name) != true
                                && Read(r.Name).Says is null).ToList();
     }
 
@@ -217,20 +230,38 @@ public static class SleepingRooms
                                && Read(r.Name).Says is not null).ToList();
     }
 
-    /// <summary>The line under the statement naming the rooms it leaves out by their names, so its count matches what
-    /// the tab shows unticked (2026-12-02: "The 3 rooms not ticked" above 4 rooms not ticked); null when none.</summary>
-    public static string? LeftOutWords(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft) =>
-        LeftOutByName(rows, draft) is { Count: > 0 } left
-            ? (left.Count == 1 ? $"Not in that count, as its name says {Read(left[0].Name).Says}: {left[0].Name}. To mark it"
-                               : $"Not in that count, as their names say sleeping: {PaneWords.And(left.Select(r => r.Name).ToList())}. To mark one") +
-              " not a sleeping room, tick it and untick it."
-            : null;
+    /// <summary>The rooms Gordium pre-ticks (a bed, its room data) that the architect left blank, whose names don't say
+    /// sleeping (those are <see cref="LeftOutByName"/>'s): the statement never covers them (GOD-76, review round 1:
+    /// clearing Gordium's tick then "the unticked ones are No" saved a room with a bed drawn as not sleeping); each needs
+    /// its own Mark No.</summary>
+    public static IReadOnlyList<SleepingRoomRow> LeftOutCleared(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && r.PreTicked && Read(r.Name).Says is null).ToList();
+    }
+
+    /// <summary>The line under the statement naming the rooms it leaves out (by their names, or left blank over Gordium's
+    /// tick), so its count matches what the tab shows unticked (2026-12-02: "The 3 rooms not ticked" above 4 rooms not
+    /// ticked); null when none.</summary>
+    public static string? LeftOutWords(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        var parts = new List<string>();
+        if (LeftOutByName(rows, draft) is { Count: > 0 } left)
+            parts.Add((left.Count == 1 ? $"Not in that count, as its name says {Read(left[0].Name).Says}: {left[0].Name}. To mark it"
+                                       : $"Not in that count, as their names say sleeping: {PaneWords.And(left.Select(r => r.Name).ToList())}. To mark one") +
+                      " not a sleeping room, use its Mark No.");
+        if (LeftOutCleared(rows, draft) is { Count: > 0 } cleared)
+            parts.Add((cleared.Count == 1 ? $"Not in that count, as you cleared Gordium's tick on it: {cleared[0].Name}. To mark it"
+                                          : $"Not in that count, as you cleared Gordium's tick on them: {PaneWords.And(cleared.Select(r => r.Name).ToList())}. To mark one") +
+                      " not a sleeping room, use its Mark No.");
+        return parts.Count > 0 ? string.Join(" ", parts) : null;
+    }
 
     /// <summary>The rooms the architect's statement covers, as the tab shows them (unticked, not marked).</summary>
     public static IReadOnlyList<SleepingRoomRow> Covered(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id, r.Name) == true).ToList();
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && !r.PreTicked && draft?.StatedNot(r.Id, r.Name) == true).ToList();
     }
 
     /// <summary>The tab's own statement, beside its tick: every other room it shows (not ticked) is not a sleeping room.</summary>
@@ -251,6 +282,12 @@ public static class SleepingRooms
             : yes > 0 ? $"Marks {Rooms(yes)} as {(yes == 1 ? "a sleeping room" : "sleeping rooms")}."
             : $"Marks {Rooms(no)} as not {(no == 1 ? "a sleeping room" : "sleeping rooms")}.";
     }
+
+    /// <summary>Why a room the architect chose Yes for says so.</summary>
+    public const string YesByYou = "Yes, chosen by you";
+
+    /// <summary>Why a room the architect marked No (its Mark No) says so.</summary>
+    public const string NoByYou = "Marked No by you";
 
     /// <summary>The tab's one line on what Save does with a tick, said before anything is saved.</summary>
     public const string TabSaveLine = "Save marks each ticked room as a sleeping room (Gordium: Sleeping room). A room not ticked is marked not one only when you say so below; otherwise it stays blank and egress waits on it.";

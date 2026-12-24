@@ -16,6 +16,16 @@ public sealed class RulesDraftTests
         var about = RulesDraft.About("2027", "b1", "net10", "C:/log.txt");
         Assert.StartsWith(RulesDraft.Line + "\n\n", about, StringComparison.Ordinal);
         Assert.Contains("Revit: 2027", about, StringComparison.Ordinal);
+        // GOD-123: About says the one Revit the add-in is built for, the same the add-in's csproj builds against, and
+        // the install refuses any other
+        Assert.Contains("\n\nBuilt for Revit 2027\nRevit: 2027\n", about, StringComparison.Ordinal);
+        var csproj = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "Gordium.Revit.Addin.csproj"), Encoding.UTF8);
+        Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>", csproj, StringComparison.Ordinal);
+        Assert.Contains("<RevitVersion>2027</RevitVersion>", csproj, StringComparison.Ordinal);
+        Assert.DoesNotContain("net8.0-windows</", csproj, StringComparison.Ordinal);
+        var install = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "install_trial_addin.ps1"), Encoding.UTF8);
+        Assert.Contains("if ($Revit -ne \"2027\") { throw \"Gordium requires Revit 2027", install, StringComparison.Ordinal);
+        Assert.Contains("throw \"Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $autodesk, $what.", install, StringComparison.Ordinal);
         var commands = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "Commands.cs"), Encoding.UTF8);
         Assert.Contains("RulesDraft.About(revit, Trial.Build(), Trial.Runtime(), Trial.LogPath())", commands, StringComparison.Ordinal);
         // the Summary's first page
