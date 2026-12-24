@@ -627,6 +627,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "CORRIDOR_FUNCTION": (ol.CORRIDOR_FUNCTION.format(name="c", f="business"), model),
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
         "NO_FLOOR_AT_SEVEN": (ol.NO_FLOOR_AT_SEVEN, model),        # GOD-197: the story's outline is the model's to draw
+        "NO_FLOOR_AT_SEVEN_TAKEN": (ol.NO_FLOOR_AT_SEVEN_TAKEN, model),
         # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
         "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
         "ROOMS_OUTSIDE_NET_WORDS": (ol._outside_words(["k"], net_only=True), model),
@@ -2968,7 +2969,9 @@ def test_with_no_outline_the_increase_not_ruled_out_gives_no_upper_reading_of_th
     story = parts["story"][0]
     assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
     why = story["not_measured"]["story_occupant_load"]
-    assert why.startswith(occupant_load.NO_FLOOR_AT_SEVEN) and _said_least(story) == pytest.approx(120), why
+    said = occupant_load.NO_FLOOR_AT_SEVEN_TAKEN if increased else occupant_load.NO_FLOOR_AT_SEVEN   # (review round 1:
+    assert why.startswith(said) and _said_least(story) == pytest.approx(120), why                  # the building's words)
+    assert ("states it takes" in why) is bool(increased), why
     assert max(_values(_space(parts, "A"), "space_occupant_load")) == pytest.approx(3000 / 7)
 
 
