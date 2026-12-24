@@ -44,7 +44,8 @@ RISER_COUNTS = (1, 2, 3, 9, UNSTATED)
 SPRINKLERS = {"nfpa_13": (True, False), "nfpa_13r": (False, True), "none": (False, False), UNSTATED: None}
 WALKED = {"general.bc_1011_2_stair_width", "general.bc_1011_3_stair_headroom", "general.bc_1011_5_2_riser_height",
           "general.bc_1011_5_2_tread_depth", "general.bc_1011_5_4_riser_uniformity",
-          "general.bc_1011_5_4_tread_uniformity", "general.bc_1011_11_stair_handrails"}
+          "general.bc_1011_5_4_tread_uniformity", "general.bc_1011_11_stair_handrails",
+          "general.bc_1014_2_stair_handrail_height"}
 WHERE = GROUPS + ["mixed", "unstated"]
 
 
@@ -193,6 +194,36 @@ def test_handrails(ctx, rules, where):
                        "stair_riser_count": count, "stair_in_exit_enclosure": enc}, _given(group), ctx)
         if (got == "pass" and n < 2) or (got == "fail" and (n >= 2 or excused)) or got == "not_applicable":
             bad.append((where, enc, sp, n, count, got))
+    assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
+
+
+HEIGHTS = (0, 29.5, 30, 33.9375, 34, 34.0625, 36, 37.9375, 38, 38.0625, 42)
+LOW_SIDES = (0, 33.9375, 34, 36, 38, 38.0625)       # the lower side's greatest: either side of 34 and of 38
+
+
+@pytest.mark.parametrize("where", WHERE)
+def test_handrail_height(ctx, rules, where):
+    """1014.2 over a flight: a pass only with every top read within 34 to 38 in and uniform; a fail only where a side's
+    every top is under 34 in (its greatest, the lower side's) on a flight that must have handrails on each side (the
+    least read may be a ledge of the rail below its top, so it never fails; over 38 in may be a fitting at a
+    transition, exceptions 1 and 2); one side low while the other reaches 34 fails only on a flight shown not to be a
+    spiral stairway (1011.11 exception 1: one side only); every group alike."""
+    r, group, bad = rules["general.bc_1014_2_stair_handrail_height"], _group(where), []
+    for least, low, most, uniform, enc, count, spiral in itertools.product(HEIGHTS, LOW_SIDES, HEIGHTS, TRI, TRI,
+                                                                           (2, 3, UNSTATED), TRI):
+        if not least <= low <= most:
+            continue
+        got = _row(r, {"stair_handrail_height_least": least, "stair_handrail_height_most": most,
+                       "stair_handrail_height_low_side": low, "stair_handrail_height_uniform": uniform,
+                       "stair_in_exit_enclosure": enc, "stair_riser_count": count, "stair_spiral": spiral},
+                   _given(group), ctx)
+        # review round 2: 1014.1 binds only the handrails 1011.11 requires, so a low one fails only where no exception
+        # of 1011.11 can reach: in an exit stair enclosure, more than two risers; one side alone low, and not a spiral
+        required = enc is True and count is not UNSTATED and count > 2
+        want = ("fail" if low < 34 and required and (most < 34 or spiral is False) else
+                "pass" if least >= 34 and most <= 38 and uniform is True else "needs_review")
+        if got != want:
+            bad.append((where, least, low, most, uniform, enc, count, spiral, got))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
 
 

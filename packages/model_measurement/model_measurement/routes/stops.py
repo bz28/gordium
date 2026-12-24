@@ -518,6 +518,35 @@ STOPS = {
                             "(swinging) or another kind isn't known",
     "door_side_room_not_read": "a side of the door {name} is the room {room}, which isn't read: its floor area isn't "
                                "known",
+    # GOD-106: door geometry from data already sent (1005.7.1, 1010.1.4)
+    "door_unit_not_marked": "a side of the door {name} carries no unit mark (Gordium: Unit), so whether the door is "
+                            "within one dwelling unit isn't known",
+    "door_encroachment_not_read": "how far the door {name} reaches into the width beside it when open isn't in the "
+                                  "model (its leaf, its hinge side, and whether it opens 90 or 180 degrees)",
+    "door_step_outside": "the door {name} opens to the outside, and the ground or landing outside a door isn't read "
+                         "yet, so whether it is at the floor's level isn't known",
+    "door_step_room_not_read": "a side of the door {name} is {room}, which isn't read as a room, so its floor isn't "
+                               "compared",
+    "door_step_stairs_floor_unconfirmed": "where the flights of stairs stand, and so whether the door {name} opens onto "
+                                          "a stair's step or landing, isn't worked out; one thing stopping it: the room "
+                                          "{room}'s floor isn't confirmed by one slab under the whole room",
+    "door_unit_side_off_story": "a side of the door {name} isn't read as a room of the door's own story, so whether the "
+                                "door is within one dwelling unit isn't known",
+    "door_step_way_unplaced": "{ways} may stand at the door {name}, which isn't ruled out, so the floor at the door "
+                              "may be its, not the room's",
+    "door_step_way_drawn": "{ways}: one may stand at the door {name}, so the floor at the door may be its, not the "
+                           "room's",
+    "door_level_not_given": "the door {name} names no level it stands on, so the floors either side aren't compared",
+    "door_step_other_level": "the room {room}, beside the door {name}, is on another level than the door, so its "
+                             "floor isn't compared",
+    "door_step_stairs_unplaced": "where the flights of stairs stand isn't worked out, so whether the door {name} opens "
+                                 "onto a stair's step or landing isn't known",
+    "door_step_stair_room": "a flight of stairs stands in the room {room}, beside the door {name}: the door may open "
+                            "onto its step or landing, whose level isn't compared yet",
+    "door_step_floor_unconfirmed": "the floor of the room {room}, beside the door {name}, isn't at one elevation "
+                                   "confirmed by the slab under the whole room",
+    "door_step_floor_not_level": "the floor of the room {room}, beside the door {name}, isn't read as one level floor "
+                                 "(it slopes, part of it is on no slab, or a small change in level is in it)",
     # section group 6e (1010.2.8): what latches or locks each door
     "door_hardware_not_given": "the door {name} doesn't say what latches or locks it (panic or fire exit hardware, "
                                "with or without an electric lock it releases, another latch or lock, or none), and "

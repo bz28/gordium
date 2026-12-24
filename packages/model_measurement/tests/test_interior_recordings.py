@@ -470,3 +470,21 @@ def test_the_real_houses_claims_must_come_back_and_bring_only_their_own_measures
     assert r.claimed({"emergency_escape_opening": set(), "stair": set()}, ["sleeping_loft"]) == {
         "emergency_escape_opening": set(), "stair": {"stair_serves_sleeping_loft"}, "sleeping_loft": set(),
         "loft_room": set()}
+
+
+@pytest.mark.parametrize("name", ["2_two_story_small_window", "4_loft"])
+def test_the_revit_recordings_handrails_are_their_drawn_height(name):
+    """GOD-101 (BCNYS 1014.2): recorded in Revit 2027.4 (2026-12-21), each handrail's top faces as the add-in read
+    them give the drawing's own handrail height (HANDRAIL_TOP over the line of nosings, 36 in), uniform, on the
+    Building Code's path (routes/stair_rooms.apply)."""
+    from model_measurement.routes.stair_rooms import HANDRAIL_HEIGHTS, apply
+    interior = r.recordings("revit")["revit"][name]["interior"]
+    stairs = r.measure(interior)["parts"]["stair"]
+    apply(stairs, interior, [])
+    flights = [p for p in stairs if any(st.get("id") == p["id"] and st.get("handrails") for st in interior["stairs"])]
+    assert flights
+    for p in flights:
+        got = {m: p["measures"].get(m) for m in HANDRAIL_HEIGHTS}
+        assert got == {"stair_handrail_height_least": r.HANDRAIL_TOP * 12, "stair_handrail_height_most": r.HANDRAIL_TOP * 12,
+                       "stair_handrail_height_uniform": True,
+                       "stair_handrail_height_low_side": r.HANDRAIL_TOP * 12}, (name, p["not_measured"])

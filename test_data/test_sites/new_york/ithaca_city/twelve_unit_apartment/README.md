@@ -86,14 +86,16 @@ sill. Lot: 25,152 sq ft in R-3a (12 units need 12,750), coverage 17%, every yard
 (1010.1.1: 32 in); (3) Stair 2 from Level 2 to Level 3 has 7.5 in risers (1011.5.2: 7 in). No door swings the wrong
 way for the code: every door here serves fewer than 50 people, so 1010.1.2.1 doesn't ask any to swing with egress.
 **One mistake we didn't plant**, found in review: Stair 2's Level 1 door swings into the 5 ft corridor and, open 90
-degrees, takes about 12 in of the corridor's required 36 in (1005.7.1 allows 7). Gordium leaves 1005.7.1 to a person
-(it doesn't measure a door's encroachment yet), so it says needs review: `expected.yaml`, `whole_building`. **And a
+degrees, takes about 12 in of the corridor's required 36 in (1005.7.1 allows 7). Gordium measures 1005.7.1 door by door,
+but how far a swinging door reaches (its leaf, hinge side and how far it opens) isn't sent yet (GOD-106), so D06's
+row, and the building's answer, need review: `expected.yaml`, `results` and `whole_building`. **And a
 second:** Level 3's floor landing of each stair is open at its edge over the flight below (about 9.4 ft down), with no
 guard drawn, and the 6 in well between each stair's flights is open at the landings (1015.2, 1015.4). Gordium
 leaves 1015.2 to a person (the model shows guards, never the open sides that need one), and its 1015.3 and 1015.4
 rows need review. **And two more** (review round 3): Level 1's
 entrances and Stair 1's outside door swing out over ground 6 in below the floor with no landing (1010.1.4: the same
-level on both sides, unless the door doesn't swing over the lower landing), which Gordium leaves to a person; and the
+level on both sides, unless the door doesn't swing over the lower landing): Gordium measures 1010.1.4 door by door, but
+the ground outside a door isn't read, so those three rows need review, never a pass; and the
 22 windows on Levels 2 and 3 have 24 in sills with no fall-prevention device stated (1015.8): every window's row
 needs review (no frame is sent, so no sill is measured, and no device is stated). A careful architect's drawing still had four mistakes we didn't plant: each is in `expected.yaml`.
 
@@ -135,14 +137,16 @@ Corridor rating minutes mark (60; the walls are typed 1 hr too, but the rule rea
 door heights comply from the stamped clear openings; three of the four stairs' second flights read their 6 2/3 in
 risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
 the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) comply; since the 2026-12-21 re-save all 60
-doors' swings (1010.1.2.1) comply, and on Level 1, Stair 1 traced to its door out, the exit count and exit separation
+doors' swings (1010.1.2.1) comply, the 51 doors between two rooms on one level have their floors level (1010.1.4, at
+0 in; the 6 stair doors and the 3 doors out need review), 1005.7.1 doesn't apply to the 39 doors with a room of one
+unit on each side (exception 2), and on Level 1, Stair 1 traced to its door out, the exit count and exit separation
 (1006.3.4.1, 1007.1.1), the corridor's dead ends (1020.5) and the bedrooms' escape opening rule (1031.2) comply; its
 travel (1017.2, finding 1) and its other spaces' common paths (Table 1006.2.1: an assembly use not ruled out, some
 occupant loads left to a person) need review. On Levels 2 and 3 all of those need review while Stair 2 isn't traced
 (finding 12; they complied, the planted dead ends failed, before merge train 2).
 **No false pass**
-among the 18 measured egress rules and
-the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
+among the 24 measured egress rules and
+the whole-building flags worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
 spot checks of its other passes, panic hardware and the zoning rows, found them right).
 
 ## What it failed to read (each with what would have told it)
