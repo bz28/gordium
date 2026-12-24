@@ -1082,7 +1082,7 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     # the rows it settles (its `when`)
     shown = [r for r in got["rows"] if r["outcome"] in each_part.STATUS]
     of_row = shown if len(shown) == len(got["items"]) else [None] * len(got["items"])   # never paired wrongly
-    out = [_decorated(i, law, by_id.get(i["rule"]), {**values, **r["values"]} if r else None, allowed)
+    out = [_decorated(i, law, by_id.get(i["rule"]), {**part_rules.building_values(values), **r["values"]} if r else None, allowed)
            for i, r in zip(got["items"], of_row)]
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):

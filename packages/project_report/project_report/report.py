@@ -62,7 +62,7 @@ RESULT_INK = {"FAIL": "FF0000", "NEEDS REVIEW": "9A6400"}   # their FAIL is red;
 # Column widths: theirs where their file sets one (Inputs A-C; Output A, B, D-G; their Output C has none, so
 # Excel's default, and ours is 14 to fit a list of measurements), then ours.
 INPUT_WIDTHS = [43, 17, 46.375, 40]
-OUTPUT_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [28, 40, 40, 40, 60, 10, 30]
+OUTPUT_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [28, 40, 40, 40, 40, 60, 10, 30]
 OUTPUT_SHOWN_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [50, 50, 40, 60, 10]
 
 MEASURES = load(MEASURES_FILE)
