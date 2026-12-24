@@ -726,7 +726,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             # its most at 7 averaged over the story (review rounds 2, 3 of #677): its own record too, where the
             # routes aren't measured; where the floor isn't known, not worked out, its least kept for the sheets
             (p.get("rests_on") or {}).pop("space_occupant_load", None)
-            floor_open = None
+            floor_open, by_average = None, False
             if high is not None and not increase_ruled_out:
                 if floor_all is None:             # its most at 7 averaged over the story isn't known
                     said = DOOR_FLOOR_UNKNOWN_TAKEN if (building or {}).get("occupant_load_increased") is True \
@@ -735,7 +735,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 else:
                     averaged = floor_all / cap - sum(t for r, t in tables.items() if r != p["id"])
                     if averaged > high + 1e-9:
-                        high, by_increase = averaged, True
+                        high, by_increase, by_average = averaged, True, True
                         _floor_reading(p, "space_occupant_load", _averaged_tag(building))
             routes_open = (p.get("more") or {}).get(ROUTES_NOT_MEASURED)
             if routes_open and unread_lap and e["area"] == "gross":   # no least known (review round 5)
@@ -744,14 +744,14 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             if routes_open:                           # its own load, counted in its story's; never the space's
                 _own_only(p, max(a - shared.get(p["id"], 0.0), 0.0) if e["area"] == "gross" else a, e, low,
                           None if floor_open else high, floor_open or no_share, routes_open,
-                          shares=e["area"] == "gross" and bool(shared.get(p["id"])))   # (a gross room's least: its
-                continue                                                                 # area less what it shares)
+                          shares=e["area"] == "gross" and bool(shared.get(p["id"])),   # (a gross room's least: its
+                          averaged=by_average)                                           # area less what it shares)
+                continue
             if floor_open:
                 p["not_measured"]["space_occupant_load"] = (
                     floor_open + f"; at its least {_tenth(low, 'down')}, its own area by Table 1004.5")
-                if not (e["area"] == "gross" and (nowhere or unread_lap)):   # (a gross room's least: known only
-                    p.setdefault("more", {}).setdefault(LEAST, low)          # where no unread room may take its floor)
-                continue
+                p.setdefault("more", {}).setdefault(LEAST, low)   # (a net room's alone: a gross room with a most
+                continue                                          # has its share, so its floor, known; round 4)
             if by_increase and e["area"] == "gross" and gross_up - low > 1e-9:
                 # two questions (review round 3 of #602): Gordium's reading of the room's own area (class B, to
                 # confirm) and the increase, every answer pair one value
@@ -1277,13 +1277,16 @@ def _tenth(x: float, direction: str, grouping: bool = False) -> str:
 
 
 def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None, no_share: str, why: str,
-              shares: bool = False) -> None:
+              shares: bool = False, averaged: bool = False) -> None:
     """A space whose story's routes aren't measured: its own load is said (OWN_ONLY) and kept in `more` (OWN_LOAD),
     never given as `space_occupant_load`, whose 1004.2 load adds the loads of the rooms whose egress passes through
     it, which only the routes tell. `shares`: `area` is the room's area less the floor its outline shares with
-    another room's (GOD-194 review round 3)."""
+    another room's (GOD-194 review round 3). `averaged`: `high` is 1004.5.1's increase averaged over the story, the
+    story's floor at 7 less the other rooms (review round 4 of #677), said so."""
     own = _tenth(low, "up") if high is not None and abs(high - low) < 1e-9 else \
-        f"{_tenth(low, 'down')} from its own area" + (" less the floor it shares with another room" if shares else "") + (f", up to {_tenth(high, 'up')} grossed up or at one occupant per 7 sq ft (1004.5.1)"
+        f"{_tenth(low, 'down')} from its own area" + (" less the floor it shares with another room" if shares else "") + (f", up to {_tenth(high, 'up')} at one occupant per 7 sq ft of the story's floor less the other rooms at "
+            "their Table 1004.5 loads (1004.5.1, were it averaged over the story)" if high is not None and averaged else
+            f", up to {_tenth(high, 'up')} grossed up or at one occupant per 7 sq ft (1004.5.1)"
                                           if high is not None else f" (the lower reading: {no_share})")
     p["not_measured"]["space_occupant_load"] = OWN_ONLY.format(own=own, area=_tenth(area, "up", True), factor=entry["factor"],
                                                                basis=entry["area"], why=why)

@@ -3190,6 +3190,8 @@ def test_review_round_3_of_677_a_rooms_bound_where_its_routes_or_floor_arent_kno
     occupant_load.apply(parts, _library_floor(True), FACTORS, INCREASE_OPEN)
     rec = (_space(parts, "A").get("more") or {})[occupant_load.OWN_LOAD]
     assert rec["upper"] == pytest.approx(1000 - 2985 / 50), rec
+    said = _space(parts, "A")["not_measured"]["space_occupant_load"]   # round 4: said as the story's floor, never
+    assert "story's floor less the other rooms" in said and "grossed up" not in said, said   # its own grossed up
     open_ = _overlap_loads(_library_floor(False), INCREASE_OPEN)
     assert (_space(open_, "A").get("more") or {}).get(occupant_load.LEAST) == pytest.approx(59.7)
     b_why = _space(open_, "B")["not_measured"]["space_occupant_load"]

@@ -273,6 +273,9 @@ def _two(lo_value, hi_value, area, factor, basis, own: bool = False, averaged: b
 def words_area(area) -> str:
     return words.area(area, "up") if type(area) in (int, float) else "its area"
 LOWER_ONLY = "at least {low} from its own area; its grossed-up reading needs the story's gross area, not measured"
+# a room whose most at 1004.5.1's increase, averaged over the story, waits on a floor not known (review round 4 of #677)
+FLOOR_LOWER = ("at least {low} from its own area; its most at 1004.5.1's increase, were it averaged over the story, "
+               "needs the story's floor, which isn't known")
 # a gross room overlapping another (GOD-194): its least is its area less the floor it shares, and no share is worked out
 OVERLAP_LOWER = "at least {low} from {whose}; its grossed-up reading isn't worked out: the story's rooms overlap"
 OWN_UNKNOWN = "its own load only: anyone whose way out passes through it would add (1004.2), and who isn't known"
@@ -333,8 +336,8 @@ def _room_load(p, function, m, nm, more, entry) -> dict:
             two = _two(own["lower"], own["upper"], own.get("area_sf"), own.get("factor"), own.get("area_basis"),
                        own=True, **_averaged(p))
             return {**two, "at_least": None, "own": True, "note": OWN_ONLY, "status": NR}
-        return {"load": None, "low": lo, "at_least": lo, "footnote": None, "note": LOWER_ONLY.format(low=lo),
-                "status": NR}
+        return {"load": None, "low": lo, "at_least": lo, "footnote": None, "status": NR,
+                "note": (FLOOR_LOWER if occupant_load.DOOR_FLOOR_PHRASE in why else LOWER_ONLY).format(low=lo)}
     if function is not None and any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
         return {"load": None, "low": None, "at_least": None, "footnote": None, "note": CLASH, "status": NR}
     none_own = VESTIBULE.match(why) or any(pat.match(why) for pat in NONE_IF_NO_FUNCTION)

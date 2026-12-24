@@ -207,6 +207,8 @@ def test_europas_loads_are_the_rooms_own():
     assert rows["Bar (18)"]["load"] is None and rows["Bar (18)"]["at_least"] == 91
     assert rows["Bar (18)"]["factor"] == "5 net" and rows["Bar (18)"]["status"] == present.REVIEW
     assert rows["Dining (19)"]["load"] is None and rows["Dining (19)"]["at_least"] == 23
+    # a net room is never grossed up: its note says what its most waits on (review round 4 of #677)
+    assert rows["Bar (18)"]["note"] == building.FLOOR_LOWER.format(low=91), rows["Bar (18)"]["note"]
     assert rows["Commercial Kitchen (7)"]["load"] is None and rows["Commercial Kitchen (7)"]["at_least"] == 3
 
 
