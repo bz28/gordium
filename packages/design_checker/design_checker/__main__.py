@@ -38,12 +38,18 @@ the recorded sessions) skips the repeats. The process stays up, so a
 check after an edit doesn't pay for starting Python and loading the rules again.
 """
 
-import json
-import os
-import sys
-import threading
-import traceback
-from pathlib import Path
+import time
+
+# when this process began, before it read any of Gordium's files (its imports below read some): a file written since is
+# one the worker may hold an older reading of (rule_format/revalidation.py start)
+STARTED_NS = time.time_ns()
+
+import json  # noqa: E402
+import os  # noqa: E402
+import sys  # noqa: E402
+import threading  # noqa: E402
+import traceback  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 from model_measurement.project import fact_problems, load_facts
 from rule_format import revalidation
@@ -212,7 +218,7 @@ def main(argv: list[str]) -> int:
         # finds a certificate out of date (the checkout pulled or merged while Revit is open) publishes it again the
         # same way, in the background, saying so meanwhile (rule_format/revalidation.py, GOD-185 part 3): the next
         # check once it is done has the law's full rows, with no restart
-        revalidation.start()
+        revalidation.start(STARTED_NS)
         # The plugin reads one answer per line. Anything else written to stdout (a library's print, C code writing
         # to file descriptor 1) would put every later answer one request behind, so answers go out on a copy of
         # the real stdout, and stdout itself, at the file-descriptor level, now goes to the log (stderr).

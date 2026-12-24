@@ -3,8 +3,11 @@
 never a pass); the next check once it is done has the law's full rows; a re-validation that fails keeps saying review
 with why and isn't started again for the same failure; two checks racing start one publish."""
 
+import json
+import os
 import sys
 import threading
+from pathlib import Path
 
 import pytest
 import yaml
@@ -214,6 +217,67 @@ def test_what_python_and_the_tools_write_beside_the_files_never_says_restart(mon
     disk.go.set()
 
 
+def test_a_spreadsheet_or_document_open_beside_the_files_never_says_restart(monkeypatch, tmp_path, worker):
+    """The rules spreadsheet (regulations/.../ithaca_city_rules.xlsx) is opened to read the rules: Excel's owner file
+    "~$name" beside it, an editor's backup "name~" or autosave "#name#", never count."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    for name in ("~$ithaca_city_rules.xlsx", "can_tighten.yaml~", "#can_tighten.yaml#"):
+        (law.parent / name).write_bytes(b"owner")
+    assert revalidation.changed_since_start() == []
+    disk.go.set()
+
+
+def test_a_file_written_after_the_worker_began_but_before_its_snapshot_says_restart(monkeypatch, tmp_path, worker):
+    """The worker reads some files as it imports, before start() looks: one written after the process began
+    (`since_ns`, design_checker/__main__.py STARTED_NS) may differ from its reading, so it is said changed, and
+    nothing is published."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    with revalidation._lock:
+        revalidation._state.update(files=None, changed=None)
+    since = os.stat(law).st_mtime_ns - 1                       # the records file written after the process began
+    revalidation.start(since)
+    assert revalidation.wait(0) and disk.calls == []
+    got = revalidation.status(disk.folder, disk.book, [])
+    assert got["state"] == revalidation.CHANGED and any("can_tighten" in w for w in got["why"])
+    disk.go.set()
+
+
+def test_a_copy_that_kept_a_files_old_time_and_size_is_caught_before_any_publish(monkeypatch, tmp_path, house, worker):
+    """cp -p or an unzip can put other bytes of the same size under the old time, which the quick look passes; the
+    publish reads every file again first, so it never certifies files the worker doesn't hold: restart instead."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    old = os.stat(law)
+    law.write_bytes(law.read_bytes().replace(b"not_stricter", b"is_stricter_"))     # other bytes, the same size
+    assert os.stat(law).st_size == old.st_size
+    os.utime(law, ns=(old.st_atime_ns, old.st_mtime_ns))
+    assert revalidation.changed_since_start() == []            # the quick look can't tell
+    disk.go.set()
+    check_site(_site(), dict(FACTS), interior=house)           # stale: a publish would start
+    assert revalidation.wait(30) and disk.calls == []          # but the full read first says changed: none
+    found = egress.laws(ITHACA)["laws"]
+    assert all(x["rules"] == [] and x["revalidation"]["state"] == revalidation.CHANGED for x in found)
+    with pytest.raises(ValueError, match=r"^Gordium's files changed while Revit was open.*can_tighten"):
+        check_site(_site(), dict(FACTS), interior=house)
+
+
+def test_files_that_cant_be_read_say_so_not_that_they_changed(monkeypatch, tmp_path, worker):
+    disk = _Disk(monkeypatch, tmp_path)
+    with revalidation._lock:
+        revalidation._state["files"] = {"packages/x.py": (0, 0, "0")}
+
+    def unreadable(kept=None):
+        raise PermissionError("locked by the checkout")
+    monkeypatch.setattr(revalidation, "_files_now", unreadable)
+    law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
+    mine = egress._law_items({**law, "short": "Egress"}, None, {}, {}, [], {})
+    assert mine[0]["reason"].startswith("Gordium couldn't read its own files while Revit was open: close and reopen "
+                                        "Revit to check with them. ")
+    disk.go.set()
+
+
 def test_a_file_touched_but_unchanged_is_not_a_change(monkeypatch, tmp_path, worker):
     """A time that moved with the same bytes (a checkout rewriting a file as it was) is read and found the same."""
     disk = _Disk(monkeypatch, tmp_path)
@@ -308,3 +372,46 @@ def test_a_zoning_certificate_out_of_date_refuses_the_check_saying_it_is_being_r
     go.set()
     assert revalidation.wait(30)
     assert _mine(check_site(_site(), dict(FACTS), interior=house))
+
+
+_OPENED: list | None = None
+
+
+def _note_open(event, args):
+    if _OPENED is not None and event == "open" and isinstance(args[0], (str, os.PathLike)):
+        _OPENED.append(os.path.abspath(os.fsdecode(args[0])))
+
+
+def test_every_file_a_check_reads_is_one_the_worker_watches(house):
+    """The restart rule is only as safe as what it watches: a file a check reads that isn't watched could change under
+    a running worker unseen (the false pass of review round 3). A check of the ranch house, both apartments' Revit
+    requests (zoning, the Building Code, the Existing Building Code) and the Setup form's options with its codes and
+    topics: every repo file opened is watched, but the request's own files, compiled code, the certificates (checked
+    against their files every time) and the parse cache (kept by the sha256 of the text it read)."""
+    global _OPENED
+    from design_checker.__main__ import answer
+    sys.addaudithook(_note_open)          # a hook stays for the process; it notes only while _OPENED is a list
+    _OPENED = []
+    try:
+        check_site(_site(), dict(FACTS), interior=house)
+        requests = [REPO / f"test_data/test_sites/new_york/ithaca_city/{b}/revit_check_site_request.json"
+                    for b in ("four_unit_apartment", "twelve_unit_apartment")]
+        for path in requests:
+            assert answer(json.loads(path.read_text(encoding="utf-8")))["ok"]
+        assert answer({"id": 2, "cmd": "options", "jurisdiction": ITHACA, "codes": True, "check_sets": True})["ok"]
+        opened = sorted(set(_OPENED))
+    finally:
+        _OPENED = None
+    root = REPO.resolve()
+    watched = {(REPO / p).resolve() for p in revalidation._files_now()}
+    asked = {HOUSE.resolve(), *(p.resolve() for p in requests)}
+    unseen = []
+    for name in opened:
+        f = Path(name).resolve()
+        if not f.is_file() or not f.is_relative_to(root) or f in watched or f in asked:
+            continue
+        rel = f.relative_to(root)
+        if "__pycache__" in rel.parts or published.PUBLISHED in rel.parts or rel.parts[:2] == (".cache", "parsed_yaml"):
+            continue
+        unseen.append(rel.as_posix())
+    assert unseen == [] and len(watched) > 300, unseen

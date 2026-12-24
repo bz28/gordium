@@ -21,7 +21,10 @@ behind its back.
   out: compiled code, caches, the certificates, the publishing lock), or can't be read, it never publishes again and
   every law, current or not, is one needs-review item saying to restart (CHANGED): rules are never checked by a
   worker holding another version of the code or of the law. The look is every watched file's size and time (its
-  bytes read only where one differs), at most once every LOOKED_S, and once a change is found it stands.
+  bytes read only where one differs), at most once every LOOKED_S, and once a change is found it stands; before any
+  publish every file is read again whatever its time (a copy that kept the old time and size); a file written after
+  the process began (`start(since_ns)`), which its imports may have read before the snapshot, counts as changed; what
+  an editor or Office writes beside an open file (Excel's "~$name") never counts.
 - A law the last re-validation couldn't make current is said so with why (FAILED). Its rules refused, or nothing said
   of it, it stays so (its files can't change without the worker saying to restart); a publish that failed of itself
   (a write refused, the lock, a compile that crashed) is tried again after RETRY_S, then twice as long each time.
@@ -43,6 +46,13 @@ RETRY_S = 120.0                 # a publish that failed of itself (not the law's
 LOOKED_S = 2.0                  # a look at the files stands this long: one check asks for each law it runs
 WATCHED = ("packages", "regulations", "docs/research")      # what the worker holds read: its code, the law, the reports
 WRITTEN = (".pyc", ".pyo", ".tmp")                          # what Python and publish write beside them (never read)
+# what an editor or Office writes beside a file it has open (never read): Excel's and Word's owner file "~$name", a
+# backup "name~", an autosave "#name#" (the rules spreadsheet, regulations/.../ithaca_city_rules.xlsx, is opened to read)
+OPEN_BESIDE = ("~$", "#")
+UNREADABLE = "Gordium's files couldn't be read"
+# the pane's words, the same for every law (design_checker/egress.py) and zoning's refusal (project_report/report.py)
+RESTART_WORDS = "Gordium's files changed while Revit was open: close and reopen Revit to check with them"
+UNREADABLE_WORDS = "Gordium couldn't read its own files while Revit was open: close and reopen Revit to check with them"
 
 _now = time.monotonic
 _lock = threading.Lock()
@@ -51,14 +61,23 @@ _state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": N
 # files: {repo path: (mtime_ns, size, sha256)} of WATCHED as start() found them; changed: those found changed since
 
 
-def start() -> None:
+def restart_words(why: list) -> str:
+    """The first words of a law dropped as CHANGED: its files changed, or couldn't be read."""
+    return UNREADABLE_WORDS if why and str(why[0]).startswith(UNREADABLE) else RESTART_WORDS
+
+
+def start(since_ns: int | None = None) -> None:
     """Turn re-validation on for this process, note the files it starts with, and publish whatever is missing or stale
-    now (the worker, as it starts: in the background, never before it answers `hello`). Never raises: files that
-    can't be read are said changed (every law then says to restart)."""
+    now (the worker, as it starts: in the background, never before it answers `hello`). `since_ns`: when the process
+    began (time.time_ns(), before it imported any of Gordium): a file written since, read at import before this
+    snapshot, may differ from what the process holds, so it is said changed. Never raises: files that can't be read
+    are said changed (every law then says to restart)."""
     try:
-        files, changed = _files_now(), None
+        files = _files_now()
+        later = sorted(f for f, (mtime, _, _) in files.items() if since_ns is not None and mtime > since_ns)
+        changed = later or None
     except Exception as e:
-        files, changed = {}, [f"Gordium's files couldn't be read ({type(e).__name__}: {e})"]
+        files, changed = {}, [f"{UNREADABLE} ({type(e).__name__}: {e})"]
         print(f"re-validation off: {changed[0]}", file=sys.stderr)
     with _lock:
         _state["on"] = True
@@ -98,7 +117,7 @@ def status(folder, book, problems) -> dict | None:
     try:
         changed = changed_since_start()
     except Exception as e:
-        changed = [f"Gordium's files couldn't be read ({type(e).__name__}: {e})"]
+        changed = [f"{UNREADABLE} ({type(e).__name__}: {e})"]
         with _lock:
             _state["changed"] = changed
     if changed:
@@ -148,7 +167,7 @@ def _run() -> None:
     with _lock:
         failed = dict(_state["failed"])
     try:
-        if changed_since_start():
+        if changed_since_start() or _rewritten():
             return                      # never a certificate of files this process doesn't hold (status says why)
         memo, before = {}, []
         for folder, book in published.published_folders():
@@ -183,6 +202,23 @@ def _run() -> None:
             _state["thread"] = None
 
 
+def _rewritten() -> list[str]:
+    """Before a publish, every watched file read again whatever its size and time (a copy that kept a file's old time
+    and size, cp -p or an unzip, isn't seen by the quick look): any whose bytes differ from start()'s is said changed,
+    so a publish never certifies files this process doesn't hold. Raises where they can't be read (_run: not
+    published)."""
+    with _lock:
+        files = _state["files"]
+    if files is None:
+        return []
+    now = _files_now()
+    found = sorted(set(files) ^ set(now) | {f for f in files if f in now and now[f][2] != files[f][2]})
+    if found:
+        with _lock:
+            _state["changed"] = found
+    return found
+
+
 def _key(folder, book) -> tuple[str, str]:
     """A law's rulebook, the one its certificate is of."""
     return str(Path(folder).resolve()), str(Path(book).resolve())
@@ -196,7 +232,8 @@ def _watched_files() -> list[Path]:
         for dirpath, dirs, names in os.walk(REPO / top):
             # never into a folder of what tools make (a __pycache__, .pytest_cache, the certificates) or the tests
             dirs[:] = [d for d in dirs if d != "tests" and not generated_name(d) and not d.endswith(".egg-info")]
-            out += [Path(dirpath) / n for n in names if not generated_name(n) and not n.endswith(WRITTEN)]
+            out += [Path(dirpath) / n for n in names if not generated_name(n) and not n.endswith(WRITTEN)
+                    and not n.startswith(OPEN_BESIDE) and not n.endswith(("~", "#"))]
     return out
 
 

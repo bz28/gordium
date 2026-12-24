@@ -86,9 +86,8 @@ REVALIDATING = ("Rules being re-validated: review for now. Gordium validates the
 REVALIDATION_FAILED = "None of the {title} rules was used: they couldn't be validated ({why}). Review this law yourself"
 # ... and never once Gordium's files changed on disk since the worker started: it holds the code and law it read then
 # (rule_format/revalidation.py), so rules are never checked by a worker holding another version of either
-RESTART_WORDS = "Gordium's files changed while Revit was open: close and reopen Revit to check with them"
 RESTART_NAME = "{short} rules: restart to use them"
-RESTART = RESTART_WORDS + ". None of the {title} rules was used in this check, so review this law for now ({why})"
+RESTART = "{words}. None of the {title} rules was used in this check, so review this law for now ({why})"
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "
@@ -1086,7 +1085,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
         name = {revalidation.RUNNING: REVALIDATING_NAME, revalidation.CHANGED: RESTART_NAME}.get(state,
                                                                                                     "{short} rules")
         return [_own_item(law, f"{law['short'].lower()}.rules", name.format(short=law["short"]), present.REVIEW,
-                          words.format(title=law["title"], why=why))]
+                          words.format(title=law["title"], why=why,
+                                       words=revalidation.restart_words(again.get("why") or [])))]
     claims = measured.get("has_none") or {}
     got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"))
     rows += got["rows"]
