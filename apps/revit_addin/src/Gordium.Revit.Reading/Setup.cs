@@ -2098,9 +2098,9 @@ public static class SetupChecklist
             string.Equals(OperationOf(o), "Fixed", StringComparison.OrdinalIgnoreCase) ? null : RevitNotes.EscapeOpening(o);
         var escapeSuggestions = new List<Suggestion>();
         var unsetOpenings = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && !escapeMoot.Contains(o.UniqueId)).ToList();
-        string? RoomOf(MarkedElement o) => side.TryGetValue(o.UniqueId, out var s)
-            ? (s.FromRoom is { } f && roomById.ContainsKey(f) ? f : s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null) : null;
-        foreach (var group in windows.GroupBy(RoomOf).Where(g => g.Key is not null && SleepingRoom(g.Key)))
+        // each window by the room it serves as its row says it (Served, below: round 4 of #681, a bedroom's window onto a
+        // porch drawn as a Room was suggested for the porch when Revit called the porch its From room)
+        foreach (var group in windows.GroupBy(Served).Where(g => g.Key is not null && SleepingRoom(g.Key)))
         {
             var room = roomById[group.Key!];
             var only = Yes(room, Marks.SleepingRoom) is null ? $"; {RoomName(room)} is only suggested as a sleeping room" : "";

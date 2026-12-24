@@ -356,15 +356,18 @@ public sealed class FlatTicksTests
                 [
                     Room("101-1", "Bedroom", "101-1", true), Room("101-2", "Living", "101-2", false),
                     Room("102-1", "Bedroom", "102-1", true), Room("102-2", "Living", "102-2", false),
-                    Room("bal", "Balcony", "102-3", false), Window("wn01", 3, 5, "Casement"), Door("d1"),
+                    Room("bal", "Balcony", "102-3", false), Window("wn01", 3, 5, "Casement"), Door("d1"), Window("wn02", 3, 5, "Casement"),
                 ],
                 ProjectMarks = new Dictionary<Guid, MarkValue>(),
             };
-            var lines = SetupChecklist.Build(model, [new("wn01", "101-1", null, "l1", "Level 1", 0), new("d1", from, to, "l1", "Level 1", 0)],
+            var lines = SetupChecklist.Build(model, [new("wn01", "101-1", null, "l1", "Level 1", 0), new("d1", from, to, "l1", "Level 1", 0),
+                                                    new("wn02", from, to, "l1", "Level 1", 0)],
                                              "building", routes: true);
             var escape = lines.Single(l => l.Key == "escape_opening");
             Assert.Empty(FlatTicks.Unlinked(escape, null));
-            Assert.Equal(["d1"], escape.NeedsOne.Single(g => g.Key == "102-1").Members);
+            Assert.Equal(["d1", "wn02"], escape.NeedsOne.Single(g => g.Key == "102-1").Members.Order(StringComparer.Ordinal));
+            // its window onto the balcony pre-ticked as the bedroom's largest (round 4: the suggestion still took Revit's From)
+            Assert.Contains(escape.Suggestions, x => x.Element == "wn02" && !x.OnType && x.Value.Integer == 1);
             Assert.StartsWith("Bedroom", escape.YesNo.Single(e => e.Id == "d1").Place, StringComparison.OrdinalIgnoreCase);
         }
     }
