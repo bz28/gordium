@@ -55,6 +55,8 @@ public sealed class PressAsClickTests
         Assert.Contains("protected override void OnKeyDown(W.Input.KeyEventArgs e)", code, StringComparison.Ordinal);
         Assert.Contains("W.Input.Key.OemPlus or W.Input.Key.Add => true,", code, StringComparison.Ordinal);
         Assert.Contains("W.Input.Key.OemMinus or W.Input.Key.Subtract => false,", code, StringComparison.Ordinal);
+        // and they end a press Space began, so Space let go never clicks a second time (review round 2)
+        Assert.Contains("IsPressed = false;", code, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Matches(code, @"throw new W\.Automation\.ElementNotEnabledException\(\);").Count);
         Assert.Contains("SetResourceReference(StyleProperty, typeof(C.CheckBox));", code, StringComparison.Ordinal);
         Assert.Contains("SetResourceReference(StyleProperty, typeof(C.Primitives.ToggleButton));", code, StringComparison.Ordinal);

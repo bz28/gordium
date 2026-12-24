@@ -36,6 +36,11 @@ internal sealed class ClickTick : C.CheckBox, IPressesAsClick
             return;
         }
         e.Handled = true;
+        // a press Space began ends here, as WPF's own other-key branch ends it (review round 2: else Space let go clicked
+        // a second time, flipping the tick back): no click on Space let go; the mouse let go only while Space is held
+        IsPressed = false;
+        if (IsMouseCaptured && W.Input.Keyboard.IsKeyDown(W.Input.Key.Space))
+            ReleaseMouseCapture();
         if ((IsChecked == false) == on)          // a click's next state: unticked to ticked; ticked (or half) to unticked
             OnClick();
     }

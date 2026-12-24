@@ -94,7 +94,8 @@ internal static class Toggles
     /// <summary>The keyboard's + and - on a tick (review round 1 of GOD-182: WPF's CheckBox set the tick on them with no
     /// Click, so it showed a choice never saved): + on an unticked tick is a click (ticked, one Click), + again nothing;
     /// - on a ticked one is a click, - again nothing; a half-set tick (a code book waiting) is unticked by - with a click,
-    /// left as it is by +. Fails on revert (a plain CheckBox: ticked and unticked with no Click).</summary>
+    /// left as it is by +; + while Space is held is one click, and Space let go adds none. Fails on revert (a plain
+    /// CheckBox: ticked and unticked with no Click; without the press ended: Space let go clicks it back).</summary>
     private static void Keys(ClickTick tick)
     {
         var clicks = new List<bool?>();
@@ -121,6 +122,14 @@ internal static class Toggles
         tick.IsChecked = null;
         Step(Key.Add, null, 3);
         Step(Key.OemMinus, false, 4);
+        // Space held, then +, then Space let go (review round 2): the + ticks it with one Click, Space let go adds none
+        tick.IsChecked = false;
+        var held = clicks.Count;
+        tick.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space) { RoutedEvent = Keyboard.KeyDownEvent });
+        Press(Key.Add);
+        tick.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space) { RoutedEvent = Keyboard.KeyUpEvent });
+        if (tick.IsChecked != true || clicks.Count != held + 1)
+            said.Add($"Space held, +, Space let go: shown {tick.IsChecked?.ToString() ?? "half"}, {clicks.Count - held} clicks (wanted True, 1)");
         Program.Check(said.Count == 0, "tick: the keyboard's + and - tick and untick it with a Click each time it changes, never without" +
                                        (said.Count == 0 ? "" : $" ({string.Join("; ", said)})"));
     }
