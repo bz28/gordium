@@ -4,7 +4,7 @@
 <text x="68" y="47.6" font-size="14" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">CODE ANALYSIS: EGRESS</text>
 <text x="68" y="63.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Egress result: NEEDS REVIEW</text>
 <text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Residential Code 2025): 9 to review · 3 comply · 10 parts not read yet · 109 sections not checked yet (the check's own count)</text>
-<text x="68" y="83.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 109 code sections, review them (code_analysis.csv line 111)</text>
+<text x="68" y="83.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 109 code sections, review them (code_analysis.csv line 112)</text>
 <polygon points="68,99.6 994,99.6 994,114.6 68,114.6" fill="#e6e6e6" stroke="#1a1a1a" stroke-width="0.6"/>
 <text x="71" y="109.6" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">#</text>
 <text x="94.83" y="109.6" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Item</text>
@@ -20,11 +20,11 @@
 <text x="71" y="139.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Needs review</text>
 <text x="71" y="153.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1</text>
 <text x="94.83" y="153.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Basement stair</text>
-<text x="210.58" y="153.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">14 rules: Handrail on one side of flights with four or more</text>
+<text x="210.58" y="153.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">15 rules: Handrail on one side of flights with four or more</text>
 <text x="210.58" y="162.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">risers (R318.7.8); Sleeping loft stair riser height, 7 to 12 in</text>
 <text x="210.58" y="171.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(R315.5.2.2); Sleeping loft stairway clear width at or above</text>
-<text x="210.58" y="180.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">handrail (R315.5.2.1); and 11 more</text>
-<text x="210.58" y="189.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 6, 25, 32–37, 39–44</text>
+<text x="210.58" y="180.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">handrail (R315.5.2.1); and 12 more</text>
+<text x="210.58" y="189.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 6, 25, 32–38, 40–45</text>
 <text x="408.04" y="153.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="153.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,144.6 684.2,144.6 684.2,211.6 602.49,211.6" fill="#fff1d6"/>
@@ -37,10 +37,10 @@
 <text x="687.2" y="198.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R318.7.5.2,</text>
 <text x="687.2" y="207.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R318.7.8</text>
 <text x="745.07" y="153.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">may not comply: riser height 9 in, needs &lt;= 8.25 in; riser variation 1.5 in, needs</text>
-<text x="745.07" y="162.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">&lt;= 0.375 in · a person decides: Riser slope from the vertical (R318.7.5.1),</text>
-<text x="745.07" y="171.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Open risers: 4-inch sphere limit (R318.7.5.1) · to give: nosings under floor</text>
-<text x="745.07" y="180.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">opening not measured (or not usable) · not read yet: riser count, serves</text>
-<text x="745.07" y="189.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">sleeping loft</text>
+<text x="745.07" y="162.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">&lt;= 0.375 in · a person decides: Stairway headroom over landings, 6 ft 8 in, 6 ft</text>
+<text x="745.07" y="171.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">6 in on a spiral (R318.7.2), Riser slope from the vertical (R318.7.5.1), Open</text>
+<text x="745.07" y="180.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">risers: 4-inch sphere limit (R318.7.5.1) · to give: nosings under floor opening</text>
+<text x="745.07" y="189.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured (or not usable) · not read yet: riser count, serves sleeping loft</text>
 <line x1="68" y1="211.6" x2="994" y2="211.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="91.83" y1="144.6" x2="91.83" y2="211.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="207.58" y1="144.6" x2="207.58" y2="211.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -84,7 +84,7 @@
 <text x="210.58" y="268.1" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">7 rules: One egress door for each dwelling unit (R318.2);</text>
 <text x="210.58" y="277.1" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress door shall be side-hinged (R318.2); Egress door clear</text>
 <text x="210.58" y="286.1" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">width at least 32 in (R318.2); and 4 more</text>
-<text x="210.58" y="294.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 1–5, 12, 58</text>
+<text x="210.58" y="294.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 1–5, 12, 59</text>
 <text x="408.04" y="268.1" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="268.1" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,259.1 684.2,259.1 684.2,297.6 602.49,297.6" fill="#fff1d6"/>
@@ -109,7 +109,7 @@
 <text x="210.58" y="315.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Escape openings under decks, porches, cantilevers</text>
 <text x="210.58" y="324.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(R319.2.4); Area well where opening is below grade</text>
 <text x="210.58" y="333.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(R319.4); and 14 more</text>
-<text x="210.58" y="342.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 7–11, 28–31, 45, 50, 91–96</text>
+<text x="210.58" y="342.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 7–11, 28–31, 46, 51, 92–97</text>
 <text x="408.04" y="306.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="306.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,297.6 684.2,297.6 684.2,391.6 602.49,391.6" fill="#fff1d6"/>
@@ -140,7 +140,7 @@
 <text x="94.83" y="400.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Window</text>
 <text x="210.58" y="400.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1 rule: Window fall protection at sills under 24 inches</text>
 <text x="210.58" y="409.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(R321.2.1, BO102.6.3)</text>
-<text x="210.58" y="418.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 106</text>
+<text x="210.58" y="418.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 107</text>
 <text x="408.04" y="400.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="400.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,391.6 684.2,391.6 684.2,458.6 602.49,458.6" fill="#fff1d6"/>
@@ -167,7 +167,7 @@
 <text x="94.83" y="467.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Windows the model may leave out</text>
 <text x="210.58" y="467.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1 rule: Window fall protection at sills under 24 inches</text>
 <text x="210.58" y="476.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(R321.2.1, BO102.6.3)</text>
-<text x="210.58" y="485.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 107</text>
+<text x="210.58" y="485.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 108</text>
 <text x="408.04" y="467.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="467.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,458.6 684.2,458.6 684.2,489.6 602.49,489.6" fill="#fff1d6"/>
@@ -190,7 +190,7 @@
 <text x="94.83" y="498.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress</text>
 <text x="210.58" y="498.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Smoke alarms: bedrooms, sleeping areas, each story</text>
 <text x="210.58" y="507.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(R310.3, BO102.4)</text>
-<text x="210.58" y="516.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 108</text>
+<text x="210.58" y="516.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 109</text>
 <text x="408.04" y="498.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="498.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,489.6 684.2,489.6 684.2,583.6 602.49,583.6" fill="#fff1d6"/>
@@ -219,7 +219,7 @@
 <text x="71" y="592.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">8</text>
 <text x="94.83" y="592.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress</text>
 <text x="210.58" y="592.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Carbon monoxide alarms (R311.1, BO102.5, BO105.12)</text>
-<text x="210.58" y="601.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 109</text>
+<text x="210.58" y="601.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 110</text>
 <text x="408.04" y="592.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="592.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,583.6 684.2,583.6 684.2,650.6 602.49,650.6" fill="#fff1d6"/>
@@ -245,7 +245,7 @@
 <text x="71" y="659.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9</text>
 <text x="94.83" y="659.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Interior drawing</text>
 <text x="210.58" y="659.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<text x="210.58" y="668.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 110</text>
+<text x="210.58" y="668.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv line 111</text>
 <text x="408.04" y="659.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="659.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,650.6 684.2,650.6 684.2,672.6 602.49,672.6" fill="#fff1d6"/>
@@ -268,7 +268,7 @@
 <text x="71" y="696.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">10</text>
 <text x="94.83" y="696.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Handrails</text>
 <text x="210.58" y="696.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">10 rules</text>
-<text x="210.58" y="705.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 13–14, 98–105</text>
+<text x="210.58" y="705.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 13–14, 99–106</text>
 <text x="408.04" y="696.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="696.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,687.6 684.2,687.6 684.2,718.6 602.49,718.6" fill="#fff1d6"/>
@@ -290,7 +290,7 @@
 <text x="71" y="727.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">11</text>
 <text x="94.83" y="727.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Sleeping lofts</text>
 <text x="210.58" y="727.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5 rules</text>
-<text x="210.58" y="736.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 21–24, 49</text>
+<text x="210.58" y="736.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">code_analysis.csv lines 21–24, 50</text>
 <text x="408.04" y="727.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.76" y="727.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <polygon points="602.49,718.6 684.2,718.6 684.2,740.6 602.49,740.6" fill="#fff1d6"/>
@@ -331,17 +331,17 @@
 <text x="1016" y="222.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULEBOOK</text>
 <text x="1016" y="231.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">regulations/jurisdictions/new_york/new_york_state/5_building_code_rule</text>
 <text x="1016" y="239.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">s/drafted/general.yaml · status: draft · sha256</text>
-<text x="1016" y="247.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de0515</text>
-<text x="1016" y="255.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">8b63</text>
+<text x="1016" y="247.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd6</text>
+<text x="1016" y="255.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">40fa0</text>
 <line x1="1008" y1="265.6" x2="1202.4" y2="265.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="273.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
 <text x="1016" y="282.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="290.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9d7e1cf184de9a6cd42790d9ed8cf35d74770cc47d55a5e1b56b8368210</text>
-<text x="1016" y="298.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">c2179</text>
+<text x="1016" y="290.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">50474213d4e10adf18971520c978ffb6e12d9e7f45d4448fbc057ba151ecf</text>
+<text x="1016" y="298.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">7a5</text>
 <line x1="1008" y1="308.6" x2="1202.4" y2="308.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="316.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="325.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">b3bc68ab2624785194668a939f94a51b3195be988b8803eb04e445a1ca8</text>
-<text x="1016" y="333.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">b0faa</text>
+<text x="1016" y="325.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">4c54f277915ecf7059d98fd849f72b6fb735166d7ae91c118592b3c604583</text>
+<text x="1016" y="333.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">41d</text>
 <line x1="1008" y1="343.6" x2="1202.4" y2="343.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="351.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="360.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

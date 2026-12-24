@@ -19,6 +19,10 @@ add-in in Revit 2027 and checked, the result graded against the architect's own 
     python permit_model_eval.py render
         writes each model's grade table into test_data/permit_models/EVAL.md (from grades.yaml and statements.yaml)
 
+replay and extract publish every law certificate first (as goldens does) and write nothing from an answer short of a
+law (its `dropped_laws`, Revit's or today's: design_checker/recorders.py); every command stops when the Gordium code
+it imported isn't this checkout's (rule_format/own_checkout.py). GOD-185.
+
 The models are a real client's: never in the repository, and the originals are never opened (a copy is). Plain code, no
 AI.
 """
@@ -214,6 +218,9 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("log", type=Path)
     i.add_argument("--offset", type=int, default=0)
     a = p.parse_args(argv)
+    if a.cmd in ("replay", "extract"):     # every law certificate current first, as goldens does (GOD-185)
+        from design_checker.recorders import publish_first
+        publish_first()
     if a.cmd == "replay":
         for line in rerecord(a.slug, a.which):
             print(line)
@@ -263,7 +270,10 @@ def rerecord(slug: str, which: str, replay=None) -> list:
     rules: a recorded rule whose outcomes or the code decision changed is refused, to be looked at and explained."""
     path = FOLDER / slug / f"gordium_result_{which}.yaml"
     request = json.loads((FOLDER / slug / f"revit_request_{which}.json").read_text(encoding="utf-8"))
-    new = digest((replay or answer)(request))
+    got = (replay or answer)(request)
+    from design_checker.recorders import refuse_dropped
+    refuse_dropped(got, "today's checker's answer to the recorded request")      # nothing written (GOD-185)
+    new = digest(got)
     added, changed = changes(yaml.safe_load(path.read_text(encoding="utf-8")), new)
     if changed:
         raise SystemExit("a recorded rule changed (look, explain, then record again):\n" + "\n".join(changed))
@@ -279,7 +289,11 @@ def record(entry: dict, which: str, out: Path, replay=None) -> dict:
     sent = json.loads(entry["answer"]) if isinstance(entry.get("answer"), str) else entry.get("answer")
     if not isinstance(sent, dict):
         raise SystemExit("the check_project line holds no answer to compare the replay with")
-    replayed = digest((replay or answer)(request))
+    from design_checker.recorders import refuse_dropped
+    refuse_dropped(sent, "the answer Revit got")          # Revit's worker short of a law: never recorded (GOD-185)
+    got = (replay or answer)(request)
+    refuse_dropped(got, "today's checker's answer to the recorded request")      # nothing written (GOD-185)
+    replayed = digest(got)
     if digest(sent["result"] if isinstance(sent.get("result"), dict) else sent) != replayed:
         raise SystemExit("the replayed answer differs from the one Revit got: look before recording")
     _dump(out / f"revit_request_{which}.json", request, as_json=True)
@@ -289,4 +303,6 @@ def record(entry: dict, which: str, out: Path, replay=None) -> dict:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     sys.exit(main())

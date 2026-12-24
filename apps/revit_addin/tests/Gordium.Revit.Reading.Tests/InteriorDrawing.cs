@@ -289,7 +289,7 @@ internal sealed class FakeHouse
                 type[Marks.ClearSource.Guid] = new(true, Text: c["source"]!.GetValue<string>());
                 type[Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(
                     new ClearValues("type-" + id, width, height, word, D(c["width"]), D(c["height"]), null, c["source"]!.GetValue<string>(), Door: true),
-                    "Fake Architect", Confirmed));
+                    _by, Confirmed));
             }
             Marked.Add(new MarkedElement
             {
@@ -457,8 +457,13 @@ internal sealed class FakeHouse
 
     private static (double X, double Y) P(JsonNode n) => (D(n[0]), D(n[1]));
 
-    private FakeHouse(string name, Transform3 turn)
+    /// <summary>Who each type's clear-opening stamp names: an architect, or <see cref="ClearStamp.TestBy"/> as the trial's
+    /// Record houses stamps (GOD-74).</summary>
+    private readonly string _by;
+
+    private FakeHouse(string name, Transform3 turn, string stampedBy)
     {
+        _by = stampedBy;
         Name = name;
         Drawing = Drawings.Value[name];
         Fake = new FakeRevit(turn);
@@ -611,7 +616,7 @@ internal sealed class FakeHouse
                 type[Marks.ClearSource.Guid] = new(true, Text: c["source"]!.GetValue<string>());
                 type[Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(
                     new ClearValues("type-" + id, width, height, word, D(c["width"]), D(c["height"]), D(c["offset"]),
-                                    c["source"]!.GetValue<string>()), "Fake Architect", Confirmed));
+                                    c["source"]!.GetValue<string>()), _by, Confirmed));
             }
             Marked.Add(new MarkedElement
             {
@@ -658,7 +663,7 @@ internal sealed class FakeHouse
             ProjectMarks[HasNone.All.Single(k => k.Kind == kind).Mark.Guid] = new(true, 1);
     }
 
-    public static FakeHouse Draw(string name, Transform3? turn = null) => new(name, turn ?? Transform3.Identity);
+    public static FakeHouse Draw(string name, Transform3? turn = null, string by = "Fake Architect") => new(name, turn ?? Transform3.Identity, by);
 
     private static string WallOf(JsonObject w)
     {
