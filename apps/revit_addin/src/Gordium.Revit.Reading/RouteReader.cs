@@ -2353,7 +2353,9 @@ public static class RouteReader
             // (story_place.building); left out where either isn't read (the door's height not known)
             if (rec.LevelElevation is { } at && rec.SillHeight is { } sill)
                 door["sill_elevation"] = model.InternalToShared.Apply(new Xyz(0, 0, at + sill)).Z;
-            var width = (door["stated_clear"] as JsonObject)?["width"]?.GetValue<double>();
+            // a test stamp's width is made up (InteriorReader.TestStamped; GOD-74): never where a route passes, as with none
+            var testStamped = door["stated_clear"] is JsonObject sc && sc["test_stamp"] is not null;
+            var width = testStamped ? null : (door["stated_clear"] as JsonObject)?["width"]?.GetValue<double>();
             var place = Place(model, rec, out var whyNot, width);
             evidence[id] = place is { } q
                 ? new JsonObject
@@ -2369,7 +2371,9 @@ public static class RouteReader
                     ["clear_width"] = w, ["wall_thickness"] = p.Thickness,
                 };
             else
-                Out("plan", (place is null ? whyNot! : "its maker's clear width isn't confirmed (no stated_clear is sent), so where a route passes it isn't read")
+                Out("plan", (place is null ? whyNot! : testStamped
+                                ? "its maker's clear width rests on a test stamp (the trial's Record houses, a made-up size), so where a route passes it isn't read"
+                                : "its maker's clear width isn't confirmed (no stated_clear is sent), so where a route passes it isn't read")
                             + ": its story's escape routes aren't measured");
             if (Sides(rec, place, sent, plans, unknown, out whyNot, offPlan) is { } joins)
             {

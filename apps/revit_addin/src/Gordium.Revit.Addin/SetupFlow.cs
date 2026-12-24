@@ -221,6 +221,25 @@ internal static class SetupRun
     private static IReadOnlySet<string>? Unread(Document doc) =>
         Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.UnreadBasis == SetupSettles.UnreadBasis(_model) ? s.Unread : null;
 
+    /// <summary>The model's own New building beside answers only existing work has, as Save says it
+    /// (<see cref="ExistingWorkFacts.SaveWarning"/>, read from the marks alone, no draft), or null: said with every
+    /// check's results while the model holds it (the orchestrator's live check of #616: after Check again nothing on
+    /// screen said why the passes had gone). Revit's thread; <paramref name="marks"/> as read once for the answer.</summary>
+    internal static string? NewButExisting(Lazy<RevitModel> marks)
+    {
+        try
+        {
+            var model = marks.Value;
+            return ExistingWorkFacts.SaveWarning(SetupScreen.Build(model, null, SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace,
+                                                                                                    ProjectFacts.Address(model), ProjectFacts.Placed(model))), null);
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            Trial.Log("answers", new Dictionary<string, object?> { ["new_but_existing"] = $"{e.GetType().Name}: {e.Message}" });
+            return null;                                // the check's own question row still says it
+        }
+    }
+
     /// <summary>The project's facts as the Setup form's fields (Revit's thread, when a check's answer is shown): what
     /// "Answer N questions about the project" asks with in the results (UI polish changes 22, 23), read now from the
     /// marks, with the place's options when known. Nothing is written here. <paramref name="marks"/>: the marks as read
@@ -394,7 +413,7 @@ internal static class SetupRun
 
     /// <summary>The place the options are for: the one the project's address is in, as the worker decided it (Ben's
     /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
-    internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes) } : null;
+    internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes), FactsRead = _options.FactsRead } : null;
 
     /// <summary>The place mark's text the project holds, or null.</summary>
     private static string? PlaceSaved() =>
@@ -475,14 +494,23 @@ internal static class SetupRun
             // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
             if (_doc is { IsValidObject: true } now)
                 _model = RevitMarks.Model(now);
+            // New building beside facts only existing work has: said after Save, never a refusal, nothing cleared (GOD-59);
+            // worked out before SaveWrites forgets what it writes
+            _saveWarning = ExistingWorkFacts.SaveWarning(Screen(), Draft);
             // the facts, the place for the address saved with them, and the Sleeping rooms tab's ticks: one undo
             return SetupFacts.SaveWrites(_model!, Draft, Screen());
         }, checkAfter: true);
+
+    /// <summary>Save and check's warning (<see cref="ExistingWorkFacts.SaveWarning"/>), said with what Save wrote; taken
+    /// by the write it was made for.</summary>
+    private static string? _saveWarning;
 
     private static readonly SetupHandlers Handlers = new(
         Choose: (mark, value) =>
         {
             Draft.Choose(mark, value);
+            if (mark == Marks.OccupancyGroups && _model is not null)
+                GroupsFollowUse.Confirm(Screen(), Draft);        // the use they're ticked under (GOD-64)
             // the rooms are no longer the step after "New building or existing": they are asked in the topics that use
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();
@@ -565,7 +593,12 @@ internal static class SetupRun
                 ListPages.Saved(Open, list, words);
             });
         },
-        Highlight = Highlight,
+        UntickMarks = (mark, boxes) =>
+        {
+            foreach (var (id, name) in boxes)
+                Draft.TickMark(mark, id, name, false);
+            Redraw();
+        },
         Zoom = Zoom,
         Tab = tab =>
         {
@@ -590,6 +623,8 @@ internal static class SetupRun
         AcceptFacts = accepted =>
         {
             FactSuggestions.Accept(Draft, accepted);
+            if (accepted.Any(g => g.Mark == Marks.OccupancyGroups) && _model is not null)
+                GroupsFollowUse.Confirm(Screen(), Draft);        // the use they're accepted under (GOD-64)
             Redraw();
         },
         Edition = words => ResultsPane.Post("Code edition", ui =>
@@ -724,7 +759,8 @@ internal static class SetupRun
     /// is a suggestion the architect chooses (Use ...), and the zoning district is never taken from it unchosen.</summary>
     private static void LookUpAddress(string address)
     {
-        if (_lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
+        // zoning off (GOD-109, ZoningSwitch): no address lookup at all
+        if (!ZoningSwitch.On || _lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
             return;
         // what an earlier lookup filled in by itself and the architect left as it was goes with a new lookup: never one
         // address's district kept for another, its chip naming the first map (review of screen 1)
@@ -743,14 +779,14 @@ internal static class SetupRun
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            _lookup = new AddressLookupState(sent, null, AddressFinding.Failed("The lookup can't start: " + e.Message + " Set the facts by hand."));
+            _lookup = new AddressLookupState(sent, null, AddressFinding.Failed("The lookup can't start: " + e.Message + " Set the facts yourself."));
             Redraw();
             return;
         }
         var doc = _doc;
         Task.Run(() =>
         {
-            var found = AddressFinding.Failed("The lookup failed: set the facts by hand.");
+            var found = AddressFinding.Failed("The lookup failed: set the facts yourself.");
             try
             {
                 found = AddressFinding.Read(AddressLookupRun.Run(python, sent));
@@ -759,7 +795,7 @@ internal static class SetupRun
             catch (Exception e)                              // whatever went wrong, the form says so: never "Looking up…" for ever
             {
                 if (e is TimeoutException)
-                    found = AddressFinding.Failed($"The maps didn't answer within {AddressLookupRun.Limit.TotalSeconds:0} s. Try again, or set the facts by hand.");
+                    found = AddressFinding.Failed($"The maps didn't answer within {AddressLookupRun.Limit.TotalSeconds:0} s. Try again, or set the facts yourself.");
                 Log(new() { ["lookup"] = $"{e.GetType().Name}: {e.Message}" });
             }
             finally
@@ -816,13 +852,18 @@ internal static class SetupRun
     private static void Written(UIApplication ui, string transaction, Func<(IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems)> make,
                                 bool checkAfter, Action? committed)
     {
+        ResultsPane.Notice(null, null);                 // an earlier Save's warning: never said with this write's words
         if (_doc is not { IsValidObject: true } doc)
         {
             // the form opens before any check too (the GOD-21 first-time screen's Project details): "a check", never "again"
             ResultsPane.Say($"The project is closed: open it and {CheckWords.RunFirst}.");
             return;
         }
+        _saveWarning = null;
         var (writes, problems) = make();
+        var warning = _saveWarning;
+        _saveWarning = null;
+        writes = GroupsUseMark.Ready(doc, ui.Application, writes);
         var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
         if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
             Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
@@ -834,17 +875,18 @@ internal static class SetupRun
             ["document"] = doc.Title, ["transaction"] = transaction, ["status"] = status,
             ["applied"] = applied, ["refused"] = refused, ["problems"] = problems,
         });
-        var said = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
+        var told = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
             // a list page's write: step 3 says what was saved, by its own count (picks); never a second number here
             .Prepend(status == "Committed" ? committed is not null ? "Saved as one undo step (Ctrl+Z undoes it)." : $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
             .Where(s => s.Length > 0));
+        var said = SaveWords.With(told, warning);
+        var whole = warning is not null;                // Save's warning: the line's room for it whole, check or none
         // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
         // saying why, and nothing is checked on facts the architect didn't get)
         if (checkAfter && problems.Count == 0 && refused.Count == 0 && status is "Committed" or "Nothing")
         {
             var screen = Read(doc);
             _shown = null;
-            ResultsPane.Say(said);
             // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
             if (SetupGate.NeverSent(screen.Needed))
             {
@@ -852,41 +894,58 @@ internal static class SetupRun
                 if (screen.Needed.Contains(SetupScreen.ZoneDoubtKey))
                 {
                     SetupPages.Show(Open, SetupPage.Project);
-                    said = (said + " " + ScreenOne.ConfirmZoneFirst).Trim();
-                    ResultsPane.Say(said);
+                    // what stops the check first, then Save's warning (the orchestrator's round on a37647324: the
+                    // warning before it pushed it out of view)
+                    said = SaveWords.With(SaveWords.With(told, ScreenOne.ConfirmZoneFirst), warning);
                 }
+                // the form first, then the line: the form shown anew clears the line under the header, so said before it
+                // the words were never seen (the full-PR round on f26c25d)
                 ShowKept(ui, doc, screen, null);
+                ResultsPane.Say(said, whole);
                 return;
             }
+            ResultsPane.Say(said, whole);
             if (!screen.Ready)
                 Anyway[Key(doc)] = [.. screen.Needed];
             // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the
             // relevant code books"), left in view under the check's progress until its results come
             ShowTab(SetupView.CodesTab);
             ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
+            // Save's warning kept through the check and said with its results (review round 1 of #616: the progress
+            // line replaced it at once); a check refused says it with the refusal
+            ResultsPane.Notice(warning, Key(doc));
             if (CheckRun.Start(ui, doc, anyway: !screen.Ready) is { } refusedCheck)
-                ResultsPane.Say(refusedCheck);
+            {
+                ResultsPane.Notice(null, null);
+                ResultsPane.Say(SaveWords.With(refusedCheck, warning), whole);
+            }
             return;
         }
-        Refreshed(ui, doc, said);
+        Refreshed(ui, doc, said, warning);
     }
 
-    /// <summary>After a write or a pick: the form read again; the check runs by itself when nothing needed is left.</summary>
-    private static void Refreshed(UIApplication ui, Document doc, string said)
+    /// <summary>After a write or a pick: the form read again; the check runs by itself when nothing needed is left.
+    /// <paramref name="warning"/>: Save's warning, already in <paramref name="said"/>, kept through a check that runs
+    /// by itself and said with its results (review round 1 of #616), or with its refusal.</summary>
+    private static void Refreshed(UIApplication ui, Document doc, string said, string? warning = null)
     {
         var before = _shown;
         var screen = Read(doc);
         if (before is not null && SetupGate.RunsByItself(before, screen, Draft))     // never over a choice not saved
         {
             _shown = null;
-            ResultsPane.Say(said);
+            ResultsPane.Say(said, warning is not null);
+            ResultsPane.Notice(warning, Key(doc));
             // the form's own project, never whichever is active now
             if (CheckRun.Start(ui, doc) is { } refused)
-                ResultsPane.Say(refused);
+            {
+                ResultsPane.Notice(null, null);
+                ResultsPane.Say(SaveWords.With(refused, warning), warning is not null);
+            }
             return;
         }
         ShowKept(ui, doc, screen, _notice);                 // the notice only while it still holds
-        ResultsPane.Say(said);
+        ResultsPane.Say(said, warning is not null);
     }
 
     /// <summary>Selects the elements in Revit (no zoom) so the architect sets them together in Properties, and keeps
@@ -931,20 +990,11 @@ internal static class SetupRun
         done?.Invoke(ids.Count);
     });
 
-    /// <summary>A flat tick list's row hovered: its elements selected in Revit, the view not moved; nothing said, and
-    /// nothing done while another project is active (a hover is no request).</summary>
-    private static void Highlight(IReadOnlyList<string> uids) => ResultsPane.Post("Highlight it", ui =>
-    {
-        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
-            return;
-        var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
-        if (ids.Count > 0)
-            uidoc.Selection.SetElementIds(ids);
-    });
-
-    /// <summary>A list page's row clicked: its elements selected and shown in Revit (UIDocument.ShowElements, as Revit's
-    /// own Show: the view zoomed to them, another view opened only where none shows them), the form kept in front. Said
-    /// at the pane's top only when they can't be shown.</summary>
+    /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
+    /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and
+    /// zoomed to"; the walkthrough of 19 Dec: Revit's own search of the closed views took seconds), then its elements
+    /// selected and zoomed to (UIDocument.ShowElements), the form kept in front. Said at the pane's top only when they
+    /// can't be shown. The view opened changes nothing in the model.</summary>
     private static void Zoom(IReadOnlyList<string> uids) => ResultsPane.Post("Show them", ui =>
     {
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
@@ -958,6 +1008,7 @@ internal static class SetupRun
             ResultsPane.Say(RoomsMarks.NoneFound);
             return;
         }
+        ResultsPane.OpenViewShowing(uidoc, doc, ids);              // the element's level plan first, as the results' Show
         uidoc.Selection.SetElementIds(ids);
         try
         {

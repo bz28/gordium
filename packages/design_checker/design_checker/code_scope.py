@@ -454,6 +454,11 @@ BED_AND_BREAKFAST = "bed_and_breakfast_inn"       # under the Residential Code o
 # a bed and breakfast stated an R202 bed and breakfast dwelling: R101.2 item 4, read as its other dwellings are (R202's:
 # "resulting from a conversion of a one-family dwelling", so one dwelling unit), its stories and means of egress checked
 BNB_DWELLING = ("an R202 bed and breakfast dwelling", "R101.2 item 4", 1)
+# the uses people sleep in, each a Group R one (BCNYS 310: R-1 hotels, motels and transient boarding houses; R-2
+# apartment houses, dormitories, fraternities and sororities; R-3 the dwellings R101.2 lists and lodging houses):
+# stated beside occupancy groups holding no Group R, the two disagree (GOD-64), never a building of the groups alone
+SLEEPING_USES = frozenset({*HOUSES, ATTACHED, BED_AND_BREAKFAST, "multiple_family", "fraternity_sorority_group_house",
+                           "dormitory", "hotel_motel"})
 ASK_BY_HAND = "review which code governs, then tick {mark} Yes if it is the Building Code"
 
 
@@ -1506,6 +1511,15 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         if use in HOUSES or use == ATTACHED:
             return _answer(None, f"the use is a dwelling the Residential Code can cover, but the occupancy groups "
                            f"stated ({', '.join(groups)}) are the Building Code's", ["R101.2", "101.2"], used,
+                           f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})",
+                           headline=USE_GROUP_CONFLICT)
+        if use in SLEEPING_USES and not any(isinstance(g, str) and g.startswith("R-") for g in groups):
+            # a dwelling or lodging use stated with no Group R among its groups (GOD-64: a use changed to a bed and
+            # breakfast kept the A-1 set for the use before, and the check ran as Group A-1, its sleeping-room rules
+            # never run): the two disagree, so neither decides the book (principle 4)
+            return _answer(None, f"the use, {use_words(use, names)}, is one people sleep in, which is Group R "
+                           f"(BCNYS 310), but the occupancy groups stated ({', '.join(groups)}) hold no Group R",
+                           ["R101.2", "101.2"], used,
                            f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})",
                            headline=USE_GROUP_CONFLICT)
         return _answer(BUILDING, f"a building of Group {', '.join(groups)}, none of the dwellings R101.2 lists (101.2)",

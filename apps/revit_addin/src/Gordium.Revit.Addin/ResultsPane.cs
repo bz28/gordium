@@ -33,6 +33,11 @@ internal sealed class ResultsPane : IDockablePaneProvider
         };
     }
 
+    /// <summary>Whether a check waits for Revit or runs: the pane's own busy state (from Save and check's or Check
+    /// again's click) or the one check flow (a check begun from the ribbon). The ribbon's Export items are greyed and
+    /// refuse then (<see cref="NotWhileChecking"/>, SaveSummaryCommand, ExportExcelCommand), as the pane's Export is.</summary>
+    internal static bool CheckRuns => CheckRun.Flow.Running || _view?.CheckRuns == true;
+
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
         SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, ConfirmNotStairs = ConfirmNotStairs, SaveTicks = SaveTicks, SaveTickSet = SaveTickSet, EditTypeOf = EditType,
@@ -185,6 +190,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
             Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return;
         }
+        // groups ticked here are confirmed for the project's use, kept beside them as Setup's Save keeps it (GOD-64)
+        var use = doc.ProjectInformation?.get_Parameter(Marks.Use.Guid) is { StorageType: StorageType.String } u ? u.AsString() : null;
+        writes = GroupsUseMark.Ready(doc, ui.Application, GroupsFollowUse.WithUse(writes, use));
         var (applied, refused, status) = RevitMarks.Write(doc, SetupWrites.FactsTransaction, writes);
         Trial.Log("answers", new Dictionary<string, object?>
         {
@@ -378,6 +386,15 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     /// <summary>A line in the panel (a click's result, a problem), when the panel exists. From any thread.</summary>
     internal static void Say(string words) => Ui(() => _view?.Say(words));
+
+    /// <summary>Save's warning (null: none) for the project <paramref name="project"/> (its key), kept through the check
+    /// the Save begins and said with the line it ends on while that project is shown (CheckAgainState.Notice: review
+    /// round 1 of #616). From any thread.</summary>
+    internal static void Notice(string? words, string? project) => Ui(() => _view?.Notice(words, project));
+
+    /// <summary>A line holding Save's warning (<paramref name="whole"/>): room for it whole (ResultsView.Say). From any
+    /// thread.</summary>
+    internal static void Say(string words, bool whole) => Ui(() => _view?.Say(words, whole));
 
     /// <summary>While Revit waits for the street edge's click: the pane says so, with Cancel (UI polish change 9: the
     /// status bar alone is easy to miss, and the pane looked frozen); drawn at once (the pick runs on Revit's thread).</summary>
@@ -736,7 +753,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// floor plans of the level most of them are on, then the 3D views, the first one that shows an element), so Revit's
     /// ShowElements zooms there at once instead of asking to search its closed views. The active view kept when it shows
     /// one, or when no view does (Revit's own search then, as before). Never changes the model.</summary>
-    private static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
+    internal static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
     {
         try
         {

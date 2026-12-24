@@ -273,6 +273,21 @@ public sealed class BuildingChecklistTests
         Assert.StartsWith("2 rules; 17 more with ", Said(Marks.SmokeproofEnclosures));
         Assert.EndsWith("other answers", Said(Marks.SmokeproofEnclosures));           // two others: never one named alone
         Assert.Equal(BuildingChecklist.WholeWords, Said(Marks.AssemblySpaces));
+        // beside the answers only the short count; the rest under the title (a long count left the title a letter wide)
+        (string?, string?) Split(MarkDefinition m)
+        {
+            var i = items.Single(x => x.Mark == m);
+            return (BuildingChecklist.RulesBeside(i), BuildingChecklist.RulesUnder(i));
+        }
+        Assert.Equal(("29 rules", null), Split(Marks.FireRatedGlazing));
+        Assert.Equal(("9 rules", "13 more rules with Shafts or floor openings"), Split(Marks.ElevatorsOrLifts));
+        Assert.Equal((null, "13 rules with Elevators or lifts"), Split(Marks.ShaftsOrFloorOpenings));   // none alone: the
+        // column beside the answers holds only what each settles alone, so it reads biggest first (review round 1)
+        Assert.Equal(("2 rules", "17 more rules with other answers"), Split(Marks.SmokeproofEnclosures));
+        Assert.Equal((null, BuildingChecklist.WholeWords), Split(Marks.AssemblySpaces));
+        Assert.Equal((null, null), Split(Marks.NoRamps));                                   // a "has none" tick: not counted
+        // every count said beside is a short one: the number and "rules", never more
+        Assert.All(items, i => Assert.Matches(@"^(\d+ rules?)?$", BuildingChecklist.RulesBeside(i) ?? ""));
         // read from the checker's answer whole, or not at all
         static System.Text.Json.JsonElement Of(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement;
         var read = SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"elevators\": 9}, \"setup_fact_rules_with\": {\"elevators\": "
@@ -504,7 +519,7 @@ public sealed class BuildingChecklistTests
         using var doc = JsonDocument.Parse("""{"basement_shown": {"level": "Basement Floor", "elevation": -7.375, "rooms": 2, "what": "x"}}""");
         var shown = BasementShown.Read(doc.RootElement);
         Assert.Equal(new BasementShown("Basement Floor", -7.375, 2), shown);
-        Assert.Equal("The model shows one: Basement Floor (−7'-4 1/2\"), 2 rooms. Answer it by hand.", shown!.Words);
+        Assert.Equal("The model shows one: Basement Floor (−7'-4 1/2\"), 2 rooms. Answer it yourself.", shown!.Words);
         using (var partial = JsonDocument.Parse("""{"basement_shown": {"level": "B"}}"""))
             Assert.Null(BasementShown.Read(partial.RootElement));
         var model = Model();

@@ -150,4 +150,6 @@ Yes/no measures: a measure with unit `yes_no` is a true/false fact from the mode
 - `state_law.py`: a state law folder's settings (`state.yaml`) and the record of the second reading of its numbers
   (`text_verification.yaml`).
 - `code_numbers.py`: the numbers a rule drafted from a building code may use: only those the second reading confirmed.
+- `own_checkout.py`: every recorder and generator stops when the Gordium code it imported isn't its own checkout's
+  (a worktree's tool importing the main clone's code through its editable install).
 - `__main__.py`: the command line (`python -m rule_format`, `place`, `cite`, `publish`, `split`, `sets`).

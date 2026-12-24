@@ -67,6 +67,9 @@ public sealed record PlaceInfo(string? Jurisdiction, string? Name, bool Zoning, 
     /// code books ticked in Setup are sent only among these (a key saved that isn't one never refuses the check).</summary>
     public IReadOnlyList<string>? Books { get; init; }
 
+    /// <summary>Each code book's key and the lot facts its rules read (<see cref="PlaceOptions.FactsRead"/>), or null.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>>? FactsRead { get; init; }
+
     /// <summary>The address the worker placed (the options asked for it), or null: a place is the project's only while
     /// its address is the one placed (review round 2: options kept from an earlier address named its place).</summary>
     public string? Address { get; init; }
@@ -112,6 +115,10 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
     /// order of their Parts, each saying whether Gordium checks it (asked with <c>"codes": true</c>); null from a worker that sends
     /// none (an older one), or when the worker couldn't make the list (<see cref="CodesProblem"/> says why).</summary>
     public IReadOnlyList<CodeInForce>? Codes { get; init; }
+
+    /// <summary>Each code book's key and the lot facts its rules read (the worker's <c>facts_read</c>, asked with the
+    /// codes), or null from a worker that sends none (GOD-109: with zoning off, a fact no book in use reads isn't asked).</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>>? FactsRead { get; init; }
 
     /// <summary>Why the worker couldn't make the codes list, or null.</summary>
     public string? CodesProblem { get; init; }
@@ -206,6 +213,30 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
         JsonElement? sets = result.TryGetProperty("check_sets", out var cks) && cks.ValueKind == JsonValueKind.Object ? cks.Clone() : null;
         // the place (from the address: an older worker sends none)
         PlaceInfo? place = result.TryGetProperty("place", out var pl) && pl.ValueKind != JsonValueKind.Null ? PlaceInfo.Parse(pl, $"{where}.place") : null;
-        return new PlaceOptions(zoneList, uses, district) { BuildingCodeUses = building, Codes = codes, CodesProblem = codesProblem, CheckSets = sets, Place = place };
+        return new PlaceOptions(zoneList, uses, district) { BuildingCodeUses = building, Codes = codes, CodesProblem = codesProblem, CheckSets = sets, Place = place,
+                                                             FactsRead = ReadFactsRead(result) };
+    }
+
+    /// <summary>The worker's <c>facts_read</c> (design_checker code_books.facts_read): each book's key and the lot facts
+    /// its rules read; null when it sends none or in a form Gordium doesn't read (then every fact is asked, as before).</summary>
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>>? ReadFactsRead(JsonElement result)
+    {
+        if (!result.TryGetProperty("facts_read", out var map) || map.ValueKind != JsonValueKind.Object)
+            return null;
+        var read = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        foreach (var book in map.EnumerateObject())
+        {
+            if (book.Value.ValueKind != JsonValueKind.Array)
+                return null;
+            var facts = new List<string>();
+            foreach (var f in book.Value.EnumerateArray())
+            {
+                if (f.ValueKind != JsonValueKind.String || f.GetString() is not { Length: > 0 } name)
+                    return null;
+                facts.Add(name);
+            }
+            read[book.Name] = facts;
+        }
+        return read;
     }
 }

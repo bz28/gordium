@@ -35,6 +35,13 @@ public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList
     /// words, never as a number (the eval saw Assembly spaces said 907 rules where answering every line moved 200).</summary>
     public bool Whole { get; init; }
 
+    /// <summary>Another fact on step 4 whose answer alone settles exactly the rules this one's does, by its name on the
+    /// screen (null: none), and whether more do (T10: two lines each saying 62 were one set of 62).</summary>
+    public string? SameAs { get; init; }
+
+    /// <inheritdoc cref="SameAs"/>
+    public bool SameAsOthers { get; init; }
+
     /// <summary>The last check took the model's reading of it (<see cref="SetupScreen.ModelSettled"/>: a blank line the
     /// model draws one on is read Yes, so no answer settles a row): shown with what the model shows and that Gordium
     /// uses it, no count, never an open line (review of #491: Snowdon's Shafts dropped off the card after a check).</summary>
@@ -151,7 +158,8 @@ public static class BuildingChecklist
     private static bool IsNoneTick(MarkDefinition m) =>
         m == Marks.NoRamps || m == Marks.NoBasements || m == Marks.NoAlternatingTreadDevices || m == Marks.NoShipLadders;
 
-    /// <summary>What a line's answer can settle, beside it (plan A3), or null when not counted: "29 rules"; "9 rules;
+    /// <summary>What a line's answer can settle, in one phrase (plan A3; the card says it in two parts,
+    /// <see cref="RulesBeside"/> and <see cref="RulesUnder"/>), or null when not counted: "29 rules"; "9 rules;
     /// 13 more with Shafts or floor openings" where some settle only beside another answer; "13 rules with Elevators or
     /// lifts" where all do; "can change results across the check" where it moves the code, an occupant load or the
     /// routes. Words only: an order, never a verdict.</summary>
@@ -163,9 +171,66 @@ public static class BuildingChecklist
         if (item.Rules is not { } n)
             return null;
         var with = item.MoreWith is null ? "other answers" : item.MoreWithOthers ? $"{item.MoreWith} and other answers" : item.MoreWith;
-        return item.MoreRules == 0 ? RuleCounts.RulesWords(n)
+        var alone = n > 0 && item.SameAs is { } same ? SameWords(n, same, item.SameAsOthers) : RuleCounts.RulesWords(n);
+        return item.MoreRules == 0 ? alone
              : n == 0 ? $"{RuleCounts.RulesWords(item.MoreRules)} with {with}"
-             : $"{RuleCounts.RulesWords(n)}; {item.MoreRules} more with {with}";
+             : $"{alone}; {item.MoreRules} more with {with}";
+    }
+
+    /// <summary>"the same 62 rules as Special height and area provisions" (T10): a count another line also says, said as
+    /// the same rules, so two lines never read as adding up ("62" twice is one set of 62).</summary>
+    public static string SameWords(int rules, string sameAs, bool others) =>
+        $"the same {RuleCounts.RulesWords(rules)} as {sameAs}{(others ? " and others" : "")}";
+
+    /// <summary>A fact's name as step 4 says it: its checklist line's title, else its question or label on the form; null
+    /// when the form has no field for it.</summary>
+    public static string? StepTitle(SetupScreen screen, string fact)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(fact);
+        static string? Key(MarkDefinition m) => m.Feeds.StartsWith("building.", StringComparison.Ordinal) ? m.Feeds["building.".Length..] : null;
+        // only a fact step 4 asks with a count beside it (review round 1, a line pointing at a fact not on this step):
+        // never a step's own fact or one drawn as a step to correct (a problem, an emptied box), one asked with the code
+        // or under the code books (exactly CodeBookRows.AskedUnderBooks: a fact deciding the code that step 4 asks, an
+        // apartment's Care facility, is named like any other: review round of #611's fix), nor one folded under the topics turned off (that fold draws no counts, so nothing
+        // there can read as adding up)
+        var underBooks = CodeBookRows.AskedUnderBooks(screen, null);
+        bool OnStepFour(SetupField f) => !f.OffTopic && f.Problem is null && !SetupFacts.Required.Contains(f.Mark)
+                                         && !underBooks.Contains(f.Mark)
+                                         && !screen.Steps.Any(t => t.Field?.Mark == f.Mark);
+        if (Facts.FirstOrDefault(x => Key(x.Mark) == fact) is { Mark: not null } line
+            && screen.Fields.FirstOrDefault(f => f.Mark == line.Mark) is { } lf && OnStepFour(lf))
+            return line.Title ?? lf.Label;
+        return screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } field && OnStepFour(field)
+            ? SetupSteps.Question(field) ?? field.Label : null;
+    }
+
+    /// <summary>The short part of <see cref="RulesWords"/> said beside the line's answers ("9 rules"); the rest is said
+    /// under its title (<see cref="RulesUnder"/>): beside the answers, a long count ("9 rules; 13 more with Shafts or
+    /// floor openings") took the row's width and left the title a letter wide (the twelve-unit's Elevators line, render
+    /// 03f). Only a count the line settles alone, so the column reads biggest first: null where nothing is
+    /// counted, where it settles rules only beside another answer, or where it moves the whole check (each said under the
+    /// title only).</summary>
+    public static string? RulesBeside(ChecklistItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Whole || item.Rules is not { } n || n == 0 && item.MoreRules > 0)
+            return null;
+        return RuleCounts.RulesWords(n);
+    }
+
+    /// <summary>The rest of <see cref="RulesWords"/>, said under the line's title: the rules it settles only beside another
+    /// answer ("13 more rules with Shafts or floor openings"; "13 rules with Elevators or lifts" where every one does), or
+    /// <see cref="WholeWords"/>. Null where <see cref="RulesBeside"/> says it all.</summary>
+    public static string? RulesUnder(ChecklistItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Whole)
+            return WholeWords;
+        if (item.Rules is not { } n || item.MoreRules == 0)
+            return null;
+        var with = item.MoreWith is null ? "other answers" : item.MoreWithOthers ? $"{item.MoreWith} and other answers" : item.MoreWith;
+        return n == 0 ? $"{RuleCounts.RulesWords(item.MoreRules)} with {with}" : $"{item.MoreRules} more {(item.MoreRules == 1 ? "rule" : "rules")} with {with}";
     }
 
     /// <summary>The words under the heading while no counts are held (eval 2026-12-15, U7): before the first check, after
@@ -221,10 +286,12 @@ public static class BuildingChecklist
                 if (!counts.Alone.TryGetValue(fact, out var n))
                     return item;
                 var more = counts.With.TryGetValue(fact, out var w) ? w : null;
+                var same = n > 0 ? counts.SameAs(fact, f => StepTitle(screen, f)) : null;
                 return item with
                 {
                     Rules = n, MoreRules = more?.Rules ?? 0,
                     MoreWith = more?.With.Count > 0 ? TitleOf(more.With[0]) : null, MoreWithOthers = more?.With.Count > 1,
+                    SameAs = same?.Title, SameAsOthers = same?.Others ?? false,
                 };
             }
             if (IsNoneTick(m))
@@ -297,6 +364,71 @@ public static class BuildingChecklist
             : $"The {left.Count} lines {what} are left for you to answer.";
     }
 
+    /// <summary>The lines "None of the others" covers, named before it is ticked (GOD-87: only a count was said): while
+    /// it is stated, the lines it still answers; else those it would cover now (<see cref="Coverable"/> of the lines on
+    /// screen, <see cref="OnScreen"/>). Which lines it covers is never decided here: <see cref="Coverable"/> stays the
+    /// rule, this only names them.</summary>
+    public static IReadOnlyList<ChecklistItem> NoneCovers(IReadOnlyList<ChecklistItem> items, SetupDraft draft, bool foldOpen)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(draft);
+        return draft.NoneOfTheOthersCount > 0 ? items.Where(i => draft.NoneOfTheOthersStates(i.Mark)).ToList()
+                                              : Coverable(OnScreen(items, foldOpen), draft);
+    }
+
+    /// <summary>How many lines <see cref="CoversWords"/> names before "and N more".</summary>
+    public const int CoversNamed = 5;
+
+    /// <summary>"Covers: Elevators or lifts, Ramps and Smoke barriers", the first few named and the rest counted
+    /// ("Covers: A, B, C, D, E and 9 more"; every one named on its hover, <see cref="CoversAll"/>); null when it covers
+    /// none.</summary>
+    public static string? CoversWords(IReadOnlyList<ChecklistItem> covered)
+    {
+        ArgumentNullException.ThrowIfNull(covered);
+        if (covered.Count == 0)
+            return null;
+        var names = covered.Select(i => i.Title).ToList();
+        // never "and 1 more": a sixth name takes no more room than saying it is there
+        return covered.Count <= CoversNamed + 1 ? "Covers: " + PaneWords.And(names)
+            : $"Covers: {string.Join(", ", names.Take(CoversNamed))} and {covered.Count - CoversNamed} more";
+    }
+
+    /// <summary>Every line it covers, named (the hover of <see cref="CoversWords"/>).</summary>
+    public static string CoversAll(IReadOnlyList<ChecklistItem> covered) =>
+        "Covers: " + PaneWords.And((covered ?? throw new ArgumentNullException(nameof(covered))).Select(i => i.Title).ToList());
+
+    /// <summary>The fold's heading over what the model scan found none of (GOD-87).</summary>
+    public const string NotFoundHeading = "Not found in model";
+
+    /// <summary>The lines whose model scan found none, sure of it (the "none found: …" words with where it looked):
+    /// said once under <see cref="NotFoundHeading"/>, folded, never under each line (GOD-87). A suggestion (one drawn)
+    /// and a read that can't be sure stay on their own line: those are left for the architect. <paramref name="draft"/>:
+    /// the form's answers, which decide the hint a line shows (<see cref="ShownHint"/>).</summary>
+    public static IReadOnlyList<ChecklistItem> NotFound(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
+        (items ?? throw new ArgumentNullException(nameof(items))).Where(i => FoldsAsNotFound(i, draft)).ToList();
+
+    /// <summary>The hint a line shows as the form stands (<see cref="ChecklistFromModel.HintWords"/>'s): a reading of none
+    /// (<see cref="ChecklistHint.ReadNone"/>, GOD-97) while the line is blank, and once the architect has answered it the
+    /// line's own hint the reading stood over (<see cref="ChecklistHint.Instead"/>, the Ramps line's "none found: …").</summary>
+    public static ChecklistHint? ShownHint(ChecklistItem item, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Hint is { ReadNone: true } h && !item.Blank(draft) ? h.Instead : item.Hint;
+    }
+
+    /// <summary>Whether a line's model scan is said under <see cref="NotFoundHeading"/> rather than on the line: the hint
+    /// it shows (<see cref="ShownHint"/>) is none found and sure of it. Never a reading of none still waiting to be
+    /// confirmed (GOD-97): that is offered on its line, first under "Use what the model shows", never folded away from
+    /// the button that takes it. Once its line is answered, its own sure "none found" folds like any other (review round
+    /// 2 of #611: Ramps' was said on its line while Shafts' sat in the fold).</summary>
+    public static bool FoldsAsNotFound(ChecklistItem item, SetupDraft? draft) =>
+        ShownHint(item, draft) is { Drawn: false, Unsure: false, ReadNone: false };
+
+    /// <summary>A line under <see cref="NotFoundHeading"/>: "Elevators or lifts: none found: …", in the words of the hint
+    /// it shows (<see cref="ShownHint"/>).</summary>
+    public static string NotFoundLine(ChecklistItem item, SetupDraft? draft) =>
+        $"{(item ?? throw new ArgumentNullException(nameof(item))).Title}: {ShownHint(item, draft)?.Words}";
+
     /// <summary>What ticking "None of the others" chooses: each blank line's "none" value, and nothing else (a line
     /// answered, in the model or the form, keeps its answer), never a line the model shows one on (plan A2: never "none"
     /// where one is drawn; it stays blank for the architect to answer).</summary>
@@ -311,7 +443,7 @@ public sealed record BasementShown(string? Level, double Elevation, int Rooms)
 {
     /// <summary>"The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms".</summary>
     public string Words =>
-        $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it by hand.";
+        $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it yourself.";
 
     /// <summary>The answer's <c>basement_shown</c>, or null: none sent (an older worker, nothing below the way in), or
     /// one not read.</summary>

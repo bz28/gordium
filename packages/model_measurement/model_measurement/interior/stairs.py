@@ -400,7 +400,15 @@ def measure_stair(st: dict, reader) -> tuple[dict, dict, dict, Flight | None]:
         return measures, more, stopped, None
     _spiral(st, None, measures, stopped)
     measures["stair_tread_depth"] = tidy(min(flight.treads))
-    more["stair_tread_variation"] = tidy(max(flight.treads_most) - min(flight.treads))
+    # the variation is 1011.5.4's and R318.7.5.2's own measure ("between the largest and smallest tread depth",
+    # "The greatest tread depth within any flight of stairs shall not exceed the smallest by more than 3/8 inch"),
+    # each tread read at its deepest and shallowest (the nosings' ends paired the worst way): given to the rules (GOD-93,
+    # as the risers' since 2026-11-20) and kept in `more`, where the panel has shown it. Only a straight flight with
+    # rectangular treads gets here (plan() stops on winders), and there the depth between nosings, at a right angle to
+    # the leading edge, is the same all across the tread, so it is the depth at the walkline too (1011.5.4's winder
+    # sentence and exception 2 never reach a flight measured here)
+    more["stair_tread_variation"] = measures["stair_tread_variation"] = \
+        tidy(max(flight.treads_most) - min(flight.treads))
     try:
         measures["stair_headroom"] = tidy(headroom(st, flight, reader))
     except Stop as s:

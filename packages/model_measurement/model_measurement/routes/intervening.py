@@ -18,7 +18,11 @@ A space that may be a whole dwelling or sleeping unit drawn as one room (any fun
 as no dwelling's, NOT_DWELLING: a residential, dormitory or institutional sleeping one, none, one misspelt or not a
 word; a room marked sleeping and stating such a function too: a hotel or dormitory room is a whole sleeping unit,
 its bathroom not drawn) measures nothing: its
-bedrooms, bathrooms and closets aren't drawn, and item 5 is about what a unit's sleeping areas' egress passes. A space
+bedrooms, bathrooms and closets aren't drawn, and item 5 is about what a unit's sleeping areas' egress passes. Not so
+a room the architect's unit marks (Gordium: Unit) put in a unit with other rooms of the same name, on a story read
+whole (no enclosed space without a room, nothing left out: dwelling_units.drawn_apart, GOD-93): its unit is drawn as
+several rooms, so it is measured as any other room (its doors into the unit's other rooms then measure as they are:
+a door into a room no route crosses still measures nothing). A space
 that is itself an exit (an exit stair's enclosure, an exit passageway) passes through nothing on its way to an exit:
 it is one (1016.2 governs the exit access).
 
@@ -118,10 +122,12 @@ def _placed(d) -> bool:
     return True
 
 
-def passed(story, rid, access, uses, items=None) -> tuple:
+def passed(story, rid, access, uses, items=None, drawn_apart=frozenset()) -> tuple:
     """({measure: count}, {measure: why not}) for the space of room `rid` on `story` (routes.floor's Story, its zones
     read), `access` its exit access (routes._exit_access's: {door id or "passage #n": travel} or a Stop), `uses`
-    {room id: its use as given}, `items` {room id: the description's room}. See the module's words."""
+    {room id: its use as given}, `items` {room id: the description's room}, `drawn_apart` the rooms that are each one
+    room of a dwelling unit drawn as several (dwelling_units.drawn_apart: the architect's unit marks on a story read
+    whole), which are no unit drawn as one room. See the module's words."""
     def none(why):
         return {}, {m: why for m in MEASURES}
 
@@ -140,7 +146,7 @@ def passed(story, rid, access, uses, items=None) -> tuple:
         return none(Stop("passed_exit_unclear", name=name, door=odd.name).reason)
     item = (items or {}).get(rid) or {}
     fn = function_of(item)
-    if not is_exit and not (isinstance(fn, str) and fn in NOT_DWELLING):
+    if not is_exit and not (isinstance(fn, str) and fn in NOT_DWELLING) and rid not in drawn_apart:
         # a dwelling or sleeping unit drawn as one room (or a room that may be one): its bedrooms, bathrooms and
         # closets, which its sleeping areas' egress may pass through (items 4 to 6), aren't drawn
         return none(Stop("passed_unit_inside", name=name).reason)

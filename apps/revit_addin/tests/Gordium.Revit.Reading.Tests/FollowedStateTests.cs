@@ -26,12 +26,15 @@ public sealed class FollowedStateTests
         var state = new FollowedState();
         state.Shown(Complying("A"));
         Assert.Equal(BadgeKind.Complies, state.Badge.Kind);
-        Assert.Null(state.SummaryRefusal);
+        Assert.Null(state.SummaryRefusal(checking: false));
+        // a check waiting or running: refused, never the previous check's summary (design pass, screens 7 and 14)
+        Assert.Equal("A check is running: save the summary once it ends, from its results. Nothing was saved.",
+                     state.SummaryRefusal(checking: true));
         state.Shown(Setup("A"));
         Assert.True(state.Changed("K-A"));
         Assert.NotEqual(BadgeKind.Complies, state.Badge.Kind);
         Assert.Equal(BadgeKind.Stale, state.Badge.Kind);
-        Assert.NotNull(state.SummaryRefusal);
+        Assert.NotNull(state.SummaryRefusal(checking: false));
         Assert.Throws<InvalidOperationException>(() => state.SummaryHtml(At));
     }
 
@@ -61,7 +64,7 @@ public sealed class FollowedStateTests
         Assert.True(state.Closed("K-A"));
         Assert.Null(state.Check);
         Assert.Equal(BadgeKind.NotChecked, state.Badge.Kind);
-        Assert.NotNull(state.SummaryRefusal);
+        Assert.NotNull(state.SummaryRefusal(checking: false));
     }
 
     /// <summary>The pin of review round 2: a check of document K1 titled "Project1", then its Setup form after a Save As
@@ -76,7 +79,7 @@ public sealed class FollowedStateTests
         Assert.False(state.Changed("K2"));                         // another document, even one titled the same
         Assert.True(state.Changed("K1"));
         Assert.Equal(BadgeKind.Stale, state.Badge.Kind);
-        Assert.NotNull(state.SummaryRefusal);
+        Assert.NotNull(state.SummaryRefusal(checking: false));
         Assert.True(state.Closed("K1"));
         Assert.Null(state.Check);
         Assert.Equal(BadgeKind.NotChecked, state.Badge.Kind);

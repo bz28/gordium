@@ -675,6 +675,13 @@ READING_QUESTIONS = {
                                        "their least, and no one from another story",
                     "with_other_stories_most": "every room of its story that may pass it uses it, at their most, with "
                                                "the people of the other stories that may come to it"}},
+    # a room others pass through (design_checker/occupant_load.py _passed_loads, GOD-130): its cumulative load's two
+    # ends, said in words, no question for the architects
+    "room_occupants_passing": {
+        "question": "how many of the rooms whose way out may pass through the room use it",
+        "shows": {"measure": "space_occupant_load", "words": "{v} occupants", "down": ("rooms_that_must_pass",)},
+        "answers": {"rooms_that_must_pass": "itself and the rooms whose every way out passes through it, at their least",
+                    "rooms_that_may_pass": "itself and every room whose way out may pass through it, at their most"}},
     "accessory_area_face": {
         "question": "whether a storage room's area is measured inside its walls or to their outer faces",
         "number": 3,
@@ -682,8 +689,10 @@ READING_QUESTIONS = {
                     "outer_faces": "the storage rooms' area is measured to the walls' outer faces"}},
 }
 # what follows the open questions in every reason _under_readings gives for a mixed result (is_reading_words)
-_UNDER = (": under one reading it complies (", ": under either reading it doesn't comply", ": under every reading it "
-          "doesn't comply", ": it complies if ")
+_UNDER = (": under one reading it complies (", ": under either reading it ", ": under every reading it ",
+          ": it complies if ")
+# what a reading that doesn't pass gives, in words (reading_words): never "doesn't comply" where no reading fails
+NOT_PASS_WORDS = {"fail": "doesn't comply", "needs_review": "can't be told", "not_applicable": "doesn't apply"}
 
 
 def _plain(name: str) -> str:
@@ -722,22 +731,28 @@ def question_words(tags) -> str:
     return which
 
 
-def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown: dict | None = None) -> str:
+def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown: dict | None = None,
+                  outcomes: list | None = None) -> str:
     """A mixed result under the readings, in words: which open question it turns on and what it gives under each
     answer, never a tag or "tag = answer". `shown`: {id(answer): its reading's measures}, for a question that shows
-    its figure (_answer_words)."""
+    its figure (_answer_words). `outcomes`: each of `bad`'s results, so the words say what they give ("can't be told"
+    where none fails: the 2026-12-21 correctness audit, a story complying under every type read "doesn't comply or
+    can't be told"); without them, "doesn't comply or can't be told"."""
     shown = shown or {}
+    said = [NOT_PASS_WORDS.get(o) for o in outcomes or []]
+    nope = (" or ".join(dict.fromkeys(said)) if outcomes and len(outcomes) == len(bad) and None not in said
+            else "doesn't comply or can't be told")
     _answer_words = lambda a: _answer_words_of(a, shown.get(id(a)))   # noqa: E731 (the figures, where shown)
     tags = [t for a in answers for t in a]
     first = question_words(tags)
     if len(answers) == 2 and len(good) == 1 and len(bad) == 1:
-        return (f"{first}: under one reading it complies ({_answer_words(good[0])}), under the other it doesn't "
-                f"comply or can't be told ({_answer_words(bad[0])})")
+        return (f"{first}: under one reading it complies ({_answer_words(good[0])}), under the other it {nope} "
+                f"({_answer_words(bad[0])})")
     if not good:
-        return (f"{first}: under {'either reading' if len(answers) == 2 else 'every reading'} it doesn't comply or "
-                f"can't be told ({'; '.join(map(_answer_words, bad))})")
-    return (f"{first}: it complies if {' or if '.join(map(_answer_words, good))}; it doesn't comply or can't be "
-            f"told if {' or if '.join(map(_answer_words, bad))}")
+        return (f"{first}: under {'either reading' if len(answers) == 2 else 'every reading'} it {nope} "
+                f"({'; '.join(map(_answer_words, bad))})")
+    return (f"{first}: it complies if {' or if '.join(map(_answer_words, good))}; it {nope} if "
+            f"{' or if '.join(map(_answer_words, bad))}")
 
 
 def is_reading_words(text) -> bool:
@@ -771,7 +786,10 @@ def _under_readings(rule: dict, known: dict, allowed: dict, combos: list) -> tup
     bad = [a for a, r in got if r != "pass"]
     good = [a for a, r in got if r == "pass"]
     shown = {id(answer): values for answer, values in combos}
-    return "needs_review", reading_words([a for a, _ in got], good, bad, shown), waits, bool(waits) and first
+    # what each reading that doesn't pass gives on what is known, said as such: "can't be told" where none fails
+    outcomes = [r for _, r in got if r != "pass"]
+    return ("needs_review", reading_words([a for a, _ in got], good, bad, shown, outcomes), waits,
+            bool(waits) and first)
 
 
 # A row's field naming the measures (the building's facts or the part's own) with no value that a row decided under
@@ -802,6 +820,57 @@ def _stop(rule: dict, values: dict, kinds: dict) -> tuple:
         return e.name, "needs_review"
     except (EvaluationError, FormulaError, ArithmeticError):
         return UNREADABLE, "needs_review"
+
+
+# _stop's answers kept by everything they are worked from (docs/decisions/2026-12-06_check_speed.md, kind 1): the
+# rule's formula texts and whether it is a flag, and of each measure those texts name (and of no other), its value,
+# its type and its kind. formula.evaluate reads a measure only by a name in the text (`_measure`, `_fixed`'s names,
+# `_typed`'s kinds), so two calls equal on this key work every formula on the same numbers and give the same answer.
+# _waits asks the same rule of the same facts many times (each reading of an open question the rule doesn't read,
+# each part with the same measures): the twelve-unit's re-check asked it 16,770 times, 24 s of 30.
+STOPS_KEPT = 1 << 16          # answers kept (each a few hundred bytes): more, and all are let go
+_STOPS: dict = {}
+_ABSENT = object()            # a field the rule doesn't have (never equal to any text)
+
+
+def _stop_key(rule: dict, values: dict, kinds: dict):
+    """_stop's key (above), or None where one can't be made (a formula that isn't text or can't be read, a value or
+    a kind that can't be a key): then _stop is worked afresh."""
+    reviews = rule.get("review_when", [])
+    texts = (rule["applies_when"] if "applies_when" in rule else _ABSENT,
+             tuple(r["when"] if isinstance(r, dict) else _ABSENT for r in reviews) if isinstance(reviews, list)
+             else _ABSENT,
+             rule["check"] if "check" in rule else _ABSENT)
+    if not all(isinstance(t, str) or t is _ABSENT for t in (texts[0], texts[2], *(texts[1] if isinstance(
+            texts[1], tuple) else (None,)))):
+        return None
+    try:
+        names = set()
+        for t in (texts[0], texts[2], *texts[1]):
+            if t is not _ABSENT:
+                names |= set(formula._fixed(t)[2])     # every name evaluate reads (formula.names leaves out one
+                #                                        written as a measure and called as a function too: min, max)
+        read = tuple((n, type(v), repr(v) if type(v) is float else v, kinds.get(n))
+                     for n in sorted(names) for v in (values.get(n),))
+        key = (texts, rule.get("kind") == "flag", read)
+        hash(key)
+    except (FormulaError, TypeError):
+        return None
+    return key
+
+
+def _stop_kept(rule: dict, values: dict, kinds: dict) -> tuple:
+    """_stop(rule, values, kinds), worked once per key (_stop_key) and kept: the very same answer."""
+    key = _stop_key(rule, values, kinds)
+    if key is None:
+        return _stop(rule, values, kinds)
+    got = _STOPS.get(key)
+    if got is None:
+        got = _stop(rule, values, kinds)
+        if len(_STOPS) >= STOPS_KEPT:
+            _STOPS.clear()
+        _STOPS[key] = got
+    return got
 
 
 def _settings(kind):
@@ -854,7 +923,7 @@ def _waits(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
             break
         given = queue.pop(0)
         tried += len(combos)
-        got = [_stop(rule, {**known, **values, **given}, kinds) for _, values in combos]
+        got = [_stop_kept(rule, {**known, **values, **given}, kinds) for _, values in combos]
         unreadable = any(n == UNREADABLE for n, _ in got)
         complete = complete and not unreadable
         if not given and not unreadable and len({o for n, o in got if n is None}) > 1:

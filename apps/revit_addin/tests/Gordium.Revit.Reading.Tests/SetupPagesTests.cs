@@ -43,6 +43,7 @@ public sealed class SetupPagesTests
     [
         (Marks.Zone, "R-3a"), (Marks.Use, "multiple_family"), (Marks.OccupancyGroups, "R-2"), (Marks.StoriesAboveGradePlane, "3"),
         (Marks.SprinklerSystem, "None"), (Marks.ProjectWork, "New building"),
+        (Marks.GroupsSetForUse, "multiple_family"),                                // the groups confirmed for this use (GOD-64)
     ];
 
     private static Dictionary<Guid, MarkValue> Saved(params (MarkDefinition Mark, string Value)[] facts) =>
@@ -199,27 +200,77 @@ public sealed class SetupPagesTests
         Assert.Equal("1 of 2 rooms ticked as sleeping rooms", SetupSummary.RoomsLine(rooms));
         var screen = SetupScreen.Build(Model(), [], Options);
         var more = SetupSummary.MoreLine(screen, null);
-        Assert.Matches(@"^\d+ of \d+ answered$", more);
+        Assert.Matches(@"^\d+ of \d+ answered · optional$", more);
         var answered = int.Parse(more.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
         var total = int.Parse(more.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
         Assert.True(answered < total);
         // one more answered in the form (not saved yet) counts at once
         var corner = Draft((Marks.CornerLot, "Yes"));
-        Assert.Equal($"{answered + 1} of {total} answered", SetupSummary.MoreLine(SetupScreen.Build(Model(), [], Options, corner), corner));
+        Assert.Equal($"{answered + 1} of {total} answered · optional", SetupSummary.MoreLine(SetupScreen.Build(Model(), [], Options, corner), corner));
+    }
+
+    /// <summary>The summary's dots (the design pass, screen 6): filled only when the step is done, hollow when partly;
+    /// never done before it can be known (review round 1 of #569: the four were untested, step 4's read its own words).</summary>
+    [Fact]
+    public void The_summary_dots_are_done_only_when_their_step_is()
+    {
+        var empty = new SetupScreen("house", [], [], [], []);
+        Assert.False(SetupSummary.ProjectDone(empty, null));                   // no address
+        Assert.False(SetupSummary.BooksDone(empty, null));                     // no books listed yet
+        Assert.False(SetupSummary.RoomsDone(empty, null));                     // no rooms drawn
+        Assert.False(SetupSummary.MoreDone(empty, null));                      // not counted yet (MoreWaits)
+        // an address and no facts: step 1 partly; step 4 with facts left blank partly (and said optional)
+        var bare = SetupScreen.Build(Model(), [], Options);
+        Assert.False(SetupSummary.ProjectDone(bare, null));
+        Assert.EndsWith(" · optional", SetupSummary.MoreLine(bare, null), StringComparison.Ordinal);
+        Assert.False(SetupSummary.MoreDone(bare, null));
+        // every fact of step 1 saved: done; the books that apply ticked: done; only a book that doesn't apply: partly
+        var placed = Options with { Place = PlaceInfo.Ithaca };
+        var apartment = SetupScreen.Build(Model(Saved(AllFive)), [], placed);
+        Assert.True(SetupSummary.ProjectDone(apartment, null));
+        Assert.True(SetupSummary.BooksDone(apartment, null));
+        var off = new SetupDraft();
+        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, BC, false)!);
+        Assert.True(SetupSummary.BooksDone(apartment, off));                       // zoning still ticked
+        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, "zoning", false)!);
+        // the Residential Code still ticked, which doesn't govern an apartment: the line and the dot agree (round 4 of #569)
+        Assert.Equal("None ticked that applies", SetupSummary.BooksLine(apartment, off));
+        Assert.False(SetupSummary.BooksDone(apartment, off));
+        // a Code books row to confirm again is never a filled dot
+        var books = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CodeBooksStep.cs"));
+        Assert.Contains("public bool Done => SetupSummary.BooksDone(_screen, _draft) && !NeedsConfirm;", books, StringComparison.Ordinal);
+        // a rooms step with a sleeping room left blank: partly
+        var rooms = empty with { Rooms = [new("a", "Bedroom", "Level 1", true, null, "named Bedroom", false)] };
+        Assert.False(SetupSummary.RoomsDone(rooms, null));
+        // every room's sleeping room answer saved, and no list left to answer: done (review round 2 of #569: never
+        // shown true before)
+        var decided = empty with { Rooms = [new("a", "Bedroom", "Level 1", true, true, "named Bedroom", false), new("b", "Kitchen", "Level 1", false, false, "", false)] };
+        Assert.Empty(RoomsMarks.Marks(decided));
+        Assert.True(SetupSummary.RoomsDone(decided, null));
     }
 
     [Fact]
     public void The_more_facts_row_leaves_out_the_facts_asked_under_the_code_books()
     {
-        // review round 1 of part 0: the facts deciding the code are drawn under the code books (MoreFactsStep leaves them out
-        // of its fold), so the More facts row never counts them
-        var screen = SetupScreen.Build(Model(), [], Options);
-        IReadOnlyList<MarkDefinition> deciding = screen.Governing?.Deciding ?? [];
-        var shown = SetupSteps.MoreFields(screen).First(f => !deciding.Contains(f.Mark));
+        // review round 1 of part 0: the facts drawn under the code books (MoreFactsStep leaves them out of its fold) are
+        // never counted in the More facts row; only those it draws (review of #611: a fact deciding the code that the code
+        // books step doesn't draw is asked, and counted, on step 4)
+        var screen = SetupScreen.Build(Model(new() { [Marks.Use.Guid] = new(true, Text: "one_family_detached") }), [], Options);
+        var books = CodeBookRows.AskedDeciding(screen, new SetupDraft()).Select(f => f.Mark).ToList();
+        Assert.NotEmpty(books);
         static int Total(string line) => int.Parse(line.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
-        var total = Total(SetupSummary.MoreLine(screen, null));
-        var governed = screen with { Governing = new GoverningCode(null, "", [], [.. deciding, shown.Mark], false, null, [], null) };
-        Assert.Equal(total - 1, Total(SetupSummary.MoreLine(governed, null)));
+        var four = MoreFacts.Asked(screen, null);
+        Assert.Equal(four.Total, Total(SetupSummary.MoreLine(screen, null)));
+        Assert.Empty(four.Fields.Select(f => f.Mark).Intersect(books));
+        // every optional fact counted once: on step 4, or drawn under the code books (R101.2's choice the Building Code row's)
+        // (but one the project's work leaves out while it holds nothing, asked nowhere: the alteration level with no work
+        // area method, GOD-81)
+        var hidden = SetupSteps.MoreFields(screen).Concat(SetupSteps.OffTopicFields(screen))
+                               .Where(f => ExistingWorkFacts.Hidden(f, screen, null)).Select(f => f.Mark).ToHashSet();
+        Assert.Empty(four.Fields.Select(f => f.Mark).Intersect(hidden));
+        var optional = SetupSteps.MoreFields(screen).Concat(SetupSteps.OffTopicFields(screen)).Select(f => f.Mark)
+                                 .Where(m => m != Marks.FollowsBuildingCode && !hidden.Contains(m)).Distinct().ToList();
+        Assert.All(optional, m => Assert.True(four.Fields.Any(f => f.Mark == m) || books.Contains(m), m.Name));
     }
 
     // ---- confirming the code books again ----------------------------------------------------------------------------
