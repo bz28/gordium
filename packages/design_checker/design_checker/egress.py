@@ -1082,7 +1082,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     # the rows it settles (its `when`)
     shown = [r for r in got["rows"] if r["outcome"] in each_part.STATUS]
     of_row = shown if len(shown) == len(got["items"]) else [None] * len(got["items"])   # never paired wrongly
-    out = [_decorated(i, law, by_id.get(i["rule"]), {**part_rules.building_values(values), **r["values"]} if r else None, allowed)
+    out = [_decorated(i, law, by_id.get(i["rule"]), {**part_rules.building_values(values), **r["values"]} if r else None,
+                      _part_kinds(allowed, by_id.get(i["rule"])))
            for i, r in zip(got["items"], of_row)]
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
@@ -1458,6 +1459,14 @@ def _decorated(item: dict, law: dict, rule: dict | None, values: dict | None = N
                        # Gordium's readings that decide this rule (its own, and any another rule's also_decides gives
                        # it): one line each, in the detail only, never the status (GOD-184; rule_format.readings)
                        **({"readings": got} if (got := _readings_of(law, item.get("rule"), values, kinds)) else {})}}
+
+
+def _part_kinds(allowed: dict, rule: dict | None) -> dict:
+    """What every fact a part's row reads is: the law's, and the rule's part's own measures (parts.yaml), so a `when`
+    on the part's own measure is worked out on the row (review round 5: never undescribed, so shown on every row)."""
+    from rule_format.rulebook import _kinds
+    kind = (rule or {}).get("for_each")
+    return _kinds(allowed, part_rules.measure_kinds(kind) if isinstance(kind, str) else None)
 
 
 _READINGS: dict = {}            # id of a law's rules -> (the rules, {rule id: its readings}): read once per rulebook
