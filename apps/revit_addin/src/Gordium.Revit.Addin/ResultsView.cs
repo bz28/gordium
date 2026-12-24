@@ -2457,8 +2457,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setupScroll.UpdateLayout();
     }
 
-    /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether
-    /// it had the keyboard, and a box's cursor and selection.</summary>
     /// <summary>A Yes / No tap's redraw waiting to be drawn (<see cref="RedrawSetup"/>), or null.</summary>
     private Action? _setupLater;
 
@@ -2470,6 +2468,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>A Yes / No tap's redraw is waiting (<see cref="RedrawSetup"/>).</summary>
     internal bool SetupRedrawWaits => _setupLater is not null;
 
+    /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether
+    /// it had the keyboard, and a box's cursor and selection.</summary>
     internal sealed record SetupAnchorAt(string Name, Type Kind, double Top, bool Focused, int SelectionStart, int SelectionLength);
 
     /// <summary>The form's control the architect is using: the one with the keyboard (a click gives it), else the one

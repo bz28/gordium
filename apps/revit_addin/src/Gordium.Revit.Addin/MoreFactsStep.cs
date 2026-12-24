@@ -428,7 +428,7 @@ internal sealed class MoreFactsStep : ISetupStep
     private W.UIElement ChecklistLine(ChecklistItem i, Action recount)
     {
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ChecklistRowTag };
-        var control = (W.FrameworkElement)_c.Answer(i.Field, i.Choices, i.Title, recount);
+        var control = (W.FrameworkElement)_c.Answer(i.Field, i.Choices, i.Title, inPlace: true, recount);
         // 8 px seen before the answer; a switch's undo arrow brings its own blank padding (the title keeps its width, 03f)
         control.Margin = new W.Thickness(YesNoSwitch.GapBefore(control, 8), 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
@@ -536,7 +536,7 @@ internal sealed class MoreFactsStep : ISetupStep
         var inline = picked || f.Kind is FieldKind.Number or FieldKind.Feet;
         if (inline)
         {
-            var control = (W.FrameworkElement)(picked ? _c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title, recount) : _c.Control(f, shown, chosen));
+            var control = (W.FrameworkElement)(picked ? _c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title, inPlace: true, recount) : _c.Control(f, shown, chosen));
             if (control is C.TextBox box)
                 box.Width = 64;
             control.Margin = new W.Thickness(YesNoSwitch.GapBefore(control, 8), 0, 0, 0);

@@ -53,7 +53,8 @@ internal static class InstantTaps
             foreach (var allOpen in new[] { false, true })
             {
                 var what = $"GOD-52 {label}, {(allOpen ? "every topic open" : "one topic open")}";
-                OneTap(what, Build, filled, allOpen);
+                OneTap(what, Build, filled, allOpen, checklist: false);
+                OneTap(what + ", a building checklist line", Build, filled, allOpen, checklist: true);
                 foreach (var then in Enum.GetValues<Then>())
                     NoStaleClick(what, Build, filled, allOpen, then);
             }
@@ -153,10 +154,19 @@ internal static class InstantTaps
     }
 
     /// <summary>A blank switch to tap: the first in an open topic, on screen; its "Yes" side.</summary>
-    private static (StackPanel Row, string Name)? Blank(Form f, string? not = null)
+    private static (StackPanel Row, string Name)? Blank(Form f, string? not = null, bool checklist = false)
     {
-        var row = Switches.All(f.Setup).FirstOrDefault(r => Switches.NeitherSelected(r) && Switches.Name(r) != not);
+        var row = Switches.All(f.Setup).FirstOrDefault(r => Switches.NeitherSelected(r) && Switches.Name(r) != not && OnChecklist(r) == checklist);
         return row is null ? null : (row, Switches.Name(row));
+    }
+
+    /// <summary>Whether a switch row is a building checklist line's (else a fact's row).</summary>
+    private static bool OnChecklist(StackPanel row)
+    {
+        for (DependencyObject? d = row; d is not null; d = System.Windows.Media.VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d))
+            if (d is FrameworkElement { Tag: SetupView.ChecklistRowTag })
+                return true;
+        return false;
     }
 
     /// <summary>The topic count over a switch row: its fold's "N answered".</summary>
@@ -183,12 +193,16 @@ internal static class InstantTaps
 
     /// <summary>Pin 1 and 2: one tap's own work and what it shows at once, then the form drawn once after the paint, the
     /// same as a form drawn at once.</summary>
-    private static void OneTap(string what, Func<SetupDraft, SetupScreen> build, Func<SetupDraft> filled, bool allOpen)
+    private static void OneTap(string what, Func<SetupDraft, SetupScreen> build, Func<SetupDraft> filled, bool allOpen, bool checklist)
     {
         var f = new Form(build, filled, allOpen, atOnce: false);
-        if (Blank(f) is not var (row, name))
+        if (Blank(f, checklist: checklist) is not var (row, name))
         {
-            Program.Check(false, $"{what}: a blank Yes / No to tap");
+            // a checklist line is on screen only with its topic open: there it must be
+            if (checklist && !allOpen)
+                Console.WriteLine($"{what}: no checklist line open, left out");
+            else
+                Program.Check(false, $"{what}: a blank Yes / No to tap");
             f.Window.Close();
             return;
         }

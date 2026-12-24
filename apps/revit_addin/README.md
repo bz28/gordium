@@ -458,7 +458,7 @@ arrow beside a changed answer drops it too, writing nothing (a saved answer is u
 saved in Project Information, clicked again, changes nothing (Revit can't empty a saved Yes / No from here), and its
 hover says so. Any other single answer is a "Choose… ▾" menu with "Clear answer". The rules are `YesNoSwitchState`,
 `YesNoAnswer` and `ChooseMenu` (Revit-free, `AnswerInPlaceTests.cs`); `YesNoSwitch.cs` and `AnswerSwitch.cs` only draw
-them. A Setup switch's click shows at once (GOD-52): the draft changes, then the switch, its undo arrow, its topic's
+them. In More facts, a fact's or a checklist line's switch shows its click at once (GOD-52): the draft changes, then the switch, its undo arrow, its topic's
 "N answered" and the footer change in place, and the form is drawn again whole only after the pane has painted (the
 dispatcher's Loaded priority: before any further click), so nothing waits on a rebuild of every row; what the draft
 holds and what Save writes are unchanged (pane renders `InstantTaps.cs`). In the
