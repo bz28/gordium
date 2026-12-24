@@ -10,13 +10,32 @@ namespace Gordium.Revit.Reading;
 /// pane draws, and no click inside Revit, changes which program is in front, so neither can give a line.
 ///
 /// One line per return: the first time Revit is in front after another program was, and only while the pane is shown.
-/// The line holds no path, model or project name: how, the seconds away, and whether the Setup form is in view.</summary>
+/// The line holds no path, model or project name: how, when Revit came to the front (Windows' own time for it, not when
+/// Revit's busy thread got round to the word), the seconds away, and whether the Setup form is in view. Windows' own
+/// shell counts as another program (the Alt+Tab switcher, the taskbar, the Start menu): a switcher opened and closed on
+/// Revit gives a line with an <c>away_s</c> under a second, which a reading of the log can leave out.</summary>
 public sealed class PaneReturn
 {
     /// <summary>The line's <c>how</c>: Revit's window came to the front from another program's.</summary>
     public const string How = "revit_in_front";
 
     private DateTimeOffset? _left;          // when another program came to the front; null while Revit is
+
+    /// <summary>Whether a window Windows put in front is Revit's (<paramref name="process"/> its owner's process id,
+    /// null where it can't be read; <paramref name="revit"/> Revit's own), or null for no change: no window at all,
+    /// which Windows reports in passing (a dialog closing before its owner is in front again), or an owner that can't
+    /// be read. Never a guess either way: a guessed "away" would give a return from nowhere.</summary>
+    public static bool? IsRevit(IntPtr window, uint? process, uint revit) =>
+        window == IntPtr.Zero || process is not { } p || p == 0 ? null : p == revit;
+
+    /// <summary>When Windows put the window in front: <paramref name="now"/> less the time Windows' word waited for
+    /// Revit's thread (<paramref name="tickNow"/> and <paramref name="tickThen"/> are Windows' millisecond counts, which
+    /// wrap; a wait past a minute, or a count from the future, is read as none).</summary>
+    public static DateTimeOffset WhenInFront(DateTimeOffset now, uint tickNow, uint tickThen)
+    {
+        var waited = unchecked(tickNow - tickThen);
+        return waited <= 60_000 ? now.AddMilliseconds(-waited) : now;
+    }
 
     /// <summary>Windows says which program is in front now (<paramref name="revitInFront"/>), at <paramref name="now"/>.
     /// The line's fields when this is a return to the shown pane, else null: Revit in front again (or still, from one
@@ -38,6 +57,7 @@ public sealed class PaneReturn
         {
             ["setup_pane_activated"] = true,
             ["how"] = How,
+            ["returned_at"] = now.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
             ["away_s"] = Math.Round(Math.Max(0, (now - left).TotalSeconds), 1),
             ["shows_setup"] = showsSetup,
         };

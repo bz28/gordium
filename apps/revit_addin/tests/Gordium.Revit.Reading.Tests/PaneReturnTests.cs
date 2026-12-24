@@ -17,7 +17,8 @@ public sealed class PaneReturnTests
         Assert.Null(r.InFront(false, T0.AddSeconds(1), paneShown: true, showsSetup: true));     // another program
         var line = r.InFront(true, T0.AddSeconds(13.46), paneShown: true, showsSetup: true);
         Assert.NotNull(line);
-        Assert.Equal(["away_s", "how", "setup_pane_activated", "shows_setup"], line.Keys.Order());   // no path, model or project
+        Assert.Equal(["away_s", "how", "returned_at", "setup_pane_activated", "shows_setup"], line.Keys.Order());   // no path, model or project
+        Assert.Equal(T0.AddSeconds(13.46).ToString("o", System.Globalization.CultureInfo.InvariantCulture), line["returned_at"]);
         Assert.Equal(true, line["setup_pane_activated"]);
         Assert.Equal(PaneReturn.How, line["how"]);
         Assert.Equal(12.5, line["away_s"]);
@@ -60,6 +61,34 @@ public sealed class PaneReturnTests
         Assert.Equal(0.0, r.InFront(true, T0.AddSeconds(-60), paneShown: true, showsSetup: false)!["away_s"]);
     }
 
+    /// <summary>Windows' window put in front: Revit's or another program's by its owner's process, and no change for no
+    /// window (reported in passing) or an owner that can't be read, never a guess of "away" (round 1).</summary>
+    [Fact]
+    public void A_window_is_revits_by_its_process_and_no_window_is_no_change()
+    {
+        Assert.True(PaneReturn.IsRevit(1, 42, 42));
+        Assert.False(PaneReturn.IsRevit(1, 7, 42));
+        Assert.Null(PaneReturn.IsRevit(IntPtr.Zero, 7, 42));
+        Assert.Null(PaneReturn.IsRevit(1, null, 42));
+        Assert.Null(PaneReturn.IsRevit(1, 0, 42));
+        // a dialog closing with no window in front in passing: no false return
+        var r = new PaneReturn();
+        r.InFront(true, T0, paneShown: true, showsSetup: false);
+        Assert.Null(PaneReturn.IsRevit(IntPtr.Zero, null, 42));       // the add-in returns here: nothing reaches InFront
+        Assert.Null(r.InFront(true, T0.AddSeconds(1), paneShown: true, showsSetup: false));
+    }
+
+    /// <summary>The time is Windows' own for the window put in front, not when Revit's busy thread got the word (the
+    /// delay GOD-50 measures would otherwise shorten itself, round 1); Windows' count wraps.</summary>
+    [Fact]
+    public void The_time_in_front_is_windows_own_less_the_wait_for_revits_thread()
+    {
+        Assert.Equal(T0.AddMilliseconds(-1500), PaneReturn.WhenInFront(T0, 10_000, 8_500));
+        Assert.Equal(T0.AddMilliseconds(-20), PaneReturn.WhenInFront(T0, 5, uint.MaxValue - 14));     // wrapped
+        Assert.Equal(T0, PaneReturn.WhenInFront(T0, 8_500, 10_000));                             // from the future
+        Assert.Equal(T0, PaneReturn.WhenInFront(T0, 200_000, 100_000));                          // past a minute
+    }
+
     /// <summary>The add-in reads Revit in front from Windows' foreground window, and starts and stops listening with
     /// Revit (the WPF pane is never asked who has the keyboard).</summary>
     [Fact]
@@ -67,7 +96,11 @@ public sealed class PaneReturnTests
     {
         var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var hook = File.ReadAllText(Path.Combine(src, "RevitInFront.cs"));
-        Assert.Contains("EVENT_SYSTEM_FOREGROUND", hook, StringComparison.Ordinal);
+        Assert.Contains("ForegroundChanged = 0x0003;", hook, StringComparison.Ordinal);       // EVENT_SYSTEM_FOREGROUND
+        Assert.Contains("OutOfContext = 0x0000;", hook, StringComparison.Ordinal);            // WINEVENT_OUTOFCONTEXT
+        Assert.Contains("SetWinEventHook(ForegroundChanged, ForegroundChanged, IntPtr.Zero, _proc, 0, 0, OutOfContext)", hook, StringComparison.Ordinal);
+        Assert.Contains("PaneReturn.IsRevit(window, owner, (uint)Environment.ProcessId)", hook, StringComparison.Ordinal);
+        Assert.Contains("PaneReturn.WhenInFront(DateTimeOffset.Now, unchecked((uint)Environment.TickCount), time)", hook, StringComparison.Ordinal);
         Assert.Contains("Trial.Log(\"pane\", fields)", hook, StringComparison.Ordinal);
         Assert.DoesNotContain("Focus", hook, StringComparison.Ordinal);
         var app = File.ReadAllText(Path.Combine(src, "App.cs"));

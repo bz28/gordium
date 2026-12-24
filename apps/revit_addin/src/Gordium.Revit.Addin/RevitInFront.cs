@@ -36,27 +36,40 @@ internal static class RevitInFront
         if (_hook != IntPtr.Zero)
             return;
         _proc = OnForeground;
-        _hook = SetWinEventHook(ForegroundChanged, ForegroundChanged, IntPtr.Zero, _proc, 0, 0, OutOfContext);
-        if (_hook == IntPtr.Zero)
-            Log(new Dictionary<string, object?> { ["setup_pane_activated_error"] = $"SetWinEventHook refused ({Marshal.GetLastWin32Error()})" });
+        try
+        {
+            _hook = SetWinEventHook(ForegroundChanged, ForegroundChanged, IntPtr.Zero, _proc, 0, 0, OutOfContext);
+            if (_hook == IntPtr.Zero)
+                Log(new Dictionary<string, object?> { ["setup_pane_activated_error"] = $"SetWinEventHook refused ({Marshal.GetLastWin32Error()})" });
+        }
+        catch (Exception x)          // never out of Revit's startup: the line only is lost
+        {
+            _hook = IntPtr.Zero;
+            try
+            {
+                Log(new Dictionary<string, object?> { ["setup_pane_activated_error"] = $"{x.GetType().Name}: {x.Message}" });
+            }
+            catch (Exception) { }
+        }
     }
 
-    /// <summary>Stops listening (at shutdown).</summary>
+    /// <summary>Stops listening (at shutdown). The callback is kept: a word already queued may still come.</summary>
     internal static void Stop()
     {
         if (_hook != IntPtr.Zero)
             UnhookWinEvent(_hook);
         _hook = IntPtr.Zero;
-        _proc = null;
     }
 
     private static void OnForeground(IntPtr hook, uint what, IntPtr window, int objectId, int childId, uint thread, uint time)
     {
         try
         {
-            var mine = window != IntPtr.Zero && GetWindowThreadProcessId(window, out var process) != 0 &&
-                       process == (uint)Environment.ProcessId;
-            if (Return.InFront(mine, DateTimeOffset.Now, ResultsPane.PaneShown(), ResultsPane.ShowsSetup()) is { } line)
+            uint? owner = window != IntPtr.Zero && GetWindowThreadProcessId(window, out var process) != 0 ? process : null;
+            if (PaneReturn.IsRevit(window, owner, (uint)Environment.ProcessId) is not { } revit)
+                return;                  // no window, or its owner unread: no change
+            var at = PaneReturn.WhenInFront(DateTimeOffset.Now, unchecked((uint)Environment.TickCount), time);
+            if (Return.InFront(revit, at, ResultsPane.PaneShown(), ResultsPane.ShowsSetup()) is { } line)
                 Log(line);
         }
         catch (Exception) { }        // never out of Windows' call: a lost line only
