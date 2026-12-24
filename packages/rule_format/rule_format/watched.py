@@ -9,9 +9,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 
-# The names no file of the repo's own (generated_name): the walk of the repo (rulebook.repo_file_names) skips them, and
-# so do the folder listings a published law's certificate keeps (rule_format/published.py): one rule for both, so a
-# certificate never leaves out a name this walk could see, and publishing never changes what it sees.
+# The names that are no file of the repo's own (generated_name): the walk of the repo (rulebook.repo_file_names) skips
+# them, and so do the folder listings a published law's certificate keeps (rule_format/published.py): one rule for
+# both, so a certificate never leaves out a name this walk could see, and publishing never changes what it sees.
 # Every name the repo's .gitignore files ignore is one (test_published pins it): Rhino's lock and backup files beside
 # an open model (review round 2) are no more the repo's than a Python cache. Except a name Python can import: a
 # compiled module (.pyd, .pyc) beside a validator's .py is imported in its place, so it must change the listing
@@ -91,25 +91,27 @@ LAW = ("regulations", "docs/research")                      # of WATCHED, the fi
 # What no certificate counts of the law (LAW), one rule for the certificates (published.place_files, shared_files,
 # _folder_inputs, _shared) and the worker's watch, so the two can't drift apart: in a law folder (under JURISDICTIONS)
 # the folder publish writes (its certificates), and anywhere by file name a hidden file (a publish's lock and
-# temporary files) and what an editor or Office writes beside a file it has open. Every other file there is
-# certified, in whatever folder it is (a "build/", "tests/" or ".x/" of rule files too: the compile finds rule files
-# by their suffix; and the shared files, regulations/ outside JURISDICTIONS and docs/research/, in any folder at all),
-# so the watch walks every other folder of the law; else a certified file it doesn't hold says restart for every law,
-# every time (review of the #656 merge).
+# temporary files) and what an editor or Office writes beside a file it has open. A certified file can be in any
+# other folder (a "build/", "tests/" or ".x/" of rule files too: the compile finds rule files by their suffix; and the
+# shared files, regulations/ outside JURISDICTIONS and docs/research/, in any folder at all), so the watch holds every
+# other file of the law: a certified file it doesn't hold says restart for every law, every time (review of the #656
+# merge). It holds more than the certificates count (a place's source PDFs, its forms but forms.yaml: place_files),
+# which only says restart when one changes, the safe way.
 UNCERTIFIED_FOLDERS = ("7_published_rulebooks",)
 JURISDICTIONS = "regulations/jurisdictions"
 
 
 def uncertified_name(name: str) -> bool:
-    """A file name of the law no certificate counts (UNCERTIFIED_FOLDERS): hidden (not a hidden_law_file) or open beside."""
+    """A file name of the law no certificate counts, in any folder: a hidden file (but a hidden_law_file), or one
+    open_beside."""
     return hidden(name) or open_beside(name)
 
 
 def watched_files(repo: Path = REPO) -> list[Path]:
-    """What the worker holds read: of the law (LAW), every file a certificate counts (all but UNCERTIFIED_FOLDERS and
-    uncertified_name); of the code (packages/), every file but the tests and what Python and the tools write there
-    (compiled code, caches, build records: generated_name, WRITTEN), and what an editor or Office writes beside a file
-    it has open."""
+    """What the worker holds read: of the law (LAW), every file a certificate could count (all but UNCERTIFIED_FOLDERS
+    and uncertified_name; a place's source PDFs and forms too, which no certificate counts); of the code (packages/),
+    every file but the tests and what Python and the tools write there (compiled code, caches, build records:
+    generated_name, WRITTEN), and what an editor or Office writes beside a file it has open."""
     out = []
     for top in WATCHED:
         law = top in LAW

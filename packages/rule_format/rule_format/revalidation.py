@@ -18,8 +18,8 @@ behind its back.
   publish validates the files on disk now. So the worker re-validates only the certificates that are missing or stale
   against the files it started with. Once any of Gordium's files changes on disk after start() (every file under
   packages/ but the tests, what Python and the tools write there left out (compiled code, caches); under regulations/
-  and docs/research/ every file a certificate counts, and more: watched.py, UNCERTIFIED_FOLDERS), or can't be read, it never publishes again and
-  every law, current or not, is one needs-review item saying to restart (CHANGED): rules are never checked by a
+  and docs/research/ every file a certificate counts, and more: watched.py, UNCERTIFIED_FOLDERS), or can't be read,
+  it never publishes again and every law, current or not, is one needs-review item saying to restart (CHANGED): rules are never checked by a
   worker holding another version of the code or of the law. The look is every watched file's size and time (its
   bytes read only where one differs), at most once every LOOKED_S, and once a change is found it stands; before any
   publish every file is read again whatever its time (a copy that kept the old time and size), and while one runs
