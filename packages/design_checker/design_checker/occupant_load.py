@@ -156,8 +156,9 @@ ROOMS_OUTSIDE_NET_WORDS = ("{who} ({names}) {lie} partly or wholly outside the s
 ROOMS_OVERLAP_WORDS = ("the rooms {names} overlap one another (floor drawn inside more than one room's outline), "
                        "so whose floor that is, and the story's area outside every room, can't be told: the "
                        "story's occupant load{share} can't be worked out until they are drawn apart")
-NO_STORY_OVERLAP = ("a room or enclosed space no story holds ({names}) may lie on this one, over its rooms, so the "
-                    "story's occupant load{share} can't be worked out until it is placed on a level")
+NO_STORY_OVERLAP = ("{what} {names}, which no story holds, may lie on this one, over its rooms, so the story's "
+                    "occupant load{share} can't be worked out until {it} placed on a level")
+NO_STORY_WHAT = {1: ("the room or enclosed space", "it is"), 2: ("the rooms or enclosed spaces", "they are")}
 OVERLAP_SHARE = " and the gross-function rooms' share of its floor"   # (where a room on the story has a gross factor)
 LEAST = "occupant_load_least"   # a `more` key: an overlapping room's least, its area less the floor it shares (GOD-194)
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
@@ -645,6 +646,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             # rooms adding up to more than the floor only when they do)
             no_share = "; ".join(([no_share] if no_share != AREAS_OVER or not fits else []) +
                                  [NO_STORY_OVERLAP.format(names=", ".join(nowhere),
+                                                          what=NO_STORY_WHAT[min(len(nowhere), 2)][0],
+                                                          it=NO_STORY_WHAT[min(len(nowhere), 2)][1],
                                                           share="" if gross_area == 0 else OVERLAP_SHARE)])
         for p, e, a in plan:
             if e is None:

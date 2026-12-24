@@ -15,7 +15,7 @@ import pytest
 
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
-from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_BEYOND, ROOMS_OUTSIDE, ROOMS_OVERLAP, measure
+from model_measurement.routes import ROOMS_ON_NO_STORY, OUTSIDE_UNREAD, ROOMS_BEYOND, ROOMS_OUTSIDE, ROOMS_OVERLAP, measure
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -671,7 +671,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                      "ROOMS_BEYOND",                          # a `more` key: the rooms' slivers past the outline (GOD-174)
                  "ROOMS_OVERLAP", "LEAST",                # `more` keys: the floor rooms' outlines share (GOD-194)
                  "OVERLAP_SHARE",                         # a clause of ROOMS_OVERLAP_WORDS
-                 "ROOMS_ON_NO_STORY", "NO_STORY_OVERLAP",   # a `more` key; a clause of the overlap's words (round 5)
+                 "ROOMS_ON_NO_STORY", "NO_STORY_OVERLAP", "NO_STORY_WHAT",   # a `more` key; a clause of the overlap's words (round 5)
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
                  "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER",   # a story's count readings' names (rounds 5, 6 of #602)
                  "ONE_OUTSIDE", "MANY_OUTSIDE",          # ROOMS_OUTSIDE_WORDS' subject (outline_areas, GOD-173)
@@ -2855,7 +2855,7 @@ def test_a_room_on_no_story_leaves_whether_the_storys_rooms_overlap_unread():
     assert story["more"].get(routes.ROOMS_ON_NO_STORY), story["more"]
     assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
     words = story["not_measured"]["story_occupant_load"]
-    assert "no story holds (C)" in words and "lower reading" not in words, words   # nor any lower reading (round 5)
+    assert "the room or enclosed space C, which no story holds" in words and "lower reading" not in words, words   # nor any lower reading (round 5)
     assert "couldn't be read" not in words, words     # every shape here was read: the reason is the room's level
     assert occupant_load.AREAS_OVER not in words, words   # the rooms fit in the floor (round 5 skeptic)
 
@@ -2881,3 +2881,23 @@ def test_a_room_on_no_story_keeps_the_measured_overlap_and_gives_no_gross_least(
         assert occupant_load.OWN_LOAD not in (sp.get("more") or {}), (rid, sp.get("more"))
         assert occupant_load.LEAST not in (sp.get("more") or {}), (rid, sp.get("more"))   # Z may take in more of it
         assert occupant_load.AREAS_OVER not in why, why
+
+
+
+def test_a_room_on_no_story_beside_measured_routes_still_gives_no_share_nor_count():
+    """Review round 6: a room on no story stops the routes today, but should one ever leave them measured, the
+    gross rooms' share of the floor and the story's count still aren't given (it may lie over their rooms), and the
+    reason names both rooms, plural."""
+    desc = _overlap_layout(0.0, "business", "airport_waiting")
+    parts = measure(desc)["parts"]
+    [story] = parts["story"]
+    story.setdefault("more", {})[ROOMS_ON_NO_STORY] = ["C", "D"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    words = story["not_measured"]["story_occupant_load"]
+    assert "the rooms or enclosed spaces C, D, which no story holds" in words and "they are placed" in words, words
+    assert occupant_load.AREAS_OVER not in words and "lower reading" not in words, words
+    for rid in ("A", "B"):
+        sp = _space(parts, rid)
+        assert not (sp.get("measures") or {}).get("space_occupant_load"), (rid, sp.get("measures"))
+        assert not (sp.get("readings") or {}).get("space_occupant_load"), (rid, sp.get("readings"))
