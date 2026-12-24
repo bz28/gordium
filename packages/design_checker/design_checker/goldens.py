@@ -59,6 +59,8 @@ from rule_format import published
 from rule_format.place import plugin_place
 from rule_format.rulebook import REPO, _jsonl_rows, utf8_console
 
+from design_checker import recorders
+
 PLACES = 6
 # ft: how far a shape's points may be from its golden's line on another kind of computer (`same_shape`): a
 # thousandth of the measuring's own "the same point" distance (model_measurement measure.TOL, 0.01 ft), and ten
@@ -507,6 +509,12 @@ def check(texts: dict, folder: Path = FOLDER, only: str = "", shaped: list | Non
     return problems
 
 
+def _dropped_in(texts: dict) -> list:
+    """The answers among `texts` (name: canonical text) that list a law dropped (recorders.DROPPED), each text one
+    whole JSON document (never JSON lines: rulebook.read_jsonl's job, test_shared)."""
+    return [json.loads(texts[name]) for name in texts if f'"{recorders.DROPPED}"' in texts[name]]
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m design_checker.goldens")
     parser.add_argument("--check", action="store_true", help="every answer must equal its golden")
@@ -529,6 +537,7 @@ def main(argv: list[str]) -> int:
     listings = law_listings()
     texts = run(args.only, listings)
     if args.write:
+        recorders.refuse_dropped(_dropped_in(texts), "a golden answer")     # short of a law: nothing written (GOD-185)
         write(texts, listings=listings)
         print(f"wrote {len(texts)} golden answers and {len(listings)} law contents listings to "
               f"{FOLDER.relative_to(REPO).as_posix()}/")
@@ -549,5 +558,7 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     utf8_console()
     sys.exit(main(sys.argv[1:]))

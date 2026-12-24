@@ -556,6 +556,7 @@ STOPS = {
                               "known",
     "door_load_unknown_space": "the story has an enclosed space with no room drawn in it ({names}): what it holds and "
                                "which doors its occupants pass isn't known",
+    "passed_no_way_out": "the room {name} has no way out at all on its story: whose egress passes through it isn't known",
     "door_load_no_way_out": "the door {name} joins rooms with no way out at all ({names}): whose egress passes through "
                             "it isn't known",
     "door_load_other_levels": "another story's occupants may pass through the door {name}: it is on the path from "

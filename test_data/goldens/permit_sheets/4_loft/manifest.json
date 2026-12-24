@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "8f73e53c9135db26824c8dfbd4204e73af4af31a953a6214a75ffc82191b134b",
-  "G-001.svg": "efb712693426fc15c9da2b129d506d3153c6b5b40eecf5fe9ab4a9d736fa179d",
-  "G-002.svg": "7860c32eb0db2878c4df23e9696819ebaac0e2676f693836d5b4ef38e56c0846",
-  "LS-101.svg": "e4b175b53b62261aa66e04c2dceea0bc852ac99e6a30f67a99f8ef04c54e8c5a",
-  "LS-102.svg": "5943c2a635317de5597adbd55d697dbccd173b46e55502517d64e1c933dc9051",
-  "code_analysis.csv": "b5a91a86be12613920a68f2c1e5a7ca2f1113dcc9cc726587d6e4827630dd2fc",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "d9e975da59bd35c188880cf41f710c64860cf6df1e50afa91cd6235640f056e7"
+  "A-601.svg": "65d05612670ac3b0a126eee6dcb545ade84dc7911fdffb4ccf7e4e7bc7c633d8",
+  "G-001.svg": "2fe613043429ff6479f23e8056d5416cff356ce544940e2372a7f8e19bfa8665",
+  "G-002.svg": "15099c04088128f4bb805f4584e45d60c68881287fe7dc7e7f8d3b4b71edcfef",
+  "LS-101.svg": "80b08a206528a072395ff2dfab89496f50a0052a731edb8b0d5a8484f1a6f516",
+  "LS-102.svg": "83b274a59d6ad96f1b2798b9f1dbfa19fed28e3f2bdae4fc95ee699986ec449c",
+  "code_analysis.csv": "dea75de0c38433f25b6c99f40aed306a97f9720c39f19947f38b2691893c5d4c",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "c720406cbd2ab67b95af4407a2a8dadb460bfaaff575cb9bb597459cadc2637d"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd640fa0"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "1b911f1f6c58a96a2b87f59a311564782aa1f9636c74ef3cd337a2ed8789d586"
+  "new_york/ithaca_city": "eb48486125c27b0bed839bc04b0b75f0d436e8178ffd2726ccc908a43a6778b2"
  },
- "worker_fingerprint": "e1a5e81ec901fdbaf641a177d74c2cfc452b31722d6039631762fb005bd67bb5"
+ "worker_fingerprint": "9380e13e0e995b27530c292077ddb156ec38b604fc732163a55fb05bdb7adff8"
 }
