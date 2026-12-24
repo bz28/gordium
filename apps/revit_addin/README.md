@@ -723,10 +723,8 @@ on that request, written with `json.dumps(answer, indent=1, ensure_ascii=False)`
 committed** (`.gitignore`): almost every rule change changed it, and a committed copy made every waiting PR conflict with
 each merge (2026-11-27). It publishes each state law first (a law without a current certificate gives no
 rules, so an answer made then would lack them; one that can't be published stops it). CI publishes, then makes it,
-before `dotnet test` in both Revit client jobs, with the twelve-unit apartment's
-(`make_apartment_answer.py four_unit twelve_unit`; `answers/twelve_unit_apartment_check_answer.json`, about two minutes):
-a test reading either that is missing fails and says how to make it, never skips (`MadeAnswers`; the twelve-unit's
-tests once returned early on CI and went stale unseen, 2026-12-21); a build of the tests (or of
+before `dotnet test` in both Revit client jobs (the twelve-unit apartment's too, below); a test reading either answer
+that is missing fails and says how to make it, never skips (`MadeAnswers`); a build of the tests (or of
 `tools/pane_renders`) without the four-unit's stops and says how to make it; a checker error is never written as the answer. The
 tests that read it count what they compare from the answer itself (its statuses and asks), never numbers a rule change
 moves; the counting and its words are pinned with numbers on a small answer made in `ResultViewsTests` (`Small`).
@@ -913,7 +911,12 @@ GORDIUM_PYTHON=/path/to/.venv/bin/python dotnet test --framework net8.0    # or 
 ```
 
 The first line makes the four-unit apartment's answer the pane tests read (below, "The four-unit apartment's
-answer"); it is made, never committed, and a build of the tests without it stops with that line. Run it again after
+answer"); it is made, never committed, and a build of the tests without it stops with that line. The tests of what only the
+twelve-unit test building shows (its fails letter, its red issue groups, its blockers, nothing hidden under any
+filter) read its answer too, made the same way (`make_apartment_answer.py twelve_unit`, a minute or two); without it
+they fail and say how to make it (`MadeAnswers.Need`), on a laptop too. Both CI jobs running `dotnet test` make it while the tests compile and set `GORDIUM_TWELVE_UNIT_CI=1`, under
+which `TwelveUnitAnswerTests` fails if it is missing (four of them failed unseen until 2026-12-23, when no CI job made
+it; how we know: `tools/tests/test_make_apartment_answer.py`). Run it again after
 pulling or changing rules, so the tests read today's answer (CI always makes it fresh). `GORDIUM_PYTHON` defaults to
 `python` on the PATH. CI runs it on Ubuntu on every push (`.github/workflows/ci.yml`, job `revit_worker_client`) and on Windows
 once a PR is labelled merge-ready and every night on main (`.github/workflows/windows.yml`, job

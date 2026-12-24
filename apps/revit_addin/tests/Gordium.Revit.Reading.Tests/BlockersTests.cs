@@ -35,11 +35,13 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(owner, Blockers.OwnerOf(word));
 
     /// <summary>The twelve-unit building: its biggest blockers are said once at the top under All, each with its owner,
-    /// reach and the filter it opens; a Gordium limit (the stories' exit count, Stair 2 not traced) is Gordium's, never
-    /// "Your fix"; every count is the same with the blockers drawn. Its doors' occupant load waited on another story's
-    /// occupants ("door_load_other_levels", 57 doors) until the 2026-12-21 re-save traced Stair 1: none waits now.</summary>
+    /// reach and the filter it opens; its biggest limit of Gordium's own, the exit count ("stair_room_exit_unknown":
+    /// STAIR 2 isn't traced to an exit), is Gordium's, never "Your fix"; no blocker of Gordium's says "Fix the model";
+    /// every count is the same with the blockers drawn. (Until GOD-19, 2026-12-17, the brief's 57 doors waited on
+    /// "door_load_other_levels"; each door's load is now worked out, from another story's too, as two readings, so no
+    /// door waits on it here: the exit count stands in as the limit.)</summary>
     [Fact]
-    public void The_twelve_units_gordium_limit_is_one_line_and_never_a_fix()
+    public void The_twelve_units_biggest_limit_is_one_line_and_gordiums_limit_never_a_fix()
     {
         var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         var v = m.Views!;
@@ -49,15 +51,16 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
             output.WriteLine($"{b.Owner}\t{b.Job}\t{b.Waiting.Count}\t{b.Settles}\t{b.ElementWords}\t{b.Card.Headline}");
         Assert.All(all, b => Assert.True(b.Waiting.Count >= Blockers.MinReach));
         Assert.Equal(all.Select(b => b.Waiting.Count).OrderByDescending(n => n), all.Select(b => b.Waiting.Count));
-        Assert.DoesNotContain(all, b => b.Card.Why?.Contains("another story's occupants", StringComparison.Ordinal) == true);
-        // the stories' exit count: the checker's reviewed table says it is Gordium's (a stair not traced to its exit)
-        var exits = Assert.Single(all, b => b.Card.Key == "mark:space:space_exit_count");
-        Assert.Equal(BlockerOwner.Gordium, exits.Owner);
-        Assert.True(exits.Waiting.Count >= 25, $"{exits.Waiting.Count}");
-        Assert.DoesNotContain("Fix the model", exits.Card.Headline, StringComparison.Ordinal);
-        Assert.StartsWith("Gordium can't measure this yet", exits.Card.Headline, StringComparison.Ordinal);
-        // every Gordium limit said as Gordium's: never a model fix
-        Assert.All(all.Where(b => b.Owner == BlockerOwner.Gordium), b => Assert.DoesNotContain("Fix the model", b.Card.Headline, StringComparison.Ordinal));
+        // the exit count: the checker's reviewed table says it is Gordium's (stair_room_exit_unknown)
+        var limit = Assert.Single(all, b => b.Card.Why?.StartsWith("exit count: ", StringComparison.Ordinal) == true
+                                            && b.Card.Why.Contains("aren't traced", StringComparison.Ordinal));
+        Assert.Equal(BlockerOwner.Gordium, limit.Owner);
+        Assert.True(limit.Waiting.Count >= 25, $"{limit.Waiting.Count}");
+        Assert.DoesNotContain("Fix the model", limit.Card.Headline, StringComparison.Ordinal);
+        Assert.StartsWith("Gordium can't measure this yet", limit.Card.Headline, StringComparison.Ordinal);
+        // and no limit of Gordium's is ever said as the architect's fix
+        Assert.All(all.Where(b => b.Owner == BlockerOwner.Gordium),
+                   b => Assert.DoesNotContain("Fix the model", b.Card.Headline, StringComparison.Ordinal));
         Assert.Contains(all, b => b.Owner == BlockerOwner.You);
         // drawn once, at the top, under All only: a head and the biggest few, each opening its filter
         var open = new HashSet<string>(StringComparer.Ordinal);
@@ -80,16 +83,16 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
         }
         // the counts and the jobs, the same as the checker's own (nothing here counts a blocker)
         Assert.Equal(PaneJobs.Of(v).Counts, Assert.IsType<FilterBarEntry>(tree[0]).Jobs);
-        // a row waiting on it says "Gordium can't measure this yet", never "Your fix"
+        // a row waiting on it alone says "Gordium can't measure this yet", never "Your fix"
         var jobs = PaneJobs.Of(v);
-        Assert.All(exits.Waiting.Where(r => PaneTree.AskOf(jobs, r.Id) == Job.Fix), r => Assert.Contains(r.Id, jobs.GordiumFix));
+        Assert.All(limit.Waiting.Where(r => PaneTree.AskOf(jobs, r.Id) == Job.Fix), r => Assert.Contains(r.Id, jobs.GordiumFix));
         Assert.Equal(Blockers.GordiumLimit, PaneTree.RowWord(new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix, Limit = true }));
         Assert.Equal(Blockers.YourFix, PaneTree.RowWord(new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix }));
         var gordium = lines.First(l => l.Blocker.Owner == BlockerOwner.Gordium);
         var spoken = Blockers.Spoken(gordium);
         // said once: the label, then the headline without it (review round 2)
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(spoken, "Gordium can't measure this yet"));
-        Assert.Equal("Exit count: review it", Blockers.LineWords(new BlockerEntry(exits, false).Blocker));
+        Assert.Equal("Exit count: review it", Blockers.LineWords(new BlockerEntry(limit, false).Blocker));
     }
 
     /// <summary>The live eval of #518: a row of a Gordium limit carries no "Fix model" tag; a measure-by-hand blocker's

@@ -117,9 +117,33 @@ def test_every_ci_job_that_runs_the_csharp_tests_makes_the_answer_first_after_in
             assert made and installed and published, f"{workflow.name} {name}: make the apartment answer before dotnet test"
             assert installed[0] < published[0] < made[0] < tests[0],                 f"{workflow.name} {name}: install, publish the laws, then make the answer, then test"
             assert "working-directory" not in job["steps"][made[0]], "the tool runs from the repository folder"
-            # both buildings the C# tests read: a test reading a missing answer fails (MadeAnswers), so CI makes both
-            assert {"four_unit", "twelve_unit"} <= set(job["steps"][made[0]]["run"].split()), f"{workflow.name} {name}: make both answers"
     assert jobs >= 2                        # the Ubuntu leg (ci.yml) and the Windows leg (windows.yml)
+
+
+def test_every_ci_job_that_runs_the_csharp_tests_makes_the_twelve_unit_answer_and_fails_without_it():
+    """The tests of what only the twelve-unit building shows skip where its answer isn't made (a laptop); four of them
+    failed unseen until 2026-12-23, as no CI job made it. So each job running dotnet test makes it before the tests, and
+    every dotnet test step sets GORDIUM_TWELVE_UNIT_CI=1, under which TwelveUnitAnswerTests fails if it is missing."""
+    jobs = 0
+    for workflow in sorted((REPO / ".github/workflows").glob("*.yml")):
+        for name, job in (yaml.safe_load(workflow.read_text(encoding="utf-8")).get("jobs") or {}).items():
+            tests = _steps_running(job, "dotnet test")
+            if not tests:
+                continue
+            jobs += 1
+            twelve = [n for n in _steps_running(job, "python apps/revit_addin/tools/evals/make_apartment_answer.py")
+                      if "twelve_unit" in job["steps"][n]["run"].split()]
+            assert twelve and twelve[0] < tests[0], f"{workflow.name} {name}: make the twelve-unit answer before dotnet test"
+            run = job["steps"][twelve[0]]["run"]
+            # made in the background while the tests compile: the step waits on it and fails with it
+            assert "wait $twelve || status=$?" in run and "exit $status" in run, f"{workflow.name} {name}"
+            assert job["steps"][twelve[0]].get("shell") == "bash" or (job.get("defaults") or {}).get("run", {}).get("shell") == "bash"
+            for n in tests:
+                assert (job["steps"][n].get("env") or {}).get("GORDIUM_TWELVE_UNIT_CI") == "1", f"{workflow.name} {name} step {n}"
+    assert jobs >= 2
+    guard = (REPO / "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/TwelveUnitAnswerTests.cs").read_text(encoding="utf-8")
+    assert 'CiFlag = "GORDIUM_TWELVE_UNIT_CI"' in guard
+    assert f'"{tool.BUILDINGS["twelve_unit"][1].name}"' in guard
 
 
 def test_a_csharp_build_that_reads_the_answers_stops_without_the_apartments_and_says_how_to_make_it():
