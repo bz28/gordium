@@ -228,7 +228,8 @@ public static class FlatTicks
 
     /// <summary>The words under each such bedroom: what to check in Revit, then run the check again (never the header
     /// button's name: <see cref="CheckWords.RunAgain"/>).</summary>
-    public const string UnlinkedHelp = $"Gordium found no window beside this room. In Revit, check that the room's boundary " +
+    public const string UnlinkedHelp = $"Gordium found no window to the outside beside this room (a window into another room can't be its escape " +
+        "opening). In Revit, check that the room's boundary " +
         "reaches the window's wall (walls Room Bounding), that the room and the window are in the same phase, and that " +
         $"the window's escape mark is filled in. Then {CheckWords.RunAgain}.";
 

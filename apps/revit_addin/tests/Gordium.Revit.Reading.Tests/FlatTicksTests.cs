@@ -299,7 +299,7 @@ public sealed class FlatTicksTests
 
     // apartment 101's bedroom with its window (wn01); apartment 102's bedroom on Level 2 with none in its walls (its window
     // in another phase, or its boundary short of the wall: Revit links none to it); a living room with none either
-    private static ChecklistLine Unlinked()
+    private static ChecklistLine Unlinked(params OpeningSides[] more)
     {
         var bed2 = Room("102-1", "Bedroom", "102-1", true) with { LevelName = "Level 2" };
         var model = new RevitModel
@@ -309,12 +309,12 @@ public sealed class FlatTicksTests
             [
                 Room("101-1", "Bedroom", "101-1", true), Room("101-2", "Living", "101-2", false),
                 bed2, Room("102-2", "Living", "102-2", false),
-                Window("wn01", 3, 5, "Casement"), Window("wn09", 3, 5, "Casement"), Door("d101"),
+                Window("wn01", 3, 5, "Casement"), Window("wn09", 3, 5, "Casement"), Window("wn10", 3, 5, "Casement"), Door("d101"),
             ],
             ProjectMarks = new Dictionary<Guid, MarkValue>(),
         };
         OpeningSides Out(string id, string room, string level = "Level 1") => new(id, room, null, "l1", level, 0);
-        var lines = SetupChecklist.Build(model, [Out("wn01", "101-1"), Out("wn09", "102-2", "Level 2"), Out("d101", "101-2")], "building", routes: true);
+        var lines = SetupChecklist.Build(model, [Out("wn01", "101-1"), Out("wn09", "102-2", "Level 2"), Out("d101", "101-2"), .. more], "building", routes: true);
         return lines.Single(l => l.Key == "escape_opening");
     }
 
@@ -325,7 +325,8 @@ public sealed class FlatTicksTests
         var g = Assert.Single(FlatTicks.Unlinked(escape, new SetupDraft()));
         Assert.Equal("102-1", g.Key);                        // the room's UniqueId: what Show in model selects
         Assert.Equal("Bedroom, Apt 102 (Level 2): no escape window linked", FlatTicks.UnlinkedTitle(g));
-        Assert.Equal("Gordium found no window beside this room. In Revit, check that the room's boundary reaches the window's " +
+        Assert.Equal("Gordium found no window to the outside beside this room (a window into another room can't be its escape " +
+                     "opening). In Revit, check that the room's boundary reaches the window's " +
                      "wall (walls Room Bounding), that the room and the window are in the same phase, and that the window's " +
                      "escape mark is filled in. Then run the check again.", FlatTicks.UnlinkedHelp);
         Assert.Equal("To review", FlatTicks.UnlinkedStatus);
@@ -333,6 +334,10 @@ public sealed class FlatTicksTests
         // a living room with none is no bedroom: not named; a level unknown is not said
         Assert.DoesNotContain(FlatTicks.Unlinked(escape, null), x => x.Key == "102-2");
         Assert.Equal("Bedroom 3: no escape window linked", FlatTicks.UnlinkedTitle(new NeedsOne("x", "Bedroom 3", "", [])));
+        // a window into another room (a sunroom drawn as a Room) is no escape opening, never asked: the bedroom is still
+        // named, and its words say why (round 2 of #681: "no window beside this room" was untrue then)
+        Assert.Equal(["102-1"], FlatTicks.Unlinked(Unlinked(new OpeningSides("wn10", "102-1", "102-2", "l1", "Level 2", 0)), null).Select(x => x.Key));
+        Assert.Contains("a window into another room can't be its escape opening", FlatTicks.UnlinkedHelp, StringComparison.Ordinal);
         // the unit entry doors have their own page and words
         Assert.Empty(FlatTicks.Unlinked(escape with { Key = TickBoxes.ExitDoorKey }, null));
     }
