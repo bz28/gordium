@@ -101,7 +101,7 @@ internal static class AnswerSwitch
             else if (combo.IsDropDownOpen && (key is W.Input.Key.Enter or W.Input.Key.F4 || alt && key is W.Input.Key.Up or W.Input.Key.Down))
             {
                 committing = true;
-                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Input);
+                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Loaded);
             }
         };
         var hint = new C.TextBlock { Text = ChooseMenu.Blank, IsHitTestVisible = false, Margin = new W.Thickness(9, 0, 24, 0), VerticalAlignment = W.VerticalAlignment.Center };
