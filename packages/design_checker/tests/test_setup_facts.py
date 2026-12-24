@@ -386,6 +386,31 @@ def test_each_fact_says_how_it_settles_rules(core):
     assert counts["elevators"] == 9 and with_["elevators"] == {"rules": 13, "with": ["shafts_or_floor_openings"]}
     assert counts["shafts_or_floor_openings"] == 0 and with_["shafts_or_floor_openings"]["with"] == ["elevators"]
     assert "areas_of_refuge" in counts and "areas_of_refuge" not in with_
+    # T10: the facts settling exactly the same rules alone are named together, each with the same count
+    same = core.get("setup_fact_rules_same") or {}
+    assert all(f in counts and counts[f] >= 1 and all(counts[o] == counts[f] and f in same[o] for o in others)
+               for f, others in same.items()), same
+
+
+def test_two_facts_settling_the_same_rules_are_said_together():
+    """T10 ("62" twice is really 62): `setup_fact_rules_same` names, for each fact whose answer alone settles a set of
+    rules, the other facts settling exactly that set; a set merely the same size, a fact settling none alone, or one
+    moving the whole check is never named. None where no two share one (the answer then carries no such part)."""
+    from design_checker.egress import _fact_rules
+
+    def d(alone=(), together=None, any_=False):
+        return {"alone": set(alone), "together": together or {}, "any": any_}
+    kept = {"special_height_area_provisions": d({"a", "b"}), "unwalled_covered_areas": d({"a", "b"}),
+            "construction_type": d({"a", "b", "c"}), "atrium": d({"x", "y"}), "elevators": d(), "shafts": d(),
+            "mezzanines": d({"a", "b"}, any_=True)}
+    out = _fact_rules(kept)
+    assert out["setup_fact_rules_same"] == {"special_height_area_provisions": ["unwalled_covered_areas"],
+                                            "unwalled_covered_areas": ["special_height_area_provisions"]}
+    assert out["setup_fact_rules"]["atrium"] == 2                  # the same size, other rules: never named
+    three = _fact_rules({**kept, "standpipe_system": d({"b", "a"})})["setup_fact_rules_same"]
+    assert three["standpipe_system"] == ["special_height_area_provisions", "unwalled_covered_areas"]
+    assert _fact_rules({"atrium": d({"x"}), "elevators": d()})["setup_fact_rules_same"] is None
+    assert _fact_rules(None)["setup_fact_rules_same"] is None
 
 
 @pytest.mark.parametrize("fact", ["areas_of_refuge", "elevators", "fire_rated_glazing", "shafts_or_floor_openings"])

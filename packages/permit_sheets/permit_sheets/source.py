@@ -11,7 +11,7 @@ The sheets are a print-out of the check, never a second check (docs/permit_sheet
   be today's, and every rule id and quote must be in the rulebook loaded now.
 """
 
-from design_checker import egress, each_part, present
+from design_checker import egress, each_part, present, recorders
 from design_checker.protocol import rulebook_fingerprints, worker_fingerprint
 from rule_format.place import places
 from rule_format.rulebook import REPO, building_code_rulebook, load, rulebook_sha256
@@ -66,6 +66,9 @@ def checked(run, interior) -> dict:
     elsewhere can't say which rules decided it."""
     before = (fingerprints_now(), worker_fingerprint())
     result = run()
+    short = recorders.refusal(result, "the check")      # a law dropped: no sheets of a check without it (GOD-185)
+    if short:
+        raise Refused(short)
     got = gather(result, {"rulebook": before[0], "worker_fingerprint": before[1]}, interior)
     # read again once the sheets have loaded the rules they print from (gather): nothing changed since the check began
     if (fingerprints_now(), worker_fingerprint()) != before:

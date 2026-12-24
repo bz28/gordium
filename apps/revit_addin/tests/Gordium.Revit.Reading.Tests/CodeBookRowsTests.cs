@@ -607,10 +607,14 @@ public sealed class CodeBookRowsTests
         // saved on the model: shown under the code books, where it can be corrected
         var screen = Screen(Model(use, "New building", saved: new Dictionary<MarkDefinition, MarkValue> { [m] = new(true, value == "Yes" ? 1 : 0) }));
         Assert.Contains(m, Marks_(CodeBookRows.AskedDeciding(screen, new SetupDraft())));
-        // typed here and not saved yet: still shown, since step 4 never asks a fact that decides the code (review round 4)
+        // typed and not saved yet, for a use where it doesn't decide the code: asked, its answer shown, on step 4, which
+        // asks every fact the code books don't draw, so it stays there while typed and nothing else changes (review of #611)
         var (typed, d1) = Answered(use, (m, value));
-        Assert.Contains(m, Marks_(CodeBookRows.AskedDeciding(typed, d1)));
-        Assert.Contains(m, CodeBookRows.AskedUnderBooks(typed, d1));
+        Assert.DoesNotContain(m, Marks_(CodeBookRows.AskedDeciding(typed, d1)));
+        Assert.DoesNotContain(m, CodeBookRows.AskedUnderBooks(typed, d1));
+        var four = MoreFacts.Asked(typed, d1);
+        Assert.Contains(m, four.Fields.Select(f => f.Mark));
+        Assert.Equal(value, d1.Chosen(m));
     }
 
     [Fact]
@@ -656,7 +660,9 @@ public sealed class CodeBookRowsTests
         // step 4's items leave out what the code books ask (MoreFacts.Items, PR 3's list of step 4)
         Assert.DoesNotContain(MoreFacts.Items(screen, draft), i => i.Field.Mark == Marks.UnitsInAttachedBuilding);
         Assert.Contains(Marks.UnitsInAttachedBuilding, CodeBookRows.AskedUnderBooks(screen, draft));
-        Assert.Contains("CodeBookRows.AskedUnderBooks(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
+        // and the step's count leaves it out too (T10: the summary row counts MoreFacts.Asked, the one list the step draws)
+        Assert.DoesNotContain(Marks.UnitsInAttachedBuilding, MoreFacts.Asked(screen, draft).Fields.Select(f => f.Mark));
+        Assert.Contains("MoreFacts.Asked(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
     }
 
     [Fact]

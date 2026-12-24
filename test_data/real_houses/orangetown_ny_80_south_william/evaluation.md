@@ -6,10 +6,10 @@
 
 ## The headline
 
-- **No false pass.** Of New York State's 121 egress rules, the checker says **complies** for 1 (the front door is side-hinged), **not applicable** for 36 (8 of them only if one of 3 readings is confirmed: the panel shows those as needs review), and **needs review** for 84. None fails. Every "complies" and every "not applicable" is the hand-check's own answer; where one rests on a reading rather than the drawings, the panel says so and asks for it to be confirmed.
-- **The checker did what it should, every time.** Before the run, the hand-check predicted the checker's answer for each rule from the description and the rules' own formulas. All 121 matched. (The finished basement bedroom, 2026-11-30, added 3 rules after this page was first written: the ceiling height of a room in an existing house's work area, not applicable to this new house, and the smoke and carbon monoxide alarm flags, a person's check; the rear addition, 2026-12-01, added the ceiling height of a room in an addition, not applicable to this house with no addition; window replacement, 2026-12-01, added window fall protection (R321.2.1), needs review (no window's sill is given); the change of occupancy, 2026-12-01, added the ceiling height of every room in a change of occupancy (BO107.2.3), not applicable to this new house; each worked by hand in hand_check.yaml before the checker ran on it.) Each reason the checker gave was compared by hand with the predicted one (the `because` in hand_check.yaml) when this page was written, and they agree. **Checker bugs found: 0. Description errors found: 0.**
+- **No false pass.** Of New York State's 122 egress rules, the checker says **complies** for 1 (the front door is side-hinged), **not applicable** for 36 (8 of them only if one of 3 readings is confirmed: the panel shows those as needs review), and **needs review** for 85. None fails. Every "complies" and every "not applicable" is the hand-check's own answer; where one rests on a reading rather than the drawings, the panel says so and asks for it to be confirmed.
+- **The checker did what it should, every time.** Before the run, the hand-check predicted the checker's answer for each rule from the description and the rules' own formulas. All 122 matched. (The finished basement bedroom, 2026-11-30, added 3 rules after this page was first written: the ceiling height of a room in an existing house's work area, not applicable to this new house, and the smoke and carbon monoxide alarm flags, a person's check; the rear addition, 2026-12-01, added the ceiling height of a room in an addition, not applicable to this house with no addition; window replacement, 2026-12-01, added window fall protection (R321.2.1), needs review (no window's sill is given); the change of occupancy, 2026-12-01, added the ceiling height of every room in a change of occupancy (BO107.2.3), not applicable to this new house; and the citation audit, 2026-12-21, added the headroom over the stairs' landings (R318.7.2), needs review (landings aren't measured); each worked by hand in hand_check.yaml before the checker ran on it.) Each reason the checker gave was compared by hand with the predicted one (the `because` in hand_check.yaml) when this page was written, and they agree. **Checker bugs found: 0. Description errors found: 0.**
 - **What changed since the first run (all 115 needed review).** The description can now say what the house has none of (`has_none`: no sleeping lofts, ramps, alternating tread devices, ship's ladders, patio covers, or decks, porches or cantilevers over an escape opening; no habitable attic), each with its sheet. And the measuring now reads two facts the description already held: the front door is side-hinged, and every escape opening is a window. 34 rules moved from needs review to the hand-check's answer ([decision](../../../docs/decisions/2026-11-16_interior_absent_parts.md)).
-- **It is cautious in 18 places.** The hand-check could settle 55 rules: 5 the house meets and 50 that don't apply to it. The checker now agrees on 37 of them. It leaves the other 18 rules: 4 the house meets and 14 that don't apply at needs review, for one of five reasons (the "Why they differ" column below). An architect sees 274 items: 7 say what the house has none of (4 not applicable, 3 readings to confirm), 1 complies (the front door is side-hinged), and the rest need review.
+- **It is cautious in 18 places.** The hand-check could settle 55 rules: 5 the house meets and 50 that don't apply to it. The checker now agrees on 37 of them. It leaves the other 18 rules: 4 the house meets and 14 that don't apply at needs review, for one of five reasons (the "Why they differ" column below). An architect sees 275 items: 7 say what the house has none of (4 not applicable, 3 readings to confirm), 1 complies (the front door is side-hinged), and the rest need review.
 - **Rule-drafting points: 2, both on the cautious side.** One rule asks about a patio cover at every exit door (an error). Another applies R319.6 (additions) to every bedroom of a new house (a trade-off already recorded in the rule).
 - **Zoning doesn't apply to this lot.** The house is in the Town of Orangetown, Rockland County. Gordium's only zoning rulebook is the City of Ithaca's. So only the state code was checked: the 2025 Residential Code of New York State (RCNYS), which the drawings' title sheet (A-1) cites.
 
@@ -24,30 +24,30 @@
 
 1. **The drawings.** The "Proposed Bennington Model" by Eric Knute Osborn, Architect: five sheets, A-1 to A-5, dated 30 Dec 2025. It was filed with the Town of Orangetown planning board ([public PDF](https://www.orangetown.com/wp-content/uploads/2026/02/68.20-2-76.2-80-South-William-Street-Lot-2-Arch-Plans.pdf), SHA-256 `c6879996…`). It is a new two-story, four-bedroom single-family house with a basement and an attached garage. The drawings are the architect's copyright and are not kept in this repository. Every value here cites a sheet and a callout ([README](README.md)).
 2. **The interior description: [house.yaml](house.yaml).** Written by hand from the drawings in PR #97, with a citation for every value. Every value the drawings don't give is listed as absent, with the reason. Since then it also says what the house has none of (`has_none`), each claim with its sheet; three of them (the attic, the attic stair, the porch) rest on a reading of the law and are marked so. It holds the 4 bedrooms (floor, ceiling), the 10 bedroom windows marked as escape openings, the bonus room's 2 and the basement's 2, the front door, the 4 second-floor railings and the guard along the main stair. It has **no stairs**: the drawings give no floor-to-floor height and no tread depths, so the nosings the format needs can't be written without inventing them.
-3. **The hand-check: [hand_check.yaml](hand_check.yaml).** Every one of the 121 rules was worked out by hand and committed on its own, before the checker ran (see the PR's commits). For each rule it gives two things:
+3. **The hand-check: [hand_check.yaml](hand_check.yaml).** Every one of the 122 rules was worked out by hand and committed on its own, before the checker ran (see the PR's commits). For each rule it gives two things:
    - the *truth*: what the code says about the house as drawn. Most of these build on PR #97's [answer_key.yaml](answer_key.yaml), which was worked before any checker existed.
    - the *prediction*: what the checker should say, given what the description holds.
-4. **The run.** `design_checker.egress.check` used New York State's rulebook (`regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml`, 121 rules), with one building value: 1 dwelling unit (A-1 project data: single-family dwelling). The checker reads state rules only through a place that inherits them, and Ithaca is the one such place. Ithaca's zoning was not run, because `egress.check` runs only the inherited state law.
+4. **The run.** `design_checker.egress.check` used New York State's rulebook (`regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml`, 122 rules), with one building value: 1 dwelling unit (A-1 project data: single-family dwelling). The checker reads state rules only through a place that inherits them, and Ithaca is the one such place. Ithaca's zoning was not run, because `egress.check` runs only the inherited state law.
 5. **The comparison.** The table below. `test_real_house_egress.py` reruns the comparison in CI.
 
 ## The results
 
 | | Rules | Checker: complies | Checker: does not comply | Checker: needs review | Checker: not applicable |
 |---|---|---|---|---|---|
-| All egress rules | 121 | 1 | 0 | 84 | 36 |
+| All egress rules | 122 | 1 | 0 | 85 | 36 |
 
 | Hand-check (truth) | Rules | Checker agrees | Checker more cautious |
 |---|---|---|---|
 | complies | 5 | 1 | 4 |
 | does not comply | 0 | 0 | 0 |
-| needs review | 66 | 66 | 0 |
+| needs review | 67 | 67 | 0 |
 | not applicable | 50 | 36 | 14 |
 
 Before `has_none` and the two facts: 0 complies, 0 does not comply, 115 needs review, 0 not applicable.
 
 **Why no rule fails although the answer key finds real risks.** The basement stair's risers are 8.31 in at 13 risers with the section's 2x12 joists, over the 8 1/4 in limit. A 3046 double-hung may come in under 5.7 sq ft. The bonus room's step is about 30 in wide. The rear sliders have no landing drawn at the door, over steps that need at least four risers, but no sheet details the steps or a landing, so whether one is built is a question for the drawing's architect (README question 9). The basement stair and the 3046 are each a "does not comply" only under one reading of drawings that disagree with themselves (13 or 14 risers; 2x10 or 2x12 joists), or under assumed sizes; the bonus room's step only if a single step is a stairway (architect question 1). So the hand-check itself says needs review for them, and so does the checker. They are listed for the drawing's architect in the [README](README.md).
 
-The panel shows 274 items. 322 are the rules' rows, one per rule and part: each of the 10 bedroom windows gets every escape-opening rule except the three about basements, habitable attics and loft rooms, and window fall protection (R321.2.1) gets one per window of the house (14) and one for the windows the model may leave out (its description doesn't say every window is listed), each needing review. The panel shows 259 of them; the other 63 are not applicable, and each of those is listed in its claim's item (or, for R319.3, comes from the windows being windows; for the ceiling height of a room in an existing house's work area, from this being a new house; for the ceiling height of a room in an addition, from no room being marked in one; for the ceiling height of every room in a change of occupancy, from none being stated). Two more are the smoke and carbon monoxide alarm flags, a person's check. The other 13 items are the ones the hand-check predicted:
+The panel shows 275 items. 323 are the rules' rows, one per rule and part: each of the 10 bedroom windows gets every escape-opening rule except the three about basements, habitable attics and loft rooms, and window fall protection (R321.2.1) gets one per window of the house (14) and one for the windows the model may leave out (its description doesn't say every window is listed), each needing review. The panel shows 260 of them; the other 63 are not applicable, and each of those is listed in its claim's item (or, for R319.3, comes from the windows being windows; for the ceiling height of a room in an existing house's work area, from this being a new house; for the ceiling height of a room in an addition, from no room being marked in one; for the ceiling height of every room in a change of occupancy, from none being stated). Two more are the smoke and carbon monoxide alarm flags, a person's check. The other 13 items are the ones the hand-check predicted:
 
 - "the stairs weren't read"
 - the bonus room's 2 marked windows and the basement's 2, each "marked as an escape opening but isn't checked"
@@ -121,79 +121,80 @@ Grouped by the part the rule repeats over. "Section" is the code section the che
 | 50 | Spiral stairway rise (`r318_7_11_1_spiral_stair_rise`) | R318.7.11.1 | stair | needs review | not applicable | no | D |
 | 51 | Spiral stairway tread depth at walkline (`r318_7_11_1_spiral_stair_tread_depth`) | R318.7.11.1 | stair | needs review | not applicable | no | D |
 | 52 | Spiral stairway walkline radius (`r318_7_11_1_spiral_stair_walkline_radius`) | R318.7.11.1 | stair | needs review | not applicable | no | D |
-| 53 | Floor opening projection into stair headroom (`r318_7_2_stair_floor_opening_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
-| 54 | Minimum stairway headroom, 6 ft 8 in (`r318_7_2_stair_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
-| 55 | Maximum vertical rise of a flight of stairs (`r318_7_3_stair_vertical_rise_max`) | R318.7.3 | stair | needs review | complies | no | D |
-| 56 | Open risers: 4-inch sphere limit (`r318_7_5_1_stair_open_riser_sphere`) | R318.7.5.1 | stair | needs review | needs review | yes |  |
-| 57 | Maximum stair riser height (`r318_7_5_1_stair_riser_height_max`) | R318.7.5.1 | stair | needs review | needs review | yes |  |
-| 58 | Riser slope from the vertical (`r318_7_5_1_stair_riser_slope`) | R318.7.5.1 | stair | needs review | needs review | yes |  |
-| 59 | Riser height variation within a flight (`r318_7_5_1_stair_riser_variation_max`) | R318.7.5.1 | stair | needs review | needs review | yes |  |
-| 60 | Minimum stair tread depth (`r318_7_5_2_stair_tread_depth_min`) | R318.7.5.2 | stair | needs review | needs review | yes |  |
-| 61 | Tread depth variation within a flight (`r318_7_5_2_stair_tread_variation_max`) | R318.7.5.2 | stair | needs review | needs review | yes |  |
-| 62 | Bottom landing width not less than flight width (`r318_7_6_bottom_landing_width`) | R318.7.6 | stair | needs review | needs review | yes |  |
-| 63 | Bottom landing width, exterior stair to grade serving deck (`r318_7_6_deck_stair_bottom_landing_width`) | R318.7.6 | stair | needs review | needs review | yes |  |
-| 64 | Top landing at enclosed garage stair, drop below threshold (`r318_7_6_garage_top_landing_drop`) | R318.7.6 | stair | needs review | needs review | yes |  |
-| 65 | Landings other than square or rectangular (`r318_7_6_nonrectangular_landing`) | R318.7.6 | stair | needs review | not applicable | no | D |
-| 66 | Floor or landing at the bottom of each flight (`r318_7_6_stair_bottom_landing`) | R318.7.6 | stair | needs review | needs review | yes |  |
-| 67 | Floor or landing at the top of each flight (`r318_7_6_stair_top_landing`) | R318.7.6 | stair | needs review | needs review | yes |  |
-| 68 | Landing depth at a straight run (`r318_7_6_straight_run_landing_depth`) | R318.7.6 | stair | needs review | needs review | yes |  |
-| 69 | Top landing width not less than flight width (`r318_7_6_top_landing_width`) | R318.7.6 | stair | needs review | needs review | yes |  |
-| 70 | Handrail on one side of flights with four or more risers (`r318_7_8_stair_handrail_one_side`) | R318.7.8 | stair | needs review | needs review | yes |  |
-| 71 | Handrail height 34 to 38 in (`r320_2_handrail_height_34_38`) | R320.2 | handrail | needs review | needs review | yes |  |
-| 72 | Handrail projection, 4 1/2 in (6 1/2 in at nosings) (`r320_3_handrail_projection`) | R320.3 | handrail | needs review | needs review | yes |  |
-| 73 | Handrail clearance from wall (`r320_4_handrail_wall_clearance`) | R320.4 | handrail | needs review | needs review | yes |  |
-| 74 | Handrail continuous full length of flight or ramp (`r320_5_handrail_continuity`) | R320.5 | handrail | needs review | needs review | yes |  |
-| 75 | Handrail end returned (`r320_5_handrail_end_returned`) | R320.5 | handrail | needs review | needs review | yes |  |
-| 76 | Handrail return gap from wall at most 1/4 inch (`r320_5_handrail_return_gap`) | R320.5 | handrail | needs review | needs review | yes |  |
-| 77 | Circular handrail outside diameter, Type I (`r320_6_handrail_circular_diameter`) | R320.6 | handrail | needs review | needs review | yes |  |
-| 78 | Handrail edge radius (`r320_6_handrail_edge_radius`) | R320.6 | handrail | needs review | needs review | yes |  |
-| 79 | Non-circular handrail perimeter and cross section, Type I (`r320_6_handrail_type_i_noncircular`) | R320.6 | handrail | needs review | needs review | yes |  |
-| 80 | Handrail with perimeter over 6 1/4 in: finger recess, Type II (`r320_6_handrail_type_ii_recess`) | R320.6 | handrail | needs review | needs review | yes |  |
-| 81 | Guard required at open sides over 30 in. drop (`r321_1_1_guard_required_open_side`) | R321.1.1 | open side | needs review | complies | no | G |
-| 82 | Guard height, open sides other than stairs (`r321_1_2_guard_height_open_side_not_stair`) | R321.1.2 | open side | needs review | needs review | yes |  |
-| 83 | Guard top serving as stair handrail, 34 to 38 in (`r321_1_2_guard_height_stair_guard_as_handrail`) | R321.1.2 | open side | needs review | needs review | yes |  |
-| 84 | Guard height, open sides of stairs (`r321_1_2_guard_height_stair_open_side`) | R321.1.2 | open side | needs review | needs review | yes |  |
-| 85 | Guard openings stop a 4 inch sphere (`r321_1_3_guard_opening_4_inch_sphere`) | R321.1.3 | open side | needs review | needs review | yes |  |
-| 86 | Stair guard openings stop a 4 3/8 inch sphere (`r321_1_3_guard_stair_opening_4_3_8_sphere`) | R321.1.3 | open side | needs review | needs review | yes |  |
-| 87 | Stair guard triangle stops a 6 inch sphere (`r321_1_3_guard_stair_triangle_6_inch_sphere`) | R321.1.3 | open side | needs review | needs review | yes |  |
-| 88 | Sleeping loft ceiling over 7 ft on at most half the floor area (`r315_2_sleeping_loft_ceiling_height_limit`) | R315.2 | sleeping loft | not applicable | not applicable | yes |  |
-| 89 | Sleeping loft floor area less than 70 sf (`r315_2_sleeping_loft_floor_area_limit`) | R315.2 | sleeping loft | not applicable | not applicable | yes |  |
-| 90 | Sleeping loft: ceiling height above finished floor (`r315_3_sleeping_loft_ceiling_height`) | R315.3 | sleeping loft | not applicable | not applicable | yes |  |
-| 91 | Sleeping loft: clear height below floor construction (`r315_3_sleeping_loft_clear_height_below`) | R315.3 | sleeping loft | not applicable | not applicable | yes |  |
-| 92 | The room a sleeping loft is open to has an escape opening (`r319_1_room_a_sleeping_loft_is_open_to`) | R319.1 | sleeping loft | not applicable | not applicable | yes |  |
-| 93 | Maximum slope of ramp serving the required egress door (`r318_8_1_ramp_max_slope_egress_door`) | R318.8.1 | ramp | not applicable | not applicable | yes |  |
-| 94 | Maximum slope where technically infeasible due to site constraints (`r318_8_1_ramp_max_slope_infeasible`) | R318.8.1 | ramp | not applicable | not applicable | yes |  |
-| 95 | Maximum slope of other ramps (`r318_8_1_ramp_max_slope_other`) | R318.8.1 | ramp | not applicable | not applicable | yes |  |
-| 96 | Ramp landing depth at least 36 inches (`r318_8_2_ramp_landing_depth`) | R318.8.2 | ramp | not applicable | not applicable | yes |  |
-| 97 | Ramp landing width not less than ramp width (`r318_8_2_ramp_landing_width`) | R318.8.2 | ramp | not applicable | not applicable | yes |  |
-| 98 | Floor or landing at top and bottom of each ramp (`r318_8_2_ramp_landings_present`) | R318.8.2 | ramp | not applicable | not applicable | yes |  |
-| 99 | Handrail on at least one side of ramps steeper than 1 in 12 (`r318_8_3_ramp_handrail_one_side`) | R318.8.3 | ramp | not applicable | not applicable | yes |  |
-| 100 | Alternating tread device clear width at handrails (`r318_7_12_atd_clear_width`) | R318.7.12 | alternating tread device | not applicable | not applicable | yes |  |
-| 101 | Alternating tread devices not an element of a means of egress (`r318_7_12_atd_not_in_means_of_egress`) | R318.7.12 | alternating tread device | not applicable | not applicable | yes |  |
-| 102 | ATD angle of ascent between 50 and 70 degrees (`r318_7_12_1_atd_angle`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
-| 103 | ATD initial tread at platform elevation (`r318_7_12_1_atd_first_tread_at_floor`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
-| 104 | ATD projected tread depth at least 8 1/2 in (`r318_7_12_1_atd_projected_tread_depth`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
-| 105 | ATD riser height at most 9 1/2 in (`r318_7_12_1_atd_riser_height`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
-| 106 | ATD tread depth at least 5 in (`r318_7_12_1_atd_tread_depth`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
-| 107 | ATD tread width at least 7 in (`r318_7_12_1_atd_tread_width`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
-| 108 | Handrails on both sides of alternating tread devices (`r318_7_12_2_atd_handrails_both_sides`) | R318.7.12.2 | alternating tread device | not applicable | not applicable | yes |  |
-| 109 | Handrails of alternating tread devices comply with R320 (`r318_7_12_2_atd_handrails_comply_r320`) | R318.7.12.2 | alternating tread device | not applicable | not applicable | yes |  |
-| 110 | Ship's ladder clear width at handrails (`r318_7_13_ship_ladder_clear_width`) | R318.7.13 | ships ladder | not applicable | not applicable | yes |  |
-| 111 | Ship's ladders not an element of a means of egress (`r318_7_13_ship_ladder_egress_use`) | R318.7.13 | ships ladder | not applicable | not applicable | yes |  |
-| 112 | Ship's ladder riser height at most 9 1/2 in (`r318_7_13_1_ships_ladder_riser_height`) | R318.7.13.1 | ships ladder | not applicable | not applicable | yes |  |
-| 113 | Ship's ladder tread depth at least 5 in (`r318_7_13_1_ships_ladder_tread_depth`) | R318.7.13.1 | ships ladder | not applicable | not applicable | yes |  |
-| 114 | Ship's ladder tread plus nosing at least 8 1/2 in (`r318_7_13_1_ships_ladder_tread_plus_nosing`) | R318.7.13.1 | ships ladder | not applicable | not applicable | yes |  |
-| 115 | Handrails on both sides of ship's ladders (`r318_7_13_2_ships_ladder_handrails_both_sides`) | R318.7.13.2 | ships ladder | not applicable | not applicable | yes |  |
-| 116 | Existing house, room in the work area: ceiling height (`r313_1_2_work_area_room_ceiling_height`) | R313.1.2 | work area room | not applicable | not applicable | yes |  |
-| 117 | Smoke alarms: bedrooms, sleeping areas, each story (`r310_3_smoke_alarms`) | R310.3 | the building | needs review | needs review | yes |  |
-| 118 | Carbon monoxide alarms (`r311_1_carbon_monoxide_alarms`) | R311.1 | the building | needs review | needs review | yes |  |
-| 119 | Existing house, room in an addition: ceiling height (`bo106_1_addition_room_ceiling_height`) | BO106.1 | addition room | not applicable | not applicable | yes |  |
-| 120 | Window fall protection at sills under 24 inches (`r321_2_1_window_fall_protection`) | R321.2.1 | window | needs review | needs review | yes |  |
-| 121 | Existing house, change of occupancy: each room's ceiling height (`bo107_2_3_occupancy_room_ceiling_height`) | BO107.2.3 | occupancy room | not applicable | not applicable | yes |  |
+| 53 | Stairway headroom over landings, 6 ft 8 in, 6 ft 6 in on a spiral (`r318_7_2_landing_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
+| 54 | Floor opening projection into stair headroom (`r318_7_2_stair_floor_opening_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
+| 55 | Minimum stairway headroom, 6 ft 8 in (`r318_7_2_stair_headroom`) | R318.7.2 | stair | needs review | needs review | yes |  |
+| 56 | Maximum vertical rise of a flight of stairs (`r318_7_3_stair_vertical_rise_max`) | R318.7.3 | stair | needs review | complies | no | D |
+| 57 | Open risers: 4-inch sphere limit (`r318_7_5_1_stair_open_riser_sphere`) | R318.7.5.1 | stair | needs review | needs review | yes |  |
+| 58 | Maximum stair riser height (`r318_7_5_1_stair_riser_height_max`) | R318.7.5.1 | stair | needs review | needs review | yes |  |
+| 59 | Riser slope from the vertical (`r318_7_5_1_stair_riser_slope`) | R318.7.5.1 | stair | needs review | needs review | yes |  |
+| 60 | Riser height variation within a flight (`r318_7_5_1_stair_riser_variation_max`) | R318.7.5.1 | stair | needs review | needs review | yes |  |
+| 61 | Minimum stair tread depth (`r318_7_5_2_stair_tread_depth_min`) | R318.7.5.2 | stair | needs review | needs review | yes |  |
+| 62 | Tread depth variation within a flight (`r318_7_5_2_stair_tread_variation_max`) | R318.7.5.2 | stair | needs review | needs review | yes |  |
+| 63 | Bottom landing width not less than flight width (`r318_7_6_bottom_landing_width`) | R318.7.6 | stair | needs review | needs review | yes |  |
+| 64 | Bottom landing width, exterior stair to grade serving deck (`r318_7_6_deck_stair_bottom_landing_width`) | R318.7.6 | stair | needs review | needs review | yes |  |
+| 65 | Top landing at enclosed garage stair, drop below threshold (`r318_7_6_garage_top_landing_drop`) | R318.7.6 | stair | needs review | needs review | yes |  |
+| 66 | Landings other than square or rectangular (`r318_7_6_nonrectangular_landing`) | R318.7.6 | stair | needs review | not applicable | no | D |
+| 67 | Floor or landing at the bottom of each flight (`r318_7_6_stair_bottom_landing`) | R318.7.6 | stair | needs review | needs review | yes |  |
+| 68 | Floor or landing at the top of each flight (`r318_7_6_stair_top_landing`) | R318.7.6 | stair | needs review | needs review | yes |  |
+| 69 | Landing depth at a straight run (`r318_7_6_straight_run_landing_depth`) | R318.7.6 | stair | needs review | needs review | yes |  |
+| 70 | Top landing width not less than flight width (`r318_7_6_top_landing_width`) | R318.7.6 | stair | needs review | needs review | yes |  |
+| 71 | Handrail on one side of flights with four or more risers (`r318_7_8_stair_handrail_one_side`) | R318.7.8 | stair | needs review | needs review | yes |  |
+| 72 | Handrail height 34 to 38 in (`r320_2_handrail_height_34_38`) | R320.2 | handrail | needs review | needs review | yes |  |
+| 73 | Handrail projection, 4 1/2 in (6 1/2 in at nosings) (`r320_3_handrail_projection`) | R320.3 | handrail | needs review | needs review | yes |  |
+| 74 | Handrail clearance from wall (`r320_4_handrail_wall_clearance`) | R320.4 | handrail | needs review | needs review | yes |  |
+| 75 | Handrail continuous full length of flight or ramp (`r320_5_handrail_continuity`) | R320.5 | handrail | needs review | needs review | yes |  |
+| 76 | Handrail end returned (`r320_5_handrail_end_returned`) | R320.5 | handrail | needs review | needs review | yes |  |
+| 77 | Handrail return gap from wall at most 1/4 inch (`r320_5_handrail_return_gap`) | R320.5 | handrail | needs review | needs review | yes |  |
+| 78 | Circular handrail outside diameter, Type I (`r320_6_handrail_circular_diameter`) | R320.6 | handrail | needs review | needs review | yes |  |
+| 79 | Handrail edge radius (`r320_6_handrail_edge_radius`) | R320.6 | handrail | needs review | needs review | yes |  |
+| 80 | Non-circular handrail perimeter and cross section, Type I (`r320_6_handrail_type_i_noncircular`) | R320.6 | handrail | needs review | needs review | yes |  |
+| 81 | Handrail with perimeter over 6 1/4 in: finger recess, Type II (`r320_6_handrail_type_ii_recess`) | R320.6 | handrail | needs review | needs review | yes |  |
+| 82 | Guard required at open sides over 30 in. drop (`r321_1_1_guard_required_open_side`) | R321.1.1 | open side | needs review | complies | no | G |
+| 83 | Guard height, open sides other than stairs (`r321_1_2_guard_height_open_side_not_stair`) | R321.1.2 | open side | needs review | needs review | yes |  |
+| 84 | Guard top serving as stair handrail, 34 to 38 in (`r321_1_2_guard_height_stair_guard_as_handrail`) | R321.1.2 | open side | needs review | needs review | yes |  |
+| 85 | Guard height, open sides of stairs (`r321_1_2_guard_height_stair_open_side`) | R321.1.2 | open side | needs review | needs review | yes |  |
+| 86 | Guard openings stop a 4 inch sphere (`r321_1_3_guard_opening_4_inch_sphere`) | R321.1.3 | open side | needs review | needs review | yes |  |
+| 87 | Stair guard openings stop a 4 3/8 inch sphere (`r321_1_3_guard_stair_opening_4_3_8_sphere`) | R321.1.3 | open side | needs review | needs review | yes |  |
+| 88 | Stair guard triangle stops a 6 inch sphere (`r321_1_3_guard_stair_triangle_6_inch_sphere`) | R321.1.3 | open side | needs review | needs review | yes |  |
+| 89 | Sleeping loft ceiling over 7 ft on at most half the floor area (`r315_2_sleeping_loft_ceiling_height_limit`) | R315.2 | sleeping loft | not applicable | not applicable | yes |  |
+| 90 | Sleeping loft floor area less than 70 sf (`r315_2_sleeping_loft_floor_area_limit`) | R315.2 | sleeping loft | not applicable | not applicable | yes |  |
+| 91 | Sleeping loft: ceiling height above finished floor (`r315_3_sleeping_loft_ceiling_height`) | R315.3 | sleeping loft | not applicable | not applicable | yes |  |
+| 92 | Sleeping loft: clear height below floor construction (`r315_3_sleeping_loft_clear_height_below`) | R315.3 | sleeping loft | not applicable | not applicable | yes |  |
+| 93 | The room a sleeping loft is open to has an escape opening (`r319_1_room_a_sleeping_loft_is_open_to`) | R319.1 | sleeping loft | not applicable | not applicable | yes |  |
+| 94 | Maximum slope of ramp serving the required egress door (`r318_8_1_ramp_max_slope_egress_door`) | R318.8.1 | ramp | not applicable | not applicable | yes |  |
+| 95 | Maximum slope where technically infeasible due to site constraints (`r318_8_1_ramp_max_slope_infeasible`) | R318.8.1 | ramp | not applicable | not applicable | yes |  |
+| 96 | Maximum slope of other ramps (`r318_8_1_ramp_max_slope_other`) | R318.8.1 | ramp | not applicable | not applicable | yes |  |
+| 97 | Ramp landing depth at least 36 inches (`r318_8_2_ramp_landing_depth`) | R318.8.2 | ramp | not applicable | not applicable | yes |  |
+| 98 | Ramp landing width not less than ramp width (`r318_8_2_ramp_landing_width`) | R318.8.2 | ramp | not applicable | not applicable | yes |  |
+| 99 | Floor or landing at top and bottom of each ramp (`r318_8_2_ramp_landings_present`) | R318.8.2 | ramp | not applicable | not applicable | yes |  |
+| 100 | Handrail on at least one side of ramps steeper than 1 in 12 (`r318_8_3_ramp_handrail_one_side`) | R318.8.3 | ramp | not applicable | not applicable | yes |  |
+| 101 | Alternating tread device clear width at handrails (`r318_7_12_atd_clear_width`) | R318.7.12 | alternating tread device | not applicable | not applicable | yes |  |
+| 102 | Alternating tread devices not an element of a means of egress (`r318_7_12_atd_not_in_means_of_egress`) | R318.7.12 | alternating tread device | not applicable | not applicable | yes |  |
+| 103 | ATD angle of ascent between 50 and 70 degrees (`r318_7_12_1_atd_angle`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
+| 104 | ATD initial tread at platform elevation (`r318_7_12_1_atd_first_tread_at_floor`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
+| 105 | ATD projected tread depth at least 8 1/2 in (`r318_7_12_1_atd_projected_tread_depth`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
+| 106 | ATD riser height at most 9 1/2 in (`r318_7_12_1_atd_riser_height`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
+| 107 | ATD tread depth at least 5 in (`r318_7_12_1_atd_tread_depth`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
+| 108 | ATD tread width at least 7 in (`r318_7_12_1_atd_tread_width`) | R318.7.12.1 | alternating tread device | not applicable | not applicable | yes |  |
+| 109 | Handrails on both sides of alternating tread devices (`r318_7_12_2_atd_handrails_both_sides`) | R318.7.12.2 | alternating tread device | not applicable | not applicable | yes |  |
+| 110 | Handrails of alternating tread devices comply with R320 (`r318_7_12_2_atd_handrails_comply_r320`) | R318.7.12.2 | alternating tread device | not applicable | not applicable | yes |  |
+| 111 | Ship's ladder clear width at handrails (`r318_7_13_ship_ladder_clear_width`) | R318.7.13 | ships ladder | not applicable | not applicable | yes |  |
+| 112 | Ship's ladders not an element of a means of egress (`r318_7_13_ship_ladder_egress_use`) | R318.7.13 | ships ladder | not applicable | not applicable | yes |  |
+| 113 | Ship's ladder riser height at most 9 1/2 in (`r318_7_13_1_ships_ladder_riser_height`) | R318.7.13.1 | ships ladder | not applicable | not applicable | yes |  |
+| 114 | Ship's ladder tread depth at least 5 in (`r318_7_13_1_ships_ladder_tread_depth`) | R318.7.13.1 | ships ladder | not applicable | not applicable | yes |  |
+| 115 | Ship's ladder tread plus nosing at least 8 1/2 in (`r318_7_13_1_ships_ladder_tread_plus_nosing`) | R318.7.13.1 | ships ladder | not applicable | not applicable | yes |  |
+| 116 | Handrails on both sides of ship's ladders (`r318_7_13_2_ships_ladder_handrails_both_sides`) | R318.7.13.2 | ships ladder | not applicable | not applicable | yes |  |
+| 117 | Existing house, room in the work area: ceiling height (`r313_1_2_work_area_room_ceiling_height`) | R313.1.2 | work area room | not applicable | not applicable | yes |  |
+| 118 | Smoke alarms: bedrooms, sleeping areas, each story (`r310_3_smoke_alarms`) | R310.3 | the building | needs review | needs review | yes |  |
+| 119 | Carbon monoxide alarms (`r311_1_carbon_monoxide_alarms`) | R311.1 | the building | needs review | needs review | yes |  |
+| 120 | Existing house, room in an addition: ceiling height (`bo106_1_addition_room_ceiling_height`) | BO106.1 | addition room | not applicable | not applicable | yes |  |
+| 121 | Window fall protection at sills under 24 inches (`r321_2_1_window_fall_protection`) | R321.2.1 | window | needs review | needs review | yes |  |
+| 122 | Existing house, change of occupancy: each room's ceiling height (`bo107_2_3_occupancy_room_ceiling_height`) | BO107.2.3 | occupancy room | not applicable | not applicable | yes |  |
 
 ## The disagreements, explained
 
-**Checker bugs: none.** For all 121 rules the checker's answer is the predicted one, and its reason is the predicted one (compared by hand). No answer is kinder than the hand-check's.
+**Checker bugs: none.** For all 122 rules the checker's answer is the predicted one, and its reason is the predicted one (compared by hand). No answer is kinder than the hand-check's.
 
 **Description errors: none found.** The new facts the hand-check needed were read from the drawings for this PR:
 

@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "863e1f6802c94a61ec947265b3698f6965e11e60b1e02956e03ca6a3c9027920",
-  "G-001.svg": "c497584d5b69e65769d167f2ef5f67455807fb1f2aaa7431d18d027bf12da655",
-  "G-002.svg": "13986f1be71e7dc21fab64873a0c42fef9f8f7bc492c0e3e02c7f67afb5958b1",
-  "LS-101.svg": "d512911bbd72b41c422479ed4ad52e5c34d48d7f1068f306189ee7060b44dd94",
-  "LS-102.svg": "d57ff8ae123ee57eff78af458642b7e132e7eb4746321fc63f9a1c41ff247fa4",
-  "code_analysis.csv": "f6b4562b3af22078277403b1f139108f0d5f9d6434e5ffc42fa4a2ae9a727cf0",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "70ee3cface5664aad041d461fc6e3ae450e91d6d84e85d70d937fcad317377d0"
+  "A-601.svg": "e109980c46f74dd76b05d5323208df5e93a4b7087fba9d307af0c562f02ca9b2",
+  "G-001.svg": "4d3ab17147e948eb4d62aec6d1d2d286952a0cde83a5c350504604cad411fb09",
+  "G-002.svg": "b3f8b42178ac84cce9c149f513e87a3aa9f56ca54ed027ee39103b8aa6406bdb",
+  "LS-101.svg": "7741ed3ccf04671b94b95debf7313fcef6c7eec4b0e3c4795afdcf5c07f4d88a",
+  "LS-102.svg": "a80d61fd5aa990dd34c48c2acd806e6ad6db1da50456c095fcb1bc363ab3ba1f",
+  "code_analysis.csv": "6d66f948df86a353d71829ae42a12229662c2be27b44d394b223bcb96a3c3d56",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "19cff058ef28f885f6002de0a49ce17191080e93bc5fb88032d5859e94c57513"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd640fa0"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "481711729ec2e7420f11b246395d92bfb087b01d7867d87c4245a2ff39e43c89"
+  "new_york/ithaca_city": "53f23095b3ce8b0382d8c640774d7d6f76899fbfcd9227ef9bda0afc29ef0f85"
  },
- "worker_fingerprint": "c655e7ce0bcd47fd68a2c4ee9d6cd57aff1edabb6ab24473b7d19f911cee0f6d"
+ "worker_fingerprint": "014746b1bb3bd5a4b5d86eb5cc5e6da30949b3dfcbcf82429300f6b37d58b9e8"
 }
