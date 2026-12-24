@@ -94,7 +94,8 @@ public static class FoundBesideTicks
         };
     }
 
-    /// <summary>The name an element is listed under: its own (Revit's type name), else its category.</summary>
+    /// <summary>The name an element is listed under: as the Revit read names it (its Mark, else its type and Revit
+    /// id: RevitMarks.FoundName), else its category.</summary>
     private static string Named(DrawnFeature d) =>
         string.IsNullOrWhiteSpace(d.Name) ? (string.IsNullOrWhiteSpace(d.Category) ? "Unnamed" : d.Category) : d.Name;
 
