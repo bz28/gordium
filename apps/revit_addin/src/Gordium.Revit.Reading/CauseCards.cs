@@ -195,7 +195,7 @@ public static class CauseCards
         ArgumentNullException.ThrowIfNull(card);
         var action = Action(card, labels);
         var marks = MarksOf(card);
-        var names = string.Join(" and ", marks.Select(m => m.Name));
+        var names = string.Join(" and ", marks.Select(Marks.Said));
         return card.Kind switch
         {
             CauseKind.Mark when action == CardAction.ProjectInformation => $"Set {names} on Project Information.",
@@ -213,7 +213,7 @@ public static class CauseCards
     {
         ArgumentNullException.ThrowIfNull(card);
         var marks = MarksOf(card);
-        var names = string.Join(" and ", marks.Select(m => m.Name));
+        var names = string.Join(" and ", marks.Select(Marks.Said));
         return $"Selected {selected} element{(selected == 1 ? "" : "s")}; Properties is open: set {names} there{OnType(marks)}, then {CheckWords.RunAgain}{CheckWords.AtTop}.";
     }
 
