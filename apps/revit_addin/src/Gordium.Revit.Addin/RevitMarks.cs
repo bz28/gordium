@@ -136,8 +136,12 @@ internal static class RevitMarks
                     || LevelOf(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM, s) is not { } ownTop)
                     return (true, null);
                 var reached = highest.Elevation + (ownTop.Elevation - own.Elevation);
-                return (true, new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
-                    .FirstOrDefault(l => Math.Abs(l.Elevation - reached) < 0.01));
+                var there = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
+                    .Where(l => Math.Abs(l.Elevation - reached) < 0.01).ToList();
+                // two levels at that height (a story and a datum): the building story, else none named (review round 5)
+                if (there.Count > 1)
+                    there = [.. there.Where(l => l.get_Parameter(BuiltInParameter.LEVEL_IS_BUILDING_STORY)?.AsInteger() == 1)];
+                return (true, there.Count == 1 ? there[0] : null);
             }
             DrawnFeature Feature(string kind, Element e, bool notRevit)
             {

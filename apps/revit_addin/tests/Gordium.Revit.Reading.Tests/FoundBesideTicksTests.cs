@@ -156,6 +156,9 @@ public sealed class FoundBesideTicksTests
         // GetStairsPlacementLevels gives base levels: the highest copy's reach is its base raised by the stair's own
         // height (review round 4), never the highest base level itself
         Assert.Contains("var reached = highest.Elevation + (ownTop.Elevation - own.Elevation);", marks, StringComparison.Ordinal);
+        // two levels at that height: the building story, else none named, never the first one found (review round 5)
+        Assert.Contains("BuiltInParameter.LEVEL_IS_BUILDING_STORY", marks, StringComparison.Ordinal);
+        Assert.Contains("return (true, there.Count == 1 ? there[0] : null);", marks, StringComparison.Ordinal);
         Assert.Contains("TopLevel = multistory && reaches is not null", marks, StringComparison.Ordinal);    // a one-storey stair: never
         var step = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
         Assert.Contains("both.Children.Add(FoundPanel(found));", step, StringComparison.Ordinal);
