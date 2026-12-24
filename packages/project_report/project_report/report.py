@@ -414,6 +414,8 @@ def tables(project_path: Path) -> dict:
         link = page_link(j, documents, first.get("file", ""), first.get("page")) if first.get("file") else None
         limit, proposed, units = (limit_and_proposed(rule["check"], values, kinds, use_names) if rule.get("check")
                                   else ("a person decides", "", ""))
+        if overruled:              # an answer overrules its reading: the formula's limit isn't shown (GOD-198 round 3)
+            limit = ""
         row = [rule.get("title", rule.get("id", "")), limit, proposed, units, COMPARISON[result],
                first.get("page", ""), RESULT[result], rule.get("id", ""), rule.get("check", ""),
                overruled or (needs_review_reason(rule, values, kinds) if result == "needs_review" else ""),

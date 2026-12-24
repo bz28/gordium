@@ -23,10 +23,11 @@ from shapely.geometry import LineString, Point, Polygon, box
 
 from model_measurement.places import measuring
 from model_measurement.plugin_measuring import Lot
-from rule_format import formula
+from rule_format import formula, parts
+from rule_format.readings import overruled_ids
 from rule_format.rulebook import REPO, Context, outcome
 
-from .envelope import LOT_MEASURES, _applies, _worst, envelope
+from .envelope import GEOMETRIC, LOT_MEASURES, _applies, _worst, envelope
 
 STEP = 0.1        # ft: how finely the footprint's depth is searched
 SAFETY = 0.01     # ft: pulled in when a corner falls between samples
@@ -130,6 +131,18 @@ def _footprint(shape: Polygon, around: float, allowed, front_line: float, front_
     return best
 
 
+SIZED_BY = GEOMETRIC | {"stories"}         # what the starting building is sized from: the envelope's, and its stories
+
+
+def _sizes(rule: dict) -> bool:
+    """Whether a rule's formulas read anything the starting building is sized from (a formula that can't be read: as
+    if it did, never a building drawn past it)."""
+    try:
+        return bool(parts.formula_names(rule) & SIZED_BY)
+    except (formula.FormulaError, AttributeError, TypeError):
+        return True
+
+
 def largest_legal_building(site: dict, facts: dict, measured: dict, rules: list[dict], uses=None,
                            floor_to_floor: float | None = None, keep_back: float = 0.0,
                            coverage_scale: float = 1.0, verdict=None, larger_side: str | None = None,
@@ -153,6 +166,16 @@ def largest_legal_building(site: dict, facts: dict, measured: dict, rules: list[
     asked for), then the larger yard on both sides, as the envelope draws it. `side_split` says which was drawn:
     {"larger_side", "larger", "smaller", "left", "right", "left_toward", "right_toward", "asked"} (each side's
     yard; the plan direction, x and y, from the house towards each side line), or None."""
+    # an answer overrules a reading a limit the building is sized from rests on (its stories, a yard, the height): no
+    # building is drawn to it, never one the answer may make too large (GOD-198 review round 3; the envelope stops at
+    # the yards and the height itself, but the stories are read here)
+    over = overruled_ids(rules)
+    for rule in rules:
+        if rule.get("id") in over and _sizes(rule):
+            return {"floors": [], "stories": None, "height": None, "area": None, "coverage_allowed": None,
+                    "limited_by": None, "yards": None, "side_split": None,
+                    "notes": [f"{rule.get('id')}: an answer overrules Gordium's reading its limit rests on; no "
+                              "starting building drawn until Gordium's rule is updated to your answer"]}
     sized, drawn = _as_drawn(measured)       # coverage on a lot not yet surveyed: from the lot as drawn (said below)
     # the rectangle's sides lie on straight yard lines, so the exact region is used (no rounding margin): the yards
     # come out at their limits, 25'-0" and 10'-0", not a hair over

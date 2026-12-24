@@ -272,3 +272,46 @@ def test_another_rules_overruled_reading_stops_what_is_read_from_this_rules_form
     assert env.envelope(site, te.FACTS, m, te.R1B)["outline"] is not None
     got = env.envelope(site, te.FACTS, m, [*te.R1B, other])
     assert got["outline"] is None and any(n.startswith("front: an answer overrules") for n in got["notes"])
+
+
+# ---- review round 3 ---------------------------------------------------------------------------------------------
+
+def test_no_starting_building_is_sized_to_an_overruled_stories_limit():
+    """The starting building takes its stories from R-1b's stories rule, which the envelope doesn't read: with that
+    rule's reading overruled, no starting building is drawn (never 3 stories the answer may make fewer), and it
+    says why; an answer that picks the reading keeps it."""
+    from envelope_builder import start
+    from rule_format.rulebook import load
+    from model_measurement.places.ithaca_city.measure import measure
+    rules = load(REPO / "regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-1b.yaml")["rules"]
+    lot = [(0, 0), (73, 0), (73, 90), (0, 90)]
+    site = {"units": "ft", "problems": [], "buildings": [],
+            "lot": {"id": "lot", "edges": [{"points": [list(lot[i]), list(lot[(i + 1) % 4])], "curved": False}
+                                           for i in range(4)]}}
+    facts = {**ev.FACTS, "street_line": [[[0, 0], [73, 0]]]}
+    m = measure(site, facts)
+    plain = start.largest_legal_building(site, facts, m, rules)
+    assert plain["floors"], plain["notes"]
+    over = [_overrule(r) if r["id"] == "R-1b.stories" else r for r in rules]
+    got = start.largest_legal_building(site, facts, m, over)
+    assert got["floors"] == [] and any(n.startswith("R-1b.stories: an answer overrules") for n in got["notes"])
+    picked = [r if r["id"] != "R-1b.stories" else {**r, "answers": [{**r["answers"][0], "reading": "r1"}]}
+              for r in over]
+    assert start.largest_legal_building(site, facts, m, picked)["stories"] == plain["stories"]
+
+
+def test_the_report_prints_no_limit_beside_an_overruled_row(answered_book):
+    from project_report import report
+    cols = report.OUTPUT_HEADERS + report.OUTPUT_EXTRA
+    t = report.tables(REPO / "test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design.yaml")
+    row = next(r for r in t["output"] + t["not_applicable"] if r[cols.index("Rule id")] == COVERAGE)
+    assert row[cols.index("Table limit")] == "" and row[cols.index("Proposed")] != ""
+
+
+def test_a_building_off_the_lot_keeps_its_fail_and_its_advice_when_overruled(answered_book):
+    """A building partly on the next lot fails whatever the answer says: an overruled row keeps the crossing's own
+    words and its "move it back" advice, never "its result isn't taken" beside "does not comply"."""
+    got = ev.run(ev.floors(-5, 30, 25, 70, 2))
+    (item,) = ev.rows(got, COVERAGE)
+    assert item["status"] == present.FAILS and "move it back onto the lot" in (item.get("hint") or "")
+    assert "isn't taken" not in item["reason"], item["reason"]

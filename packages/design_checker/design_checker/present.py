@@ -1751,8 +1751,8 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             }})
         if node is not None and node.left.id == "building_height":
             out[-1]["detail"].update(_height_detail(j, facts, values, node, numbers))
-        if row.get("Overruled"):
-            _overruled_item(out[-1], row["Overruled"])
+        if row.get("Overruled") and not row.get("Crossing"):    # a building partly off the lot fails whatever the
+            _overruled_item(out[-1], row["Overruled"])          # answer: its own words and advice (round 3)
     return out
 
 

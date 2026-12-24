@@ -246,7 +246,7 @@ def _overruling(rule: dict, f: dict) -> dict | None:
 def overruled_words(holder: dict, f: dict, a: dict, section: str | None = None) -> str:
     """The row's reason: who answered, when, the answer, and the reading the rule is still written to."""
     said = _quoted(a.get("answer"))
-    said += "" if said.endswith((".", "?", "!")) else "."      # its own full stop, inside the quotes
+    said += "" if said.rstrip("'’”)").endswith((".", "?", "!")) else "."   # its own full stop (inside its quotes)
     return OVERRULED.format(who=" ".join(str(a.get("answered_by") or "someone").split()),
                             date=a.get("answered_on"), answer=said, reading=_quoted(first_sentence(f.get("answer"))),
                             where=f" ({section})" if section else "")

@@ -187,3 +187,10 @@ def test_the_drafting_eval_reads_examples_by_the_formula_alone(book, ctx):
     for ex in rule["examples"]:
         assert book_eval.verdicts([_with_answer(rule)], ex, ctx.allowed()) == book_eval.verdicts([rule], ex,
                                                                                                 ctx.allowed())
+
+
+@pytest.mark.parametrize("answer, said", [("He said 'yes.'", "\"He said 'yes.'\""), ('He said "yes."', "\"He said 'yes.'\""),
+                                          ("Is it? “no.”", "\"Is it? “no.”\"")])
+def test_an_answer_ending_in_a_quote_keeps_one_full_stop(answer, said):
+    """Review round 3: an answer that ends inside its own quotes isn't given a second full stop."""
+    assert f": {said} Gordium's rule" in readings.overruled({**RULE, "answers": [_answer(answer=answer)]})
