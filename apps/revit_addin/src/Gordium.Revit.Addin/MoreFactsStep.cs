@@ -258,7 +258,7 @@ internal sealed class MoreFactsStep : ISetupStep
         box.Unloaded += (_, _) =>
         {
             if (pause.IsEnabled)
-                Apply();                                     // the pane hidden mid-pause shows the search applied when back
+                Apply();                                     // the form put away mid-pause (drawn again, another step): applied
         };
         var grid = new C.Grid();
         grid.Children.Add(box);

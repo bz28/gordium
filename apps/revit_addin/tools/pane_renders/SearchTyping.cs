@@ -189,11 +189,11 @@ internal static class SearchTyping
         Program.Check(once == 1 && rows == reference && rows != before && box.IsKeyboardFocused,
                       $"{what}: after the pause, the search applied once ({once}), on “{Word}”: the form “{Word}” gives at once " +
                       $"({(rows == reference ? "the same" : Differ(rows, reference))}), the keyboard {(box.IsKeyboardFocused ? "kept" : "lost")}");
-        var search = Stopwatch.StartNew();
         Type(box, "");
         Program.Settle(f.View);
         box.Focus();
-        Type(box, Word);                                             // timed apart: the search applied with Enter, laid out
+        var search = Stopwatch.StartNew();                           // timed alone: the word put back and applied with
+        Type(box, Word);                                             // Enter, laid out
         box.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
         f.View.UpdateLayout();
         Console.WriteLine($"timing {what}: keystrokes {string.Join(" ", keys.Select(k => k.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)))} ms " +
@@ -209,8 +209,8 @@ internal static class SearchTyping
     /// <summary>A word no fact's question holds.</summary>
     private const string NoMatch = "zzqx";
 
-    /// <summary>Pin 2: each way of ending gives the form its latest text gives at once; Enter, Tab and a click elsewhere
-    /// without waiting for the pause.</summary>
+    /// <summary>Pin 2: each way of ending gives the form its latest text gives at once; Enter, Tab, a click on a fold and
+    /// the keyboard taken elsewhere without waiting for the pause.</summary>
     private static void Ending(string what, Func<SetupDraft, SetupScreen> build, Func<SetupDraft> filled, bool allOpen, End end)
     {
         var f = new Form(build, filled, allOpen);
