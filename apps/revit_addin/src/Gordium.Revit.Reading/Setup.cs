@@ -1342,18 +1342,47 @@ public sealed class SetupDraft
 
     public int Count => _chosen.Count;
 
-    private readonly Dictionary<string, bool> _rooms = new(StringComparer.Ordinal);
+    // a room's own answer: true Yes, false No, null left blank by the architect over Gordium's pre-tick (GOD-76)
+    private readonly Dictionary<string, bool?> _rooms = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _seen = new(StringComparer.Ordinal);
 
-    /// <summary>The architect ticked (or unticked) a room in the Sleeping rooms tab (not saved yet).</summary>
+    /// <summary>The architect chose Yes (true) or No (false) for a room in the Sleeping rooms list (not saved yet). A No
+    /// only by its Mark No (RoomChips), never by a plain click.</summary>
     public void TickRoom(string room, bool ticked)
     {
         ArgumentNullException.ThrowIfNull(room);
         _rooms[room] = ticked;
     }
 
-    /// <summary>The architect's tick for a room in the tab, or null when they didn't touch it.</summary>
+    /// <summary>The architect's Yes or No for a room in the tab, or null when they didn't give one (untouched, or left
+    /// blank: <see cref="RoomLeftBlank"/>).</summary>
     public bool? RoomTick(string room) => _rooms.TryGetValue(room, out var t) ? t : null;
+
+    /// <summary>The architect cleared Gordium's pre-tick on a room (GOD-76): it stays blank (never written, its
+    /// sleeping-room rules in review), until they choose again.</summary>
+    public void LeaveRoomBlank(string room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        _rooms[room] = null;
+    }
+
+    /// <summary>Whether the architect left the room blank over Gordium's pre-tick (<see cref="LeaveRoomBlank"/>).</summary>
+    public bool RoomLeftBlank(string room) => _rooms.TryGetValue(room, out var t) && t is null;
+
+    /// <summary>The architect's own answer for a room taken back: it shows what the model or Gordium's reading says again.</summary>
+    public void ForgetRoom(string room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        _rooms.Remove(room);
+    }
+
+    /// <summary>The statement "the rooms not ticked are not sleeping rooms" taken off one room (a chip pressed: its own
+    /// answer replaces it).</summary>
+    public void UnstateNotSleeping(string room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        _statedNot.Remove(room);
+    }
 
     /// <summary>The rooms the Sleeping rooms tab has shown on screen, by UniqueId with the name each had: Save writes a
     /// room's tick only if it was shown under the name it has when Save reads the model (a room drawn after, or renamed
@@ -1397,12 +1426,22 @@ public sealed class SetupDraft
     /// per-room Yes / No lines' too.</summary>
     public void ForgetRooms()
     {
-        _rooms.Clear();
+        ForgetRoomAnswers();
         _seen.Clear();
         _statedNot.Clear();
         _marked.Clear();
         _statedNo.Clear();
         _picked.Clear();
+    }
+
+    /// <summary>The rooms' Yes and No forgotten once written; a room left blank over Gordium's pre-tick is kept (never
+    /// written, so the model is still blank and Gordium would pre-tick it again: the next Save would write the Yes the
+    /// architect cleared; review round 1 of GOD-76). Only <see cref="Clear"/> (Undo changes, another project) or the
+    /// architect's own next answer ends it.</summary>
+    private void ForgetRoomAnswers()
+    {
+        foreach (var k in _rooms.Where(kv => kv.Value is not null).Select(kv => kv.Key).ToList())
+            _rooms.Remove(k);
     }
 
     /// <summary>One list's answers forgotten once its own Save wrote them whole (step 3's list pages, ListPages.Writes):
@@ -1413,7 +1452,7 @@ public sealed class SetupDraft
     {
         if (mark is null)
         {
-            _rooms.Clear();
+            ForgetRoomAnswers();
             _statedNot.Clear();
             return;
         }
@@ -1464,6 +1503,16 @@ public sealed class SetupDraft
         ArgumentNullException.ThrowIfNull(name);
         _marked[(mark.Guid, id)] = (yes, name);
         _statedNo.Remove((mark.Guid, id));                // a hand answer ends the statement's claim on the box
+    }
+
+    /// <summary>The architect's own Yes or No for the box taken back, and any statement over it (GOD-76: a second click
+    /// clears an unsaved answer): it shows what the model holds again.</summary>
+    public void ForgetMarkTick(MarkDefinition mark, string id)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(id);
+        _marked.Remove((mark.Guid, id));
+        _statedNo.Remove((mark.Guid, id));
     }
 
     /// <summary>The architect's own tick for the box, while the element has the name it was ticked under; else null.</summary>
@@ -1582,6 +1631,7 @@ public sealed class SetupDraft
         _zoneConfirmed = null;
         PickedWords = null;
         ForgetRooms();
+        _rooms.Clear();                                   // the rooms left blank too: every answer taken back
     }
 
     /// <summary>Whether the draft changes <paramref name="f"/>: something is chosen, and it isn't what the mark holds
