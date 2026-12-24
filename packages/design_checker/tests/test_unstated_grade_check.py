@@ -41,3 +41,19 @@ def test_no_height_plane_is_drawn_from_spots_not_stated_finished():
     site = {"units": "ft", "lot": RECT, "buildings": [box(10, 25, 35, 65)], "problems": []}
     assert _envelope_facts(site, {**GROUND, "grade_from": "spot"})["ground_is_flat"] is None
     assert _envelope_facts(site, {**GROUND, "grade_from": "finished_spots"})["ground_is_flat"] is True
+
+
+def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories_wait():
+    """Round 1: a house drawn on existing ground said its height and stories need review; on plain spots it said
+    nothing (the check that follows did). The same spots stated finished say nothing of it."""
+    from design_checker.check import start
+    from model_measurement.project import load_facts
+    site = REPO / "test_data/test_sites/new_york/ithaca_city/106_ithaca_rd"
+    facts = {k: v for k, v in load_facts(site / "spreadsheet_design_model_facts.yaml").items()
+             if k not in ("ground_is_flat", "grade_elevation")}
+    spots = [[0.0, 0.0, 1.0], [73.0, 0.0, 2.0], [73.0, 90.0, 4.0], [0.0, 90.0, 3.0], [36.5, 45.0, 2.5]]
+    model = site / "spreadsheet_design_model.3dm"
+    plain = start(model, {**facts, "grade_from": "spot", "grade_points": spots})
+    assert plain["floors"] and any("not stated as finished" in n for n in plain["notes"]), plain["notes"]
+    stated = start(model, {**facts, "grade_from": "spot", "grade_is": "finished", "grade_points": spots})
+    assert stated["floors"] and not any("not stated as finished" in n for n in stated["notes"]), stated["notes"]

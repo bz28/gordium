@@ -1766,7 +1766,7 @@ def test_an_assumed_main_building_is_never_kinder_than_picking_the_starting_hous
     from test_measure import floor
     lot, facts = _sample106()
     rnd = random.Random(5)
-    compared = 0
+    compared = measured = 0
     for _ in range(30):
         floors, h = rnd.choice([2, 3, 3]), rnd.choice([11, 11.6])        # 3 x 11.6 = 34.8 ft: near the limit
         house = [floor(12, 30, 36, 60, z0=h * i, z1=h * (i + 1), id=f"f{i}") for i in range(floors)]
@@ -1780,7 +1780,7 @@ def test_an_assumed_main_building_is_never_kinder_than_picking_the_starting_hous
             others.append(box(x0, y0, x0 + 8, y0 + 10, ground, ground + top, f"o{x0}{y0}"))
             points += _walls_spots(x0, y0, x0 + 8, y0 + 10, ground)
         base = {**facts, "lot_surveyed": True, "stories": floors, "ground_is_flat": None, "grade_elevation": None,
-                "grade_points": points}
+                "grade_points": points, "grade_is": "finished"}       # stated finished: measured (GOD-206)
         site_ = _plot(*house, *others, lot_=lot)
         assumed = items(check_site(site_, base)["view"])
         picked = items(check_site(site_, {**base, "main_building": "f0"})["view"])
@@ -1790,12 +1790,13 @@ def test_an_assumed_main_building_is_never_kinder_than_picking_the_starting_hous
             def vals(r):
                 return {round(x["value"], 3) for x in r["readings"]} or ({round(r["value"], 3)} if r["value"] is not None else set())
             assert vals(m_p[name]) <= vals(m_a[name]) or not vals(m_a[name]), (name, m_p[name], m_a[name])
+            measured += bool(vals(m_a[name]))   # a comparison that can fail: the ground decides (GOD-206 round 1)
         for name, i in picked.items():
             if name in assumed and i["status"] in present.RANK and assumed[name]["status"] in present.RANK:
                 compared += 1
                 assert present.RANK[assumed[name]["status"]] <= present.RANK[i["status"]], \
                     (name, assumed[name]["status"], i["status"], assumed[name]["reason"], [o["id"] for o in others])
-    assert compared > 150
+    assert compared > 150 and measured >= 10, (compared, measured)
 
 
 
@@ -1836,7 +1837,7 @@ def test_never_kinder_than_picking_the_starting_house_with_solids_touching_it():
     from test_measure import floor
     lot, facts = _sample106()
     rnd = random.Random(18)
-    compared = touching = 0
+    compared = touching = measured = 0
     for _ in range(30):
         floors, h = rnd.choice([2, 3, 3]), rnd.choice([11, 11.6])
         house = [floor(12, 30, 36, 60, z0=h * i, z1=h * (i + 1), id=f"f{i}") for i in range(floors)]
@@ -1853,7 +1854,7 @@ def test_never_kinder_than_picking_the_starting_house_with_solids_touching_it():
             others.append(box(x0, y0, x0 + 8, y0 + 10, ground, ground + top, f"o{x0}_{y0}"))
             points += _walls_spots(x0, y0, x0 + 8, y0 + 10, ground)
         base = {**facts, "lot_surveyed": True, "stories": floors, "ground_is_flat": None, "grade_elevation": None,
-                "grade_points": points}
+                "grade_points": points, "grade_is": "finished"}       # stated finished: measured (GOD-206)
         site_ = _plot(*house, *others, lot_=lot)
         m_a, m_p = measure(site_, base), measure(site_, {**base, "main_building": "f0"})
         for name in ("building_height", "stories"):
@@ -1862,6 +1863,7 @@ def test_never_kinder_than_picking_the_starting_house_with_solids_touching_it():
                 return {round(x["value"], 3) for x in r["readings"]} or (
                     {round(r["value"], 3)} if r["value"] is not None else set())
             assert vals(m_p[name]) <= vals(m_a[name]) or not vals(m_a[name]), (name, m_p[name], m_a[name])
+            measured += bool(vals(m_a[name]))   # a comparison that can fail: the ground decides (GOD-206 round 1)
         assumed = items(check_site(site_, base)["view"])
         picked = items(check_site(site_, {**base, "main_building": "f0"})["view"])
         for name, i in picked.items():
@@ -1869,7 +1871,7 @@ def test_never_kinder_than_picking_the_starting_house_with_solids_touching_it():
                 compared += 1
                 assert present.RANK[assumed[name]["status"]] <= present.RANK[i["status"]], \
                     (name, assumed[name]["status"], i["status"], assumed[name]["reason"], spots)
-    assert compared > 150 and touching >= 10, (compared, touching)
+    assert compared > 150 and touching >= 10 and measured >= 10, (compared, touching, measured)
 
 
 def test_every_to_comply_is_confirmed_by_the_checker_on_the_real_106_lot_too():

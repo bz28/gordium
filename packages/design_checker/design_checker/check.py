@@ -2237,6 +2237,10 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
         drawing = {**{k: v for k, v in drawing.items() if k not in ("grade_points", "grade_from")},
                    "ground_is_flat": True, "grade_elevation": lot_z}
     existing = drawing.get("grade_is") == "existing"
+    # spot grades or terrain not stated finished (Revit's plain "Spot grades"): drawn on their plane, as existing
+    # ground is; the check still says height and stories wait (measure.ground_not_finished, GOD-206)
+    unstated = not existing and bool(getattr(measuring(facts["jurisdiction"]), "ground_not_finished",
+                                             lambda f: None)(facts))
     if existing:                        # drawn standing on the ground shown; the check still says it is existing
         drawing = {**drawing, "grade_is": "finished"}
     say(STEPS["largest"])
@@ -2255,6 +2259,9 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
     if existing and out.get("floors"):
         out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
                             "No regrading near the house (or set the finished ground)")
+    if unstated and out.get("floors"):
+        out["notes"].append("drawn on ground not stated as finished: building height and stories need review until "
+                            "it is (in Revit, Ground from: Finished spot grades)")
     out["preview"] = _start_preview(out, measured)
     if unsafe_flat and out.get("floors"):
         out["notes"].append("drawn as if the ground were flat, at the lot's level: building height and stories need "
