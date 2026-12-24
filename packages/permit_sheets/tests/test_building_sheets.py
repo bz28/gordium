@@ -1004,3 +1004,43 @@ def test_a_passed_through_room_overlapping_another_adds_its_least_to_the_storys_
                                                "mezzanines": False, "loads_not_by_area": False})
     [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
     assert story["total_words"] == "at least 1032: NEEDS REVIEW", story["total_words"]
+
+
+
+def _overlap_sheet(width):
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    desc = description([room("A", rect(0, 0, 50 + width, 50), use="other", lockable=False, function="business"),
+                        room("B", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room")],
+                       [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A"),
+                        door("y", (100.25, 25), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    return story, {r["id"]: r for r in story["rows"]}
+
+
+def test_a_gross_room_overlapping_another_says_why_its_share_isnt_worked_out():
+    """GOD-194 review round 3: A (business, 150 gross, 3500 sq ft) shares 1000 sq ft with B; the routes stop. A's note
+    says its least is its area less the floor it shares (2500 / 150: 17) and that the rooms must be drawn apart,
+    never that the story's gross area isn't measured (it is: 7000 sq ft)."""
+    story, rows = _overlap_sheet(20.0)
+    assert rows["A"]["note"] == building.OVERLAP_LOWER.format(low=17), rows["A"]["note"]
+
+
+def test_a_gross_room_overlapping_by_a_sliver_still_counts_toward_the_storys_at_least():
+    """GOD-194 review round 3: A (business, gross) shares 0.2 sq ft with B (library, 50 net; the routes measured): A
+    has no load of its own (no share), but its least (2500/150: 17) is in the story's "at least" with B's 50."""
+    story, rows = _overlap_sheet(0.004)
+    assert story["total_words"] == "at least 67: NEEDS REVIEW", (story["total_words"], rows)

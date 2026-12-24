@@ -635,7 +635,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         no_share = ("; ".join([_outside_words(outside, net_only=gross_area == 0)] +
                               ([_overlap_words(lap, names_here, gross_area == 0)] if lap else []))
                     if outside and gross is not None else
-                    _overlap_words(lap, names_here, gross_area == 0) if lap else
+                    "; ".join(([GROSS_NOT_MEASURED] if gross is None and gross_area else []) +   # (review round 3: both)
+                              [_overlap_words(lap, names_here, gross_area == 0)]) if lap else
                     GROSS_NOT_MEASURED if gross is None else AREAS_OVER)
         for p, e, a in plan:
             if e is None:
@@ -676,7 +677,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             routes_open = (p.get("more") or {}).get(ROUTES_NOT_MEASURED)
             if routes_open:                           # its own load, counted in its story's; never the space's
                 _own_only(p, max(a - shared.get(p["id"], 0.0), 0.0) if e["area"] == "gross" else a, e, low, high,
-                          no_share, routes_open)       # (a gross room's least: its area less what it shares)
+                          no_share, routes_open,       # (a gross room's least: its area less what it shares)
+                          shares=e["area"] == "gross" and bool(shared.get(p["id"])))
                 continue
             if by_increase and e["area"] == "gross" and gross_up - low > 1e-9:
                 # two questions (review round 3 of #602): Gordium's reading of the room's own area (class B, to
@@ -1148,12 +1150,14 @@ def _tenth(x: float, direction: str, grouping: bool = False) -> str:
     return f"{figures.rounded(x, 0.1, direction):{',' if grouping else ''}.1f}"
 
 
-def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None, no_share: str, why: str) -> None:
+def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None, no_share: str, why: str,
+              shares: bool = False) -> None:
     """A space whose story's routes aren't measured: its own load is said (OWN_ONLY) and kept in `more` (OWN_LOAD),
     never given as `space_occupant_load`, whose 1004.2 load adds the loads of the rooms whose egress passes through
-    it, which only the routes tell."""
+    it, which only the routes tell. `shares`: `area` is the room's area less the floor its outline shares with
+    another room's (GOD-194 review round 3)."""
     own = _tenth(low, "up") if high is not None and abs(high - low) < 1e-9 else \
-        f"{_tenth(low, 'down')} from its own area" + (f", up to {_tenth(high, 'up')} grossed up or at one occupant per 7 sq ft (1004.5.1)"
+        f"{_tenth(low, 'down')} from its own area" + (" less the floor it shares with another room" if shares else "") + (f", up to {_tenth(high, 'up')} grossed up or at one occupant per 7 sq ft (1004.5.1)"
                                           if high is not None else f" (the lower reading: {no_share})")
     p["not_measured"]["space_occupant_load"] = OWN_ONLY.format(own=own, area=_tenth(area, "up", True), factor=entry["factor"],
                                                                basis=entry["area"], why=why)
