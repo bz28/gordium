@@ -428,15 +428,18 @@ internal static class Interaction
 
     /// <summary>The occupancy groups ticked (Europa: a restaurant, A-2, F-1 and S-2): the box opens a list, a tick per
     /// group; ticking draws nothing (the form stays still), and the list closing passes the groups on once, as one text
-    /// in the book's order; unticking them all is not stated, never a default group.</summary>
-    internal static void GroupTicks(RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft)
+    /// in the book's order; unticking them all is not stated, never a default group. With <c>screenReader</c>, the box
+    /// and the ticks are pressed by a screen reader's Toggle, not clicked (GOD-182: a plain CheckBox's Toggle ticked it
+    /// with no Click, so the group showed ticked and was never chosen).</summary>
+    internal static void GroupTicks(RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft, bool screenReader = false)
     {
+        var how = screenReader ? "groups (screen reader)" : "groups";
         var (view, window, scroll, _) = Form(model, sides, options, draft, null);
         var form = (SetupView)scroll.Content;
         var box = Program.FindAll<ToggleButton>(form).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
         if (box is null)
         {
-            Program.Check(false, "groups: the occupancy groups' box is in the form");
+            Program.Check(false, $"{how}: the occupancy groups' box is in the form");
             window.Close();
             return;
         }
@@ -445,23 +448,36 @@ internal static class Interaction
         var top = Top(box, scroll);
         void Tick(ToggleButton b, string[] groups, bool on)
         {
-            b.IsChecked = true;
-            b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, b));       // the box clicked: its list opens
+            if (screenReader)
+                Toggles.Toggle(b);                                              // the box toggled: its list opens
+            else
+            {
+                b.IsChecked = true;
+                b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, b));   // the box clicked: its list opens
+            }
             Program.Settle(view);
             var popup = Program.FindAll<Popup>((SetupView)scroll.Content).Single(p => ReferenceEquals(p.PlacementTarget, b));
-            Program.Check(popup.IsOpen, "groups: the box opens the list of groups");
+            Program.Check(popup.IsOpen, $"{how}: the box opens the list of groups");
             var ticks = ((UniformGrid)((ScrollViewer)((Border)popup.Child).Child).Content).Children.OfType<CheckBox>().ToList();
             Program.Check(ticks.Count == OccupancyGroupWords.Words.Count && ticks.All(t => Equals(t.Tag, SetupView.GroupTag)),
-                          $"groups: a tick for each of the book's {OccupancyGroupWords.Words.Count} groups ({ticks.Count})");
+                          $"{how}: a tick for each of the book's {OccupancyGroupWords.Words.Count} groups ({ticks.Count})");
             var before = scroll.Content;
             foreach (var g in groups)
             {
                 var t = ticks.Single(c => Equals(c.Content, g));
-                t.IsChecked = on;
-                t.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, t));
+                if (screenReader)
+                {
+                    if (t.IsChecked != on)
+                        Toggles.Toggle(t);
+                }
+                else
+                {
+                    t.IsChecked = on;
+                    t.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, t));
+                }
             }
             Program.Settle(view);
-            Program.Check(ReferenceEquals(scroll.Content, before), "groups: ticking draws nothing (the form stays still under the list)");
+            Program.Check(ReferenceEquals(scroll.Content, before), $"{how}: ticking draws nothing (the form stays still under the list)");
             popup.IsOpen = false;                                             // the list closed: the ticks passed on, once
             Program.Settle(view);
         }
@@ -472,16 +488,16 @@ internal static class Interaction
         var (writes, problems) = draft.Writes([field]);
         Program.Check(draft.Chosen(Marks.OccupancyGroups) == "A-2, F-1, S-2" && words == "A-2, F-1, S-2"
                       && problems.Count == 0 && writes.SingleOrDefault()?.Value.Text == "A-2, F-1, S-2" && SetupSteps.Done(field, draft),
-                      $"groups: A-2, F-1 and S-2 ticked are chosen as one list (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{words}”), " +
+                      $"{how}: A-2, F-1 and S-2 ticked are chosen as one list (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{words}”), " +
                       "written as the checker reads three groups, the step set");
-        Program.Check(Math.Abs(Top(shown, scroll) - top) < 1, $"groups: the box stays where it was after the form is made again ({top:0} → {Top(shown, scroll):0})");
+        Program.Check(Math.Abs(Top(shown, scroll) - top) < 1, $"{how}: the box stays where it was after the form is made again ({top:0} → {Top(shown, scroll):0})");
         Tick(shown, ["A-2", "F-1", "S-2"], on: false);
         var cleared = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
         var said = Program.FindAll<TextBlock>(cleared).Select(t => t.Text).FirstOrDefault(t => t == SetupView.NoGroups);
         field = SetupScreen.Build(model, sides, options, draft).Fields.Single(f => f.Mark == Marks.OccupancyGroups);
         Program.Check(draft.Chosen(Marks.OccupancyGroups) == "" && said == SetupView.NoGroups && !SetupSteps.Done(field, draft)
                       && (field.Current is not null || draft.Writes([field]).Writes.Count == 0),
-                      $"groups: all unticked is not stated (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{said}”), never a default group");
+                      $"{how}: all unticked is not stated (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{said}”), never a default group");
         window.Close();
     }
 
