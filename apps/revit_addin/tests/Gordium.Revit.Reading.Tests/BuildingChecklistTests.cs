@@ -355,8 +355,8 @@ public sealed class BuildingChecklistTests
         Assert.NotEqual(SetupSettles.UnreadBasis(model), SetupSettles.UnreadBasis(Model(new() { [Marks.DwellingUnits.Guid] = new(true, 3) })));
     }
 
-    /// <summary>Plan A3's eval on the checker's real answers (the four-unit, always made before the C# tests; the
-    /// twelve-unit where made): its setup_fact_rules read, the card's counted lines the facts it says can settle a row,
+    /// <summary>Plan A3's eval on the checker's real answers (the four-unit and the twelve-unit, both made before the C#
+    /// tests): its setup_fact_rules read, the card's counted lines the facts it says can settle a row,
     /// biggest first, every one of them a line (none dropped), none it says settles nothing (moot: hidden).</summary>
     [Fact]
     public void On_the_real_answers_the_card_asks_what_the_check_counted_biggest_first()
@@ -365,9 +365,7 @@ public sealed class BuildingChecklistTests
         var seen = 0;
         foreach (var file in new[] { "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json" })
         {
-            var path = Path.Combine(answers, file);
-            if (!File.Exists(path))
-                continue;
+            var path = MadeAnswers.Need(Path.Combine(answers, file));
             var raw = JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("result").Clone();
             var settles = SetupSettles.Read(raw)!;
             var rules = SetupSettles.ReadRules(raw);
