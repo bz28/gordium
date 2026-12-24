@@ -3,8 +3,8 @@
 <rect x="0" y="0" width="1224" height="792" fill="#ffffff"/>
 <text x="68" y="47.6" font-size="14" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">LIFE-SAFETY PLAN: LEVEL 2</text>
 <text x="68" y="63.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">Egress result: DOES NOT COMPLY</text>
-<text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Building Code 2025): 6 do not comply · 647 to review · 66 comply · 2 parts not read yet · 125 sections not checked yet (the check's own count)</text>
-<text x="68" y="83.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 125 code sections, review them (code_analysis.csv line 739)</text>
+<text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Building Code 2025): 6 do not comply · 670 to review · 56 comply · 2 parts not read yet · 125 sections not checked yet (the check's own count)</text>
+<text x="68" y="83.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 125 code sections, review them (code_analysis.csv line 776)</text>
 <polygon points="140.2,223.1 680.2,223.1 680.2,119.6 140.2,119.6" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>
 <text x="410.2" y="167.35" font-size="7" font-weight="bold" text-anchor="middle" fill="#000000" xml:space="preserve">APARTMENT NORTH L2</text>
 <text x="410.2" y="176.35" font-size="6" font-weight="bold" text-anchor="middle" fill="#8a5300" xml:space="preserve">OL 99 at 1 per 7 sq ft ?</text>
@@ -90,17 +90,17 @@
 <text x="1016" y="234.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULEBOOK</text>
 <text x="1016" y="243.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">regulations/jurisdictions/new_york/new_york_state_building/5_building_c</text>
 <text x="1016" y="251.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">ode_rules/drafted/general.yaml · status: draft · sha256</text>
-<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">8114525f974b83ea132854d04a90cbbee992c22da7d03555b70e3781a76</text>
-<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">042a6</text>
+<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">2cc3c3a2ec8000ee36ff70bf22b68e0c1446a4a116add3e4ff63cab4d8f19</text>
+<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">d33</text>
 <line x1="1008" y1="277.1" x2="1202.4" y2="277.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="285.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
 <text x="1016" y="294.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9d7e1cf184de9a6cd42790d9ed8cf35d74770cc47d55a5e1b56b8368210</text>
-<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">c2179</text>
+<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">3aafb873ced2f78ad7a1eecbb7754a70211e57f3ee76f553ca48d79e1dfa8</text>
+<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">d1b</text>
 <line x1="1008" y1="320.1" x2="1202.4" y2="320.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="328.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">b3bc68ab2624785194668a939f94a51b3195be988b8803eb04e445a1ca8</text>
-<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">b0faa</text>
+<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fa76cd0c2b25502dda285b9e1f658bea0e3e1112eed12933792f70f0668e</text>
+<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">899d</text>
 <line x1="1008" y1="355.1" x2="1202.4" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="363.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="372.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

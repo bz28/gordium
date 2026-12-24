@@ -70,6 +70,13 @@ internal sealed class Pane
                     draft.TickMark(mark, id, name, yes);
                     _view.RedrawSetup(screen, draft, drawn!, null, open);
                 },
+                // a list's "None of these", as SetupFlow's: each tick taken off in the draft, nothing written
+                UntickMarks = (mark, boxes) =>
+                {
+                    foreach (var (id, name) in boxes)
+                        draft.TickMark(mark, id, name, false);
+                    _view.RedrawSetup(screen, draft, drawn!, null, open);
+                },
                 // a flat list's Save, as SetupFlow's: exactly the rows its confirmation showed, then forgotten
                 SavePage = (list, name, seen) =>
                 {

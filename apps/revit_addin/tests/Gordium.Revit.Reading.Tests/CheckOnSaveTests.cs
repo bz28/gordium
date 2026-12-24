@@ -47,6 +47,7 @@ public sealed class CheckOnSaveTests
         [Marks.Zone.Guid] = new(true, Text: "R-3a"), [Marks.Use.Guid] = new(true, Text: "multiple_family"),
         [Marks.OccupancyGroups.Guid] = new(true, Text: "R-2"), [Marks.StoriesAboveGradePlane.Guid] = new(true, 3),
         [Marks.SprinklerSystem.Guid] = new(true, Text: "None"), [Marks.ProjectWork.Guid] = new(true, Text: "New building"),
+        [Marks.GroupsSetForUse.Guid] = new(true, Text: "multiple_family"),       // the groups confirmed for this use (GOD-64)
     };
 
     [Fact]

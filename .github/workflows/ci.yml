@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
-  pull_request:   # every PR, including PRs stacked on other PRs; `labeled`: the merge-ready label starts the full run
-    types: [opened, synchronize, reopened, labeled]
+  pull_request:   # every PR, including PRs stacked on other PRs; `labeled`: merge-ready or full-ci starts the full run;
+    # ready_for_review: a draft marked ready runs the full suite, unless one already passed on its head
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
   schedule:
     - cron: "0 5 * * *"     # nightly on main, everything (05:00 UTC, two hours before windows.yml's nightly run)
   workflow_dispatch:
@@ -14,11 +15,13 @@ on:
 # merge script labels the PR merge-ready, and every night on main. Two files, so the two never share a check name.
 
 # A newer push to the same PR replaces the older run, so the queue only holds each branch's latest commit. Pushes to
-# main are never cancelled. The merge-ready label's run never cancels: it waits behind the head's push run, then runs
-# the full suite only if that run didn't (`scope` below), so it never stops a full run halfway to start another. Any
-# other label gets a group of its own and runs nothing.
+# main are never cancelled. The merge-ready and full-ci labels' runs never cancel: each waits behind the head's push
+# run, then runs the full suite only if no full run passed on the head (`scope` below), so it never stops a full run
+# halfway to start another. Any other label gets a group of its own and runs nothing. Marking a draft ready cancels
+# the PR's run in progress, its draft run or a full-ci run still going, and runs the full suite itself (agents mark a
+# PR ready only once its full-ci run is green, so the second never happens in the flow; it would only cost a run).
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}${{ (github.event.action == 'labeled' && github.event.label.name != 'merge-ready') && format('-label-{0}', github.event.label.name) || '' }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}${{ (github.event.action == 'labeled' && github.event.label.name != 'merge-ready' && github.event.label.name != 'full-ci') && format('-label-{0}', github.event.label.name) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
 
 # How the tests are split, so they run side by side (they used to take an hour in one job):
@@ -49,7 +52,13 @@ env:
 # A skip is never what merges: Python tests do read some C# (Marks.cs's marks, every field the add-in names), so the
 # merge-ready label (put on by the merge script) runs the full suite on the same head, and `linux full suite` passes
 # only on a full run; the merge scripts require it (gordium_handoff_tools/full_suite.py). Pushes to main, the nightly
-# run and runs by hand are always full; so is every push to a PR once merge-ready is on.
+# run and runs by hand are always full; so is every push to a PR once merge-ready or full-ci is on.
+# Draft pushes (GOD-161, Ben 2026-12-22: about 30 runs were queued on the free plan's 20 jobs, a full run being 10): a
+# push to a DRAFT pull request runs only `draft tests` (2 jobs: the tests of the packages its changes touch, the quick
+# rule checks), the add-in's compile (a minute, every push) and, where C# changed, the C# tests. The full suite runs on a draft when the `full-ci` label goes on (and
+# on every push while it stays), and when a PR is marked ready for review or labelled merge-ready, each only if no full
+# run passed on that head yet. Agents put full-ci on once their review loop is clean and mark the PR ready only once
+# that run is green (CLAUDE.md, Git workflow). A draft's run is never what merges: `linux full suite` skips on it.
 jobs:
   scope:
     name: test scope
@@ -61,6 +70,8 @@ jobs:
       pull-requests: read
     outputs:
       mode: ${{ steps.decide.outputs.mode }}
+      tests: ${{ steps.decide.outputs.tests }}         # a draft's test paths (tests/affected.py draft_tests)
+      csharp: ${{ steps.decide.outputs.csharp }}       # a draft's: csharp (the C# tests run) or no-csharp
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,9 +79,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # full | addin | none (tests/affected.py). The PR's own changes: its test merge against the base's head, so a
-      # merge of main into the PR adds nothing. Anything but a clean answer is `full`.
-      - name: Decide which Linux jobs run (full; addin, a C#-only push; none, a label that needs no run)
+      # full | draft | addin | none (tests/affected.py). The PR's own changes: its test merge against the base's head,
+      # so a merge of main into the PR adds nothing. Anything but a clean answer is `full`.
+      - name: Decide which Linux jobs run (full; draft, a draft PR's own packages; addin, a C#-only push; none)
         id: decide
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,17 +91,30 @@ jobs:
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR: ${{ github.event.pull_request.number }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           mode=full
+          tests=""; csharp=csharp
           # a PR's checkout is its test merge (two parents); without one, everything
           if [ "$EVENT" != pull_request ] || git rev-parse -q --verify HEAD^2 >/dev/null; then
-            mode=$(python tests/affected.py "$EVENT" "$ACTION" "$LABEL" "$LABELS" HEAD^1 HEAD "$HEAD_SHA" "$PR") || mode=full
+            out=$(python tests/affected.py "$EVENT" "$ACTION" "$LABEL" "$LABELS" HEAD^1 HEAD "$HEAD_SHA" "$PR" "$DRAFT") || out=full
+            mode=$(printf '%s\n' "$out" | sed -n 1p)
+            if [ "$mode" = draft ]; then
+              tests=$(printf '%s\n' "$out" | sed -n 2p)
+              csharp=$(printf '%s\n' "$out" | sed -n 3p)
+              case "$csharp" in csharp|no-csharp) ;; *) mode=full ;; esac
+              # only the repository's own test paths (draft_tests' own words), never anything else on a command line
+              printf '%s\n' "$tests" | grep -Eq '^([a-z0-9_/.]+( [a-z0-9_/.]+)*)?$' || mode=full
+            fi
           fi
-          case "$mode" in full|addin|none) ;; *) mode=full ;; esac
+          case "$mode" in full|draft|addin|none) ;; *) mode=full ;; esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          echo "csharp=$csharp" >> "$GITHUB_OUTPUT"
           case "$mode" in
             full)  say="the full suite runs" ;;
-            addin) say="only the add-in's C# files changed: the Python test parts and checks are skipped; the full suite runs once the PR is labelled merge-ready, before any merge" ;;
+            draft) say="a draft: only its own packages' tests (${tests:-none}), the quick checks and, if C# changed, the C# tests ($csharp); not a full run: put the full-ci label on once the review loop is clean, and mark the PR ready only once that run is green" ;;
+            addin) say="only the add-in's C# files changed: the Python test parts and checks are skipped; the full suite runs once the PR is labelled full-ci or merge-ready, or is marked ready, before any merge" ;;
             none)  say="nothing to run: a label that starts no run, or the full suite already passed on this commit" ;;
           esac
           echo "$mode: $say"
@@ -99,8 +123,8 @@ jobs:
   linux_tests:
     name: linux tests (part ${{ matrix.part }} of 8)
     needs: scope
-    # every mode but addin and none runs (a failed decision too): when in doubt, everything
-    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'none' }}
+    # every mode but addin, draft and none runs (a failed decision too): when in doubt, everything
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'draft' && needs.scope.outputs.mode != 'none' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -124,7 +148,7 @@ jobs:
 
   linux_checks:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'none' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'draft' && needs.scope.outputs.mode != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -167,30 +191,94 @@ jobs:
           path: excel_export_samples/
           if-no-files-found: error
 
+  # A draft PR's run (GOD-161, Ben 2026-12-22: CI was the bottleneck, ~30 runs queued on the free plan's 20 jobs): two
+  # jobs instead of ten. The tests of the packages the draft's changes touch (scope's `tests`, tests/affected.py
+  # draft_tests), split in two by time as the full run's parts are; part 1 also runs the quick checks of the rules
+  # (valid, each certificate exactly a fresh compile's, the coverage report, audit, rules workbook and example reports
+  # current: seconds each), part 2 the golden answers (about three minutes). Never a full run: `linux full suite` skips, and the merge
+  # scripts require it. The full run on a draft: the full-ci label (CLAUDE.md, Git workflow).
+  draft_tests:
+    name: draft tests (part ${{ matrix.part }} of 2)
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.mode == 'draft' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Publish each rulebook, state laws and zoning districts (refused if it has problems; rule_format/published.py)
+        run: python -m rule_format publish
+      - name: Rule files are valid (sources, quotes, worked examples, section labels)
+        if: ${{ matrix.part == 1 }}
+        run: python -m rule_format
+      - name: Each law certificate is exactly what a fresh compile gives (byte for byte, every input named)
+        if: ${{ matrix.part == 1 }}
+        run: python -m rule_format publish --check
+      # the generated files a rule edit changes, each a few seconds (review round 2: a rule edit's draft ran none)
+      - name: Every line of the law is in exactly one piece; coverage report and term index are current (no AI)
+        if: ${{ matrix.part == 1 }}
+        run: python -m section_labeling coverage --check
+      - name: The residential coverage audit (every rule and flag piece x district) matches a fresh build (no AI)
+        if: ${{ matrix.part == 1 }}
+        run: python -m section_labeling audit --check
+      - name: The rules workbook matches a fresh build (generated, never hand-edited)
+        if: ${{ matrix.part == 1 }}
+        run: python -m rule_export --check
+      - name: The example project reports match a fresh build (results from the rule checker only)
+        if: ${{ matrix.part == 1 }}
+        run: python -m project_report --check
+      # about three minutes: in part 2, beside part 1's checks
+      - name: Every golden answer is the same (check and start on the test sites, scenarios and 200 stress designs)
+        if: ${{ matrix.part == 2 }}
+        run: python -m design_checker.goldens --check
+      - name: The draft's own packages' tests (this part, on every CPU)
+        env:
+          TESTS: ${{ needs.scope.outputs.tests }}
+        run: |
+          if [ -z "$TESTS" ]; then echo "no package's tests to run for this draft's changes"; exit 0; fi
+          echo "tests: $TESTS"
+          pytest -n auto --dist worksteal --shard ${{ matrix.part }}/2 $TESTS --durations=0 --durations-min=1.0 || status=$?
+          # 5: this part was given no tests (a small draft's tests all went to the other part)
+          if [ "${status:-0}" = 5 ]; then exit 0; fi
+          exit ${status:-0}
+
   # The old single Linux job's name: passes only when every Linux test part and the Linux checks passed (a
-  # skipped or cancelled part fails it too), or, on an add-in-only push, when the scope was decided and the parts
-  # were skipped for it. Not run for a label that needs no run (the head's earlier verdict stands).
+  # skipped or cancelled part fails it too); on an add-in-only push, when the scope was decided and the parts were
+  # skipped for it; on a draft, when both draft parts passed (a draft's `check` is never a full run's: only `linux
+  # full suite` is). Not run for a label that needs no run (the head's earlier verdict stands).
   check:
     if: ${{ always() && needs.scope.outputs.mode != 'none' }}
-    needs: [scope, linux_tests, linux_checks]
+    needs: [scope, linux_tests, linux_checks, draft_tests]
     runs-on: ubuntu-latest
     steps:
-      - name: Every Linux test part and check passed (or, on an add-in-only push, were skipped for it)
+      - name: Every Linux test part and check passed (or, on an add-in-only push, were skipped for it; on a draft, its two parts passed)
         run: |
-          echo "scope: ${{ needs.scope.result }} (${{ needs.scope.outputs.mode }}), tests: ${{ needs.linux_tests.result }}, checks: ${{ needs.linux_checks.result }}"
+          echo "scope: ${{ needs.scope.result }} (${{ needs.scope.outputs.mode }}), tests: ${{ needs.linux_tests.result }}, checks: ${{ needs.linux_checks.result }}, draft: ${{ needs.draft_tests.result }}"
           test "${{ needs.scope.result }}" = success
-          if [ "${{ needs.scope.outputs.mode }}" = addin ]; then
-            echo "add-in-only push: the Python test parts and checks were skipped; the full suite runs once the PR is labelled merge-ready"
-            test "${{ needs.linux_tests.result }}" = skipped && test "${{ needs.linux_checks.result }}" = skipped
-          else
-            test "${{ needs.linux_tests.result }}" = success && test "${{ needs.linux_checks.result }}" = success
-          fi
+          case "${{ needs.scope.outputs.mode }}" in
+            addin)
+              echo "add-in-only push: the Python test parts and checks were skipped; the full suite runs once the PR is labelled full-ci or merge-ready, or marked ready"
+              test "${{ needs.linux_tests.result }}" = skipped && test "${{ needs.linux_checks.result }}" = skipped ;;
+            draft)
+              echo "draft: only its own packages' tests and the quick checks ran; not a full run (linux full suite skips)"
+              test "${{ needs.linux_tests.result }}" = skipped && test "${{ needs.linux_checks.result }}" = skipped && test "${{ needs.draft_tests.result }}" = success ;;
+            *)
+              test "${{ needs.linux_tests.result }}" = success && test "${{ needs.linux_checks.result }}" = success ;;
+          esac
 
-  # Passes only on a full run whose every Linux part and check passed; skipped on an add-in-only push. The merge
-  # scripts require it on the head they merge (gordium_handoff_tools/full_suite.py), so a skip is never what merges.
+  # Passes only on a full run whose every Linux part and check passed; skipped on an add-in-only push and on a draft.
+  # The merge scripts require it on the head they merge (gordium_handoff_tools/full_suite.py), so a skip, or a draft's
+  # run, is never what merges.
   linux_full_suite:
     name: linux full suite
-    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'none' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'draft' && needs.scope.outputs.mode != 'none' }}
     needs: [scope, check]
     runs-on: ubuntu-latest
     steps:
@@ -203,7 +291,8 @@ jobs:
   # installed the way the trial installs it (Python 3.12). Here on Ubuntu on every push; the Windows leg, where the add-in runs, is in windows.yml.
   revit_worker_client:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.mode != 'none' }}
+    # a draft runs it only where C# changed (scope's `csharp`: anything under apps/revit_addin but its Python tools)
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'none' && (needs.scope.outputs.mode != 'draft' || needs.scope.outputs.csharp != 'no-csharp') }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

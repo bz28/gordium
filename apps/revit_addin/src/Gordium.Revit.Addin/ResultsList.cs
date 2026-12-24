@@ -742,7 +742,7 @@ public sealed class EntryView : C.Border
                 });
             case FieldKind.Choice:
             case FieldKind.YesNo:
-                // answered in place (Decision 6): a Yes / No toggle that starts blank, or "Choose… ▾" with "Clear answer"
+                // answered in place (Decision 6): a No | Yes switch with both sides empty, or "Choose… ▾" with "Clear answer"
                 // for any other answers; drawn again from the draft after each click, nothing written until Save
                 return LiveAnswer(name, f, answers, answered);
             default:
@@ -780,43 +780,50 @@ public sealed class EntryView : C.Border
         }
     }
 
-    /// <summary>A question's answer control drawn in place (Decision 6, Ben 2026-12-20): the Yes / No toggle that starts
-    /// blank (<see cref="AnswerSwitch.Toggle"/>), else the "Choose… ▾" menu (<see cref="AnswerSwitch.Menu"/>); a click
-    /// chooses into <paramref name="answers"/> (the pane's draft: nothing is written until "Save N answers and check"),
-    /// then <paramref name="answered"/> is told and the control is drawn again from the draft, the keyboard kept on it.
+    /// <summary>A question's answer control drawn in place (Decision 6, Ben 2026-12-20): a yes/no question's No | Yes
+    /// switch, both sides empty until answered, with an undo arrow beside a changed answer (<see cref="YesNoSwitch.Answer"/>,
+    /// GOD-54), else the "Choose… ▾" menu (<see cref="AnswerSwitch.Menu"/>); a click chooses into <paramref name="answers"/>
+    /// (the pane's draft: nothing is written until "Save N answers and check"), then <paramref name="answered"/> is told
+    /// and the control is drawn again from the draft, the keyboard kept on the part clicked (the side, the menu).
     /// Used on the question cards and on a result's detail page alike.</summary>
     internal static W.UIElement LiveAnswer(string name, SetupField f, SetupDraft answers, Action answered)
     {
         var box = new C.ContentControl { Focusable = false, Margin = new W.Thickness(0, 4, 0, 0), HorizontalAlignment = W.HorizontalAlignment.Left };
-        void Draw(bool focus)
+        void Draw(W.FrameworkElement? used)
         {
             var chosen = answers.Chosen(f.Mark);
             var held = ChooseMenu.Held(f);
-            void Choose(W.FrameworkElement _, string value)
+            void Choose(W.FrameworkElement control, string value)
             {
                 answers.Choose(f.Mark, value);
                 answered();
-                Draw(true);
+                Draw(control);
             }
-            void Forget(W.FrameworkElement _)
+            void Forget(W.FrameworkElement control)
             {
                 answers.Forget(f.Mark);
                 answered();
-                Draw(true);
+                Draw(control);
             }
-            W.FrameworkElement control = f.Kind == FieldKind.YesNo && YesNoToggle.Fits(f.Choices)
-                ? AnswerSwitch.Toggle(name, f.Choices, chosen, held, Choose, Forget)
+            W.FrameworkElement control = f.Kind == FieldKind.YesNo && YesNoSwitchState.Fits(f.Choices)
+                ? YesNoSwitch.Answer(name, f.Choices, chosen, held, Choose, Forget)
                 : AnswerSwitch.Menu(name, f.Choices, chosen, held, Choose, Forget);
             box.Content = control;
-            if (focus)
+            if (used is not null)
+            {
+                // the same part in the control drawn again, by its accessible name (a side is "<question>: Yes")
+                var usedName = W.Automation.AutomationProperties.GetName(used);
                 control.Dispatcher.BeginInvoke(() =>
                 {
-                    var target = control as C.Button ?? (control as C.Panel)?.Children.OfType<C.Button>().FirstOrDefault();
+                    W.UIElement? target = control as C.Button
+                        ?? (W.UIElement?)YesNoSwitch.Sides(control).FirstOrDefault(s => W.Automation.AutomationProperties.GetName(s) == usedName)
+                        ?? YesNoSwitch.Sides(control).FirstOrDefault();
                     target?.Focus();
                 }, W.Threading.DispatcherPriority.Loaded);      // as the pane's steps (ResultsPane.StepPriority): never Input
+            }
         }
-        Draw(false);
-        box.Tag = new LiveAnswerBox(f.Mark, () => Draw(false));
+        Draw(null);
+        box.Tag = new LiveAnswerBox(f.Mark, () => Draw(null));
         return box;
     }
 
@@ -1541,6 +1548,14 @@ public sealed class EntryView : C.Border
     private static W.UIElement HiddenBookView(HiddenBookItem item)
     {
         var line = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 2), Tag = HiddenBookTag };
+        if (item.Entry is { ZoningOff: true })
+        {
+            // zoning off (GOD-109): its one plain line, no "Hidden" chip (nothing of it was checked, nothing is hidden)
+            line.Children.Add(Ink(Typed(new C.TextBlock { Text = item.Entry.Words, TextWrapping = W.TextWrapping.Wrap }, Caption), PanelTokens.TextMuted));
+            var plain = new C.Border { Child = line, Padding = new W.Thickness(8, 6, 8, 6), Margin = new W.Thickness(0, 4, 0, 2) };
+            plain.MouseLeftButtonDown += (_, a) => a.Handled = true;
+            return plain;
+        }
         var chip = Typed(new C.TextBlock { Text = PaneTree.NotCheckedMark + " Hidden", FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
         Ink(chip, PanelTokens.StatusNa);
         var face = new C.Border { Child = chip, CornerRadius = new W.CornerRadius(8), Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Top };
