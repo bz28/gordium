@@ -695,6 +695,17 @@ READING_QUESTIONS = {
         "shows": {"measure": "space_occupant_load", "words": "{v} occupants", "down": ("rooms_that_must_pass",)},
         "answers": {"rooms_that_must_pass": "itself and the rooms whose every way out passes through it, at their least",
                     "rooms_that_may_pass": "itself and every room whose way out may pass through it, at their most"}},
+    # the same where the same rooms pass through it at either end and one of them brings someone (_passed_loads: `who`
+    # False, `loaded` not empty; with none loaded, the room's own readings' names, GOD-190): the two ends differ only by
+    # 1004.5.1's increase not ruled out or a gross factor's share of the story, never by who passes
+    "room_occupants_passing_same_rooms": {
+        "question": "how many occupants the room and the same rooms passing through it hold",
+        "shows": {"measure": "space_occupant_load", "words": "{v} occupants", "down": ("at_their_least",)},
+        "answers": {"at_their_least": "itself and the rooms passing through it, each at its function's factor, at "
+                                      "their least",
+                    "at_their_most": "the same rooms at one occupant per 7 sq ft where 1004.5.1's increase isn't ruled "
+                                     "out, and with the story's area outside every room where a gross factor counts "
+                                     "it, at their most"}},
     "accessory_area_face": {
         "question": "whether a storage room's area is measured inside its walls or to their outer faces",
         "number": 3,
