@@ -92,7 +92,7 @@ public sealed class AccuracyWarningsTests
         Assert.DoesNotContain("net8.0-windows</", csproj, StringComparison.Ordinal);
         var install = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "install_trial_addin.ps1"), Encoding.UTF8);
         Assert.Contains("if ($Revit -ne \"2027\") { throw \"Gordium requires Revit 2027", install, StringComparison.Ordinal);
-        Assert.Contains("throw \"Gordium requires Revit 2027: $what under $autodesk.", install, StringComparison.Ordinal);
+        Assert.Contains("throw \"Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $autodesk, $what.", install, StringComparison.Ordinal);
         var html = ComplianceSummary.Html(Apartment(), "Four-unit apartment", At, At);
         foreach (var said in new[] { "Rules drafted", "draft rules", "Draft rulebook", "not yet reviewed" })
             Assert.DoesNotContain(said, html, StringComparison.OrdinalIgnoreCase);
