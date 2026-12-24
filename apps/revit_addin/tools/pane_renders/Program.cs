@@ -431,11 +431,16 @@ internal static class Program
                             bool HiddenSaid() => card is not null && FindAll<TextBlock>(card).Any(t => t.IsVisible && TextOf(t) == FactTopics.UseHiddenWords);
                             var search = FindAll<TextBox>(form).Single(b => Equals(b.Tag, MoreFactsStep.SearchTag));
                             var before = UseShown();
-                            search.Text = "glazing";
-                            Settle(p.View);
+                            // typed, then Enter: the search applies at once (GOD-53: else 120 ms after typing pauses)
+                            void Search(string words)
+                            {
+                                search.Text = words;
+                                search.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(search)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+                                Settle(p.View);
+                            }
+                            Search("glazing");
                             var searching = (UseShown(), HiddenSaid());
-                            search.Text = "";
-                            Settle(p.View);
+                            Search("");
                             Check(before && searching == (false, true) && UseShown() && !HiddenSaid(),
                                   $"03g: Use what the model shows hides while a search hides lines (shown {before}, searching {searching})");
                             scrollTo(p, card);
