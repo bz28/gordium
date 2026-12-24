@@ -121,7 +121,7 @@ def test_every_ci_job_that_runs_the_csharp_tests_makes_the_answer_first_after_in
 
 
 def test_every_ci_job_that_runs_the_csharp_tests_makes_the_twelve_unit_answer_and_fails_without_it():
-    """The tests of what only the twelve-unit building shows skip where its answer isn't made (a laptop); four of them
+    """The tests of what only the twelve-unit building shows fail where its answer isn't made (MadeAnswers.Need); four of them
     failed unseen until 2026-12-23, as no CI job made it. So each job running dotnet test makes it before the tests, and
     every dotnet test step sets GORDIUM_TWELVE_UNIT_CI=1, under which TwelveUnitAnswerTests fails if it is missing."""
     jobs = 0

@@ -9,7 +9,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// buttons and the pane's line under the verdict count jobs (Fail; Needs input: the checklist, the questions about the
 /// project, the fixes by cause; Architect review, one per rule; Pass), each from the checker's own asks and verdicts, and
 /// each job's button still filters the same code-book tree. Held on the real answers the pane tests read
-/// (the four-unit apartment; the twelve-unit where it is made) and on hand-made asks. Each test fails when its part is
+/// (the four-unit and twelve-unit apartments) and on hand-made asks. Each test fails when its part is
 /// taken out.</summary>
 public sealed class PaneJobsTests
 {
@@ -19,14 +19,14 @@ public sealed class PaneJobsTests
     private static ResultModel? Load(string file)
     {
         var path = Path.Combine(Answers, file);
-        if (!File.Exists(path))
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
         return ResultRows.Build(r, "New Construction", [], null) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
     }
 
-    /// <summary>The answers held: the four-unit (always made before the C# tests), and the twelve-unit where it is made.</summary>
+    /// <summary>The answers held: the four-unit and the twelve-unit, both made before the C# tests (missing, the test fails: MadeAnswers).</summary>
     private static IEnumerable<(string Name, ResultModel Model)> Real()
     {
         foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_answer.json"), ("twelve-unit", "twelve_unit_apartment_check_answer.json") })
