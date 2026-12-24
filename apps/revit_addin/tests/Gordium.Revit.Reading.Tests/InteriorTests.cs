@@ -583,24 +583,38 @@ public sealed class InteriorTests
     }
 
     /// <summary>Review round 4: an opening not in a wall (a roof's skylight) is its room's where its placement point is
-    /// within that room alone; over the next room, no room, naming both.</summary>
-    [Fact]
-    public void A_window_not_in_a_wall_is_its_room_by_its_placement_point()
+    /// within that room and no other room on its level; over the next room, or over no room, or with no point read, no
+    /// room, naming the rooms. Its point is read in shared coordinates (round 5: a house turned and moved far out).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_window_not_in_a_wall_is_its_room_by_its_placement_point(bool turned)
     {
-        var house = FakeHouse.Draw("1_ranch_compliant");
+        var house = turned ? FakeHouse.Draw("1_ranch_compliant", Transform3.TurnThenMove(Math.PI / 6, new Xyz(875_000.25, -12_345.5, 400.0)))
+                           : FakeHouse.Draw("1_ranch_compliant");
         var w = house.OpeningIndex("w1");
         var o = house.Openings[w];
-        // Window 1's point (x 6, on Bedroom 1's outside wall) moved 2 ft in, inside Bedroom 1, and hosted in no wall
-        house.Openings[w] = o with { HostIsWall = false, Location = o.Location!.Value with { Y = o.Location!.Value.Y + 2 } };
-        var read = InteriorReader.Read(house.Model());
-        Assert.Equal(FakeHouse.Uid("bed1"), Opening(read, "w1")!["room"]?.GetValue<string>());
-        // its point over Bedroom 2 (x 18) while Revit says Bedroom 1
-        house.Openings[w] = o with { HostIsWall = false, Location = o.Location!.Value with { X = o.Location!.Value.X + 12, Y = o.Location!.Value.Y + 2 } };
-        read = InteriorReader.Read(house.Model());
-        Assert.Null(Opening(read, "w1")!["room"]);
-        var said = Opening(read, "w1")!["room_unsure"]!.GetValue<string>();
-        Assert.Contains("Revit puts it in Bedroom 1", said);
-        Assert.Contains("over Bedroom 2", said);
+        JsonObject At(double x, double y)       // Window 1 (Bedroom 1's, at x 6 on its outside wall y 0) hosted in no wall
+        {
+            house.Openings[w] = o with { HostIsWall = false, Location = house.Fake.Place(x, y, 0) };
+            return Opening(InteriorReader.Read(house.Model()), "w1")!;
+        }
+        // inside Bedroom 1, over no other room: its room
+        Assert.Equal(FakeHouse.Uid("bed1"), At(6, 2)["room"]?.GetValue<string>());
+        // over Bedroom 2 while Revit says Bedroom 1
+        var over = At(18, 2);
+        Assert.Null(over["room"]);
+        Assert.Contains("Revit puts it in Bedroom 1", over["room_unsure"]!.GetValue<string>());
+        Assert.Contains("over Bedroom 2", over["room_unsure"]!.GetValue<string>());
+        // over no room at all (5 ft outside the house): never Revit's room
+        var outside = At(6, -5);
+        Assert.Null(outside["room"]);
+        Assert.Contains("its placement point isn't within Bedroom 1", outside["room_unsure"]!.GetValue<string>());
+        // no placement point read
+        house.Openings[w] = o with { HostIsWall = false, Location = null };
+        var none = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        Assert.Null(none["room"]);
+        Assert.Contains("its placement point isn't read", none["room_unsure"]!.GetValue<string>());
     }
 
     [Fact]
