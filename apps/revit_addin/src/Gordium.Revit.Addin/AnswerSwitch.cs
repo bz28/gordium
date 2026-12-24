@@ -34,7 +34,7 @@ internal static class AnswerSwitch
         var blank = shown is null;
         var combo = new C.ComboBox
         {
-            Tag = MenuTag, IsEditable = false, MinWidth = 150, MaxDropDownHeight = SetupFacts.DropDownHeight(choices.Count + 1),
+            Tag = MenuTag, IsEditable = false, MinWidth = 110, MaxDropDownHeight = SetupFacts.DropDownHeight(choices.Count + 1),
             HorizontalAlignment = W.HorizontalAlignment.Right, VerticalAlignment = W.VerticalAlignment.Center,
             ToolTip = blank ? "Not answered: the rules that need it say needs review." : said,
         };
