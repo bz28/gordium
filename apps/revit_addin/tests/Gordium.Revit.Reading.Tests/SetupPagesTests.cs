@@ -99,7 +99,7 @@ public sealed class SetupPagesTests
     [InlineData(SetupPage.CodeBooks, false, SetupPage.Rooms, SetupPage.Project)]
     [InlineData(SetupPage.Rooms, false, SetupPage.MoreFacts, SetupPage.CodeBooks)]
     [InlineData(SetupPage.MoreFacts, false, null, SetupPage.Rooms)]             // Continue is Save and check there
-    [InlineData(SetupPage.Rooms, true, SetupPage.Summary, SetupPage.Summary)]   // opened by the summary's Edit
+    [InlineData(SetupPage.Rooms, true, SetupPage.Summary, SetupPage.Summary)]   // opened by a summary row
     [InlineData(SetupPage.Project, true, SetupPage.Summary, SetupPage.Summary)]
     [InlineData(SetupPage.Summary, false, null, null)]
     public void Back_and_Continue_go_one_step_or_back_to_the_summary(SetupPage page, bool fromSummary, SetupPage? next, SetupPage? back)

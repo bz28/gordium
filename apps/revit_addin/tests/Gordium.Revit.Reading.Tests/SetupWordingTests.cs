@@ -130,6 +130,7 @@ public sealed class SetupWordingTests
         Assert.DoesNotContain("its link \"Confirm\"", frame, StringComparison.Ordinal);
         foreach (var file in new[] { "SetupView.cs", "SetupFlow.cs", "../Gordium.Revit.Reading/SetupPages.cs", "../Gordium.Revit.Reading/SetupPageScroll.cs" })
             Assert.DoesNotContain("'s Edit", Src(file), StringComparison.Ordinal);
+        Assert.DoesNotContain("summary's Edit", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "SetupPagesTests.cs")), StringComparison.Ordinal);
         // a row to confirm only opens its step: the click is edit(page), nothing confirmed on the summary
         var row = frame[frame.IndexOf("private static C.Button Row(", StringComparison.Ordinal)..];
         Assert.DoesNotContain("ConfirmBooks", row, StringComparison.Ordinal);
