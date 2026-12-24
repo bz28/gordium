@@ -461,7 +461,11 @@ arrow beside a changed answer drops it too, writing nothing (a saved answer is u
 saved in Project Information, clicked again, changes nothing (Revit can't empty a saved Yes / No from here), and its
 hover says so. Any other single answer is a "Choose… ▾" menu with "Clear answer". The rules are `YesNoSwitchState`,
 `YesNoAnswer` and `ChooseMenu` (Revit-free, `AnswerInPlaceTests.cs`); `YesNoSwitch.cs` and `AnswerSwitch.cs` only draw
-them. In the
+them. In More facts, the switch of a fact under one of its topics, or of a checklist line, shows its click at once (the
+fold for topics that are off, and the other steps, draw as before) (GOD-52): the draft changes, then the switch, its undo arrow, its topic's
+"N answered" and the footer change in place, and the form is drawn again whole only after the pane has painted (the
+dispatcher's Loaded priority: before any further click), so nothing waits on a rebuild of every row; what the draft
+holds and what Save writes are unchanged (pane renders `InstantTaps.cs`). In the
 results, a question card and its result's page both ask the question with that control, into one draft; the pane's
 foot then shows one "Save N answers and check" (one undo), which writes through `SetupDraft.Writes`, the same writes
 the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`; it filters 120 ms after typing pauses, or at
@@ -727,8 +731,9 @@ on that request, written with `json.dumps(answer, indent=1, ensure_ascii=False)`
 committed** (`.gitignore`): almost every rule change changed it, and a committed copy made every waiting PR conflict with
 each merge (2026-11-27). It publishes each state law first (a law without a current certificate gives no
 rules, so an answer made then would lack them; one that can't be published stops it). CI publishes, then makes it,
-before `dotnet test` in both Revit client jobs; a build of the tests (or of
-`tools/pane_renders`) without it stops and says how to make it; a checker error is never written as the answer. The
+before `dotnet test` in both Revit client jobs (the twelve-unit apartment's too, below); a test reading either answer
+that is missing fails and says how to make it, never skips (`MadeAnswers`); a build of the tests (or of
+`tools/pane_renders`) without the four-unit's stops and says how to make it; a checker error is never written as the answer. The
 tests that read it count what they compare from the answer itself (its statuses and asks), never numbers a rule change
 moves; the counting and its words are pinned with numbers on a small answer made in `ResultViewsTests` (`Small`).
 How we know: `tools/tests/test_make_apartment_answer.py` (the tool writes the checker's answer exactly and never an
@@ -764,6 +769,17 @@ card); the rest of `show` is the pane's labels and the pane's own. Europa's show
 marks (3.1 s of it) before they were one (live, 2026-12-14). The pane renders tool's `--timing` times the rows, the
 words and the pane drawn on the checker's real answers, with the answers' own names for the labels in place of
 Revit's (CI's job summary).
+
+**When the architect came back to the pane: `setup_pane_activated`** (GOD-181, for GOD-50). A `pane` line
+`{"setup_pane_activated": true, "how": "revit_in_front", "returned_at": "…", "away_s": 12.5, "shows_setup": true}`
+each time Revit comes to the front from another program while the pane is shown: once per return, never for a window
+of Revit's own (a dialog, the pane floating), and with no path, model or project name. `returned_at` is Windows' own
+time for it (the line's `at` is when Revit's thread got the word, later when it was busy). Windows' shell counts as
+another program: an Alt+Tab switcher opened and closed on Revit gives a line with an `away_s` under a second. With
+#622's `setup_click_ms` line (not merged yet), the time from it to the next click is how slow the first click after a
+switch back was. It is read from Windows' foreground window (`RevitInFront`, `EVENT_SYSTEM_FOREGROUND`), never from
+WPF keyboard focus, which a redraw, a body change or a dropdown's list moves without the architect leaving (#622's
+five review rounds). How we know: `PaneReturnTests`.
 
 **Where a slow read spends its time: `read_steps`.** The `check_project`, `read_interior` and `record_house` lines
 in `results.jsonl` carry a `read_steps` object beside `read_s` (added after Snowdon Towers froze Revit for 408 s,
@@ -906,7 +922,7 @@ Needs the .NET 10 SDK, the .NET 8 runtime beside it (`dotnet --list-runtimes` sh
 10.x) and a Python with Gordium installed (`pip install -e ".[dev]"` at the repository root).
 
 ```bash
-python apps/revit_addin/tools/evals/make_apartment_answer.py   # first, from the repository folder (see below); ~30 s;
+python apps/revit_addin/tools/evals/make_apartment_answer.py four_unit twelve_unit   # first, from the repository folder (see below); ~2.5 min;
                                                                # this checkout's Gordium (PYTHONPATH or pip install -e)
 cd apps/revit_addin          # dotnet reads global.json (the pinned SDK) from the folder it runs in
 GORDIUM_PYTHON=/path/to/.venv/bin/python dotnet test                       # both, one after the other
@@ -917,7 +933,7 @@ The first line makes the four-unit apartment's answer the pane tests read (below
 answer"); it is made, never committed, and a build of the tests without it stops with that line. The tests of what only the
 twelve-unit test building shows (its fails letter, its red issue groups, its blockers, nothing hidden under any
 filter) read its answer too, made the same way (`make_apartment_answer.py twelve_unit`, a minute or two); without it
-they skip. Both CI jobs running `dotnet test` make it while the tests compile and set `GORDIUM_TWELVE_UNIT_CI=1`, under
+they fail and say how to make it (`MadeAnswers.Need`), on a laptop too. Both CI jobs running `dotnet test` make it while the tests compile and set `GORDIUM_TWELVE_UNIT_CI=1`, under
 which `TwelveUnitAnswerTests` fails if it is missing (four of them failed unseen until 2026-12-23, when no CI job made
 it; how we know: `tools/tests/test_make_apartment_answer.py`). Run it again after
 pulling or changing rules, so the tests read today's answer (CI always makes it fresh). `GORDIUM_PYTHON` defaults to
