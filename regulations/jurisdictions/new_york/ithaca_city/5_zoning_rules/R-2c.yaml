@@ -1941,8 +1941,8 @@ rules:
           The walls stand on both side lot lines: a unit in the middle of a row, each unit on its own lot, has no
           unattached side, and the chart sets an attached dwelling's side yard only on its unattached sides (p.3 notes 14
           and 15), but a unit at an end of the row needs 10 ft on its open end. Gordium can't tell which this is. (A
-          whole row on one lot, which the architect states, is held to 10 ft at one end by the rule “A whole attached
-          row on one lot: 10 ft at one end (chart p.3, note 14)”.)
+          whole row on one lot, which the architect states, is held to 10 ft at one end, the other end
+          reviewed, by the rule “Whole attached row on one lot: one end 10 ft, other open (chart p.3, note 14)”.)
       - when: >-
           use in ["one_family_detached_zero_lot_line", "one_family_semi_detached", "one_family_attached"]
           and side_yard_larger >= (15 if use == "one_family_detached_zero_lot_line" else 10)
@@ -1989,7 +1989,7 @@ rules:
     examples:
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0}
         expect: needs_review
-        note: a middle unit of a row, on its own lot, has no unattached side, an end unit needs 10 ft; a whole row on one lot is for the rule “A whole attached row on one lot, 10 ft at one end” (citation audit)
+        note: a middle unit of a row, on its own lot, has no unattached side, an end unit needs 10 ft; a whole row on one lot is for the rule “Whole attached row on one lot, one end 10 ft, other open” (citation audit)
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0.5}
         expect: fail
         note: a side with any yard is an unattached side and needs 10 ft (citation audit)
@@ -2139,10 +2139,24 @@ rules:
         states, fails under the new rule “A whole attached row on one lot: 10 ft at each end (chart p.3, note 14)”. Its
         3-of-3 and counts examples move there.
 
+    - field: review_when
+      by: Claude for Ben (review round 7, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review rounds 4 to 7 (PR #639): the rule “Whole attached row on one lot: one end 10 ft, other open (chart p.3, note 14)” fails a whole row on one lot only where no end has
+        10 ft (plus the §325-16C bonus) with its eave at 8 ft (plus the bonus), and needs review where one end does and
+        the other doesn't; its title changed to say so. This rule's words naming it changed with it; no outcome changes.
+    - field: examples
+      by: Claude for Ben (review round 7, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review rounds 4 to 7 (PR #639): the rule “Whole attached row on one lot: one end 10 ft, other open (chart p.3, note 14)” fails a whole row on one lot only where no end has
+        10 ft (plus the §325-16C bonus) with its eave at 8 ft (plus the bonus), and needs review where one end does and
+        the other doesn't; its title changed to say so. This rule's words naming it changed with it; no outcome changes.
   - id: R-2c.whole_row_on_one_lot
     kind: rule
     topic: dimensions
-    title: "A whole attached row on one lot: 10 ft at one end (chart p.3, note 14)"
+    title: "Whole attached row on one lot: one end 10 ft, other open (chart p.3, note 14)"
     # Only where the architect states the lot holds the whole attached building (this lot's units equal the
     # building's, as R-2c.lot_area_one_family_attached reads it): then both end walls are unattached sides. Any other
     # use, or a lot with fewer units than its building, is not this rule's (a middle unit's side yards are
@@ -2294,7 +2308,8 @@ rules:
       4 and 5). Its eaves may project 2 ft into each required yard (§325-18B). Over 35 ft the 10 ft end grows by the
       extra height (§325-16C(1)), a required yard of 10 ft on any reading; the other end is held to the same for a pass
       and needs review short of it, since its minimum, and whether the bonus raises a 0 ft yard (open question §5.25),
-      are open (review round 6). The side yards themselves are measured to the walls, the eaves to the eaves, each side to its own lot
+      are open (review round 6); on Gordium's stated reading of §5.25 (the bonus raises even a 0 ft side), the rule
+      “Maximum building height, with the §325-16C bonus” fails on its own a row whose other end is narrower than the extra height (round 7). The side yards themselves are measured to the walls, the eaves to the eaves, each side to its own lot
       line. Added in PR #639 review round 3 (GOD-157), so the rule “Side yards minimum by use” and the rule “Eaves into required yards” need not read
       the unit counts for every use.
     drafted_by: claude
@@ -2321,6 +2336,33 @@ rules:
         end's 7.99 ft eave example now needs review too; 10/15 ft with the 15 ft end's eave 3 ft from the line (needs
         review) and both eaves 7.99 ft (fails) added.
 
+    - field: title
+      by: Claude for Ben (review round 7, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review rounds 4 to 7 (PR #639): the title, the notes and the check's order now say what the rule holds: one end
+        needs 10 ft (plus the §325-16C bonus) with its eave at 8 ft under every reading, the other end's minimum is
+        open (10, 5 or 0 ft; §5.8, and §5.25 for the bonus on a 0 ft side), so a pass needs both ends at it. The check
+        now names the wider end's yard too; what passes is unchanged. The 0/0 and 35.01 ft example notes say why each
+        fails under every reading (round 6).
+    - field: notes
+      by: Claude for Ben (review round 7, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review rounds 4 to 7 (PR #639): the title, the notes and the check's order now say what the rule holds: one end
+        needs 10 ft (plus the §325-16C bonus) with its eave at 8 ft under every reading, the other end's minimum is
+        open (10, 5 or 0 ft; §5.8, and §5.25 for the bonus on a 0 ft side), so a pass needs both ends at it. The check
+        now names the wider end's yard too; what passes is unchanged. The 0/0 and 35.01 ft example notes say why each
+        fails under every reading (round 6).
+    - field: check
+      by: Claude for Ben (review round 7, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review rounds 4 to 7 (PR #639): the title, the notes and the check's order now say what the rule holds: one end
+        needs 10 ft (plus the §325-16C bonus) with its eave at 8 ft under every reading, the other end's minimum is
+        open (10, 5 or 0 ft; §5.8, and §5.25 for the bonus on a 0 ft side), so a pass needs both ends at it. The check
+        now names the wider end's yard too; what passes is unchanged. The 0/0 and 35.01 ft example notes say why each
+        fails under every reading (round 6).
   - id: R-2c.rear_yard
     kind: rule
     topic: dimensions
@@ -2405,8 +2447,8 @@ rules:
           unattached side, and the chart sets an attached dwelling's side yard only on its unattached sides (p.3 notes 14
           and 15), so its eaves may reach those lines; a unit at an end of the row needs 10 ft on its open end, less the
           2 ft an eave may project. Gordium can't tell which this is. (A whole row on one lot, which the architect
-          states, is held to that at one end by the rule “A whole attached row on one lot: 10 ft at one end (chart
-          p.3, note 14)”.)
+          states, is held to that at one end, the other end reviewed,
+          by the rule “Whole attached row on one lot: one end 10 ft, other open (chart p.3, note 14)”.)
       - when: >-
           use in ["one_family_detached_zero_lot_line", "one_family_semi_detached", "one_family_attached"]
           and front_yard_eaves >= 10 + max(building_height - 35, 0)-2
@@ -2504,7 +2546,7 @@ rules:
     examples:
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
         expect: needs_review
-        note: a row house's walls and eaves on its side lot lines; a middle unit has no unattached side, an end unit needs 10 less 2 ft; a whole row on one lot is for the rule “A whole attached row on one lot, 10 ft at one end” (citation audit)
+        note: a row house's walls and eaves on its side lot lines; a middle unit has no unattached side, an end unit needs 10 less 2 ft; a whole row on one lot is for the rule “Whole attached row on one lot, one end 10 ft, other open” (citation audit)
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 37}
         expect: needs_review
         note: 37 ft, the band's edge (35 ft plus the 2 ft an eave may project); front eaves 12 against 10 + 2 - 2, rear 48 against 25 + 2 - 2 (review round 1)
@@ -2846,6 +2888,20 @@ rules:
         states, fails under the new rule “A whole attached row on one lot: 10 ft at each end (chart p.3, note 14)”. Its
         3-of-3 and counts examples move there.
 
+    - field: review_when
+      by: Claude for Ben (review round 7, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review rounds 4 to 7 (PR #639): the rule “Whole attached row on one lot: one end 10 ft, other open (chart p.3, note 14)” fails a whole row on one lot only where no end has
+        10 ft (plus the §325-16C bonus) with its eave at 8 ft (plus the bonus), and needs review where one end does and
+        the other doesn't; its title changed to say so. This rule's words naming it changed with it; no outcome changes.
+    - field: examples
+      by: Claude for Ben (review round 7, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review rounds 4 to 7 (PR #639): the rule “Whole attached row on one lot: one end 10 ft, other open (chart p.3, note 14)” fails a whole row on one lot only where no end has
+        10 ft (plus the §325-16C bonus) with its eave at 8 ft (plus the bonus), and needs review where one end does and
+        the other doesn't; its title changed to say so. This rule's words naming it changed with it; no outcome changes.
   - id: R-2c.accessory_buildings
     kind: rule
     topic: dimensions
