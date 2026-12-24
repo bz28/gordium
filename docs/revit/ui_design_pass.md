@@ -397,7 +397,7 @@ five status glyphs, show (crosshair), select (cursor), open law (book), properti
 | Open the law at its page | `Process.Start` with `UseShellExecute` on a PDF `#page=` or a URL | .NET | needs the worker to send the source file and page with each quote |
 | Icons that follow the theme | `PushButtonData.LargeImage` and Revit 2024's theme-aware ribbon images | 2024 | light and dark PNGs |
 | Smooth long lists | `ListBox` with `VirtualizingStackPanel`, `DataTemplate`s | WPF | 500 rows stay instant; today's nested Expanders build everything opened |
-| .NET 8 (2025-2026) and .NET 10 (2027) | plain WPF, no third-party UI kit | | nothing here needs one |
+| .NET 10 (Revit 2027; the .NET 8 / Revit 2026 build was dropped, GOD-123) | plain WPF, no third-party UI kit | | nothing here needs one |
 
 Not feasible or not worth it: a web view inside the pane (WebView2 can conflict with Revit's own copy and adds a
 browser to the add-in); scrolling Properties to a field; colouring elements in the view through overrides (a model
