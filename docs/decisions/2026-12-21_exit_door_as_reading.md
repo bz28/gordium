@@ -47,8 +47,12 @@ to the same lesson: the simple, safe superset with an honest "to confirm".
 
 - A door refused before Revit was last closed is blank, so it is suggested again after the next check. Accepting it is
   still the architect's click on a visible suggestion with its reason.
-- The suggestion is the last check's reading ("the last check's reading: …"), kept until the next check: a ground or
-  floor changed since shows the reason as it was until then.
+- The suggestion is the last check's reading ("the last check's reading: …"), held as the readings of none are
+  (ExitDoorReadings.cs, ExitDoorsHeld; the merge review of #585 and #607): offered only while the model is the one read
+  (never on a workshared project or one with links, nor after the design option or the phases change), and
+  dropped by any change to the model that changes the check (a stair moved, a door changed, the ground regraded, a
+  Setup Save or Accept too) until the next check reads it again. A mark accepted is the architect's own from then on:
+  the check traces the door to outside again, but trusts it to stand at the level of exit discharge, as any marked one.
 - A stair whose door straight outside is offered is never a candidate for 1028.2 exception 1's discharge through the
   level (it may have a door out of its own), also after the architect refuses that door (a blank is all the worker
   sees): its figures stay needs review. The safe side; the credit is switched off for now anyway

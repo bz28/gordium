@@ -131,7 +131,32 @@ public sealed class ExitDoorReadingsTests
         // the flow keeps each Exit pick's refusal and suggests only the doors not refused (ExitRefusals, tested below)
         Assert.Contains("ExitPicked(_doc, id, word);", flow, StringComparison.Ordinal);
         Assert.Contains("_doc is null ? null : ExitDoorsOffered(_doc));", flow, StringComparison.Ordinal);
-        Assert.Contains("Refused.Offered(Key(doc), ExitDoors.TryGetValue(Key(doc), out var outs) ? outs : null)", flow, StringComparison.Ordinal);
+        Assert.Contains("Refused.Offered(Key(doc), ExitDoors.TryGetValue(Key(doc), out var outs) ? outs.Offered(CheckProjectCommand.ReadingsContext(doc)) : null)", flow, StringComparison.Ordinal);
+    }
+
+    /// <summary>The merge review of #585 and #607 (two skeptics): the doors out were kept until the next check whatever
+    /// changed, and on a workshared project or one with links, where the readings of none are never offered; a stair
+    /// moved or the ground regraded since, Accept could write a mark the check had read on another model. Held as the
+    /// readings of none are now. Fails on revert.</summary>
+    [Fact]
+    public void The_doors_out_are_offered_only_on_the_model_they_were_read_on()
+    {
+        var doors = new Dictionary<string, string>(StringComparer.Ordinal) { ["d22"] = "Stair 1's door straight out" };
+        var held = new ExitDoorsHeld(doors, "ctx-a");
+        Assert.Same(doors, held.Offered("ctx-a"));
+        Assert.Null(held.Offered("ctx-b"));                     // a design option switched, a link loaded since
+        Assert.Null(held.Offered(null));                        // a workshared project, one with links: never
+        Assert.Null(new ExitDoorsHeld(doors, null).Offered(null));
+        // a change that changes the check drops them (a Setup Save or Accept among them); the pane's own marks writes don't
+        Assert.Null(ExitDoorsHeld.AfterChange(held, ["Move"], committed: true));
+        Assert.Null(ExitDoorsHeld.AfterChange(held, [ResultRows.OwnTransactions.First()], committed: false));
+        Assert.Same(held, ExitDoorsHeld.AfterChange(held, [ResultRows.OwnTransactions.First()], committed: true));
+        // the flow holds them so: stored only with a context, dropped by a change and by a change it can't follow
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"))
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("if (exitDoors is { Count: > 0 } && readingsContext is not null)\n            ExitDoors[Key(doc)] = new ExitDoorsHeld(exitDoors, readingsContext);", flow, StringComparison.Ordinal);
+        Assert.Contains("if (ExitDoors.TryGetValue(key, out var outs) && ExitDoorsHeld.AfterChange(outs, transactions, committed) is null)\n            ExitDoors.Remove(key);", flow, StringComparison.Ordinal);
+        Assert.Contains("ExitDoors.Clear();", flow, StringComparison.Ordinal);
     }
 
     [Fact]

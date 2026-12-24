@@ -58,3 +58,23 @@ public sealed class ExitRefusals
         return read.Where(kv => !refused.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
     }
 }
+
+/// <summary>The last check's stairs' doors out (<see cref="ExitDoorReadings"/>), held as the readings of none are
+/// (<see cref="NoneReadings.Held"/>; the merge review of #585 and #607, two skeptics): with the model's state no change
+/// event marks as the check read it (<c>Context</c>: the add-in's ReadingsContext, null on a workshared project or one
+/// with links), offered only while that state is the one now, and dropped by any change that changes the check
+/// (<see cref="AfterChange"/>: a stair moved, a door changed, the ground regraded since), so a suggestion the architect
+/// may Accept never rests on a model that is no longer the one read.</summary>
+public sealed record ExitDoorsHeld(IReadOnlyDictionary<string, string> Doors, string? Context)
+{
+    /// <summary>The doors still offered with the model's state <paramref name="context"/> now: none where either isn't
+    /// known or the two differ.</summary>
+    public IReadOnlyDictionary<string, string>? Offered(string? context) =>
+        Context is null || Context != context ? null : Doors;
+
+    /// <summary>The held doors after a change to the model (Revit's DocumentChanged): dropped once the change changes the
+    /// check (<see cref="ResultRows.ChangesTheCheck"/>: only the pane's own marks, street and hand-check writes don't; a
+    /// Setup Save or Accept does, as for the readings of none, so the doors left are suggested again by the next check).</summary>
+    public static ExitDoorsHeld? AfterChange(ExitDoorsHeld? held, IReadOnlyCollection<string> transactions, bool committed) =>
+        held is null || ResultRows.ChangesTheCheck(transactions, committed) ? null : held;
+}

@@ -171,9 +171,11 @@ internal static class SetupRun
                                  string? readingsContext = null, IReadOnlyDictionary<string, string>? exitDoors = null)
     {
         // the stairs' doors out read, not marked (GOD-98), from a check that wasn't stale only: suggested on Exits until
-        // the next check, written only by Accept; an answer with none (or a stale one) keeps none
-        if (exitDoors is { Count: > 0 })
-            ExitDoors[Key(doc)] = exitDoors;
+        // the next check, written only by Accept, and only while the model is the one read (ExitDoorsHeld: held with
+        // the readings' context, dropped by a change; never on a workshared project or one with links); an answer with
+        // none (or a stale one, or no context) keeps none
+        if (exitDoors is { Count: > 0 } && readingsContext is not null)
+            ExitDoors[Key(doc)] = new ExitDoorsHeld(exitDoors, readingsContext);
         else if (answered)
             ExitDoors.Remove(Key(doc));
         // what the model read to show none of (GOD-97), from a check that wasn't stale only: offered until the next check
@@ -233,14 +235,14 @@ internal static class SetupRun
     private static readonly Dictionary<string, NoneReadings.Held> Readings = new(StringComparer.Ordinal);
 
     /// <summary>The stairs' doors out each project's last check read, not marked (GOD-98), by project.</summary>
-    private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> ExitDoors = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, ExitDoorsHeld> ExitDoors = new(StringComparer.Ordinal);
 
     /// <summary>The doors the architect refused as exits, by project (<see cref="ExitRefusals"/>).</summary>
     private static readonly ExitRefusals Refused = new();
 
     /// <summary>The project's doors out to suggest: the last check's, less any the architect refused.</summary>
     internal static IReadOnlyDictionary<string, string>? ExitDoorsOffered(Document doc) =>
-        Refused.Offered(Key(doc), ExitDoors.TryGetValue(Key(doc), out var outs) ? outs : null);
+        Refused.Offered(Key(doc), ExitDoors.TryGetValue(Key(doc), out var outs) ? outs.Offered(CheckProjectCommand.ReadingsContext(doc)) : null);
 
     /// <summary>Keeps or ends the architect's refusal of a door as an exit (<see cref="ExitRefusals.Picked"/>).</summary>
     internal static void ExitPicked(Document doc, string door, string? word) => Refused.Picked(Key(doc), door, word);
@@ -444,10 +446,19 @@ internal static class SetupRun
         var key = Key(doc);
         if (Readings.TryGetValue(key, out var held) && NoneReadings.AfterChange(held, transactions, committed) is null)
             Readings.Remove(key);
+        // the stairs' doors out the same way (the merge review of #585 and #607): a stair moved, a door changed, the
+        // ground regraded since the check, none suggested until the next check
+        if (ExitDoors.TryGetValue(key, out var outs) && ExitDoorsHeld.AfterChange(outs, transactions, committed) is null)
+            ExitDoors.Remove(key);
     }
 
-    /// <summary>Every project's readings of none dropped (a change that couldn't be followed: fail closed).</summary>
-    internal static void ForgetReadings() => Readings.Clear();
+    /// <summary>Every project's readings of none, and its stairs' doors out, dropped (a change that couldn't be followed: fail
+    /// closed).</summary>
+    internal static void ForgetReadings()
+    {
+        Readings.Clear();
+        ExitDoors.Clear();                                   // the stairs' doors out the check read too
+    }
 
     /// <summary>The project shown in the form changed (Revit's DocumentChanged: a value set in Properties after Select
     /// them, an undo): its marks read again through the panel's ExternalEvent, once however many changes came, and the
