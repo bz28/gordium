@@ -214,7 +214,7 @@ public static class TickBoxes
     /// <summary>Under a sleeping room's openings with none ticked: it needs review until one is marked.</summary>
     public static string NoneMarked(string key) => key == ExitDoorKey
         ? "None ticked: needs review until you mark one."
-        : "No escape window ticked: needs review until you mark one.";
+        : "No escape opening ticked: needs review until you mark one.";
 
     /// <summary>A mark's name without "Gordium: " ("Can be locked").</summary>
     public static string Short(MarkDefinition mark)

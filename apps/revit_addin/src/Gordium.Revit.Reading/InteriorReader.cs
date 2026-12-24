@@ -2008,6 +2008,12 @@ public static class InteriorReader
             why = "its clear height isn't confirmed on its type, so how high its clear opening's bottom could be isn't known (its ground isn't read)";
             return null;
         }
+        // a test stamp's height is made up: never a bound (GOD-74, as the clear opening itself: TestStamped)
+        if (ClearStamp.IsTest(Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))))
+        {
+            why = "its clear height rests on a test stamp (the trial's Record houses, a made-up size), so how high its clear opening's bottom could be isn't known (its ground isn't read)";
+            return null;
+        }
         if (rec.Placed is not { Count: > 0 } placed)
         {
             why = "its drawn geometry couldn't be read, so where its clear opening's bottom lies isn't known (its ground isn't read)";
@@ -2176,10 +2182,10 @@ public static class InteriorReader
                   $"as placed ({ClearStamp.Inches(width)} by {ClearStamp.Inches(height)})";
             return null;
         }
-        return new JsonObject { ["width"] = clearWidth, ["height"] = clearHeight, ["source"] = now.Source };
+        return TestStamped(e, new JsonObject { ["width"] = clearWidth, ["height"] = clearHeight, ["source"] = now.Source });
     }
 
-    private static string? MappedName(string? stamp)
+    internal static string? MappedName(string? stamp)
     {
         try
         {
@@ -2263,12 +2269,23 @@ public static class InteriorReader
                   $"{ClearStamp.Inches(low - sillLine)} to {ClearStamp.Inches(high - sillLine)})";
             return null;
         }
-        return new JsonObject
+        return TestStamped(e, new JsonObject
         {
             ["width"] = clearWidth,
             ["height"] = clearHeight,
             ["bottom"] = t.Apply(new Xyz(at.X, at.Y, bottom)).Z,
             ["source"] = now.Source,
-        };
+        });
+    }
+
+    /// <summary><paramref name="clear"/>, said to rest on a test stamp where its type's stamp is one (<c>test_stamp</c>:
+    /// the trial's Record houses, a made-up size; ClearStamp.IsTest). The checker then measures nothing from it, so every
+    /// rule that needs it is needs review, never a pass (GOD-74 live re-check: four doors "complied" with BCNYS 1010.1.1
+    /// on a made-up size). Sent rather than left out, so the reason names the test stamp.</summary>
+    internal static JsonObject TestStamped(MarkedElement e, JsonObject clear)
+    {
+        if (ClearStamp.IsTest(Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))))
+            clear["test_stamp"] = true;
+        return clear;
     }
 }

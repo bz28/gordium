@@ -19,8 +19,9 @@ table the PR's Test Plan quotes:
     python apps/revit_addin/tools/evals/question_counts.py <out folder>
     dotnet run --project apps/revit_addin/tools/question_counts -c Release -- <out folder>/manifest.json
 
-The answers are made by whichever checker Python imports; `-p:GordiumSrc=<a checkout's apps/revit_addin/src>` on the
-second step counts with another checkout's pane code (main's, for a before-and-after).
+The answers are made by this checkout's checker (the tool stops when Python imports another checkout's: run that
+checkout's own copy for its answers); `-p:GordiumSrc=<a checkout's apps/revit_addin/src>` on the second step counts
+with another checkout's pane code (main's, for a before-and-after).
 """
 
 from __future__ import annotations
@@ -55,9 +56,11 @@ def answered(request: dict) -> dict:
     if unpublished:
         raise SystemExit("a rulebook isn't published: " + "; ".join(unpublished))
     from design_checker.__main__ import answer
+    from design_checker.recorders import refuse_dropped
     got = answer(request)
     if not isinstance(got, dict) or got.get("ok") is not True:
         raise SystemExit(f"the checker gave no result: {json.dumps(got)[:1000]}")
+    refuse_dropped(got)                  # an answer short of a law: never written (GOD-185)
     return got
 
 
@@ -77,4 +80,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     sys.exit(main(sys.argv[1:]))

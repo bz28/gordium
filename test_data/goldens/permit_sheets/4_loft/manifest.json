@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "71c6bb38f5e6957141da79c435b6b815c7ffa8260c24ec10f429890e8171d19f",
-  "G-001.svg": "148af283e48fd5dc965a62ae9aa7d73dbb17484fd41de0297005362ef1a044d9",
-  "G-002.svg": "12091c5960186b3072a2a3ee118e0fb3e9bd6277fa82c33f10feb8da53fdace3",
-  "LS-101.svg": "75c1d80c19b7ff2485f50bc6ef40f6f3c1bb3070191e57bbe4410dfe6975cf7e",
-  "LS-102.svg": "3c954d787e445eb9b55997eed3caa296d17abaeb87303ba95789d661bd4ec35d",
-  "code_analysis.csv": "99357abe1639a864beba0424088ad1bd368be9659d53f868f51176e0c52435d0",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "0046425485df45e95c9118d98bf6711bb34e5ee03da8cffb4531040fc1512694"
+  "A-601.svg": "e1213497faac8a40e9a8702ca7a2fee573685538f2753dd195052cc99dd468df",
+  "G-001.svg": "28aa3924023da9cf53b0652aa2fb44617393960f114303b930ac7ca14c59521a",
+  "G-002.svg": "340b4055165675ba427a1f2b68e7658d8e282a2cb6aef2f5afd05f1d6498c043",
+  "LS-101.svg": "e8bf4b5aff34faa0e63e369bc1b4db2715380c0c547fb3af300f8e98efcc6571",
+  "LS-102.svg": "246e6a0386467ba32752b6452729e3663bbaba5976f52fe397fee6f214f76c9f",
+  "code_analysis.csv": "67069a3a3c4bf97c698b4d9c20dfe33d09eaf35a7ace2e1f4646aa4655163b1a",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "bff947c706b629a548684d49b8175c4817f4cfe2ad9785b7dc9323b56cb5905b"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd640fa0"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "b1dd37ef26dac52195cfd238acc7a5e32233f5ac31d2a5de66191e332dc6ed27"
+  "new_york/ithaca_city": "c6a1956c2556428447d07b1aa91f79023703ad6c04ea4684d4c45d9c9a5e5f20"
  },
- "worker_fingerprint": "30aed775204d41e09bfa0898e2183f9f78d32922c9ea1d0ed364c4af7518d32c"
+ "worker_fingerprint": "7f0e6d8b576b565da41e0ee3d9ca5d562bb802c4cbc61934b032eaa34a57e7f4"
 }

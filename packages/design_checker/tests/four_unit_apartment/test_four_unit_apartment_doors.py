@@ -45,6 +45,24 @@ def test_a_door_with_no_stated_clear_opening_is_never_sized_from_its_leaf(got):
     assert stated["results"][WIDTH] == present.REVIEW and stated["results"][HEIGHT] == present.REVIEW
 
 
+def test_a_door_on_a_test_stamp_is_never_sized_from_its_made_up_size(got):
+    """GOD-74 live re-check: a door type stamped by the Revit trial's Record houses (a made-up size, not an
+    architect's) gave "Door clear width at least 32 in (BCNYS 1010.1.1): complies". The add-in says so (`test_stamp`),
+    and both size rows need review, naming the test stamp, never a pass; the same door without it complies."""
+    desc = build.interior_of()
+    for d in desc["doors"]:
+        d["leaves"] = 1
+    door = desc["doors"][0]
+    sized = _check(desc, egress.measure_routes(desc, ground=FLAT))
+    assert {r["outcome"] for r in sized["rows"] if r["rule"] in (WIDTH, HEIGHT) and r["id"] == door["id"]} == {"pass"}
+    door["stated_clear"] = {**door["stated_clear"], "test_stamp": True}
+    stamped = _check(desc, egress.measure_routes(desc, ground=FLAT))
+    mine = [r for r in stamped["rows"] if r["rule"] in (WIDTH, HEIGHT) and r["id"] == door["id"]]
+    assert len(mine) == 2 and {r["outcome"] for r in mine} == {"needs_review"}
+    assert all("test stamp" in str(r) for r in mine), mine
+    assert stamped["results"][WIDTH] == present.REVIEW and stamped["results"][HEIGHT] == present.REVIEW
+
+
 # ---- section group 6b (2026-11-25): door kind and swing --------------------------------------------------------------
 
 KIND, SWING = "general.bc_1010_1_2_door_types", "general.bc_1010_1_2_1_direction_of_swing"
@@ -134,19 +152,20 @@ PANIC = "general.bc_1010_2_8_panic_hardware"
 
 
 def test_panic_hardware_as_sent_and_with_each_doors_hardware_stated(got):
-    """Before: 1010.2.8 complies on every door, its hardware not stated: it asks panic or fire exit hardware only in
-    Groups A, E and H, and the building is one group, R-2 (a classification settles it, the code's own words: never
-    "met as stated", the coordinator's decision of 2026-11-30). After, every door stated latched by an ordinary latch:
-    still every door complies, and nothing else changes; 1010.2.8.1's refrigeration rooms need review (special egress
-    spaces not stated), and 1010.2.13's controlled egress (Groups I-1 and I-2) doesn't apply."""
-    assert got["results"][PANIC] == "pass"
+    """Before: 1010.2.8 doesn't apply on any door, its hardware not stated: it asks panic or fire exit hardware only
+    in Group H, and in Groups A and E where a room serves 50 or more, and the building is one group, R-2 (a
+    classification settles it, the code's own words: never "met as stated", the coordinator's decision of 2026-11-30;
+    not a pass, nothing of the door being checked: the 2026-12-21 correctness audit). After, every door stated latched
+    by an ordinary latch: still it doesn't apply, and nothing else changes; 1010.2.8.1's refrigeration rooms need
+    review (special egress spaces not stated), and 1010.2.13's controlled egress (Groups I-1 and I-2) doesn't apply."""
+    assert got["results"][PANIC] == "not_applicable"
     rows = [r for r in got["rows"] if r["rule"] == PANIC]
-    assert len(rows) == 10 and {r["outcome"] for r in rows} == {"pass"}
+    assert len(rows) == 10 and {r["outcome"] for r in rows} == {"not_applicable"}
     assert got["results"]["general.bc_1010_2_8_1_refrigeration_machinery_rooms"] == present.REVIEW
     assert got["results"]["general.bc_1010_2_13_controlled_egress"] == "not_applicable"
     desc = build.interior_of()
     for d in desc["doors"]:
         d["hardware"] = "latch"
     stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
-    assert {r["outcome"] for r in stated["rows"] if r["rule"] == PANIC} == {"pass"}
+    assert {r["outcome"] for r in stated["rows"] if r["rule"] == PANIC} == {"not_applicable"}
     assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == set()

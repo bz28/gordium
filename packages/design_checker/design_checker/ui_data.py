@@ -630,8 +630,22 @@ def asks_of(item: dict, ctx: dict) -> list[dict] | None:
                      "headline": said if isinstance(said, str) and said.strip() else _scope_headline(f),
                      "why": str(item.get("reason") or ""), "elements": [], "field": _scope_field(f)} for f in facts]
         kind = (ctx.get("rule_kinds") or {}).get(item.get("rule"))
-        return _deduped([_from_cause(c, kind, _not_yet_line(item)) for c in item.get("causes") or []])
+        return _method_first(_deduped([_from_cause(c, kind, _not_yet_line(item)) for c in item.get("causes") or []]))
     return _zoning_asks(item, ctx)
+
+
+METHOD_FIELD, LEVEL_FIELD = "building.existing_building_method", "building.alteration_level"
+
+
+def _method_first(asks: list[dict]) -> list[dict]:
+    """A row's asks less the alteration level's where it asks the method too (GOD-81): the level is read only under the
+    work area method (existing_work.level_read), so while the method isn't settled the method is asked first, never a
+    level that would be set aside unread (the Setup form doesn't ask it then either: ExistingWorkFacts.Level). Answered
+    Work area, the row asks the level on the next check; any other method takes the rows that read it away. Asks only:
+    the row's status is unchanged."""
+    if not any(a.get("field") == METHOD_FIELD for a in asks):
+        return asks
+    return [a for a in asks if a.get("field") != LEVEL_FIELD]
 
 
 def _owned(ask: dict, rule_kind: str | None) -> dict:
