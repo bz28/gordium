@@ -49,6 +49,36 @@ public sealed class TrialLogTests : IDisposable
     }
 
     [Fact]
+    public void A_log_already_three_times_the_cap_keeps_at_most_the_cap_from_a_line_s_start()
+    {
+        // a log written before the cap (16 GB on the trial laptop): 3,000 bytes of 7-byte lines against a 1,000 cap
+        var old = Enumerable.Range(0, 429).Select(i => $"l{i:00000}").ToList();
+        File.WriteAllText(Log, string.Join("\n", old) + "\n");
+        Assert.Equal(3003, new FileInfo(Log).Length);
+        TrialLog.Append(Log, "new", maxBytes: 1000);
+        var previous = TrialLog.PreviousPath(Log);
+        Assert.True(new FileInfo(previous).Length <= 1000);
+        var kept = Lines(previous);
+        // whole lines only, the newest ones, ending with the old log's last line; nothing else left beside it
+        Assert.All(kept, l => Assert.Contains(l, old));
+        Assert.Equal(old[^kept.Length..], kept);
+        Assert.Equal(1000 / 7, kept.Length);
+        Assert.Equal(["new"], Lines(Log));
+        Assert.Equal(["results.jsonl", "results.previous.jsonl"],
+                     Directory.GetFiles(_folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_cut_that_starts_exactly_on_a_line_keeps_that_line()
+    {
+        // 10 lines of 10 bytes, cap 50: the last 50 bytes are exactly the last 5 lines
+        var old = Enumerable.Range(0, 10).Select(i => $"line_{i:0000}").ToList();
+        File.WriteAllText(Log, string.Join("\n", old) + "\n");
+        TrialLog.Append(Log, "new", maxBytes: 50);
+        Assert.Equal(old[5..], Lines(TrialLog.PreviousPath(Log)));
+    }
+
+    [Fact]
     public void A_line_bigger_than_the_cap_is_still_written()
     {
         var big = new string('x', 1000);

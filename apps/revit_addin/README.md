@@ -979,7 +979,8 @@ valid PNG at both sizes in both themes, never the pass green).
 Each button appends one JSON line to `%LOCALAPPDATA%\Gordium\trial\results.jsonl` (timings, the worker's
 `about`, every row that differs), so the trial's numbers are read from a file, not off the screen. The log is kept
 to a size (GOD-187: it once grew to 16 GB): past 64 MB it starts afresh, the file before it kept as
-`results.previous.jsonl` (one only), and no line is ever dropped (a move that fails is said once in a
+`results.previous.jsonl` (one only; a log already bigger than that when it first rolls, as every log written before
+the cap is, keeps only its last 64 MB there), and no line is ever dropped (a move that fails is said once in a
 `log_roll_failed` line). A check's whole answer is not in its log line: **the full answer is kept for the last 5
 checks**, in `%LOCALAPPDATA%\Gordium\reports\check_<time>.answer.json` beside that check's workbook (a check
 asked for by file, which has no workbook, takes one of the 5 places too), and the

@@ -11,7 +11,8 @@ namespace Gordium.Revit.Reading;
 /// cap. The line being written is never dropped: when the file can't be moved (another program has it open without
 /// letting it be moved, such as a script reading it at that moment), the line is appended anyway, the move tried again
 /// by the next line, and the first such failure said in a <c>log_roll_failed</c> line; a line bigger than the cap is
-/// written whole. Each check's whole answer is kept beside its workbook instead
+/// written whole. A log already bigger than the cap when it rolls (written before there was one) keeps only its last
+/// <see cref="MaxBytes"/> as the previous file (<see cref="KeepTail"/>). Each check's whole answer is kept beside its workbook instead
 /// (<see cref="KeepAnswer"/>), with the newest checks' files only.
 /// </summary>
 public static class TrialLog
@@ -57,7 +58,11 @@ public static class TrialLog
             {
                 var size = new FileInfo(path) is { Exists: true } file ? file.Length : 0;
                 if (size > 0 && size + bytes.Length > maxBytes)
+                {
                     File.Move(path, PreviousPath(path), overwrite: true);
+                    if (size > maxBytes)
+                        KeepTail(PreviousPath(path), maxBytes);
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -76,6 +81,47 @@ public static class TrialLog
             }
             using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
             stream.Write(bytes, 0, bytes.Length);
+        }
+    }
+
+    /// <summary>A previous file bigger than the cap (a log written before there was one: 16 GB on the trial laptop)
+    /// cut to its last <paramref name="maxBytes"/> at most, from a line's start, so the first roll frees the disk
+    /// rather than keeping it all for one more roll (kept whole when its last line alone is bigger than the cap); when it can't be cut it is deleted (the previous file is a
+    /// convenience, not a record), and when it can't be deleted either it stays, as a roll that failed would.</summary>
+    private static void KeepTail(string previous, long maxBytes)
+    {
+        var part = previous + ".part";
+        try
+        {
+            using (var source = new FileStream(previous, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var start = source.Length - maxBytes;
+                source.Seek(start - 1, SeekOrigin.Begin);
+                // at a line's start when the byte before it ends a line; else from the next line's start
+                if (source.ReadByte() != '\n')
+                    for (int b; (b = source.ReadByte()) != -1 && b != '\n';)
+                    {
+                    }
+                // no whole line in the tail (its last line alone is bigger than the cap): kept whole, as such a line
+                // always is (review round 4: it was cut to nothing)
+                if (source.Position >= source.Length)
+                    return;
+                using var tail = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
+                source.CopyTo(tail);
+            }
+            File.Move(part, previous, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            try
+            {
+                File.Delete(part);
+                File.Delete(previous);
+            }
+            catch (Exception again) when (again is IOException or UnauthorizedAccessException)
+            {
+                // left as it is: the next roll replaces it
+            }
         }
     }
 
