@@ -48,7 +48,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none
+from model_measurement.interior import has_none, moot, none_readings
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -62,8 +62,8 @@ from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
-from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, set_aside,
-                             setup_facts)
+from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, recorders,
+                             set_aside, setup_facts, units_at_most)
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -342,8 +342,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured, found.get("folder"))
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
-        block = {**{k: values[k] for k in code_scope.FACTS if k in values},
-                 **(building if isinstance(building, dict) else {})}
+        # the facts stated as the law reads them: a level set aside unread (existing_work.without_level, GOD-81) is no
+        # answer, so its rows still ask and Setup's counts are those with no level (review round 1 of #616, finding A)
+        seen, seen_values = existing_work.without_level(building, values) if law.get("runs_for") else (building, values)
+        block = {**{k: seen_values[k] for k in code_scope.FACTS if k in seen_values},
+                 **(seen if isinstance(seen, dict) else {})}
         stated = {k for k, v in block.items() if k in code_scope.FACTS and v is not None}   # stated, or unreadable
         mine = _law_items(law, measured, law_values, law_allowed, rows, results, stated) \
             if not waiting or law["problems"]             else [_waiting_item(law)]
@@ -388,7 +391,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                          "rules": len(law["rules"]), "rulebook": _shown(law["rulebook"]),
                          "problems": list(law["problems"])})
     measured = next(iter(readings.values()), None)
+    dropped = dropped_laws(run)
     return {"sections": sections, "items": items, "rows": rows, "results": results, "waiting": waiting,
+            # each law run here whose rules couldn't be used, with why (recorders.py: no recorder writes an answer
+            # while it isn't empty); only where one was, so an answer with every law used is as it was
+            **({recorders.DROPPED: dropped} if dropped else {}),
             "interior": None if measured is None else {k: measured[k] for k in ("parts", "problems", "not_checked",
                                                                                 "has_none")},
             "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {}),
@@ -413,10 +420,23 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                and (shown := has_none.below_entrance(interior)) else {}),
             **({"has_none_not_used": refused} if isinstance(interior, dict)
                and (refused := has_none.not_taken(interior)) else {}),
+            # what the model shows none of, where nothing is claimed (none_readings.py; GOD-97): readings the Revit
+            # checklist offers beside each tick, stated only by the architect's click. Words only: no row reads them
+            **({"none_readings": offered} if isinstance(interior, dict)
+               and (offered := none_readings.readings(interior)) else {}),
             # how each Setup fact settles rules (setup_facts.settling_detail; eval 2026-12-15, C6): the Revit Setup
             # form asks the building checklist's biggest first (plan A3) by the rules an answer settles on its own;
             # words only: an order, never part of a verdict (_fact_rules)
             **_fact_rules(settle_rules)}
+
+
+def dropped_laws(run: list) -> list[dict]:
+    """[{law: its key, title, why: [each reason], certificate: True where its frozen copy (published.frozen) was the
+    reason}] for each law run whose rules weren't used (a certificate missing or stale, no rulebook, a rulebook that
+    can't be read): its answer is one needs-review item saying so, never a pass, but an answer short of a whole law,
+    which no recorder may keep as if it were the checker's whole answer (GOD-185)."""
+    return [{"law": law["key"], "title": law["title"], "why": list(law["problems"]),
+             "certificate": bool(law.get("unpublished"))} for law in run if law["problems"]]
 
 
 def _fact_rules(kept: dict | None) -> dict:
@@ -428,9 +448,13 @@ def _fact_rules(kept: dict | None) -> dict:
     facts those rules read, the most shared first}}, where any;
     `setup_fact_whole`: the facts whose answer moves the governing code, an occupant load or the routes' own measuring
     (any rule may move: never a number, as every rule of the laws run would say far more than ever moves: the eval
-    saw Assembly spaces said 907 rules where answering all 25 lines moved 200)."""
+    saw Assembly spaces said 907 rules where answering all 25 lines moved 200);
+    `setup_fact_rules_same`: {fact: the other facts whose answer alone settles exactly the same rules, sorted}, where
+    any (T10: two lines each said "settles 62 rules" where it is one set of 62, read as 124; the form says "the same 62
+    rules as ..." instead)."""
     if kept is None:
-        return {"setup_fact_rules": None, "setup_fact_rules_with": None, "setup_fact_whole": None}
+        return {"setup_fact_rules": None, "setup_fact_rules_with": None, "setup_fact_whole": None,
+                "setup_fact_rules_same": None}
     alone, with_, whole = {}, {}, []
     for fact, d in sorted(kept.items()):
         if d["any"]:
@@ -444,7 +468,19 @@ def _fact_rules(kept: dict | None) -> dict:
                 for o in others:
                     shared[o] = shared.get(o, 0) + 1
             with_[fact] = {"rules": len(more), "with": sorted(shared, key=lambda o: (-shared[o], o))}
-    return {"setup_fact_rules": alone, "setup_fact_rules_with": with_, "setup_fact_whole": whole}
+    return {"setup_fact_rules": alone, "setup_fact_rules_with": with_, "setup_fact_whole": whole,
+            "setup_fact_rules_same": _same_rules(kept) or None}
+
+
+def _same_rules(kept: dict) -> dict:
+    """{fact: the other facts whose "alone" rules are exactly its own (a set of one or more), sorted}, only facts
+    sharing one: two answers that each settle the same rules settle them once, never twice as many."""
+    by_set = {}
+    for fact, d in kept.items():
+        if not d["any"] and d["alone"]:
+            by_set.setdefault(frozenset(d["alone"]), []).append(fact)
+    return {f: sorted(o for o in facts if o != f)
+            for facts in by_set.values() if len(facts) > 1 for f in sorted(facts)}
 
 
 def _facts_unread(would: list, scope: dict | None, values: dict, building, allowed: dict, folder, interior) -> list | None:
@@ -598,7 +634,8 @@ def _stairs_and_guards(interior, stated_stories=None) -> dict:
 
 
 # the interior measuring's sleeping rooms and escape openings the Building Code reads (section group 8a: 1031,
-# emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims
+# emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims (but
+# the building's stated no-basement claim, which decides which blank escape marks are moot: _moot_claims, GOD-94)
 BUILDING_ESCAPE_KINDS = ("sleeping_room", "emergency_escape_opening")
 # and every window of the openings (section group 7f: 1015.8, window openings), measured on its own
 # (model_measurement/interior/windows.py), read with them
@@ -615,7 +652,9 @@ def _reads_escape(law: dict) -> bool:
 def _escape_openings(interior, stated_stories=None) -> dict:
     """The interior measuring of the description's rooms and escape openings alone (BUILDING_ESCAPE_KINDS): run on
     the description with its doors given as none, its stairs and guards left out, and no `has_none` (a house's
-    claims, never a building's), so its only parts and problems are the sleeping rooms' and openings' own (the
+    claims, never a building's: none makes a part; only the whole description's stated no-basement claim decides
+    which blank escape marks are moot, _moot_claims, GOD-94), so its only parts and problems are the sleeping rooms'
+    and openings' own (the
     measuring's "weren't read" for the stairs and guards left out is dropped: _stairs_and_guards reads those). Never
     "stairs: []" forced in: an empty list of stairs says the building has none, which the measuring checks against
     its floors (#279), a needs-review line about stairs this reading never gives. A sleeping room is only a room
@@ -632,7 +671,7 @@ def _escape_openings(interior, stated_stories=None) -> dict:
         left_out = tuple(InteriorStop("not_read", what=k, key=k).reason for k in ("stairs", "guards"))
     # the whole description too: a door's two sides (its `sides`, `between_rooms`) say where its escape mark is moot
     # (interior/moot.py); its stairs aren't given here, so it is never read against the floors
-    got = measure_interior(interior, whole=whole)
+    got = measure_interior(interior, whole=whole, moot_claims=_moot_claims(whole), moot_none_of=moot.NONE_OF_BUILDING)
     got["problems"] = [p for p in got["problems"] if p not in left_out]
     parts = {k: got["parts"].get(k) for k in BUILDING_ESCAPE_KINDS}
     # a sleeping room is also a routes' space, and an opening's id may be a door's: each takes its kind into its id
@@ -654,6 +693,18 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     aside = [a for a in got.get("set_aside") or [] if a.get("kind") in BUILDING_ESCAPE_KINDS]
     return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]],
             "set_aside": aside}
+
+
+def _moot_claims(whole) -> dict:
+    """The whole description's has-none claims a blank escape mark's mootness reads under the Building Code (GOD-94):
+    its basement claim alone, as has_none.read takes it beside the whole description (refused where a room or space
+    below ground, an unknown space or a room off the plan may be one), and only where stated, never a reading to
+    confirm (moot.Scope reads `reading`). BCNYS 1031.2 asks escape openings of "Basements and sleeping rooms", so a
+    room marked not sleeping in a building with no basement needs none."""
+    if not isinstance(whole, dict):
+        return {}
+    claims, _ = has_none.read(whole)
+    return {k: v for k, v in claims.items() if k in moot.NONE_OF_BUILDING}
 
 
 WINDOW = "window"
@@ -786,9 +837,13 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 occupant_load.apply(got["parts"], outdoor.indoors(interior)[0], load_factors, block, stated)
                 # the most occupants any story can hold, a building measure (1007.1.2's flag: three exits from 501)
                 most = occupant_load.greatest_story_load(got["parts"], got.get("building"), stated)
+                # the most dwelling and sleeping units the building contains (907.2.9.1's third condition, GOD-93):
+                # from what the architect states, never Gordium's own grouping
+                units = units_at_most.units_at_most(got["parts"], got.get("building"), stated, values)
                 lv = got.setdefault("building", {"measures": {}, "not_measured": {}, "more": {}})
                 for k in ("measures", "not_measured", "more"):
                     lv.setdefault(k, {}).update(most[k])
+                    lv[k].update(units[k])
             work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
             # a change in level of 1/4 in or less walked: the figures added here from the routes stand on it too
             confirm_level_changes(got["parts"], got.get("building"))
@@ -855,6 +910,9 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
     most stories the building can have, nothing below its level of exit discharge), each only where measured."""
     is_bc = law.get("scope") == code_scope.BUILDING or bool(law.get("runs_for"))   # the EBCNYS reads the same facts
     if is_bc:
+        if law.get("runs_for"):
+            # the stated level read only under the work area method (GOD-81): set aside under another or none
+            building, values = existing_work.without_level(building, values)
         if law.get("runs_for") and existing_work.level_contradiction(building, interior, values):
             # its stated level left out where the work area drawn contradicts it, from the building block and the
             # check's values alike (review round 1 of part c2: a level sent in the values was still read)
@@ -916,9 +974,11 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
 # what the architect states that the model's levels can't show, over the levels' facts: a floor more than 30 ft below
 # the level of exit discharge (405.1: underground_building), a floor more than 75 ft up (202: high_rise_building)
 STATED_OVER = {"underground_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
-                                        "no_intermediate_level", "story_occupant_loads_at_most"),
+                                        "no_intermediate_level", "story_occupant_loads_at_most",
+                                        units_at_most.UNITS_MOST),
                "high_rise_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
-                                      "no_intermediate_level", "story_occupant_loads_at_most")}
+                                      "no_intermediate_level", "story_occupant_loads_at_most",
+                                      units_at_most.UNITS_MOST)}
 
 
 def _stated_over_measured(measures: dict, stated: dict) -> dict:
@@ -1069,7 +1129,8 @@ FLAG_UNMEASURED = " Gordium couldn't settle whether this applies from the model'
 # each measured building fact's words, and the words of the facts it stands on (story_place.building's `more`)
 MEASURED_WORDS = {"stories_above_lowest_at_most": ("count_words",), "no_level_below_exit_discharge": ("below_words",),
                   "no_intermediate_level": ("count_words", "below_words", "intermediate_words"),
-                  "story_occupant_loads_at_most": ("greatest_words",)}
+                  "story_occupant_loads_at_most": ("greatest_words",),
+                  units_at_most.UNITS_MOST: (units_at_most.WORDS,)}
 
 
 def _measured_words(names, measured_building) -> str:
@@ -1342,19 +1403,78 @@ def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
     for s in sources:
         lines = s.get("lines") if isinstance(s.get("lines"), list) else []
         section = law["section_of"](s.get("file"), s.get("page"), lines[0]) if law["section_of"] and lines else ""
+        quote = " ".join(str(s.get("quote", "")).split())
         where.append({"section": section, "document": doc(s), "page": s.get("page"),
-                      "quote": " ".join(str(s.get("quote", "")).split())})
-    first = where[0] if where else {"section": "", "document": "", "page": None, "quote": ""}
+                      "quote": unbroken(quote, _quote_words(law)), "exact": quote,
+                      "link": present.law_link(s.get("file"), s.get("page"), quote,
+                                               (law.get("documents") or {}).get(s.get("file")),
+                                               law.get("folder") or REPO)})
+    first = where[0] if where else {"section": "", "document": "", "page": None, "quote": "", "exact": ""}
     citation = ", ".join(str(x) for x in (first["section"], first["document"],
                                           f"PDF p.{first['page']}" if first["page"] is not None else "") if x)
+    # "Open the law": each section and page the quotes are on, once (at its first quote), the rule's own first (a
+    # rule lists its own quote first: own_section.py); every quote keeps its own link
+    cited = {}
+    for w in where:
+        if w["link"]:
+            cited.setdefault(", ".join(str(x) for x in (w["section"], f"PDF p.{w['page']}") if x), w["link"])
+    cited = list(cited.items())
     return {**item, "name": f"{item['name']} · {title}", "group": present.LAW_GROUP, "law": law["title"],
             "law_short": law["short"], "law_key": law["key"],
-            "code": {"section": first["section"], "quote": first["quote"]},
+            # the book's words exactly (the permit sheets check them against the rulebook word for word); the
+            # quotes shown below read as the architect reads them (unbroken)
+            "code": {"section": first["section"], "quote": first["exact"]},
             "detail": {**item["detail"], "citation": citation,
-                       "quotes": [{"text": w["quote"], "where": ", ".join(
+                       **({"links": list(dict.fromkeys(u for _, u in cited)),
+                           "cited": [{"citation": c, "link": u} for c, u in cited]} if cited else {}),
+                       "quotes": [{"text": w["quote"], "section": w["section"], "link": w["link"], "where": ", ".join(
                            str(x) for x in (w["section"], w["document"],
                                             f"PDF p.{w['page']}" if w["page"] is not None else "") if x)}
                            for w in where]}}
+
+
+# a word a code book's PDF broke across two lines, as its quote keeps it ("mini- mum", "fire-resis- tance";
+# "12.5- percent"), never a suspended hyphen ("1-inch- to 2-inch")
+_BROKEN = re.compile(r"(?<![\w.])([A-Za-z0-9][\w.]*?)- (?!(?:to|and|or|nor|through)\b)([a-z]+)\b")
+_GROUP = re.compile(r"\b([A-Z]{1,2})- (\d+)\b")   # an occupancy group broken at its hyphen ("Group R- 1": R-1)
+_WORDS: dict = {}               # id of a law's rules -> (the rules, the words of their quotes): read once per rulebook
+_WORDS_LOCK = threading.Lock()
+
+
+def _quote_words(law: dict) -> frozenset:
+    """Every word (lower case) the law's quotes write whole, and every pair of words they write joined by a hyphen
+    ("retardant-treated" from "fire-retardant-treated"): what a word broken across a line is read against."""
+    rules = law.get("rules") or []
+    with _WORDS_LOCK:
+        got = _WORDS.get(id(rules))
+        if got is not None and got[0] is rules:
+            return got[1]
+    quotes = [str(s.get("quote", "")) for r in rules if isinstance(r, dict) for s in r.get("sources") or []
+              if isinstance(s, dict)]
+    words = frozenset(w.lower() for q in quotes for w in re.findall(r"(?<![\w-])[A-Za-z]+(?![\w-])", q)) | frozenset(
+        f"{x}-{y}".lower() for q in quotes for c in re.findall(r"[A-Za-z]+(?:-[A-Za-z]+)+", q)   # each hyphenated pair
+        for x, y in zip(c.split("-"), c.split("-")[1:]))                                         # the law writes whole
+    with _WORDS_LOCK:
+        _WORDS[id(rules)] = (rules, words)
+        while len(_WORDS) > 8:
+            _WORDS.pop(next(iter(_WORDS)))
+    return words
+
+
+def unbroken(text: str, words) -> str:
+    """A quote as the architect reads it: a word the PDF broke at a line end ("mini- mum") joined where the law writes
+    it whole elsewhere ("minimum"), a hyphenated word kept with its hyphen where the law writes it so elsewhere
+    ("retardant-treated") or it starts with a figure ("12.5-percent"), and anything else left as the book prints it
+    ("audi- torium", a word this book never writes whole): never a word made up. Display only: the rule's quote stays
+    word for word as the book has it."""
+    def join(m):
+        whole, hyphened = m[1] + m[2], f"{m[1]}-{m[2]}"
+        if whole.lower() in words and m[1].isalpha():
+            return whole
+        if hyphened.lower() in words or any(ch.isdigit() for ch in m[1]):
+            return hyphened
+        return m[0]
+    return _GROUP.sub(r"\1-\2", _BROKEN.sub(join, text))
 
 
 def _own_item(law: dict, item_id: str, name: str, status: str, reason: str, **more) -> dict:

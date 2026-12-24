@@ -43,7 +43,7 @@ public sealed class BuildingChecklistTests
         foreach (var m in marks)
         {
             Assert.Contains(Marks.ProjectInformation, m.Categories);
-            Assert.True(Key(m) is not null || m == Marks.NoRamps || m == Marks.NoBasements, m.Name);
+            Assert.True(Key(m) is not null || HasNone.Claims.Any(k => k.Mark == m), m.Name);
         }
         // a blank model before any check: every line shown, each once, none in More facts too
         var s = Screen(Model());
@@ -135,13 +135,13 @@ public sealed class BuildingChecklistTests
         // shown whatever (they aren't building facts)
         var s = Screen(Model(), settles: new HashSet<string> { "fire_rated_glazing", "elevators" });
         var items = BuildingChecklist.Items(s);
-        Assert.Equal([Marks.FireRatedGlazing, Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
-        Assert.Equal(4, BuildingChecklist.NoneOfTheOthersChoices(items, null).Count);
+        Assert.Equal([Marks.FireRatedGlazing, Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoAlternatingTreadDevices, Marks.NoShipLadders, Marks.NoBasements], items.Select(i => i.Mark));
+        Assert.Equal(6, BuildingChecklist.NoneOfTheOthersChoices(items, null).Count);
     }
 
     /// <summary>The eval's request path: "None of the others" on a blank model, saved as Save writes it, read as the check
     /// reads Project Information (BuildingFacts.Read, HasNone): exactly the checklist's facts, each stated none, and the
-    /// ramps and basements claims ticked by the architect. The twelve-unit eval tool (building_checklist_eval.py) states
+    /// "has none" claims ticked by the architect. The twelve-unit eval tool (building_checklist_eval.py) states
     /// these same facts; its list is held to this one below.</summary>
     [Fact]
     public void None_of_the_others_reaches_the_check_as_the_architects_statement()
@@ -156,7 +156,7 @@ public sealed class BuildingChecklistTests
         Assert.Equal(keys.Order(StringComparer.Ordinal), building.Select(kv => kv.Key).Order(StringComparer.Ordinal));
         Assert.All(keys, k => Assert.False(building[k]!.GetValue<bool>(), k));
         foreach (var kind in HasNone.Claims)
-            Assert.Equal(kind.Mark == Marks.NoRamps || kind.Mark == Marks.NoBasements ? true : null, HasNone.Tick(saved, kind));
+            Assert.Equal(BuildingChecklist.Covers(kind.Mark) ? true : null, HasNone.Tick(saved, kind));
         var ramp = HasNone.Claims.Single(k => k.Mark == Marks.NoRamps);
         Assert.StartsWith("ticked by the architect (Gordium: This house has no ramps: Yes, on Project Information)",
                           new NoneTick(ramp, true, [], [], null).Source);
@@ -179,6 +179,31 @@ public sealed class BuildingChecklistTests
         Assert.All(HasNone.Claims, k => Assert.Null(HasNone.Tick(model, k)));
     }
 
+    /// <summary>Revit eval of #572: the twelve-unit's four readings of none sat under "17 more", the button far above
+    /// them, and with the fold closed nothing said they waited (the button offers no reading over a line unseen). A line
+    /// carrying a reading now comes first, right under the button; the others keep their order.</summary>
+    [Fact]
+    public void Lines_carrying_a_reading_come_first_under_the_button_never_folded()
+    {
+        var plain = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null));
+        Assert.True(plain.Count > BuildingChecklist.Shown);
+        // a reading on every line the worker reads; without the order, some of them sit under the fold
+        var none = NoneReadings.Kinds.ToDictionary(k => k.Mark.Guid, k => $"none read: {k.Kind}");
+        var items = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null, noneReadings: none));
+        // the lines that show a reading (a line the add-in reads itself shows its own hint instead: WithReading)
+        var marks = items.Where(i => i.Hint is { ReadNone: true }).Select(i => i.Mark).ToList();
+        Assert.Contains(plain.Skip(BuildingChecklist.Shown), i => marks.Contains(i.Mark));
+        // first, in the card's own order among themselves; the others as before
+        Assert.Equal(plain.Select(i => i.Mark).Where(marks.Contains), items.Take(marks.Count).Select(i => i.Mark));
+        Assert.Equal(plain.Select(i => i.Mark).Where(m => !marks.Contains(m)), items.Skip(marks.Count).Select(i => i.Mark));
+        // with the fold closed, the button offers every one
+        var use = ChecklistFromModel.Suggested(items, null, BuildingChecklist.OnScreen(items, foldOpen: false));
+        Assert.All(marks, m => Assert.Contains((m, "Yes"), use));
+        // still never stated over a line unseen (review round 2 of #572): a reading line left out of what is seen isn't
+        // offered (the readings now always sit on screen, so this is pinned directly)
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(items, null, items.Skip(1).ToList()), x => x.Mark == items[0].Mark);
+    }
+
     /// <summary>Plan A3: the lines the last check counted come first, the most rules settled first (a stable order: two
     /// of one count keep the card's), the lines not counted after in the card's order; each says its count. A line the
     /// check said settles nothing isn't shown (moot), as before; the order never answers a line.</summary>
@@ -193,7 +218,7 @@ public sealed class BuildingChecklistTests
         var s = SetupScreen.Build(Model(), [], null, null, settles: settles, settleRules: Counts(counts));
         var items = BuildingChecklist.Items(s);
         Assert.Equal([Marks.FireRatedGlazing, Marks.ElevatorsOrLifts, Marks.ShaftsOrFloorOpenings, Marks.ExitPassageways, Marks.SmokeBarriers,
-                      Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+                      Marks.NoRamps, Marks.NoAlternatingTreadDevices, Marks.NoShipLadders, Marks.NoBasements], items.Select(i => i.Mark));
         Assert.Equal("29 rules", BuildingChecklist.RulesWords(items[0]));
         Assert.Null(BuildingChecklist.RulesWords(items[^1]));                               // a "has none" tick: not counted
         // a fact chosen that may change what settles (the use, a core fact): the order as the card's until the next check
@@ -206,7 +231,7 @@ public sealed class BuildingChecklistTests
                                          settles: settles.Where(f => f != "elevators").ToHashSet(StringComparer.Ordinal),
                                          settleRules: Counts(counts.Where(kv => kv.Key != "elevators").ToDictionary(kv => kv.Key, kv => kv.Value)));
         Assert.Equal([Marks.FireRatedGlazing, Marks.ShaftsOrFloorOpenings, Marks.ExitPassageways, Marks.SmokeBarriers,
-                      Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoBasements], BuildingChecklist.Items(answered).Select(i => i.Mark));
+                      Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoAlternatingTreadDevices, Marks.NoShipLadders, Marks.NoBasements], BuildingChecklist.Items(answered).Select(i => i.Mark));
         // the counts are read whole or not at all
         static System.Text.Json.JsonElement Of(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement;
         Assert.Equal(29, SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"fire_rated_glazing\": 29}}"))!.Alone["fire_rated_glazing"]);
@@ -240,7 +265,7 @@ public sealed class BuildingChecklistTests
         var items = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null, settles: settles,
                                                              settleRules: Counts(alone, together, ["assembly_spaces"])));
         Assert.Equal([Marks.FireRatedGlazing, Marks.ExitPassageways, Marks.SmokeBarriers, Marks.ElevatorsOrLifts, Marks.SmokeproofEnclosures,
-                      Marks.ShaftsOrFloorOpenings, Marks.AssemblySpaces, Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+                      Marks.ShaftsOrFloorOpenings, Marks.AssemblySpaces, Marks.NoRamps, Marks.NoAlternatingTreadDevices, Marks.NoShipLadders, Marks.NoBasements], items.Select(i => i.Mark));
         string? Said(MarkDefinition m) => BuildingChecklist.RulesWords(items.Single(i => i.Mark == m));
         Assert.Equal("29 rules", Said(Marks.FireRatedGlazing));
         Assert.Equal("9 rules; 13 more with Shafts or floor openings", Said(Marks.ElevatorsOrLifts));
@@ -248,6 +273,21 @@ public sealed class BuildingChecklistTests
         Assert.StartsWith("2 rules; 17 more with ", Said(Marks.SmokeproofEnclosures));
         Assert.EndsWith("other answers", Said(Marks.SmokeproofEnclosures));           // two others: never one named alone
         Assert.Equal(BuildingChecklist.WholeWords, Said(Marks.AssemblySpaces));
+        // beside the answers only the short count; the rest under the title (a long count left the title a letter wide)
+        (string?, string?) Split(MarkDefinition m)
+        {
+            var i = items.Single(x => x.Mark == m);
+            return (BuildingChecklist.RulesBeside(i), BuildingChecklist.RulesUnder(i));
+        }
+        Assert.Equal(("29 rules", null), Split(Marks.FireRatedGlazing));
+        Assert.Equal(("9 rules", "13 more rules with Shafts or floor openings"), Split(Marks.ElevatorsOrLifts));
+        Assert.Equal((null, "13 rules with Elevators or lifts"), Split(Marks.ShaftsOrFloorOpenings));   // none alone: the
+        // column beside the answers holds only what each settles alone, so it reads biggest first (review round 1)
+        Assert.Equal(("2 rules", "17 more rules with other answers"), Split(Marks.SmokeproofEnclosures));
+        Assert.Equal((null, BuildingChecklist.WholeWords), Split(Marks.AssemblySpaces));
+        Assert.Equal((null, null), Split(Marks.NoRamps));                                   // a "has none" tick: not counted
+        // every count said beside is a short one: the number and "rules", never more
+        Assert.All(items, i => Assert.Matches(@"^(\d+ rules?)?$", BuildingChecklist.RulesBeside(i) ?? ""));
         // read from the checker's answer whole, or not at all
         static System.Text.Json.JsonElement Of(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement;
         var read = SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"elevators\": 9}, \"setup_fact_rules_with\": {\"elevators\": "
@@ -287,7 +327,7 @@ public sealed class BuildingChecklistTests
         var model = Model();
         var house = SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread());
         var items = BuildingChecklist.Items(house);
-        Assert.Equal([Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+        Assert.Equal([Marks.NoRamps, Marks.NoAlternatingTreadDevices, Marks.NoShipLadders, Marks.NoBasements], items.Select(i => i.Mark));
         Assert.Null(house.SettleRules);
         Assert.Null(BuildingChecklist.CountsLaterWords(house, items));
         var draft = new SetupDraft();
@@ -363,9 +403,9 @@ public sealed class BuildingChecklistTests
         var model = Model(new() { [Marks.ElevatorsOrLifts.Guid] = new(true, 1) });   // stated: never hidden
         var screen = SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread());
         var items = BuildingChecklist.Items(screen);
-        Assert.Equal([Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+        Assert.Equal([Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoAlternatingTreadDevices, Marks.NoShipLadders, Marks.NoBasements], items.Select(i => i.Mark));
         // the "None of the others" statement then covers ramps and basements alone
-        Assert.Equal([Marks.NoRamps, Marks.NoBasements], BuildingChecklist.NoneOfTheOthersChoices(items, null).Select(x => x.Mark));
+        Assert.Equal([Marks.NoRamps, Marks.NoAlternatingTreadDevices, Marks.NoShipLadders, Marks.NoBasements], BuildingChecklist.NoneOfTheOthersChoices(items, null).Select(x => x.Mark));
         foreach (var m in new[] { Marks.CareFacility, Marks.TownhouseUnits, Marks.SeparateMeansOfEgress, Marks.FollowsBuildingCode, Marks.Mezzanines })
             Assert.Contains(screen.Fields, f => f.Mark == m);
         // before any check (no answer yet), and after an older worker's (no setup_facts_unread): every line, as before
@@ -390,7 +430,7 @@ public sealed class BuildingChecklistTests
         var answered = new SetupDraft();
         answered.Choose(Marks.FireRatedGlazing, "No");
         // a checklist line answered in the form: shown with its answer, the others still left out
-        Assert.Equal([Marks.FireRatedGlazing, Marks.NoRamps, Marks.NoBasements],
+        Assert.Equal([Marks.FireRatedGlazing, Marks.NoRamps, Marks.NoAlternatingTreadDevices, Marks.NoShipLadders, Marks.NoBasements],
                      BuildingChecklist.Items(SetupScreen.Build(model, [], null, answered, unread: AllUnread())).Select(i => i.Mark));
         // saved in Revit since: the basis the kept list rests on differs (so SetupRun keeps none)
         var basis = SetupSettles.UnreadBasis(model);
@@ -477,7 +517,7 @@ public sealed class BuildingChecklistTests
         using var doc = JsonDocument.Parse("""{"basement_shown": {"level": "Basement Floor", "elevation": -7.375, "rooms": 2, "what": "x"}}""");
         var shown = BasementShown.Read(doc.RootElement);
         Assert.Equal(new BasementShown("Basement Floor", -7.375, 2), shown);
-        Assert.Equal("The model shows one: Basement Floor (−7'-4 1/2\"), 2 rooms. Answer it by hand.", shown!.Words);
+        Assert.Equal("The model shows one: Basement Floor (−7'-4 1/2\"), 2 rooms. Answer it yourself.", shown!.Words);
         using (var partial = JsonDocument.Parse("""{"basement_shown": {"level": "B"}}"""))
             Assert.Null(BasementShown.Read(partial.RootElement));
         var model = Model();

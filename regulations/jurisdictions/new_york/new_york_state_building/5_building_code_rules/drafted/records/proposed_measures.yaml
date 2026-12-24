@@ -285,6 +285,10 @@ sprinklered_903_3_1_2:
   - general.bc_506_2_note_d_not_sprinklered
   - general.bc_705_9_5_vertical_separation
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
+  - general.bc_903_2_11_1_1_opening_dimensions
+  - general.bc_903_2_11_1_2_openings_on_one_side
+  - general.bc_903_2_11_1_3_basements
+  - general.bc_903_2_11_1_stories_without_openings
   - general.bc_903_2_8_group_r_sprinklers
   - general.bc_905_3_1_class_iii_by_height
   - general.bc_table_1006_2_1_a_e_m
@@ -531,6 +535,7 @@ occupancy_group:
   - general.bc_1010_2_13_controlled_egress
   - general.bc_1010_2_7_educational_locking
   - general.bc_1010_2_8_panic_hardware
+  - general.bc_1010_3_4_security_grilles
   - general.bc_1011_2_stair_width
   - general.bc_1011_3_stair_headroom
   - general.bc_1011_5_2_riser_height
@@ -778,6 +783,8 @@ occupancy_group:
   - general.bc_905_3_4_underground_standpipes
   - general.bc_905_3_5_helistop_standpipes
   - general.bc_905_3_standpipes_required
+  - general.bc_905_4_1_standpipe_protection
+  - general.bc_905_4_class_i_hose_connections
   - general.bc_907_2_10_1_storage_fire_alarm
   - general.bc_907_2_11_1_group_r1_smoke_alarm_locations
   - general.bc_907_2_11_2_group_r_smoke_alarm_locations
@@ -1807,6 +1814,7 @@ stories_above_grade_plane:
     them: 903.3.1.2 permits an NFPA 13R system only in a Group R occupancy of four stories or fewer above grade plane'
   unit: count
   needed_by:
+  - general.bc_1011_12_stairway_to_roof
   - general.bc_506_2_1_total_above_three_stories
   - general.bc_905_3_1_class_iii_by_height
   - general.bc_table_504_4_a1
@@ -1895,6 +1903,8 @@ townhouse_units:
   - general.bc_905_3_4_underground_standpipes
   - general.bc_905_3_5_helistop_standpipes
   - general.bc_905_3_standpipes_required
+  - general.bc_905_4_1_standpipe_protection
+  - general.bc_905_4_class_i_hose_connections
 separate_means_of_egress:
   meaning: 'Every dwelling unit of the building has a separate means of egress, as the architect states it (2025 BCNYS 202
     TOWNHOUSE UNIT: "has a separate means of egress"): read with townhouse_units, as 905.3''s exception leaves standpipes
@@ -1906,6 +1916,8 @@ separate_means_of_egress:
   - general.bc_905_3_4_underground_standpipes
   - general.bc_905_3_5_helistop_standpipes
   - general.bc_905_3_standpipes_required
+  - general.bc_905_4_1_standpipe_protection
+  - general.bc_905_4_class_i_hose_connections
 nfpa_13r_stated:
   meaning: 'The architect states an NFPA 13R sprinkler system, whether or not it counts as one per 2025 BCNYS 903.3.1.2
     (sprinklered_903_3_1_2 is yes only where every one of its limits is known to hold, no where one is stated broken, not
@@ -2169,6 +2181,7 @@ stories_above_lowest_at_most:
   unit: count
   needed_by:
   - general.bc_1009_2_1_elevators_required
+  - general.bc_907_2_9_1_group_r2_fire_alarm
 no_level_below_exit_discharge:
   meaning: 'Nothing of the building lies below its level of exit discharge (2025 BCNYS 202 LEVEL OF EXIT DISCHARGE: "The
     story at the point at which an exit terminates and an exit discharge begins"), as the model''s levels show it (measured,
@@ -2181,6 +2194,7 @@ no_level_below_exit_discharge:
   unit: yes_no
   needed_by:
   - general.bc_1023_8_barrier_at_exit_discharge
+  - general.bc_907_2_9_1_group_r2_fire_alarm
 no_intermediate_level:
   meaning: 'No level of the building has stories both above and below it (2025 BCNYS 1005.6: "the means of egress from
     stories above and below converge at an intermediate level"), as the model''s levels show it (measured,
@@ -2191,6 +2205,19 @@ no_intermediate_level:
   unit: yes_no
   needed_by:
   - general.bc_1005_6_convergence
+dwelling_units_at_most:
+  meaning: 'The most dwelling units and sleeping units the building can contain (2025 BCNYS 907.2.9.1 item 3: "The building
+    contains more than 16 dwelling units or sleeping units"), worked out by Gordium (design_checker/units_at_most.py) from
+    what the architect states: only for a building stated Group R-2 alone whose Group R-2 units are stated all dwelling
+    units (Gordium: R-2 sleeping units), so it contains no sleeping unit; each story''s units counted from the rooms''
+    unit marks (Gordium: Unit) added over every level of the model (a unit on two stories counted twice), never
+    Gordium''s own grouping of rooms, raised (never lowered) to a larger count the project states (Gordium: Dwelling
+    units, or Units in the attached building: a lot''s count alone may miss a building on more than one lot). Not
+    measured where the building is stated a high-rise or underground.
+    An upper bound: a rule may be set aside on it, never failed'
+  unit: count
+  needed_by:
+  - general.bc_907_2_9_1_group_r2_fire_alarm
 story_occupant_loads_at_most:
   meaning: 'The most occupants any story of the building can hold (2025 BCNYS Table 1006.3.3: "1-500 2 501-1,000 3"; 1006.3.1:
     "the occupant load of each story ... considered individually"), worked out by Gordium (design_checker/occupant_load.py

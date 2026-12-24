@@ -49,11 +49,12 @@ def test_the_compliant_stair_fails_nothing(checked):
         # for a stair in an accessible means of egress doesn't apply (its exception 1)
         for rule in ("general.bc_1011_3_stair_headroom", "general.bc_1011_5_2_riser_height",
                      "general.bc_1011_5_2_tread_depth", "general.bc_1011_5_4_riser_uniformity",
-                     "general.bc_1011_11_stair_handrails", "general.bc_1011_2_stair_width"):
+                     "general.bc_1011_11_stair_handrails", "general.bc_1011_2_stair_width",
+                     # every tread the same depth: the variation reaches the rule (GOD-93)
+                     "general.bc_1011_5_4_tread_uniformity"):
             assert rows[(rule, f)] == "pass", (rule, f)
-        # the treads' variation isn't given to the rules; landings and the rest of 1011 are flags
-        for rule in ("general.bc_1011_5_4_tread_uniformity",
-                     "general.bc_1011_6_stair_landings", "general.bc_1011_1_stairways_general"):
+        # landings and the rest of 1011 are flags
+        for rule in ("general.bc_1011_6_stair_landings", "general.bc_1011_1_stairways_general"):
             assert rows[(rule, f)] == "needs_review", (rule, f)
 
 

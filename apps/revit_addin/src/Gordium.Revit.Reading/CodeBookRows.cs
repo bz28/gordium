@@ -211,9 +211,6 @@ public static class CodeBookRows
         return "Gordium checks: " + (book.CheckedPart ?? "its rules");
     }
 
-    /// <summary>The screen's heading over the books that apply (GOD-21, Ben's redesign of 2026-12-19).</summary>
-    public const string WeCheckHeading = "Codes we'll check";
-
     /// <summary>The fold of every other book Gordium has loaded here, and the other editions.</summary>
     public const string AddHeading = "+ Add another code";
 
@@ -374,23 +371,28 @@ public static class CodeBookRows
     public static IReadOnlyList<SetupField> BlankDeciding(SetupScreen screen, SetupDraft draft) =>
         [.. Deciding(screen, draft).Where(x => x.Blocks && Value(screen, draft, x.Field.Mark) is null).Select(x => x.Field)];
 
-    /// <summary>Every deciding fact that matters for this project, answered or blank, plus any that has an answer (saved,
-    /// or typed in the form for a fact step 4 never asks), asked inline under the books (Ben, 2026-12-19: an answer seen
-    /// and corrected where it is asked; nothing below the list for a blank fact that doesn't matter): none where the use
-    /// alone puts the building under the Building Code, none while the edition is one Gordium doesn't check or there is no
-    /// list of books, none that step 1 asks.</summary>
+    /// <summary>Every deciding fact that matters for this project, answered or blank, plus any other with a saved answer,
+    /// asked inline under the books (Ben, 2026-12-19: an answer seen and corrected where it is asked; nothing below the
+    /// list for a blank fact that doesn't matter): none where the use alone puts the building under the Building Code,
+    /// none while the edition is one Gordium doesn't check or there is no list of books, none that step 1 asks. A fact
+    /// that doesn't matter here and holds only a typed answer stays where it was typed, step 4 (review of #611: step 4
+    /// asks every fact the code books don't). Another answer can make it matter (a one-family house given an attached
+    /// accessory dwelling unit: Separate means of egress); it then moves under the books with its answer, still asked
+    /// once.</summary>
     public static IReadOnlyList<SetupField> AskedDeciding(SetupScreen screen, SetupDraft draft) =>
         [.. Deciding(screen, draft).Select(x => x.Field)];
 
-    /// <summary>The facts step 4 leaves out because the code books screen asks them: those that decide the code and those
-    /// asked inline for this project; none while there is no list of books (the screen asks nothing then, so step 4 keeps
-    /// them all: review round 4).</summary>
+    /// <summary>The facts step 4 leaves out because the code books screen asks them: exactly those it draws, the facts
+    /// asked inline for this project (<see cref="AskedDeciding"/>) and R101.2's "Designed to the Building Code", the
+    /// Building Code row's own choice; none while there is no list of books (the screen asks nothing then, so step 4 keeps
+    /// them all: review round 4). Never a fact the screen doesn't draw (review of #611: every deciding fact was left out,
+    /// so an apartment's Care facility, which the use alone leaves undrawn there, was asked on neither step).</summary>
     public static IReadOnlySet<MarkDefinition> AskedUnderBooks(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
         if (screen.Codes is null)
             return new HashSet<MarkDefinition>();
-        return new HashSet<MarkDefinition>((screen.Governing?.Deciding ?? []).Concat(AskedDeciding(screen, draft ?? new SetupDraft()).Select(f => f.Mark)));
+        return new HashSet<MarkDefinition>(AskedDeciding(screen, draft ?? new SetupDraft()).Select(f => f.Mark).Append(Marks.FollowsBuildingCode));
     }
 
     private static IReadOnlyList<(SetupField Field, bool Blocks)> Deciding(SetupScreen screen, SetupDraft draft)
@@ -407,11 +409,10 @@ public static class CodeBookRows
         var marks = g.Deciding.Append(Marks.UnitsInAttachedBuilding).Distinct();
         return [.. marks.Where(m => m != Marks.FollowsBuildingCode)
                         .Select(m => (Field: screen.Fields.FirstOrDefault(f => f.Mark == m), Matters: Matters(m, use, units)))
-                        // an answer always shown, so one the check reads as a conflict is corrected here: a fact that
-                        // decides the code (asked nowhere else) by its value in the form, another (step 4 asks it too)
-                        // only once saved, so it never jumps screens while typed (review rounds 3 and 4)
-                        .Where(x => x.Field is not null && (x.Matters.Shown || x.Field.Current is { Length: > 0 }
-                                    || g.Deciding.Contains(x.Field.Mark) && Value(screen, draft, x.Field.Mark) is not null)
+                        // a saved answer always shown, so one the check reads as a conflict is corrected here; one only
+                        // typed for a fact that doesn't matter here stays on step 4, which asks it then (it moves here, with
+                        // its answer, only once another answer makes it matter) (review rounds 3 and 4; review of #611: step 4 asks what this screen doesn't)
+                        .Where(x => x.Field is not null && (x.Matters.Shown || x.Field.Current is { Length: > 0 })
                                     && !screen.Steps.Any(s => s.Field?.Mark == x.Field.Mark))
                         .Select(x => (x.Field!, x.Matters.Blocks))];
     }

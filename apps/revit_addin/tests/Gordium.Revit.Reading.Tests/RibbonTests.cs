@@ -212,6 +212,22 @@ public sealed class RibbonTests
         Assert.Equal(["gordium_about"], RibbonPlan.Buttons(true).Where(b => b.AnyTime).Select(b => b.Id));
     }
 
+    /// <summary>The design pass, screens 7 and 14: nothing exports during a check. The ribbon's Summary and Excel
+    /// workbook wait for it (greyed by the add-in's NotWhileChecking, and their commands refuse); nothing else does.</summary>
+    [Fact]
+    public void The_ribbon_exports_are_greyed_while_a_check_runs()
+    {
+        Assert.Equal([RibbonPlan.Summary, RibbonPlan.ExportExcel],
+                     RibbonPlan.Buttons(true).Where(b => b.WaitsForCheck).Select(b => b.Id));
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        var ribbon = File.ReadAllText(Path.Combine(addin, "Ribbon.cs"));
+        Assert.Contains("data.AvailabilityClassName = typeof(NotWhileChecking).FullName;", ribbon, StringComparison.Ordinal);
+        Assert.Contains("!ResultsPane.CheckRuns", ribbon, StringComparison.Ordinal);
+        var extras = File.ReadAllText(Path.Combine(addin, "PaneExtras.cs"));
+        Assert.Contains("state.SummaryRefusal(ResultsPane.CheckRuns)", extras, StringComparison.Ordinal);
+        Assert.Contains("ExcelExport.Refusal(check?.Model, check?.When ?? default, ResultsPane.CheckRuns,", extras, StringComparison.Ordinal);
+    }
+
     public static TheoryData<string, int, PanelTheme> EveryIcon()
     {
         var data = new TheoryData<string, int, PanelTheme>();

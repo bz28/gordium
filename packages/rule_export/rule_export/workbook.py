@@ -43,6 +43,8 @@ HIDDEN = {
     "terms": "only a state code book kept outside the repo has it; not in a place's workbook yet",
     "edition": "only a state code book kept outside the repo has it; not in a place's workbook yet",
     "in_force": "only a state code book kept outside the repo has it; not in a place's workbook yet",
+    "pdf_url": "only a state code book kept outside the repo has it (its PDF's own address, which the links use); "
+               "not in a place's workbook yet",
     "brought_in": "tells the code which pages and sections of a book to read; not for reading",
     "short_title": "display only: the short name the Revit pane gives a document (Title shows its full name)",
     "fixed_on": "display only: how the Revit pane splits a rule's repeated results (by type or by level); never a verdict",
@@ -61,8 +63,13 @@ def pdf_url(j: Path, documents: dict[str, dict], file: str) -> str:
     """Where a reader can open this exact document. The city's own URL when it serves the PDF itself (a
     .pdf address, or a city DocumentCenter file); otherwise the fingerprinted copy in this repository
     (Chapter 325's official page is HTML, where our page numbers mean nothing). The repository is private,
-    so its links work only for people with access."""
-    url = (documents.get(file) or {}).get("url", "")
+    so its links work only for people with access. A document that names where its PDF itself is served (`pdf_url`:
+    a code book kept outside the repo, whose `url` is its archive.org item page) is opened there, never at a repo
+    copy that isn't there."""
+    entry = documents.get(file) or {}
+    if isinstance(entry.get("pdf_url"), str) and entry["pdf_url"]:
+        return entry["pdf_url"]
+    url = entry.get("url", "")
     if url.lower().endswith(".pdf") or "/DocumentCenter/View/" in url:
         return url
     return f"{REPO_BLOB}/{(j / '1_source_documents' / file).relative_to(REPO).as_posix()}"

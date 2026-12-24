@@ -359,3 +359,51 @@ def test_a_crossed_rooms_blank_function_is_no_mark():
         for blank in ("", "  "):
             odd = _through(use=use, function=blank)
             assert counts(odd, "r") == counts(want, "r"), (use, blank)
+
+
+# --- GOD-93: a dwelling unit drawn as several rooms, by the architect's unit marks --------------------------------
+
+def _unit_drawn_apart(mark_b="1A", unknown=False):
+    """A dwelling unit drawn as two rooms off a corridor with an exit at each end: a living room "lr" (no function
+    stated, so it may be a whole unit drawn as one room; stated pass-through, not lockable) whose door opens onto the
+    corridor, and a bedroom "br" (residential, sleeping) whose one door opens into the living room. "lr" carries the
+    unit mark 1A, "br" `mark_b`."""
+    lr = _room("lr", rect(0, 0, 20, 15), use="other", pass_through=True, unit="1A")
+    br = _room("br", rect(20.5, 0, 30, 15), use="other", function="residential", sleeping=True, unit=mark_b)
+    desc = description([lr, br, _room("c", rect(-20, 15.5, 40, 23.5))],
+                       [door("d", (10, 15.25), (1, 0), ("lr", "c")),
+                        door("db", (20.25, 7), (0, 1), ("lr", "br")),
+                        door("w", (-20.25, 19.5), (0, 1), ("c", "outside"), exit_id="A"),
+                        door("e", (40.25, 19.5), (0, 1), ("c", "outside"), exit_id="B")])
+    if mark_b is None:
+        desc["rooms"][1].pop("unit")
+    if unknown:
+        desc["unknown_spaces"] = [{"id": "u", "name": "Area", "level": "L1"}]
+    return desc
+
+
+def test_a_unit_drawn_as_several_marked_rooms_is_measured():
+    """Both rooms carry the unit mark 1A on a story read whole: the unit is drawn as two rooms, so the bedroom is no
+    unit drawn as one room. Its egress passes through the living room (item 2: one intervening room, a person's
+    judgment), nothing lockable, no kitchen, no sleeping room or toilet. The living room is no whole unit either: what
+    stops it is only its door into the bedroom, a dead end (its own stop, kept)."""
+    got, why = counts(_unit_drawn_apart(), "br")
+    assert got == {**ZERO, OTHER: 1} and why == {}
+    got, why = counts(_unit_drawn_apart(), "lr")
+    assert got == {} and STOPS["passed_unit_inside"].format(name="lr") not in why.values()
+
+
+@pytest.mark.parametrize("mark_b", [None, "1B", "1A, 1B"])
+def test_a_room_marked_alone_or_marks_that_dont_count_stay_a_unit_drawn_as_one_room(mark_b):
+    """The bedroom unmarked (the marks then don't count the story: units_mark_left_out), marked another unit (it is
+    then one room alone: may be a studio drawn whole), or marked two units at once: the bedroom may still be a whole
+    unit drawn as one room, never measured on the marks (this pins the change: without the marks it stops)."""
+    got, why = counts(_unit_drawn_apart(mark_b), "br")
+    assert got == {} and why[SLEEPING] == STOPS["passed_unit_inside"].format(name="br")
+
+
+def test_a_story_not_read_whole_never_takes_the_marks():
+    """An enclosed space with no room on the story may be the unit's bathroom: nothing is measured, the marks
+    notwithstanding (dwelling_units.drawn_apart needs a story with no stop)."""
+    got, why = counts(_unit_drawn_apart(unknown=True), "br")
+    assert got == {} and set(why) == set(MEASURES)

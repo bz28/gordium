@@ -68,7 +68,7 @@ from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, SE
     region, solid, without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest, plan_routes
-from model_measurement.routes.serves import Serves, door_serves
+from model_measurement.routes.serves import room_passed, Serves, door_serves
 from model_measurement.routes.stops import Stop, plan_piece_words
 from rule_format.parts import UNREAD
 
@@ -196,6 +196,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                 v.one_way = not ways and holding is not None and flights is not None and \
                     len(v.other_levels) == 1 and stair_rooms.one_stairway(flights.get(v.other_levels[0]))
         serves.update(got)
+        _passed_through(parts, level, story, room_passed(
+            story, access, holding, anywhere, _is_exit, here,
+            _may_discharge(story, _marked_below(level, marked, elevations), reached)))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -533,6 +536,33 @@ def _entrance_elevation(floor, elev):
     return next(iter(got)) if len(got) == 1 else None
 
 
+def _passed_through(parts, level, story, got: dict) -> None:
+    """Each space's `more["passed_by"]` (GOD-130): whose egress on its own story passes through it
+    (serves.room_passed), {"may": room ids, "must": room ids, "outside": room ids}, which
+    design_checker/occupant_load.py adds the rooms' loads of into the space's own (1004.2), or `more["passed_by_why"]`,
+    why it isn't known. Another story's occupants are never added to a room's own load (2025 BCNYS 1004.2.3: "Other
+    than for the egress components designed for convergence in accordance with Section 1005.6, the occupant load from
+    separate stories shall not be added"; 1005.6 sizes the converging egress components' capacity, never a room's own
+    occupant load: the orchestrator, 2026-12-21, withdrawing review round 3's strict reading). Where who passes isn't
+    known, on a story whose rooms, doors and passages were all read (round 5: else an unread way may be the one others
+    use), a room with one door or passage read at most is passed through by no one; one with more may be (round 4)."""
+    for p in parts.get("space") or []:
+        if str(p.get("within")) != str(level) or p["id"] not in got:
+            continue
+        v = got[p["id"]]
+        if isinstance(v, Stop):
+            ways = sum(p["id"] in d.sides for d in story.doors.values()) + \
+                sum(p["id"] in (a, b) for a, b, _ in story.passages)
+            read = v.key not in ("story_not_measured", "door_load_rooms_unread", "door_load_unknown_space") \
+                and not story.stops
+            if read and ways <= 1:            # one way in and out: nobody's walk passes through it
+                p["more"]["passed_by"] = {"may": [], "must": [], "outside": []}
+            else:
+                p["more"]["passed_by_why"] = v.reason
+            continue
+        p["more"]["passed_by"] = {"may": list(v.may), "must": list(v.must), "outside": list(v.outside)}
+
+
 def _floor_spans(description, elev) -> dict:
     """{level id: (its lowest floor, its highest) in inches}: its rooms' floors (`floor_elevation`), else the level's
     elevation; a level with a room whose floor can't be read, or no elevation at all, is left out (unknown)."""
@@ -645,6 +675,9 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                 rid for rid in whole.rooms if uses.get(rid) is None and room_use.read_use(items.get(rid)))}
     for m in ("story_occupant_load",):
         sp["not_measured"][m] = Stop("stated_not_given", what=STATED[m]).reason
+    # the rooms of a dwelling unit drawn as several rooms, by the architect's unit marks on a story read whole (GOD-93:
+    # 1016.2's "a unit drawn as one room" never holds for them); only where the marks counted the story's units
+    unit_rooms = dwelling_units.drawn_apart(whole, items) if UNITS_FACT in sp["measures"] else frozenset()
     # the common path read them already (a dead end is one path): worked once, from the same rooms' uses, where every
     # stair on the story is traced; where one isn't (#355), worked again so its door ends no dead end (the common path,
     # which read them without that, is then withheld: UNTRACED_WITHHELD)
@@ -660,7 +693,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             parts["corridor"] += _corridor_parts(rid, name, story, found.get(rid), room, item, reader)
             continue
         parts["space"].append(_space_part(rid, name, story, routes, room, access.get(rid), figures,
-                                          sp["not_measured"].get("common_path_of_travel"), uses, items, reader))
+                                          sp["not_measured"].get("common_path_of_travel"), uses, items, reader,
+                                          drawn_apart=unit_rooms))
         _enclosure_rating(parts["space"][-1], item)
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
@@ -3056,7 +3090,8 @@ def _floor_area(p: dict, name: str, item, reader) -> None:
     p["measures"]["space_floor_area"] = outline.area / SF
 
 
-def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None, reader=None) -> dict:
+def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None, reader=None,
+                drawn_apart=frozenset()) -> dict:
     p = _part(rid, name, story.level)
     _least_ceiling(p, "space_least_ceiling_height", (items or {}).get(rid), reader)
     p["not_measured"]["space_occupant_load"] = Stop("stated_not_given", what=STATED["space_occupant_load"]).reason
@@ -3084,7 +3119,7 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
         p["measures"]["space_exit_count"] = len(access or {})
         p["more"]["exit_access"] = sorted(access or {})
     # the rooms its routes pass through before an exit (1016.2: routes/intervening.py)
-    counts, why = intervening.passed(story, rid, access, uses or {}, items)
+    counts, why = intervening.passed(story, rid, access, uses or {}, items, drawn_apart=drawn_apart)
     p["measures"].update(counts)
     p["not_measured"].update(why)
     common = figures.get(rid)

@@ -129,9 +129,8 @@ results:
     truth: complies
     gordium: {pass: 8}
   general.bc_1011_5_4_tread_uniformity:
-    truth: complies
-    gordium: {needs_review: 8}
-    why: "Gordium works the variation out but doesn't give it to the rule yet"
+    truth: complies                  # every flight's treads the same depth (GOD-93: the variation reaches the rule)
+    gordium: {pass: 8}
   general.bc_1011_2_stair_width:
     truth: complies                  # 45 in
     gordium: {pass: 8}

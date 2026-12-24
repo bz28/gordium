@@ -115,6 +115,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     public string AgainWords => _again.Content as string ?? CheckWords.Check;
 
     private readonly C.TextBlock _status = Small("");
+
+    /// <summary>The line under the header's frame: it scrolls past <see cref="CheckAgainState.WholeLines"/> while the line
+    /// holds Save's warning (any other line is trimmed at three lines).</summary>
+    private readonly C.ScrollViewer _statusScroll = new()
+    {
+        VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled,
+    };
     // GOD-12 item 5: "Model changed after 14:32" pinned under the header while the results are out of date (the banner in
     // the list scrolls away with it)
     private readonly C.Border _staleStrip = new() { Visibility = W.Visibility.Collapsed, Tag = StaleStripTag };
@@ -157,13 +164,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // while a check runs it waits for its results (GOD-21 walkthrough, 53_recheck_64s), saying why on hover
         var open = PaneWords.ActionsOpen(CheckRuns);
         var menu = new C.ContextMenu();
-        var summary = new C.MenuItem { Header = PaneWords.SummaryItem, ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
+        // each item its name over a caption (the design pass, screen 14), then Permit sheets greyed, "later"
+        var summary = new C.MenuItem { Header = ExportHeader(PaneWords.SummaryItem, PaneWords.SummaryCaption(sets)), ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
+        W.Automation.AutomationProperties.SetName(summary, PaneWords.SummaryItem);
         summary.Click += (_, _) => SaveSummary();
-        var excel = new C.MenuItem { Header = PaneWords.ExcelItem, ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result",
+        var excel = new C.MenuItem { Header = ExportHeader(PaneWords.ExcelItem, PaneWords.ExcelCaption), ToolTip = PaneWords.ExcelTip,
                                      Tag = ExportExcelTag };
+        W.Automation.AutomationProperties.SetName(excel, PaneWords.ExcelItem);
         excel.Click += (_, _) => ExportExcel();
+        var permit = new C.MenuItem { Header = ExportHeader(PaneWords.PermitSheetsItem, null, PaneWords.Later), IsEnabled = false, Tag = ExportPermitTag };
+        W.Automation.AutomationProperties.SetName(permit, $"{PaneWords.PermitSheetsItem}, {PaneWords.Later}");
         menu.Items.Add(summary);
         menu.Items.Add(excel);
+        menu.Items.Add(permit);
         string? from = null;
         if (_content is { Model: { } m } c)
         {
@@ -293,6 +306,32 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The tags of the foot's Export button, its menu's items and its hint (the renders find them by them).</summary>
     internal const string ExportButtonTag = "pane.export_button";
     internal const string ExportSummaryTag = "pane.export_summary";
+    internal const string ExportPermitTag = "pane.export_permit";
+
+    /// <summary>An Export item's header: its name, then its caption muted under it, or a small "later" chip beside a name
+    /// not offered yet (the design pass, screen 14).</summary>
+    private static C.StackPanel ExportHeader(string name, string? caption, string? chip = null)
+    {
+        var head = new C.StackPanel { MaxWidth = 300 };
+        var line = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        line.Children.Add(new C.TextBlock { Text = name, FontWeight = W.FontWeights.SemiBold });
+        if (chip is not null)
+        {
+            var later = new C.TextBlock { Text = chip, FontSize = 11, Margin = new W.Thickness(0) };
+            later.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
+            var pill = new C.Border { Child = later, CornerRadius = new W.CornerRadius(8), Padding = new W.Thickness(6, 0, 6, 1), Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center };
+            pill.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
+            line.Children.Add(pill);
+        }
+        head.Children.Add(line);
+        if (caption is not null)
+        {
+            var said = new C.TextBlock { Text = caption, FontSize = 11, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 1, 0, 0) };
+            said.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
+            head.Children.Add(said);
+        }
+        return head;
+    }
     internal const string ExportExcelTag = "pane.export_excel";
     internal const string ExportFromTag = "pane.export_from";
     internal const string FootHintTag = "pane.foot_hint";
@@ -399,13 +438,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _status.Visibility = W.Visibility.Collapsed;
         _status.FontStyle = W.FontStyles.Italic;
         // the panel's one channel for problems and what to do about them, which comes last ("...: click Check again"):
-        // wrapped, at most three lines (so it never pushes the list off), the last trimmed, the whole on hover
+        // wrapped, at most three lines (so it never pushes the list off), the last trimmed, the whole on hover; a line
+        // holding Save's warning whole, up to CheckAgainState.WholeLines, then it scrolls (never pushing the list off
+        // a short dock: the orchestrator's round 2 on #616)
         _status.TextWrapping = W.TextWrapping.Wrap;
         _status.TextTrimming = W.TextTrimming.CharacterEllipsis;
         _status.MaxHeight = 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
         // a live region (GOD-12 item 1): a screen reader says "Checking…" and "Checked 14:32 · no result changed" as they come
         W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);
-        head.Children.Add(_status);
+        _statusScroll.Content = _status;
+        head.Children.Add(_statusScroll);
         // out of date (GOD-12 item 5): one line pinned here, the clock and "Model changed after 14:32", never scrolled away
         _staleWords.FontWeight = W.FontWeights.SemiBold;
         // the redesign: one banner over everything greyed, its one button Check again (the header's hidden meanwhile)
@@ -964,6 +1006,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var ended = _ended;                                      // a check just ended: these are its results (GOD-12 item 1)
         _ended = false;
         var fresh = _shownCheck != (content.Key ?? content.Project, content.When);
+        _checkAgainState.Shown(fresh, ended);                   // Save's warning only with the check it was made for
         // GOD-7 (Ben, 2026-12-07): "Which phase are you in?" is never asked, whatever the caller says: the results at once
         content = content with { ChooseFirst = false };
         NewCheck(content);
@@ -1674,7 +1717,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _preview.Forget();                                      // a pick made while it ran applies to no later check
         _ended = false;                                         // no results of this check: nothing says "Checked"
         _failed = true;
-        _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
+        _title.Text = PaneWords.HeaderTitle(failure?.Project);  // the failed project's own name (screen 15), never the last one's
         _content = null;
         _last = null;                                           // the rows taken down: the Results tab never shows them again
         UpdateTabs();
@@ -1864,19 +1907,54 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     internal void Say(string words) => Say(words, announce: true);
 
+    /// <summary>A line under the header that holds Save's warning (<paramref name="whole"/>): room for it whole, never
+    /// trimmed at three lines, whether or not a check keeps it (the orchestrator's round on a37647324: a Save that
+    /// started no check cut it off).</summary>
+    internal void Say(string words, bool whole) => Say(words, announce: true, whole: whole);
+
+    /// <summary>Save's warning for the project <paramref name="project"/> (its key), kept through the check the Save
+    /// begins (<see cref="CheckAgainState.Notice"/>).</summary>
+    internal void Notice(string? words, string? project) => _checkAgainState.Notice(words, project);
+
+    /// <summary>Whether the line under the header was said whole (Save's warning in it): kept when the same line is said
+    /// again.</summary>
+    private bool _statusWhole;
+
+    /// <summary>The key of the project the pane shows (its results, Project details or first screen), or null.</summary>
+    private string? ShownKey => _content is { } c ? c.Key ?? c.Project : null;
+
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
     /// (Checking…, Checked 14:32 · no result changed, a problem) without the focus moving; the checker's seconds ticking
     /// aren't announced (<paramref name="announce"/> false). Any other words end "Checked 14:32 · …" (the next action).
     /// <paramref name="ifChanged"/>: a redraw (Show, ShowSetup, EndProgress) says its line again only when the words change, since
     /// the same line redrawn (choosing topics, a cancel) is not news; a click's answer (a refused Save, "Nothing to save
     /// yet", a clipboard retry) is said every time, the same words included (review rounds 2 and 3 of GOD-12 PR 1).</summary>
-    private void Say(string words, bool announce, bool ifChanged = false)
+    private void Say(string words, bool announce, bool ifChanged = false, bool whole = false)
     {
+        // Save's warning after every line once the check its Save began has ended (the results' line, a cancel's),
+        // never over the progress line, until the next check, write or other results (CheckAgainState.WithNotice:
+        // review rounds 1 and 2 of #616: said only before the check, then at each way it could end, it was still
+        // overwritten); never as a line alone (review round 3: an empty line, another project's Project details or
+        // first screen, came up as the warning; and the end of the check said it alone, then with the results: twice)
+        // (and only the project's it was said for: the orchestrator's round on a37647324)
+        var shown = ShownKey;
+        if (words.Length > 0)
+            words = _checkAgainState.WithNotice(words, shown);
         if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
             _checkedLine = null;
         var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);
+        // a line said whole stays whole when said again as it is (a check's end, or Save's, says the line it found)
+        whole |= _statusWhole && words.Length > 0 && string.Equals(_status.Text, words, StringComparison.Ordinal);
+        _statusWhole = whole;
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
+        // Save's warning whole, never trimmed, however narrow the pane (review rounds of #616), its frame bounded at
+        // CheckAgainState.WholeLines and scrolling past it; any other line at most three lines
+        var lineHeight = 1.4 * PanelTokens.TypeOf(Caption).Size;
+        whole |= _checkAgainState.Shows(words, shown);
+        _status.MaxHeight = whole ? double.PositiveInfinity : 3 * lineHeight;
+        _statusScroll.MaxHeight = whole ? CheckAgainState.WholeLines * lineHeight : double.PositiveInfinity;
+        _statusScroll.ScrollToTop();
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
         if (announce && changed && words.Length > 0
             && (W.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
