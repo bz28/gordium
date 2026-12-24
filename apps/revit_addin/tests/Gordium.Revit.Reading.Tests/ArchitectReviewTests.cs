@@ -26,7 +26,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
 
     private static ResultModel? Load(string path)
     {
-        if (!File.Exists(path))
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
@@ -93,7 +93,11 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         {
             var v = m.Views!;
             if (Lay(m, new HashSet<string>()) is null)
+            {
+                // a made answer the tree doesn't draw is a failure, never a building quietly left out (review round 2)
+                Assert.False(MadeAnswers.Made.ContainsKey(name + ".json"), $"{name}: the tree draws nothing");
                 continue;
+            }
             seen++;
             var tree = v.Code.SelectMany(RowsUnder).DistinctBy(r => r.Id).ToList();
             var tally = PaneTree.Count(v);
@@ -225,6 +229,10 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         foreach (var (name, m) in Buildings())
         {
             var v = m.Views!;
+            if (Lay(m, new HashSet<string>()) is null)
+                MadeAnswers.NotLeftOut(name, "the tree draws nothing of it");
+            if (!v.Work.Told)
+                MadeAnswers.NotLeftOut(name, "it tells no work apart (no result in review sends its asks)");
             if (Lay(m, new HashSet<string>()) is null || !v.Work.Told)
                 continue;
             var hand = HandSections.Of(v);
