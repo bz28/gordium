@@ -3212,7 +3212,7 @@ def _fits_run(gross: float, functions=("business", "business")):
 @pytest.mark.parametrize("functions", [("business", "business"), ("business", "classroom")])
 def test_rooms_over_the_floor_by_float_noise_still_fit_and_count_as_the_rooms_floor(functions):
     """GOD-205 (from #665's `fits`, debdfe383): rooms of 7,030 sq ft on a floor measured 7,029.9999 (the noise of their
-    outlines' areas) fit it, within FITS_SLACK (Revit's 1/256 ft short-curve tolerance, a foot long): every figure is
+    outlines and the inner outline read apart) fit it, within FITS_SLACK (1/256 sq ft): every figure is
     given, never "add up to more", and each is the one the rooms' own 7,030 sq ft floor gives (the larger), never
     fewer people than the floor as measured would; a floor of exactly 7,030 gives the same."""
     noisy, exact = _fits_run(7030.0 - 1e-4, functions), _fits_run(7030.0, functions)
@@ -3232,3 +3232,24 @@ def test_rooms_truly_over_the_floor_still_give_no_share(over):
     assert occupant_load.AREAS_OVER in said, said
     assert not all(rooms), rooms
     assert occupant_load.FITS_SLACK == 1 / 256 and over > occupant_load.FITS_SLACK
+
+
+def test_rooms_with_slivers_over_the_floor_within_the_slack_still_give_the_storys_count():
+    """GOD-205 review: rooms with slivers past the inner outline (ROOMS_BEYOND), the rest within FITS_SLACK over the
+    floor: the floor taken is the rooms' give or take a rounding of the slivers' sum, so the story's own count is given
+    (the area outside the rooms none) beside its rooms' shares, never "add up to more" while its rooms are counted."""
+    import random
+    from model_measurement.routes import ROOMS_BEYOND
+    rng, said = random.Random(3), []
+    for _ in range(200):
+        areas = tuple(round(rng.uniform(100, 900), 3) for _ in range(3))
+        slivers = [rng.uniform(0.01, 0.4) for _ in areas]
+        gross = sum(a - s for a, s in zip(areas, slivers)) - 1e-4
+        parts, desc = _story(gross=gross, areas=areas, functions=("business", "business", "classroom"))
+        parts["story"][0]["more"] = {ROOMS_BEYOND: {f"r{k}": s for k, s in enumerate(slivers)}}
+        occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+        story = parts["story"][0]
+        assert all(_values(p, "space_occupant_load") for p in parts["space"])
+        said.append(bool(_values(story, "story_occupant_load"))
+                    and occupant_load.AREAS_OVER not in str(story["not_measured"].get("story_occupant_load", "")))
+    assert all(said), said.count(False)
