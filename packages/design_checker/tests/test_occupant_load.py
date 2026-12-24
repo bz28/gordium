@@ -1704,6 +1704,16 @@ def _vestibule_story(**marks):
         door("kc", (25, 6.25), (1, 0), ("k", "c"))])
 
 
+def _counted_or_only_its_floor_unknown(story):
+    """The story's load worked out, or (GOD-197) left at its lower reading for one reason only: it has no outline
+    and the 1004.5.1 increase isn't ruled out, so its whole floor at 7 sq ft isn't known. Never left open for a
+    vestibule's sake."""
+    why = story["not_measured"].get("story_occupant_load", "")
+    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
+        "story_occupant_load") or (why.startswith(occupant_load.NO_FLOOR_AT_SEVEN) and "vestibule" not in why
+                                   and "the lower reading" in why), why
+
+
 def test_a_vestibule_holds_no_load_of_its_own():
     """The coordinator (after #360): a room whose function is vestibule (Gordium: Function Vestibule) is a way out
     only, holding no occupant load of its own, as a corridor holds none; never an unknown function leaving the story's
@@ -1716,8 +1726,8 @@ def test_a_vestibule_holds_no_load_of_its_own():
     # theirs (summed as a door's; here waiting on the mezzanine fact): never 0 for want of its own
     assert "a vestibule" in said or said.startswith("other rooms' egress passes through it (1004.2")
     (story,) = parts["story"]                     # the story's load worked out (the kitchen's), never left open
-    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
-        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+    # for want of the vestibule's function
+    _counted_or_only_its_floor_unknown(story)
 
 
 def test_a_vestibule_neither_seats_nor_lifts_the_storys_ceiling():
@@ -1764,8 +1774,7 @@ def test_a_clean_vestibule_holds_no_load_only_behind_an_exit_within_its_size():
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, None)
     (story,) = parts["story"]
-    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
-        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+    _counted_or_only_its_floor_unknown(story)
     for change, why in (("no door out", "no exterior exit door of its own"),
                         ("no stair door", "no door from an exit stair"), ("big", "at most 300 sq ft")):
         desc = _vestibule_story()
