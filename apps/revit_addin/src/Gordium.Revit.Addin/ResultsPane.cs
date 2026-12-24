@@ -347,6 +347,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>Whether the pane shows the Setup form now.</summary>
     internal static bool ShowsSetup() => _view?.ShowsSetup == true;
 
+    /// <summary>Whether the pane is on screen now (docked, tabbed in front, or floating; GOD-181's line).</summary>
+    internal static bool PaneShown() => _view?.IsVisible == true;
+
     /// <summary>A Look up doubts the district on the field of <paramref name="doc"/>: the answer Check may show again
     /// forgotten (Check runs, and the setup gate asks for the district first), and the results held for it greyed, saying
     /// why (ScreenOne.DoubtedSince). Never the old passes shown as current on a district now in doubt.</summary>
