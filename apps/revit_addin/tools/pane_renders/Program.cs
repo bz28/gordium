@@ -2824,7 +2824,7 @@ internal static class Program
                             + "(packages/model_measurement/model_measurement/plugin_measuring.py)", null), "WorkerRefusedException") with { Project = "Four-unit apartment" }),
                         ("26c_error_zoning_revalidating", CheckFailures.Of(new WorkerRefusedException("check_site",
                             "Rules being re-validated: the zoning rules (regulations\\jurisdictions\\new_york\\ithaca_city\\5_zoning_rules\\R-1b.yaml) "
-                            + "are validated before they are used, and Gordium is validating them again now. Check again in a few minutes: "
+                            + "are validated before they are used, and Gordium is validating them again now. Run the check again in a few minutes: "
                             + "no certificate at regulations/jurisdictions/new_york/ithaca_city/7_published_rulebooks/R-1b.published.json", null),
                             "WorkerRefusedException") with { Project = "Four-unit apartment" }),
                     };

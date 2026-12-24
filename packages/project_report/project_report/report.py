@@ -375,7 +375,7 @@ def tables(project_path: Path) -> dict:
                          f"The zoning rules ({shown}) weren't used ({'; '.join(again['why'][:3])})")
     if again.get("state") == revalidation.RUNNING:      # also just published, not yet checked against the files
         raise ValueError(f"Rules being re-validated: the zoning rules ({shown}) are validated before they are used, "
-                         "and Gordium is validating them again now. Check again in a few minutes: "
+                         "and Gordium is validating them again now. Run the check again in a few minutes: "
                          + "; ".join(w.removesuffix(f": run {PUBLISH}") for w in got["problems"] or again["why"]))
     if got["problems"]:
         if again.get("state") == revalidation.FAILED:

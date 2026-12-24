@@ -1103,8 +1103,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
         name = {revalidation.RUNNING: REVALIDATING_NAME, revalidation.CHANGED: RESTART_NAME}.get(state,
                                                                                                     "{short} rules")
         restart = revalidation.restart_words(again.get("why") or [])
-        down = {revalidation.RUNNING: REVALIDATING_DOWN,
-                revalidation.CHANGED: _down_of(restart)}.get(state)
+        down = (REVALIDATING_DOWN if state == revalidation.RUNNING
+                else _down_of(restart) if state == revalidation.CHANGED else None)
         return [_own_item(law, f"{law['short'].lower()}.rules", name.format(short=law["short"]), present.REVIEW,
                           words.format(title=law["title"], why=why, words=restart),
                           **({"down": down} if down else {}))]

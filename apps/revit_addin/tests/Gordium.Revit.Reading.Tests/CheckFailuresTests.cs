@@ -71,7 +71,7 @@ public sealed class CheckFailuresTests
         }
         var again = CheckFailures.Of(new WorkerRefusedException("check_site", "Rules being re-validated: the zoning rules (R-1b.yaml) are "
                                                                 + "validated before they are used, and Gordium is validating them again now. "
-                                                                + "Check again in a few minutes: no certificate at x", null), Details);
+                                                                + "Run the check again in a few minutes: no certificate at x", null), Details);
         Assert.Equal("Gordium is re-validating its rules", again.Title);
         Assert.Equal("In a few minutes, run the check again.", again.Next);
         Assert.Equal("The zoning rules are being validated again before Gordium uses them.", again.Words);   // never cut mid-word

@@ -395,7 +395,7 @@ def test_a_zoning_certificate_out_of_date_refuses_the_check_saying_it_is_being_r
         state["stale"] = False
         return []
     monkeypatch.setattr(published, "ensure", ensure)
-    with pytest.raises(ValueError, match=r"^Rules being re-validated: the zoning rules .* Check again in a few minutes") as e:
+    with pytest.raises(ValueError, match=r"^Rules being re-validated: the zoning rules .* Run the check again in a few minutes") as e:
         check_site(_site(), dict(FACTS), interior=house)
     assert "run python -m rule_format publish" not in str(e.value)        # the worker is already publishing
     go.set()
@@ -737,3 +737,13 @@ def test_the_pane_line_of_each_restart_reads_without_brackets_or_a_second_colon(
         "Gordium couldn't read its own files after it started, close and reopen Revit or Rhino to check with them",
         "Gordium's check of its files after publishing rules didn't finish, close and reopen Revit or Rhino to check "
         "with them"]
+
+
+def test_the_revit_tests_and_renders_feed_the_pane_the_words_egress_says():
+    """The C# tests and pane renders of the line under the verdict use egress's own `down` words, typed there by hand:
+    a later change of them here fails this, not only a look at a render (round 9 of #653)."""
+    words = [egress.REVALIDATING_DOWN, egress._down_of(revalidation.RESTART_WORDS)]
+    for path in ("apps/revit_addin/tests/Gordium.Revit.Reading.Tests/CodeBookRowsTests.cs",
+                 "apps/revit_addin/tools/pane_renders/Program.cs"):
+        text = (REPO / path).read_text(encoding="utf-8")
+        assert all(f'"{w}"' in text for w in words), path
