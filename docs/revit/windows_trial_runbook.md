@@ -319,7 +319,7 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
   "What's new": [Migrating Revit to .NET 10](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-WhatsNew/files/GUID-8D7A4715-EAF8-4BD1-BE78-061F900D0BCE.htm)); Revit 2025 and 2026
   are built on .NET 8, and Autodesk plans to move them to .NET 10 ([call for preview testing](https://blog.autodesk.io/call-for-preview-testing-revit-2026-2025-migration-to-net-10/),
   2026-04-29: a Revit 2026 preview on .NET 10 tested until 2026-06-03, no release date). So the worker client is built
-  and tested for both. **Settled for Revit 2027.4 (2026-11-19):** it loads the `net10.0-windows` build on .NET 10.0.15. Revit 2026 is no longer built for (GOD-123, 2026-12-21: Gordium requires Revit 2027), so only the worker client's .NET 8 build is left, kept tested should a Revit 2026 build come back.
+  and tested for both. **Settled for Revit 2027.4 (2026-11-19):** it loads the `net10.0-windows` build on .NET 10.0.15. Revit 2026 is no longer built for (GOD-123, 2026-12-21: Gordium requires Revit 2027), so only the worker client's and the reader's .NET 8 builds are left, kept tested should a Revit 2026 build come back.
 - **How the add-in reads a rule that doesn't apply, and a status it doesn't know.** On the Mac the worker client's
   tests already show both, through the stand-in worker ([apps/revit_addin](../../apps/revit_addin/README.md)): a
   row "not applicable" (the interior description says the house has none of something, PR #112) is read as
