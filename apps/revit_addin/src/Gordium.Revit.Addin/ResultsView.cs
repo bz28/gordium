@@ -2383,10 +2383,32 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// keyboard: the form is made anew on every choice, and what changed above it (a banner gone, a fact moved into or
     /// out of the steps, a line of help) would otherwise move every row under the pointer, so a quick second click
     /// landed on another row (reported 2026-11-29).</summary>
+    /// <remarks>A Yes / No tap's redraw (<see cref="SetupView.InPlace"/>, GOD-52) waits: the tap is already shown in place
+    /// (the switch, its arrow, the topic's count, the footer), and the form is drawn whole once the pane has painted it, at
+    /// the dispatcher's Loaded priority: after its render, before any input, so no click ever lands on the form drawn
+    /// before. Only the latest one asked for is drawn, and any other draw (a page, Save's, the form shown anew) takes its
+    /// place. The draft it draws is the one already changed: nothing about what is saved, or when, changes.</remarks>
     internal void RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool force = false)
     {
         if (_setupScroll is null || !force && !ShowsSetup)
             return;
+        if (!force && _setup is { InPlace: true })
+        {
+            Action later = null!;
+            later = () =>
+            {
+                if (!ReferenceEquals(_setupLater, later))
+                    return;                                     // drawn since, or a later tap's draw waits
+                _setupLater = null;
+                RedrawSetup(screen, draft, handlers, notice, open);
+            };
+            _setupLater = later;
+            SetupRedrawsWaited++;
+            Dispatcher.BeginInvoke(later, System.Windows.Threading.DispatcherPriority.Loaded);
+            return;
+        }
+        _setupLater = null;
+        SetupRedraws++;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
@@ -2434,6 +2456,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // offset, never from the old one (review round 2 of #434: the rows jumped by the gap), as KeepAnchor does
         _setupScroll.UpdateLayout();
     }
+
+    /// <summary>A Yes / No tap's redraw waiting to be drawn (<see cref="RedrawSetup"/>), or null.</summary>
+    private Action? _setupLater;
+
+    /// <summary>The Setup form drawn whole (a new form), and the taps' redraws put off till after the paint, in this
+    /// pane so far (the renders count them: GOD-52, a tap draws nothing whole in its click).</summary>
+    internal int SetupRedraws { get; private set; }
+    internal int SetupRedrawsWaited { get; private set; }
+
+    /// <summary>A Yes / No tap's redraw is waiting (<see cref="RedrawSetup"/>).</summary>
+    internal bool SetupRedrawWaits => _setupLater is not null;
 
     /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether
     /// it had the keyboard, and a box's cursor and selection.</summary>
