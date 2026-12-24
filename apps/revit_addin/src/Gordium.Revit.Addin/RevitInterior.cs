@@ -173,6 +173,7 @@ internal static class RevitInterior
         var floors = ReadSteps.Time("inside.floor_ratings", () => FloorElementsOf(doc, diagnostics));
         var otherWallsAndFloors = ReadSteps.Time("inside.other_walls_floors", () => OtherWallsAndFloorsOf(doc, diagnostics));
         var roofElements = ReadSteps.Time("inside.roof_levels", () => RoofElementsOf(doc, diagnostics));
+        var otherRoofs = ReadSteps.Time("inside.other_roofs", () => OtherRoofsOf(doc, diagnostics));
         var tallOthers = ReadSteps.Time("inside.tall_generic_mass", () => TallGenericOrMassOf(doc, diagnostics));
         var shafts = ReadSteps.Time("inside.shaft_openings", () => ShaftOpeningsOf(doc, diagnostics));
         var options = ReadSteps.Time("inside.design_options", () => DesignOptionsIn(doc, diagnostics));
@@ -197,6 +198,7 @@ internal static class RevitInterior
             FloorElements = floors,
             OtherWallsAndFloors = otherWallsAndFloors,
             RoofElements = roofElements,
+            OtherRoofs = otherRoofs,
             TallGenericOrMass = tallOthers,
             ShaftOpenings = shafts,
             HasDesignOptions = options,
@@ -2390,7 +2392,7 @@ internal static class RevitInterior
     /// <summary>A floor's top faces' edge loops (<c>HostObjectUtils.GetTopFaces</c>: its outline and its openings,
     /// curves tessellated), in internal coordinates; null where any couldn't be read (then no story's floors pass on
     /// it).</summary>
-    private static IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>>? TopFacesOf(Floor f)
+    private static IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>>? TopFacesOf(HostObject f)
     {
         try
         {
@@ -2412,19 +2414,43 @@ internal static class RevitInterior
     }
 
     /// <summary>Every roof (<c>RoofBase</c>: footprint and extrusion roofs) with its level, for Table 601 (the Stack B
-    /// eval's P0); null when they couldn't be listed.</summary>
+    /// eval's P0), its type's Gordium: Roof fire rating as typed, its type's name and its top faces (GOD-100: Revit's
+    /// roof types have no Fire Rating, <c>FIRE_RATING</c> is null on every RoofType, checked live in Revit 2027.4); null
+    /// when they couldn't be listed.</summary>
     private static List<OtherElement>? RoofElementsOf(Document doc, List<string> diagnostics)
     {
         try
         {
             return new FilteredElementCollector(doc).OfClass(typeof(RoofBase)).Cast<RoofBase>()
-                .Select(r => new OtherElement(r.UniqueId, doc.GetElement(r.LevelId)?.UniqueId, Id(r.DemolishedPhaseId),
-                                              Id(r.DesignOption?.Id)))
+                .Select(r =>
+                {
+                    var type = doc.GetElement(r.GetTypeId()) as RoofType;
+                    return new OtherElement(r.UniqueId, doc.GetElement(r.LevelId)?.UniqueId, Id(r.DemolishedPhaseId),
+                                            Id(r.DesignOption?.Id), Typed(type?.get_Parameter(Marks.RoofFireRating.Guid)),
+                                            type?.Name, TopFacesOf(r));
+                })
                 .ToList();
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
         {
             diagnostics.Add("the roofs couldn't be listed: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>How many elements in the Roofs category aren't a <c>RoofBase</c> (an in-place roof, a DirectShape from
+    /// an import), whose ratings aren't read (GOD-100); null when they couldn't be counted. A roof's own parts (fascia,
+    /// gutter, soffit) are categories of their own, never counted.</summary>
+    private static int? OtherRoofsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            return new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Roofs).WhereElementIsNotElementType()
+                .Count(e => e is not RoofBase);
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the roofs that aren't Revit roofs couldn't be counted: " + x.Message);
             return null;
         }
     }

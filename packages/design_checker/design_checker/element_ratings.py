@@ -30,13 +30,23 @@ read, so a fail rests on an element the model marks bearing. Curtain walls are l
   open parking story with
   nothing drawn below the lowest drawn story is a story under its floor); the upper floors' least, of
   those above the lowest story and at most the highest (a slab on the ground needs no rating, and a roof drawn as a
-  floor above the stories is a roof's: neither is ever a fail)."""
+  floor above the stories is a roof's: neither is ever a fail).
+- Roofs (GOD-100): every roof's least, with every Floor above the lowest level that may be a story (a roof drawn as a
+  floor, or a floor that is a lower wing's roof, is roof construction too; a floor needs at least what a roof does in
+  every column of Table 601, so counting floors can only hold a roof back), measured only where every roof's type's
+  Gordium: Roof fire rating and every such floor's Fire Rating is read, no roof is in-place or imported (`roofs_other`,
+  0), no Generic Model or Mass 6 ft tall stands (`generic_or_mass`), and over every level that may be a story the
+  rated roofs (on its level or above) and the rated floors of the stories above it, openings never filled (a
+  skylight's, a dormer's or a courtyard's roof isn't read), joined and cut to
+  its inside outline, cover ROOF_COVER_SHARE of it: a story whose roof isn't drawn as rated Roof elements is never
+  passed (a floor on a level marked Not a story never covers one: an unread roof may stand over it). Revit's roof types carry no Fire Rating (FIRE_RATING is null on every RoofType, checked
+  live in Revit 2027.4, 2026-12-21), so the add-in reads Gordium's own mark on the roof type."""
 
 from model_measurement.fire_rating import minutes
 
 NAMES = ("table_601_exterior_walls_least_hours", "table_601_exterior_bearing_walls_least_hours",
          "table_601_interior_walls_least_hours", "table_601_interior_bearing_walls_least_hours",
-         "table_601_floors_least_hours", "table_601_upper_floors_least_hours")
+         "table_601_floors_least_hours", "table_601_upper_floors_least_hours", "table_601_roofs_least_hours")
 # the add-in's reasons the ratings weren't sent (its `fire_ratings_not_read`), by measure, for a row's words only
 # (each_part._measures_why), never a formula's (review round 2)
 NOT_READ = "_table_601_not_read"
@@ -51,7 +61,9 @@ def not_read(interior) -> dict:
     if not isinstance(why, list) or not why or not all(isinstance(w, str) for w in why):
         return {}
     said = "the walls' and floors' Fire Ratings aren't read (" + "; ".join(why) + ")"
-    return {n: said for n in NAMES}
+    roofs = ("the roofs' Gordium: Roof fire ratings, the walls' and floors' Fire Ratings aren't read ("
+             + "; ".join(why) + ")")           # the roof row's own words (review round 3 of GOD-100)
+    return {n: roofs if n == "table_601_roofs_least_hours" else said for n in NAMES}
 
 
 def _hours(text):
@@ -63,6 +75,16 @@ def _hours(text):
 # (the Stack B eval's P0: a rated landing or balcony alone passed a story whose floor wasn't a rated Floor); a story
 # whose floor openings (stairs, shafts) take more than the rest leaves the row a person's check, never a guess at them
 COVER_SHARE = 0.95
+# a story's roof passes only where rated Roof elements (and the floors of the stories above) cover this share of its
+# inside outline, their openings never filled (a skylight's, a dormer's or a roof monitor's own roof isn't read:
+# review rounds 2 and 3 of GOD-100, an opening of any size filled let a roof read only round its edge pass); unlike a
+# floor's 5%, a roof's
+# uncovered part can only be roof construction drawn as something else (a bay's or a dormer's roof in a family) whose
+# rating isn't read (review round 1 of GOD-100); the 0.5% is the tessellation of curved faces' edges, never a piece
+ROOF_COVER_SHARE = 0.995
+# ...and no piece of it uncovered wider than this, in inches, whatever the story's size (review round 4: 0.5% of a
+# 10,000 sq ft story let a 7 by 7 ft dormer's hole pass): the faceting of a curved edge is a sliver thinner than it
+ROOF_GAP_INCHES = 1.0
 # the names of the reasons each measure isn't measured, and of the walls and floors each names, beside the measures in
 # the building's values (egress._law_values): for a row's words and its card's objects only, never a formula's
 REASONS = "_table_601_reasons"
@@ -90,6 +112,14 @@ FIX_WORDS = {
     "outlines_sent": "update the Gordium add-in: this one doesn't send the floors' outlines",
     "level": "the add-in sent a level Gordium can't read: re-run the check with the current add-in",
     "nothing": "draw them as Revit Walls and Floors",
+    # the roofs (GOD-100)
+    "roof_rating": "set each roof type's Gordium: Roof fire rating (Revit's roof types have no Fire Rating of their "
+                   "own): select the roof, Edit Type, Gordium: Roof fire rating, e.g. \"1 hr\"",
+    "roof_redraw": "re-draw any roof among them as a Revit Roof with its rated type (an in-place, imported, Generic "
+                   "Model or Mass roof's rating isn't read), or keep it out of the design checked",
+    "roof_by_hand": "review this story's roof",
+    "roofs_drawn": "draw the roof over each story as Roof elements with their Gordium: Roof fire rating set (a flat "
+                   "roof drawn with the Floor tool isn't read as a roof)",
 }
 SAY_TYPES = 3                        # a reason names this many types at most
 SAID = (NOT_READ, REASONS, ELEMENTS, FIXES)  # never a value a caller sends
@@ -290,6 +320,7 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
         out["table_601_floors_least_hours"] = min(hours)
     elif not floors:
         say(floors_least, "no floor is read", fix="nothing")
+    _roofs(block, interior, floors, hours, elevation, stories, names, say, out)
     if elevation and stories:
         # above the lowest story and at most the highest: never a slab on the ground (or under a footing level drawn
         # below it), never a roof drawn with the floor tool on a roof level above the stories (review round 1)
@@ -300,6 +331,108 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
             out["table_601_upper_floors_least_hours"] = min(upper)
     return (out, {n: w for n, w in why.items() if n not in out}, {n: v for n, v in ids.items() if n not in out and v},
             {n: v for n, v in fixes.items() if n not in out and v})
+
+
+def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say, out) -> None:
+    """table_601_roofs_least_hours (module words, GOD-100), into `out`, or its reasons through `say`."""
+    least = ("table_601_roofs_least_hours",)
+    held = []                            # any reason said holds the measure out
+
+    def say(names, words, items=(), fix="rating", _say=say):
+        held.append(words)
+        _say(names, words, items, fix)
+
+    roofs = block.get("roofs")
+    if not isinstance(roofs, list) or any(not isinstance(r, dict) for r in roofs):
+        say(least, "the roofs weren't read", fix="not_counted")
+        return
+    hours = [_hours(r.get("fire_rating")) for r in roofs]
+    blank = [r for r, h in zip(roofs, hours) if h is None]
+    if blank:
+        say(least, f"{_count(len(blank), 'roof has', 'roofs have')} no Gordium: Roof fire rating read on "
+            f"{_its(blank)}{_types(blank)}", blank, fix="roof_rating")
+    # roof construction drawn as a Generic Model or Mass (a bay's or dormer's roof, an imported roof) isn't a roof
+    # whose rating is read: while any 6 ft tall stands, or they weren't counted, no least (as the every-wall least;
+    # review round 1 of GOD-100)
+    tall = block.get("generic_or_mass")
+    tall_ids = tall if isinstance(tall, list) and all(isinstance(i, str) for i in tall) else []
+    tall_n = len(tall) if tall_ids or tall == [] else tall
+    if type(tall_n) is int and tall_n > 0:
+        say(least, f"{_count(tall_n, 'Generic Model or Mass element', 'Generic Model or Mass elements')} 6 ft tall "
+            "or more may be roof construction, and their ratings aren't read", tall_ids, fix="roof_redraw")
+    elif type(tall_n) is not int or tall_n != 0:      # a negative count is no count (review round 2)
+        say(least, "the Generic Models and Masses weren't counted", fix="not_counted")
+    other = block.get("roofs_other")
+    if type(other) is not int or other < 0:
+        say(least, "the roofs that aren't Revit roofs weren't counted", fix="not_counted")
+    elif other > 0:
+        say(least, f"{_count(other, 'in-place or imported roof', 'in-place or imported roofs')}: "
+            f"{'its rating isn' if other == 1 else 'their ratings aren'}'t read", fix="roof_redraw")
+    if not elevation or not stories:
+        say(least, "the levels aren't read", fix="level")
+        return
+    maybe = sorted({round(z, 6) for z in stories + _unmarked(interior, elevation)})
+    lowest = maybe[0]
+    # every floor above the lowest level that may be a story is roof construction where nothing stands over it: each
+    # must be read, and counts in the least (a floor needs at least a roof's rating in every column)
+    above = [(f, h) for f, h in zip(floors, floor_hours)
+             if isinstance(f.get("level"), str) and f["level"] in elevation and elevation[f["level"]] > lowest + 1 / 16]
+    unread = [f for f in floors if not isinstance(f.get("level"), str) or f["level"] not in elevation]
+    blank_floors = [f for f, h in above if h is None]
+    # each says exactly what is missing (the live eval of GOD-100: levels read, ratings not, said "or level")
+    if blank_floors:
+        say(least, f"{_count(len(blank_floors), 'floor above the lowest story has', 'floors above the lowest story have')} "
+            f"no Fire Rating read{_types(blank_floors)}: a floor may be a roof", blank_floors)
+    if unread:
+        say(least, f"{_count(len(unread), 'floor has', 'floors have')} no level read{_types(unread)}: one above the "
+            "lowest story may be a roof", unread, fix="level")
+        unrated = [f for f, h in zip(floors, floor_hours) if h is None and f in unread]
+        if unrated:
+            say(least, f"{_count(len(unrated), 'of them has', 'of them have')} no Fire Rating read either"
+                f"{_types(unrated)}", unrated)
+    roof_shapes = [_shape(r, interior) for r in roofs]
+    unshaped = [r for r, g in zip(roofs, roof_shapes) if g is None]
+    if unshaped:
+        say(least, _count(len(unshaped), "roof's outline wasn't", "roofs' outlines weren't") + f" read{_types(unshaped)}",
+            unshaped, fix="shape")
+    floor_shapes = [_shape(f, interior) for f in floors]
+    inside = _inside(interior, elevation)
+    drawn = {round(z, 6) for z in stories}
+    short, bare, unoutlined = [], [], []
+    from shapely.ops import unary_union
+    for z in maybe:
+        outline = inside.get(z)
+        if outline is None:
+            (unoutlined if z in drawn else bare).append(z)
+            continue
+        # over the story: a rated Roof on its level or above, or the rated floor of a story above (a level that may be
+        # a story). A Floor on a level marked Not a story (an attic's ceiling joists, a flat roof drawn as a floor)
+        # never covers one: an unread roof may stand over it (review round 1 of GOD-100)
+        # no opening is filled, a roof's or a floor's: under a skylight, a dormer, a courtyard or a light well, the roof
+        # there isn't read (review rounds 2 and 3 of GOD-100); a floor's stairs and shafts lie under the roof above
+        cover = [g for r, h, g in zip(roofs, hours, roof_shapes) if h is not None and g is not None
+                 and isinstance(r.get("level"), str) and r["level"] in elevation and elevation[r["level"]] > z - 1 / 16]
+        cover += [g for f, h, g in zip(floors, floor_hours, floor_shapes) if h is not None and g is not None
+                  and isinstance(f.get("level"), str) and f["level"] in elevation
+                  and round(elevation[f["level"]], 6) in maybe and elevation[f["level"]] > z + 1 / 16]
+        over = unary_union(cover) if cover else None
+        covered = over.intersection(outline).area if over is not None else 0.0
+        gap = outline.difference(over) if over is not None else outline
+        if covered < ROOF_COVER_SHARE * outline.area or not gap.buffer(-ROOF_GAP_INCHES / 2).is_empty:
+            short.append(z)
+    if short:
+        said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in short)
+        say(least, f"what is over {said} isn't all drawn as rated Roof elements or the floors of stories above (an "
+            "opening in a roof, a skylight or a dormer, is a person's check)", fix="roofs_drawn")
+    if bare:
+        said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in bare)
+        say(least, f"{said} {'has' if len(bare) == 1 else 'have'} no rooms or outline read but counts as a story, so "
+            "its roof can't be checked", fix="not_a_story")
+    if unoutlined:
+        said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in unoutlined)
+        say(least, f"the inside outline of {said} isn't read", fix="roof_by_hand")
+    if not held and hours + [h for _, h in above]:
+        out[least[0]] = min(hours + [h for _, h in above])
 
 
 def _level_names(interior) -> dict:

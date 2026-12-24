@@ -66,3 +66,20 @@ def test_levels_whose_ids_cant_be_read_count_as_more_than_one():
     d["levels"] = [{"name": "Level 1", "elevation": 0}, {"name": "Level 2", "elevation": 120}]
     got = egress._escape_openings(d)["parts"]["window"][0]
     assert "window_sill_above_floor" not in got["measures"]
+
+
+def test_a_houses_trusted_no_sleeping_lofts_claim_lets_the_floor_bound_stand():
+    """A house's "no sleeping lofts" tick stands for `sleeping_lofts: []` for its windows' floor bound (GOD-99), as its
+    no-ramps and no-ladders ticks do for the stairs; without it the bound isn't taken."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "model_measurement" / "tests"))
+    from test_interior_windows import _low
+    d = _low()
+    del d["sleeping_lofts"], d["ramps"], d["alternating_tread_devices"], d["ships_ladders"]
+    tick = lambda kind: {"kind": kind, "source": "ticked by the architect"}
+    d["has_none"] = [tick("ramp"), tick("alternating_tread_device"), tick("ships_ladder")]
+    part = egress._house_windows(d)["parts"][0]
+    assert "window_floor_above_grade_most" not in part["more"] and part["measures"]["window_floor_proved_within_48"] is False
+    d["has_none"].append(tick("sleeping_loft"))
+    assert egress._house_windows(d)["parts"][0]["more"]["window_floor_above_grade_most"] == 12

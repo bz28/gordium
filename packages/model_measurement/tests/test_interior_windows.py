@@ -241,3 +241,166 @@ def test_no_stairs_is_taken_only_for_a_one_story_building_one_level_listed():
     d = _one_floor()
     del d["levels"]
     assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
+
+
+# ---- GOD-99: a floor low enough above the surface outside settles 1015.8 for every window of its room -------------------
+
+def _low(**kw):
+    """desc() with the floor 6 in above the ground (Level 1 of the twelve-unit building) and no clear opening drawn or
+    stated (a window type with no maker's stamp)."""
+    d = desc(frame=None, hinged=None, ground_outside=[114, 114, 114.5], **kw)
+    del d["openings"][0]["frame"], d["openings"][0]["hinged"]
+    d["sleeping_lofts"] = []
+    return d
+
+
+def test_the_floor_above_the_lowest_ground_is_bounded_with_the_finish_margin():
+    from model_measurement.interior.windows import FLOOR_FINISH_MOST, LOW_FLOOR
+    p = one(_low())
+    assert FLOOR_FINISH_MOST == 6.0
+    assert p["more"][LOW_FLOOR] == 120 + 6 - 114                  # floor 120, the lowest ground 114
+    assert "window_sill_above_floor" not in p["measures"]              # no clear opening: no sill, but the bound stands
+    assert p["measures"]["window_floor_proved_within_36"] is True and p["measures"]["window_floor_proved_within_48"] is True
+    p = one(_low(area_well={"floor_elevation": 90, "width": 40, "projection": 38}))
+    assert p["more"][LOW_FLOOR] == 120 + 6 - 90                   # an area well's floor below: from there
+
+
+def test_the_floor_bound_is_never_taken_on_a_guess():
+    from model_measurement.interior.windows import FLOOR_SLOPES, FLOOR_UNCONFIRMED, LOW_FLOOR, WELL_STATED
+    d = _low()
+    del d["rooms"][0]["floor_elevation"]
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == FLOOR_UNCONFIRMED
+    d = _low()
+    d["rooms"][0]["floor_slope"] = 0.02
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == FLOOR_SLOPES
+    d = _low(stated_well={"depth": 3})
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == WELL_STATED
+    d = _low(area_well={"width": 40})                                    # a well with no floor given
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == WELL_STATED
+    d = _low()
+    del d["openings"][0]["ground_outside"]
+    assert LOW_FLOOR not in one(d)["more"]
+    d = _low()
+    d["stairs"] = [{"id": "in", "nosings": [[[10, 10, 127], [10, 46, 127]], [[20, 10, 134], [20, 46, 134]]]}]
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == STAIR_IN_ROOM            # a landing may stand under the window
+    d = _low()
+    del d["ramps"]                                                        # a ramp may stand anywhere
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == STAIR_IN_ROOM
+
+
+def _rule_rows(d, group="R-2"):
+    from pathlib import Path
+
+    from rule_format.parts import rows
+    from rule_format.rulebook import load
+    root = Path(__file__).resolve().parents[3]
+    rule = next(r for r in load(root / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/"
+                                       "drafted/general.yaml")["rules"] if r["id"] == "general.bc_1015_8_window_openings")
+    parts = [p for p in measure_windows(d)["parts"]]
+    return [r["outcome"] for r in rows(rule, {"window": parts}, {"occupancy_group": group},
+                                       {"occupancy_group": [group]})]
+
+
+def test_1015_8_doesnt_apply_on_a_low_floor_and_still_asks_an_upper_one():
+    assert _rule_rows(_low()) == ["not_applicable"]
+    d = _low()
+    d["openings"][0]["ground_outside"] = 120 - 31                    # 31 in down: 31 + 6 = 37, over 36
+    assert _rule_rows(d) == ["needs_review"]
+    d["openings"][0]["ground_outside"] = 120 - 30                    # 30 + 6 = 36: still not over 72 in any case
+    assert _rule_rows(d) == ["not_applicable"]
+    d = _low()
+    d["rooms"][0]["floor_elevation"] = 240                           # an upper floor: 132 in above the ground
+    assert _rule_rows(d) == ["needs_review"]
+
+
+def test_r321_2_1_doesnt_apply_on_a_floor_48_in_or_less_above_the_ground():
+    """The house law's R321.2.1 (sill under 24 in above the floor and over 72 in above the ground) reads the same bound:
+    a floor at most 48 in up settles it for any window of the room; one higher still needs its sill."""
+    from pathlib import Path
+
+    from rule_format.parts import rows
+    from rule_format.rulebook import load
+    root = Path(__file__).resolve().parents[3]
+    rule = next(r for r in load(root / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/"
+                                       "drafted/general.yaml")["rules"] if r["id"] == "general.r321_2_1_window_fall_protection")
+
+    def outcome(d):
+        return [r["outcome"] for r in rows(rule, {"window": measure_windows(d)["parts"]}, {}, {})]
+    d = _low()
+    d["openings"][0]["ground_outside"] = 120 - 42                    # 42 + 6 = 48: never both
+    assert outcome(d) == ["not_applicable"]
+    d["openings"][0]["ground_outside"] = 120 - 43                    # 49: the sill could be 23 in up and 72 in over
+    assert outcome(d) == ["needs_review"]
+
+
+def test_the_floor_bound_is_never_taken_where_a_floor_may_stand_within_the_room():
+    """A loft's or mezzanine's floor within the room would be the surface below a high window (review round 1 of
+    GOD-99: a window with no sill read was lifted under a loft)."""
+    from model_measurement.interior.windows import LOFT_MAY_STAND, LOW_FLOOR
+    d = _low()
+    del d["sleeping_lofts"]                                              # not said to be none
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
+    d = _low()
+    d["sleeping_lofts"] = [{"id": "L"}]
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
+    d = _low()
+    d["rooms"][0]["high_top_reading"] = "a generic model box with a flat top 8 ft up"
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
+    d = _low()
+    loft = dict(d["rooms"][0], id="loft", name="Loft", floor_elevation=180, sleeping=False)
+    d["rooms"].append(loft)                                              # drawn within the room's height
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
+
+
+def test_a_floor_below_the_ground_outside_is_at_most_0_in_above_it():
+    from model_measurement.interior.windows import LOW_FLOOR
+    d = _low()
+    d["openings"][0]["ground_outside"] = 140                            # uphill of a walk-out: 120 + 6 - 140 < 0
+    assert one(d)["more"][LOW_FLOOR] == 0
+    assert _rule_rows(d) == ["not_applicable"]
+
+
+def test_a_floor_partly_unconfirmed_or_any_high_top_given_gives_no_bound():
+    """Review round 2 of GOD-99: a description may send floor_elevation beside floor_unconfirmed (only Revit leaves
+    the elevation out then), and a high top given as any value counts."""
+    from model_measurement.interior.windows import FLOOR_UNCONFIRMED, LOFT_MAY_STAND, LOW_FLOOR
+    d = _low()
+    d["rooms"][0]["floor_unconfirmed"] = [[[0, 0], [10, 0], [10, 10]]]
+    p = one(d)
+    assert p["more"][LOW_FLOOR + "_not_known"] == FLOOR_UNCONFIRMED
+    assert p["measures"]["window_floor_proved_within_36"] is False
+    d = _low()
+    d["rooms"][0]["high_top_reading"] = ""
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
+
+
+def test_a_room_with_no_floor_read_or_a_space_with_no_room_gives_no_bound():
+    """Review round 3 of GOD-99: a loft drawn as a room whose floor wasn't read (Revit sends no floor then), an
+    enclosed space with no room drawn, or a room not on the plan: any may be a floor within the window's room."""
+    from model_measurement.interior.windows import LOFT_MAY_STAND, LOW_FLOOR
+    for change in (lambda d: d["rooms"].append({"id": "loft", "name": "Loft", "sleeping": False}),
+                   lambda d: d["rooms"].append(dict(d["rooms"][0], id="x", name="X", floor_not_read="a link over it")),
+                   lambda d: d.update(unknown_spaces=[{"id": "u", "outline": [[0, 0], [5, 0], [5, 5]]}]),
+                   lambda d: d["rooms"].append(dict(d["rooms"][0], id="y", name="Y", on_plan=False))):
+        d = _low()
+        change(d)
+        p = one(d)
+        assert p["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
+        assert p["measures"]["window_floor_proved_within_36"] is False
+
+
+
+def test_the_loft_reason_says_which_and_a_garbled_spaces_list_refuses_the_bound():
+    """Review round 4 of GOD-99: the reason names what was found; `unknown_spaces` given as anything but a list of
+    none refuses the bound, as has_none refuses its claim."""
+    from model_measurement.interior.windows import HIGH_TOP, LOFT_MAY_STAND, LOW_FLOOR
+    d = _low()
+    d["unknown_spaces"] = [{"id": "u"}]
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND.format(why="an enclosed space has no room drawn in it")
+    d = _low()
+    d["rooms"][0]["high_top_reading"] = "a box"
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND.format(why=HIGH_TOP)
+    for garbled in ({}, "", 0, False):
+        d = _low()
+        d["unknown_spaces"] = garbled
+        assert one(d)["measures"]["window_floor_proved_within_36"] is False, garbled

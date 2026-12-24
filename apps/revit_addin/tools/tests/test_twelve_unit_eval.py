@@ -11,6 +11,7 @@ from __future__ import annotations
 import collections
 import copy
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,29 @@ WORDS = {"pass": "complies", "fail": "does_not_comply", "needs_review": "needs_r
          "not_applicable": "not_applicable", "not_checked": "not_checked", "met_as_stated": "met_as_stated"}
 KINDNESS = {"does_not_comply": 0, "needs_review": 1, "not_checked": 1, "not_applicable": 2, "met_as_stated": 2,
             "complies": 2}
+
+
+def _strings(node):
+    if isinstance(node, dict):
+        for v in node.values():
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+    elif isinstance(node, str):
+        yield node
+
+
+def test_no_cited_pr_is_a_placeholder_zero():
+    # a placeholder such as "PR 0" never stands for the PR that made a change (#579's main-merge review)
+    cited = [(int(n), t) for t in _strings(EXPECTED) for n in re.findall(r"\bPRs? #?(\d+)", t)]
+    assert cited and not [t for n, t in cited if n <= 0]
+
+
+def test_the_readme_counts_the_measured_rules_worked_by_hand():
+    # the README's count is the expected results' (it said 18 while 24 were worked by hand)
+    said = re.findall(r"among the (\d+) measured egress rules", (SITE / "README.md").read_text(encoding="utf-8"))
+    assert said == [str(len(EXPECTED["results"]))]
 
 
 def _answer(request: dict) -> dict:

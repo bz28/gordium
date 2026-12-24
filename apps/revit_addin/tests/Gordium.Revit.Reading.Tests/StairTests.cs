@@ -37,7 +37,29 @@ public sealed class StairTests
         var rail = s1["handrails"]!.AsArray().Single()!;
         Assert.Equal("right", rail["side"]!.GetValue<string>());
         Assert.Equal(3.5 / 12, rail["inner_edge"]![0]![1]!.GetValue<double>(), 9);
+        // its top (GOD-101, BCNYS 1014.2): the top rail's upward face over the flight, every corner the drawing's height
+        // over the line of nosings (the drawing's handrail_top, 3 ft); its bottom and sides aren't tops
+        var tops = rail["top_faces"]!.AsArray();
+        Assert.NotEmpty(tops);
+        var line = s1["nosings"]!.AsArray().Select(n => (S: n![0]![0]!.GetValue<double>(), Z: n[0]![2]!.GetValue<double>())).ToList();
+        foreach (var corner in tops.SelectMany(f => f!.AsArray()))
+        {
+            double x = corner![0]!.GetValue<double>(), z = corner[2]!.GetValue<double>();
+            Assert.Equal(house.HandrailTop, z - Along(line, x), 6);
+        }
         Assert.Equal([], InteriorTests.Problems(house, read));
+    }
+
+    /// <summary>The line connecting the nosings at x (house 2's run goes along x), level with its ends beyond them.</summary>
+    private static double Along(List<(double S, double Z)> line, double x)
+    {
+        var pts = line.OrderBy(p => p.S).ToList();
+        if (x <= pts[0].S)
+            return pts[0].Z;
+        for (var i = 1; i < pts.Count; i++)
+            if (x <= pts[i].S)
+                return pts[i - 1].Z + (x - pts[i - 1].S) / (pts[i].S - pts[i - 1].S) * (pts[i].Z - pts[i - 1].Z);
+        return pts[^1].Z;
     }
 
     [Fact]

@@ -614,10 +614,27 @@ rules:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_table_601_roof_construction
-  kind: flag
+  kind: rule
   topic: fire_separation
   title: Roof construction rated by type of construction (BCNYS Table 601)
   applies_when: construction_type not in ["IIB", "IIIB", "VB"]
+  check: construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C", "VA"] and
+    table_601_roofs_least_hours >= (1.5 if construction_type in ["IA", "IV-A"] else 1)
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building (503.1,
+      706.1; 510.2), and which roofs are in which portion isn''t marked, so a person checks each against its own column.'
+  - when: construction_type in ["IV-HT"]
+    reason: 'Type IV-HT: the column asks heavy timber (HT, 2304.11), which the ratings don''t show: a person checks.'
+  - when: not (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C", "VA"] and
+      table_601_roofs_least_hours >= (1.5 if construction_type in ["IA", "IV-A"] else 1))
+    reason: 'Not every roof (and every floor above the lowest story, which may be a roof) is read at the column''s rating:
+      a roof type with no Gordium: Roof fire rating, an in-place or imported roof, or a story whose roof isn''t all drawn
+      as rated Roof elements isn''t read. Never a fail: the least counts the floors above the lowest story, which may
+      not be roof construction at all, and in the columns the notes mark (b on IA; b and c on IB, IIA, IIIA and VA),
+      note b needs no fire protection where every part of the roof construction is 20 feet or more above the floor
+      below (but in Groups F-1, H, M and S-1) and note c allows heavy timber where 1 hour or less is required, neither
+      of which the model shows, so a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -643,13 +660,48 @@ rules:
   examples:
   - given:
       construction_type: IB
+      table_601_roofs_least_hours: 1
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: every roof read at 1 hour, the column''s: passes.'
+  - given:
+      construction_type: IA
+      table_601_roofs_least_hours: 1
     parts: *id002
     rows:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'Type IB: the roof construction is rated 1 hour, with note b''s and c''s exceptions: the roofs'' ratings aren''t
-      read, a person checks.'
+    note: 'Type IA: a roof read at 1 hour, under the column''s 1 1/2: note b may excuse it, a person checks (never a fail).'
+  - given:
+      construction_type: IA
+      table_601_roofs_least_hours: 1.5
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: every roof read at 1 1/2 hours: passes.'
+  - given:
+      construction_type: VA
+      table_601_roofs_least_hours: 0
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type VA: a roof read at 0 hours: a person checks (note b, 20 feet above the floor; note c, heavy timber).'
+  - given:
+      construction_type: IB
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: the roofs'' ratings not read: a person checks.'
   - given:
       construction_type: IIIB
     parts: *id002
@@ -658,7 +710,26 @@ rules:
       outcome: not_applicable
     expect: not_applicable
     note: 'Type IIIB: the column asks 0 hours.'
-  - given: {}
+  - given:
+      construction_type: IV-HT
+      table_601_roofs_least_hours: 9
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IV-HT: heavy timber, a person checks.'
+  - given:
+      construction_type: mixed
+      table_601_roofs_least_hours: 9
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks.'
+  - given:
+      table_601_roofs_least_hours: 9
     parts: *id002
     rows:
     - part: p1
@@ -667,13 +738,17 @@ rules:
     note: 'No type stated: a person checks.'
   - given:
       construction_type: IB
+      table_601_roofs_least_hours: 1
     parts:
       story: []
     rows:
     - outcome: needs_review
     expect: needs_review
     note: 'No story drawn: needs review.'
-  notes: The roofs' types' Fire Ratings aren't read yet (walls and floors are). Hand-drafted in a Claude Code session (2026-12-16),
-    Chapters 5 and 6's B4.
+  notes: 'Each roof''s rating is its Revit type''s Gordium: Roof fire rating as typed (Revit''s roof types carry no Fire Rating
+    of their own; GOD-100), each floor''s its type''s Fire Rating, read as a duration in hours as every rating is; blank or not
+    a duration is not read. A pass needs every roof, and every floor above the lowest story, read at the column''s hours, with
+    each story wholly under rated Roof elements or the floors of stories above; anything else is a person''s check, never a fail (the floors counted may not be roof construction; notes b and c where they apply).
+    Hand-drafted in a Claude Code session (2026-12-16), Chapters 5 and 6''s B4; measured in GOD-100 (2026-12-21).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft

@@ -122,10 +122,22 @@ public class FireRatingsTests
         {
             FloorElements = [new("f-1", "1 hr", "L1", Faces: [[[new Xyz(0, 0, 10), new Xyz(10, 0, 10), new Xyz(10, 10, 10)]]],
                                  TypeName: "Slab 6in")],
-            RoofElements = [new OtherElement("r-2", "L2"), new OtherElement("r-1", "L1", PhaseDemolished: "new")],
+            RoofElements = [new OtherElement("r-2", "L2", FireRating: "1 hr", TypeName: "Roof 1hr",
+                                             Faces: [[[new Xyz(0, 0, 30), new Xyz(10, 0, 30), new Xyz(10, 10, 31)]]]),
+                            new OtherElement("r-1", "L1", PhaseDemolished: "new")],
             TallGenericOrMass = [new OtherElement("g-1", "L1"), new OtherElement("g-2", "L1", DesignOption: "w2")],
+            OtherRoofs = 2,
         };
         var got = FireRatings.OfRecords(records)!;
+        // GOD-100: each roof's type's Gordium: Roof fire rating, type and top faces (in plan), and the roofs that aren't
+        // Revit roofs, counted; a blank rating is sent as null, never 0
+        Assert.Equal("1 hr", got["roofs"]![1]!["fire_rating"]!.GetValue<string>());
+        Assert.Equal("Roof 1hr", got["roofs"]![1]!["type"]!.GetValue<string>());
+        Assert.Equal("[[[[0,0],[10,0],[10,10]]]]", got["roofs"]![1]!["faces"]!.ToJsonString());
+        Assert.Null(got["roofs"]![0]!["fire_rating"]);
+        Assert.Null(got["roofs"]![0]!["faces"]);
+        Assert.Equal(2, got["roofs_other"]!.GetValue<int>());
+        Assert.False(FireRatings.OfRecords(Records() with { RoofElements = [] })!.ContainsKey("roofs_other"));
         Assert.Equal("[[[[0,0],[10,0],[10,10]]]]", got["floors"]![0]!["faces"]!.ToJsonString());
         Assert.Equal("Slab 6in", got["floors"]![0]!["type"]!.GetValue<string>());
         Assert.Equal(["r-1", "r-2"], got["roofs"]!.AsArray().Select(r => r!["id"]!.GetValue<string>()));

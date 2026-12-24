@@ -367,7 +367,11 @@ public static class SiteReader
     // ---- the ground ------------------------------------------------------------------------------------------
 
     /// <summary>The grade: the source the facts name (<c>grade_from</c>), never whichever markers happen to exist;
-    /// no points read means none sent (as <c>gordium_rhino.check_facts</c>). Terrain isn't read yet.</summary>
+    /// no points read means none sent (as <c>gordium_rhino.check_facts</c>). Terrain isn't read yet. "Finished spot
+    /// grades" with no finished markers reads the spot markers as the finished ground the architect states they are
+    /// (GOD-100: no Revit tool places a finished marker, so the mark's word sent no ground at all on a model whose
+    /// only markers are spot markers, the twelve-unit sample among them); where finished markers stand, only they
+    /// are read, never both.</summary>
     private static JsonObject Grade(Read read, JsonObject facts)
     {
         var from = facts["grade_from"]?.GetValue<string>();
@@ -375,7 +379,7 @@ public static class SiteReader
         {
             null => null,
             "spot" => read.SpotGrades,
-            "finished_spots" => read.FinishedGrades,
+            "finished_spots" => read.FinishedGrades.Count > 0 ? read.FinishedGrades : read.SpotGrades,
             "terrain" => throw new ReadRefusedException(
                 "the ground is set to come from a Toposolid, which the Revit reader doesn't sample yet: set spot grades or a flat ground"),
             _ => throw new ReadRefusedException($"grade_from is {from}: one of spot, finished_spots or terrain"),

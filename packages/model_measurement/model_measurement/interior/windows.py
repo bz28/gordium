@@ -36,6 +36,12 @@ from model_measurement.interior.rooms import floor_elevation
 from model_measurement.interior.stops import Stop
 
 SPHERE = 4.0            # in: 1015.8 items 1.1 and 2.2, "a 4-inch-diameter (102 mm) sphere"
+# in: a margin for a floor finish not drawn (GOD-99): the format's floor_elevation is the finished floor, but Revit
+# reads it as the level and its offset, confirmed against the slab top, so a finish on the slab may stand above it. A thick tile mortar bed runs to 2 in at most (ANSI A108.1A's thick-bed method, 1 1/4 in least and
+# 2 in most, as JLC's "Q&A: Reinforcing Mud-Bed Tile Floors" reads it,
+# https://www.jlconline.com/how-to/interiors/q-a-reinforcing-mud-bed-tile-floors_o/, read 2026-12-21), with the tile
+# or stone on it about 3/4 in more; taken as 6 in, more than twice that, so a finish never closes the margin
+FLOOR_FINISH_MOST = 6.0
 BELOW = 1 / 16          # in: a clear opening's bottom this far under its room's floor is drawing noise (read as 0)
 # the description's `fall_prevention` (what the architect states of the window), and the measures each sets true
 FALL_PREVENTION = {
@@ -48,6 +54,12 @@ STATED = ("window_fall_prevention_device_f2090", "window_opening_control_device_
           "window_fall_prevention_device_f2006")
 CLEAR = ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least",
          "window_admits_4_in_sphere")
+LOW_FLOOR = "window_floor_above_grade_most"     # GOD-99: the most the room's floor stands over the surface below outside
+# the rules read whether that bound is proved within each law's reach (1015.8: 36 in, the 36 in sill over 72 in; R321.2.1:
+# 48 in, the 24 in sill over 72 in): yes only where proved, no otherwise (the bound over it, or not worked out), so a
+# window whose sill is known is checked on its sill as before (review round 1: a bound not known made every such
+# window's applies_when unknown, a pass became needs review). The bound itself and why it isn't known go in `more`
+LOW_WITHIN = {"window_floor_proved_within_36": 36.0, "window_floor_proved_within_48": 48.0}
 NOT_STATED = ("the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window "
               "opening control device, an ASTM F2006 window fall prevention device, or none)")
 NOT_A_LIST = "the windows weren't read: the model's openings aren't given as a list"
@@ -63,6 +75,14 @@ STAIR_IN_ROOM = ("a stair, ramp or ladder may stand in the window's room (one is
                  "so the floor below the window may be a landing or a step, not the room's floor: its sill above the "
                  "floor it stands over isn't known (Gordium's reading: a sill's height is from the walking surface below "
                  "the window)")
+FLOOR_UNCONFIRMED = ("the window's room has no floor elevation confirmed by the slab under the whole room, so how high its "
+                     "floor stands above the ground outside isn't known")
+FLOOR_SLOPES = "the window's room has a sloping floor, so how high its floor stands at the window isn't known"
+LOFT_MAY_STAND = ("a floor may stand within the window's room above its floor ({why}), so the walking surface below the "
+                  "window may be higher than the room's floor")
+HIGH_TOP = "a thing with a flat top over 4 ft stands in the room"
+WELL_STATED = ("the window's area well marks are set (or a well is given without its floor), and a well's floor may be "
+               "lower than the ground read outside, so how high the floor stands above the surface below the window isn't known")
 LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
               "below it would make it less, and the model doesn't say nothing stands between")
 SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "
@@ -82,12 +102,17 @@ def measure_windows(description, stated_stories=None) -> dict:
     except (KeyError, TypeError):
         return {"parts": None, "problems": ["the windows weren't read: the description's units can't be read"]}
     rooms = description.get("rooms") if isinstance(description.get("rooms"), list) else None
+    try:
+        lofts = lofts_may_stand(description)
+    except Exception:                                 # never a crash, never a guess
+        lofts = "the rooms can't be read to tell"
     parts, problems = [], []
     for n, o in enumerate(description["openings"], 1):
         if not isinstance(o, dict):
             problems.append(f"opening {n} isn't a mapping: no window of it is measured")
             parts.append({"id": f"opening {n}", "name": f"opening {n}", "measures": {}, "more": {},
-                          "not_measured": {m: "it isn't a mapping" for m in ("window_operable", *CLEAR, *STATED)}})
+                          "not_measured": {m: "it isn't a mapping" for m in ("window_operable", *CLEAR, *STATED,
+                                                                                      *LOW_WITHIN)}})
             continue
         try:
             operation = choice(o.get("operation"), OPERATIONS, "the opening's operation")
@@ -95,12 +120,13 @@ def measure_windows(description, stated_stories=None) -> dict:
             operation = None                         # it may be a window: measured as one, its operation unread
         if operation is not None and IS_DOOR.get(operation) is True:
             continue                                 # a door: 1015.8 is about windows
-        parts.append(_window(o, operation, reader, rooms, stair_points(description, reader, stated_stories)))
+        parts.append(_window(o, operation, reader, rooms, stair_points(description, reader, stated_stories), lofts))
     # a window the model leaves out has no row of its own; `openings: []` says there are none at all (the format's own
     # claim of none), so only a list that holds some needs the statement that it holds every one
     if description["openings"] and description.get("openings_complete") is not True:
         parts.append({"id": COMPLETE_PART, "name": "Windows the model may leave out", "measures": {}, "more": {},
-                      "not_measured": {m: NOT_COMPLETE for m in ("window_operable", *CLEAR, *STATED)}})
+                      "not_measured": {m: NOT_COMPLETE for m in ("window_operable", *CLEAR, *STATED,
+                                                                                *LOW_WITHIN)}})
     return {"parts": parts, "problems": problems}
 
 
@@ -141,7 +167,7 @@ def stair_points(description, reader, stated_stories=None):
     return out
 
 
-def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
+def _window(o: dict, operation, reader, rooms, stairs=(), lofts="not worked out") -> dict:
     measures, stopped, more = {}, {}, {}
     if operation is None:
         try:
@@ -208,6 +234,13 @@ def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
         except Stop as s:
             stopped["window_admits_4_in_sphere"] = s.reason
     stopped["window_room_basement"] = BASEMENT
+    try:
+        bound = _floor_above_grade_most(o, rooms, reader, stairs, lofts)
+        more[LOW_FLOOR] = bound
+    except (Stop, _Unknown) as s:
+        bound = None
+        more[LOW_FLOOR + "_not_known"] = s.reason
+    measures.update({m: bound is not None and bound <= most for m, most in LOW_WITHIN.items()})
     stated = o.get("fall_prevention")
     if stated is None:
         stopped.update({m: NOT_STATED for m in STATED})
@@ -223,6 +256,60 @@ def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
     part = {"id": o.get("id"), "name": name_of(o)}
     part.update(measures=measures, not_measured=stopped, more=more)
     return part
+
+
+def _floor_above_grade_most(o, rooms, reader, stairs, lofts) -> float:
+    """The most the finished floor of the window's room can stand above the lowest finished grade or other surface
+    below the window outside (GOD-99, 1015.8): the room's floor elevation (the slab top the host confirmed under the
+    whole room) plus FLOOR_FINISH_MOST for a finish not drawn, less the lowest ground given outside the window (or an
+    area well's floor drawn there, where lower). Where this is 36 in or less, the window's bottom can't be both under
+    36 in above the floor and over 72 in above the surface outside, whatever its clear opening: 1015.8 doesn't apply,
+    with no sill measured at all. Not known where the room's floor isn't one confirmed level elevation (not given, or
+    sloping), a stair, ramp or ladder may stand in the room (the walking surface below the window may be a landing
+    higher than the floor), no ground is given, or the window's own marks state an area well (its floor may be lower
+    than any ground read). Nor where a floor may stand within the room above its floor (`lofts`: why one may, from
+    lofts_may_stand; review round 1 of GOD-99: a loft's floor would be the surface below a high window), and never
+    below 0 (a floor below the ground outside: at most 0 in above it)."""
+    room = _room_of(o.get("room"), rooms)
+    if room.get("floor_elevation") is None:
+        raise _Unknown(FLOOR_UNCONFIRMED)
+    if room.get("floor_unconfirmed") not in (None, []):
+        raise _Unknown(FLOOR_UNCONFIRMED)            # part of the floor on no slab, or a step between slab tops
+    if room.get("floor_slope") not in (None, 0):
+        raise _Unknown(FLOOR_SLOPES)
+    if _stair_in(o.get("room"), rooms, reader, stairs):
+        raise _Unknown(STAIR_IN_ROOM)
+    if lofts is not None or room.get("high_top_reading") is not None:
+        raise _Unknown(LOFT_MAY_STAND.format(why=lofts if lofts is not None else HIGH_TOP))
+    if o.get("stated_well") not in (None, {}):
+        raise _Unknown(WELL_STATED)
+    below = grounds(o, reader)
+    well = o.get("area_well")
+    if isinstance(well, dict) and well.get("floor_elevation") is not None:
+        below.append(reader.length(well.get("floor_elevation"), "the area well's floor"))
+    elif well is not None:
+        raise _Unknown(WELL_STATED)
+    return tidy(max(0.0, floor_elevation(room, reader) + FLOOR_FINISH_MOST - min(below)))
+
+
+def lofts_may_stand(description) -> str | None:
+    """Why a floor may stand within a room above its floor, for the window bound (None: none may): the description
+    doesn't list its sleeping lofts as none (`sleeping_lofts: []`, which a house's trusted "no sleeping lofts" claim
+    stands for), a room is drawn within another room's height or can't be read to tell (has_none.room_within), a room
+    is drawn with no floor read (room_within leaves those out: a loft drawn as a room whose floor wasn't read; review
+    round 3), or an enclosed space has no room drawn in it or a room isn't on the plan (as has_none.read refuses the
+    house's claim beside them)."""
+    if description.get("sleeping_lofts") != []:
+        return "sleeping lofts not said to be none"
+    if description.get("unknown_spaces") not in (None, []):
+        return "an enclosed space has no room drawn in it"
+    for r in description.get("rooms") or []:
+        if not isinstance(r, dict) or r.get("on_plan") is False:
+            return "a room isn't on the plan"
+        if r.get("floor") is None or r.get("floor_elevation") is None or r.get("floor_not_read") is not None:
+            return f"room {name_of(r)}'s floor isn't read, to tell whether it stands within another room"
+    from model_measurement.interior.has_none import room_within
+    return room_within(description)
 
 
 def _sphere(o, operation, reader, width, height):

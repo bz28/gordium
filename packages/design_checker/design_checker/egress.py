@@ -730,6 +730,8 @@ WINDOW = "window"
 # (model_measurement/interior/windows.py stair_points: a ramp, alternating tread device or ship's ladder in a room puts
 # the floor below its window above the room's floor)
 NO_WALKING = ("ramp", "alternating_tread_device", "ships_ladder")
+# and the kind whose none leaves no floor within a room above its own (windows.py lofts_may_stand: GOD-99's bound)
+NO_FLOOR_WITHIN = ("sleeping_loft",)
 
 
 def _house_windows(interior, stated_stories=None) -> dict:
@@ -737,12 +739,13 @@ def _house_windows(interior, stated_stories=None) -> dict:
     R321.2.1's fall protection: every window of the description's openings, each part named WINDOW_AS from its
     opening's id (a part id is one part across every kind, and the opening's id is its escape opening's too), its
     description id kept in `more`. A house's trusted `has_none` claims of no ramps, alternating tread devices or ship's
-    ladders (not a reading to confirm) stand for those lists, empty, as the windows' stair reading needs them, never
-    over a list the description gives."""
+    ladders (not a reading to confirm) stand for those lists, empty, as the windows' stair reading needs them, and its
+    claim of no sleeping lofts for `sleeping_lofts: []`, as the windows' floor bound needs it (GOD-99), never over a list
+    the description gives."""
     whole = interior
     if isinstance(interior, dict):
         claims, _ = has_none.read(interior)
-        lists = {has_none.KINDS[k]["list"]: [] for k in NO_WALKING
+        lists = {has_none.KINDS[k]["list"]: [] for k in NO_WALKING + NO_FLOOR_WITHIN
                  if k in claims and not claims[k]["reading"] and has_none.KINDS[k]["list"] not in interior}
         whole = {**interior, **lists}
     got = measure_windows(whole, stated_stories)
