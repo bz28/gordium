@@ -87,6 +87,12 @@ public sealed class FoundBesideTicksTests
         // an in-place or family railing is listed apart (never headed as a guard: review round 2), said not measured,
         // and never counted as a guard
         var inplace = found.Groups[2].Levels[0];
+        // a railing on a multistory stair says so, never that it is one (review round 7)
+        var onLevel = new FoundLevel("Level 1", []);
+        Assert.Equal("Handrail (on a multistory stair: its copies aren't measured yet)",
+                     FoundBesideTicks.Line(new FoundElement("r", "Handrail", Multistory: true), onLevel, stair: false));
+        Assert.Equal("Handrail (repeats Level 1 to Level 4: its copies aren't measured yet)",
+                     FoundBesideTicks.Line(new FoundElement("r", "Handrail", TopLevel: "Level 4", Multistory: true), onLevel, stair: false));
         Assert.Equal("Handrail - Pipe (not a Revit railing: not measured)", FoundBesideTicks.Line(inplace.Elements.Single(), inplace, stair: false));
         Assert.Equal(1, NoneTicksDrawn.Of(Model(Drawn))[Marks.NoGuards.Guid]);
         // a railing on a stair is never counted as a guard on no stair: with only those drawn, "no guards" is still asked

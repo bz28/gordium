@@ -120,7 +120,8 @@ public sealed record RevitModel
 
     /// <summary>The stairs and the railings this model draws (<see cref="NoneTicksDrawn.Stair"/>,
     /// <see cref="NoneTicksDrawn.Guard"/> for a railing on no stair, <see cref="NoneTicksDrawn.StairRailing"/> for one on a
-    /// stair; each with its phase, design option and level), read for the Setup form (GOD-88: a blank "no stairs" tick
+    /// stair, <see cref="NoneTicksDrawn.UnreadRailing"/> for one in Railings that isn't a Revit Railing, listed apart and
+    /// never a guard; each with its phase, design option and level), read for the Setup form (GOD-88: a blank "no stairs" tick
     /// isn't asked while stairs are drawn; GOD-82: listed beside "These are all …"); null when not read (every tick then
     /// asked). This model's own only: a linked model's aren't read.</summary>
     public IReadOnlyList<DrawnFeature>? StairsAndRailings { get; init; }
@@ -167,12 +168,12 @@ public sealed record DrawnFeature(string Kind, string UniqueId, string Name, str
     /// <summary>That level's elevation (Revit's internal feet), to list the levels bottom up; null: not read.</summary>
     public double? LevelElevation { get; init; }
 
-    /// <summary>A multistory stair (a sketched one repeated up, or one of a Revit multistory stair): its copies aren't
-    /// read yet (StairReader's blockers), so it is said not measured.</summary>
+    /// <summary>A multistory stair (a sketched one repeated up, or one of a Revit multistory stair), or a railing on one:
+    /// its copies aren't read yet (StairReader's blockers), so it is said not measured.</summary>
     public bool Multistory { get; init; }
 
-    /// <summary>The level a multistory stair's highest copy reaches (its base is <see cref="Level"/>), or null: a stair
-    /// of one storey, or one whose reach wasn't read.</summary>
+    /// <summary>The level a multistory stair's highest copy reaches (its base is <see cref="Level"/>; for a railing on one,
+    /// its stair's), or null: a stair of one storey, or one whose reach wasn't read.</summary>
     public string? TopLevel { get; init; }
 
     /// <summary>A stair or railing Gordium's read doesn't measure (GOD-82): in Stairs, neither a Revit Stair nor one

@@ -20,7 +20,7 @@ public sealed record FoundElement(string UniqueId, string Name, bool NotRead = f
 /// <summary>The elements found on one level (<see cref="FoundBesideTicks.NoLevel"/>: its level not read).</summary>
 public sealed record FoundLevel(string Level, IReadOnlyList<FoundElement> Elements);
 
-/// <summary>One kind found (stairs; railings on a stair; other railings), by level, bottom up.</summary>
+/// <summary>One kind found (stairs; railings on a stair; other railings; railings Gordium doesn't measure), by level, bottom up.</summary>
 public sealed record FoundGroup(string Heading, IReadOnlyList<FoundLevel> Levels)
 {
     /// <summary>How many elements the group lists.</summary>
@@ -66,7 +66,7 @@ public static class FoundBesideTicks
 
     /// <summary>By tick, what Gordium found in the design checked (demolished and secondary design option elements left
     /// out, as every count of the form): every stair under "These are all the stairs"; under "These are all the guards
-    /// and handrails" the railings on a stair, then the other railings. Read false when the model's list wasn't read.</summary>
+    /// and handrails" the railings on a stair, then the other railings, then those Gordium doesn't measure. Read false when the model's list wasn't read.</summary>
     public static IReadOnlyDictionary<Guid, FoundList> Of(RevitModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -112,7 +112,7 @@ public static class FoundBesideTicks
         if (e.TopLevel is { } top)
             said.Add($"repeats {level.Level} to {top}: {RepeatsWords}");
         else if (e.Multistory)
-            said.Add($"a multistory stair: {RepeatsWords}");
+            said.Add($"{(stair ? "a" : "on a")} multistory stair: {RepeatsWords}");
         if (e.NotRead)
             said.Add(stair ? NotReadStairWords : NotReadRailingWords);
         return said.Count == 0 ? e.Name : $"{e.Name} ({string.Join("; ", said)})";
