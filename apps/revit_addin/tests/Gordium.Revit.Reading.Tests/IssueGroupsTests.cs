@@ -194,8 +194,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     [Fact]
     public void The_twelve_unit_tree_under_all_draws_a_group_split_by_level()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         var (all, _) = Opened(m, PaneFilter.All, grouped: true, groups: false);
         Assert.Contains(all.OfType<IssueGroupEntry>(), g => g.Group.Split?.By == SplitBy.Level);
     }
@@ -222,7 +221,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     private static ResultModel? Load(string file)
     {
         var path = Path.Combine(Answers, file);
-        if (!File.Exists(path))
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
@@ -271,7 +270,11 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         foreach (var (name, m) in Buildings())
         {
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), new HashSet<string>(), null, null, false) is null)
-                continue;                                   // an answer the tree doesn't draw (no check sets)
+            {
+                // an answer the tree doesn't draw (no check sets): never a made one, quietly left out (review round 2)
+                Assert.False(MadeAnswers.Made.ContainsKey(name + ".json"), $"{name}: the tree draws nothing");
+                continue;
+            }
             seen++;
             foreach (var filter in PaneTree.Filters)
             {
@@ -313,8 +316,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     [Fact]
     public void The_twelve_units_repeats_fold_and_its_riser_fails_are_one_red_row()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         static bool Risers(ResultRow r) => r.RuleKey.EndsWith("riser_height", StringComparison.Ordinal);
         var (letter, _) = Opened(m, PaneFilter.Fail, grouped: true, groups: false);
         var item = Assert.Single(letter.OfType<FailItemEntry>(), i => i.Fail.Rows.Any(Risers));
@@ -346,8 +348,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     [Fact]
     public void A_group_opens_to_its_results_each_its_own_row()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         // the tree's red group (the two riser fails; under Fail the letter draws no groups: GOD-28)
         var (folded, open) = Opened(m, PaneFilter.All, grouped: true, groups: false);
         var g = folded.OfType<IssueGroupEntry>().First(x => x.Group.Status == RowStatus.Fail);
@@ -449,8 +450,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     [Fact]
     public void The_keyboard_stops_on_every_group_line_and_space_selects_all()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         var (folded, _) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
         var groups = folded.Select((e, i) => (e, i)).Where(x => x.e is IssueGroupEntry).Select(x => x.i).ToList();
         Assert.NotEmpty(groups);

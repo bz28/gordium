@@ -257,7 +257,7 @@ internal static class DetailView
     /// never makes the rule pass; not while the results are out of date (it says why).</summary>
     private static C.CheckBox DoneTick(bool done, bool stale, string name, IDetailHost host)
     {
-        var box = new C.CheckBox
+        var box = new ClickTick
         {
             Content = EntryView.Typed(new C.TextBlock { Text = HandChecks.TickWords }, "type.caption"), IsChecked = done, IsEnabled = !stale,
             Margin = new W.Thickness(0, 8, 0, 0), Tag = DoneTag, HorizontalAlignment = W.HorizontalAlignment.Left,

@@ -23,6 +23,14 @@ namespace Gordium.Revit.Addin;
 /// </summary>
 internal sealed class RoomsStep : ISetupStep
 {
+    /// <summary>The undo of the chip click a double click began with (RoomChips.Restore, through SetupView.ChipBack), run
+    /// by its second press, or null.</summary>
+    private static Action? _lastChipClick;
+
+    /// <summary>When <see cref="_lastChipClick"/> was set: a second press counts only within a double click's time of it
+    /// (focused review: never a stale chip pressed later, from a keyboard press or a double click begun off any chip).</summary>
+    private static long _lastChipClickAt;
+
     private readonly SetupControls _c;
     private readonly SetupScreen _screen;
     private readonly SetupDraft _draft;
@@ -37,6 +45,26 @@ internal sealed class RoomsStep : ISetupStep
     private readonly bool _focusTitle;
     private readonly string? _focusCard;
 
+    /// <summary>A press anywhere in the page body (its list and the gaps between: a transparent background): a
+    /// double click on a chip ends where it began (review rounds 1-3 of GOD-76). Its second press undoes the first wherever
+    /// it lands (the chip is drawn again between the two, wider or narrower, and may wrap, leaving the pointer over another
+    /// chip or over nothing), and any first press forgets an earlier chip click.</summary>
+    private static void ChipSecondPress(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (!SetupPages.SecondClick(e.ClickCount))
+        {
+            _lastChipClick = null;                        // a first press: only a chip click it makes is undone
+            return;
+        }
+        var undo = _lastChipClick;
+        _lastChipClick = null;
+        if (undo is not null && RoomChips.WithinDoubleClick(_lastChipClickAt, Environment.TickCount64, RoomChips.DoubleClickWindow(GetDoubleClickTime())))
+        {
+            e.Handled = true;
+            undo();
+        }
+    }
+
     /// <summary>The open set, read only (the filter's own reading of it).</summary>
     private IReadOnlySet<string> _seen => _open as IReadOnlySet<string> ?? new HashSet<string>(_open);
 
@@ -47,6 +75,8 @@ internal sealed class RoomsStep : ISetupStep
         _draft = controls.Draft;
         _do = controls.Do;
         _open = controls.Open;
+        _body.Background = M.Brushes.Transparent;
+        _body.PreviewMouseLeftButtonDown += ChipSecondPress;
         // the page open, while its list is still on the screen (a line gone from the model: step 3's cards)
         List = ListPages.Keep(_open, _screen);                // its list gone: forgotten, never reopened unasked (round 2)
         if (SetupPages.Of(_open) == SetupPage.Rooms)
@@ -286,6 +316,21 @@ internal sealed class RoomsStep : ISetupStep
         Children.Add(content);
         _body.Children.Add(_list);
         PageFoot = l is not null && FlatTicks.Applies(l) ? FlatFoot(i, l) : Foot(i);
+        // the foot is pinned outside the page body, and the first chip click can redraw it taller (a Save or a statement
+        // button added, wrapping in a narrow pane) over the list's bottom: a double click's second press landing on it
+        // still undoes the chip click, and never presses a foot button (an All No or a Save the architect never chose:
+        // orchestrator review round 2 of GOD-76). Its own surface fill (bg.surface, Foot / FlatFoot) makes it hit-testable
+        PageFoot.PreviewMouseLeftButtonDown += FootPress;
+    }
+
+    /// <summary>A press on a list page's foot: an armed double click's second press undoes the chip click
+    /// (<see cref="ChipSecondPress"/>); any other second press is never taken by a foot button (as the form footer's Back and
+    /// Continue: SetupView.SecondClickIgnored).</summary>
+    private static void FootPress(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        ChipSecondPress(sender, e);
+        if (!e.Handled && SetupPages.SecondClick(e.ClickCount))
+            e.Handled = true;
     }
 
     /// <summary>The page's head: "‹ Back" and the list's name on one line (the name a heading, the keyboard's on opening),
@@ -310,11 +355,19 @@ internal sealed class RoomsStep : ISetupStep
         Focus(title, _focusTitle);
         top.Children.Add(title);
         head.Children.Add(top);
+        // a chip page's task under its heading, its Yes / No / not answered counts beside "Hide answered" (GOD-76)
+        var chips = ChipList(i);
+        if (chips is not null)
+        {
+            var ask = Words(TickBoxes.Ask(chips.Key), Body, wrap: true, top: 4);
+            ask.Tag = AskTag;
+            head.Children.Add(ask);
+        }
         var (need, total) = ListPages.Counts(_screen, _draft, i.Key);
         var line = new C.DockPanel { LastChildFill = true, Margin = new W.Thickness(0, 8, 0, 0) };
         if (total > ListPages.FilterAbove && (need > 0 || _open.Contains(ListPages.NeedsOnlyKey)))
         {
-            var only = new C.CheckBox
+            var only = new ClickTick
             {
                 Content = Words(ListPages.NeedsOnly, Caption), IsChecked = _open.Contains(ListPages.NeedsOnlyKey), Tag = NeedsOnlyTag,
                 VerticalAlignment = W.VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand,
@@ -328,13 +381,19 @@ internal sealed class RoomsStep : ISetupStep
         // how many bedrooms (or units) have one ticked (Ben, 2026-12-20)
         // the Escape openings page counts what is not answered, as the design's "14 of 36 not answered" (Ben, 2026-12-21),
         // its bedrooms' line in the page under the pre-tick line
-        var progress = Muted(i.Line is { } fl && FlatTicks.Applies(fl) && !FlatTicks.Split(fl) && FlatTicks.Header(fl, _draft) is { } counted ? counted
+        var progress = Muted(chips is not null ? RoomChips.CountWords(chips)
+                             : i.Line is { } fl && FlatTicks.Applies(fl) && !FlatTicks.Split(fl) && FlatTicks.Header(fl, _draft) is { } counted ? counted
                              : ListPages.Progress(need, total), top: 0, wrap: true);
         progress.Tag = ProgressTag;
         line.Children.Add(progress);
         head.Children.Add(line);
         return head;
     }
+
+    /// <summary>The page's chips (the sleeping rooms, Locked rooms, Rooms you pass through), or null for any other list.</summary>
+    private TickList? ChipList(Item i) =>
+        i.Line is null ? (i.Key == RoomsMarks.SleepingKey && _screen.Rooms.Count > 0 ? TickBoxes.Sleeping(_screen.Rooms, _draft) : null)
+        : i.Line.YesNo.Count > 0 && !FlatTicks.Applies(i.Line) ? TickBoxes.Of(i.Line, _draft) : null;
 
     /// <summary>Whether the page shows only what is not answered (its filter on).</summary>
     private bool NeedsOnly => List is not null && _open.Contains(ListPages.NeedsOnlyKey);
@@ -642,14 +701,13 @@ internal sealed class RoomsStep : ISetupStep
     internal const string BlankTag = "setup.ticks_blank";
 
     /// <summary>A per-room Yes / No line, on its page (Ben, 2026-12-19: no drop-down): its rooms as chips under level
-    /// labels, a tap switching Yes and No (dark Yes, light Gordium's tick, white No or not answered, "No" or "?" saying
-    /// which). An unanswered one is never written, never read as No. The statement and Show in model in the foot;
+    /// labels, each answered on the chip (GOD-76: a click Yes, a second click clears it, Mark No or a right-click No;
+    /// <see cref="Box"/>). An unanswered one is never written, never read as No. The statement and Show in model in the foot;
     /// "Hide answered" hides what is answered (never what a button covers: the statement covers only boxes not answered,
     /// all shown). The windows and doors are flat tick lists of their own (<see cref="Flat"/>).</summary>
     private W.UIElement Ticks(TickList list, ChecklistLine? line, bool needs)
     {
-        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = TicksTag };
-        inside.Children.Add(Words(TickBoxes.Ask(list.Key), Body, wrap: true));
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = TicksTag };   // its ask: the head's (GOD-76)
         foreach (var (level, all) in TickBoxes.Levels(list))
         {
             var boxes = all.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b))).ToList();
@@ -662,6 +720,14 @@ internal sealed class RoomsStep : ISetupStep
             foreach (var b in boxes)
                 chips.Children.Add(Box(list, b));
             inside.Children.Add(chips);
+            // a saved Yes clicked: nothing changed, how to change it said (GOD-76: a blank can't be written over it), in
+            // its own level's block, under the chip clicked (the Revit eval: below every level, it was screens away)
+            foreach (var held in RoomChips.HeldIn(all, _seen))
+            {
+                var note = Muted(RoomChips.HeldWords(RoomNames.NormalCase(held.Name)), top: 4, wrap: true);
+                note.Tag = HeldTag;
+                inside.Children.Add(note);
+            }
         }
         if (list.Boxes.Count > 0)
             inside.Children.Add(ChipLegend(list));            // one key for every page's chips
@@ -896,7 +962,7 @@ internal sealed class RoomsStep : ISetupStep
     private W.UIElement FlatRowView(ChecklistLine l, FlatRow r)
     {
         var row = new C.DockPanel { LastChildFill = true, MinHeight = RowHeight };
-        var box = new C.CheckBox
+        var box = new ClickTick
         {
             IsChecked = r.Ticked, Tag = FlatBoxTag, VerticalAlignment = W.VerticalAlignment.Center, Margin = new W.Thickness(0, 0, 8, 0),
             Cursor = System.Windows.Input.Cursors.Hand,
@@ -1077,31 +1143,36 @@ internal sealed class RoomsStep : ISetupStep
     internal const string YesTag = "setup.chip_yes";
     internal const string ChipLegendTag = "setup.chip_legend";
 
-    /// <summary>The chips' key, the same on every page: a small swatch of each look beside its word, never a pill that
-    /// reads as a button (Ben, 2026-12-19: "why is it Yes and No buttons still?"), then that a tap switches a chip.</summary>
+    /// <summary>The chips' key, the same on every page (GOD-76): each mark as the chips draw it beside its word, never a
+    /// pill that reads as a button (Ben, 2026-12-19), then what a click and Mark No do.</summary>
     private W.UIElement ChipLegend(TickList list)
     {
         var key = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0), Tag = ChipLegendTag };
-        void Add(TickAnswer a, bool gordiums, string words)
+        void Add(W.FrameworkElement? sample, string words)
         {
-            var swatch = Pill(a, gordiums, new C.TextBlock());
-            swatch.Width = 14;
-            swatch.Height = 10;
-            swatch.Padding = new W.Thickness(0);
-            swatch.CornerRadius = new W.CornerRadius(5);
-            swatch.VerticalAlignment = W.VerticalAlignment.Center;
             var item = new C.StackPanel { Orientation = C.Orientation.Horizontal, Margin = new W.Thickness(0, 0, 16, 4) };
-            item.Children.Add(swatch);
+            if (sample is not null)
+            {
+                sample.VerticalAlignment = W.VerticalAlignment.Center;
+                item.Children.Add(sample);
+            }
             var w = Muted(words, top: 0, wrap: false);
-            w.Margin = new W.Thickness(4, 0, 0, 0);
+            w.Margin = new W.Thickness(sample is null ? 0 : 2, 0, 0, 0);
             w.VerticalAlignment = W.VerticalAlignment.Center;
             item.Children.Add(w);
             key.Children.Add(item);
         }
-        Add(TickAnswer.Yes, false, "Yes");
-        Add(TickAnswer.Yes, true, list.Key == RoomsMarks.SleepingKey ? TickBoxes.PreTickedLegend : "Gordium's pick");
-        Add(TickAnswer.No, false, "No");
-        Add(TickAnswer.Blank, false, "? not answered");
+        Add(ChipMark(true, false), "Yes");
+        var no = Ink(Words(TickBoxes.NoWord, Caption), PanelTokens.TextMuted);
+        no.FontSize = 11;
+        no.Margin = new W.Thickness(0, 0, 4, 0);
+        Add(no, "No");
+        Add(ChipMark(false, false), "not answered");
+        var dot = new S.Ellipse { Width = 6, Height = 6, Margin = new W.Thickness(0, 0, 4, 0) };
+        dot.SetResourceReference(S.Shape.FillProperty, PanelTokens.Accent);
+        Add(dot, RoomChips.DraftWords);
+        if (list.Key == RoomsMarks.SleepingKey)
+            Add(null, TickBoxes.PreTickedLegend);
         var tap = Muted(TickBoxes.TapWords, top: 0, wrap: true);
         tap.Margin = new W.Thickness(0, 0, 0, 4);
         key.Children.Add(tap);
@@ -1276,65 +1347,173 @@ internal sealed class RoomsStep : ISetupStep
         list.Key == RoomsMarks.SleepingKey ? SleepingRooms.Covered(_screen.Rooms, _draft).Count > 0
         : line is not null && line.YesNo.Any(e => e.Value is null && _draft.MarkTick(line.Mark, e.Id, e.Name) is null && _draft.StatedMarkNo(line.Mark, e.Id, e.Name));
 
-    /// <summary>One room's (or window's) chip: a tick box drawn as a pill (Ben, 2026-12-19), a tap switching it: dark
-    /// for Yes, light for Gordium's own tick, white for No ("No" beside the name) or not answered ("?"). Why it says so on
-    /// hover. A tap on a blank one ticks it Yes; it never becomes No but by a tap on a Yes, or the statement.</summary>
+    internal const string MarkNoTag = "setup.chip_mark_no";
+    internal const string DraftTag = "setup.chip_draft";
+    internal const string HeldTag = "setup.chip_held";
+
+    /// <summary>The system's double-click time (ms): Windows' own setting, never a fixed figure.</summary>
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDoubleClickTime();
+    internal const string AskTag = "setup.chip_ask";
+
+    /// <summary>A chip that never toggles itself: its press goes to RoomChips (GOD-76), which decides the answer from
+    /// the draft as it is now; the chip is drawn again from it. A click, Space and a screen reader's Toggle are the one
+    /// press (<see cref="Pressed"/>, a plain click: never a No); a click no longer also toggles (OnClick doesn't call
+    /// OnToggle), so the screen reader's Toggle, which calls OnToggle alone, is never lost (review round 1 of GOD-76).</summary>
+    private sealed class ChipBox : C.CheckBox, IPressesAsClick
+    {
+        internal Action? Pressed { get; set; }
+
+        protected override void OnClick() => Pressed?.Invoke();
+
+        protected override void OnToggle() => Pressed?.Invoke();
+    }
+
+    /// <summary>One room's chip (GOD-76: the answer on the chip itself): a pill with a drawn check for Yes, an empty
+    /// outline for not answered, the word "No" for a No, a small dot for an answer not saved yet, and its own "Mark No".
+    /// A click gives Yes and a second click clears it; a No only by Mark No or a right-click (RoomChips.Next). Why it
+    /// says so on hover.</summary>
     private W.UIElement Box(TickList list, TickBox b)
     {
-        var name = Words(list.Openings ? TickBoxes.ChipName(b.Name) : RoomNames.NormalCase(b.Name), Body, semibold: b.Answer == TickAnswer.Yes && !b.Suggested, wrap: true);
+        var sleeping = list.Key == RoomsMarks.SleepingKey;
+        var dark = b.Answer == TickAnswer.Yes && !b.Suggested;     // the architect's or the model's Yes: the filled pill
+        var name = Words(list.Openings ? TickBoxes.ChipName(b.Name) : RoomNames.NormalCase(b.Name), Body, semibold: dark, wrap: true);
         name.MaxWidth = list.Openings ? 150 : 190;
-        // every chip says its value in words (walkthrough test16): "WN03 · Yes", "WN03 · No (suggested)", "WN03 · ?"
-        var mark = TickBoxes.ChipWord(b, list.Key == RoomsMarks.SleepingKey);
+        name.VerticalAlignment = W.VerticalAlignment.Center;
         var content = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        if (b.Answer != TickAnswer.No)
+            content.Children.Add(ChipMark(b.Answer == TickAnswer.Yes, dark));
         content.Children.Add(name);
         var pill = Pill(b.Answer, b.Suggested, name);
+        // the word after the name: "No", "pre-ticked", "suggested"; none for a Yes (its check) or a blank (its outline)
+        if (TickBoxes.ChipLabel(b, sleeping) is { } word)
         {
-            var dot = Words("·", Caption);
-            dot.FontSize = 11;
-            dot.VerticalAlignment = W.VerticalAlignment.Center;
-            dot.Margin = new W.Thickness(4, 0, 0, 0);
-            Ink(dot, b.Answer == TickAnswer.Yes && !b.Suggested ? PanelTokens.AccentInk : PanelTokens.TextMuted);
-            content.Children.Add(dot);
-            var tag = Words(mark, Caption);
-            tag.Tag = b.Answer == TickAnswer.Blank ? BlankTag : b.Suggested || b.Pending ? SuggestedTag : b.Answer == TickAnswer.No ? NoTag : YesTag;
+            var tag = Words(word, Caption);
+            tag.Tag = b.Suggested || b.Pending ? SuggestedTag : NoTag;
             tag.FontSize = 11;
             tag.VerticalAlignment = W.VerticalAlignment.Center;
-            tag.Margin = new W.Thickness(4, 0, 0, 0);
-            Ink(tag, b.Answer == TickAnswer.Yes ? (b.Suggested ? PanelTokens.Accent : PanelTokens.AccentInk)
-                     : b.Answer == TickAnswer.Blank ? PanelTokens.StatusReview : PanelTokens.TextMuted);
+            tag.Margin = new W.Thickness(6, 0, 0, 0);
+            Ink(tag, b.Answer == TickAnswer.Yes ? (dark ? PanelTokens.AccentInk : PanelTokens.Accent) : PanelTokens.TextMuted);
             content.Children.Add(tag);
         }
-        pill.Child = content;
-        var tick = new C.CheckBox
+        // the draft marker: an answer the model doesn't hold yet (Save writes it), never a blank
+        if (b.Unsaved)
         {
-            IsChecked = b.Answer == TickAnswer.Yes, Content = pill, Template = Plain(), Cursor = System.Windows.Input.Cursors.Hand,
-            MinHeight = RowHeight - 4, Margin = new W.Thickness(0, 0, 6, 6), Tag = RoomTag, VerticalAlignment = W.VerticalAlignment.Center,
+            var dot = new S.Ellipse { Width = 6, Height = 6, Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center, Tag = DraftTag, ToolTip = Tip("Not saved yet: written when you save") };
+            dot.SetResourceReference(S.Shape.FillProperty, dark ? PanelTokens.AccentInk : PanelTokens.Accent);
+            content.Children.Add(dot);
+        }
+        var tick = new ChipBox
+        {
+            IsThreeState = true, IsChecked = b.Answer switch { TickAnswer.Yes => true, TickAnswer.No => false, _ => null },
+            Content = content, Template = Plain(), Cursor = System.Windows.Input.Cursors.Hand,
+            MinHeight = RowHeight - 10, Tag = RoomTag, VerticalAlignment = W.VerticalAlignment.Center,
             ToolTip = Tip(b.Detail is { } size ? $"{b.Name} · {size}{Environment.NewLine}{b.Why}" : b.Why),
         };
         W.Automation.AutomationProperties.SetName(tick, TickBoxes.BoxName(list, b));
-        W.Automation.AutomationProperties.SetItemStatus(tick, TickBoxes.BoxStatus(b));
-        W.Automation.AutomationProperties.SetHelpText(tick, b.Why);
+        W.Automation.AutomationProperties.SetItemStatus(tick, TickBoxes.BoxStatus(b) + (b.Unsaved ? ", " + RoomChips.DraftWords : ""));
+        W.Automation.AutomationProperties.SetHelpText(tick, b.Why + ". " + TickBoxes.TapWords);
+        var face = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        face.Children.Add(tick);
+        void Press(ChipAction a)
+        {
+            ListPages.Touch(_open, b.Id);                     // kept in view under Hide answered until the page is left
+            _do.Chip(list.Key, list.Mark, b, a);
+        }
+        var byMouse = false;                                  // this press began with the mouse on this chip
+        tick.Pressed = () =>
+        {
+            _do.ChipBefore(list.Key, list.Mark, b);           // what a double click's second press puts back
+            var mouse = byMouse;
+            byMouse = false;
+            Press(ChipAction.Click);
+            // only a mouse click can begin a double click: a key or a screen reader's Toggle is never undone by one
+            _lastChipClick = mouse ? () => _do.ChipBack(list.Key, list.Mark, b) : null;
+            _lastChipClickAt = Environment.TickCount64;
+        };
+        // Mark No: on every chip not showing a No (a No is cleared by a click on it)
+        if (b.Answer != TickAnswer.No || b.Pending)
+        {
+            var noWords = Ink(Words(RoomChips.MarkNo, Caption), dark ? PanelTokens.AccentInk : PanelTokens.TextMuted);
+            noWords.FontSize = 11;
+            var markNo = new C.Button
+            {
+                Content = noWords, Template = Bare(), Cursor = System.Windows.Input.Cursors.Hand, Tag = MarkNoTag,
+                Margin = new W.Thickness(8, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center, ToolTip = Tip(RoomChips.MarkNoTip),
+            };
+            W.Automation.AutomationProperties.SetName(markNo, $"Mark {b.Name} No");
+            markNo.MouseEnter += (_, _) => noWords.TextDecorations = W.TextDecorations.Underline;
+            markNo.MouseLeave += (_, _) => noWords.TextDecorations = null;
+            markNo.Click += (_, _) => Press(ChipAction.MarkNo);
+            face.Children.Add(markNo);
+        }
+        pill.Child = face;
+        pill.Margin = new W.Thickness(0, 0, 6, 6);
+        pill.MinHeight = RowHeight - 4;
+        pill.VerticalAlignment = W.VerticalAlignment.Center;
+        // a double click ends where it began (orchestrator, Ben delegated, Dec 22): never an answer left by an accidental
+        // double click. Its second press undoes the first (RoomChips.Restore, through the list's own handler in Ticks,
+        // which runs first); one that undoes nothing is still never taken by the chip under the pointer now (the next
+        // chip: a Yes not chosen; review round 1), and a double click that began on a Mark No is Mark No once
+        pill.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (SetupPages.SecondClick(e.ClickCount))
+                e.Handled = true;
+            else
+                byMouse = true;
+        };
+        pill.MouseLeave += (_, _) => byMouse = false;          // a press let go off the chip never clicked it
+        // nor one let go on its Mark No or its padding (after the chip's own click, which runs first: review round 3)
+        pill.AddHandler(W.UIElement.MouseLeftButtonUpEvent, new System.Windows.Input.MouseButtonEventHandler((_, _) => byMouse = false), handledEventsToo: true);
+        // a right-click on the chip does as its Mark No (no menu); only one begun on this chip, never a double
+        // right-click's second (it would mark the next chip No)
+        var right = false;
+        pill.PreviewMouseRightButtonDown += (_, e) => right = !SetupPages.SecondClick(e.ClickCount);
+        pill.MouseLeave += (_, _) => right = false;
+        pill.MouseRightButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            var mine = right;
+            right = false;
+            if (mine)
+                Press(ChipAction.MarkNo);
+        };
         // its hover: the pill's line in the accent (a Yes's already is: its fill lightens instead)
         var line = b.Answer == TickAnswer.Yes ? PanelTokens.Accent : PanelTokens.Line;
-        tick.MouseEnter += (_, _) =>
+        pill.MouseEnter += (_, _) =>
         {
             pill.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Accent);
-            pill.Opacity = b.Answer == TickAnswer.Yes ? 0.85 : 1;
+            pill.Opacity = dark ? 0.85 : 1;
         };
-        tick.MouseLeave += (_, _) =>
+        pill.MouseLeave += (_, _) =>
         {
             pill.SetResourceReference(C.Border.BorderBrushProperty, line);
             pill.Opacity = 1;
         };
-        tick.Click += (_, _) =>
+        return pill;
+    }
+
+    /// <summary>A chip's mark before its name: a small box with a drawn check for Yes (never the ✓ glyph, nor green: a
+    /// measured pass's alone), an empty outline for not answered.</summary>
+    private static C.Border ChipMark(bool yes, bool dark)
+    {
+        var box = new C.Border
         {
-            ListPages.Touch(_open, b.Id);                     // kept in view under Hide answered until the page is left
-            if (list.Key == RoomsMarks.SleepingKey)
-                _do.TickRoom(b.Id, tick.IsChecked == true);
-            else
-                _do.TickMark(list.Mark, b.Id, b.Name, tick.IsChecked == true);
+            Width = 12, Height = 12, CornerRadius = new W.CornerRadius(3), BorderThickness = new W.Thickness(1.2),
+            Margin = new W.Thickness(0, 0, 6, 0), VerticalAlignment = W.VerticalAlignment.Center, Tag = yes ? YesTag : BlankTag,
         };
-        return tick;
+        box.SetResourceReference(C.Border.BorderBrushProperty, dark ? PanelTokens.AccentInk : yes ? PanelTokens.Accent : PanelTokens.TextMuted);
+        if (yes)
+        {
+            var check = new S.Path
+            {
+                Data = M.Geometry.Parse("M 1.5,5 L 4,7.5 L 8.2,2.2"), StrokeThickness = 1.6, Stretch = M.Stretch.None,
+                StrokeStartLineCap = M.PenLineCap.Round, StrokeEndLineCap = M.PenLineCap.Round, StrokeLineJoin = M.PenLineJoin.Round,
+            };
+            check.SetResourceReference(S.Shape.StrokeProperty, dark ? PanelTokens.AccentInk : PanelTokens.Accent);
+            box.Child = check;
+        }
+        return box;
     }
 
     /// <summary>A tick box's plain template: its content alone (the pill), WPF's own dashes showing the keyboard's focus.</summary>
