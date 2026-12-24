@@ -683,6 +683,13 @@ READING_QUESTIONS = {
         "answers": {"none_proved": "none of the story's area is proved occupied (a room may hold a closet, a toilet or "
                                    "a mechanical space), at the least",
                     "every_area_that_may_be_occupied": "every area that may be occupied counts, at the most"}},
+    # a room others pass through (design_checker/occupant_load.py _passed_loads, GOD-130): its cumulative load's two
+    # ends, said in words, no question for the architects
+    "room_occupants_passing": {
+        "question": "how many of the rooms whose way out may pass through the room use it",
+        "shows": {"measure": "space_occupant_load", "words": "{v} occupants", "down": ("rooms_that_must_pass",)},
+        "answers": {"rooms_that_must_pass": "itself and the rooms whose every way out passes through it, at their least",
+                    "rooms_that_may_pass": "itself and every room whose way out may pass through it, at their most"}},
     "accessory_area_face": {
         "question": "whether a storage room's area is measured inside its walls or to their outer faces",
         "number": 3,

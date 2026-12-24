@@ -314,14 +314,12 @@ public static class SetupSummary
         return total == 0 ? "Nothing else to answer" : $"{answered} of {total} answered · {Optional}";
     }
 
-    /// <summary>Step 4's facts counted (MoreLine's numbers): answered, and in all.</summary>
+    /// <summary>Step 4's facts counted (MoreLine's numbers): answered, and in all, from the one list the step draws
+    /// (<see cref="MoreFacts.Asked"/>).</summary>
     private static (int Answered, int Total) MoreCounts(SetupScreen screen, SetupDraft? draft)
     {
-        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
-        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
-                               .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
-                               .DistinctBy(f => f.Mark.Guid).ToList();
-        return (fields.Count(f => Held(f, draft) is not null), fields.Count);
+        var four = MoreFacts.Asked(screen, draft);
+        return (four.Answered(draft), four.Total);
     }
 
     /// <summary>Said after step 4's count (the design pass, screen 6: "2 of 94 answered · optional"): its facts are never
