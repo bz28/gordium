@@ -103,6 +103,17 @@ STATED_FIELDS = {**{m: ("doors[].hardware", "a door's hardware mark")
                  **WELL_FIELDS}
 
 
+# a story with no outline whose 1004.5.1 increase isn't ruled out (GOD-197): the fact that settles it, asked
+INCREASE_WHY = ("not worked out: the story's outline isn't drawn, so its whole floor at 1004.5.1's increase isn't "
+                "known; say whether the design takes the increase (Gordium: Occupant load increased), or draw the "
+                "story's outline")
+
+
+def _no_floor_at_seven() -> str:   # (occupant_load's reason, read late: it imports nothing of this module)
+    from design_checker.occupant_load import NO_FLOOR_AT_SEVEN as said
+    return said
+
+
 # 1023.2's count (code_scope.stories_connected_most): the ask's words, whichever fact it waits on
 STORIES_CONNECTED_WORDS = ("stories an exit stairway may connect: not worked out (1023.2 counts basements, a cellar "
                            "among them, and every story, a habitable attic too): the model's levels, each holding rooms "
@@ -1395,6 +1406,15 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             if MARK_WORD.search(rest):
                 add({"kind": MARK, "key": f"mark:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                      "elements": own_id, "measure": m})
+        elif why and _no_floor_at_seven() in why:
+            # a story with no outline whose 1004.5.1 increase isn't ruled out (GOD-197, review round 2 of #674): stating
+            # the design doesn't take the increase settles it (the story's count), so that fact's own card, beside the
+            # model's fix (its outline drawn) for a design that does
+            add({"kind": MARK, "key": "fact:occupant_load_increased", "words": f"{_words(rule, m)}: {INCREASE_WHY}",
+                 "elements": [], "measure": "occupant_load_increased", "field": "building.occupant_load_increased"})
+            own_key = f"model:{kind}:{m}:{why}"
+            add({"kind": FIX_MODEL, "key": own_key, "words": f"{_words(rule, m)} not measured: {why}",
+                 "elements": own_id, "measure": m})
         elif why and (MARK_WORD.search(why) or "stated by the architect" in why or m in MEASURE_FIELDS
                       or field_of_why(m, why)):
             # a mark set on other elements than this row's (a story's occupant load waits on its rooms' function marks:

@@ -2987,3 +2987,17 @@ def test_with_no_outline_and_the_increase_ruled_out_the_story_keeps_its_count():
     """GOD-197: the increase ruled out, no floor at 7 is read: the story keeps its Table 1004.5 count (6000 / 50)."""
     story = _overlap_loads(_two_rooms_on_a_floor(False))["story"][0]
     assert _values(story, "story_occupant_load") == [pytest.approx(120)], story["not_measured"]
+
+
+
+def test_a_story_with_no_outline_asks_whether_the_design_takes_the_increase():
+    """GOD-197 review round 2 of #674: a story with no outline whose 1004.5.1 increase isn't ruled out is settled by
+    the building's fact (not taken: its count), so the panel offers that fact's card beside the model's fix; where
+    the building states it takes the increase, only the outline settles it, so no card."""
+    from design_checker import ui_data
+    why = occupant_load.NO_FLOOR_AT_SEVEN + " (" + occupant_load.LOWER_ONLY.format(low=120, whose="x") + ")"
+    heads = _asked(why)
+    assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] in heads, heads
+    assert any(h.startswith("Fix the model") for h in heads), heads
+    taken = _asked(occupant_load.NO_FLOOR_AT_SEVEN_TAKEN)
+    assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] not in taken, taken
