@@ -43,6 +43,18 @@ public sealed record TickBox(string Id, string Name, string Level, TickAnswer An
 
     /// <summary>Its group is a sleeping room (an opening's line: listed first).</summary>
     public bool SleepingRoom { get; init; }
+
+    /// <summary>What its mark holds in the model: true, false, or null when blank (GOD-76: a saved answer can't be
+    /// written blank, so a click never takes it away).</summary>
+    public bool? Held { get; init; }
+
+    /// <summary>A sleeping room Gordium pre-ticks (its name, a bed, its room data) whose mark is blank, whatever the
+    /// architect chose since (<see cref="SleepingRoomRow.PreTicked"/>).</summary>
+    public bool PreTicked { get; init; }
+
+    /// <summary>Its answer is not saved yet (the chip's draft marker): a Yes or No the model doesn't hold, Gordium's
+    /// pre-tick included (Save writes it); never a suggestion only Accept takes, never a blank.</summary>
+    public bool Unsaved => !Pending && Answer != TickAnswer.Blank && (Held is not { } h || h != (Answer == TickAnswer.Yes));
 }
 
 /// <summary>One per-room Yes / No line as boxes.</summary>
@@ -76,7 +88,10 @@ public static class TickBoxes
         {
             var answer = blank.Contains(r.Id) ? TickAnswer.Blank : r.Ticked ? TickAnswer.Yes : TickAnswer.No;
             var suggested = answer == TickAnswer.Yes && !r.ByYou && r.Marked is null && RoomsMarks.FromModel(r);
-            return new TickBox(r.Id, r.Name, LevelOf(r.Level), answer, suggested, answer == TickAnswer.Blank && coverable.Contains(r.Id), r.Why);
+            return new TickBox(r.Id, r.Name, LevelOf(r.Level), answer, suggested, answer == TickAnswer.Blank && coverable.Contains(r.Id), r.Why)
+            {
+                Held = r.Marked, PreTicked = r.PreTicked,
+            };
         })]);
     }
 
@@ -100,8 +115,8 @@ public static class TickBoxes
             var offer = mine is null && !stated && e.Value is null && suggested.TryGetValue(e.Id, out var x) ? x : null;
             var (answer, why) = mine switch
             {
-                true => (TickAnswer.Yes, "Ticked by you"),
-                false => (TickAnswer.No, "Unticked by you: No"),
+                true => (TickAnswer.Yes, SleepingRooms.YesByYou),
+                false => (TickAnswer.No, SleepingRooms.NoByYou),
                 null when stated => (TickAnswer.No, "No: you said the unticked ones are No"),
                 null => e.Value switch
                 {
@@ -115,7 +130,7 @@ public static class TickBoxes
             var group = openings ? (string.IsNullOrEmpty(e.Room) ? NoRoom : e.Room!) : LevelOf(e.Level);
             boxes.Add(new TickBox(e.Id, e.Name, group, answer, offer is not null, answer == TickAnswer.Blank, why)
             {
-                Pending = offer is not null, Detail = e.Size, SleepingRoom = e.SleepingRoom,
+                Pending = offer is not null, Detail = e.Size, SleepingRoom = e.SleepingRoom, Held = e.Value,
             });
         }
         return new(line.Key, line.Mark, boxes) { Openings = openings };
@@ -310,7 +325,7 @@ public static class TickBoxes
     public static string NotAnsweredLine(int n, bool openings = false) =>
         (n == 1 ? "1 not answered yet." : $"{n} not answered yet.") + (openings
             ? " A suggestion counts until you accept it; their rules need review until then."
-            : " A room marked ? is not answered, so its rules need review until you tap it or say the rest are No.");
+            : " A room with an empty box is not answered, so its rules need review until you click it, mark it No, or say the rest are No.");
 
     /// <summary>The key under the boxes.</summary>
     public const string Legend = "☑ = Yes · ☐ with “No” = No · ☐ alone = not answered.";
@@ -329,10 +344,10 @@ public static class TickBoxes
     public const string PreTickedWord = "pre-ticked";
 
     /// <summary>The room chips' key word for a sleeping room Gordium ticked (saved on Save).</summary>
-    public const string PreTickedLegend = "Gordium's tick (saved on Save)";
+    public const string PreTickedLegend = "pre-ticked: Gordium's tick from its name, a bed or room data (saved on Save)";
 
-    /// <summary>Under the room chips' key.</summary>
-    public const string TapWords = "Tap a room to switch it.";
+    /// <summary>Under the room chips' key (GOD-76): a click gives Yes and clears it again; a No only by Mark No.</summary>
+    public const string TapWords = "Click a room for Yes; click again to clear it. Use Mark No (or right-click) for a No.";
 
     /// <summary>The heading over a window or door line's other openings (those serving no bedroom, or out of no unit).</summary>
     public static string OtherOpenings(string key) => key == ExitDoorKey ? "Other doors" : "Other windows and doors";
@@ -342,9 +357,9 @@ public static class TickBoxes
     /// <summary>The line under a list's card: what a tick asks, per list.</summary>
     public static string Ask(string key) => key switch
     {
-        RoomsMarks.SleepingKey => "Tick each room used or meant for sleeping",
-        "can_be_locked" => "Tick each room that can be locked against people passing through",
-        "pass_through" => "Tick each room an escape route may pass through",
+        RoomsMarks.SleepingKey => "Select each room used or meant for sleeping",
+        "can_be_locked" => "Select each room that can be locked against people passing through",
+        "pass_through" => "Select each room an escape route may pass through",
         "escape_opening" => "Tick the window each bedroom escapes by",
         ExitDoorKey => "Tick each apartment's own exit door",
         _ => "Tick each room where this is Yes",
@@ -364,7 +379,7 @@ public static class TickBoxes
 
     /// <summary>A chip's value in words, beside its name on every chip (Revit walkthrough test16: a click turned "WN03
     /// suggested No" into a filled "WN03" with no word): "Yes", "No", "No (suggested)", "Yes (suggested)", a sleeping
-    /// room Gordium ticked "Yes (pre-ticked)", not answered "?".</summary>
+    /// room Gordium ticked "Yes (pre-ticked)", not answered "not answered" (GOD-76: no question marks).</summary>
     public static string ChipWord(TickBox box, bool sleeping = false)
     {
         ArgumentNullException.ThrowIfNull(box);
@@ -372,7 +387,22 @@ public static class TickBoxes
         {
             TickAnswer.Yes => box.Pending ? "Yes (suggested)" : box.Suggested ? (sleeping ? $"Yes ({PreTickedWord})" : "Yes (suggested)") : "Yes",
             TickAnswer.No => box.Pending ? "No (suggested)" : NoWord,
-            _ => "?",
+            _ => "not answered",
+        };
+    }
+
+    /// <summary>The small word a chip shows after its name (GOD-76): none for a Yes (its check says it) or a blank (its
+    /// empty outline does); "No" for a No; "pre-ticked" for a sleeping room Gordium ticked; "suggested" or
+    /// "No (suggested)" for a suggestion not accepted.</summary>
+    public static string? ChipLabel(TickBox box, bool sleeping = false)
+    {
+        ArgumentNullException.ThrowIfNull(box);
+        return box.Answer switch
+        {
+            TickAnswer.Yes when box.Pending => SuggestedWord,
+            TickAnswer.Yes when box.Suggested => sleeping ? PreTickedWord : SuggestedWord,
+            TickAnswer.No => box.Pending ? "No (suggested)" : NoWord,
+            _ => null,
         };
     }
 
