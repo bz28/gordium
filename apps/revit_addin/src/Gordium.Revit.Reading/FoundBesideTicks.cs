@@ -13,8 +13,9 @@ namespace Gordium.Revit.Reading;
 /// <param name="UniqueId">What Show selects.</param>
 /// <param name="Name">The name it is listed under.</param>
 /// <param name="NotRead">A stair or railing Gordium's read doesn't measure (an in-place or family one): listed, said so.</param>
-/// <param name="TopLevel">The highest level a multistory stair repeats to, or null.</param>
-public sealed record FoundElement(string UniqueId, string Name, bool NotRead = false, string? TopLevel = null);
+/// <param name="TopLevel">The level a multistory stair's highest copy reaches, or null.</param>
+/// <param name="Multistory">A multistory stair: its copies aren't measured yet.</param>
+public sealed record FoundElement(string UniqueId, string Name, bool NotRead = false, string? TopLevel = null, bool Multistory = false);
 
 /// <summary>The elements found on one level (<see cref="FoundBesideTicks.NoLevel"/>: its level not read).</summary>
 public sealed record FoundLevel(string Level, IReadOnlyList<FoundElement> Elements);
@@ -81,7 +82,7 @@ public static class FoundBesideTicks
                 .ThenBy(g => g.Select(d => d.LevelElevation).FirstOrDefault(e => e is not null) ?? double.MaxValue)
                 .ThenBy(g => g.Key, StringComparer.CurrentCulture)
                 .Select(g => new FoundLevel(g.Key, [.. g.OrderBy(d => d.Name, StringComparer.CurrentCulture).ThenBy(d => d.UniqueId, StringComparer.Ordinal)
-                                                       .Select(d => new FoundElement(d.UniqueId, Named(d), d.NotRevit, d.TopLevel))]))
+                                                       .Select(d => new FoundElement(d.UniqueId, Named(d), d.NotRevit, d.TopLevel, d.Multistory))]))
                 .ToList();
             return new FoundGroup(heading, levels);
         }
@@ -107,6 +108,8 @@ public static class FoundBesideTicks
         var said = new List<string>();
         if (e.TopLevel is { } top)
             said.Add($"repeats {level.Level} to {top}: {RepeatsWords}");
+        else if (e.Multistory)
+            said.Add($"a multistory stair: {RepeatsWords}");
         if (e.NotRead)
             said.Add(stair ? NotReadStairWords : NotReadRailingWords);
         return said.Count == 0 ? e.Name : $"{e.Name} ({string.Join("; ", said)})";

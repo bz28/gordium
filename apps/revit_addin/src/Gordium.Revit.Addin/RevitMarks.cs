@@ -117,27 +117,38 @@ internal static class RevitMarks
             var ownRailings = stairs.OfType<Stairs>().SelectMany(s => s.GetAssociatedRailings()).ToHashSet();
             bool OnStair(Railing r) =>
                 ownRailings.Contains(r.Id) || r.HasHost && doc.GetElement(r.HostId)?.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs;
-            // the highest level a stair repeats to, as the stair read finds a multistory one (its copies aren't read yet:
-            // StairReader's blockers): a sketched stair's multistory top, or the highest placement of a component stair
-            // in a Revit multistory stair; null for a stair of one storey (its own top level is the next one up)
-            Level? RepeatsTo(Element e)
+            Level? LevelOf(BuiltInParameter p, Element e) =>
+                e.get_Parameter(p)?.AsElementId() is { } id && Set(id) ? doc.GetElement(id) as Level : null;
+            // a multistory stair, as the stair read finds one (its copies aren't read yet: StairReader's blockers), and the
+            // level its highest copy reaches: a sketched stair's multistory top; for a component stair in a Revit
+            // multistory stair, its highest copy's base level (GetStairsPlacementLevels gives base levels) raised by the
+            // stair's own height to the level there (review round 4: the highest base level left the top floor out),
+            // or null when no level is there. Not multistory: a stair of one storey (its own top is the next level up).
+            (bool Multistory, Level? Reaches) Repeats(Element e)
             {
-                if (e.get_Parameter(BuiltInParameter.STAIRS_MULTISTORY_TOP_LEVEL_PARAM)?.AsElementId() is { } m && Set(m) && doc.GetElement(m) is Level ml)
-                    return ml;
-                if (e is Stairs s && Set(s.MultistoryStairsId) && doc.GetElement(s.MultistoryStairsId) is MultistoryStairs group)
-                    return group.GetStairsPlacementLevels(s).Select(id => doc.GetElement(id) as Level).OfType<Level>()
-                        .OrderByDescending(l => l.Elevation).FirstOrDefault();
-                return null;
+                if (LevelOf(BuiltInParameter.STAIRS_MULTISTORY_TOP_LEVEL_PARAM, e) is { } top)
+                    return (true, top);
+                if (e is not Stairs s || !Set(s.MultistoryStairsId) || doc.GetElement(s.MultistoryStairsId) is not MultistoryStairs group)
+                    return (false, null);
+                var highest = group.GetStairsPlacementLevels(s).Select(id => doc.GetElement(id) as Level).OfType<Level>()
+                    .OrderByDescending(l => l.Elevation).FirstOrDefault();
+                if (highest is null || LevelOf(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM, s) is not { } own
+                    || LevelOf(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM, s) is not { } ownTop)
+                    return (true, null);
+                var reached = highest.Elevation + (ownTop.Elevation - own.Elevation);
+                return (true, new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
+                    .FirstOrDefault(l => Math.Abs(l.Elevation - reached) < 0.01));
             }
             DrawnFeature Feature(string kind, Element e, bool notRevit)
             {
                 var level = doc.GetElement(LevelId(e)) as Level;
-                var repeats = kind == NoneTicksDrawn.Stair ? RepeatsTo(e) : null;
+                var (multistory, reaches) = kind == NoneTicksDrawn.Stair ? Repeats(e) : (false, null);
                 return new(kind, e.UniqueId, e.Name, e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
                 {
                     Level = level?.Name, LevelElevation = level?.Elevation,
                     // a multistory stair: listed with the level it repeats to, said not measured (its copies aren't read)
-                    TopLevel = repeats is not null && (level is null || repeats.Id != level.Id) ? repeats.Name : null,
+                    Multistory = multistory,
+                    TopLevel = multistory && reaches is not null && (level is null || reaches.Id != level.Id) ? reaches.Name : null,
                     NotRevit = notRevit,
                 };
             }

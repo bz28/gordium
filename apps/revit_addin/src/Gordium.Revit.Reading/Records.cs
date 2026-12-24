@@ -167,9 +167,12 @@ public sealed record DrawnFeature(string Kind, string UniqueId, string Name, str
     /// <summary>That level's elevation (Revit's internal feet), to list the levels bottom up; null: not read.</summary>
     public double? LevelElevation { get; init; }
 
-    /// <summary>The highest level a multistory stair repeats to (its base is <see cref="Level"/>: a sketched stair's
-    /// multistory top, or a Revit multistory stair's highest placement), or null: a stair of one storey. Its copies
-    /// aren't read yet (StairReader's blockers), so it is said not measured.</summary>
+    /// <summary>A multistory stair (a sketched one repeated up, or one of a Revit multistory stair): its copies aren't
+    /// read yet (StairReader's blockers), so it is said not measured.</summary>
+    public bool Multistory { get; init; }
+
+    /// <summary>The level a multistory stair's highest copy reaches (its base is <see cref="Level"/>), or null: a stair
+    /// of one storey, or one whose reach wasn't read.</summary>
     public string? TopLevel { get; init; }
 
     /// <summary>A stair or railing Gordium's read doesn't measure (GOD-82): in Stairs, neither a Revit Stair nor one
