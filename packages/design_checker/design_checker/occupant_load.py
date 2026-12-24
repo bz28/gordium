@@ -21,7 +21,8 @@ area is the room's inside its walls (`space_floor_area`):
   net-factor rooms only adds none.
 1004.5.1 lets a design take more occupants, up to one per 7 sq ft: unless the building states it takes no increase
 (`occupant_load_increased: false`), a room's upper reading is at least the area / 7, and a story's load is two
-readings, the law's count and the increased one (`occupant_load_increase`).
+readings, the law's count and the increased one (`occupant_load_increase`): its whole floor at 7, so where the
+story's gross floor area isn't measured (no outline drawn or read) only its lower reading is given (GOD-197).
 
 A room that is itself an exit, a corridor, or a closet or toilet with no function stated holds no occupant load of
 its own (202 FLOOR AREA, NET leaves closets and toilet rooms out; a gross factor's own area takes them in). An
