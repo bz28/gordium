@@ -2793,3 +2793,25 @@ def test_a_story_with_rooms_both_outside_its_outline_and_overlapping_gives_both_
     why = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A")])[
         "not_measured"]["story_occupant_load"]
     assert "outside the story's inner outline" in why and "overlap one another" in why, why
+
+
+
+def test_a_room_marked_pass_through_adds_its_least_to_the_storys_lower_reading():
+    """Review round 3: A (standing space, 5 net, marked pass-through) shares 1000 sq ft with B (library, 50 net). The
+    story's lower reading takes A at its area less the floor it shares: 2500/5 + 1500/50 = 530, under the least
+    either owner gives (550); A's whole outline would give 730, above it."""
+    rooms = [room("A", rect(0, 0, 70, 50), use="other", lockable=False, function="assembly_standing",
+                  pass_through=True),
+             room("B", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room")]
+    story = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A"),
+                                   door("y", (100.25, 25), (0, 1), ("B", "outside"), exit_id="B")])
+    assert _said_least(story) == pytest.approx(530), story["not_measured"]["story_occupant_load"]
+
+
+def test_overlapping_rooms_on_a_story_with_no_outline_and_a_gross_room_give_both_reasons():
+    """Review round 3: no outline and an overlap, a gross room among them: the story says its gross floor area isn't
+    measured and that the rooms overlap (drawing them apart alone wouldn't settle it)."""
+    desc = _overlap_layout(20.0)
+    desc.pop("story_outlines")
+    why = _overlap_loads(desc)["story"][0]["not_measured"]["story_occupant_load"]
+    assert why.startswith(occupant_load.GROSS_NOT_MEASURED) and "overlap one another" in why, why
