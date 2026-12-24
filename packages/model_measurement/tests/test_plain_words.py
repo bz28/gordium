@@ -553,6 +553,61 @@ def test_a_room_name_that_isnt_text_is_said_by_the_rooms_id():
         assert not any(re.search(r"\bTrue\b|\[|\{", r) for r in said), said
 
 
+# a Revit element's UniqueId: a GUID, then its element id in 8 hex digits (GOD-188: the add-in sends it as a room's id)
+UNIQUE_ID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-[0-9a-f]{8}\b")
+LIVING = "7c40392f-02f3-40e2-b590-04a828ceea02-0005bb03"     # the twelve-unit sample's LIVING (101-5), as sent
+CORRIDOR = "7c40392f-02f3-40e2-b590-04a828ceea02-0005bb04"
+
+
+def _revit_ids(d, ids):
+    """The description with its rooms' ids (and every door's sides naming them) Revit's UniqueIds instead."""
+    for r in d["rooms"]:
+        r["id"] = ids.get(r["id"], r["id"])
+    for door in d["doors"]:
+        door["sides"] = [ids.get(s, s) for s in door["sides"]]
+    return d
+
+
+def test_a_door_onto_a_room_not_read_names_the_room_never_its_revit_id():
+    """GOD-188 (the Dec 24 live eval, twelve-unit): LIVING (101-5) marked Can be locked on an exit route isn't
+    read, and each door onto it said "is '7c40392f-...-0005bb03', which is a room that isn't read"."""
+    from routes_layouts import room_on_corridor
+    d = _revit_ids(room_on_corridor(), {"r": LIVING, "c": CORRIDOR})
+    d["rooms"][0].update(name="LIVING (101-5)", sleeping="maybe")
+    said = _route_reasons(d)
+    assert any("a side of the door d is 'LIVING (101-5)', which is a room that isn't read" in r for r in said), said
+    assert not [r for r in said if UNIQUE_ID.search(r)], said
+
+
+def test_a_story_area_with_a_room_not_read_names_the_room_never_its_revit_id():
+    """GOD-188: the accessory and day care areas' stop named the room not read by its UniqueId (areas._rooms_known)."""
+    from model_measurement.routes import areas
+    from model_measurement.routes.floor import read
+    from model_measurement.routes.stops import Stop as RouteStop
+    from test_routes_straight_areas import USES, storage_story
+    d = _revit_ids(storage_story(), {"d2": LIVING})
+    d["rooms"][2].update(name="LIVING (101-5)")
+    d["rooms"][2].pop("floor")
+    for name, shown in (("LIVING (101-5)", "LIVING (101-5)"), (True, LIVING)):   # no text name: its id, as ever
+        d["rooms"][2]["name"] = name
+        with pytest.raises(RouteStop) as stop:
+            areas.accessory_area(read(d).stories["L1"], {**USES, LIVING: "day_care"}, [])
+        assert stop.value.key == "area_room_not_read"
+        assert stop.value.reason.startswith(f"the room {shown} isn't read, so what it adds"), stop.value.reason
+
+
+def test_no_route_reason_says_a_revit_unique_id_for_a_named_room():
+    """Every reason the routes give on a layout whose rooms carry Revit UniqueIds and names, each room in turn not
+    read: none says a raw UniqueId (each room is named by its name)."""
+    from routes_layouts import room_on_corridor
+    for bad in (0, 1):
+        d = _revit_ids(room_on_corridor(), {"r": LIVING, "c": CORRIDOR})
+        d["rooms"][0]["name"], d["rooms"][1]["name"] = "LIVING (101-5)", "CORRIDOR (100)"
+        d["rooms"][bad]["sleeping"] = "maybe"
+        said = _route_reasons(d)
+        assert said and not [r for r in said if UNIQUE_ID.search(r)], said
+
+
 def test_a_number_given_where_a_list_belongs_is_said_as_a_number_never_a_count():
     from routes_layouts import room_on_corridor
     d = room_on_corridor()
