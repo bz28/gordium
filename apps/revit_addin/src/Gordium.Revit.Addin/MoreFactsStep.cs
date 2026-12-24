@@ -325,7 +325,7 @@ internal sealed class MoreFactsStep : ISetupStep
         if (blank > 0 || stated > 0)
         {
             var words = BuildingChecklist.NoneWords(stated > 0 ? stated : blank);
-            var box = new C.CheckBox
+            var box = new ClickTick
             {
                 IsChecked = stated > 0, Margin = new W.Thickness(0, 10, 0, 0), Tag = NoneOfTheOthersTag,
                 Content = Words(BuildingChecklist.NoneOfTheOthers, Body, semibold: true), ToolTip = Tip(words),

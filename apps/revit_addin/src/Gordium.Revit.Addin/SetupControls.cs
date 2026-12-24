@@ -62,7 +62,7 @@ internal sealed class SetupControls
     internal W.UIElement RoomRow(SleepingRoomRow r)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 5, 0, 0), Tag = RoomTag };
-        var tick = new C.CheckBox { IsChecked = r.Ticked, Content = Words(r.Name, Body, semibold: r.Ticked), VerticalContentAlignment = W.VerticalAlignment.Center };
+        var tick = new ClickTick { IsChecked = r.Ticked, Content = Words(r.Name, Body, semibold: r.Ticked), VerticalContentAlignment = W.VerticalAlignment.Center };
         W.Automation.AutomationProperties.SetName(tick, $"{r.Name}: sleeping room");
         tick.Click += (_, _) => _do.TickRoom(r.Id, tick.IsChecked == true);
         box.Children.Add(tick);
@@ -258,7 +258,7 @@ internal sealed class SetupControls
         var inside = new C.DockPanel { LastChildFill = true };
         inside.Children.Add(arrow);
         inside.Children.Add(said);
-        var box = new C.Primitives.ToggleButton
+        var box = new ClickToggle
         {
             Content = inside, HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Padding = new W.Thickness(8, 3, 6, 3),
             Margin = new W.Thickness(0, 4, 0, 0), Tag = GroupsTag,
@@ -279,7 +279,7 @@ internal sealed class SetupControls
         var list = new C.Primitives.UniformGrid { Columns = 4, Margin = new W.Thickness(8, 6, 8, 6) };
         foreach (var c in choices)
         {
-            var tick = new C.CheckBox
+            var tick = new ClickTick
             {
                 Content = c.Label, IsChecked = ticked.Contains(c.Value), Tag = GroupTag, Margin = new W.Thickness(0, 3, 6, 3),
                 VerticalContentAlignment = W.VerticalAlignment.Center,
