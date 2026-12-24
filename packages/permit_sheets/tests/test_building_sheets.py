@@ -796,14 +796,14 @@ def test_a_discharging_exit_among_the_passers_is_not_who_differs():
 
 # ---- GOD-202: a sleeping room with no escape opening ------------------------------------------------------------------
 
-def _no_opening_room(one_exit: bool) -> list[dict]:
+def _no_opening_room(one_exit: bool, openings=()) -> list[dict]:
     """The four-unit apartment's south unit on L1 a sleeping room with no escape opening marked, its story's two exits
     shown (1031.2's R-2 exception applies) or only one (it doesn't): its A-601 schedule rows."""
     from design_checker.check import check_description
     from permit_sheets.source import checked
     where, facts, house = goldens.building_inputs(FOUR)
     house["rooms"][0]["sleeping"] = True
-    house["openings"] = []
+    house["openings"] = [dict(x) for x in openings]
     for d in house["doors"]:            # the two doors out at discharge
         if d["id"] in ("L1WO", "L1EO"):
             d["exit_kind"], d["exit_id"] = "exterior_at_discharge", next(x for x in d["sides"] if x != "outside")
@@ -831,3 +831,26 @@ def test_a_sleeping_room_with_no_escape_opening_prints_1031_2s_answer_on_a_601(o
     # the rule that decides it is cited, and no cell says NEEDS REVIEW beside it (review round 2)
     assert "1031.2" in rows[0]["Code sections"]
     assert set(rows[0]["cell_status"].values()) == {status}
+
+
+_WINDOW = {"id": "w1", "name": "Window 1", "operation": "casement",
+           "frame": {"left": 0, "right": 30, "bottom": 24, "top": 72},
+           "hinged": {"side": "right", "open_angle": 90, "sash_width": 30, "sash_thickness": 1.5, "hinge_offset": 0}}
+
+
+@pytest.mark.parametrize("how", ["openings not read", "may be its own"])
+def test_a_rooms_1031_2_answer_never_reads_as_none_where_its_openings_arent_known(how):
+    """Review round 3: under 1031.2's R-2 exception (two exits) the room rule complies whatever its openings, but
+    where the openings weren't read (a window's escape mark blank) or one may be the room's (its room not known), what
+    the room has isn't known: the line is NEEDS REVIEW, no cell says "none" or COMPLIES, and the plan's tag says so."""
+    from permit_sheets import plan
+    window = {**_WINDOW, "room": "L1S"} if how == "openings not read" else \
+        {**_WINDOW, "escape": True, "room_unsure": "Revit puts it in Apartment South L1, but it stands beside Corridor "
+                                                   "L1 in its wall: which room it is the escape opening of isn't known"}
+    item, rows = _no_opening_room(False, [window])
+    assert item["status"] == present.COMPLIES          # the rule's own answer (its exception), unchanged
+    assert len(rows) == 1 and rows[0]["status"] == present.REVIEW, rows
+    assert "none" not in [rows[0][h] for h in rows[0]["cell_status"]]
+    assert present.COMPLIES not in rows[0]["cell_status"].values()
+    assert "with none marked" not in rows[0]["Why"] and "1031.2" in rows[0]["Code sections"]
+    assert not plan.tag_words(rows[0]).endswith("COMPLIES")

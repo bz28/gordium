@@ -215,8 +215,14 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
         # a room with none marked, answered by its own rule (BCNYS 1031.2): that rule decides the line, so its cells
         # carry the line's result, never NEEDS REVIEW beside a COMPLIES (review round 2)
         own = [x for x in xs if ((x["item"].get("part") or {}).get("part")) != OPENING] if o is None else []
-        if own:
+        # only where the openings were read and none may be the room's (no opening's row stands with it): else what
+        # it has isn't known, never "none", and the line is at least NEEDS REVIEW (review round 3: openings not read,
+        # 1031.2's R-2 exception printed COMPLIES in every cell)
+        decides = bool(own) and openings_read and len(own) == len(xs)
+        if decides:
             cells = {m: ("none", "", status, []) for m, _, _ in COLUMNS}
+        elif own:
+            status = worst([status, present.REVIEW])
         # grade floor as the check read it: the value a rule's row carries (the net clear area's limit depends on it)
         grade = next(((x["row"].get("values") or {})[GRADE] for x in xs
                       if x["row"] and GRADE in (x["row"].get("values") or {})), None)
@@ -230,7 +236,8 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
             why.append("escape openings not read from the drawing")
         elif not xs:
             why.append("the check gave no row for this opening")
-        why += [f"{x['item'].get('name') or x['item'].get('rule')}: complies with none marked"
+        why += [f"{x['item'].get('name') or x['item'].get('rule')}: "
+                + ("complies with none marked" if decides else "complies, but which escape openings it has isn't known")
                 for x in own if x["status"] == present.COMPLIES]
         shown = [x for m, _, _ in COLUMNS for x in xs if x["item"].get("rule") in cells[m][3]]
         src = given.get(o["id"]) if o else None
