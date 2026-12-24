@@ -17,10 +17,12 @@ genuinely unclear, an open question. BCNYS quotes are from the 2025 Building Cod
 - **Whether the limit may be averaged over a story: C, open.** If it may, one room can hold more than its own area at
   7 sq ft while others hold fewer, and a door serving some of a story's rooms can carry more than those rooms' areas
   at 7.
-- **What Gordium does until it is answered:** a story's most under the increase takes its whole floor at 7 sq ft,
-  and a door's (or a room others pass through) its rooms and the whole floor outside every room at 7, as a door with a
-  gross-factor room already did. Said beside every row that reads it as Gordium's reading, to confirm. Before this
-  note a door whose rooms all have net factors took only its rooms' areas at 7 (GOD-201), fewer than its story's.
+- **What Gordium does until it is answered (never a pass under a reading still open, principle 4):** a story's most
+  under the increase takes its whole floor at 7 sq ft. A door (or a room others pass through) takes the most the
+  averaging reading allows: the story's whole floor at 7, less the rooms it doesn't serve at their Table 1004.5 loads
+  (a door serving every room: the whole floor at 7). The words beside each row say which, and that stating the design
+  doesn't take the increase gives the ordinary count. Before this note a door whose rooms all have net factors took
+  only its rooms' areas at 7 (GOD-201), fewer than its story's.
 
 ## 1. The law (step 1)
 
@@ -33,7 +35,7 @@ genuinely unclear, an open question. BCNYS quotes are from the 2025 Building Cod
 - **"Occupiable floor space" isn't defined in 202.** The nearest definitions (p.55, p.47):
   - OCCUPIABLE SPACE: "A room or enclosed space designed for human occupancy in which individuals congregate for
     amusement, educational or similar purposes or in which occupants are engaged at labor, and which is equipped with
-    means of egress and light and ventilation facilities".
+    means of egress and light and ventilation facilities meeting the requirements of this code."
   - FLOOR AREA, NET: "The actual occupied area not including unoccupied accessory areas such as corridors, stairways,
     ramps, toilet rooms, mechanical rooms and closets."
   - FLOOR AREA, GROSS: "… within the inside perimeter of the exterior walls … without deduction for corridors,
@@ -75,14 +77,19 @@ genuinely unclear, an open question. BCNYS quotes are from the 2025 Building Cod
 
 - **Occupiable floor space = the rooms people use: B**, from 202 OCCUPIABLE SPACE, 1004.8, NYC 1029.18, the Illinois
   guide and the Florida excerpt. Not A: the phrase isn't defined.
-- **Averaging over a story: C** (below). Until it is answered, Gordium takes the stricter figure the code already
-  used for a door with a gross-factor room: a story at its whole floor at 7 sq ft; a door, and a room others pass
-  through, at its rooms (each at the larger of its table load and its area at 7) and the whole floor outside every
-  room at 7, whatever factors its rooms have. Under reading B without averaging, the law's limit is its rooms' own
-  areas at 7, at or under Gordium's. Under B with averaging, a door serving some of a story's rooms could carry up to
-  the story's limit less the table loads of the rooms it doesn't serve, which can be more than Gordium's figure: that
-  case is the open question, not taken as the default (it would put most of a story's limit on every door). It is said beside each row as Gordium's reading, to confirm (`parts.py` READING_QUESTIONS
-  `occupant_load_increase_floor`), and it holds no pass a stricter reading would fail.
+- **Averaging over a story: C** (below). Until it is answered, Gordium takes the figure no open reading exceeds, so
+  no pass rests on a reading still open (principle 4):
+  - a story at its whole floor at 7 sq ft (`parts.py` READING_QUESTIONS `occupant_load_increase_floor`);
+  - a door, and a room others pass through, at the larger of (a) its rooms, each at the larger of its table load and
+    its area at 7, with the whole floor outside every room at 7, and (b) the averaging bound: the story's whole floor
+    at 7 less the rooms it doesn't serve at their Table 1004.5 loads (`occupant_load_increase_averaged`, said beside
+    the row where it decides). Example (the test library floor, 7,000 sq ft, rooms A and B of 2,985 sq ft each at 50
+    net): door ab serving room A only reads up to 1,000 − 59.7 = 940.3, not (2,985 + 1,030) / 7 = 573.6.
+
+  Review round 1 of #677 found that an earlier draft took (a) alone and called it an upper bound: under averaging it
+  isn't one (door ab: 573.6 against 940.3), so a door rule could have passed on it. The cost of (b) is that a door
+  serving part of a story reads high until the building states whether the design takes the increase; stating it
+  doesn't gives the ordinary Table 1004.5 count.
 - Where the floor outside the rooms isn't known (no story outline, rooms outside it, overlapping or on no story), a
   door whose rooms may take the increase gets no most: needs review, saying why.
 
@@ -98,5 +105,6 @@ ICC's commentary says the cap allows 'sufficient occupant movement' and that den
 larger area'. A Florida informal opinion says it is neither gross nor net. NYC's code keeps standing space off exit
 paths.
 
-Until you answer, Gordium counts each room at up to its own area / 7, the story at up to its whole floor / 7, and each
-door at up to its rooms' areas and the floor outside every room / 7."
+Until you answer, Gordium counts the story at up to its whole floor / 7, and each door (and each room others pass
+through) at up to the story's whole floor / 7 less the rooms it doesn't serve at their table loads: the most any
+reading allows. A room on its own is counted at up to its own area / 7."

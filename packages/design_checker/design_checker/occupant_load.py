@@ -91,13 +91,15 @@ SERVED = ("{names} egress{es} through it (1004.2: {their} occupant load adds to 
           + LOAD_STATED)
 # a room others pass through, its load summed with theirs (GOD-130, _passed_loads)
 PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose every way out passes through it ({must}), "
-                   "at their least; {high}, with every room whose way out may ({names}), at their most: at one occupant "
-                   "per 7 sq ft where 1004.5.1's increase isn't ruled out, and where a gross factor counts it, the "
+                   "at their least; {high}, with every room whose way out may ({names}), at their most: where "
+                   "1004.5.1's increase isn't ruled out, at one occupant per 7 sq ft up to the story's whole floor "
+                   "less the rooms they don't include at their own loads, and where a gross factor counts it, the "
                    "story's area outside every room as theirs): 1004.2's cumulative "
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
 PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: at one occupant per 7 "
-                       "sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, the "
+                       "sq ft where 1004.5.1's increase isn't ruled out, up to the story's whole floor less the other "
+                       "rooms at their own loads, and, where its gross factor counts it, the "
                        "story's area outside every room): a rule reading it complies only if it complies at the most, "
                        "fails only if it fails at the least")   # (review round 5 of #598: the most's cause, said)
 # a room with a load of its own, marked or served through, where who passes through it isn't known: an aside to its
@@ -140,6 +142,7 @@ STORY_NONE = ("no room on the story holds an occupant load of its own (its space
 # of the no-rooms fix): none of its spaces is an exit, closet or toilet, so it says what it is
 STORY_EMPTY = "no indoor room is drawn on the story, so no occupant load of its own is worked out from its rooms: " + STORY_STATED
 GROSS_NOT_MEASURED = "the story's gross floor area isn't measured, so the gross-function rooms' share of it can't be"
+FLOOR_NOT_MEASURED = "the story's gross floor area isn't measured"   # (a story with no gross-function room: #677 r1)
 # GOD-172: a room the story's inner outline doesn't hold isn't in its gross floor area, so the area left outside every
 # room reads too small (a door's most, and the gross rooms' share, would undercount): neither is worked out
 ROOMS_OUTSIDE_WORDS = ("{who} ({names}) {lie} partly or wholly outside the story's inner outline (its exterior walls' "
@@ -169,8 +172,13 @@ NO_FLOOR_AT_SEVEN = ("the story's gross floor area isn't measured, so the whole 
 # GOD-201: the floor 1004.5.1's 7 sq ft limit is counted over: occupiable space is the rooms people use, and whether
 # the limit may be averaged over a story is open (docs/research/2026-12-24_increased_occupant_load_floor.md), so a
 # story's most takes its whole floor at 7, and a door's (or a passed-through room's) its rooms and the whole floor
-# outside them at 7, whatever its rooms' factors: Gordium's reading, said to confirm beside every row reading it
+# outside them at 7, whatever its rooms' factors: Gordium's reading, said to confirm beside the story's, the door's
+# and the passed room's rows (a corridor's and another story's door: not yet, GOD-203)
 FLOOR_AT_SEVEN = "occupant_load_increase_floor"
+# a door (or passed-through room) serving only some of its story's rooms, the increase not ruled out (GOD-201, review
+# round 1 of #677): were the 7 sq ft limit averaged over the story (open), the rooms it serves could hold the story's
+# whole floor at 7 less the rooms it doesn't serve at their Table 1004.5 loads; never a pass from less (principle 4)
+FLOOR_AVERAGED = "occupant_load_increase_averaged"
 DOOR_FLOOR_UNKNOWN = ("its most at 1004.5.1's increase, which the building doesn't rule out, takes the story's floor "
                       "outside its rooms at one occupant per 7 sq ft, and that floor isn't known ({why})")
 DOOR_FLOOR_UNKNOWN_TAKEN = DOOR_FLOOR_UNKNOWN.replace("which the building doesn't rule out", "which the building "
@@ -789,7 +797,9 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         rest_all = (floor - net_area - gross_area) if floor is not None and not outside and not lap and not nowhere \
             else None
         gross_share = {"raw": raw, "rest": rest, "rest_all": rest_all, "cap": None if increase_ruled_out else cap,
-                       "why": no_share}
+                       "why": no_share if gross_area else no_share.replace(GROSS_NOT_MEASURED, FLOOR_NOT_MEASURED),
+                       "floor": floor if rest_all is not None else None,
+                       "least": {r: own[r][0] or 0.0 for r in raw if r in own}}   # each room's Table 1004.5 load
         _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
                     gross_share, later)
         # a room others on its story pass through: marked so, served through, or one the routes find others' egress
@@ -1018,18 +1028,27 @@ def _door_bounds(d: dict, got: dict, own: dict, names: dict, no_share: str, buil
     elif g.get("cap") and any(r in raw for r in may):   # net-factor rooms only, the increase not ruled out (GOD-201):
         if g.get("rest_all") is None:                     # the whole floor outside the rooms at 7 too, as the story's
             said = DOOR_FLOOR_UNKNOWN_TAKEN if b.get("occupant_load_increased") is True else DOOR_FLOOR_UNKNOWN
-            d["not_measured"][name] = said.format(why=_first(g.get("why") or GROSS_NOT_MEASURED))
+            d["not_measured"][name] = said.format(why=_first(g.get("why") or FLOOR_NOT_MEASURED))
             return None
         if g["rest_all"] > 0:
             high += g["rest_all"] / g["cap"]
             _floor_reading(d, name)
+    if g.get("cap") and g.get("floor") is not None and any(r in raw for r in may):
+        # the 7 sq ft limit averaged over the story (open, so taken: principle 4): the story's whole floor at 7 less
+        # the rooms this doesn't serve at their own Table 1004.5 loads (one whose load isn't known: none taken off)
+        averaged = g["floor"] / g["cap"] - sum(lo for r, lo in (g.get("least") or {}).items() if r not in may)
+        if averaged > high + 1e-9:
+            high = averaged
+            (d.get("rests_on") or {}).pop(name, None)        # its words say this reading, not the rooms' at 7
+            _floor_reading(d, name, FLOOR_AVERAGED)
     return low, high
 
 
-def _floor_reading(part: dict, name: str) -> None:
+def _floor_reading(part: dict, name: str, tag: str = FLOOR_AT_SEVEN) -> None:
     """Said beside every row reading `name`: its most takes the whole floor at 7 sq ft, Gordium's reading of the floor
-    1004.5.1's limit is counted over, to confirm (GOD-201)."""
-    words = part_rules.question_words([FLOOR_AT_SEVEN])
+    1004.5.1's limit is counted over, to confirm (GOD-201); or (`FLOOR_AVERAGED`) that limit averaged over the story,
+    the rooms it doesn't serve at their own loads."""
+    words = part_rules.question_words([tag])
     said = part.setdefault("rests_on", {})
     if words not in (said.get(name) or ""):
         said[name] = words if not said.get(name) else f"{said[name]}; {words}"

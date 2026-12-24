@@ -722,6 +722,20 @@ READING_QUESTIONS = {
         "answers": {"whole_floor": "1004.5.1 counts occupiable space (rooms, not corridors or stairs); whether the "
                                    "7 sq ft limit can be averaged over the story is still open, so Gordium takes the "
                                    "whole floor at 7 sq ft as an upper bound"}},
+    # a door's (or a passed-through room's) most, where it serves only some of its story's rooms and the increase
+    # isn't ruled out (occupant_load._door_bounds, GOD-201, review round 1 of #677): whether the 7 sq ft limit may be
+    # averaged over a story is open (class C), so the rooms it serves are taken to hold all the story could, less
+    # the rooms it doesn't serve at their Table 1004.5 loads: never a pass from less; the building's fact clears it
+    "occupant_load_increase_averaged": {
+        "question": "whether 1004.5.1's limit of one occupant per 7 sq ft may be averaged over the story",
+        "reading": "averaged",
+        "source": "docs/research/2026-12-24_increased_occupant_load_floor.md: 1004.5.1 (\"any building, or portion "
+                  "thereof\"), the ICC commentary's denser \"portion of a larger area\"",
+        "shows": {"measure": ("moe_door_occupant_load", "space_occupant_load"), "words": "{v} occupants"},
+        "answers": {"averaged": "still open, so Gordium takes the most it could be: the story's whole floor at 7 sq ft, "
+                                "less the rooms this doesn't serve at their Table 1004.5 loads. If the design doesn't "
+                                "take 1004.5.1's increase, say so (Gordium: Occupant load increased) and this is the "
+                                "ordinary count"}},
     # a story's occupant load (occupant_load._give_story): the law's count, or 1004.5.1's increase, which the building
     # doesn't state it doesn't take (Gordium: Occupant load increased): a fact to state, not a reading of the law
     "occupant_load_increase": {
