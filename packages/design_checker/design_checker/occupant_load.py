@@ -1286,7 +1286,8 @@ def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None,
     own = _tenth(low, "up") if high is not None and abs(high - low) < 1e-9 else \
         f"{_tenth(low, 'down')} from its own area" + (" less the floor it shares with another room" if shares else "") + (f", up to {_tenth(high, 'up')} at one occupant per 7 sq ft of the story's floor less the other rooms at "
             "their Table 1004.5 loads (1004.5.1, were it averaged over the story)" if high is not None and averaged else
-            f", up to {_tenth(high, 'up')} grossed up or at one occupant per 7 sq ft (1004.5.1)"
+            f", up to {_tenth(high, 'up')} " + ("grossed up or " if entry["area"] == "gross" else "")   # (a net room:
+            + "at one occupant per 7 sq ft (1004.5.1)"                                                # never, r5)
                                           if high is not None else f" (the lower reading: {no_share})")
     p["not_measured"]["space_occupant_load"] = OWN_ONLY.format(own=own, area=_tenth(area, "up", True), factor=entry["factor"],
                                                                basis=entry["area"], why=why)
