@@ -60,7 +60,7 @@ _state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": N
 # pending: the _key of every law while a re-validation runs (ensure() rewrites every book of a folder it publishes, and
 # looks again under the lock, so any may get a new certificate): RUNNING even once its new certificate is in place
 # (each is put in place as it finishes), until every watched file has been read again after the publish
-JUST_PUBLISHED = "its new frozen copy is being checked against the files"
+JUST_PUBLISHED = "Gordium is publishing rules now, and checks its files again before these are used"
 # failed: {_key of a law's rulebook: (why, when it may be tried again: inf for its rules refused, how many tries)};
 # files: {repo path: (mtime_ns, size, sha256)} of WATCHED as start() found them; changed: those found changed since
 
@@ -153,10 +153,10 @@ def changed_since_start() -> list[str]:
     process never started. Raises where they can't be read (status: said changed)."""
     with _lock:
         files, changed, looked = _state["files"], _state["changed"], _state["looked"]
+    if changed:                         # found, or set by start() or a re-validation that stopped: it stands
+        return list(changed)
     if files is None:
         return []
-    if changed:
-        return list(changed)
     if looked is not None and _now() - looked < LOOKED_S:
         return []
     now = _files_now(files)
@@ -178,6 +178,7 @@ def _begin() -> None:
 def _run() -> None:
     with _lock:
         failed = dict(_state["failed"])
+    checked = False                     # the files read again after a publish (else pending never clears to "used")
     try:
         try:
             moved = changed_since_start() or _rewritten()
@@ -191,6 +192,8 @@ def _run() -> None:
         for folder, book in published.published_folders():
             if published.frozen(folder, book, memo=memo)["problems"]:
                 before.append((folder, book))
+        if not before:
+            return                      # nothing stale: nothing published, no law held back
         every = {_key(folder, book) for folder, book in published.published_folders()}
         with _lock:                     # every law a check says RUNNING until the files are read again after it
             _state["pending"] = every
@@ -203,6 +206,7 @@ def _run() -> None:
         try:                            # and again after: a file rewritten during the publish (minutes) is said changed
             if _rewritten():
                 return
+            checked = True
         except Exception as e:
             with _lock:
                 _state["changed"] = [f"{UNREADABLE} ({type(e).__name__}: {e})"]
@@ -226,6 +230,8 @@ def _run() -> None:
               file=sys.stderr)
     finally:                            # CHANGED (if found) is set before pending clears: never a gap
         with _lock:
+            if _state["pending"] and not checked and not _state["changed"]:     # stopped before the read after
+                _state["changed"] = [f"{UNREADABLE} again after the re-validation: it stopped before"]
             _state["failed"] = failed
             _state["pending"] = set()
             _state["thread"] = None

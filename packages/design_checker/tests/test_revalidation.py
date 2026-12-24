@@ -484,11 +484,42 @@ def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again
     assert revalidation.wait(30)
     assert seen["rules"] == [] and seen["state"] == {"state": revalidation.RUNNING, "why": [revalidation.JUST_PUBLISHED]}
     assert [i["name"] for i in seen["items"]] == ["Egress rules: being re-validated"]
-    assert "missing or out of date" not in seen["items"][0]["reason"]
+    assert "missing or out of date" not in seen["items"][0]["reason"] and "new frozen copy" not in seen["items"][0]["reason"]
     assert seen["zoning"].startswith("Rules being re-validated: the zoning rules (") and \
         revalidation.JUST_PUBLISHED in seen["zoning"]
     assert revalidation.status(disk.folder, disk.book, []) is None             # after: used
     assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
+
+
+def test_a_start_with_nothing_stale_holds_no_law_back(monkeypatch, tmp_path, house, worker):
+    """Every worker re-validates once as it starts: with every certificate current, nothing is published and a check
+    meanwhile (here inside the full read of the files) uses every law's rules."""
+    disk = _Disk(monkeypatch, tmp_path)
+    disk.stale = False
+    real, seen = revalidation._rewritten, {}
+
+    def rewritten_with_a_check():
+        seen["items"] = _mine(check_site(_site(), dict(FACTS), interior=house))
+        return real()
+    monkeypatch.setattr(revalidation, "_rewritten", rewritten_with_a_check)
+    revalidation._run()
+    assert disk.calls == [] and revalidation._state["pending"] == set() and len(seen["items"]) > 1
+    assert revalidation.status(disk.folder, disk.book, []) is None
+    disk.go.set()
+
+
+def test_a_re_validation_that_stops_between_its_publish_and_the_read_after_says_restart(monkeypatch, tmp_path, worker):
+    """Its certificates may be in place unchecked: never used, every law says restart (couldn't read)."""
+    disk = _Disk(monkeypatch, tmp_path)
+
+    class Broken(str):
+        def __format__(self, spec):
+            raise OSError("stderr went away")
+    monkeypatch.setattr(published, "ensure", lambda missing_only=False: (setattr(disk, "stale", False), [Broken("x")])[1])
+    revalidation._run()
+    got = revalidation.status(disk.folder, disk.book, [])
+    assert got["state"] == revalidation.CHANGED and revalidation.restart_words(got["why"]) == revalidation.UNREADABLE_WORDS
+    disk.go.set()
 
 
 def test_files_that_cant_be_read_before_a_publish_say_so_and_never_start_one_again(monkeypatch, tmp_path, worker):
