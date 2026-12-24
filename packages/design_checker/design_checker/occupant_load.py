@@ -192,8 +192,8 @@ NO_FLOOR_AT_SEVEN_TAKEN = NO_FLOOR_AT_SEVEN.replace("doesn't state it doesn't ta
 # sq ft: how far the story's rooms (inside its inner outline) may add up past its gross floor area and still fit in it
 # (GOD-205). The rooms' outlines and the story's inner outline are read apart, so their areas can differ by a hair where
 # they share an edge (7,030 sq ft of rooms on a floor of 7,029.9999 blanked every share). A chosen bound, 1/256 sq ft
-# (about half a square inch): at the densest factor (7 sq ft a person, 1004.5.1) it moves a count by under a
-# thousandth of a person, and an overlap or overflow any wider is rooms truly overflowing the floor (AREAS_OVER).
+# (about half a square inch): at Table 1004.5's densest factor (5 sq ft a person, standing space) it moves a count by
+# under a thousandth of a person, and an overlap or overflow any wider is rooms truly overflowing the floor (AREAS_OVER).
 # Within it the floor is taken as the rooms' (the larger), so no figure is fewer people than the measured floor gives
 FITS_SLACK = 1 / 256
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
@@ -1327,7 +1327,8 @@ def _story_law(own: float, gross_factors: list, gross: float | None, net_area: f
     room (corridors, stairs, walls) at the densest gross factor on the story (§1c: how two gross factors share it isn't
     said, so the share that gives the most people). A story of net-factor rooms only adds none (202 FLOOR AREA, NET
     leaves corridors, stairs and toilets out). None where the area outside the rooms can't be known: the story's gross
-    area not measured, or its rooms adding up to more than it (past FITS_SLACK). `gross` is the caller's floor: the gross floor area and
+    area not measured, or its rooms adding up to more than it (past
+    FITS_SLACK). `gross` is the caller's floor: the gross floor area and
     every room's sliver past the inner outline (GOD-174), so never under a room drawn up to the slack past it."""
     if not gross_factors:
         return own

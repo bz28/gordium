@@ -3253,3 +3253,11 @@ def test_rooms_with_slivers_over_the_floor_within_the_slack_still_give_the_story
         said.append(bool(_values(story, "story_occupant_load"))
                     and occupant_load.AREAS_OVER not in str(story["not_measured"].get("story_occupant_load", "")))
     assert all(said), said.count(False)
+
+
+def test_a_storys_count_within_the_slack_is_never_fewer_than_its_rooms_own():
+    """GOD-205 review round 2: within FITS_SLACK the area outside the rooms is none, never a rounding below it (a count
+    a hair under the rooms' own could sit just under a limit)."""
+    for short in (1e-12, 1e-6, occupant_load.FITS_SLACK):
+        assert occupant_load._story_law(10.0, [100], 1000.0 - short, 0.0, 1000.0) == 10.0
+    assert occupant_load._story_law(10.0, [100], 1000.0 - 2 * occupant_load.FITS_SLACK, 0.0, 1000.0) is None
