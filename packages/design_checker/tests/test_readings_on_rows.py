@@ -59,16 +59,25 @@ def test_a_sprinklered_r3_s_travel_row_shows_the_13d_reading_it_rests_on():
     assert got[R13D][0] == "not_applicable" and got[R13D][1] == []
 
 
-@pytest.mark.parametrize("system", ["nfpa_13r"])
-def test_an_r3_with_a_13r_system_rests_on_it_too(system):
-    outcome, (item,) = _items([TABLE], system, 200)[TABLE]
+@pytest.mark.parametrize("group, system, travel", [
+    ("R-3", "nfpa_13r", 200),
+    # review round 2: read literally, 1006.2.2.6 caps every R-3 at 125 ft (903.2.8 permits 13D in every R-3),
+    # unsprinklered too, so an unsprinklered R-3's 150 ft passes Table 1017.2's 200 ft on the reading
+    ("R-3", "none", 150),
+    ("R-4", "none", 100),             # R-4: 75 ft literally
+    ("R-4", "nfpa_13", 100),
+])
+def test_every_r3_or_r4_without_13d_rests_on_it_too(group, system, travel):
+    outcome, (item,) = _items([TABLE], system, travel, group)[TABLE]
     assert _texts(item) == [f"Gordium's reading (1006.2.2.6) · {LINE}"], outcome
 
 
 @pytest.mark.parametrize("group, system", [
     ("M", "nfpa_13"),            # a store: 1006.2.2.6 is about R-3 and R-4 only (review round 1)
     ("A-2", "nfpa_13"),
-    ("R-3", "none"),             # an unsprinklered R-3: the row takes the unsprinklered figure either way
+    ("M", "none"),
+    ("R-3", "nfpa_13d"),         # 13D installed: 125 ft under either reading (1006.2.2.6's own row says it)
+    ("R-4", "nfpa_13d"),
 ])
 def test_a_row_the_13d_reading_does_not_settle_never_shows_it(group, system):
     outcome, items = _items([TABLE], system, 200, group)[TABLE]

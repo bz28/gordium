@@ -140,8 +140,7 @@ sheets). It shows on its own rule's rows, and on each rule its `also_decides` na
 rulebook, kind `rule`): a reading that settles another rule's result, such as 1006.2.2.6's 13D reading deciding
 whether Table 1017.2's sprinklered travel limit applies. There the line names the section that holds it:
 "Gordium's reading (1006.2.2.6) · …". An entry may be `{rule, when}`: `when` is a condition on that rule's own facts,
-for the rows the reading settles (the 13D reading: an R-3 or R-4 with an NFPA 13 or 13R system, never a store's
-row); a row whose values can't answer it shows the reading. An answer that picks a reading shows instead, with who
+for the rows the reading settles (the 13D reading: an R-3 or R-4 without a 13D system, never a store's row); a row whose values can't answer it shows the reading. An answer that picks a reading shows instead, with who
 answered.
 
 Definitions (`4_term_definitions/definitions.yaml`) have `term`, `measures`, `sources` (the city's whole sentences, no paraphrase), `open_questions` with their `research`, `findings`, and once an architect answers a question, `answers`: `{question, answer, answered_by (a reviewer), answered_on}`. The answers are part of the approval fingerprint, so an answer can't change after approval. Use names (`uses.yaml`) have `name` and `sources`.

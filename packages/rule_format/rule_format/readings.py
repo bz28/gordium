@@ -13,9 +13,10 @@ Which rows (`on_rules`):
   doesn't hold it (1006.2.2.6's NFPA 13D reading settles Table 1017.2's row: a sprinklered R-3 takes 250 ft there).
   The ids are data, checked by `also_decides_problems`, never guessed from shared fact names. An entry may say
   `{rule, when}`: `when` is a condition on that rule's own row values, naming only facts the rule reads, for the
-  rows the reading settles (Table 1017.2 covers A, E, F-1, M, R and S-1; the 13D reading settles only an R-3 or R-4
-  with an NFPA 13 or 13R system: a store's row never asks about it, review round 1). A row whose values can't
-  answer it shows the reading (`decides`): shown once too often, never missed.
+  rows the reading settles (Table 1017.2 covers A, E, F-1, M, R and S-1; the 13D reading settles an R-3's or R-4's
+  row unless a 13D system is installed, unsprinklered included, as the literal reading caps every one at 125 or 75
+  ft: a store's row never asks about it, review rounds 1 and 2). A row whose values can't answer it shows the reading
+  (`decides`): shown once too often, never missed.
 
 An answer from the architects or the City outranks a reading and replaces it (as interpretations.finding does): one
 that picks the reading (`reading: <its id>`) is shown as the answer, with who gave it; one to the same question that
@@ -155,18 +156,20 @@ def decides(shown: dict, values, kinds) -> bool:
 
 
 def _reads(rule: dict) -> set[str]:
-    """The facts a rule's own formulas read (its applies_when and check)."""
+    """The facts a rule's own formulas read (its applies_when, check and each review_when's when)."""
+    texts = [rule.get(k) for k in ("applies_when", "check")] + [w.get("when") for w in _list(rule.get("review_when"))
+                                                               if isinstance(w, dict)]
     got = set()
-    for k in ("applies_when", "check"):
-        if isinstance(rule.get(k), str):
+    for t in texts:
+        if isinstance(t, str):
             try:
-                got |= formula.names(rule[k])
+                got |= formula.names(t)
             except Exception:  # an unreadable formula is the rule's own checks' to refuse
                 pass
     return got
 
 
-def also_decides_problems(rules: list) -> list[str]:
+def also_decides_problems(rules: list, measure_kinds: dict | None = None) -> list[str]:
     """Each reading's `also_decides`: a list of the ids of other rules in the same rulebook (not the finding's own,
     not a flag), each once."""
     kinds = {r["id"]: r.get("kind") for r in rules if isinstance(r, dict) and isinstance(r.get("id"), str)}
@@ -197,7 +200,9 @@ def also_decides_problems(rules: list) -> list[str]:
                     except Exception as e:
                         p.append(f"{where}: 'also_decides' {i!r}: its 'when' can't be read ({e})")
                         named = set()
-                    if named and not formula.is_condition(when):
+                    bare = named and formula.bare_name(when)
+                    if named and (not formula.is_condition(when) or bare and measure_kinds is not None
+                                  and measure_kinds.get(bare) != "boolean"):
                         p.append(f"{where}: 'also_decides' {i!r}: its 'when' must be a condition (true or false)")
                     if named - _reads(by_id[i]):
                         p.append(f"{where}: 'also_decides' {i!r}: its 'when' reads {sorted(named - _reads(by_id[i]))}, "

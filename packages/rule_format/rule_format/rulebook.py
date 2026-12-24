@@ -1393,7 +1393,7 @@ def validate(rulebook, ctx: Context) -> list[str]:
             problems.append(f"{rid}: duplicate id")
         seen.add(rid)
     from .readings import also_decides_problems
-    return problems + also_decides_problems(rules)
+    return problems + also_decides_problems(rules, ctx.kinds())
 
 
 def _list_of_dicts(rule, key):

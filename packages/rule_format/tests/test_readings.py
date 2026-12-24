@@ -124,10 +124,11 @@ def test_an_answer_outranks_the_reading():
     ([{"rule": "x.b", "when": "egress_travel_distance + 1"}], "must be a condition"),
     ([{"rule": "x.b", "when": 'occupancy_group == "R-3"', "also": 1}], "non-empty list"),
     ([{"rule": "x.b"}, "x.b"], "lists a rule twice"),
+    ([{"rule": "x.b", "when": "egress_travel_distance"}], "must be a condition"),     # round 2: a bare number
 ])
 def test_also_decides_names_other_rules_only(also, problem):
     rules = [_rule("x.a", [dict(READING, also_decides=also)]), _rule("x.b"), _rule("x.f", kind="flag")]
-    got = readings.also_decides_problems(rules)
+    got = readings.also_decides_problems(rules, {"egress_travel_distance": "number", "occupancy_group": {"R-3", "M"}})
     assert any(problem in p for p in got), got
     assert readings.also_decides_problems([_rule("x.a", [dict(READING, also_decides=["x.b"])]), _rule("x.b")]) == []
     law = dict(READING, kind="law", also_decides=["x.b"])
@@ -150,6 +151,13 @@ def test_a_malformed_rulebook_is_reported_never_a_crash(bad):
         validate(book, Context({}, {}, set(), {}))
     except TypeError as e:          # pragma: no cover - the failure this pins
         pytest.fail(f"validate raised {e!r}")
+
+
+def test_a_when_may_read_what_the_rule_reads_in_its_review_when():
+    """Review round 2: a rule reads its review_when's facts too, so a `when` on them can be answered by its rows."""
+    target = {**_rule("x.b"), "review_when": [{"when": "fixed_seating", "why": "a person checks"}]}
+    rules = [_rule("x.a", [dict(READING, also_decides=[{"rule": "x.b", "when": "fixed_seating"}])]), target]
+    assert readings.also_decides_problems(rules, {"fixed_seating": "boolean"}) == []
 
 
 def test_a_when_condition_is_accepted_and_shows_only_where_the_row_does_not_rule_it_out():
@@ -200,7 +208,7 @@ def test_the_13d_reading_also_decides_table_1017_2s_row():
              if f.get("kind") == "reading"}
     assert found[("general.bc_1006_2_2_6_r3_r4_nfpa_13d", "nfpa_13d_installed")] == [
         {"rule": "general.bc_table_1017_2_a_e_f1_m_r_s1",
-         "when": 'occupancy_group in ["R-3", "R-4"] and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2)'}]
+         "when": 'occupancy_group in ["R-3", "R-4"] and not sprinklered_903_3_1_3'}]
     linked = {k for j in JURISDICTIONS for p in rulebook_paths(rules_folder(j)) for r in (load(p) or {}).get("rules") or []
               for f in r.get("findings") or [] if f.get("also_decides") for k in [(r["id"], f["id"])]}
     assert linked == {("general.bc_1006_2_2_6_r3_r4_nfpa_13d", "nfpa_13d_installed")}

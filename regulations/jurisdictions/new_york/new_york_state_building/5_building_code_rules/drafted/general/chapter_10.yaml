@@ -5420,7 +5420,7 @@ rules:
     confirm_with: the architects
     also_decides:
     - rule: general.bc_table_1017_2_a_e_f1_m_r_s1
-      when: occupancy_group in ["R-3", "R-4"] and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2)
+      when: occupancy_group in ["R-3", "R-4"] and not sprinklered_903_3_1_3
   drafted_by: claude_code/claude-opus-5-5
   status: draft
   review_when:
@@ -5454,8 +5454,9 @@ rules:
     why: 'The reading nfpa_13d_installed also settles Table 1017.2''s row (the rule "Exit access travel distance, A, E, F-1,
       M, R, S-1 (BCNYS Table 1017.2)"): a Group R-3 with an NFPA 13 system takes its sprinklered 250 ft there, not
       1006.2.2.6''s 125 ft. also_decides names that rule, so its rows show the reading as one to confirm, on the rows
-      it settles only (when: an R-3 or R-4 with an NFPA 13 or 13R system; a store''s row or an unsprinklered R-3''s
-      never rests on it). No outcome changes.'
+      it settles only (when: an R-3 or R-4 without a 13D system; read literally, 1006.2.2.6 caps every one at 125 or
+      75 ft, unsprinklered included, since 903.2.8 permits 13D in every R-3; a store''s row never rests on it). No
+      outcome changes.'
 - id: general.bc_1006_2_1_1_three_or_more_exits
   kind: rule
   topic: means_of_egress
