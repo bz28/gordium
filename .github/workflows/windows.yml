@@ -141,7 +141,7 @@ jobs:
           cache: true
           cache-dependency-path: apps/revit_addin/**/packages.lock.json
       # run from apps/revit_addin: dotnet reads global.json (the pinned SDK) from the folder it runs in, upward. The
-      # twelve-unit building's answer (the tests that read it skip without it: four of them went unseen failing until
+      # twelve-unit building's answer (the tests that read it fail without it, MadeAnswers.Need; four of them went unseen failing until
       # 2026-12-23) takes a minute or two, so it is made while the packages restore and the tests compile
       - name: Restore the pinned test packages (fails if a version differs from the lock files) and compile, making the twelve-unit building's answer meanwhile
         shell: bash
