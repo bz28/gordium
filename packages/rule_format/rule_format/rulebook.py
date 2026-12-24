@@ -2127,8 +2127,17 @@ PUBLISHED_SUFFIX = ".published.json"
 GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak", "_five_facts_check_answer.json")
 
 
+def open_beside(name: str) -> bool:
+    """Whether a name is what an editor or Office writes beside a file it has open, never read by a check (GOD-191):
+    Excel's and Word's owner file "~$name" (written while regulations/.../ithaca_city_rules.xlsx is open, and often left
+    after), an editor's backup "name~" and an autosave "#name#". The one list of them: published.place_files and
+    shared_files, the folder listings (published._listing) and the repo walk (repo_file_names, through generated_name)
+    all leave them out, so opening a spreadsheet never makes a certificate stale."""
+    return name.startswith("~$") or name.endswith("~") or (len(name) > 1 and name.startswith("#") and name.endswith("#"))
+
+
 def generated_name(name: str) -> bool:
-    return name.startswith(".") or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES)
+    return name.startswith(".") or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES) or open_beside(name)
 
 
 # What a publish's fresh compile records (rule_format/published.py): every name _in_repo was asked, with its answer.
