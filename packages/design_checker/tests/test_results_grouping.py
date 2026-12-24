@@ -247,7 +247,8 @@ def test_a_list_the_description_left_out_is_the_drawings_to_give_never_gordiums_
     causes = [c["words"] for ln in got[grouping.BY_HAND_T] for c in ln.get("causes") or []]
     assert not any(c.startswith("stairs") for c in causes)
     [stairs] = [ln for ln in got[grouping.REVIEW_T] if ln["title"].startswith("Stairs: ")]
-    assert len(stairs["items"]) == 30 and stairs["title"].endswith(": to give: the stairs weren't sent from the model")
+    # 31: the stair rules, the landing-headroom flag among them (the citation audit, GOD-154)
+    assert len(stairs["items"]) == 31 and stairs["title"].endswith(": to give: the stairs weren't sent from the model")
 
 
 def test_the_panel_list_shows_a_part_of_several_rules_as_one_folded_line(checked):
@@ -271,12 +272,12 @@ def test_the_rhino_panel_draws_the_lines_and_never_selects_one():
 
 
 def test_a_rule_reading_a_worked_out_value_stays_with_the_architect_even_when_it_passes(checked):
-    """The main stair's tread variation (0 in, worked out, not given to the rules yet) is something Gordium read:
-    its rule is the architect's to look at, never folded with what Gordium can't read. (The riser variation was
-    this example until it was given to the rules, 2026-11-20.)"""
-    [item] = [i for i in law_items(checked["2_two_story_small_window"])
-              if i["id"] == "general.r318_7_5_2_stair_tread_variation_max@-/s1"]
-    assert not item["open"].get("concern") and "tread variation 0 in" in item["open"]["worked"]
+    """The window well's area (10 sq ft, worked out, more than R319.4.1's 9) is something Gordium read: its rule is
+    the architect's to look at, never folded with what Gordium can't read. (The riser variation was this example until
+    it was given to the rules, 2026-11-20; the tread variation until 2026-12-21, GOD-93.)"""
+    [item] = [i for i in law_items(checked["5_basement_window_well"])
+              if i["id"] == "general.r319_4_1_area_well_min_area@-/we1"]
+    assert not item["open"].get("concern") and "area well area 10 sq ft" in item["open"]["worked"]
     assert grouping.tier(item) == grouping.REVIEW_T
 
 

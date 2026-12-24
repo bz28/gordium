@@ -71,7 +71,8 @@ def test_the_base_case():
     # risers 7 (x4), treads 10 (x3); headroom least at the top nosing: 120 - 28
     assert s["measures"] == {"stair_riser_height": 7.0, "stair_tread_depth": 10.0, "stair_headroom": 92.0,
                              "stair_clear_width": 36.0, "stair_riser_variation": 0.0,
-                             "stair_clear_width_at_handrail": 36.0, "stair_handrail_sides": 0}
+                             "stair_clear_width_at_handrail": 36.0, "stair_handrail_sides": 0,
+                             "stair_tread_variation": 0.0}         # given to the rules too (GOD-93)
     # given to the rules (section group 7c) and still shown with the extra values: the same figures
     assert s["more"]["stair_handrail_sides"] == 0 and s["more"]["stair_clear_width_at_handrail"] == 36.0
     g = got["parts"]["guard"][0]["measures"]
@@ -525,7 +526,7 @@ def flight(risers, treads, **extra):
 def test_riser_and_tread_extremes():
     m, _, more = stair(flight([7, 7.5, 7, 7.25], [10, 9.5, 10.25]))
     assert m["stair_riser_height"] == 7.5 and m["stair_tread_depth"] == 9.5
-    assert m["stair_riser_variation"] == 0.5 and more["stair_tread_variation"] == 0.75
+    assert m["stair_riser_variation"] == 0.5 and more["stair_tread_variation"] == m["stair_tread_variation"] == 0.75
     assert more["stair_total_rise"] == 28.75 and more["stair_risers"] == 4
 
 
@@ -571,7 +572,8 @@ def test_a_flight_running_any_direction():
     m, _, _ = stair(d)
     assert m == pytest.approx({"stair_riser_height": 7.0, "stair_tread_depth": 10.0, "stair_headroom": 92.0,
                                "stair_clear_width": 36.0, "stair_riser_variation": 0.0,
-                               "stair_clear_width_at_handrail": 36.0, "stair_handrail_sides": 0})
+                               "stair_clear_width_at_handrail": 36.0, "stair_handrail_sides": 0,
+                               "stair_tread_variation": 0.0})
 
 
 def test_nosings_given_top_down_or_turned_around_still_read_up():
@@ -1180,7 +1182,7 @@ def test_a_tilted_nosing_is_read_at_its_worst_end():
     m, _, more = stair(d)
     assert m["stair_riser_height"] == 7.03125                       # 14.03125 - 7
     assert m["stair_riser_variation"] == 0.0625                  # 7.03125 - 6.96875 (21 - 14.03125)
-    assert m["stair_tread_depth"] == 9.96875 and more["stair_tread_variation"] == 0.0625
+    assert m["stair_tread_depth"] == 9.96875 and more["stair_tread_variation"] == m["stair_tread_variation"] == 0.0625
     n[1] = [[10, 0, 14], [10, 36, 13.9375]]                         # one end 1/16 in low: the riser above it
     m, _, _ = stair(d)
     assert m["stair_riser_height"] == 7.0625                        # 21 - 13.9375
@@ -2136,6 +2138,7 @@ STOP_CASES = {
     "door_stated_shape": _set(("doors", 0, "stated_clear"), "34 x 80"),
     "door_stated_keys": _set(("doors", 0, "stated_clear"), {"width": 34, "height": 80, "source": "A", "bottom": 0}),
     "door_stated_no_source": _set(("doors", 0, "stated_clear"), {"width": 34, "height": 80}),
+    "clear_test_stamp": _set(("doors", 0, "stated_clear"), {"width": 34, "height": 80, "source": "A", "test_stamp": True}),
     "door_drawn_unread": _with(base, lambda d: d["doors"][0].update(
         stated_clear={"width": 34, "height": 80, "source": "A"}, head_stop_bottom=None)),
     # what the architect states of an escape opening and its area well (stated_well, test_interior_stated_well.py)

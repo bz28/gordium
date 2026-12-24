@@ -48,25 +48,26 @@ public static class RoomsMarks
     private static readonly IReadOnlyDictionary<string, (string Name, string For)> Plain = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
     {
         ["sleeping_room"] = ("Sleeping rooms", "the rooms used for sleeping"),
-        ["escape_opening"] = ("Escape windows", "which window each bedroom escapes by"),
+        ["escape_opening"] = ("Escape openings", "which window or door each bedroom escapes by"),
         ["exit_door"] = ("Unit entry doors", "each dwelling’s own exit door"),
         ["exit"] = ("Building exits", "the doors that leave the building"),
         ["operation"] = ("How windows open", "how each window and door type opens"),
         ["clear_opening"] = ("Clear opening size", "from the maker’s sizes"),
-        ["room_use"] = ("Room use", "where an escape route may pass"),
+        // GOD-79: the two room lists read alike ("Choose what each room is" / "... is used for"): each named by what reads it
+        ["room_use"] = ("Room use (escape routes)", "which rooms an escape route may pass through"),
         ["can_be_locked"] = ("Locked rooms", "rooms locked against those passing through"),
         ["pass_through"] = ("Rooms you pass through", "rooms a route may pass through"),
-        ["room_function"] = ("Room function", "decides how many people"),
+        ["room_function"] = ("Room function (occupant count)", "each room's occupant load factor (BCNYS Table 1004.5)"),
     };
 
-    /// <summary>A line's plain name ("Escape windows"), else its title.</summary>
+    /// <summary>A line's plain name ("Escape openings"), else its title.</summary>
     public static string PlainName(ChecklistLine l)
     {
         ArgumentNullException.ThrowIfNull(l);
         return Plain.TryGetValue(l.Key, out var p) ? p.Name : l.Title;
     }
 
-    /// <summary>A needs-you card's one status line: "15 suggested · which window each bedroom escapes by", or what is
+    /// <summary>A needs-you card's one status line: "15 suggested · which window or door each bedroom escapes by", or what is
     /// not set yet.</summary>
     public static string NeedsLine(ChecklistLine l)
     {
@@ -98,7 +99,7 @@ public static class RoomsMarks
 
     /// <summary>A needs-you card's line for a list answered on its page (chips or menus): the page's own count, so card
     /// and page agree (Revit walkthrough test16: the card said "1 suggested" over a page saying "All answered"):
-    /// "3 of 12 not answered · which window each bedroom escapes by", or "All answered · ..." with answers not saved.</summary>
+    /// "3 of 12 not answered · which window or door each bedroom escapes by", or "All answered · ..." with answers not saved.</summary>
     public static string NeedsLine(ChecklistLine l, int need, int total)
     {
         ArgumentNullException.ThrowIfNull(l);

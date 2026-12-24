@@ -28,7 +28,7 @@ import yaml
 
 import excel_export
 from excel_export import topics
-from design_checker import code_books, code_scope, egress, present, reading_set, site_json, ui_data
+from design_checker import code_books, code_scope, egress, present, reading_set, recorders, site_json, ui_data
 from design_checker import rhino_logic as logic
 from design_checker.rhino_logic import COLUMN_DELTA
 from envelope_builder import start as generator
@@ -1263,7 +1263,8 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             # topics turned on and folds the rest (docs/decisions/2026-12-04_check_first_topics.md); words only
             **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {}),
             # and how each settles rules (setup_facts.settling_detail): the Setup checklist asks the biggest first (plan A3)
-            **{k: law[k] for k in ("setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole")
+            **{k: law[k] for k in ("setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole",
+                                    "setup_fact_rules_same")
                if law.get(k) is not None},
             # the building facts nothing here reads, said only where the Residential Code alone runs (egress.py
             # _facts_unread): the form leaves those of its building checklist out; words only
@@ -1271,7 +1272,9 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
             # words for the Revit checklist and the pane, never a verdict
             **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings",
-                                                 "exit_door_readings") if k in law}}
+                                                 "exit_door_readings") if k in law},
+            # each law whose rules weren't used, with why (egress.dropped_laws): only where one was
+            **({recorders.DROPPED: law[recorders.DROPPED]} if law.get(recorders.DROPPED) else {})}
 
 
 def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_path: Path | None, extras: dict | None,
@@ -1302,7 +1305,7 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
                     "code": "; ".join(b["title"] for b in code_books.books(place_here) if b["key"] in chosen),
                     "draft": present.DRAFT, "lot": "", "grade": "", "actions": [], "main": None, "sources": []},
          "groups": []}
-    egress.add_to_view(v, law, place_here.name, zoning_title=code_books.zoning_title(place_here))
+    egress.add_to_view(v, law, place_here.name, zoning_title=code_books.zoning_title(place_here, facts))
     v["code_books"] = code_books.listed(place_here, chosen, law.get("ran"))
     try:                             # a hint for the high-rise question only, never a value (high_rise_hint.py)
         from design_checker import high_rise_hint
@@ -1338,13 +1341,16 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
             **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {}),
             **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {}),
             # and how each settles rules (setup_facts.settling_detail): the Setup checklist asks the biggest first (plan A3)
-            **{k: law[k] for k in ("setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole")
+            **{k: law[k] for k in ("setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole",
+                                    "setup_fact_rules_same")
                if law.get(k) is not None},
             **({"setup_facts_unread": law["setup_facts_unread"]} if law.get("setup_facts_unread") is not None else {}),
             # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
             # words for the Revit checklist and the pane, never a verdict
             **{k: law[k] for k in ("basement_shown", "has_none_not_used", "none_readings",
-                                                 "exit_door_readings") if k in law}}
+                                                 "exit_door_readings") if k in law},
+            # each law whose rules weren't used, with why (egress.dropped_laws): only where one was
+            **({recorders.DROPPED: law[recorders.DROPPED]} if law.get(recorders.DROPPED) else {})}
 
 
 def _flat_margin(measured: dict, rules: list, allowed: dict, facts: dict) -> dict:

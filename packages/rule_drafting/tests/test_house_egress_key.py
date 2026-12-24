@@ -10,7 +10,7 @@ import pytest
 from rule_drafting import book_eval
 from rule_format.rulebook import Context, load, validate
 
-VERDICTS = {"draft_wrong", "drafts_stricter", "key_stricter", "both_follow_the_law"}   # resolutions.yaml says each
+VERDICTS = {"draft_wrong", "drafts_stricter", "key_stricter", "both_follow_the_law", "key_wrong"}   # resolutions.yaml says each
 
 
 @pytest.fixture(scope="module")
@@ -88,6 +88,8 @@ def test_each_verdict_matches_its_rows(ctx, key, drafts):
             assert not (d == 1 and k > 1), (f["id"], r["cause"], f["key"], f["draft"])
         elif r["verdict"] == "both_follow_the_law":    # never where the drafts pass what the key fails
             assert not (d == 1 and k == 3), (f["id"], r["cause"], f["key"], f["draft"])
+        elif r["verdict"] == "key_wrong":              # a suspected key error: the key is the looser side, never the drafts
+            assert d > k, (f["id"], r["cause"], f["key"], f["draft"])
 
 
 @pytest.mark.parametrize("missing", ["area_well_depth", "area_well_area", "area_well_projection", "area_well_width",
@@ -383,7 +385,8 @@ def test_a_lawful_spiral_stair_passes_the_stair_rules_and_r318_7_11_1_checks_it(
           "stair_riser_variation": 0, "stair_tread_variation": 0, "stair_riser_count": 14, "stair_handrail_sides": 1,
           "stair_vertical_rise": 133, "stair_bulkhead": False}
     pieces = ("R318.7.1", "R318.7.2", "R318.7.5.1", "R318.7.5.2", "R318.7.8", "R318.7.11.1")
-    flags = {"general.r318_7_2_stair_floor_opening_headroom", "general.r318_7_5_1_stair_riser_slope"}  # known flags
+    flags = {"general.r318_7_2_stair_floor_opening_headroom", "general.r318_7_5_1_stair_riser_slope",  # known flags
+             "general.r318_7_2_landing_headroom"}     # landings aren't measured: a person checks them (GOD-154)
 
     def worst(rules, m):
         design = {"stair": [{"id": "s1", "measures": m}]}
@@ -512,3 +515,15 @@ def test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row(ctx, dra
     # review round 2: the reason is the architect's to read, in plain words (no engineer's key such as a measure name)
     from rule_format import rulebook
     assert not rulebook._ENGINEER_KEY.findall(band["reason"])
+
+
+def test_a_spiral_stairs_landings_go_to_a_person_too(ctx, drafts):
+    """Review of #604 (F1): R318.7.11 keeps R318.7 for a spiral stairway except as R318.7.11.1 specifies, and
+    R318.7.11.1 changes only the headroom's figure (6 ft 6 in), so the landing-headroom flag reads every stair, spirals
+    too; the spiral rule reads the flight only."""
+    from rule_format import parts
+    flag = next(r for r in drafts if r["id"] == "general.r318_7_2_landing_headroom")
+    for spiral in (True, False):
+        rows = parts.rows(flag, {"stair": [{"id": "s1", "measures": {"stair_spiral": spiral}}]}, {}, ctx.allowed())
+        assert [r["outcome"] for r in rows] == ["needs_review"], spiral
+

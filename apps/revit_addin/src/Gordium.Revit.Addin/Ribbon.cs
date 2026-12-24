@@ -177,6 +177,8 @@ internal static class Ribbon
         };
         if (b.AnyTime)
             data.AvailabilityClassName = typeof(AnyTime).FullName;
+        else if (b.WaitsForCheck)
+            data.AvailabilityClassName = typeof(NotWhileChecking).FullName;
         return data;
     }
 
@@ -241,6 +243,24 @@ internal static class Ribbon
 public sealed class AnyTime : IExternalCommandAvailability
 {
     public bool IsCommandAvailable(UIApplication applicationData, CategorySet selectedCategories) => true;
+}
+
+/// <summary>Usable once a project is open (Revit's default for an add-in command) and no check waits or runs: the
+/// Export pull-down's Summary and Excel workbook (RibbonButton.WaitsForCheck), greyed during a check as the pane's Export
+/// is (the design pass, screens 7 and 14), so they never export the previous check. Their commands refuse then too.</summary>
+public sealed class NotWhileChecking : IExternalCommandAvailability
+{
+    public bool IsCommandAvailable(UIApplication applicationData, CategorySet selectedCategories)
+    {
+        try
+        {
+            return applicationData.ActiveUIDocument is not null && !ResultsPane.CheckRuns;
+        }
+        catch (Exception)         // Revit asks often; never throw out of it (the command still refuses if it runs)
+        {
+            return true;
+        }
+    }
 }
 
 /// <summary>The pane toggle (on the ribbon until the GOD-21 ribbon; Check and Project details open the pane now): shows the Gordium pane, or hides it when it is showing. Revit keeps where it is docked.</summary>

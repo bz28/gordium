@@ -322,8 +322,8 @@ public sealed class MakerClearOpeningsTests
     public void A_failed_write_is_said_in_the_dialog_and_the_list_never_says_will_fill()
     {
         const string why = "Revit's transaction ended RolledBack";
-        Assert.Equal("Gordium couldn't write the makers' clear openings (Revit's transaction ended RolledBack): fill them by " +
-                     "hand from the maker's tables; until then their clear opening needs review.\n\n", ClearPrefills.Head(0, why));
+        Assert.Equal("Gordium couldn't write the makers' clear openings (Revit's transaction ended RolledBack): fill them in " +
+                     "from the maker's tables; until then their clear opening needs review.\n\n", ClearPrefills.Head(0, why));
         Assert.Equal("", ClearPrefills.Head(0, null));
         Assert.StartsWith("Gordium filled the maker's clear opening of 2 window types", ClearPrefills.Head(2, null));
         var p = Assert.Single(ClearPrefills.Plan(Model(Window("a")), writeFailed: why));
@@ -426,7 +426,7 @@ public sealed class MakerClearOpeningsTests
         Assert.Contains("ui.GetDockablePane(Id).Show();", reveal, StringComparison.Ordinal);     // best effort: never stops the card
         Assert.Contains("catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)", reveal, StringComparison.Ordinal);
         // the fourth failure card, Revit not taking the next step after the read, says what the read wrote too
-        Assert.Contains(".After(ClearPrefills.StatusLine(MarksAdded, Clear), Wrote));", Src("CheckRun.cs"), StringComparison.Ordinal);
+        Assert.Contains(".After(ClearPrefills.StatusLine(MarksAdded, Clear), Wrote) with { Project = ProjectName });", Src("CheckRun.cs"), StringComparison.Ordinal);
         Assert.Contains("CheckFailures.NotStarted($\"Revit didn't take {what}: nothing was checked.\", afterRead: Prepared is not null)", Src("CheckRun.cs"), StringComparison.Ordinal);
         foreach (var wrote in new[] { "check.Wrote = added.Count > 0;", "check.Wrote |= filled.Count > 0;", "check.Wrote = true;" })
             Assert.Contains(wrote, check);
@@ -455,7 +455,7 @@ public sealed class MakerClearOpeningsTests
         var raw = ClearPrefills.Head(0, "Autodesk.Revit.Exceptions.ModificationForbiddenException: boom; nothing was written");
         var onScreen = read.After(ClearPrefills.StatusLine(0, raw), wrote: false).Done!;
         Assert.DoesNotContain("boom", onScreen, StringComparison.Ordinal);
-        Assert.StartsWith("Gordium couldn't write the makers' clear openings: fill them by hand", onScreen, StringComparison.Ordinal);
+        Assert.StartsWith("Gordium couldn't write the makers' clear openings: fill them in", onScreen, StringComparison.Ordinal);
         // in the read (ReadAndSend), the words kept outside its try (GOD-21's KeptContext, above it in the file, has its own)
         var readAndSend = check[check.IndexOf("internal static void ReadAndSend(UIApplication ui, Document doc, CheckRun check)", StringComparison.Ordinal)..];
         Assert.InRange(readAndSend.IndexOf("var clear = \"\";", StringComparison.Ordinal), 0, readAndSend.IndexOf("        try", StringComparison.Ordinal));
@@ -474,7 +474,7 @@ public sealed class MakerClearOpeningsTests
     {
         const string why = "Revit's transaction ended RolledBack";
         Assert.Equal("Added 3 Gordium marks to this project. Gordium couldn't write the makers' clear openings (" + why +
-                     "): fill them by hand from the maker's tables; until then their clear opening needs review.",
+                     "): fill them in from the maker's tables; until then their clear opening needs review.",
                      ClearPrefills.StatusLine(3, ClearPrefills.Head(0, why)));
         Assert.StartsWith("Gordium filled the maker's clear opening of 1 window type", ClearPrefills.StatusLine(0, ClearPrefills.Head(1, null)));
         Assert.Equal("Added 3 Gordium marks to this project.", ClearPrefills.StatusLine(3, ClearPrefills.Head(0, null)));

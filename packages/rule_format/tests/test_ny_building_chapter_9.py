@@ -139,7 +139,9 @@ def test_every_chapter_9_flag_is_a_persons_check_never_a_pass(labels, book, ctx)
           "high_rise_building",                  # the merge of Chapter 4: 905.3.3 to 905.3.5, 1023.12, 909.20
           "manual_fire_alarm_system",            # the building facts' marks, PR B: 907.2's manual systems
           "standpipe_any_class", "standpipe_class_i_connections",   # and 905's standpipes
-          "smokeproof_enclosures", *_code_scope.WHERE_PROVIDED, _code_scope.RAMPS}   # the where-provided features
+          "smokeproof_enclosures", *_code_scope.WHERE_PROVIDED, _code_scope.RAMPS,   # the where-provided features
+          # 907.2.9.1's three conditions, measured upper bounds (GOD-93; walked in test_ny_building_levels_flags.py)
+          "stories_above_lowest_at_most", "no_level_below_exit_discharge", "dwelling_units_at_most"}
     for pid, v in labels.items():
         if v["label"] != "flag":
             continue
@@ -859,6 +861,10 @@ def test_no_line_is_set_aside_by_a_13r_system_outside_group_r(book, ctx):
     assert walked > 100 and not wrong, wrong[:8]
 
 
+CLASS_I_BOUND = ("general.bc_905_4_class_i_hose_connections", "general.bc_905_4_1_standpipe_protection")
+NOT_WHILE_905_3_1_OPEN = {"occupancy_group", "townhouse_units", "separate_means_of_egress"}   # 905.3.1's own applies_when
+
+
 def test_part_es_review_round_2(book, ctx):
     """Part e review round 2: 905.3's exceptions say only where standpipes "are not required"; a system not required
     may still be installed and must meet the code (901.2's exception), so the flags that bind any standpipe provided
@@ -869,9 +875,12 @@ def test_part_es_review_round_2(book, ctx):
     for rid in ANY_STANDPIPE:
         r = _rule(book, rid)
         # set aside only by a stated system that has none of what each binds (PR B of the marks), never by a group
+        # alone (905.4 and 905.4.1 read the group only to keep a stated none from setting them aside where 905.3.1
+        # may still require a system: results correctness, 2026-12-21)
         assert formula.names(r.get("applies_when") or "true") <= {"standpipe_any_class",
                                                                   "standpipe_class_i_connections", "true",
-                                                                  "special_rooms_or_uses"}, rid   # 905.3.6's marinas
+                                                                  "special_rooms_or_uses"} | (
+            NOT_WHILE_905_3_1_OPEN if rid in CLASS_I_BOUND else set()), rid   # 905.3.6's marinas
         assert "901.2" in _shown_note(r), rid
         for b in ({"occupancy_groups": ["R-3"]}, {"occupancy_groups": ["R-2"], "townhouse_units": True,
                                                   "separate_means_of_egress": True}, {}):
@@ -1150,7 +1159,10 @@ def test_the_905_3_1_oracle_catches_a_rule_changed(book, ctx):
 def test_the_flags_that_bind_a_standpipe_any_class_are_set_aside_only_by_a_stated_none(book, ctx):
     """905.3.7 and 905.4.2 bind any standpipe system provided, 905.4 and 905.4.1 its Class I hose connections (Class I
     or Class III): set aside only where the building states None (or, for 905.4 and 905.4.1, Class II alone); blank
-    leaves each a person's check."""
+    leaves each a person's check. 905.4 and 905.4.1 are set aside by it only where 905.3 asks no standpipes (Group
+    R-3 here): anywhere else 905.3.1 may still require a Class III system, whose hose connections are 905.4's, so
+    they need review, never "doesn't apply as you stated" (the results correctness audit, 2026-12-21: the twelve-unit
+    apartment's 905.4 read not applicable while 905.3.1 was in review)."""
     allowed = ctx.allowed()
     want = {"general.bc_905_3_7_roof_garden_standpipes": {"none"}, "general.bc_905_4_2_standpipe_interconnection": {"none"},
             "general.bc_905_4_class_i_hose_connections": {"none", "class_ii"},
@@ -1161,7 +1173,8 @@ def test_the_flags_that_bind_a_standpipe_any_class_are_set_aside_only_by_a_state
             for groups in (None, ["R-3"], ["B"], ["A-2", "B"]):
                 b = {k: v for k, v in (("occupancy_groups", groups), ("standpipe_system", standpipe)) if v is not None}
                 got = outcome(rule, code_scope.building_measures(b), allowed)
-                assert got == ("not_applicable" if standpipe in aside else "needs_review"), (rid, standpipe, groups, got)
+                set_aside = standpipe in aside and (rid not in CLASS_I_BOUND or groups == ["R-3"])
+                assert got == ("not_applicable" if set_aside else "needs_review"), (rid, standpipe, groups, got)
     # 905.3.6's marinas are the Fire Code's own requirement, whatever system is stated
     marina = _rule(book, "general.bc_905_3_6_marina_standpipes")
     assert "standpipe" not in json.dumps(marina.get("applies_when", ""))

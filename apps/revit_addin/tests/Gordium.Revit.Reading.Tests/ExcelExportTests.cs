@@ -53,16 +53,19 @@ public sealed class ExcelExportTests
     public void It_is_refused_saying_why_unless_the_check_stands_and_its_workbook_was_written()
     {
         Assert.Equal("Nothing has been checked in this session yet: run a check, then Export to Excel.",
-                     ExcelExport.Refusal(null, At, written: true));
+                     ExcelExport.Refusal(null, At, checking: false, written: true));
         Assert.Equal("The model changed after the check at 14:32, so its results may not hold: run the check again, then Export to Excel.",
-                     ExcelExport.Refusal(ResultRows.Stale(Checked(), At), At, written: true));
+                     ExcelExport.Refusal(ResultRows.Stale(Checked(), At), At, checking: false, written: true));
         Assert.Equal("The checker couldn't save this check's workbook: run the check again, then Export to Excel.",
-                     ExcelExport.Refusal(Checked(), At, written: false));
-        Assert.Null(ExcelExport.Refusal(Checked(), At, written: true));
+                     ExcelExport.Refusal(Checked(), At, checking: false, written: false));
+        Assert.Null(ExcelExport.Refusal(Checked(), At, checking: false, written: true));
+        // a check waiting or running: refused first, never the previous check's workbook (design pass, screens 7 and 14)
+        Assert.Equal("A check is running: Export to Excel once it ends, from its results. Nothing was saved.",
+                     ExcelExport.Refusal(Checked(), At, checking: true, written: true));
         // review round 1, finding 5: the checker's own reason, when it gave one, is said
         Assert.Equal("The checker couldn't save this check's workbook (the Excel export couldn't be made: KeyError: 'status'): " +
                      "run the check again, then Export to Excel.",
-                     ExcelExport.Refusal(Checked(), At, written: false, error: "the Excel export couldn't be made: KeyError: 'status'\n"));
+                     ExcelExport.Refusal(Checked(), At, checking: false, written: false, error: "the Excel export couldn't be made: KeyError: 'status'\n"));
     }
 
     [Fact]

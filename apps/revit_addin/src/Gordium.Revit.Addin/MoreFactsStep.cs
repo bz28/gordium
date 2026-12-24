@@ -12,7 +12,8 @@ namespace Gordium.Revit.Addin;
 /// <summary>Step 4, More facts (GOD-21; design pass section 5, Ben 2026-12-20): the optional facts
 /// (<see cref="MoreFacts"/>) grouped by topic (<see cref="FactTopics"/>), the building checklist one of them, with a
 /// search over every fact; each saying how many rules it settles, a map's answer with its source chip, each yes/no a
-/// toggle that starts blank and any other single answer a "Choose… ▾" menu (<see cref="AnswerSwitch"/>); then the facts
+/// No | Yes switch with both sides empty until answered (<see cref="YesNoSwitch.Answer"/>, GOD-54) and any other single
+/// answer a "Choose… ▾" menu (<see cref="AnswerSwitch"/>); then the facts
 /// only topics turned off use. Drawn through <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
 internal sealed class MoreFactsStep : ISetupStep
 {
@@ -38,6 +39,8 @@ internal sealed class MoreFactsStep : ISetupStep
     public string Question => SetupPages.Question(SetupPage.MoreFacts);
 
     public string SummaryLine => SetupSummary.MoreLine(_screen, _draft);
+
+    public bool Done => SetupSummary.MoreDone(_screen, _draft);
 
     public bool NeedsConfirm => false;
 
@@ -86,8 +89,10 @@ internal sealed class MoreFactsStep : ISetupStep
     /// <summary>The note, the search box, then one fold per topic (the building checklist's among them), the first open.</summary>
     private void Topics()
     {
-        var items = MoreFacts.Items(_screen, _draft);
-        var checklist = BuildingChecklist.Items(_screen);
+        // the one list the step's every count reads (MoreFacts.Asked: T10, one total for step 4)
+        var four = MoreFacts.Asked(_screen, _draft);
+        var items = four.Facts;
+        var checklist = four.Checklist;
         if (items.Count == 0 && checklist.Count == 0)
             return;
         var top = new C.StackPanel { Tag = MoreFactsTag };
@@ -108,7 +113,8 @@ internal sealed class MoreFactsStep : ISetupStep
         Children.Add(top);
         var groups = FactTopics.Group(items).ToDictionary(g => g.Name, StringComparer.Ordinal);
         var first = true;
-        foreach (var name in FactTopics.Order)
+        // the project's own order: existing building work, its topic first; a new building, last (GOD-59)
+        foreach (var name in ExistingWorkFacts.TopicOrder(_screen, _draft))
         {
             if (name == FactTopics.Building)
             {
@@ -333,6 +339,17 @@ internal sealed class MoreFactsStep : ISetupStep
             card.Children.Add(said);
             _noneParts.Add(box);
             _noneParts.Add(said);
+            // the lines it covers, named before it is ticked (GOD-87; BuildingChecklist.Coverable stays the rule)
+            var covered = BuildingChecklist.NoneCovers(items, _draft, foldOpen);
+            if (BuildingChecklist.CoversWords(covered) is { } covers)
+            {
+                var named = Muted(covers, top: 2, wrap: true);
+                named.Margin = new W.Thickness(20, 2, 0, 0);
+                named.Tag = NoneCoversTag;
+                named.ToolTip = Tip(BuildingChecklist.CoversAll(covered));
+                card.Children.Add(named);
+                _noneParts.Add(named);
+            }
             if (stated > 0 && blank > 0)
             {
                 var since = Muted($"{blank} more blank since (shown or changed after the tick): untick and tick again to cover them too.", top: 2);
@@ -354,8 +371,34 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         if (folded > 0)
             card.Children.Add(Muted(BuildingChecklist.FoldedBlankWords(folded, items.Count - BuildingChecklist.Shown), top: 4, wrap: true));
+        // what the model scan found none of, folded under one short heading (GOD-87), never under each line
+        var notFound = BuildingChecklist.NotFound(items, _draft);
+        if (notFound.Count > 0)
+        {
+            var list = new C.StackPanel();
+            foreach (var i in notFound)
+            {
+                var t = Muted(BuildingChecklist.NotFoundLine(i, _draft), top: 2, wrap: true);
+                t.Tag = NotFoundLineTag;
+                list.Children.Add(t);
+            }
+            var nf = new C.Expander
+            {
+                Header = Words(BuildingChecklist.NotFoundHeading, Caption, semibold: true), IsExpanded = _open.Contains(NotFoundKey),
+                Content = list, Margin = new W.Thickness(0, 8, 0, 0), Tag = NotFoundTag,
+            };
+            nf.Expanded += (_, _) => _open.Add(NotFoundKey);
+            nf.Collapsed += (_, _) => _open.Remove(NotFoundKey);
+            card.Children.Add(nf);
+        }
         inside.Children.Add(card);
     }
+
+    /// <summary>The "Not found in model" fold's open key and tags, and the tag of the lines "None of the others" covers.</summary>
+    internal const string NotFoundKey = "facts.checklist.not_found";
+    internal const string NotFoundTag = "setup.checklist.not_found";
+    internal const string NotFoundLineTag = "setup.checklist.not_found_line";
+    internal const string NoneCoversTag = "setup.checklist.none_covers";
 
     /// <summary>A checklist line: its title (the law on hover) and its answers; none chosen is blank.</summary>
     private W.UIElement ChecklistRow(ChecklistItem i)
@@ -372,17 +415,18 @@ internal sealed class MoreFactsStep : ISetupStep
     private W.UIElement ChecklistLine(ChecklistItem i)
     {
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ChecklistRowTag };
-        var control = _c.Answer(i.Field, i.Choices, i.Title);
-        ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
+        var control = (W.FrameworkElement)_c.Answer(i.Field, i.Choices, i.Title);
+        // 8 px seen before the answer; a switch's undo arrow brings its own blank padding (the title keeps its width, 03f)
+        control.Margin = new W.Thickness(YesNoSwitch.GapBefore(control, 8), 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
         row.Children.Add(control);
-        // what its answer can settle, beside its answers (plan A3: the biggest first; C6: alone, and with which others)
-        if (BuildingChecklist.RulesWords(i) is { } count)
+        // what its answer can settle (plan A3: the biggest first; C6: alone, and with which others): the count beside its
+        // answers, what it settles only with other answers under its title, so the title keeps its width
+        if (BuildingChecklist.RulesBeside(i) is { } count)
         {
             var settles = Muted(count);
             settles.Margin = new W.Thickness(8, 0, 0, 0);
             settles.VerticalAlignment = W.VerticalAlignment.Center;
-            settles.MaxWidth = 190;                       // "9 rules; 13 more with Shafts or floor openings" wraps
             settles.TextAlignment = W.TextAlignment.Right;
             settles.Tag = ChecklistRulesTag;
             C.DockPanel.SetDock(settles, C.Dock.Right);
@@ -391,12 +435,21 @@ internal sealed class MoreFactsStep : ISetupStep
         var words = Words(i.Title, Body, wrap: true);
         words.VerticalAlignment = W.VerticalAlignment.Center;
         words.ToolTip = Tip(i.Field.Law);
-        if (i.Shows is { } shows)
+        var under = BuildingChecklist.RulesUnder(i);
+        if (i.Shows is not null || under is not null)
         {
-            // what the model shows of it (U2: a floor of rooms below the way in), said under the title
+            // what the model shows of it (U2: a floor of rooms below the way in), and what it settles only with other
+            // answers, said under the title
             var both = new C.StackPanel { VerticalAlignment = W.VerticalAlignment.Center };
             both.Children.Add(words);
-            both.Children.Add(Muted(shows, top: 2, wrap: true));
+            if (under is not null)
+            {
+                var more = Muted(under, top: 1, wrap: true);
+                more.Tag = ChecklistRulesUnderTag;
+                both.Children.Add(more);
+            }
+            if (i.Shows is { } shows)
+                both.Children.Add(Muted(shows, top: 2, wrap: true));
             row.Children.Add(both);
         }
         else
@@ -411,7 +464,7 @@ internal sealed class MoreFactsStep : ISetupStep
     /// "none found: …" with where it looked (words only, never an answer).</summary>
     private W.UIElement? HintRow(ChecklistItem i)
     {
-        if (ChecklistFromModel.HintWords(i, _draft) is not { } said)
+        if (ChecklistFromModel.LineWords(i, _draft) is not { } said)    // "none found" folded under Not found in model
             return null;
         var t = Muted(said, top: 0, wrap: true);
         t.Tag = ChecklistHintTag;
@@ -442,6 +495,15 @@ internal sealed class MoreFactsStep : ISetupStep
             count.Margin = new W.Thickness(0, 0, 6, 0);
             under.Children.Add(count);
         }
+        if (i.DrawnAgainst is { } against)
+        {
+            // a "no stairs" Yes while stairs are drawn (GOD-88): said, never cleared
+            var drawn = Muted(against, wrap: true);
+            drawn.Tag = MoreDrawnTag;
+            drawn.VerticalAlignment = W.VerticalAlignment.Center;
+            drawn.Margin = new W.Thickness(0, 0, 6, 0);
+            under.Children.Add(drawn);
+        }
         if (i.Source is { } source)
         {
             var chip = SetupFrame.Chip(source);
@@ -450,6 +512,13 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         if (under.Children.Count > 0)
             said.Children.Add(under);
+        if (i.Note is { } note)
+        {
+            // the alteration level held under another method: not used, and how to clear it (GOD-81)
+            var line = Muted(note, top: 2, wrap: true);
+            line.Tag = MoreNoteLineTag;
+            said.Children.Add(line);
+        }
         var picked = f.Kind == FieldKind.YesNo || f.Kind == FieldKind.Choice && !f.Many;
         var inline = picked || f.Kind is FieldKind.Number or FieldKind.Feet;
         if (inline)
@@ -457,7 +526,7 @@ internal sealed class MoreFactsStep : ISetupStep
             var control = (W.FrameworkElement)(picked ? _c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title) : _c.Control(f, shown, chosen));
             if (control is C.TextBox box)
                 box.Width = 64;
-            control.Margin = new W.Thickness(8, 0, 0, 0);
+            control.Margin = new W.Thickness(YesNoSwitch.GapBefore(control, 8), 0, 0, 0);
             control.VerticalAlignment = W.VerticalAlignment.Center;
             C.DockPanel.SetDock(control, C.Dock.Right);
             row.Children.Add(control);
@@ -478,20 +547,31 @@ internal sealed class MoreFactsStep : ISetupStep
     internal const string MoreNoteTag = "setup.more_facts.note";
     internal const string MoreFactTag = "setup.more_facts.fact";
     internal const string MoreRulesTag = "setup.more_facts.rules";
+    internal const string MoreDrawnTag = "setup.more_facts.drawn_against";
     internal const string MoreFoldTag = "setup.more_facts.fold";
+    internal const string MoreNoteLineTag = "setup.more_facts.fact_note";
 
-    /// <summary>The facts that settle only results of topics turned off (SetupSteps.OffTopicFields), folded apart under
+    /// <summary>The facts that settle only results of topics turned off (MoreFacts.Asked's OffTopic), folded apart under
     /// "N more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): never dropped, answered as
     /// any other; left blank, their results stay Needs review.</summary>
     private void OffTopicFacts()
     {
-        var fields = SetupSteps.OffTopicFields(_screen);
+        var fields = MoreFacts.Asked(_screen, _draft).OffTopic;  // less those the code books ask (T10) and those the project's work hides (GOD-81)
         if (fields.Count == 0)
             return;
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
         inside.Children.Add(Muted(ProjectQuestions.OffBlank, top: 2, wrap: true));
         foreach (var f in fields)
+        {
             inside.Children.Add(_c.MoreField(f));
+            if (ExistingWorkFacts.NoteOf(f, _screen, _draft) is { } note)
+            {
+                // the alteration level held under another method, folded here too: not used, and how to clear it (GOD-81)
+                var line = Muted(note, top: 2, wrap: true);
+                line.Tag = MoreNoteLineTag;
+                inside.Children.Add(line);
+            }
+        }
         var head = Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true);
         head.ToolTip = Tip("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank);
         var offWords = "Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank;

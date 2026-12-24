@@ -276,6 +276,17 @@ public static class ChecklistFromModel
         return inside;
     }
 
+    /// <summary>The <paramref name="chosen"/> answers (what the button was drawn with) still offered by the form as
+    /// it is now (<paramref name="items"/>, <paramref name="draft"/>, the closed "N more" <paramref name="foldOpen"/>):
+    /// a reading of none dropped since the button was drawn isn't stated by its click (review round of GOD-162).</summary>
+    public static IReadOnlyList<(MarkDefinition Mark, string Value)> StillOffered(IReadOnlyList<(MarkDefinition Mark, string Value)> chosen,
+                                                                                IReadOnlyList<ChecklistItem> items, SetupDraft? draft, bool foldOpen)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        var now = Suggested(items, draft, BuildingChecklist.OnScreen(items, foldOpen));
+        return chosen.Where(c => now.Any(n => n.Mark == c.Mark && n.Value == c.Value)).ToList();
+    }
+
     /// <summary>The suggestions the card's "Use what the model shows" takes: each line still blank the model draws one on,
     /// its value (Yes, the safe side, folded or not), and each reading of none (<see cref="ChecklistHint.ReadNone"/>) on
     /// a line the architect can see (<paramref name="seen"/>: <see cref="BuildingChecklist.OnScreen"/>'s; null, every
@@ -317,6 +328,16 @@ public static class ChecklistFromModel
             return h.Words;
         var said = $"From the model: {item.Choices.FirstOrDefault(c => c.Value == h.Value)?.Label ?? h.Value} · {h.Words}";
         return item.UsesModel(draft) ? $"{said} {UsedWords}" : said;
+    }
+
+    /// <summary>What a line says under its title of the model's reading (<see cref="HintWords"/>), or null: none read, or
+    /// none found and sure of it, said once under the card's "Not found in model" fold instead
+    /// (<see cref="BuildingChecklist.NotFound"/>; GOD-87). A suggestion, a read that can't be sure and a reading of none to
+    /// confirm (<see cref="ChecklistHint.ReadNone"/>, GOD-97: never folded away from the button that takes it) stay on the line.</summary>
+    public static string? LineWords(ChecklistItem item, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return BuildingChecklist.FoldsAsNotFound(item, draft) ? null : HintWords(item, draft);
     }
 
     /// <summary>How <see cref="HintWords"/> begins a reading of none: the architect's to confirm, as of the last check.</summary>

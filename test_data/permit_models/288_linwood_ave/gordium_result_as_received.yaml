@@ -3,8 +3,8 @@ which_code:
   why: the building's use isn't stated
 summary:
   state: review
-  text: 'Zoning: 40 need review · 1 to answer · 1 not checked in this release · 4 use details to answer · Egress: 978 to review
-    · 8 parts not read yet · 234 sections not checked yet'
+  text: 'Zoning: 40 need review · 1 to answer · 1 not checked in this release · 4 use details to answer · Egress: 1002 to
+    review · 8 parts not read yet · 234 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 29
@@ -36,7 +36,11 @@ egress_rows:
     needs_review: 36
   general.bc_1010_2_8_panic_hardware:
     needs_review: 36
+  general.bc_1011_10_spiral_stairways:
+    needs_review: 1
   general.bc_1011_11_stair_handrails:
+    needs_review: 1
+  general.bc_1011_13_guards:
     needs_review: 1
   general.bc_1011_1_stairways_general:
     needs_review: 1
@@ -48,11 +52,35 @@ egress_rows:
     needs_review: 1
   general.bc_1011_5_2_tread_depth:
     needs_review: 1
+  general.bc_1011_5_3_winder_treads:
+    needs_review: 1
   general.bc_1011_5_4_riser_uniformity:
     needs_review: 1
   general.bc_1011_5_4_tread_uniformity:
     needs_review: 1
+  general.bc_1011_5_5_1_nosing_projection_size:
+    needs_review: 1
+  general.bc_1011_5_5_2_nosing_projection_uniformity:
+    needs_review: 1
+  general.bc_1011_5_5_3_solid_risers:
+    needs_review: 1
+  general.bc_1011_5_5_nosing_and_riser_profile:
+    needs_review: 1
   general.bc_1011_6_stair_landings:
+    needs_review: 1
+  general.bc_1011_7_1_stairway_walking_surface:
+    needs_review: 1
+  general.bc_1011_7_2_outdoor_conditions:
+    needs_review: 1
+  general.bc_1011_7_3_enclosures_under_interior_stairways:
+    needs_review: 1
+  general.bc_1011_7_4_enclosures_under_exterior_stairways:
+    needs_review: 1
+  general.bc_1011_7_stairway_construction:
+    needs_review: 1
+  general.bc_1011_8_vertical_rise:
+    needs_review: 1
+  general.bc_1011_9_curved_stairways:
     needs_review: 1
   general.bc_1015_3_guard_height:
     needs_review: 1
@@ -534,6 +562,8 @@ egress_rows:
     needs_review: 1
   general.r318_7_1_stair_clear_width_at_handrail:
     needs_review: 1
+  general.r318_7_2_landing_headroom:
+    needs_review: 1
   general.r318_7_2_stair_floor_opening_headroom:
     needs_review: 1
   general.r318_7_2_stair_headroom:
@@ -777,15 +807,53 @@ egress_results:
   general.bc_1010_2_8_panic_hardware: needs_review
   general.bc_1010_2_9_access_control: needs_review
   general.bc_1010_2_door_operations: needs_review
+  general.bc_1010_3_1_1_egress_component: needs_review
+  general.bc_1010_3_1_2_other_than_egress_component: needs_review
+  general.bc_1010_3_1_revolving_doors: needs_review
+  general.bc_1010_3_2_power_operated_doors: needs_review
+  general.bc_1010_3_3_special_purpose_horizontal_sliding_accor: needs_review
+  general.bc_1010_3_4_security_grilles: needs_review
+  general.bc_1010_4_1_stadiums: needs_review
+  general.bc_1010_4_gates: needs_review
+  general.bc_1010_5_1_1_clear_width: needs_review
+  general.bc_1010_5_1_capacity: needs_review
+  general.bc_1010_5_2_security_access_turnstiles: needs_review
+  general.bc_1010_5_3_high_turnstile: needs_review
+  general.bc_1010_5_4_additional_door: needs_review
+  general.bc_1010_5_turnstiles_and_similar_devices: needs_review
+  general.bc_1011_10_spiral_stairways: needs_review
   general.bc_1011_11_stair_handrails: needs_review
+  general.bc_1011_12_1_stairway_to_elevator_equipment: needs_review
+  general.bc_1011_12_2_roof_access: needs_review
+  general.bc_1011_12_stairway_to_roof: needs_review
+  general.bc_1011_13_guards: needs_review
+  general.bc_1011_14_1_handrails_of_alternating_tread_devices: needs_review
+  general.bc_1011_14_2_treads_of_alternating_tread_devices: needs_review
+  general.bc_1011_14_alternating_tread_devices: needs_review
+  general.bc_1011_15_1_handrails_of_ship_s_ladders: needs_review
+  general.bc_1011_15_2_treads_of_ship_s_ladders: needs_review
+  general.bc_1011_15_ship_s_ladders: needs_review
+  general.bc_1011_16_ladders: needs_review
   general.bc_1011_1_stairways_general: needs_review
   general.bc_1011_2_stair_width: needs_review
   general.bc_1011_3_stair_headroom: needs_review
   general.bc_1011_5_2_riser_height: needs_review
   general.bc_1011_5_2_tread_depth: needs_review
+  general.bc_1011_5_3_winder_treads: needs_review
   general.bc_1011_5_4_riser_uniformity: needs_review
   general.bc_1011_5_4_tread_uniformity: needs_review
+  general.bc_1011_5_5_1_nosing_projection_size: needs_review
+  general.bc_1011_5_5_2_nosing_projection_uniformity: needs_review
+  general.bc_1011_5_5_3_solid_risers: needs_review
+  general.bc_1011_5_5_nosing_and_riser_profile: needs_review
   general.bc_1011_6_stair_landings: needs_review
+  general.bc_1011_7_1_stairway_walking_surface: needs_review
+  general.bc_1011_7_2_outdoor_conditions: needs_review
+  general.bc_1011_7_3_enclosures_under_interior_stairways: needs_review
+  general.bc_1011_7_4_enclosures_under_exterior_stairways: needs_review
+  general.bc_1011_7_stairway_construction: needs_review
+  general.bc_1011_8_vertical_rise: needs_review
+  general.bc_1011_9_curved_stairways: needs_review
   general.bc_1012_10_edge_protection: needs_review
   general.bc_1012_2_slope: needs_review
   general.bc_1012_3_cross_slope: needs_review
@@ -1741,6 +1809,7 @@ egress_results:
   general.r318_7_13_ship_ladder_egress_use: needs_review
   general.r318_7_1_stair_clear_width_above_handrail: needs_review
   general.r318_7_1_stair_clear_width_at_handrail: needs_review
+  general.r318_7_2_landing_headroom: needs_review
   general.r318_7_2_stair_floor_opening_headroom: needs_review
   general.r318_7_2_stair_headroom: needs_review
   general.r318_7_3_stair_vertical_rise_max: needs_review

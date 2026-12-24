@@ -13,8 +13,13 @@ namespace Gordium.Revit.Reading;
 /// <param name="Icon">The icon's name in <see cref="RibbonIcons"/>.</param>
 /// <param name="AnyTime">Usable with no project open (About); the others keep Revit's default for an add-in
 /// command (usable once a project is open), as before.</param>
+/// <param name="WaitsForCheck">Greyed while a check runs (the Export pull-down's Summary and Excel workbook: the design
+/// pass, screens 7 and 14, "nothing that starts or exports is live during a check"): they would export the previous
+/// check, whose results the running one is about to replace. Their commands refuse then too
+/// (<see cref="FollowedState.SummaryRefusal"/>, <see cref="ExcelExport.Refusal"/>), for a click Revit let through
+/// before it greyed them.</param>
 public sealed record RibbonButton(string Id, string Text, string ToolTip, IReadOnlyList<string> LongDescription, string Icon,
-                                  bool AnyTime = false)
+                                  bool AnyTime = false, bool WaitsForCheck = false)
 {
     /// <summary>The button's words on one line ("Project details").</summary>
     public string Name => Text.Replace('\n', ' ');
@@ -93,17 +98,21 @@ public static class RibbonPlan
     // 2026-11-30, kept): both open the Gordium pane, so there is no Show pane button. A project not set up is sent to
     // Project details by Check itself, before any progress is drawn (SetupGate.ShowBeforeRead), and Save and check runs it
     private static readonly RibbonButton DetailsButton = new(MarkFacts, "Project\ndetails",
-        "The address, and what Gordium can't read: lot, use, escape openings, exits",
+        ZoningSwitch.On ? "The address, and what Gordium can't read: lot, use, escape openings, exits"
+                        : "The state and ZIP code, and what Gordium can't read: use, escape openings, exits",
         ["Opens Project details in the Gordium pane: what you choose is written when you click Save (or Accept).",
-         "Steps: the project's facts, the codes in force at the address, its sleeping rooms, more facts.",
+         ZoningSwitch.On ? "Steps: the project's facts, the codes in force at the address, its sleeping rooms, more facts."
+                         : "Steps: the project's facts, the codes in force there, its sleeping rooms, more facts.",
          "Adds Gordium's fields if missing (and a maker's clear opening as a draft)."],
         RibbonIcons.MarkFacts);
 
     private static readonly RibbonButton CheckButton = new(CheckProject, "Check",
-        "Check this design's egress, and zoning where Gordium has it, at its address",
+        ZoningSwitch.On ? "Check this design's egress, and zoning where Gordium has it, at its address"
+                        : "Check this design's egress against the building codes in force there",
         ["Results open in the Gordium pane.",
          "Adds Gordium's fields if missing (and a maker's clear opening as a draft), then reads the model.",
-         "If a fact is missing (zone, use…), the pane asks for it first, in Project details."],
+         ZoningSwitch.On ? "If a fact is missing (zone, use…), the pane asks for it first, in Project details."
+                         : "If a fact is missing (use…), the pane asks for it first, in Project details."],
         RibbonIcons.CheckProject);
 
     /// <summary>The Gordium panel's pull-down, after Check (GOD-30, the pane design pass: one panel in work order, Project
@@ -116,12 +125,13 @@ public static class RibbonPlan
             ["Every result: proposed, required, its verdict and the code's exact words, as the checker said them.",
              "Opens in your browser to print or save as PDF; every needs review is for you to resolve.",
              "Only for results that still stand: after a change to the model, check again first."],
-            RibbonIcons.Summary),
-        new(ExportExcel, "Excel workbook", "Last check as Excel: code tabs, and a zoning worksheet where zoning is checked",
-            ["Where zoning is checked, its worksheet: measured values, the district's limits, what doesn't conform.",
+            RibbonIcons.Summary, WaitsForCheck: true),
+        new(ExportExcel, "Excel workbook", ZoningSwitch.On ? "Last check as Excel: code tabs, and a zoning worksheet where zoning is checked"
+                                                           : "Last check as Excel: one tab per building code chapter",
+            [.. (ZoningSwitch.On ? new[] { "Where zoning is checked, its worksheet: measured values, the district's limits, what doesn't conform." } : []),
              "One tab per building code chapter checked, one row per clause; every needs review is for you.",
              "Only for results that still stand: after a change to the model, check again first."],
-            RibbonIcons.Excel),
+            RibbonIcons.Excel, WaitsForCheck: true),
     ]);
 
     /// <summary>Project details, Check, then Export: one panel in the order the work goes (GOD-30; the Results panel that

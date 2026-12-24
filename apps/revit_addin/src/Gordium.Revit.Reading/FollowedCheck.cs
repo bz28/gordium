@@ -71,14 +71,18 @@ public sealed class FollowedState
     /// <summary>The badge for the check followed.</summary>
     public BadgeState Badge => Check is { } c ? RibbonBadge.Of(c.Model, c.When, c.Missing) : RibbonBadge.Of(null, default, failed: Failed);
 
-    /// <summary>Why Summary can't save the check followed now, or null when it can.</summary>
-    public string? SummaryRefusal => ComplianceSummary.Refusal(Check?.Model, Check?.When ?? default);
+    /// <summary>Why Summary can't save the check followed now, or null when it can. <paramref name="checking"/>: a check
+    /// is waiting or running; then it is refused whatever the check followed, which is the previous one (the design pass,
+    /// screens 7 and 14: nothing exports during a check).</summary>
+    public string? SummaryRefusal(bool checking) =>
+        checking ? PaneWords.ExportWhileChecking("save the summary") : ComplianceSummary.Refusal(Check?.Model, Check?.When ?? default);
 
-    /// <summary>The summary of the check followed (throws when <see cref="SummaryRefusal"/> refuses).</summary>
+    /// <summary>The summary of the check followed (throws when <see cref="SummaryRefusal"/> refuses with no check
+    /// running: the caller asks first, with the check's state).</summary>
     public string SummaryHtml(DateTime madeAt)
     {
-        if (SummaryRefusal is { } why || Check?.Model is not { } model)
-            throw new InvalidOperationException(SummaryRefusal ?? "nothing checked");
+        if (SummaryRefusal(checking: false) is { } why || Check?.Model is not { } model)
+            throw new InvalidOperationException(SummaryRefusal(checking: false) ?? "nothing checked");
         return ComplianceSummary.Html(model, Check.Project, Check.When, madeAt, Check.NotStated,
                                       ClearPrefills.PanelStatus(Check.MarksAdded, Check.ClearWords, stale: false));
     }
