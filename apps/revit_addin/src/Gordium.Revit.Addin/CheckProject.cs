@@ -653,7 +653,16 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// logged.</summary>
     private static Ran Answer(Document doc, ProjectPrepared prepared, CheckResult result, Dictionary<string, object?> log)
     {
-        log["answer"] = result.Raw.GetRawText();
+        // the whole answer (about 30 MB on a large model) kept beside the check's workbook, the newest checks' only, and
+        // named in the line; in the line itself only when that file can't be written (GOD-187: the log grew to 16 GB).
+        // Written here, before the check's line: the file is there when its line is
+        var raw = result.Raw.GetRawText();
+        var kept = TrialLog.KeepAnswer(raw, log.GetValueOrDefault("report") as string,
+                                       ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), DateTime.Now);
+        if (kept is not null)
+            log["answer_file"] = kept;
+        else
+            log["answer"] = raw;
         var model = ResultRows.Build(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside, prepared.Street,
                                      prepared.PhaseWhy);
         // the log says the counts as the pane does, with what each counts (Europa's recording, 2026-12-02)

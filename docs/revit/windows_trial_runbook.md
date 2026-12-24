@@ -401,7 +401,8 @@ Then, for each building in turn (Revit running and idle; `$n` = `orangetown`, th
    `refused` empty (Orangetown: 38 applied: the 17 rooms' sleeping marks, the 14 windows' escape marks and their 4
    types' operations, the door's exit and escape marks and its type's operation; 106 Ithaca Rd: none, the copy saved).
 3. `Copy-Item "$E\${n}_check.json" "$T\check_project_request.json"`. Wait for the `check_project` line with an
-   `answer` (`missing` empty: if it lists a fact, the request's marks didn't take; nothing was checked). Orangetown's
+   `answer_file` (the full answer is kept for the last 5 checks only, so compare before checking five more; `missing`
+   empty: if it lists a fact, the request's marks didn't take; nothing was checked). Orangetown's
    `notes` should say no clear opening is confirmed on any window or the door, and nothing else is left out.
 4. `& $py apps\revit_addin\tools\evals\compare_check_result.py $n "$T\results.jsonl" --model "${n}_marked.rvt"`. It writes
    the building's `revit_eval_comparison.yaml` and exits 0 when nothing differs that wasn't worked out beforehand.
