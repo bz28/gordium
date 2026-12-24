@@ -14,7 +14,8 @@ namespace Gordium.Revit.PaneRenders;
 
 /// <summary>
 /// GOD-52 (Iwo: "When I change a Yes or No answer, the switch takes long enough to respond that I'm unsure the click
-/// registered"): a Yes / No tap in Set up › More facts shows at once. The click changes the draft, the switch, its undo
+/// registered"): a Yes / No tap on a fact under one of Set up › More facts' topics, or on a
+/// building checklist line, shows at once (the off-topic fold's facts draw as before). The click changes the draft, the switch, its undo
 /// arrow, its topic's "N answered" and the footer in place, and draws nothing whole; the form is drawn again once the pane
 /// has painted (ResultsView.RedrawSetup, at the dispatcher's Loaded priority: after the render, before any input). Pinned
 /// on the four-unit and twelve-unit answers' forms (each with its own counts of what each fact settles), with one topic

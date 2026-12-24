@@ -358,7 +358,7 @@ internal sealed class SetupControls
     /// an undo arrow beside a changed answer (<see cref="YesNoSwitch.Answer"/>, GOD-54), else the "Choose… ▾" menu with
     /// "Clear answer" (Decision 5); no "Not sure". Its choice goes to the draft through the form, which draws it again
     /// with the control kept where it was (<see cref="Used"/>).</summary>
-    /// <remarks>With <paramref name="inPlace"/> (More facts' facts and checklist lines), a Yes / No tap shows at once (GOD-52, Iwo: the switch took long enough to answer that the click seemed
+    /// <remarks>With <paramref name="inPlace"/> (the facts under More facts' topics and the checklist lines; not the off-topic fold's), a Yes / No tap shows at once (GOD-52, Iwo: the switch took long enough to answer that the click seemed
     /// lost): the draft changes as any choice does, then the switch, its undo arrow, the caller's count
     /// (<paramref name="changed"/>: the topic's "N answered") and the footer change in place, and the form is drawn again
     /// whole only once the pane has shown them (<see cref="InPlace"/>; ResultsView.RedrawSetup), before any other click
@@ -366,7 +366,7 @@ internal sealed class SetupControls
     /// <param name="f">The fact.</param>
     /// <param name="choices">Its answers.</param>
     /// <param name="name">Its question, as a screen reader says it.</param>
-    /// <param name="inPlace">A Yes / No tap shown at once, the form drawn whole after the paint (GOD-52: More facts'
+    /// <param name="inPlace">A Yes / No tap shown at once, the form drawn whole after the paint (GOD-52: More facts' topic
     /// rows, the ones the pane renders pin, InstantTaps.cs); else drawn again in the click, as before.</param>
     /// <param name="changed">With <paramref name="inPlace"/>: called after a tap, once the switch shows it (the topic's count).</param>
     internal W.UIElement Answer(SetupField f, IReadOnlyList<FieldChoice> choices, string name, bool inPlace = false, Action? changed = null)
