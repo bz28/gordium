@@ -1036,7 +1036,8 @@ def test_a_gross_room_overlapping_another_says_why_its_share_isnt_worked_out():
     says its least is its area less the floor it shares (2500 / 150: 17) and that the rooms must be drawn apart,
     never that the story's gross area isn't measured (it is: 7000 sq ft)."""
     story, rows = _overlap_sheet(20.0)
-    assert rows["A"]["note"] == building.OVERLAP_LOWER.format(low=17), rows["A"]["note"]
+    assert rows["A"]["note"] == building.OVERLAP_LOWER.format(
+        low=17, whose="its area less the floor its outline shares with another room's"), rows["A"]["note"]
 
 
 def test_a_gross_room_overlapping_by_a_sliver_still_counts_toward_the_storys_at_least():
@@ -1044,3 +1045,63 @@ def test_a_gross_room_overlapping_by_a_sliver_still_counts_toward_the_storys_at_
     has no load of its own (no share), but its least (2500/150: 17) is in the story's "at least" with B's 50."""
     story, rows = _overlap_sheet(0.004)
     assert story["total_words"] == "at least 67: NEEDS REVIEW", (story["total_words"], rows)
+
+
+
+def test_a_gross_room_beside_overlapping_rooms_says_the_overlap_not_the_storys_area():
+    """GOD-194 review round 4: A and B (business) overlap, C (business) overlaps nothing: C's note says its grossed-up
+    reading waits on the story's overlapping rooms, never that the story's gross area isn't measured (it is)."""
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    desc = description([room("A", rect(0, 0, 40, 30), use="other", lockable=False, function="business"),
+                        room("B", rect(30, 0, 60, 30), use="other", lockable=False, function="business"),
+                        room("C", rect(70, 0, 100, 30), use="other", lockable=False, function="business")],
+                       [door("x", (-0.25, 15), (0, 1), ("A", "outside"), exit_id="A"),
+                        door("z", (100.25, 15), (0, 1), ("C", "outside"), exit_id="C")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    rows = {r["id"]: r for r in story["rows"]}
+    assert rows["C"]["note"] == building.OVERLAP_LOWER.format(low=6, whose="its own area"), rows["C"]["note"]
+
+
+def test_where_its_rooms_overlap_isnt_read_a_gross_rooms_least_isnt_said():
+    """GOD-194 review round 4 (skeptic): a corridor whose outline isn't read beside G (airport waiting, 15 gross) and N:
+    another room may take in some of G's floor, so G's row says its load isn't worked out, never "at least 167"."""
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    hall = room("C", rect(60, 40, 100, 70), use="corridor")
+    hall.pop("floor", None)
+    desc = description([room("G", rect(0, 0, 50, 50), use="other", lockable=False, function="airport_waiting"),
+                        room("N", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room"),
+                        hall],
+                       [door("x", (-0.25, 25), (0, 1), ("G", "outside"), exit_id="G"),
+                        door("y", (100.25, 25), (0, 1), ("N", "outside"), exit_id="N")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    rows = {r["id"]: r for r in story["rows"]}
+    assert rows["G"]["note"] == building.OVERLAP_UNREAD_NOTE and rows["G"]["low"] is None, rows["G"]
+    assert story["total_words"] == "NEEDS REVIEW", story["total_words"]

@@ -2765,6 +2765,7 @@ def test_a_gross_rooms_own_load_where_its_routes_stop_is_its_area_less_what_it_s
     for rid, area in (("A", 2500.0), ("B", 2250.0)):
         why = _space(parts, rid)["not_measured"]["space_occupant_load"]
         assert f"{area / 150:g}"[:6] in why and f"({area:,.1f} sq ft / 150 gross" in why, (rid, why)
+        assert "from its own area less the floor it shares with another room" in why, (rid, why)
 
 
 
@@ -2816,6 +2817,44 @@ def test_overlapping_rooms_on_a_story_with_no_outline_and_a_gross_room_give_both
     desc.pop("story_outlines")
     why = _overlap_loads(desc)["story"][0]["not_measured"]["story_occupant_load"]
     assert why.startswith(occupant_load.GROSS_NOT_MEASURED) and "overlap one another" in why, why
+
+
+
+@pytest.mark.parametrize("drawn", ["none", "self_crossing"])
+def test_a_room_whose_outline_isnt_read_beside_another_leaves_the_story_uncounted(drawn):
+    """Review round 4: G (airport waiting, 15 gross) and N (library, 50 net) with a corridor C over N whose outline
+    isn't read (none drawn, or self-crossing). Whether C overlaps N can't be told, and if 400 sq ft of N were C's the
+    story is 368.7, above the 350 it was given: now no count, nor a lower reading (whether the rooms overlap isn't
+    read)."""
+    import model_measurement.routes as routes
+    hall = room("C", rect(60, 40, 100, 70), use="corridor")
+    if drawn == "none":
+        hall.pop("floor", None)
+        hall.pop("area_outline", None)
+    else:
+        hall["floor"] = [[60, 40], [100, 70], [100, 40], [60, 70]]
+    rooms = [room("G", rect(0, 0, 50, 50), use="other", lockable=False, function="airport_waiting"),
+             room("N", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room"), hall]
+    story = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("G", "outside"), exit_id="G"),
+                                   door("y", (100.25, 25), (0, 1), ("N", "outside"), exit_id="N")])
+    assert story["more"][ROOMS_OVERLAP] == routes.OVERLAP_UNREAD, story["more"]
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+
+
+
+def test_a_room_on_no_story_leaves_whether_the_storys_rooms_overlap_unread():
+    """Review round 4 (skeptic): a corridor with no level a story reads, drawn over N, may be on this story: whether
+    it overlaps N can't be told, so the story is left uncounted (it was 350, under the 368.7 if 400 sq ft are C's)."""
+    import model_measurement.routes as routes
+    hall = room("C", rect(60, 40, 100, 70), use="corridor")
+    hall["level"] = "nowhere"
+    rooms = [room("G", rect(0, 0, 50, 50), use="other", lockable=False, function="airport_waiting"),
+             room("N", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room"), hall]
+    story = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("G", "outside"), exit_id="G"),
+                                   door("y", (100.25, 25), (0, 1), ("N", "outside"), exit_id="N")])
+    assert story["more"].get(routes.ROOMS_ON_NO_STORY), story["more"]
+    assert story["more"][ROOMS_OVERLAP] == routes.OVERLAP_UNREAD, story["more"]
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
 
 
 # --- GOD-197: a story with no outline, 1004.5.1's increase not ruled out ------------------------------------------
