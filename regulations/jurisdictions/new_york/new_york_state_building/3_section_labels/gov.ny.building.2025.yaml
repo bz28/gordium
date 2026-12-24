@@ -24311,6 +24311,21 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 7c.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  "1011.5.4.1":
+    label: flag
+    topic: means_of_egress
+    reason: "A bottom or top riser at a sloping public way, walkway or driveway serving as a landing may be cut down along the slope to under 4 inches, varying by no more than 1 in 12 across the stair's width, and its nosing then needs a distinctive marking stripe 1 to 2 inches wide, visible going down: the model shows no sloping way at a flight's foot or head, no riser varying along a slope and no stripe, so a person's check (the 1011.5.2 and 1011.5.4 riser rules also send a riser under 4 inches outside an exit enclosure to review)."
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 332
+      lines:
+      - 54
+      - 59
+      quote: "1011.5.4.1 Nonuniform height risers. Where the bottom or top riser adjoins a sloping public way, walkway or driveway having an established grade and serving as a landing, the bottom or top riser is permitted to be reduced along the slope to less than 4 inches (102 mm) in height, with the variation in height of the bottom or top riser not to exceed one unit vertical in 12 units horizontal (8-percent slope) of stair width. The nosings at such nonuniform height risers shall have a distinctive marking stripe, different from any other nosing marking provided on the stair flight. The distinctive marking stripe shall be visible in descent of the stair. Marking stripes shall have a width of not less than 1 inch (25 mm) but not more than 2 inches (51 mm)."
+    piece_sha256: 243411b9c75a35bb719dd32b3c2edecea3878f308acd7faee578a2c5f7e47533
+    notes: "Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. GOD-132's follow-up: the one piece of Section 1011 #605 left out (its review, finding 1)."
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   "1011.5.5":
     label: flag
     topic: means_of_egress

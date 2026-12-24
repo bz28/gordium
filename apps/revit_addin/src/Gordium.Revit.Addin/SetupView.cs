@@ -68,6 +68,18 @@ internal sealed record SetupHandlers(
     /// room's UniqueId and the name it was shown under (the draft only, written on Save: GOD-21 idea 2).</summary>
     public Action<MarkDefinition, string, string, bool> TickMark { get; init; } = (_, _, _, _) => { };
 
+    /// <summary>A room's chip pressed (GOD-76): the list's key, its mark, the chip as drawn, and what was done (a click,
+    /// or Mark No / a right-click). RoomChips.Press decides the answer from the draft as it is now (the draft only,
+    /// written on Save); a plain click never makes a No.</summary>
+    public Action<string, MarkDefinition, TickBox, ChipAction> Chip { get; init; } = (_, _, _, _) => { };
+
+    /// <summary>A chip's own answer kept just before its click (RoomChips.Capture): what <see cref="ChipBack"/> puts back.</summary>
+    public Action<string, MarkDefinition, TickBox> ChipBefore { get; init; } = (_, _, _) => { };
+
+    /// <summary>A double click's second press on a chip: its first click undone (RoomChips.Restore, from the answer
+    /// <see cref="ChipBefore"/> kept), never pressed again (review round 1 of GOD-76).</summary>
+    public Action<string, MarkDefinition, TickBox> ChipBack { get; init; } = (_, _, _) => { };
+
     /// <summary>A word picked from an element's menu (GOD-21's drop-downs): the mark, what it is on, the name it was shown
     /// under, and the word (null: the pick taken back). The draft only, written on Save.</summary>
     public Action<MarkDefinition, string, string, string?> Pick { get; init; } = (_, _, _, _) => { };

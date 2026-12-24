@@ -1,4 +1,4 @@
-# The worker protocol, version 1 (`1.4`)
+# The worker protocol, version 1 (`1.5`)
 
 **Purpose:** how a design tool (Rhino now, Revit later) talks to Gordium's checker: the message format, every command, and how versions change.\
 **For:** engineers writing a design-tool add-in; reviewers checking that the worker answers exactly what the tool's own copy of the logic would.\
@@ -12,7 +12,7 @@ description, has its own page: [site_description_v1.md](site_description_v1.md).
 
 ## Messages
 
-A request is one JSON object on one line: `{"id": 7, "cmd": "box.view", "protocol": "1.4", ...its fields}`
+A request is one JSON object on one line: `{"id": 7, "cmd": "box.view", "protocol": "1.5", ...its fields}`
 (a tool written for `1.0` may keep sending `"1.0"`: the same major version, answered the same).
 
 - `id`: any value; the answer carries it back.
@@ -45,6 +45,12 @@ card while the first check runs (2026-12-06); an older worker ignores the field 
 - `hello`: `{protocol, site_schema, worker_fingerprint, rulebook}`, the protocol, the site description version,
   a fingerprint of the worker's code and data, and one of each place's rules.
 - `read_model`, `check_site`, `start_site`: [site_description_v1.md](site_description_v1.md#how-the-worker-uses-it).
+- `model_shows`: `{interior?, facts?}` (protocol 1.5): what the model and the lot facts show, for the Revit Setup form as
+  it opens (`design_checker/model_shows.py`, GOD-124): the checker's own reading of the interior description and the
+  facts, with no routes, no rules and no AI, answered as `{"shown": {features, basement_shown?, levels_below_rooms,
+  stairs_through_floors, has_none_not_used?, none_readings?, levels}}`. Words for the form, never a verdict: each
+  only keeps "None of the others" from stating a building checklist line none (a stair through a floor: Shafts or
+  floor openings; a level below the rooms with none on it: Basements; a lodging use: Special rooms or uses).
 
 ## Session commands
 
