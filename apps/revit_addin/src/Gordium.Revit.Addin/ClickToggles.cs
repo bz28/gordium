@@ -10,13 +10,35 @@ namespace Gordium.Revit.Addin;
 internal interface IPressesAsClick;
 
 /// <summary>A CheckBox (the panel's CheckBox style) whose screen reader Toggle clicks it: IsChecked flips and Click is
-/// raised, as a mouse click or Space does (GOD-182).</summary>
+/// raised, as a mouse click or Space does (GOD-182); the keyboard's + and - are a click too.</summary>
 internal sealed class ClickTick : C.CheckBox, IPressesAsClick
 {
     internal ClickTick() => SetResourceReference(StyleProperty, typeof(C.CheckBox));   // the panel's CheckBox style
 
     /// <summary>A press, as a click: the tick flips, then Click.</summary>
     internal void Press() => OnClick();
+
+    /// <summary>The keyboard's + and - (WPF's CheckBox sets the tick on them with no Click: review round 1 of GOD-182,
+    /// the same shown-but-never-saved tick) are a click when the click lands on the key's state (+ ticks an unticked
+    /// tick, - unticks a ticked one), else nothing: never a state set behind the pane's back.</summary>
+    protected override void OnKeyDown(W.Input.KeyEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        bool? wanted = IsThreeState ? null : e.Key switch
+        {
+            W.Input.Key.OemPlus or W.Input.Key.Add => true,
+            W.Input.Key.OemMinus or W.Input.Key.Subtract => false,
+            _ => null,
+        };
+        if (wanted is not { } on)
+        {
+            base.OnKeyDown(e);
+            return;
+        }
+        e.Handled = true;
+        if ((IsChecked == false) == on)          // a click's next state: unticked to ticked; ticked (or half) to unticked
+            OnClick();
+    }
 
     protected override W.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 

@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using Gordium.Revit.Addin;
 using Gordium.Revit.Reading;
 
@@ -84,7 +85,43 @@ internal static class Toggles
             Program.Check(style is not null && ReferenceEquals(on.Style, style)
                           && role == (on is CheckBox ? AutomationControlType.CheckBox : AutomationControlType.Button),
                           $"{kind}: the panel's own {(on is CheckBox ? "CheckBox" : "ToggleButton")} style, its role {role}");
+            if (on is ClickTick tick)
+                Keys(tick);
             window.Close();
         }
+    }
+
+    /// <summary>The keyboard's + and - on a tick (review round 1 of GOD-182: WPF's CheckBox set the tick on them with no
+    /// Click, so it showed a choice never saved): + on an unticked tick is a click (ticked, one Click), + again nothing;
+    /// - on a ticked one is a click, - again nothing; a half-set tick (a code book waiting) is unticked by - with a click,
+    /// left as it is by +. Fails on revert (a plain CheckBox: ticked and unticked with no Click).</summary>
+    private static void Keys(ClickTick tick)
+    {
+        var clicks = new List<bool?>();
+        tick.Click += (_, _) => clicks.Add(tick.IsChecked);
+        tick.IsChecked = false;
+        tick.Focus();
+        var source = PresentationSource.FromVisual(tick)!;
+        void Press(Key key) =>
+            tick.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+        var said = new List<string>();
+        void Step(Key key, bool? want, int wantClicks)
+        {
+            var before = clicks.Count;
+            Press(key);
+            // a click this time is one made with the tick already at its new state (the handler reads it then)
+            if (tick.IsChecked != want || clicks.Count != wantClicks || (wantClicks > before && clicks[^1] != want))
+                said.Add($"{key}: shown {tick.IsChecked?.ToString() ?? "half"}, {clicks.Count} clicks (wanted {want?.ToString() ?? "half"}, {wantClicks})");
+        }
+        Step(Key.Add, true, 1);
+        Step(Key.OemPlus, true, 1);
+        Step(Key.Subtract, false, 2);
+        Step(Key.OemMinus, false, 2);
+        Step(Key.OemPlus, true, 3);
+        tick.IsChecked = null;
+        Step(Key.Add, null, 3);
+        Step(Key.OemMinus, false, 4);
+        Program.Check(said.Count == 0, "tick: the keyboard's + and - tick and untick it with a Click each time it changes, never without" +
+                                       (said.Count == 0 ? "" : $" ({string.Join("; ", said)})"));
     }
 }

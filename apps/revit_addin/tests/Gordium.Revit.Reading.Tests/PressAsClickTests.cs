@@ -41,13 +41,20 @@ public sealed class PressAsClickTests
     }
 
     /// <summary>The two shared classes' peers turn a Toggle into the click itself (OnClick: the flip, then Click), refuse
-    /// it when disabled, and keep the panel's implicit style.</summary>
+    /// it when disabled, and keep the panel's implicit style; a tick's + and - keys are a click too. The press itself is
+    /// the pane renders' (Toggles.BothKinds).</summary>
     [Fact]
     public void The_shared_classes_peers_click()
     {
         var code = File.ReadAllText(Path.Combine(AddinDir(), "ClickToggles.cs"));
         Assert.Equal(2, Regex.Matches(code, @"void W\.Automation\.Provider\.IToggleProvider\.Toggle\(\)").Count);
         Assert.Equal(2, Regex.Matches(code, @"internal void Press\(\) => OnClick\(\);").Count);
+        // each class uses its own peer (review round 1: without these the stock peer flips the tick with no Click)
+        Assert.Equal(2, Regex.Matches(code, @"protected override W\.Automation\.Peers\.AutomationPeer OnCreateAutomationPeer\(\) => new Peer\(this\);").Count);
+        // the keyboard's + and - on a tick are a click too (review round 1: WPF's CheckBox sets the tick on them with no Click)
+        Assert.Contains("protected override void OnKeyDown(W.Input.KeyEventArgs e)", code, StringComparison.Ordinal);
+        Assert.Contains("W.Input.Key.OemPlus or W.Input.Key.Add => true,", code, StringComparison.Ordinal);
+        Assert.Contains("W.Input.Key.OemMinus or W.Input.Key.Subtract => false,", code, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Matches(code, @"throw new W\.Automation\.ElementNotEnabledException\(\);").Count);
         Assert.Contains("SetResourceReference(StyleProperty, typeof(C.CheckBox));", code, StringComparison.Ordinal);
         Assert.Contains("SetResourceReference(StyleProperty, typeof(C.Primitives.ToggleButton));", code, StringComparison.Ordinal);
