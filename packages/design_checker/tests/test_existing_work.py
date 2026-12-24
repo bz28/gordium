@@ -216,6 +216,18 @@ def test_the_walk_covers_every_building_code_rule_once():
             assert r["ebcnys"], r["id"]
 
 
+def test_a_doors_capacity_is_one_the_existing_building_code_can_tighten():
+    """GOD-107 made 1005.3.2's door capacity a rule that can pass. 804.5.3 asks a Group A building's main entrance to
+    carry half the whole load from 300 occupants (the Building Code's 1030.2 from more than 300), so a door the rule
+    passes can still fall short under the Existing Building Code: stricter, never a pass that stands in a change of
+    occupancy (bcnys_rules_chapter_10.yaml's lift rests on not_stricter)."""
+    walk = {r["id"]: r for r in load(existing_work.RECORDS)["rules"]}
+    door = walk["general.bc_1005_3_2_other_components"]
+    assert door["verdict"] == "stricter" and door["ebcnys"] == ["804.5.3"]
+    assert "300 or more" in door["quote"] and "one-half of the total occupant load" in door["quote"]
+    assert "general.bc_1005_3_2_other_components" in existing_work.chapter_10()
+
+
 def _asks(item):
     from design_checker import ui_data
     return ui_data.asks_of({**item, "group": present.LAW_GROUP}, {"rule_kinds": {}})
