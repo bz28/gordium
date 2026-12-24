@@ -938,3 +938,69 @@ def test_overlapping_rooms_floor_is_added_once_to_the_storys_at_least():
     rows = {r["id"]: r for r in story["rows"]}
     assert (rows["A"]["load"], rows["B"]["load"]) == (70, 50), rows
     assert story["total"] is None and story["total_words"] == "at least 80: NEEDS REVIEW", story["total_words"]
+
+
+
+def test_where_its_rooms_overlap_isnt_read_the_storys_at_least_isnt_said(monkeypatch):
+    """GOD-194 review round 2: whether the rooms overlap couldn't be read, so their outlines may share floor: the
+    story prints NEEDS REVIEW alone, never "at least" their whole outlines added (120, where they may hold 100)."""
+    import sys
+    import model_measurement.routes as routes
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+
+    def unreadable(*_):
+        raise ValueError("no")
+    monkeypatch.setattr(routes, "_overlapping", unreadable)
+    desc = description([room("A", rect(0, 0, 70, 50), use="other", lockable=False, function="library_reading_room"),
+                        room("B", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room")],
+                       [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A"),
+                        door("y", (100.25, 25), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    parts = routes.measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    assert story["total"] is None and story["total_words"] == "NEEDS REVIEW", story["total_words"]
+
+
+
+def test_a_passed_through_room_overlapping_another_adds_its_least_to_the_storys_at_least():
+    """GOD-194 review round 2 (skeptic): two standing-space rooms (5 net), 2500.5 sq ft each, share 0.8 sq ft (a sliver,
+    under the routes' stop), each with a library room (50 net, 16 persons) behind it passing through. The story's "at
+    least" adds each room's least (its area less the floor it shares, 499.9: 500) and the libraries' 16 each: 1032,
+    under the 1033 the shared floor counted once gives, never each room's whole outline again as a passer's own (1034)."""
+    import sys
+    from rule_format.rulebook import REPO
+    from design_checker.egress import OCCUPANT_LOAD_FACTORS
+    from model_measurement.routes import measure
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    w, h, fn = 0.016, 50.01, "assembly_standing"
+    rooms = [room("A", rect(w, 0, 50 + w, h), use="other", function=fn),
+             room("B", rect(50, 0, 100, h), use="other", function=fn),
+             room("C", rect(0, 51, 40, 70), use="other", function="library_reading_room"),
+             room("D", rect(60, 51, 100, 70), use="other", function="library_reading_room")]
+    doors = [door("x", (w - 0.25, 25), (0, 1), ("A", "outside"), exit_id="A"),
+             door("y", (100.25, 25), (0, 1), ("B", "outside"), exit_id="B"),
+             door("c", (20, h + (51 - h) / 2), (1, 0), ("C", "A"), thickness=51 - h),
+             door("d", (80, h + (51 - h) / 2), (1, 0), ("D", "B"), thickness=51 - h)]
+    desc = description(rooms, doors)
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    parts = measure(desc)["parts"]
+    factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
+                                       OCCUPANT_LOAD_FACTORS)
+    occupant_load.apply(parts, desc, factors, {"occupant_load_increased": False, "occupied_outdoor_areas": False,
+                                               "mezzanines": False, "loads_not_by_area": False})
+    [story] = building.occupant_loads({"interior": desc, "measured": {"parts": parts}})
+    assert story["total_words"] == "at least 1032: NEEDS REVIEW", story["total_words"]

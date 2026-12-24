@@ -266,10 +266,12 @@ def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
     (the lower reading), for a story's "at least". `function`: the room's stated Table 1004.5 function, if any."""
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
     r = _room_load(p, function, m, nm, more, entry or {})
-    least = more.get(occupant_load.LEAST)          # a room overlapping another: the floor it shares may be the other's
-    if type(least) in (int, float) and r.get("low") is not None:     # (GOD-194 review round 1: never added twice)
-        r["low"] = min(r["low"], persons(least))
     _passed_own(r, more)
+    least = more.get(occupant_load.LEAST)          # a room overlapping another: the floor it shares may be the other's
+    if type(least) in (int, float):                # (GOD-194 review rounds 1, 2: never added twice, nor as a passer)
+        for key in ("low", "sum_low"):
+            if r.get(key) is not None:
+                r[key] = min(r[key], persons(least))
     whole = _plain(nm.get("space_occupant_load") or "")
     r["cut"] = bool(r["note"]) and r["note"] not in (whole, OWN_ONLY, OWN_UNKNOWN, CLASH, NOT_MEASURED) and \
         not r["note"].startswith("at least")                                 # a note shorter than the check's reason: the sheet points on
@@ -439,6 +441,8 @@ def occupant_loads(got: dict) -> list[dict]:
                 words_ += "" if words_.endswith("NEEDS REVIEW") else ": NEEDS REVIEW"
         else:
             least = sum(r.get("sum_low", r["low"]) for r in rows if r.get("sum_low", r["low"]) is not None)
+            if isinstance((s.get("more") or {}).get(occupant_load.ROOMS_OVERLAP), str):
+                least = None        # whether its rooms overlap isn't read: their outlines may share floor (GOD-194)
             total, status = None, NR
             words_ = (f"at least {least}: NEEDS REVIEW" if least else "NEEDS REVIEW")
         out.append({"story": s, "rows": rows, "total": total, "total_words": words_ or str(total),
