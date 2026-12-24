@@ -3,13 +3,14 @@ namespace Gordium.Worker;
 /// <summary>What this client speaks, from docs/protocol/worker_protocol_v1.md and site_description_v1.md.</summary>
 public static class Protocol
 {
-    /// <summary>The protocol version every request names (<c>"protocol": "1.4"</c>). A 1.0 to 1.3 worker answers it
+    /// <summary>The protocol version every request names (<c>"protocol": "1.5"</c>). A 1.0 to 1.4 worker answers it
     /// too, all but what it doesn't have: <c>objects.left_out</c> (1.1, an unknown command to a 1.0 worker: refused)
     /// and <c>check_site</c>'s <c>interior</c> (1.2), which the client sends only to a worker that says 1.2 or later
     /// (an older one would ignore it: <see cref="WorkerClient.CheckSiteAsync"/>). A site slab (a left-out object's
     /// <c>slab</c>, 1.3) and where a left-out object stands (its <c>outline</c>, 1.4) need no such gate: an older worker
-    /// refuses a site field it doesn't know, never drops it.</summary>
-    public const string Version = "1.4";
+    /// refuses a site field it doesn't know, never drops it. <c>model_shows</c> (1.5) is an unknown command to an older
+    /// worker: refused, and the Setup form then reads nothing as shown (never a "none").</summary>
+    public const string Version = "1.5";
 
     /// <summary>The minor version from which <c>check_site</c> reads an <c>interior</c>.</summary>
     public const int InteriorMinor = 2;
@@ -51,7 +52,7 @@ public static class Protocol
     internal static readonly string[] Legacy = ["check", "start", "facts", "options", "sample_site"];
 
     /// <summary>The model commands (worker_protocol_v1.md, hello and the model commands).</summary>
-    public static readonly IReadOnlyList<string> ModelCommands = ["hello", "read_model", "check_site", "start_site"];
+    public static readonly IReadOnlyList<string> ModelCommands = ["hello", "read_model", "check_site", "start_site", "model_shows"];
 
     /// <summary>
     /// The session commands and, for each, its parts: each part's answer names, in the order the protocol's command
