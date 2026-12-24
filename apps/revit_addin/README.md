@@ -766,8 +766,9 @@ Revit's (CI's job summary).
 each time Revit comes to the front from another program while the pane is shown: once per return, never for a window
 of Revit's own (a dialog, the pane floating), and with no path, model or project name. `returned_at` is Windows' own
 time for it (the line's `at` is when Revit's thread got the word, later when it was busy). Windows' shell counts as
-another program: an Alt+Tab switcher opened and closed on Revit gives a line with an `away_s` under a second. The time from it to the next `setup_click_ms`
-line is how slow the first click after a switch back was. It is read from Windows' foreground window
+another program: an Alt+Tab switcher opened and closed on Revit gives a line with an `away_s` under a second. The
+time from it to the next `setup_click_ms` line is how slow the first click after a switch back was. It is read from
+Windows' foreground window
 (`RevitInFront`, `EVENT_SYSTEM_FOREGROUND`), never from WPF keyboard focus, which a redraw, a body change or a
 dropdown's list moves without the architect leaving (#622's five review rounds). How we know: `PaneReturnTests`.
 
