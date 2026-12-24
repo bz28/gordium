@@ -314,7 +314,8 @@ jobs:
       - name: Make the Revit pane's apartment answer (the checker's answer to its trial request; never committed)
         run: python apps/revit_addin/tools/evals/make_apartment_answer.py
       # the pinned SDK (global.json, which brings the .NET 10 runtime) and the .NET 8 runtime: the client is built
-      # for both (Revit 2025-2026 load add-ins on .NET 8, Revit 2027 on .NET 10) and tested on each. The NuGet
+      # for both (Revit 2025-2026 load add-ins on .NET 8, Revit 2027 on .NET 10) and tested on each, though the
+      # add-in itself now requires Revit 2027 (GOD-123): a Revit 2026 build could come back without the client changing. The NuGet
       # packages are cached by the lock files' contents (restore still runs --locked-mode below)
       - uses: actions/setup-dotnet@v4
         with:
@@ -353,7 +354,7 @@ jobs:
   # the reader over Revit's API...) fails here on every push instead of first on the Windows laptop's install build.
   # On Ubuntu, against Revit 2027's API files from NuGet (compile-only reference files: nothing of Revit's is copied
   # or run; Gordium.Revit.Addin.csproj, GordiumRevitFromNuGet); warnings are errors, as in the install build. A
-  # minute or two. The Revit 2026 build (net8.0-windows) is not compiled here: it no longer builds (its csproj says why; GOD-123)
+  # minute or two. The add-in requires Revit 2027: its one build is this one (GOD-123 dropped the Revit 2026 build)
   revit_addin_build:
     name: revit add-in compiles (Revit 2027)
     needs: scope

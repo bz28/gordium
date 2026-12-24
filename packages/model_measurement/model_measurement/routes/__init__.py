@@ -368,6 +368,34 @@ def _above_the_ground(description, reader, ground) -> bool:
                              max(floors) < max(lows) * story_place.FT - gap)
 
 
+def no_stairs_refused(description, stated_stories=None, ground=None) -> str | None:
+    """Why the routes don't take "no stairs" (an empty `stairs`), in words, or None where they do: "no stairs" where
+    the building may have more than one story isn't taken (#279's refusal, for the routes too): two or more levels
+    listed (_levels_listed: any not marked not a story may be one, with nothing drawn on it), a building block's story
+    count that isn't a number, the floors drawn a story's height from the ground stated (_above_the_ground), or what
+    interior._stairs_against_floors refuses it beside (with _stories_of's count). One function, read by the routes
+    (_stair_points) and by Setup's "what the model shows" (design_checker.egress.no_stairs_refused), so the two never
+    drift (#603)."""
+    from model_measurement.interior import _stairs_against_floors
+    block = description.get("building") if isinstance(description, dict) else None
+    given = block.get("stories_above_grade_plane") if isinstance(block, dict) else None
+    try:
+        reader = Reader(description["units"])
+        listed = _levels_listed(description)
+        if len(listed) > 1:
+            shown = ", ".join(listed[:3]) + (f" and {len(listed) - 3} more" if len(listed) > 3 else "")
+            return (f"the model says there are no stairs, yet it lists {len(listed)} levels ({shown}), each of which "
+                    "may be a story, so 'no stairs' isn't taken")
+        if given is not None and not (type(given) is int or type(given) is float and math.isfinite(given)):
+            return "the model says there are no stairs, yet its story count can't be read, so 'no stairs' isn't taken"
+        if _above_the_ground(description, reader, ground):
+            return ("the model says there are no stairs, yet its floors stand a story's height from the ground stated, "
+                    "so 'no stairs' isn't taken")
+        return _stairs_against_floors(description, reader, _stories_of(description, stated_stories))
+    except (InteriorStop, TypeError, AttributeError, KeyError, ValueError, OverflowError, IndexError):
+        return "the model says there are no stairs, but its floors can't be read against it, so 'no stairs' isn't taken"
+
+
 def _stair_points(description, stated_stories=None, ground=None) -> list:
     """Every way to another story the description gives or doesn't rule out, each {"points": plan points of its
     nosings' ends in inches}, or ANYWHERE: the stairs (`stairs`, house egress) read entry by entry, one that can't be
@@ -386,20 +414,8 @@ def _stair_points(description, stated_stories=None, ground=None) -> list:
     if not isinstance(stairs, list):
         out.append(ANYWHERE)
         stairs = []
-    elif not stairs:                                     # "no stairs" where there may be another story isn't taken:
-        from model_measurement.interior import _stairs_against_floors    # a stair left undrawn may be anywhere
-        block = description.get("building")               # (#279's refusal, for the routes too)
-        given = block.get("stories_above_grade_plane") if isinstance(block, dict) else None
-        try:
-            stories = _stories_of(description, stated_stories)
-            unread = given is not None and not (type(given) is int or type(given) is float and math.isfinite(given))
-            refused = len(_levels_listed(description)) > 1 or unread or \
-                _above_the_ground(description, reader, ground) or \
-                _stairs_against_floors(description, reader, stories) is not None
-        except (InteriorStop, TypeError, AttributeError, KeyError, ValueError, OverflowError, IndexError):
-            refused = True
-        if refused:
-            out.append(ANYWHERE)
+    elif not stairs and no_stairs_refused(description, stated_stories, ground):     # a stair undrawn: anywhere
+        out.append(ANYWHERE)
     for st in stairs:
         try:
             nosings = st.get("nosings") or []
@@ -428,6 +444,36 @@ def _ways_not_ruled_out(description) -> list:
 
 CLOSE_LEVELS = 90.0                 # in: 7 ft 6 in, levels nearer than this may be one story (occupant_load.CLOSE_FT)
 UNLISTED_LEVEL = "(a level the stairs reach or the stated story count shows that isn't listed)"
+STORIES_SHORT = ("(a story the stated story count shows: the levels drawn make fewer stories, a level with no rooms "
+                 "(a roof) or with only a stair's, an exit's or a penthouse's rooms (a stairway, a lobby or corridor, a "
+                 "mechanical room: BCNYS 1511.2) counted as none and levels under 7 ft 6 in apart (a split level) as "
+                 "few stories as they can be, so a story may be missing from the model, or the stated stories above "
+                 "grade plane may be too many; where neither, the door's load is worked out by hand)")   # (GOD-183)
+# the topmost level with rooms not shown more than a penthouse or an attic holds (BCNYS 1511.2: part of the story
+# below; 202 ATTIC: no story), where only counting it meets the stated count (#644's orchestrator review rounds 1, 2)
+STORIES_PENTHOUSE = ("(a story the stated story count shows: the topmost level drawn may be a penthouse, part of the "
+                     "story below (BCNYS 1511.2), or an attic above the top story (202 ATTIC), since no room on it is "
+                     "shown to be more than they hold (a stairway, a lobby or corridor, a mechanical room: 1511.2.2; "
+                     "storage or a closet under the roof: an attic, 202 ATTIC, Gordium's reading); marking one of its "
+                     "rooms' Gordium: Use (a kitchen, a toilet, Other for a plain room) or a sleeping room settles it, "
+                     "else a story may be missing from the model)")
+# a level whose room floor isn't read (_floor_spans leaves it out): it may be a split level of another, so the stated
+# count is met only by counting it its own story (#644's orchestrator review round 1)
+STORIES_FLOOR_UNREAD = ("(a story the stated story count shows: a room's floor on a level isn't read, so whether that "
+                        "level is a story of its own or a split level of another isn't known; reading the room's floor "
+                        "settles it, else a story may be missing from the model)")
+# the room uses (Gordium: Use, floor.USES) a penthouse may have (BCNYS 1511.2.2, p.435: "Penthouses shall not be used
+# for purposes other than the shelter of mechanical or electrical equipment, tanks, elevators and related machinery,
+# stairways or vertical shaft openings in the roof assembly, including ancillary spaces used to access elevators and
+# stairways"): a way to its stair or elevator (Corridor, Lobby) and a mechanical room (Workroom: room_use.MECHANICAL_USE)
+PENTHOUSE_USES = ("corridor", "lobby", room_use.MECHANICAL_USE)
+# the uses an attic may hold (BCNYS 202 ATTIC, p.34: "The space between the ceiling framing of the top story and the
+# underside of the roof": no story; RCNYS R316.3 counts only a habitable attic): storage under the roof (Accessory
+# storage, Closet), so neither shows the topmost level a story (#644's orchestrator review round 2)
+ATTIC_USES = ("accessory_storage", "closet")
+# the uses that show the topmost level a story, a room of one (not a stair's or an exit's) more than a penthouse or an
+# attic holds: neither a penthouse's (1511.2.2) nor an attic's (202 ATTIC)
+TOP_STORY_USES = tuple(u for u in USES if u not in PENTHOUSE_USES + ATTIC_USES)
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
@@ -476,14 +522,19 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
     # the stories stated above grade plane against the levels listed at or above the way in (the lowest door to
     # outside: a basement below it is no story above grade plane), never every level listed (review round 2)
     entrance = _entrance_elevation(floor, elev)
-    counted = [x for x in listed if entrance is not None and elev.get(x) is not None and elev[x] >= entrance - TOUCH_LEVEL]
+    # the levels listed at or above the way in, every one (a roof too): fewer than the count, a level is missing
+    drawn = [x for x in listed if entrance is not None and elev.get(x) is not None and elev[x] >= entrance - TOUCH_LEVEL]
     n = stated[0] if stated is not None else None
     if isinstance(n, (list, tuple)) and n:                   # a count sent as [n, words] (a list, not a tuple)
         n = n[0]
     if stated is not None and not (isinstance(n, (int, float)) and not isinstance(n, bool)):
         n = math.inf                                         # a count not read: never taken as met
-    if n is not None and n > len(counted) and UNLISTED_LEVEL not in unlisted:
-        unlisted.append(UNLISTED_LEVEL)
+    # stories, never levels (GOD-183): what the levels above make at most (_stories_made); each "maybe" only in the
+    # words of what settles it, the first that would meet the count
+    made = _stories_made(drawn, floor, description, spans, elev)
+    if n is not None and n > made.sure and UNLISTED_LEVEL not in unlisted:
+        unlisted.append(STORIES_FLOOR_UNREAD if n <= made.unread else STORIES_PENTHOUSE if n <= made.top else
+                        STORIES_SHORT if n <= len(drawn) else UNLISTED_LEVEL)
     out = {}
     for lv in listed:
         here = elev.get(lv)
@@ -525,6 +576,101 @@ def _close(levels, spans) -> list:
             groups.append([x])
             top = spans[x][1]
     return groups
+
+
+class _Made(tuple):
+    """_stories_made's: the most stories the levels make (`sure`), and the most were each "maybe" granted in turn:
+    `unread` (every level whose room floor isn't read its own story too), `top` (and the topmost level counted though
+    not shown more than a penthouse or an attic holds)."""
+    sure = property(lambda self: self[0])
+    unread = property(lambda self: self[1])
+    top = property(lambda self: self[2])
+
+
+def _stories_made(levels, floor, description, spans, elev, below=None) -> "_Made":
+    """The most stories above grade plane `levels` (the levels listed at or above the way in) may make, never more
+    (GOD-183, #644's orchestrator review round 1). A story is "that portion of a building included between the upper
+    surface of a floor and the upper surface of the floor or roof next above" (BCNYS 202 STORY), so
+    - a level with no rooms read (a roof, a level drawn bare) makes none;
+    - nor one whose every room is a stair's (stair_rooms.rooms_holding_stairs), an exit's (_is_exit: an exit stair's
+      enclosure) or of a use only a penthouse may have (PENTHOUSE_USES): a stair or mechanical penthouse is "a portion
+      of the story directly below the roof deck on which such penthouses are located" (1511.2);
+    - nor the topmost level, where another stands below it, until a room on it is shown more than a penthouse or an
+      attic holds (_more_than_penthouse): what stands highest may be the roof's penthouse or an attic (202 ATTIC), and
+      counting one meets a stated count with a story missing (`top`);
+    - levels under 7 ft 6 in apart (CLOSE_LEVELS: a split level) make at most as many stories as can be picked from
+      them, each one's lowest floor CLOSE_LEVELS or more above the highest floor of the one before (_most_stories):
+      levels at 0, 5 and 10 ft make two (0 and 10), never one, so a correct split-level house meets its count;
+    - a level whose room floor isn't read (not in `spans`) may be any other's split level: none (`unread`: one).
+    A mezzanine (505.2: "shall not contribute to ... number of stories") is counted as the level it is drawn: no door's
+    load is worked out unless the building states it has no mezzanine (occupant_load DOOR_MEZZANINE), so none can
+    meet the count unseen. `below`: the highest floor (in) of a story beneath `levels` already counted or set aside
+    (none of them closer above it than CLOSE_LEVELS is a story of its own). Plain code."""
+    stories = floor.stories if floor is not None else {}
+    items = {r["id"]: r for r in _listed(description, "rooms") if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    holding = stair_rooms.rooms_holding_stairs(description)
+    kept = [x for x in levels if stories.get(x) is not None and stories[x].rooms
+            and not _penthouse_only(stories[x], items, holding)]
+    heights = sorted({elev[x] for x in kept if elev.get(x) is not None})
+    high = heights[-1] if len(heights) > 1 else None     # (a penthouse stands on a story's roof: one level, none)
+    unproven = [x for x in kept if high is not None and elev.get(x) == high
+                and not _more_than_penthouse(stories[x], items, holding)]
+    sure = [x for x in kept if x not in unproven]
+
+    def most(xs, unread):
+        return _most_stories([x for x in xs if x in spans], spans, below) + \
+            (len([x for x in xs if x not in spans]) if unread else 0)
+    return _Made((most(sure, False), most(sure, True), most(kept, True)))
+
+
+def _most_stories(levels, spans, below=None) -> int:
+    """The most stories the levels may make: as many as can be picked, each one's lowest floor CLOSE_LEVELS or more
+    above the highest floor of the one picked before (or of `below`), picked lowest top first (the greatest number:
+    each pick leaves the most room above it). Every level in `spans`."""
+    count, top = 0, below
+    for x in sorted(levels, key=lambda x: (spans[x][1], spans[x][0])):
+        if top is None or spans[x][0] - top >= CLOSE_LEVELS:
+            count, top = count + 1, spans[x][1]
+    return count
+
+
+def _not_a_room_of_its_own(story, rid, holding) -> bool:
+    """Whether the room may be a stair's (it holds a flight, or where the flights' rooms aren't known, None) or is an
+    exit's (an exit stair's enclosure, _is_exit; one not known taken as one)."""
+    try:
+        exit_room = _is_exit(story, rid)
+    except Stop:
+        exit_room = True
+    return exit_room or (holding is not None and rid in holding)
+
+
+def _penthouse_only(story, items, holding) -> bool:
+    """Whether every room on the level is a stair's, an exit's or of a use only a penthouse may have (PENTHOUSE_USES,
+    stated): the level may be a stair or mechanical penthouse, part of the story below (BCNYS 1511.2)."""
+    return all(_not_a_room_of_its_own(story, rid, holding)
+               or (r is not None and r.use in PENTHOUSE_USES) for rid, r in story.rooms.items())
+
+
+def _more_than_penthouse(story, items, holding) -> bool:
+    """Whether a room on the topmost level is shown more than a penthouse or an attic holds (BCNYS 202 PENTHOUSE: "An
+    enclosed, unoccupiable rooftop structure used for sheltering mechanical and electrical equipment, tanks, elevators
+    and related machinery, stairways, and vertical shaft openings"; 1511.2.2): a room neither a stair's nor an exit's, not stated unoccupied,
+    whose use stated, or read from its function (room_use.read_use; never the one row a mechanical room shares,
+    room_use.MECHANICAL), is one neither may have (TOP_STORY_USES: never storage or a closet, an attic's, 202 ATTIC),
+    or one stated a sleeping room. Other (a plain room) shows it only where the stairs' rooms are known (a stair's
+    room may be marked Other)."""
+    for rid, r in story.rooms.items():
+        item = items.get(rid) or {}
+        if r is None or r.not_occupied or _not_a_room_of_its_own(story, rid, holding):
+            continue
+        if item.get("sleeping") is True:
+            return True
+        fn = function_of(item)                           # (a function not a word reads none)
+        use = r.use if r.use is not None else \
+            (room_use.read_use(item) if isinstance(fn, str) and fn != room_use.MECHANICAL else None)
+        if use in TOP_STORY_USES and (use != room_use.OTHER or holding is not None):
+            return True
+    return False
 
 
 def _entrance_elevation(floor, elev):

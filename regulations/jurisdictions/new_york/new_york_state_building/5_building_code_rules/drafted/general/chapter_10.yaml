@@ -18142,8 +18142,9 @@ rules:
     on each side) are rules of their own; landings (1011.6) a flag of its own. 1011.5.1: the measuring reads the model''s
     treads and nosings, which carry no carpet. A glass handrail follows Section 2407, which isn''t brought in: a material
     the model doesn''t give. A handrail''s own requirements (Section 1014: its height, grip, continuity, extensions, clearance,
-    projections and intermediate handrails) and guards (Section 1015) are their own rules and flags; 1011.4 to 1011.16
-    are each a flag of their own (GOD-132).'
+    projections and intermediate handrails) and guards (Section 1015) are their own rules and flags. Of 1011.4 to
+    1011.16, 1011.5.2, 1011.5.4 and 1011.11 are measured rules (above), 1011.4, 1011.5 and 1011.5.1 are references (no
+    row of their own), and the rest are each a flag of their own, 1011.5.4.1 among them (GOD-132).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1011_2_stair_width
@@ -18526,7 +18527,7 @@ rules:
       != "R-3")) and not stair_in_exit_enclosure
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
       2: Section 1030.14.2), be a stepped aisle (1011.1''s exception), or have its bottom or top riser at a sloping public
-      way, walkway or driveway (1011.5.4.1, under 4 in): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks.'
+      way, walkway or driveway (1011.5.4.1, under 4 in): the first two are Section 1030''s flags; 1011.5.4.1 is a flag of its own (GOD-132). A person checks.'
   for_each: stair
   fixed_on: type
   when_none: not_applicable
@@ -18895,7 +18896,7 @@ rules:
   - when: stair_riser_variation > 0.375 and not stair_in_exit_enclosure
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
       1: Section 1030.14.2), be a stepped aisle (1011.1''s exception), or have its bottom or top riser at a sloping public
-      way, walkway or driveway (exception 3: 1011.5.4.1): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks.'
+      way, walkway or driveway (exception 3: 1011.5.4.1): the first two are Section 1030''s flags; 1011.5.4.1 is a flag of its own (GOD-132). A person checks.'
   for_each: stair
   fixed_on: type
   when_none: not_applicable
@@ -18996,9 +18997,9 @@ rules:
   review_when:
   - when: stair_tread_variation > 0.375 and (not stair_in_exit_enclosure or stair_spiral)
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
-      1: Section 1030.14.2), be a stepped aisle (1011.1''s exception), or have its bottom or top riser at a sloping public
-      way, walkway or driveway (exception 3: 1011.5.4.1): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks. Consistently shaped winders
-      may differ from the flight''s rectangular treads (exception 2).'
+      1: Section 1030.14.2) or be a stepped aisle (1011.1''s exception): both are Section 1030''s flags. A person checks.
+      Consistently shaped winders may differ from the flight''s rectangular treads (exception 2). (Exception 3, 1011.5.4.1,
+      lets only a bottom or top riser vary, never a tread.)'
   for_each: stair
   fixed_on: type
   when_none: not_applicable
@@ -19344,6 +19345,41 @@ rules:
     expect: not_applicable
     note: 'No stair: with none, the rule doesn''t apply.'
   notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_5_4_1_nonuniform_height_risers
+  kind: flag
+  topic: means_of_egress
+  title: "Nonuniform height risers (BCNYS 1011.5.4.1)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 332
+    lines:
+    - 54
+    - 59
+    quote: "1011.5.4.1 Nonuniform height risers. Where the bottom or top riser adjoins a sloping public way, walkway or driveway having an established grade and serving as a landing, the bottom or top riser is permitted to be reduced along the slope to less than 4 inches (102 mm) in height, with the variation in height of the bottom or top riser not to exceed one unit vertical in 12 units horizontal (8-percent slope) of stair width. The nosings at such nonuniform height risers shall have a distinctive marking stripe, different from any other nosing marking provided on the stair flight. The distinctive marking stripe shall be visible in descent of the stair. Marking stripes shall have a width of not less than 1 inch (25 mm) but not more than 2 inches (51 mm)."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "A bottom or top riser at a sloping public way, walkway or driveway serving as a landing may be cut down along the slope to under 4 inches, varying by no more than 1 in 12 across the stair's width, and its nosing then needs a distinctive marking stripe 1 to 2 inches wide, visible going down: the model shows no sloping way at a flight's foot or head, no riser varying along a slope and no stripe, so a person's check (the 1011.5.2 and 1011.5.4 riser rules also send a riser under 4 inches outside an exit enclosure to review)."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-22), GOD-132's follow-up: the one piece of Section 1011 #605 left out (its review, finding 1). A flag of its own: where a flight's bottom or top riser is under 4 inches and the flight isn't shown in an exit enclosure, the 1011.5.2 riser height and 1011.5.4 riser uniformity rules also send it to review."
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1011_5_5_nosing_and_riser_profile
@@ -30014,7 +30050,9 @@ rules:
       an exit is used for and its protection aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Exits comply with 1022 to 1027 and with 1003
     to 1015 as they apply, each a rule or flag of its own (1006.1, 1006.2's own words and 1006.3 to 1006.3.2 aren't brought in
-    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, each its own flag (GOD-132; 1011's stairs section group 7c's rules, 1014 and 1015 7f's), and 1024 to 1027
+    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, 1010.3, 1011.4, 1011.5 and 1011.5.1 as references with no row of their
+    own, 1011.2, 1011.3, 1011.5.2, 1011.5.4 and 1011.11 as measured rules (section group 7c), and the rest each as its own
+    flag (GOD-132); 1014's and 1015's rules and flags are section group 7f's, and 1024 to 1027
     are flags of their own).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -32563,7 +32601,9 @@ rules:
     here. 708 isn't brought in whole (only 708.1 and 708.3 to 708.9, Chapter 7 part c's flags). Exterior exit doors are marked
     in the model, but a door marked at the level of exit discharge doesn't say which exits pass through the lobby or a vestibule
     before it. Of 1003 to 1015, which 1028.1 names, 1006.1, 1006.2's own words and 1006.3 to 1006.3.2 aren't brought in
-    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, each its own flag (GOD-132; 1011's stairs section group 7c's rules, 1014 and 1015 7f's).
+    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, 1010.3, 1011.4, 1011.5 and 1011.5.1 as references with no row of their
+    own, 1011.2, 1011.3, 1011.5.2, 1011.5.4 and 1011.11 as measured rules (section group 7c), and the rest each as its own
+    flag (GOD-132); 1014's and 1015's rules and flags are section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1028_3_exit_discharge_width
