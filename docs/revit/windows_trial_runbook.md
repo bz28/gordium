@@ -111,7 +111,7 @@ lost once: add it again.
 | 8 | Scenes 15 to 17 (left-out objects, terrain mesh, curved lot line), then 18 to 26 (the scenes from the [reading design note](revit_reading_design.md)'s section 7: a house of native elements, a house in a linked model, a model group moved, the picked-lot flow and open property lines, families with no geometry). Then point the add-in at real model 1 (if no architect model has arrived, Snowdon Towers, recorded as provisional): read it, send it, look at the verdicts. Time every stage (section 5) | The Model 1 column (or the Snowdon column) of the Q3 table filled in |
 | 9 | Real models 2 and 3. For each: flat versus curved faces, `UniqueId`s before and after a small edit, units, survey coordinates. Any not yet arrived: its row says so, and Q3 stays open (the trial is not extended for it; Ben decides when it arrives) | The Model 2 and 3 columns filled in, or marked not arrived |
 | 10 | Timing runs: the edit loop on every model in hand (Snowdon Towers too), five repeats each. Re-run `python -m design_checker.conformance` on the Mac with the final recordings | Section 5 complete |
-| 11 to 12 | Spare. Re-record anything that failed; chase the worst timing; test the other Revit version if only one was used | |
+| 11 to 12 | Spare. Re-record anything that failed; chase the worst timing (there is one Revit version to test, 2027, since GOD-123) | |
 | 13 | Write the go / no-go: answer Q1 to Q5 in section 1 with the numbers, list what surprised us, and what the add-in MVP plan must change | The section 5 tables filled in and signed off by Ben |
 | 14 | Commit the recordings and results in a PR (never push to main; Ben merges) and shut the cloud machine down if the section 6 switch was used | PR open |
 
