@@ -511,7 +511,7 @@ def test_every_wrong_value_in_every_slot_is_said_plainly_and_truly():
         problems = []
         # a room whose name isn't text is said by its id: "the room r ...", or a door's side "is 'r', which is a room"
         # (GOD-188: a door's side names its room, by its name where it has one, so a name gone shows there too)
-        if slot == "room name" and not re.search(r"(?:^| )room [br](?: |$)|is '[br]', which is a room", r):
+        if slot == "room name" and not re.search(r"(?:^| )room [br](?: |$)|(?:^| )is '[br]', which is a room", r):
             problems.append("the room not named by its id")
         if re.search(r"gives \d+, not", r) and not isinstance(value, list):
             problems.append("a number given read as a count")
@@ -596,6 +596,20 @@ def test_a_story_area_with_a_room_not_read_names_the_room_never_its_revit_id():
             areas.accessory_area(read(d).stories["L1"], {**USES, LIVING: "day_care"}, [])
         assert stop.value.key == "area_room_not_read"
         assert stop.value.reason.startswith(f"the room {shown} isn't read, so what it adds"), stop.value.reason
+
+
+def test_a_door_onto_an_enclosed_space_sharing_a_rooms_id_never_says_the_rooms_name():
+    """Review round 2 of GOD-188: an enclosed space with no room drawn whose id a room also carries (said on its own
+    stop) is said by its id, never by the room's name beside "no room drawn in it"."""
+    from routes_layouts import room_on_corridor
+    d = room_on_corridor()
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    d["rooms"][0].update(name="LIVING (101-5)", level="L2")             # the room r on another story
+    d["unknown_spaces"] = [{"id": "r", "name": "Space", "level": "L1", "outline": [list(p) for p in
+                                                                                   [(0, 0), (20, 0), (20, 15), (0, 15)]]}]
+    said = _route_reasons(d)
+    assert not [r for r in said if "'LIVING (101-5)', which is an enclosed space" in r], said
+    assert any("is 'r', which is an enclosed space with no room drawn in it" in r for r in said), said
 
 
 def test_no_route_reason_says_a_revit_unique_id_for_a_named_room():

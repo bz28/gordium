@@ -1172,7 +1172,10 @@ def _door(item, reader, story, unknown_ids, stories, raw=((), ())) -> Door:
                 "a room that isn't read" if side in story.rooms and story.rooms[side] is None else
                 "a room on another story" if any(side in s.rooms for s in stories.values() if s is not story) else
                 "not a room given" if side not in story.rooms else "")
-        said = room_words(side, story, stories)          # the room's name, never its raw id (GOD-188)
+        # a room's name, never its raw id (GOD-188); an enclosed space or a side that isn't a room keeps its id, even
+        # where a room shares it (review round 2: never a room's name beside "no room drawn in it")
+        said = room_words(side, story, stories) if what in ("a room that isn't read", "a room on another story") \
+            else side
         if what and unread is None and what in UNREAD_SIDES:
             unread = Stop("door_side", name=name, side=said, what=what)
             continue
