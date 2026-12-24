@@ -17,8 +17,8 @@ runs on both. Revit 2027 runs on .NET 10 (Autodesk's Revit 2027 "What's new",
 Revit 2025 and 2026 are built on .NET 8 ([Autodesk's call for preview testing](https://blog.autodesk.io/call-for-preview-testing-revit-2026-2025-migration-to-net-10/),
 2026-04-29), and a .NET 10 build can't load on .NET 8, so the Nov 5 plan of one .NET 10 build for both doesn't hold
 for Revit 2026 as it first shipped. The same post says Autodesk plans to move Revit 2025 and 2026 to .NET 10 (a
-Revit 2026 preview was tested until 2026-06-03; no release date given), so which runtime the installed Revit 2026
-uses is checked in the Windows trial. The add-in itself now requires Revit 2027 (GOD-123, Ben 2026-12-21: its Revit 2026
+Revit 2026 preview was tested until 2026-06-03; no release date given), so which runtime an installed Revit 2026
+uses would be checked should its build come back (the Windows trial tests Revit 2027 only). The add-in itself now requires Revit 2027 (GOD-123, Ben 2026-12-21: its Revit 2026
 build was dropped, see [The add-in in Revit](#the-add-in-in-revit-windows-only)); the worker client and the reader stay
 built and tested for both (they read no Revit API, and the second build costs a minute of CI), so a Revit 2026 build
 could come back without them changing. The refusal of a key given twice
