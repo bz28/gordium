@@ -178,7 +178,7 @@ def envelope(site: dict, facts: dict, measured: dict, rules: list[dict], margin:
             # an answer overrules a reading the rule's limit is written to (GOD-198): the limit isn't known, so no
             # envelope is drawn rather than one the answer may make too large
             notes.append(f"{rule.get('id')}: an answer overrules Gordium's reading its limit rests on; no envelope "
-                         "drawn until Gordium's rule is updated to your answer")
+                         "drawn until Gordium's rule is updated to the answer")
             return out
         if rule.get("kind") == "flag" or not rule.get("check") or not _applies(rule, measured):
             continue

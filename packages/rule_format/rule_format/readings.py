@@ -226,7 +226,7 @@ def also_decides_problems(rules: list, measure_kinds: dict | None = None) -> lis
 
 OVERRULED = ("{who} answered the question Gordium's reading{where} settles, on {date}: \"{answer}\" Gordium's "
              "rule is still written to its reading (\"{reading}\"), so its result isn't taken until Gordium's rule "
-             "is updated to your answer.")
+             "is updated to the answer.")
 
 
 def _quoted(text) -> str:

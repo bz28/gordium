@@ -175,7 +175,7 @@ def largest_legal_building(site: dict, facts: dict, measured: dict, rules: list[
             return {"floors": [], "stories": None, "height": None, "area": None, "coverage_allowed": None,
                     "limited_by": None, "yards": None, "side_split": None,
                     "notes": [f"{rule.get('id')}: an answer overrules Gordium's reading its limit rests on; no "
-                              "starting building drawn until Gordium's rule is updated to your answer"]}
+                              "starting building drawn until Gordium's rule is updated to the answer"]}
     sized, drawn = _as_drawn(measured)       # coverage on a lot not yet surveyed: from the lot as drawn (said below)
     # the rectangle's sides lie on straight yard lines, so the exact region is used (no rounding margin): the yards
     # come out at their limits, 25'-0" and 10'-0", not a hair over

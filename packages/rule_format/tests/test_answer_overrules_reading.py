@@ -71,7 +71,7 @@ def test_the_reason_names_the_answer_and_the_reading_never_the_formulas_result()
     assert why == ("jane_doe answered the question Gordium's reading settles, on 2026-12-24: \"No: "
                    "measure it as pitched.\" Gordium's rule is still written to its reading (\"A roof under 2 in 12 "
                    "is measured as flat, to its top\"), so its result isn't taken until Gordium's rule is updated to "
-                   "your answer.")
+                   "the answer.")
     assert "redrawn" not in why and "pass" not in why.lower() and "complies" not in why.lower()
 
 

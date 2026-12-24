@@ -128,7 +128,7 @@ def test_a_zoning_rows_pass_on_an_overruled_reading_needs_review(answered_book):
     assert '"Parts below ground count."' in item["reason"], item["reason"]
     # review round 2: the reason is the answer and the reading alone, and nothing of the formula's is shown (its
     # limit, margin, working, the reading it applied), which read as complying with room to spare
-    assert item["reason"].endswith("until Gordium's rule is updated to your answer."), item["reason"]
+    assert item["reason"].endswith("until Gordium's rule is updated to the answer."), item["reason"]
     assert (item["required"], item["margin"], item["detail"]["line"], item["detail"]["calc"]) == ("", "", "", None)
     assert not item.get("delta") and not item.get("how_far") and not item["detail"].get("basis")
     assert ev.status(got, HEIGHT) == present.COMPLIES                     # another rule: untouched
@@ -336,7 +336,7 @@ def test_a_height_bonus_raises_no_yard_an_answer_overrules(monkeypatch, surveyed
     (item,) = ev.rows(got, "R-1b.front_yard")
     assert (item["required"], item["margin"], item["limit_ft"], item["detail"]["line"]) == ("", "", None, "")
     assert not item.get("delta") and not item.get("how_far") and "_overruled" not in item
-    assert item["reason"].endswith("until Gordium's rule is updated to your answer."), item["reason"]
+    assert item["reason"].endswith("until Gordium's rule is updated to the answer."), item["reason"]
 
 
 def test_an_overruled_height_rows_section_draws_no_limit(monkeypatch):
