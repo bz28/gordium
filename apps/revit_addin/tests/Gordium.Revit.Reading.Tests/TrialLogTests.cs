@@ -129,6 +129,9 @@ public sealed class TrialLogTests : IDisposable
         var check = File.ReadAllText(Path.Combine(addin, "CheckProject.cs"));
         Assert.Contains("log[\"answer_file\"] = kept;", check, StringComparison.Ordinal);
         Assert.DoesNotContain("log[\"answer\"] = result.Raw.GetRawText();", check, StringComparison.Ordinal);
+        // the pane's Details names the answer's own file (review round 2)
+        Assert.Contains("return new Ran(prepared, result, words, full, model, kept);", check, StringComparison.Ordinal);
+        Assert.Contains("? $\"Every row: {file}. The answer: {answer}. The request: {Trial.LogPath()}\"", check, StringComparison.Ordinal);
         var trial = File.ReadAllText(Path.Combine(addin, "Trial.cs"));
         Assert.Contains("TrialLog.Append(LogPath(), ", trial, StringComparison.Ordinal);
         Assert.DoesNotContain("AppendAllText", trial, StringComparison.Ordinal);
