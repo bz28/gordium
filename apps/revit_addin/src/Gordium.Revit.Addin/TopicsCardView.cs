@@ -58,7 +58,7 @@ internal static class TopicsCardView
         foreach (var key in keys)
         {
             var words = card.Choice.NameOf(key, card.Catalog);
-            var chip = new C.Primitives.ToggleButton
+            var chip = new ClickToggle
             {
                 Content = EntryView.Typed(new C.TextBlock { Text = key == CheckSetCatalog.All ? "All" : words }, Caption),
                 // asked once (Ben's decision 2): no phase pressed until the architect picks one
@@ -86,7 +86,7 @@ internal static class TopicsCardView
         line.ColumnDefinitions.Add(new C.ColumnDefinition { Width = W.GridLength.Auto });
         line.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
         line.ColumnDefinitions.Add(new C.ColumnDefinition { Width = W.GridLength.Auto });
-        var box = new C.CheckBox
+        var box = new ClickTick
         {
             IsChecked = t.On, VerticalAlignment = W.VerticalAlignment.Top, Margin = new W.Thickness(0, 2, 6, 0),
             Tag = "set:" + t.Set.Key, ToolTip = t.Set.Covers,

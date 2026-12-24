@@ -2593,7 +2593,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _filter = ListFilter.All;
             foreach (var view in ResultViewList.SwitchFor(_content.Model.Views.Sets is not null))
             {
-                var b = new C.Primitives.ToggleButton
+                var b = new ClickToggle
                 {
                     Content = Typed(new C.TextBlock { Text = ResultViewList.Words(view) }, Caption), IsChecked = view == _view,
                     Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 0, 4),
@@ -2616,7 +2616,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             // each filter says how many results it shows (the intuitive pane, change 7)
             W.UIElement words = Typed(new C.TextBlock { Text = $"{chip.Words} {PaneWords.FilterCount(_placed, chip.Filter)}", VerticalAlignment = W.VerticalAlignment.Center }, Caption);
-            var button = new C.Primitives.ToggleButton
+            var button = new ClickToggle
             {
                 Content = chip.Status is { } s ? WithGlyph(s, words, size: 11) : words, IsChecked = chip.Filter == _filter,
                 Padding = new W.Thickness(7, 1, 8, 1), Margin = new W.Thickness(0, 0, 4, 4),
@@ -2643,7 +2643,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private C.Primitives.ToggleButton SearchToggle(W.Thickness margin)
     {
-        var search = new C.Primitives.ToggleButton
+        var search = new ClickToggle
         {
             Content = Typed(new C.TextBlock { Text = "Search" }, Caption), Padding = new W.Thickness(7, 1, 8, 1), Margin = margin,
             ToolTip = "Search rules, sections and elements (Ctrl+F)", IsChecked = _searchBox?.Visibility == W.Visibility.Visible, Tag = SearchTag,
@@ -3685,7 +3685,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             {
                 // the line wraps (Europa's live check, 2026-12-07: a string as Content is one line, and "Accessory
                 // storage or mechanical equipment room" was cut off at the dialog's edge, unread)
-                var b = new C.CheckBox { Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap },
+                var b = new ClickTick { Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap },
                                          IsChecked = true, Tag = r.Id, Margin = new W.Thickness(0, 2, 0, 2) };
                 boxes.Add(b);
                 list.Children.Add(b);
@@ -3761,7 +3761,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var boxes = new List<C.CheckBox>();
         foreach (var s in shown)
         {
-            var b = new C.CheckBox { Content = new C.TextBlock { Text = Reading.NotAStairReadings.Line(s), TextWrapping = W.TextWrapping.Wrap },
+            var b = new ClickTick { Content = new C.TextBlock { Text = Reading.NotAStairReadings.Line(s), TextWrapping = W.TextWrapping.Wrap },
                                      IsChecked = true, Tag = s.Id, Margin = new W.Thickness(0, 2, 0, 2) };
             boxes.Add(b);
             list.Children.Add(b);
