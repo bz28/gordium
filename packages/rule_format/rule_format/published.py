@@ -649,7 +649,17 @@ def frozen(folder: Path, book: Path, repo: Path = REPO, memo: dict | None = None
         why = [f"{_shown(certificate_path(folder, book))} can't be checked ({type(e).__name__}: {e}): run {PUBLISH}"]
     if why:
         return {"problems": why, "documents": {}, "kinds": {}, "book": None}
-    return {"problems": [], "documents": result["documents"], "kinds": result["kinds"], "book": book_files}
+    return {"problems": [], "documents": result["documents"], "kinds": result["kinds"], "book": book_files,
+            "hashes": _hashes(cert)}
+
+
+def _hashes(cert: dict) -> dict:
+    """{repo path: sha256 (None: absent)} of every file a certificate is of: its inputs, its validator's files, its
+    rulebook and rule files (the worker holds each against the files it started with: revalidation.status)."""
+    out = {**cert["inputs"], **cert["validator"], cert["book"]["path"]: cert["book"]["sha256"]}
+    for f in cert["book"].get("rule_files") or []:
+        out[f["path"]] = f["sha256"]
+    return out
 
 
 def _read(folder: Path, book: Path, repo: Path, memo: dict | None = None) -> tuple[list[str], dict | None, dict | None]:

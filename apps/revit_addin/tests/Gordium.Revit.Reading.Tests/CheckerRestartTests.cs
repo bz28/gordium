@@ -155,7 +155,7 @@ public sealed class CheckerRestartTests
             {
                 var e = await Assert.ThrowsAsync<WorkerRefusedException>(() => restart.AskAsync(old, Request, sent.Ask).WaitAsync(TimeSpan.FromSeconds(60)));
                 Assert.True(e.FilesChanged);
-                Assert.StartsWith("Gordium's files changed while Revit was open: close and reopen Revit", e.Error, StringComparison.Ordinal);
+                Assert.StartsWith("Gordium's files changed after it started: close and reopen Revit", e.Error, StringComparison.Ordinal);
             }
             Assert.Equal(CheckerRestart.StillChanged, restart.LogFields()!["failed"]);
             Assert.Single(fresh.Calls);

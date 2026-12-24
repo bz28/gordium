@@ -69,12 +69,13 @@ class _Disk:
 def worker():
     """Re-validation on, as `python -m design_checker serve` turns it on; off and finished afterwards."""
     with revalidation._lock:
-        revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None, pending=set())
+        revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None, pending=set(), asked={},
+                                   held=None)
     yield
     revalidation.stop()
     assert revalidation.wait(30)
     with revalidation._lock:
-        revalidation._state.update(failed={}, files=None, changed=None, looked=None)
+        revalidation._state.update(failed={}, files=None, changed=None, looked=None, pending=set(), asked={}, held=None)
 
 
 def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_the_full_rows(monkeypatch, tmp_path,
@@ -87,8 +88,10 @@ def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_th
     # meanwhile: one needs-review item saying so plainly, no row of this law at all (so none passes)
     assert [(i["name"], i["status"]) for i in mine] == [("Egress rules: being re-validated", present.REVIEW)]
     assert mine[0]["reason"].startswith("Rules being re-validated: review for now.")
-    assert "Check again in a few minutes" in mine[0]["reason"] and "no certificate at" in mine[0]["reason"]
+    assert "Run the check again in a few minutes" in mine[0]["reason"] and "no certificate at" in mine[0]["reason"]
     assert "run python -m rule_format publish" not in mine[0]["reason"]         # the worker is already publishing
+    # and the pane's line under the verdict says what to do (Revit CodeBookRun.DownOf reads `down`)
+    assert mine[0]["down"] == egress.REVALIDATING_DOWN == "its rules are being re-validated, run the check again in a few minutes"
     # still a dropped law: no recorder keeps it as the checker's answer
     dropped = during[recorders.DROPPED]
     assert [(d["law"], d.get("revalidation")) for d in dropped] == [(RESIDENTIAL, revalidation.RUNNING)]
@@ -137,6 +140,13 @@ def test_a_law_still_not_current_after_a_publish_that_said_nothing_is_failed_not
         mine = _mine(check_site(_site(), dict(FACTS), interior=house))
         assert mine[0]["name"] == "Egress rules" and "couldn't be validated (" in mine[0]["reason"]
         assert "no certificate at" in mine[0]["reason"] and disk.calls == [1]
+    # and tried again later, never failed for good: a file no watch counts (an Office owner file a certificate lists,
+    # GOD-191) can make it so and go again unseen (skeptic round of #653)
+    key = revalidation._key(disk.folder, disk.book)
+    assert revalidation._state["failed"][key][1] < float("inf")
+    monkeypatch.setattr(revalidation, "_now", lambda: revalidation.time.monotonic() + 10 ** 6)
+    disk.stale = False
+    assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
 
 
 def _watching(monkeypatch, tmp_path):
@@ -145,17 +155,28 @@ def _watching(monkeypatch, tmp_path):
     root = tmp_path / "repo"
     code = root / "packages/model_measurement/model_measurement/plugin_measuring.py"   # one imported only at a check
     law = root / "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"
-    for f, text in ((code, "old = 1\n"), (law, "- id: r310\n  verdict: not_stricter\n"),
-                    (root / "docs/research/a.md", "# A\n")):
+    for f, real in ((code, REPO / "packages/model_measurement/model_measurement/plugin_measuring.py"),
+                    (law, REPO / "regulations/jurisdictions/new_york/new_york_state/records/"
+                                 "rcnys_rules_appendix_bo_can_tighten.yaml"), (root / "docs/research/a.md", None)):
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(text, encoding="utf-8")
+        f.write_bytes(real.read_bytes() if real else b"# A\n")     # the real bytes: the certificates are of them
     monkeypatch.setattr(revalidation, "REPO", root)
     monkeypatch.setattr(revalidation, "LOOKED_S", 0.0)
     files = revalidation._files_now()
     assert len(files) == 3
     with revalidation._lock:
-        revalidation._state["files"] = files
+        # the certificates' files held against the real repo's, as the worker started with them (status: `hashes`)
+        revalidation._state.update(files=files, held=_real_files())
     return root, code, law
+
+
+_REAL: dict = {}
+
+
+def _real_files() -> dict:
+    if not _REAL:
+        _REAL.update(revalidation.watched.files_now())
+    return dict(_REAL)
 
 
 def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_says_restart(monkeypatch, tmp_path,
@@ -177,15 +198,17 @@ def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_s
         found = egress.laws(ITHACA)["laws"]
         assert all(x["rules"] == [] and x["revalidation"]["state"] == revalidation.CHANGED for x in found)
         # FilesChanged: the worker's answer says "restart" beside the words (GOD-189: Revit restarts its worker)
-        with pytest.raises(revalidation.FilesChanged, match=r"^Gordium's files changed while Revit was open: close and "
-                                                            r"reopen Revit to check with them\. The zoning rules .*can_tighten"):
+        with pytest.raises(revalidation.FilesChanged, match=r"^Gordium's files changed after it started: close and "
+                                                            r"reopen Revit \(or Rhino\) to check with them\. The zoning "
+                                                            r"rules .*can_tighten"):
             check_site(_site(), dict(FACTS), interior=house)
         assert revalidation.wait(0) and disk.calls == [1]          # never published from files it doesn't hold
     mine = egress._law_items({**found[0], "short": "Egress"}, None, {}, {}, [], {})
     assert [(i["name"], i["status"]) for i in mine] == [("Egress rules: restart to use them", present.REVIEW)]
-    assert mine[0]["reason"].startswith("Gordium's files changed while Revit was open: close and reopen Revit to check "
-                                        "with them. ")
+    assert mine[0]["reason"].startswith("Gordium's files changed after it started: close and reopen Revit (or Rhino) to "
+                                        "check with them. ")
     assert "can_tighten" in mine[0]["reason"]
+    assert mine[0]["down"] == "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them"
 
 
 def test_a_refusal_because_the_files_changed_says_restart_in_the_answer_and_no_other_does(monkeypatch):
@@ -238,9 +261,11 @@ def test_a_spreadsheet_or_document_open_beside_the_files_never_says_restart(monk
     "~$name" beside it, an editor's backup "name~" or autosave "#name#", never count."""
     disk = _Disk(monkeypatch, tmp_path)
     root, code, law = _watching(monkeypatch, tmp_path)
-    for name in ("~$ithaca_city_rules.xlsx", "can_tighten.yaml~", "#can_tighten.yaml#"):
+    for name in ("~$ithaca_city_rules.xlsx", "~$notes.DOCX", "can_tighten.yaml~", "#can_tighten.yaml#"):
         (law.parent / name).write_bytes(b"owner")
     assert revalidation.changed_since_start() == []
+    (law.parent / "~$x.yaml").write_text("- id: r1\n", encoding="utf-8")       # read by the rule compile (#656)
+    assert revalidation.changed_since_start() == ["regulations/jurisdictions/new_york/new_york_state/records/~$x.yaml"]
     disk.go.set()
 
 
@@ -275,7 +300,7 @@ def test_a_copy_that_kept_a_files_old_time_and_size_is_caught_before_any_publish
     assert revalidation.wait(30) and disk.calls == []          # but the full read first says changed: none
     found = egress.laws(ITHACA)["laws"]
     assert all(x["rules"] == [] and x["revalidation"]["state"] == revalidation.CHANGED for x in found)
-    with pytest.raises(revalidation.FilesChanged, match=r"^Gordium's files changed while Revit was open.*can_tighten"):
+    with pytest.raises(revalidation.FilesChanged, match=r"^Gordium's files changed after it started.*can_tighten"):
         check_site(_site(), dict(FACTS), interior=house)
 
 
@@ -289,8 +314,8 @@ def test_files_that_cant_be_read_say_so_not_that_they_changed(monkeypatch, tmp_p
     monkeypatch.setattr(revalidation, "_files_now", unreadable)
     law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
     mine = egress._law_items({**law, "short": "Egress"}, None, {}, {}, [], {})
-    assert mine[0]["reason"].startswith("Gordium couldn't read its own files while Revit was open: close and reopen "
-                                        "Revit to check with them. ")
+    assert mine[0]["reason"].startswith("Gordium couldn't read its own files after it started: close and reopen "
+                                        "Revit (or Rhino) to check with them. ")
     disk.stale = False                  # a current certificate: its one problem is the files' state
     law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
     assert law["rules"] == [] and law["problems"] == [
@@ -387,7 +412,7 @@ def test_a_zoning_certificate_out_of_date_refuses_the_check_saying_it_is_being_r
         state["stale"] = False
         return []
     monkeypatch.setattr(published, "ensure", ensure)
-    with pytest.raises(ValueError, match=r"^Rules being re-validated: the zoning rules .* Check again in a few minutes") as e:
+    with pytest.raises(ValueError, match=r"^Rules being re-validated: the zoning rules .* Run the check again in a few minutes") as e:
         check_site(_site(), dict(FACTS), interior=house)
     assert "run python -m rule_format publish" not in str(e.value)        # the worker is already publishing
     go.set()
@@ -424,13 +449,13 @@ print(json.dumps(sorted(opened)))
 def test_every_file_a_check_reads_is_one_the_worker_watches(tmp_path):
     """The restart rule is only as safe as what it watches: a file a check reads that isn't watched could change under
     a running worker unseen (the false pass of review round 3). In a fresh Python (so its imports' reads, and every
-    lru_cache's first read, are seen), both apartments' Revit requests (zoning, the Building Code, the Existing Building
-    Code) and the Setup form's options with its codes and topics: every repo file opened is watched, but the requests
+    lru_cache's first read, are seen), the twelve-unit apartment's Revit request (zoning, the Building Code, the
+    Existing Building Code; it reads every file the four-unit's does, and more) and the Setup form's options with its codes and topics: every repo file opened is watched, but the requests
     themselves, compiled code, the certificates (checked against their files every time) and the parse cache (kept by
     the sha256 of the text it read)."""
     import subprocess
     requests = [REPO / f"test_data/test_sites/new_york/ithaca_city/{b}/revit_check_site_request.json"
-                for b in ("four_unit_apartment", "twelve_unit_apartment")]
+                for b in ("twelve_unit_apartment",)]      # reads every file the four-unit's does, and more
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(str(p) for p in sorted((REPO / "packages").glob("*"))
                                                       if (p / p.name).is_dir()))
     done = subprocess.run([sys.executable, "-c", _AUDIT, str(HOUSE), *map(str, requests)], capture_output=True, cwd=str(REPO),
@@ -572,3 +597,170 @@ def test_a_file_whose_time_is_ahead_of_the_clock_is_not_said_written_since_the_s
     assert revalidation.changed_since_start() == []
     disk.go.set()
     assert revalidation.wait(30)
+
+
+def test_a_law_out_of_date_to_a_check_but_current_to_the_re_validation_is_failed_not_running_forever(
+        monkeypatch, tmp_path, worker):
+    """A rulebook named another way (its case on Windows, a ".."): frozen() says stale, the run finds it current. Said
+    why and tried again later, never "being re-validated" at every check with a full read of the files each time."""
+    disk = _Disk(monkeypatch, tmp_path)
+    disk.stale = False                                          # current to the run
+    seen = ["the rulebook changed: r-1a.yaml"]                  # out of date to the check
+    assert revalidation.status(disk.folder, disk.book, seen)["state"] == revalidation.RUNNING
+    assert revalidation.wait(30) and disk.calls == []
+    assert revalidation.status(disk.folder, disk.book, seen) == {"state": revalidation.FAILED, "why": seen}
+    assert revalidation.wait(0)                                 # and no run started for it
+    disk.go.set()
+
+
+def test_the_worker_looks_at_its_files_before_it_imports_any_of_gordium():
+    """__main__ takes the snapshot (FIRST_LOOK, rule_format/watched.py loaded by its path) before its first import of
+    Gordium's, which reads some files: what those imports read is what it looked at, or a change the next look finds
+    (a save or a time-keeping copy landing while it loads; skeptic round of #653). watched.py imports nothing of
+    Gordium's."""
+    import ast
+    main = ast.parse((REPO / "packages/design_checker/design_checker/__main__.py").read_text(encoding="utf-8"))
+    ours = {"rule_format", "design_checker", "model_measurement", "project_report", "site_lookup", "envelope_builder"}
+    order = []
+    for node in main.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "FIRST_LOOK" for t in node.targets):
+            order.append("look")
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [node.module or ""] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names]
+            if any(n.split(".")[0] in ours for n in names):
+                order.append("import")
+    assert order and order[0] == "look", order
+    tree = ast.parse((REPO / "packages/rule_format/rule_format/watched.py").read_text(encoding="utf-8"))
+    imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    imported |= {(n.module or ".").split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    assert imported <= {"hashlib", "os", "pathlib"}, imported
+
+
+def test_a_file_changed_while_the_worker_loads_says_restart(monkeypatch, tmp_path, worker):
+    """The snapshot taken before the imports (start(first=...)); a file then replaced while it loads, even by a copy
+    that kept an old time: its next look says changed, nothing published."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    first = revalidation._files_now()
+    with revalidation._lock:
+        revalidation._state.update(files=None, changed=None)
+    law.write_text("- id: r310\n  verdict: is_stricter\n", encoding="utf-8")
+    os.utime(law, ns=(10 ** 18, 10 ** 18))                      # an old time, kept by the copy
+    revalidation.start(None, first)
+    assert revalidation.changed_since_start() == [
+        "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"]
+    assert revalidation.wait(30) and disk.calls == []
+    disk.go.set()
+
+
+def test_a_first_look_that_couldnt_read_the_files_says_so(monkeypatch, tmp_path, worker):
+    disk = _Disk(monkeypatch, tmp_path)
+    with revalidation._lock:
+        revalidation._state.update(files=None, changed=None)
+    revalidation.start(None, PermissionError("locked"))
+    got = revalidation.status(disk.folder, disk.book, [])
+    assert got["state"] == revalidation.CHANGED and revalidation.restart_words(got["why"]) == revalidation.UNREADABLE_WORDS
+    disk.go.set()
+
+
+def test_a_current_certificate_of_files_other_than_the_worker_started_with_says_restart(monkeypatch, tmp_path, worker):
+    """Whoever published it and whenever (another process within the 2 s between looks, a file changed and changed
+    back during this worker's own publish, a copy that kept a file's time and size): a certificate is used only if every
+    file it is of has the bytes this worker started with (frozen()'s `hashes` against the start's), else every law says
+    to restart (skeptic round of #653)."""
+    disk = _Disk(monkeypatch, tmp_path)
+    disk.stale = False
+    got = published.frozen(disk.folder, disk.book)
+    assert got["problems"] == [] and got["hashes"]
+    files = revalidation._files_now()
+    with revalidation._lock:
+        revalidation._state["files"] = files
+    assert revalidation.status(disk.folder, disk.book, [], got["hashes"]) is None          # its files: used
+    name = next(n for n in got["hashes"] if n.endswith(".yaml"))
+    other = {**got["hashes"], name: "0" * 64}                    # a certificate of another version of one file
+    # an Excel owner file a certificate counts (its place folder's, until GOD-191) is no file the worker holds: never
+    # a restart for it (round 5 of #653: opening the rules spreadsheet would say restart)
+    owner = {**got["hashes"], "regulations/jurisdictions/new_york/ithaca_city/~$ithaca_city_rules.xlsx": "1" * 64}
+    assert revalidation.status(disk.folder, disk.book, [], owner) is None
+    found = revalidation.status(disk.folder, disk.book, [], other)
+    assert found == {"state": revalidation.CHANGED, "why": [name]}
+    law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
+    assert law["rules"] == []                                    # and it stands for every law
+    disk.go.set()
+
+
+def test_a_check_asked_during_a_run_is_not_failed_by_the_next_one(monkeypatch, tmp_path, worker):
+    """A law a check finds stale while a run publishes it is told RUNNING, not remembered: the next run (of another
+    law) never fails it with the old mid-publish problems (skeptic round of #653)."""
+    disk = _Disk(monkeypatch, tmp_path)
+    assert revalidation.status(disk.folder, disk.book, ["stale"])["state"] == revalidation.RUNNING   # run 1 starts
+    assert revalidation.status(disk.folder, disk.book, ["stale, mid-publish"])["state"] == revalidation.RUNNING
+    disk.go.set()
+    assert revalidation.wait(30)
+    assert revalidation._state["asked"] == {}
+    revalidation._run()                                          # a later run: L current, nothing asked
+    assert revalidation._key(disk.folder, disk.book) not in revalidation._state["failed"]
+
+
+def test_a_same_size_edit_within_the_clock_tick_of_a_look_is_still_found(monkeypatch, tmp_path, worker):
+    """A file touched with its bytes the same, looked at, then edited to the same size within one clock tick (its time
+    and size those of the look): found at the next look, as each look reads against the start's times, never an earlier
+    look's (round 6 of #653: a look that kept its own times missed it for good)."""
+    root, code, law = _watching(monkeypatch, tmp_path)
+    tick = 10 ** 18
+    os.utime(law, ns=(tick, tick))
+    assert revalidation.changed_since_start() == []
+    size = law.stat().st_size
+    law.write_bytes(law.read_bytes().replace(b"not_stricter", b"is_stricter_"))     # other bytes, the same size
+    os.utime(law, ns=(tick, tick))
+    assert law.stat().st_size == size
+    assert revalidation.changed_since_start() == [
+        "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"]
+
+
+def test_the_revit_failure_card_knows_the_checkers_restart_and_re_validating_words():
+    """The Revit add-in tells the zoning refusals apart by how they start (CheckFailures.cs RestartWords,
+    RevalidatingWords): each of the worker's restart words starts with one of them, and zoning's re-validating refusal
+    with the other, so the card says what to do (round 5 of #653)."""
+    import re
+    cs = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/CheckFailures.cs").read_text(encoding="utf-8")
+    block = cs[cs.index("RestartWords ="):cs.index("];", cs.index("RestartWords ="))]
+    starts = re.findall(r'"([^"]+)"', block)
+    assert len(starts) == 3
+    for words in (revalidation.RESTART_WORDS, revalidation.UNREADABLE_WORDS, revalidation.STOPPED_WORDS):
+        assert sum(words.startswith(s) for s in starts) == 1, words
+    revalidating = re.search(r'RevalidatingWords = "([^"]+)"', cs)[1]
+    report = (REPO / "packages/project_report/project_report/report.py").read_text(encoding="utf-8")
+    assert f'raise ValueError(f"{revalidating}: the zoning rules' in report
+
+
+def test_the_names_every_walk_leaves_out_are_one_rule_in_watched_and_rulebook():
+    """rulebook re-exports watched.py's GENERATED_NAMES, GENERATED_SUFFIXES, PUBLISHED_SUFFIX and generated_name, the
+    very objects: an edit of one (#656 adds Office owner files to generated_name) can't leave the other behind."""
+    from rule_format import rulebook, watched
+    for name in ("GENERATED_NAMES", "GENERATED_SUFFIXES", "PUBLISHED_SUFFIX", "generated_name"):
+        assert getattr(rulebook, name) is getattr(watched, name), name
+    assert published._left_out is watched.generated_name
+    text = (REPO / "packages/rule_format/rule_format/rulebook.py").read_text(encoding="utf-8")
+    assert "def generated_name" not in text and "GENERATED_NAMES = " not in text      # one copy only
+
+
+def test_the_pane_line_of_each_restart_reads_without_brackets_or_a_second_colon():
+    """Each restart's words (changed, unreadable, stopped) as the pane's line under the verdict: a comma, no brackets
+    of their own inside the pane's (round 8 of #653)."""
+    assert [egress._down_of(w) for w in (revalidation.RESTART_WORDS, revalidation.UNREADABLE_WORDS,
+                                          revalidation.STOPPED_WORDS)] == [
+        "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them",
+        "Gordium couldn't read its own files after it started, close and reopen Revit or Rhino to check with them",
+        "Gordium's check of its files after publishing rules didn't finish, close and reopen Revit or Rhino to check "
+        "with them"]
+
+
+def test_the_revit_tests_and_renders_feed_the_pane_the_words_egress_says():
+    """The C# tests and pane renders of the line under the verdict use egress's own `down` words, typed there by hand:
+    a later change of them here fails this, not only a look at a render (round 9 of #653)."""
+    words = [egress.REVALIDATING_DOWN, egress._down_of(revalidation.RESTART_WORDS)]
+    for path in ("apps/revit_addin/tests/Gordium.Revit.Reading.Tests/CodeBookRowsTests.cs",
+                 "apps/revit_addin/tools/pane_renders/Program.cs"):
+        text = (REPO / path).read_text(encoding="utf-8")
+        assert all(f'"{w}"' in text for w in words), path

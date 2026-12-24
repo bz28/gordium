@@ -97,7 +97,7 @@ def dropped(state):
                               "why": ["packages/x.py"], "revalidation": state}]}
 
 
-CHANGED_WORDS = "Gordium's files changed while Revit was open: close and reopen Revit to check with them"
+CHANGED_WORDS = "Gordium's files changed after it started: close and reopen Revit (or Rhino) to check with them"   # revalidation.RESTART_WORDS
 
 # the answer to the request after hello, by mode: a function of the request's id giving the line written
 SECOND = {

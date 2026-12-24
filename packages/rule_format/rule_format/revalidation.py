@@ -22,12 +22,17 @@ behind its back.
   every law, current or not, is one needs-review item saying to restart (CHANGED): rules are never checked by a
   worker holding another version of the code or of the law. The look is every watched file's size and time (its
   bytes read only where one differs), at most once every LOOKED_S, and once a change is found it stands; before any
-  publish every file is read again whatever its time (a copy that kept the old time and size); a file written after
-  the process began (`start(since_ns)`), which its imports may have read before the snapshot, counts as changed; what
-  an editor or Office writes beside an open file (Excel's "~$name") never counts.
-- A law the last re-validation couldn't make current is said so with why (FAILED). Its rules refused, or nothing said
-  of it, it stays so (its files can't change without the worker saying to restart); a publish that failed of itself
-  (a write refused, the lock, a compile that crashed) is tried again after RETRY_S, then twice as long each time.
+  publish every file is read again whatever its time (a copy that kept the old time and size), and while one runs
+  every law is held back until they are read again after it; the worker takes its snapshot before it imports any of
+  Gordium (`start(first=...)`: watched.py, loaded by its path), and a file written after the process began counts as
+  changed; a current certificate is used only if every file it is of (frozen()'s `hashes`) has the bytes the worker
+  started with, whoever published it. What an editor or Office writes beside an open file (Excel's "~$name.xlsx")
+  never counts. Left: Python's compiled-code cache, which trusts a source's time to the second and its size (two
+  same-size saves of one .py within a second); the source is what is watched.
+- A law the last re-validation couldn't make current is said so with why (FAILED). Its rules refused, it stays so (its
+  files can't change without the worker saying to restart); a publish that failed of itself (a write refused, the
+  lock, a compile that crashed), or one that left it not current with nothing said, is tried again after RETRY_S, then
+  twice as long each time; one a check finds stale but the run current (a rulebook named another way) after RETRY_S.
 """
 
 import os
@@ -37,28 +42,31 @@ import time
 from pathlib import Path
 
 from . import published
-from .rulebook import REPO, generated_name
+from . import watched
+from .rulebook import REPO
+from .watched import OFFICE, WATCHED, WRITTEN, _open_beside  # noqa: F401  (the watch: watched.py)
 
 RUNNING = "running"
 FAILED = "failed"
 CHANGED = "changed_since_start"
 RETRY_S = 120.0                 # a publish that failed of itself (not the law's rules) is tried again after this, doubled
 LOOKED_S = 2.0                  # a look at the files stands this long: one check asks for each law it runs
-WATCHED = ("packages", "regulations", "docs/research")      # what the worker holds read: its code, the law, the reports
-WRITTEN = (".pyc", ".pyo", ".tmp")                          # what Python and publish write beside them (never read)
-# what an editor or Office writes beside a file it has open (never read): Excel's and Word's owner file "~$name", a
-# backup "name~", an autosave "#name#" (the rules spreadsheet, regulations/.../ithaca_city_rules.xlsx, is opened to read)
-OPEN_BESIDE = ("~$", "#")
 UNREADABLE = "Gordium's files couldn't be read"
 # the pane's words, the same for every law (design_checker/egress.py) and zoning's refusal (project_report/report.py)
-RESTART_WORDS = "Gordium's files changed while Revit was open: close and reopen Revit to check with them"
-UNREADABLE_WORDS = "Gordium couldn't read its own files while Revit was open: close and reopen Revit to check with them"
+# the words name no one host: the Rhino plugin runs the same worker (round 5 of #653)
+RESTART_WORDS = "Gordium's files changed after it started: close and reopen Revit (or Rhino) to check with them"
+UNREADABLE_WORDS = ("Gordium couldn't read its own files after it started: close and reopen Revit (or Rhino) to check "
+                    "with them")
 STOPPED = "Gordium's check of its files after publishing rules didn't finish"
-STOPPED_WORDS = STOPPED + " while Revit was open: close and reopen Revit to check with them"
+STOPPED_WORDS = STOPPED + ": close and reopen Revit (or Rhino) to check with them"
 
 _now = time.monotonic
 _lock = threading.Lock()
-_state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": None, "looked": None, "pending": set()}
+_state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": None, "looked": None, "pending": set(),
+          "asked": {}, "held": None}
+# held: what a certificate's files are held against where it isn't the start's snapshot (`files`; a test's own)
+# asked: {_key: the problems a check saw} of each law a check found not current and was told RUNNING: one the next run
+# finds current all the same (a rulebook named another way: its case, a "..") is failed with why, never RUNNING forever
 # pending: the _key of every law while a re-validation runs (ensure() rewrites every book of a folder it publishes, and
 # looks again under the lock, so any may get a new certificate): RUNNING even once its new certificate is in place
 # (each is put in place as it finishes), until every watched file has been read again after the publish
@@ -80,19 +88,29 @@ def restart_words(why: list) -> str:
         else RESTART_WORDS
 
 
-def start(since_ns: int | None = None) -> None:
+def start(since_ns: int | None = None, first=None) -> None:
     """Turn re-validation on for this process, note the files it starts with, and publish whatever is missing or stale
     now (the worker, as it starts: in the background, never before it answers `hello`). `since_ns`: when the process
     began (time.time_ns(), before it imported any of Gordium): a file written since, read at import before this
     snapshot, may differ from what the process holds, so it is said changed; one whose time is later than the snapshot
     itself is not one written in that window (a zip's or a fast clock's time ahead), so it isn't (else every restart
     would say restart again). Never raises: files that can't be read are said changed (every law then says to
-    restart)."""
+    restart). `first`: the watched files as the process found them before it imported any of Gordium (the worker,
+    design_checker/__main__.py: watched.files_now()): its snapshot, so what it read at import is what it looked at, or
+    a change the next look finds; an Exception there: files that couldn't be read."""
     try:
-        files = _files_now()
-        taken = time.time_ns()
-        later = sorted(f for f, (mtime, _, _) in files.items() if since_ns is not None and since_ns < mtime <= taken)
-        changed = later or None
+        if isinstance(first, Exception):
+            raise first
+        if first is not None:           # and one written after the process began, read as it loaded (__main__.py)
+            files = first
+            changed = sorted(f for f, (mtime, _, _) in files.items()
+                             if since_ns is not None and since_ns < mtime <= time.time_ns()) or None
+        else:
+            files = _files_now()
+            taken = time.time_ns()
+            later = sorted(f for f, (mtime, _, _) in files.items()
+                           if since_ns is not None and since_ns < mtime <= taken)
+            changed = later or None
     except Exception as e:
         files, changed = {}, [f"{UNREADABLE} ({type(e).__name__}: {e})"]
         print(f"re-validation off: {changed[0]}", file=sys.stderr)
@@ -120,7 +138,7 @@ def wait(timeout: float | None = None) -> bool:
     return True
 
 
-def status(folder, book, problems) -> dict | None:
+def status(folder, book, problems, hashes: dict | None = None) -> dict | None:
     """For a law whose certificate frozen() gave `problems` (none: current): None where this process doesn't
     re-validate, or a current certificate with nothing to say; {"state": CHANGED, "why": [...]} for every law, current
     or not, once Gordium's files changed on disk since this process started (the caller drops it: its rules aren't
@@ -142,7 +160,20 @@ def status(folder, book, problems) -> dict | None:
     if not problems:
         try:
             with _lock:
+                if _state["changed"]:   # found since the look above (by a run's read after its publish): it stands
+                    return {"state": CHANGED, "why": list(_state["changed"])}
                 pending = _key(folder, book) in _state["pending"]
+                files = _state["held"] if _state["held"] is not None else _state["files"]
+                # a current certificate is of exactly the files this process started with, whoever published it and
+                # whenever (frozen(): `hashes`), else every law says to restart: never one of files it doesn't hold
+                # (but what Office or an editor writes beside an open file, which no check reads and the watch
+                # leaves out: an Excel owner file a certificate's place folder counts until GOD-191, #656)
+                other = sorted(n for n, h in (hashes or {}).items()
+                               if files is not None and not _open_beside(n.rsplit("/", 1)[-1])
+                               and (files.get(n) or (None, None, None))[2] != h)
+                if other and not pending:
+                    _state["changed"] = other
+                    return {"state": CHANGED, "why": list(other)}
         except Exception:
             pending = True              # can't tell: never a just-published certificate used unchecked
         return {"state": RUNNING, "why": [JUST_PUBLISHED]} if pending else None
@@ -152,6 +183,8 @@ def status(folder, book, problems) -> dict | None:
             failed = _state["failed"].get(key)
             if failed is not None and _state["thread"] is None and _now() < failed[1]:
                 return {"state": FAILED, "why": list(failed[0])}
+            if _state["thread"] is None:     # one asked during a run: its next check asks again once it is done
+                _state["asked"][key] = list(problems)
             _begin()
         return {"state": RUNNING}
     except Exception:
@@ -169,6 +202,8 @@ def changed_since_start() -> list[str]:
         return []
     if looked is not None and _now() - looked < LOOKED_S:
         return []
+    # against the start's times every look: a file touched since is read again each time (about 10 ms for all of them),
+    # never trusted by an earlier look's time, which a same-size edit within one clock tick keeps (round 6 of #653)
     now = _files_now(files)
     found = sorted(set(files) ^ set(now) | {f for f in files if f in now and now[f][2] != files[f][2]})
     with _lock:
@@ -188,6 +223,7 @@ def _begin() -> None:
 def _run() -> None:
     with _lock:
         failed = dict(_state["failed"])
+        asked, _state["asked"] = _state["asked"], {}
     checked = False                     # the files read again after a publish (else pending never clears to "used")
     try:
         try:
@@ -202,6 +238,10 @@ def _run() -> None:
         for folder, book in published.published_folders():
             if published.frozen(folder, book, memo=memo)["problems"]:
                 before.append((folder, book))
+        stale = {_key(folder, book) for folder, book in before}
+        for key, why in asked.items():  # out of date to a check, current to this run: said why, tried again later
+            if key not in stale:        # tried again after RETRY_S, never longer (it may be fine by then)
+                failed[key] = (tuple(why) or ("its frozen copy reads as out of date",), _now() + RETRY_S, 1)
         if not before:
             return                      # nothing stale: nothing published, no law held back
         every = {_key(folder, book) for folder, book in published.published_folders()}
@@ -230,12 +270,15 @@ def _run() -> None:
                 continue
             refused = [n for n in notes if n.startswith(f"{published._shown(book)}:")]     # its rules (publish())
             broke = [n for n in notes if n.startswith((f"{published._shown(folder)}:", "publishing failed"))]
-            if broke and not refused:   # the publish itself failed (ensure: a compile or a write): tried again later
-                tries = (failed.get(key) or ((), 0.0, 0))[2] + 1
-                failed[key] = (tuple(broke), _now() + RETRY_S * 2 ** (tries - 1), tries)
-            else:                       # its rules refused, or still not current with nothing said: it stays so
-                failed[key] = (tuple(refused or why), float("inf"), 0)
+            if refused:                 # its rules refused: it stays so (its files can't change without restart)
+                failed[key] = (tuple(refused), float("inf"), 0)
+            else:                       # the publish failed of itself, or still not current with nothing said (a
+                tries = (failed.get(key) or ((), 0.0, 0))[2] + 1     # file no watch counts changed): tried again
+                failed[key] = (tuple(broke or why), _now() + RETRY_S * 2 ** (tries - 1), tries)
     except Exception as e:              # never a thread that dies with the state left running
+        for key, why in asked.items():  # each a check asked about: said why, tried again later (never RUNNING forever)
+            if key not in failed:
+                failed[key] = (tuple(why) or (f"re-validating failed ({type(e).__name__}: {e})",), _now() + RETRY_S, 1)
         print(f"re-validating the law certificates failed ({type(e).__name__}: {e}): run {published.PUBLISH}",
               file=sys.stderr)
     finally:                            # CHANGED (if found) is set before pending clears: never a gap
@@ -270,29 +313,9 @@ def _key(folder, book) -> tuple[str, str]:
 
 
 def _watched_files() -> list[Path]:
-    """What the worker holds read: every file under WATCHED but the tests and what Python and the tools write there
-    (compiled code, caches, build records, the certificates and the publishing lock: rulebook.generated_name, WRITTEN)."""
-    out = []
-    for top in WATCHED:
-        for dirpath, dirs, names in os.walk(REPO / top):
-            # never into a folder of what tools make (a __pycache__, .pytest_cache, the certificates) or the tests
-            dirs[:] = [d for d in dirs if d != "tests" and not generated_name(d) and not d.endswith(".egg-info")]
-            out += [Path(dirpath) / n for n in names if not generated_name(n) and not n.endswith(WRITTEN)
-                    and not n.startswith(OPEN_BESIDE) and not n.endswith(("~", "#"))]
-    return out
+    return watched.watched_files(REPO)
 
 
 def _files_now(kept: dict | None = None) -> dict:
-    """{repo path: (mtime_ns, size, sha256)} of the watched files now; a file whose time and size are as `kept` has
-    them keeps its sha256 unread."""
-    out = {}
-    for f in _watched_files():
-        name = f.relative_to(REPO).as_posix() if f.is_relative_to(REPO) else f.as_posix()
-        try:
-            s = os.stat(f)
-        except FileNotFoundError:       # gone since the listing: absent (a change, if it was there before)
-            continue
-        was = (kept or {}).get(name)
-        same = was is not None and was[0] == s.st_mtime_ns and was[1] == s.st_size
-        out[name] = was if same else (s.st_mtime_ns, s.st_size, published._sha(f))
-    return out
+    """{repo path: (mtime_ns, size, sha256)} of the watched files now (watched.files_now)."""
+    return watched.files_now(kept, REPO)
