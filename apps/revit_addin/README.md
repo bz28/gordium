@@ -17,8 +17,11 @@ runs on both. Revit 2027 runs on .NET 10 (Autodesk's Revit 2027 "What's new",
 Revit 2025 and 2026 are built on .NET 8 ([Autodesk's call for preview testing](https://blog.autodesk.io/call-for-preview-testing-revit-2026-2025-migration-to-net-10/),
 2026-04-29), and a .NET 10 build can't load on .NET 8, so the Nov 5 plan of one .NET 10 build for both doesn't hold
 for Revit 2026 as it first shipped. The same post says Autodesk plans to move Revit 2025 and 2026 to .NET 10 (a
-Revit 2026 preview was tested until 2026-06-03; no release date given), so which runtime the installed Revit 2026
-uses is checked in the Windows trial. The refusal of a key given twice
+Revit 2026 preview was tested until 2026-06-03; no release date given), so which runtime an installed Revit 2026
+uses would be checked should its build come back (the Windows trial tests Revit 2027 only). The add-in itself now requires Revit 2027 (GOD-123, Ben 2026-12-21: its Revit 2026
+build was dropped, see [The add-in in Revit](#the-add-in-in-revit-windows-only)); the worker client and the reader stay
+built and tested for both (they read no Revit API, and the second build costs a minute of CI), so a Revit 2026 build
+could come back without them changing. The refusal of a key given twice
 in an answer is the library's own (`StrictJson.RefuseDuplicateKeys`), one code path for both: .NET 10's built-in
 switch doesn't exist on .NET 8, and a .NET 10 test checks ours says the same as it on every case. Beside it is
 `Gordium.Revit.Reading`, the reader's decisions (below). The add-in itself, `Gordium.Revit.Addin` (the ribbon
@@ -940,12 +943,15 @@ before the drawing, the pictures kept even when a check fails).
 
 `src/Gordium.Revit.Addin` is the part that runs inside Revit. It needs Revit's own `RevitAPI.dll` and
 `RevitAPIUI.dll`, so its install build runs only on a Windows machine with Revit installed, and it is left out of
-`Gordium.Worker.slnx` (which CI and the Mac build and test). It is built once per Revit version installed:
-`net10.0-windows` against Revit 2027, `net8.0-windows` against Revit 2026. CI compiles every one of its files on
-every push all the same (ci.yml, `revit add-in compiles (Revit 2027)`, GOD-119): on Linux, against Revit 2027's API
-files from NuGet (`-p:GordiumRevitFromNuGet=true`; compile-only reference files, nothing of Revit's is copied or run),
-warnings as errors. The Revit 2026 build no longer compiles (it calls .NET 10 and Revit 2027 APIs; GOD-123), so CI
-compiles the Revit 2027 build only.
+`Gordium.Worker.slnx` (which CI and the Mac build and test). **It requires Revit 2027**: one build,
+`net10.0-windows` against Revit 2027 (GOD-123, Ben 2026-12-21). Its About says "Built for Revit 2027", and the build
+and the install script both refuse a machine with only an older Revit, naming the Revit they found. The Revit 2026
+build (`net8.0-windows`) was dropped: it no longer compiled, and it could not without behaving differently, since Revit
+2026's API has no `PropertyLine.Create` or `GetBoundary` (the lot lines' reading and the trial's scenes use both), and
+no Revit 2026 was installed anywhere to test one. CI compiles every one of its files on every push all the same
+(ci.yml, `revit add-in compiles (Revit 2027)`, GOD-119): on Linux, against Revit 2027's API files from NuGet
+(`-p:GordiumRevitFromNuGet=true`; compile-only reference files, nothing of Revit's is copied or run), warnings as
+errors.
 
 **The Gordium tab** (`Ribbon.cs`, built from `RibbonPlan` in `Gordium.Revit.Reading`; design pass section 2.2; UI
 polish change 48, Ben 2026-11-23; the GOD-21 ribbon, Ben 2026-12-19):
@@ -987,8 +993,7 @@ Each button appends one JSON line to `%LOCALAPPDATA%\Gordium\trial\results.jsonl
 To install it for the current Windows user (from the clone, PowerShell):
 
 ```
-powershell -ExecutionPolicy Bypass -File apps\revit_addin\install_trial_addin.ps1        # Revit 2027
-powershell -ExecutionPolicy Bypass -File apps\revit_addin\install_trial_addin.ps1 -Revit 2026
+powershell -ExecutionPolicy Bypass -File apps\revit_addin\install_trial_addin.ps1        # requires Revit 2027
 ```
 
 It builds the add-in, copies the build to one fixed folder, `%LOCALAPPDATA%\Gordium\addin\<version>\current\` (it refuses while Revit is running: Revit locks the files it loads), writes the clone's path beside it
