@@ -953,8 +953,10 @@ def test_a_bedroom_s_opening_onto_a_balcony_drawn_as_a_room_never_passes_1031_2(
     court that opens to a public way, or to an egress balcony that leads to a public way." Whether a balcony drawn as a
     Room is an egress balcony leading to a public way isn't read, so a bedroom whose escape opening is its door onto the
     balcony needs review, never passes. The Setup page lists such a door as the bedroom's (round 3 of #681), but the
-    reader sends it as between two rooms (InteriorReader: `between_rooms`, no `room`), and the checker credits it to no
-    room: every sleeping room's 1031.2 needs review, its reason saying an opening may be its own."""
+    reader sends it as between two rooms, `between_rooms` and never `room` (InteriorTests.An_opening_between_two_rooms_
+    is_sent_between_them_never_as_either_rooms): with no `room` the checker credits it to no room (the missing `room`
+    does it, not `between_rooms`), and every sleeping room's 1031.2 needs review, its reason saying an opening may be its
+    own."""
     rid = "general.bc_1031_2_escape_opening_where_required"
     desc = _bedroom_and_closet()
     desc["rooms"][1].update(id="bal", name="Balcony B", sleeping=False)
