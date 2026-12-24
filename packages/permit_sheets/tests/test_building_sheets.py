@@ -773,8 +773,17 @@ def test_a_class_b_storys_load_is_said_as_gordiums_reading_to_confirm_as_the_che
     (occupant_load._give_story's `rests_on`); the sheet says so beside its total, as the check does, and a story of one
     gross use alone (the four-unit's) stays the law's count, plain. No golden house has such a story yet, so the
     four-unit's stories are given the check's words."""
+    from rule_format import parts as part_rules
     g = got(FOUR)
-    assert all(building.STORY_READ not in s["total_words"] for s in building.occupant_loads(g))
+    # (GOD-201: a story whose most at 1004.5.1's increase is its whole floor at 7 says that reading too; the count
+    # itself, of one gross use, is the law's: no other reading)
+    seven = {s["id"] for s in g["measured"]["parts"]["story"]
+             if (s.get("rests_on") or {}).get("story_occupant_load") ==
+             part_rules.question_words([occupant_load.FLOOR_AT_SEVEN])}
+    plain = [s for s in g["measured"]["parts"]["story"] if not (s.get("rests_on") or {}).get("story_occupant_load")]
+    assert len(seven) + len(plain) == len(g["measured"]["parts"]["story"])
+    assert all((building.STORY_READ in s["total_words"]) == (s["story"]["id"] in seven)
+               for s in building.occupant_loads(g))
     for s in g["measured"]["parts"]["story"]:
         s.setdefault("rests_on", {})["story_occupant_load"] = _class_b_words()
     loads = building.occupant_loads(g)
@@ -839,6 +848,9 @@ def _kitchen_and_closet(closet_function="exhibit_gallery_museum", increased=Fals
               function=closet_function)
     desc = description([corridor, k, cl], [exit_door, door("kc", (15, 6.25), (1, 0), ("k", "c")),
                                            door("clk", (12, 16.75), (1, 0), ("cl", "k"))])
+    if increased is None:     # (GOD-201: the floor outside the rooms, taken at 7 where the increase isn't ruled out)
+        desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [40.5, -0.5], [40.5, 20.5], [-0.5, 20.5]],
+                                   "inner": [[0, 0], [40, 0], [40, 20], [0, 20]]}]
     parts = measure(desc)["parts"]
     factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
                                        OCCUPANT_LOAD_FACTORS)

@@ -165,6 +165,13 @@ LEAST = "occupant_load_least"   # a `more` key: an overlapping room's least, its
 # reading at 7 sq ft isn't known (the rooms' areas leave out the corridors, stairs and walls)
 NO_FLOOR_AT_SEVEN = ("the story's gross floor area isn't measured, so the whole floor's reading at one occupant per 7 sq "
                      "ft (1004.5.1's increase, which the building doesn't state it doesn't take) can't be worked out")
+# GOD-201: the floor 1004.5.1's 7 sq ft limit is counted over: occupiable space is the rooms people use, and whether
+# the limit may be averaged over a story is open (docs/research/2026-12-24_increased_occupant_load_floor.md), so a
+# story's most takes its whole floor at 7, and a door's (or a passed-through room's) its rooms and the whole floor
+# outside them at 7, whatever its rooms' factors: Gordium's reading, said to confirm beside every row reading it
+FLOOR_AT_SEVEN = "occupant_load_increase_floor"
+DOOR_FLOOR_UNKNOWN = ("its most at 1004.5.1's increase, which the building doesn't rule out, takes the story's floor "
+                      "outside its rooms at one occupant per 7 sq ft, and that floor isn't known ({why})")
 NO_FLOOR_AT_SEVEN_TAKEN = NO_FLOOR_AT_SEVEN.replace("doesn't state it doesn't take", "states it takes")  # (review 1)
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
@@ -751,11 +758,16 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                     low=_tenth(law, "down"), whose="its rooms' own areas, as Table 1004.5 counts them, give")
             else:
                 high = law
+                whole = None
                 if not increase_ruled_out:            # 1004.5.1's increase, unless stated not taken: its own reading
                     up = [h for _, h in loads]
+                    whole = (floor if floor is not None else gross) / cap if gross is not None else None
                     high = max([law] + ([sum(up)] if all(h is not None for h in up) else []) +
-                               ([(floor if floor is not None else gross) / cap] if gross is not None else []))
+                               ([whole] if whole is not None else []))
                 _give_story(story, law, high, bool(gross_factors), _increase_names(building), reading)
+                if whole is not None and high > law + 1e-9 and abs(high - whole) < 1e-9 and \
+                        whole > sum(h for h in up if h is not None) + 1e-9:
+                    _floor_reading(story, "story_occupant_load")   # the whole floor at 7 decides it (GOD-201)
         else:
             here = mine or [c for c in corridors.values() if c.get("within") == story["id"]]
             story["not_measured"]["story_occupant_load"] = STORY_NONE if here else STORY_EMPTY
@@ -769,7 +781,12 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         names = {x["id"]: x.get("name") or x["id"] for x in mine + list(corridors.values())}
         why_of = {x["id"]: (x.get("not_measured") or {}).get("space_occupant_load") for x in mine}
         rest = (floor - net_area - gross_area) if share is not None else None   # the area outside every room
-        gross_share = {"raw": raw, "rest": rest, "cap": None if increase_ruled_out else cap}
+        # the same floor for a door whose rooms all have net factors, at 7 sq ft where the increase isn't ruled out
+        # (GOD-201): known only where every room lies on the story once, inside its outline
+        rest_all = (floor - net_area - gross_area) if floor is not None and not outside and not lap and not nowhere \
+            else None
+        gross_share = {"raw": raw, "rest": rest, "rest_all": rest_all, "cap": None if increase_ruled_out else cap,
+                       "why": no_share}
         _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
                     gross_share, later)
         # a room others on its story pass through: marked so, served through, or one the routes find others' egress
@@ -876,6 +893,9 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
             p["not_measured"][name] = (PASSED_OPEN.format(why=said) if may else said) + ask   # (a name keeps its case)
             continue
         low, high = bounds
+        (p.get("rests_on") or {}).pop(name, None)
+        if (scratch.get("rests_on") or {}).get("moe_door_occupant_load"):   # its most takes the whole floor at 7
+            _floor_reading(p, name)                                          # (GOD-201)
         if abs(high - low) < 1e-9:
             p["measures"][name] = low
             continue
@@ -957,6 +977,7 @@ def _door_bounds(d: dict, got: dict, own: dict, names: dict, no_share: str, buil
     why_of = why_of or {}
     d["measures"].pop(name, None)
     (d.get("readings") or {}).pop(name, None)
+    (d.get("rests_on") or {}).pop(name, None)
     may, must = got.get("may") or [], got.get("must") or []
     if b.get(MEZZANINES) is not False:
         d["not_measured"][name] = DOOR_MEZZANINE
@@ -989,7 +1010,25 @@ def _door_bounds(d: dict, got: dict, own: dict, names: dict, no_share: str, buil
             low_f = min(low_f, g["cap"])
         high = sum((max(a / f, a / g["cap"]) if g.get("cap") else a / f) if gr else own[r][1]
                    for r in may for a, f, gr in [raw.get(r, (0.0, 1.0, False))]) + max(g["rest"], 0.0) / low_f
+        if g.get("cap") and low_f == g["cap"] and g["rest"] > 0:
+            _floor_reading(d, name)
+    elif g.get("cap") and any(r in raw for r in may):   # net-factor rooms only, the increase not ruled out (GOD-201):
+        if g.get("rest_all") is None:                     # the whole floor outside the rooms at 7 too, as the story's
+            d["not_measured"][name] = DOOR_FLOOR_UNKNOWN.format(why=_first(g.get("why") or GROSS_NOT_MEASURED))
+            return None
+        if g["rest_all"] > 0:
+            high += g["rest_all"] / g["cap"]
+            _floor_reading(d, name)
     return low, high
+
+
+def _floor_reading(part: dict, name: str) -> None:
+    """Said beside every row reading `name`: its most takes the whole floor at 7 sq ft, Gordium's reading of the floor
+    1004.5.1's limit is counted over, to confirm (GOD-201)."""
+    words = part_rules.question_words([FLOOR_AT_SEVEN])
+    said = part.setdefault("rests_on", {})
+    if words not in (said.get(name) or ""):
+        said[name] = words if not said.get(name) else f"{said[name]}; {words}"
 
 
 def _door_value(d: dict, low: float, high: float, words: str, others: bool = False, **more) -> None:

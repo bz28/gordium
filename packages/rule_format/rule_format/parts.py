@@ -709,6 +709,19 @@ READING_QUESTIONS = {
         "shows": {"measure": "story_occupant_load", "words": "{v} occupants"},
         "answers": {"denser_factor": "every room at its own area, the area outside them at the denser of the gross "
                                      "factors"}},
+    # the floor 1004.5.1's increase is counted over (occupant_load: a story's most, and a door's or a passed-through
+    # room's, GOD-201): occupiable space is the rooms people use (class B), and whether the 7 sq ft limit may be
+    # averaged over a story is open (class C), so the whole floor at 7 is taken as an upper bound, to confirm
+    "occupant_load_increase_floor": {
+        "question": "the floor 1004.5.1's limit of one occupant per 7 sq ft is counted over",
+        "reading": "whole_floor",
+        "source": "docs/research/2026-12-24_increased_occupant_load_floor.md: 202 OCCUPIABLE SPACE, 1004.8's "
+                  "\"gross occupiable floor space\", NYC BC 1029.18",
+        "shows": {"measure": ("story_occupant_load", "moe_door_occupant_load", "space_occupant_load"),
+                  "words": "{v} occupants"},
+        "answers": {"whole_floor": "1004.5.1 counts occupiable space (rooms, not corridors or stairs); whether the "
+                                   "7 sq ft limit can be averaged over the story is still open, so Gordium takes the "
+                                   "whole floor at 7 sq ft as an upper bound"}},
     # a story's occupant load (occupant_load._give_story): the law's count, or 1004.5.1's increase, which the building
     # doesn't state it doesn't take (Gordium: Occupant load increased): a fact to state, not a reading of the law
     "occupant_load_increase": {

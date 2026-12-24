@@ -628,6 +628,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
         "NO_FLOOR_AT_SEVEN": (ol.NO_FLOOR_AT_SEVEN, model),        # GOD-197: the story's outline is the model's to draw
         "NO_FLOOR_AT_SEVEN_TAKEN": (ol.NO_FLOOR_AT_SEVEN_TAKEN, model),
+        # GOD-201: a door whose most at 7 takes the floor outside its rooms, not known (the outline is the model's)
+        "DOOR_FLOOR_UNKNOWN": (ol.DOOR_FLOOR_UNKNOWN.format(why=ol.GROSS_NOT_MEASURED), model),
         # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
         "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
         "ROOMS_OUTSIDE_NET_WORDS": (ol._outside_words(["k"], net_only=True), model),
@@ -673,6 +675,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                      "ROOMS_BEYOND",                          # a `more` key: the rooms' slivers past the outline (GOD-174)
                  "ROOMS_OVERLAP", "LEAST",                # `more` keys: the floor rooms' outlines share (GOD-194)
                  "OVERLAP_SHARE",                         # a clause of ROOMS_OVERLAP_WORDS
+                 "FLOOR_AT_SEVEN",                        # a reading's tag (GOD-201): rests_on words, never a reason
                  "ROOMS_ON_NO_STORY", "NO_STORY_OVERLAP", "NO_STORY_WHAT",   # a `more` key; a clause of the overlap's words (round 5)
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
                  "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER",   # a story's count readings' names (rounds 5, 6 of #602)
@@ -2320,7 +2323,10 @@ def test_a_story_with_net_rooms_beside_a_gross_use_is_gordiums_reading_to_confir
         parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("residential", "residential"))
         occupant_load.apply(parts, desc, FACTORS, building)
         story = parts["story"][0]
-        assert "story_occupant_load" not in (story.get("rests_on") or {}), story
+        # (GOD-201: with the increase not ruled out, its most is the whole floor at 7, Gordium's upper bound, said to
+        # confirm: that reading alone, never the count's)
+        said_on = (story.get("rests_on") or {}).get("story_occupant_load")
+        assert said_on == (None if building else part_rules.question_words([occupant_load.FLOOR_AT_SEVEN])), story
         assert all(occupant_load.STORY_COUNT not in r["named"]
                    for r in (story.get("readings") or {}).get("story_occupant_load") or [])
         said = (story.get("not_measured") or {}).get("story_occupant_load") or ""
@@ -2585,6 +2591,10 @@ def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ru
                              name="Classroom 101", pass_through=True)],
                        [door("x", (-0.25, 5), (0, 1), ("k", "outside"), exit_id="A")])
     desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    # its outline drawn round the room (GOD-201: a passed room's most at 7 takes the floor outside every room too,
+    # here none; with no outline that floor isn't known, so its most isn't worked out)
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [20.5, -0.5], [20.5, 10.5], [-0.5, 10.5]],
+                               "inner": [[0, 0], [20, 0], [20, 10], [0, 10]]}]
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
     k = _space(parts, "k")
@@ -2987,3 +2997,67 @@ def test_with_no_outline_and_the_increase_ruled_out_the_story_keeps_its_count():
     """GOD-197: the increase ruled out, no floor at 7 is read: the story keeps its Table 1004.5 count (6000 / 50)."""
     story = _overlap_loads(_two_rooms_on_a_floor(False))["story"][0]
     assert _values(story, "story_occupant_load") == [pytest.approx(120)], story["not_measured"]
+
+
+# --- GOD-201: 1004.5.1's 7 sq ft counted over the whole floor, a door's as its story's ------------------------------
+
+def _library_floor(outline: bool, fn="library_reading_room"):
+    """Two rooms (5,970 sq ft) on a 100 by 70 ft floor (7,000 sq ft inside its walls): A leaves through B to door y,
+    the story's only exit; the outline drawn or not."""
+    desc = description([room("A", rect(0, 0, 49.75, 60), use="other", lockable=False, function=fn),
+                        room("B", rect(50.25, 0, 100, 60), use="other", lockable=False, function=fn)],
+                       [door("ab", (50, 30), (0, 1), ("A", "B")),
+                        door("y", (100.25, 30), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    if outline:
+        desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5],
+                                                           [-0.5, 70.5]],
+                                   "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    return desc
+
+
+INCREASE_OPEN = {"mezzanines": False, "occupied_outdoor_areas": False}   # the increase not ruled out (GOD-201)
+
+
+def _door(parts, did):
+    return next(d for d in parts["means_of_egress_door"] if d["id"] == did)
+
+
+def test_a_door_of_net_rooms_takes_the_whole_floor_at_seven_as_its_story_does():
+    """GOD-201: door y serves the whole story. Before, its most at 1004.5.1's increase was its rooms' 5,970 sq ft at 7
+    (852.9), under the story's own 1,000 (its 7,000 sq ft at 7), so a door rule could pass on fewer people than its
+    story holds. Now it adds the floor outside the rooms at 7 too, as a door with a gross room already did, and says
+    so beside the row: Gordium's reading, to confirm (the 7 sq ft limit may be averaged over the story: open)."""
+    parts = _overlap_loads(_library_floor(True), INCREASE_OPEN)
+    y = _door(parts, "y")
+    assert max(_values(y, "moe_door_occupant_load")) == pytest.approx(1000), _values(y, "moe_door_occupant_load")
+    assert max(_values(parts["story"][0], "story_occupant_load")) == pytest.approx(1000)
+    from rule_format import parts as part_rules
+    words = part_rules.question_words([occupant_load.FLOOR_AT_SEVEN])
+    assert words in y["rests_on"]["moe_door_occupant_load"], y.get("rests_on")
+    assert words in parts["story"][0]["rests_on"]["story_occupant_load"], parts["story"][0].get("rests_on")
+    assert "1004.5.1 counts occupiable space (rooms, not corridors or stairs)" in words and "upper bound" in words
+    # B, which A passes through: its sum takes the same floor
+    b = _space(parts, "B")
+    assert max(_values(b, "space_occupant_load")) == pytest.approx(1000), _values(b, "space_occupant_load")
+    assert words in b["rests_on"]["space_occupant_load"], b.get("rests_on")
+
+
+def test_with_the_increase_ruled_out_a_door_of_net_rooms_keeps_its_rooms_count():
+    """GOD-201: where the building states it doesn't take the increase, a door's load is its rooms' at their factor
+    (5,970 / 50 = 119.4), as before, with no reading to confirm."""
+    parts = _overlap_loads(_library_floor(True), NO_MEZZANINE_OR_OUTDOORS)
+    y = _door(parts, "y")
+    assert max(_values(y, "moe_door_occupant_load")) == pytest.approx(119.4), _values(y, "moe_door_occupant_load")
+    assert not (y.get("rests_on") or {}).get("moe_door_occupant_load"), y.get("rests_on")
+
+
+def test_with_no_outline_a_door_of_net_rooms_whose_increase_isnt_ruled_out_isnt_worked_out():
+    """GOD-201: no outline, so the floor outside the rooms isn't known: the door's most at 7 can't be worked out
+    (it was the rooms' 852.9), needs review saying why."""
+    parts = _overlap_loads(_library_floor(False), INCREASE_OPEN)
+    y = _door(parts, "y")
+    assert not _values(y, "moe_door_occupant_load"), _values(y, "moe_door_occupant_load")
+    why = y["not_measured"]["moe_door_occupant_load"]
+    assert why.startswith(occupant_load.DOOR_FLOOR_UNKNOWN.split(" ({why})")[0]), why
