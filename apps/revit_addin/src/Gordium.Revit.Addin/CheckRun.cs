@@ -216,6 +216,12 @@ internal sealed class CheckRun
         if (restart.LogFields() is not { } fields)
             return;
         log["worker_restarted"] = fields;
+        if (restart.Remade is { } remade)                    // the request whose answer is shown, the first kept beside it
+        {
+            if (log.TryGetValue("request", out var first))
+                log["request_before_restart"] = first;
+            log["request"] = CheckerRestart.RequestJson(remade);
+        }
         Trial.Log("worker_restarted", new Dictionary<string, object?>(fields) { ["check"] = ticket });
     }
 

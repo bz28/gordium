@@ -748,9 +748,15 @@ public sealed class FakeWorkerTests
         using var client = await Start("slow", TimeSpan.FromSeconds(30));
         var check = client.CheckSiteAsync(Site, Facts);                    // 1.5 s or more to answer
         await Task.Delay(200);
+        var waiting = client.CheckSiteAsync(Site, Facts);                  // queued behind it before the stop came
+        await Task.Delay(100);
         var stop = client.StopBetweenRequestsAsync("Gordium's files changed");
         Assert.False(check.IsCompleted);
         Assert.Equal(Verdict.Complies, Assert.Single((await check).Items).Status);
+        // the request already waiting is never sent to the worker being stopped: refused, its why the stop's
+        var refused = await Assert.ThrowsAsync<WorkerStoppedException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Contains("Gordium's files changed", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("Gordium's files changed", client.StoppedBecause);
         await stop.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.True(client.IsStopped);
         var e = await Assert.ThrowsAsync<WorkerStoppedException>(() => client.CheckSiteAsync(Site, Facts));

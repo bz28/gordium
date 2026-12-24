@@ -759,7 +759,7 @@ zoning's refusal with `"restart": "changed_since_start"` (the same when its file
 them after a publish didn't finish). The check then asks a worker started afresh the same check, once
 (`CheckerRestart`, `Gordium.Revit.Reading`; `Trial.RestartAsync`): a worker launched since the old one was replaced (by
 this check's restart or another check's, or after a failure: so after the files it said changed had changed), the old one stopped between requests, once the request it is
-answering has its answer. Its request is made again from the same read of the model, the fresh worker answering the
+answering has its answer (every other request, waiting already or asked later, is refused). Its request is made again from the same read of the model, the fresh worker answering the
 read's questions (which objects are left out), and with Setup's place and code books as they were at that read (the
 architect's choices, carried over: Setup asks the place's options again only when the address changes). The check by
 file reads and sends on one worker. A check whose request, or whose read's question, was waiting on the old worker
@@ -772,7 +772,9 @@ line "Restarting the checker to read Gordium's files as they are now…", and "H
 restarted its checker to read its files as they are on disk now." Never a loop: a fresh worker that still says its
 files changed is shown as it says (#653's words), with no restart line, logged `failed`: "the fresh checker says
 Gordium's files changed too". A cancelled check never restarts; cancelled during the restart, it is logged `failed`:
-"cancelled". When the pull changed what a law's certificate was made from, the
+"cancelled" (the check ends at once; a left-out question the fresh worker is answering runs on to its end, so the
+fresh worker isn't stopped by the cancel). Once a request is made again, the log's `request` is the one sent to the
+fresh worker, whose answer is shown, the first beside it as `request_before_restart`. When the pull changed what a law's certificate was made from, the
 fresh worker validates the law again first (minutes): meanwhile that law is "being re-validated", needs review, and
 for zoning the whole check is refused saying so; the next check once that finishes has the full rows. A pull that
 changed only other code gives the full rows at once. Behind Windows' venv launcher, a law's compile under way when

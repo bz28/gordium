@@ -281,6 +281,38 @@ public sealed class CheckerRestartTests
         Assert.Equal(1, starts);
         Assert.Equal(CheckerRestart.StoppedToo, restart.LogFields()!["failed"]);
         Assert.Equal(2, sent.Each.Count);                                      // the old worker once, the stopped one refused
+
+        // stopped for its own reason (closed, a cancel, a timeout): logged as that, never as another restart
+        using var old2 = await Fake("files_changed");
+        using var closed = await Fake("ok");
+        var own = new CheckerRestart((_, _) => Task.FromResult(closed), (w, _) => { w.Dispose(); return Task.FromResult<ProjectRequest?>(Remade); });
+        Assert.True((await own.AskAsync(old2, Request, new Sent().Ask).WaitAsync(TimeSpan.FromSeconds(60))).FilesChanged);
+        Assert.Equal("the fresh checker was stopped (it was closed)", own.LogFields()!["failed"]);
+    }
+
+    /// <summary>The request sent to the fresh worker is the one logged (its answer is shown), the first kept beside it.</summary>
+    [Fact]
+    public async Task The_request_made_again_is_kept_for_the_log()
+    {
+        using var old = await Fake("files_changed");
+        var fresh = new Fresh("ok");
+        try
+        {
+            var restart = fresh.Restart();
+            Assert.Null(restart.Remade);
+            Assert.True((await restart.AskAsync(old, Request, new Sent().Ask).WaitAsync(TimeSpan.FromSeconds(60))).AfterRestart);
+            Assert.Same(Remade, restart.Remade);
+            var logged = JsonNode.Parse(CheckerRestart.RequestJson(Remade))!.AsObject();
+            Assert.Equal(["site", "facts", "interior"], logged.Select(kv => kv.Key));
+            Assert.Equal("R-1b", (string?)logged["facts"]!["zone"]);
+        }
+        finally
+        {
+            fresh.Stop();
+        }
+        var run = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckRun.cs"));
+        Assert.Contains("log[\"request_before_restart\"] = first;", run, StringComparison.Ordinal);
+        Assert.Contains("log[\"request\"] = CheckerRestart.RequestJson(remade);", run, StringComparison.Ordinal);
     }
 
     /// <summary>A Cancel while the request is made again (its left-out question waiting on the fresh worker) ends the

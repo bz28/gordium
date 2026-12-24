@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using Gordium.Worker;
 
 namespace Gordium.Revit.Reading;
@@ -334,6 +335,20 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
 
     private int _tried;
 
+    /// <summary>The request made again and sent to the fresh worker, or null: logged in place of the first (the
+    /// answer shown is its answer), the first kept beside it (CheckRun.Restarted).</summary>
+    public ProjectRequest? Remade { get; private set; }
+
+    /// <summary>A request as the check's log keeps it (CheckProjectCommand.Logged's <c>request</c>).</summary>
+    public static string RequestJson(ProjectRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new JsonObject
+        {
+            ["site"] = request.Site.DeepClone(), ["facts"] = request.Facts.DeepClone(), ["interior"] = request.Interior.DeepClone(),
+        }.ToJsonString();
+    }
+
     /// <summary>Whether the restart was tried for this check (at most once).</summary>
     public bool Tried => Volatile.Read(ref _tried) == 1;
 
@@ -437,6 +452,7 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
             Failed = "the check's request couldn't be made again";
             return asWas();
         }
+        Remade = request;
         CheckResult again;
         try
         {
@@ -449,7 +465,8 @@ public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<Wo
         }
         catch (WorkerStoppedException)
         {
-            Failed = StoppedToo;                             // another check's restart stopped it too: never a second one
+            // another check's restart stopped it too (never a second one), or it stopped for its own reason
+            Failed = client.StoppedBecause == Why ? StoppedToo : $"the fresh checker was stopped ({client.StoppedBecause})";
             return asWas();                                  // the old answer: every law it dropped needs review
         }
         if (!again.FilesChanged)
