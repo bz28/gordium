@@ -83,6 +83,14 @@ PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose e
                    "story's area outside every room as theirs): 1004.2's cumulative "
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
+# the same where the same rooms pass at either end (`who` False: none who may pass and needn't brings anyone) and one
+# of them brings someone (with none loaded, PASSED_OWN_READINGS): the two figures differ only by 1004.5.1's increase
+# not ruled out or a gross factor's share of the story, so the readings say that, never who passes (GOD-190)
+PASSED_SAME_READINGS = ("given as two readings ({low}, its own with the rooms whose way out passes through it ({must}), "
+                        "at their least; {high}, the same rooms at their most: at one occupant per 7 sq ft where "
+                        "1004.5.1's increase isn't ruled out, and where a gross factor counts it, the story's area "
+                        "outside every room as theirs): 1004.2's cumulative occupant load: a rule reading it complies "
+                        "only if it complies at the most, fails only if it fails at the least")
 PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: at one occupant per 7 "
                        "sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, the "
                        "story's area outside every room): a rule reading it complies only if it complies at the most, "
@@ -94,6 +102,8 @@ PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant lo
                "worked out ({why})")
 # a room's cumulative load's two readings (_passed_loads): their own names, never the room's own area readings'
 PASSED_QUESTION, PASSED_MUST, PASSED_MAY = "room_occupants_passing", "rooms_that_must_pass", "rooms_that_may_pass"
+# and their names where the same rooms pass at either end (`who` False, GOD-190): what separates them is the factors
+PASSED_SAME_QUESTION, PASSED_LEAST, PASSED_MOST = "room_occupants_passing_same_rooms", "at_their_least", "at_their_most"
 # a room whose load is 1004.2's sum with others': its own load alone (`more`), which a story's sum of its rooms adds
 # (permit_sheets/building.py), never the sum, which already holds the rooms passing through it (review round 1, finding 1)
 PASSED_OWN = "own_occupant_load_before_1004_2"
@@ -704,14 +714,15 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
                               why_of, gross_share)
         _drop(p, name)
         mine = own.get(p["id"])
+        # `who`: whether those who may pass differ from those who must, counting only rooms that bring someone
+        # (exit rooms left out, as in the sum: review round 3, finding 1; a room of no load, a closet, adds no
+        # one: round 4, finding 1); where they don't, the readings are named by what does separate them (GOD-190)
+        loaded = {r for r in may if tuple(own.get(r) or ()) != (0, 0)}
+        who = loaded != loaded & must
         if may and mine is not None:   # its own load beside the sum, so a story's sum of rooms never counts a passer twice
             # (review round 1, finding 1), and kept where the sum isn't worked out, so a story's "at least" still adds
             # the room's own (review round 2, finding 3)
-            # `who`: whether those who may pass differ from those who must, counting only rooms that bring someone
-            # (exit rooms left out, as in the sum: review round 3, finding 1; a room of no load, a closet, adds no
-            # one: round 4, finding 1)
-            loaded = {r for r in may if tuple(own.get(r) or ()) != (0, 0)}
-            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1], "who": loaded != loaded & must}
+            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1], "who": who}
         if bounds is None:
             said, ask = _room_words(scratch["not_measured"].get("moe_door_occupant_load") or "")
             # (round 7: with nobody else passing, the door's reason alone, never "other rooms' egress passes through it")
@@ -721,9 +732,16 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
         if abs(high - low) < 1e-9:
             p["measures"][name] = low
             continue
-        p.setdefault("readings", {})[name] = [{"value": low, "named": {PASSED_QUESTION: PASSED_MUST}},
-                                              {"value": high, "named": {PASSED_QUESTION: PASSED_MAY}}]
-        if may:
+        # named by what separates the two: who passes; else the factors, with the same rooms passing; else (no one
+        # passing brings anyone) the room's own readings' names, as _give names them (GOD-190)
+        q, lo, hi = ((PASSED_QUESTION, PASSED_MUST, PASSED_MAY) if who else
+                     (PASSED_SAME_QUESTION, PASSED_LEAST, PASSED_MOST) if loaded else (QUESTION, LOWER, UPPER))
+        p.setdefault("readings", {})[name] = [{"value": low, "named": {q: lo}}, {"value": high, "named": {q: hi}}]
+        if loaded and not who:
+            p["not_measured"][name] = PASSED_SAME_READINGS.format(
+                low=_tenth(low, "down"), high=_tenth(high, "up"),
+                must=", ".join(names.get(r, r) for r in sorted(must)))
+        elif who:
             p["not_measured"][name] = PASSED_READINGS.format(
                 low=_tenth(low, "down"), high=_tenth(high, "up"),
                 must=", ".join(names.get(r, r) for r in sorted(must)) or "none",
