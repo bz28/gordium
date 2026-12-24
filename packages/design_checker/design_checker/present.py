@@ -3339,10 +3339,19 @@ def grouped(items: list[dict]) -> list[dict]:
     return [g for _, g in sorted(out, key=lambda x: x[0])] + tail
 
 
+def existing_ground(facts: dict) -> bool:
+    """Whether the grade points are today's ground: stated so (grade_is existing), or plain spot grades with no kind
+    stated (Revit's "Spot grades": the add-in sends grade_from "spot" and never grade_is)."""
+    return facts.get("grade_is") == "existing" or (facts.get("grade_is") is None and facts.get("grade_from") == "spot")
+
+
 def grade_label(facts: dict) -> str:
     """Where the grade comes from, in words: "6 spot grades (finished)", "terrain (finished)", "flat at
     elevation 0'-0"", or "not set"."""
-    kind = "existing" if facts.get("grade_is") == "existing" else "finished"
+    # plain spot grades with no stated kind are the existing ground (Revit's "Spot grades": the Revit add-in sends
+    # grade_from "spot" and never grade_is; docs/decisions/2026-11-25_story_facts_from_the_model.md), never said finished
+    # (GOD-122 review round 1: "3 spot grades (finished)" over today's ground)
+    kind = "existing" if existing_ground(facts) else "finished"
     if facts.get("ground_assumed") == "flat":                 # the MVP's assumption, said wherever the grade is
         fall = facts.get("ground_fall")                       # a lookup found the ground: say plainly how it falls
         why = _measuring.flat_assumption_unsafe(facts)        # and that height and stories wait on it (the measuring's)
@@ -3377,7 +3386,8 @@ def header(facts: dict, extras: dict, documents: dict, use_names: dict) -> dict:
            f"Lot lines: tax map, approximate (±{feet_inches(TOLERANCE)})")
     grade = ("Ground: " if facts.get("ground_assumed") == "flat" else "Grade: ") + grade_label(facts)
     actions = (["Pick survey lot lines…"] if not facts.get("lot_surveyed") else []) + (
-        ["Set grade…"] if grade_label(facts) == "not set" or facts.get("grade_is") == "existing" else [])
+        # today's ground (stated, or plain spot grades): the way to say the finished grade offered (GOD-122 review)
+        ["Set grade…"] if grade_label(facts) == "not set" or existing_ground(facts) else [])
     # several buildings: which one the yards, height and stories are measured to, said, with a way to change it.
     # The checker's word decides it (its measuring asked for a pick), never a count made in Rhino (review round 1)
     main = ("Main building: not picked yet" if extras.get("waiting_main") else

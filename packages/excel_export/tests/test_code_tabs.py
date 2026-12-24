@@ -284,3 +284,15 @@ def test_names_of_an_odd_shape_never_stop_the_report(view, item):
     assert sets == {} and books == {}
     assert topics.topic(item, {"x": "X"}, {"k": "K"}) is None
     assert topics.book(item["law_key"], {"k": "K"}, "Egress (law)") == "Egress (law)"
+
+
+def test_every_tab_says_to_verify_before_submission_and_none_says_draft_rules(sill_too_high):
+    """GOD-122 review round 1: the workbook's "draft rules" sentence went, and with it its only "Verify before
+    submission"; the warning is kept, reworded, on every tab that heads the check (as on the permit sheets)."""
+    from excel_export import worksheet
+    wb = sill_too_high["wb"]
+    for ws in wb.worksheets:
+        text = " ".join(str(c) for row in ws.iter_rows(values_only=True) for c in row if c is not None)
+        if ws.title == C.SUMMARY or ws.title == worksheet.SHEET or ws.title.startswith(("RCNYS", "BCNYS")):
+            assert worksheet.VERIFY in text, ws.title
+        assert "draft rules" not in text.lower(), ws.title

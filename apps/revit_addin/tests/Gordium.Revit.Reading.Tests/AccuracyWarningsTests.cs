@@ -37,6 +37,10 @@ public sealed class AccuracyWarningsTests
         Assert.Equal(["Grade: not set"], AccuracyWarnings.Of(Result("Lot lines: survey", "Grade: not set")));
         Assert.Equal(["Ground: assumed flat (elevation 0'-0\")"], AccuracyWarnings.Of(Result("Lot lines: survey", "Ground: assumed flat (elevation 0'-0\")")));
         Assert.Empty(AccuracyWarnings.Of(Result("", "")));
+        // plain spot grades: today's ground, never the finished grade the code measures from (review round 1)
+        Assert.Equal(["Grade: 3 spot grades (existing)"], AccuracyWarnings.Of(Result("Lot lines: survey", "Grade: 3 spot grades (existing)")));
+        // zoning off: no lot measured (blank), the grade still said
+        Assert.Equal(["Grade: not set"], AccuracyWarnings.Of(Result("", "Grade: not set")));
         // no header (an older checker, a refusal): nothing said, nothing thrown
         Assert.Empty(AccuracyWarnings.Of(JsonDocument.Parse("{\"view\": {}}").RootElement));
         Assert.Empty(AccuracyWarnings.Of(JsonDocument.Parse("{}").RootElement));

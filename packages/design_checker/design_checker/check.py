@@ -1302,7 +1302,10 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
                                                          Path(place_here.uses_folder))) if facts.get("use") else "")
                                          if x),
                     "code": "; ".join(b["title"] for b in code_books.books(place_here) if b["key"] in chosen),
-                    "lot": "", "grade": "", "actions": [], "main": None, "sources": []},
+                    # no zoning lot is measured here (lot ""); the ground is read all the same (Table 504.3's height,
+                    # egress's story places: ground_of above), so where it came from is said (GOD-122 review round 1)
+                    "lot": "", "grade": ("Ground: " if facts.get("ground_assumed") == "flat" else "Grade: ") + present.grade_label(facts),
+                    "actions": [], "main": None, "sources": []},
          "groups": []}
     egress.add_to_view(v, law, place_here.name, zoning_title=code_books.zoning_title(place_here, facts))
     v["code_books"] = code_books.listed(place_here, chosen, law.get("ran"))

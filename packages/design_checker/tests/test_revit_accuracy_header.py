@@ -51,3 +51,38 @@ def test_rhinos_status_box_has_no_draft_row_and_no_blank_row():
     assert panel_words.status_second({}) == []
     assert panel_words.panel_header({"lot": "Lot lines: survey", "grade": "Grade: not set"})["below"] == [
         "Lot lines: survey", "Grade: not set"]
+
+
+def test_plain_spot_grades_are_the_existing_ground_never_said_finished():
+    """GOD-122 review round 1: Revit's plain "Spot grades" (grade_from "spot", no grade_is: the add-in never sends one)
+    are today's ground; the header said "3 spot grades (finished)" and the banner stayed silent."""
+    facts = json.loads(REQUEST.read_text(encoding="utf-8"))["facts"]
+    points = [[0.0, 0.0, 100.0], [40.0, 0.0, 100.5], [0.0, 60.0, 99.5]]
+    measured = _measured_facts({"source": "spot", "points": points}, {**facts, "grade_from": "spot"})
+    assert present.grade_label(measured) == "3 spot grades (existing)"
+    # Rhino states which it is: its words unchanged
+    assert present.grade_label({**measured, "grade_is": "finished"}) == "3 spot grades (finished)"
+
+
+def test_a_check_with_zoning_off_still_says_where_the_grade_came_from():
+    """GOD-122 review round 1: with zoning off (the add-in's shipped state) every check took _check_state_law, whose
+    header said no grade: the banner showed nothing, though the state books read the ground (Table 504.3, story places)."""
+    from design_checker.__main__ import answer
+    req = json.loads(REQUEST.read_text(encoding="utf-8"))
+    req["facts"] = {**req["facts"], "zoning_off": True}
+    got = answer(req)
+    assert got.get("ok"), got
+    header = got["result"]["view"]["header"]
+    assert header["grade"] == "Grade: not set" and header["lot"] == ""
+
+
+def test_plain_spot_grades_offer_the_way_to_set_the_grade():
+    """GOD-122 review round 1 (addendum): with plain spot grades the header offered no "Set grade…", so nothing said
+    how to state that the spots are finished, the fact height and stories wait on (GOD-206)."""
+    facts = json.loads(REQUEST.read_text(encoding="utf-8"))["facts"]
+    points = [[0.0, 0.0, 100.0], [40.0, 0.0, 100.5], [0.0, 60.0, 99.5]]
+    measured = _measured_facts({"source": "spot", "points": points}, {**facts, "grade_from": "spot"})
+    head = present.header(measured, {}, {}, {})
+    assert head["grade"] == "Grade: 3 spot grades (existing)" and "Set grade…" in head["actions"]
+    finished = present.header({**measured, "grade_is": "finished"}, {}, {}, {})
+    assert finished["grade"] == "Grade: 3 spot grades (finished)" and "Set grade…" not in finished["actions"]

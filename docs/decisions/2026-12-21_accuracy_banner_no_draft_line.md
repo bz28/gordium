@@ -13,11 +13,16 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
    Now a thin banner above the verdict, and a block at the head of the saved Summary (after "Not a permit…"), say them in
    the checker's own words, **only where they warn**: a lot from the tax map ("Lot lines: tax map, approximate
    (±2'-0")"), a grade not set or assumed flat ("Grade: not set"). A surveyed lot and a grade read from the model's spot
-   grades show nothing (`AccuracyWarnings`). The Rhino commands beside them ("Pick survey lot lines…", "Set grade…") are
+   grades show nothing (`AccuracyWarnings`); plain spot grades (the existing ground) are said. The Rhino commands beside them ("Pick survey lot lines…", "Set grade…") are
    never shown in Revit.
-2. **"Grade: not set" is true of a Revit check.** The add-in sends the model's spot grades (finished or not, as the
-   project's `grade_from` says) as the site description's grade; the measuring puts them in the facts the header reads.
-   No spot grades sent: "not set"; some: "3 spot grades (finished)" (`test_revit_accuracy_header.py`).
+2. **The grade line is true of a Revit check.** The add-in sends the model's spot grades as the site description's
+   grade, the measuring puts them in the facts the header reads, and the add-in never states which ground they are.
+   No spot grades sent: "Grade: not set". Finished spot grades (Gordium: Ground from = Finished spot grades): "3 spot
+   grades (finished)", no banner. Plain spot grades (Ground from = Spot grades) are today's ground
+   (docs/decisions/2026-11-25_story_facts_from_the_model.md): "3 spot grades (existing)", which the banner says, as the
+   code measures from the finished grade (review round 1). With zoning off (the add-in's shipped state) the check runs
+   the state books alone: no zoning lot is measured, so no lot line is said, but the grade line is, since those books
+   read the ground (Table 504.3's height, egress's story places) (`test_revit_accuracy_header.py`).
 3. **No "draft rules" sentence anywhere.** Taken out of the pane's Details, Project details' Summary step, the saved
    Summary, the ribbon's About, the workbook's zoning worksheet note and Codes summary, and the checker's header (so
    Rhino's panel no longer leads its second line with "Draft rulebook"), the permit sheets' footer and the Rhino report's
@@ -28,6 +33,10 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
 Also the permit sheets' footer ("Prepared with Gordium: verify before submission", `permit_sheets/sheets.py`) and the
 Rhino report's title ("GORDIUM | … (checked by code)", `project_report/report.py`): Ben, 2026-12-21, "remove" everywhere.
 "Not a permit or an approval" stays wherever it already appears.
+
+The workbook keeps its warning to verify, reworded without the draft words ("Prepared with Gordium from its check of
+the model. Verify before submission."), on the zoning worksheet, Codes summary and each chapter's tab, as the permit
+sheets keep theirs (review round 1).
 
 ## How we know
 
