@@ -233,7 +233,8 @@ def main(argv):
     mode = argv[0]
     if mode == "publishing":                           # a law being published: its fresh compile, a child process
         import subprocess                              # (rule_format/published.py fresh), its id written to argv[1],
-        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+        from design_checker.rhino_logic import start_hidden     # no console window, as every launch from apps/
+        child = start_hidden([sys.executable, "-c", "import time; time.sleep(600)"], subprocess, os.name)
         # and whether this Python runs behind Windows' venv launcher (a python.exe that starts the real one in a job
         # whose children break away): killing the launcher's tree then can't reach the child (the client's tree kill
         # finds a process's children only while their parent lives)
