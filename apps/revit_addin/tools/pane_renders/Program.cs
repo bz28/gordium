@@ -862,7 +862,7 @@ internal static class Program
                             var roomRows = FindAll<CheckBox>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
                             var rows = roomRows.Count;
                             Check(rows == screen.Rooms.Count && rows == 9, $"05: every room drawn has its row ({rows})");
-                            Check(roomRows.All(r => r.ActualHeight >= RoomsStep.RowHeight - 4 && r.ActualHeight < 2 * RoomsStep.RowHeight + 1),
+                            Check(roomRows.All(r => r.Parent is FrameworkElement { Parent: Border pill } && pill.ActualHeight >= RoomsStep.RowHeight - 4 && pill.ActualHeight < 2 * RoomsStep.RowHeight + 1),
                                   "05: each room a compact chip, one line or two (its name never cut short)");
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             var whys = roomRows.Select(r => (r.ToolTip as TextBlock)?.Text).ToList();
@@ -870,20 +870,33 @@ internal static class Program
                                                         "Ticked because a bed is drawn in it (Bunk Bed: Twin)", "Not ticked: its name says Bedroom, but also closet",
                                                         "Marked not a sleeping room" })
                                 Check(whys.Contains(why), $"05: \"{why}\" said on its room's hover");
-                            // GOD-21 idea 2: Gordium's own ticks (names, a bed) pre-ticked with "suggested", the saved No with "No"
+                            // GOD-21 idea 2: Gordium's own ticks (names, a bed) say pre-ticked, the saved No "No" (GOD-76: on the chip)
                             var suggested = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
                             Check(suggested == 4, $"05: each tick Gordium read (3 names, 1 bed) says suggested ({suggested})");
                             var nos = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag));
                             Check(nos == 1, $"05: the room marked not a sleeping room shows No beside its box ({nos})");
                             var boxes = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, RoomsStep.RoomTag)).ToList();
-                            Check(boxes.Count(c => c.IsChecked == true) == 4 && boxes.Count(c => c.IsChecked != true) == 5,
-                                  "05: a tick is Yes; the unticked are the saved No and the 4 not answered");
-                            // inside the card, no drop-down (Ben, 2026-12-19): the chips' key drawn, a pre-tick named for what Save does
-                            Check(FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox) && said.Contains(TickBoxes.TapWords)
-                                  && said.Contains(TickBoxes.PreTickedLegend) && said.Count(t => t == $"Yes ({TickBoxes.PreTickedWord})") == 4,
+                            Check(boxes.Count(c => c.IsChecked == true) == 4 && boxes.Count(c => c.IsChecked == false) == 1 && boxes.Count(c => c.IsChecked is null) == 4,
+                                  "05: each chip holds its answer: 4 Yes, the saved No, the 4 not answered blank (never No)");
+                            // GOD-76: a drawn check on each Yes, an empty outline on each blank, a draft dot on each unsaved pre-tick,
+                            // a Mark No on every chip not No; no question mark anywhere
+                            var checks = FindAll<Border>(p.View).Count(b => b.IsVisible && Equals(b.Tag, RoomsStep.YesTag) && b.Child is System.Windows.Shapes.Path);
+                            var drafts = FindAll<System.Windows.Shapes.Ellipse>(p.View).Count(e => e.IsVisible && Equals(e.Tag, RoomsStep.DraftTag));
+                            var markNos = FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, RoomsStep.MarkNoTag));
+                            Check(checks == 4 + 1 && drafts == 4 && markNos == 8 && !roomRows.SelectMany(r => FindAll<TextBlock>(r)).Any(t => TextOf(t).Contains('?', StringComparison.Ordinal)),
+                                  $"05: a check on each Yes (and the key's), a draft dot on Gordium's 4 unsaved pre-ticks, Mark No on the 8 chips not No, no ? ({checks}, {drafts}, {markNos})");
+                            // inside the card, no drop-down (Ben, 2026-12-19): the chips' key drawn, a pre-tick named for what Save does;
+                            // the key itself never teaches tick and untick (GOD-76: a click, again blank, Mark No). The foot's
+                            // "The unticked ones are No" is the architect's statement, not the key, so only the key's words are read.
+                            var keyPanel = FindAll<WrapPanel>(p.View).SingleOrDefault(k => k.IsVisible && Equals(k.Tag, RoomsStep.ChipLegendTag));
+                            var keySaid = keyPanel is null ? new List<string>() : FindAll<TextBlock>(keyPanel).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox)
+                                  && keySaid.Contains(TickBoxes.TapWords) && keySaid.Contains(TickBoxes.PreTickedLegend)
+                                  && said.Count(t => t == TickBoxes.PreTickedWord) == 4
+                                  && !keySaid.Any(t => t.Contains("untick", StringComparison.OrdinalIgnoreCase) || t.Contains("Tap a room", StringComparison.Ordinal)),
                                   "05: the rooms inside the card as chips, with their key; Gordium's 4 ticks say pre-ticked (Save marks them)");
-                            var blanks = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankTag));
-                            Check(blanks == 4, $"05: each room not answered says ? (never drawn as a No) ({blanks})");
+                            var blanks = FindAll<Border>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankTag) && t.Child is null);
+                            Check(blanks == 4 + 1, $"05: each room not answered an empty outline (never drawn as a No), and the key's ({blanks})");
                             Check(said.Contains("Level 1") && said.Contains("Level 2") && !said.Contains("LEVEL 1"),
                                   "05: the rooms under a plain label for each level (no heading rows, no fold)");
                             var save = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.SaveListTag));
@@ -893,12 +906,65 @@ internal static class Program
                             Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.NotAnsweredTag))
                                   && said.Contains(ListPages.ChipsWhy),
                                   "05: the amber line says what a room not answered leaves (never written No)");
-                            Check(said.Contains(ListPages.Progress(4, 9)) && !said.Contains(TickBoxes.NotAnsweredLine(4)),
-                                  "05: the page's head counts the 4 not answered, once (the amber line never counts again)");
+                            var ask = FindAll<TextBlock>(p.View).SingleOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.AskTag));
+                            var head = FindAll<StackPanel>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, RoomsStep.PageHeadTag));
+                            Check(said.Contains("4 Yes · 1 No · 4 not answered") && !said.Contains(TickBoxes.NotAnsweredLine(4))
+                                  && ask is not null && TextOf(ask) == TickBoxes.Ask(RoomsMarks.SleepingKey) && head is not null && FindAll<TextBlock>(head).Contains(ask)
+                                  && FindAll<CheckBox>(head).Any(c => c.IsVisible && Equals(c.Tag, RoomsStep.NeedsOnlyTag)),
+                                  "05: the task under the page's heading, the head's counts (4 Yes · 1 No · 4 not answered) beside Hide answered, once");
                             var allNo = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag));
                             Check(allNo is { IsEnabled: true } && (allNo.ToolTip as string ?? "").Contains("3 rooms", StringComparison.Ordinal),
                                   "05: \"The unticked ones are No\" offered for the 3 it may cover (never the closet, named for a bedroom), never made for the architect");
                         }, width: 680);
+                        // GOD-76: every answer a chip can show, on the chip itself: the architect's Yes and Mark No (each with
+                        // the draft dot), the model's saved Yes (clicked: the page says how to change it) and saved No (no
+                        // dot), Gordium's pre-ticks (pre-ticked, a dot), a pre-tick cleared to blank and the blanks (outlines)
+                        {
+                            var heldRooms = rooms with
+                            {
+                                Marked = [.. rooms.Marked.Select(e => e.UniqueId == "nursery"
+                                    ? e with { Instance = new Dictionary<Guid, MarkValue> { [Marks.SleepingRoom.Guid] = new(true, 1) } } : e)],
+                            };
+                            var chipsDraft = new SetupDraft();
+                            chipsDraft.SeeRooms(SleepingRooms.Rows(heldRooms, chipsDraft));
+                            chipsDraft.TickRoom("living", true);          // a click on a blank: Yes, not saved
+                            chipsDraft.TickRoom("kitchen", false);        // Mark No: No, not saved
+                            chipsDraft.LeaveRoomBlank("bed2");            // a click on Gordium's pre-tick: blank
+                            var chipsScreen = SetupScreen.Build(heldRooms, [], real, chipsDraft);
+                            Step(make(theme, []), "05r_setup_room_chips_answers_house", 900, dark, p =>
+                            {
+                                p.Setup(title, chipsScreen, chipsDraft, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey), RoomChips.HeldKey("nursery")]);
+                                Settle(p.View);
+                                var chips = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, RoomsStep.RoomTag)).ToList();
+                                CheckBox ChipOf(string name) => chips.Single(c => System.Windows.Automation.AutomationProperties.GetName(c).StartsWith(name + " (", StringComparison.Ordinal));
+                                bool Has<T>(CheckBox c, string tag) where T : FrameworkElement => FindAll<T>((DependencyObject)((FrameworkElement)c.Parent).Parent).Any(x => x.IsVisible && Equals(x.Tag, tag));
+                                var living = ChipOf("Living");
+                                Check(living.IsChecked == true && Has<Border>(living, RoomsStep.YesTag) && Has<System.Windows.Shapes.Ellipse>(living, RoomsStep.DraftTag),
+                                      "05r: a room clicked Yes shows a check and the draft dot (not saved yet)");
+                                var kitchen = ChipOf("Kitchen");
+                                Check(kitchen.IsChecked == false && Has<TextBlock>(kitchen, RoomsStep.NoTag) && Has<System.Windows.Shapes.Ellipse>(kitchen, RoomsStep.DraftTag)
+                                      && !Has<Button>(kitchen, RoomsStep.MarkNoTag),
+                                      "05r: a room marked No says No, with the draft dot, and no Mark No of its own");
+                                var office = ChipOf("Office");
+                                Check(office.IsChecked == false && Has<TextBlock>(office, RoomsStep.NoTag) && !Has<System.Windows.Shapes.Ellipse>(office, RoomsStep.DraftTag),
+                                      "05r: the model's saved No says No, no draft dot");
+                                var nursery = ChipOf("Nursery");
+                                Check(nursery.IsChecked == true && !Has<System.Windows.Shapes.Ellipse>(nursery, RoomsStep.DraftTag) && Has<Button>(nursery, RoomsStep.MarkNoTag),
+                                      "05r: the model's saved Yes: a check, no draft dot, its Mark No");
+                                var bed2 = ChipOf("BR 2");
+                                Check(bed2.IsChecked is null && Has<Border>(bed2, RoomsStep.BlankTag) && !Has<System.Windows.Shapes.Ellipse>(bed2, RoomsStep.DraftTag)
+                                      && ((bed2.ToolTip as TextBlock)?.Text ?? "").StartsWith("Left blank by you", StringComparison.Ordinal),
+                                      "05r: Gordium's pre-tick cleared by a click: an empty outline, no dot, why on hover");
+                                var bed1 = ChipOf("Bedroom 1");
+                                Check(bed1.IsChecked == true && Has<TextBlock>(bed1, RoomsStep.SuggestedTag) && Has<System.Windows.Shapes.Ellipse>(bed1, RoomsStep.DraftTag),
+                                      "05r: Gordium's pre-tick: a check, pre-ticked, the draft dot (Save writes it)");
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(said.Contains(RoomChips.HeldWords("Nursery (204)")) || said.Any(t => t.StartsWith("Nursery", StringComparison.Ordinal) && t.Contains("is saved Yes in the model", StringComparison.Ordinal)),
+                                      "05r: a click on the saved Yes said: nothing changed, Mark No or Revit changes it");
+                                Check(said.Contains(TickBoxes.TapWords) && said.Contains(RoomChips.DraftWords) && said.Contains("not answered"),
+                                      "05r: the key: Yes, No, not answered, not saved yet, and what a click and Mark No do");
+                            }, width: 680);
+                        }
                         var stated = new SetupDraft();
                         stated.SeeRooms(SleepingRooms.Rows(rooms, stated));
                         stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(rooms, stated), stated));   // as the tick does
@@ -911,7 +977,10 @@ internal static class Program
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.SaveListTag)
                                                                    && (b.ToolTip as string ?? "").StartsWith("Marks 4 rooms as sleeping rooms and 3 as not.", StringComparison.Ordinal)),
                                   "05c: with the architect's statement, Save marks the others not sleeping rooms");
-                            Check(said.Any(t => t.StartsWith("1 of ", StringComparison.Ordinal) && t.EndsWith(" not answered yet", StringComparison.Ordinal)) && said.Any(t => t.Contains("Bedroom 1 closet (203)", StringComparison.Ordinal)),
+                            // GOD-76: the head counts Yes / No / not answered (no "1 of 9 not answered yet" on a chip page); the
+                            // statement covers the 3 others, the closet still the 1 not answered, named on its own line
+                            Check(said.Contains("4 Yes · 4 No · 1 not answered") && SleepingRooms.LeftOutWords(SleepingRooms.Rows(rooms, stated), stated) is { } leftOut
+                                  && leftOut.Contains("Bedroom 1 closet (203)", StringComparison.Ordinal) && said.Contains(leftOut),
                                   "05c: a room named for a bedroom (its closet) is never in the statement: still not answered, and named");
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.TakeBackTag)), "05c: the statement can be taken back");
                         });
@@ -1037,6 +1106,39 @@ internal static class Program
                                     Check(said.Contains(TickBoxes.Ask("can_be_locked")) && said.Contains(TickBoxes.TapWords), "05g: what a tick asks, and the chips' key");
                                     Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag)) == (ticks.NotAnswered > 0),
                                           "05g: The unticked ones are No offered while any is not answered");
+                                }, width: 680);
+                            // GOD-76: the Locked rooms' chips clicked as an architect does: a double click on a blank (both
+                            // clicks on the chip as first drawn) leaves it blank, never No; one click Yes; Mark No and a
+                            // right-click No; a click on that No blank again
+                            if (marksScreen.Lines.FirstOrDefault(l => l.Key == "can_be_locked") is { YesNo.Count: > 0 } lockLine
+                                && TickBoxes.Of(lockLine, new SetupDraft()).Boxes.FirstOrDefault(b => b.Answer == TickAnswer.Blank) is { } blankBox)
+                                Step(make(theme, []), "05s_setup_room_chip_clicks_apartment", 900, dark, p =>
+                                {
+                                    var clickDraft = new SetupDraft();
+                                    p.Setup("Four-unit apartment", marksScreen, clickDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("can_be_locked")], null, live: true);
+                                    Settle(p.View);
+                                    var label = TickBoxes.BoxName(TickBoxes.Of(lockLine, clickDraft), blankBox);
+                                    CheckBox Chip() => FindAll<CheckBox>(p.View).First(c => c.IsVisible && Equals(c.Tag, RoomsStep.RoomTag)
+                                                                                      && System.Windows.Automation.AutomationProperties.GetName(c) == label);
+                                    TickAnswer Now() => TickBoxes.Of(lockLine, clickDraft).Boxes.Single(b => b.Id == blankBox.Id).Answer;
+                                    var first = Chip();
+                                    first.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, first));
+                                    Check(Now() == TickAnswer.Yes, $"05s: one click on a blank chip gives Yes ({Now()})");
+                                    first.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, first));
+                                    Settle(p.View);
+                                    Check(Now() == TickAnswer.Blank && Chip().IsChecked is null && TickBoxes.Writes(lockLine, clickDraft).Count == 0,
+                                          $"05s: a double click leaves it blank, never No, nothing to write ({Now()})");
+                                    var markNo = FindAll<Button>((DependencyObject)((FrameworkElement)Chip().Parent).Parent).Single(b => Equals(b.Tag, RoomsStep.MarkNoTag));
+                                    markNo.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, markNo));
+                                    Settle(p.View);
+                                    Check(Now() == TickAnswer.No && Chip().IsChecked == false, $"05s: Mark No gives No ({Now()})");
+                                    Chip().RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, Chip()));
+                                    Settle(p.View);
+                                    Check(Now() == TickAnswer.Blank, $"05s: a click on an unsaved No clears it to blank ({Now()})");
+                                    var pill = (Border)((FrameworkElement)Chip().Parent).Parent;
+                                    pill.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = UIElement.MouseRightButtonUpEvent });
+                                    Settle(p.View);
+                                    Check(Now() == TickAnswer.No, $"05s: a right-click on the chip does as Mark No ({Now()})");
                                 }, width: 680);
                             // every mark with suggestions opened: each suggestion listed with its basis and its own Accept,
                             // the room function's caveat (a shared lounge or dining room is Assembly) said before any Accept
@@ -1540,7 +1642,7 @@ internal static class Program
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             // GOD-21 idea 2: the architect's untick is a No ("No" beside it), their tick a Yes; each says why on hover
                             var whys = FindAll<CheckBox>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).Select(r => (r.ToolTip as TextBlock)?.Text).ToList();
-                            Check(whys.Contains("Ticked by you") && whys.Contains("Unticked by you"), "05b: the architect's own ticks say so");
+                            Check(whys.Contains(SleepingRooms.YesByYou) && whys.Contains(SleepingRooms.NoByYou), "05b: the architect's own answers say so");
                             var nos = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag));
                             Check(nos == 1, $"05b: the den, unticked by the architect, shows No; the office, ticked over its saved No, none ({nos})");
                         });
@@ -2488,6 +2590,15 @@ internal static class Program
                             Click(false);
                             Check(Tick() is { IsChecked: false } && saves.Count == 2 && !saves[1].Done && saves[1].Key == saves[0].Key,
                                   $"17e: unticked on the same page, that saved too ({string.Join(", ", saves.Select(s => s.Done))})");
+                            // GOD-182: a screen reader's Toggle ticks and saves as the click does, then unticks and saves
+                            for (var i = 0; i < 2; i++)
+                            {
+                                if (Tick() is { } t)
+                                    Toggles.Toggle(t);
+                                Settle(p.View);
+                            }
+                            Check(saves.Count == 4 && saves[2] == (saves[0].Key, true) && saves[3] == (saves[0].Key, false) && Tick() is { IsChecked: false },
+                                  $"17e: a screen reader's Toggle ticks and unticks it, each saved as a click's ({string.Join(", ", saves.Select(s => s.Done))})");
                             asked.Clear();
                             p.StepDetail(1);
                             p.StepDetail(-1);
@@ -4058,8 +4169,16 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // the same ticks by a screen reader's Toggle (GOD-182: Toggles.cs), from no group chosen again
+            var noGroupsAgain = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
+            noGroupsAgain.Forget(Marks.OccupancyGroups);
+            Interaction.GroupTicks(im, isides, options, noGroupsAgain, screenReader: true);
+            // a tick and a chip themselves: a screen reader's Toggle is a click (GOD-182)
+            Toggles.BothKinds();
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
             Switches.ScreenReaderToggle();
+            // GOD-52: a Yes / No tap in More facts shows at once, the form drawn whole only after the paint (InstantTaps.cs)
+            InstantTaps.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
         // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
         foreach (var dark in new[] { false, true })
@@ -4490,6 +4609,7 @@ internal static class Program
         act(pane);
         Settle(pane.View);
         var file = $"{name}_built{(height == 430 ? "" : "_" + height)}{(dark ? "_dark" : "")}.png";
+        Toggles.EveryOnePressesAsClick(pane.View, file);      // GOD-182: every tick and chip on this screen
         Render(pane.View, Path.Combine(_out, file));
         // an open drop-down (step 3's lists, GOD-21) is its own window: drawn to its own picture beside the pane's
         foreach (var (popup, i) in FindAll<System.Windows.Controls.Primitives.Popup>(pane.View).Where(x => x.IsOpen && x.Child is FrameworkElement).Select((x, i) => (x, i)))
