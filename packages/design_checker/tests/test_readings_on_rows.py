@@ -128,3 +128,40 @@ def test_a_zoning_row_shows_its_rules_reading_and_who_confirms_it():
     assert any(t.startswith("Gordium's reading · confirm with the City zoning office: Parts wholly below ground")
                for t in texts), texts
     assert not any("Parts wholly below ground" in t for t in [item["name"], item.get("reason") or ""])
+
+
+def test_a_when_on_a_parts_own_measure_is_worked_out_on_the_row():
+    """Review round 5: the detail's `when` is worked out with the part's own measures described (parts.yaml), so a row
+    whose own figure rules it out doesn't show the reading (it was shown on every row: the measure undescribed)."""
+    holder = copy.deepcopy(RULES[R13D])
+    f = next(x for x in holder["findings"] if x.get("id") == "nfpa_13d_installed")
+    f["also_decides"] = [{"rule": TABLE, "when": "egress_travel_distance > 125"}]
+    saved = RULES[R13D]
+    RULES[R13D] = holder
+    try:
+        assert _texts(_items([TABLE], "nfpa_13", 100, "M")[TABLE][1][0]) == []
+        assert _texts(_items([TABLE], "nfpa_13", 200, "M")[TABLE][1][0]) != []
+    finally:
+        RULES[R13D] = saved
+
+
+def test_the_reports_readings_column_names_another_rules_section(monkeypatch):
+    """Review round 5: the project report's readings column names the section of another rule's reading, as the
+    pane's detail does ("Gordium's reading (§…) · …"); its own reading names none."""
+    from project_report import report
+    real = report.joined_rulebook
+
+    def also(book):
+        book = copy.deepcopy(book)
+        for r in book.get("rules") or []:
+            for f in r.get("findings") or []:
+                if f.get("id") == "below_ground_not_counted":
+                    f["also_decides"] = ["R-1b.height"]
+        return book
+    monkeypatch.setattr(report, "joined_rulebook", lambda book, files: also(real(book, files)))
+    monkeypatch.setattr(report, "sections_lookup", lambda j: lambda file, page, line: "§325-8A")
+    cols = report.OUTPUT_HEADERS + report.OUTPUT_EXTRA
+    t = report.tables(REPO / "test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design.yaml")
+    row = {r[cols.index("Rule id")]: r for r in t["output"] + t["not_applicable"]}
+    assert row["R-1b.height"][cols.index(report.READINGS)].startswith("Gordium's reading (§325-8A) · confirm with")
+    assert row["R-1b.lot_coverage"][cols.index(report.READINGS)].startswith("Gordium's reading · confirm with")

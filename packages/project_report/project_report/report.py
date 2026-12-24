@@ -389,8 +389,7 @@ def tables(project_path: Path) -> dict:
               for k, m in project["measurements"].items()]
 
     rows, links, params, param_links, later = [], [], [], [], []
-    by_rule = shown_readings.on_rules(book.get("rules") or [])
-    looked = []                    # the sections, read only when an answer overrules another rule's reading
+    looked = []                    # the sections, read only when a reading is shown on another rule's row
 
     def holder_section(r):         # another rule's reading names its rule's section, as the pane's detail does
         src = next((x for x in r.get("sources") or [] if isinstance(x, dict) and x.get("file")), {})
@@ -398,6 +397,7 @@ def tables(project_path: Path) -> dict:
         if lines and not looked:
             looked.append(sections_lookup(j))
         return (looked[0](src.get("file"), src.get("page"), lines[0]) if lines else "") or None
+    by_rule = shown_readings.on_rules(book.get("rules") or [], holder_section)
     crossed = shown_readings.overruled_on(book.get("rules") or [], holder_section)
     overruled_rows = {}           # {rule id: why}: the rows an answer overrules a reading of (the checker's verdict)
     for rule in book.get("rules") or []:
