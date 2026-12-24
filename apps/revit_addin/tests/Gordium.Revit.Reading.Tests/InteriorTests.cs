@@ -535,6 +535,51 @@ public sealed class InteriorTests
         Assert.Contains("no room", Note(InteriorReader.Read(house.Model()), "w1", "room"));
     }
 
+    /// <summary>GOD-202: Revit names a window's room at one calculation point, and a moved point (or a partition met
+    /// within its width) names a room it isn't beside: Bedroom 2 then had Bedroom 1's window and passed BCNYS 1031.2
+    /// with none of its own. The room is taken only where it is beside the window, on one side of its wall, at its
+    /// middle and an inch in from each end; else no room, and words naming the rooms.</summary>
+    [Fact]
+    public void A_window_revit_puts_in_a_room_it_isnt_beside_has_no_room_and_says_which()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        // its own room, in its own wall: still its room (no regression on an outside window)
+        var plain = InteriorReader.Read(house.Model());
+        Assert.Equal(FakeHouse.Uid("bed1"), Opening(plain, "w1")!["room"]!.GetValue<string>());
+        Assert.Null(Opening(plain, "w1")!["room_unsure"]);
+        Assert.Equal(FakeHouse.Uid("bed2"), Opening(plain, "w2")!["room"]!.GetValue<string>());
+        // a moved Room Calculation Point: Revit says Bedroom 2, the window stands in Bedroom 1's wall
+        house.Openings[w] = house.Openings[w] with { ToRoom = FakeHouse.Uid("bed2"), FromRoom = null };
+        var moved = InteriorReader.Read(house.Model());
+        Assert.Null(Opening(moved, "w1")!["room"]);
+        var said = Opening(moved, "w1")!["room_unsure"]!.GetValue<string>();
+        Assert.StartsWith("Revit puts it in Bedroom 2", said);
+        Assert.Contains("beside Bedroom 1", said);
+        Assert.Equal(said, Note(moved, "w1", "room"));
+    }
+
+    [Fact]
+    public void A_window_a_partition_meets_within_its_width_is_beside_both_rooms_and_neither_room_has_it()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        // Window 1 moved 6 ft along its wall, its middle on the line between Bedroom 1 and Bedroom 2 (x 12): Revit keeps
+        // Bedroom 1, but its far end stands beside Bedroom 2
+        Xyz Moved(Xyz p) => p with { X = p.X + 6 };
+        var o = house.Openings[w];
+        house.Openings[w] = o with
+        {
+            Location = Moved(o.Location!.Value), Placed = o.Placed!.Select(Moved).ToList(), WallOpening = o.WallOpening!.Select(Moved).ToList(),
+            WallSides = o.WallSides!.Select(f => f with { Point = Moved(f.Point) }).ToList(),
+        };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Null(Opening(read, "w1")!["room"]);
+        var said = Opening(read, "w1")!["room_unsure"]!.GetValue<string>();
+        Assert.Contains("Revit puts it in Bedroom 1", said);
+        Assert.Contains("beside Bedroom 2", said);
+    }
+
     [Fact]
     public void A_demolished_window_marked_as_an_escape_opening_is_not_read()
     {

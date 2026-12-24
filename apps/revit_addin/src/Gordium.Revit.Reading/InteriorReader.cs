@@ -232,7 +232,8 @@ public static class InteriorReader
             // the ground outside each window, only where a ground is drawn in the design checked (GroundReader)
             var ground = GroundReader.Of(model) is { } grounds ? (grounds, UnknownSpaceList(model)) : ((GroundReader.Grounds, List<(EnclosedArea, string, List<P2>?)>)?)null;
             foreach (var o in MarkReading.Openings(model))
-                openings.Add(ReadOpening(model, records, marked[o.Id], o, notes, evidence, plans, ground));
+                openings.Add(ReadOpening(model, records, marked[o.Id], o, notes, evidence, plans, ground,
+                                         room => marked.TryGetValue(room, out var m) ? RoomName(m) : room));
         }
         if (openingsNotRead.Count == 0 && openings.Count == 0)
             openingsNotRead = ["No windows or doors are drawn: no escape opening is read (never read as a house with none)"];
@@ -1920,9 +1921,85 @@ public static class InteriorReader
 
     // ---- a window or door ----------------------------------------------------------------------------------------
 
+    /// <summary>How far in from each end of an opening its room is looked for along its wall (ft): an inch, or a quarter of
+    /// its width where that is less.</summary>
+    internal const double BesideInset = 1.0 / 12;
+
+    /// <summary>Whether <paramref name="room"/>, the one Revit names for the opening (its From/To Room, taken at one
+    /// calculation point), is the room beside it in its wall: on one side of the wall, the same side, an inch beyond
+    /// the wall's face at the opening's middle and an inch in from each of its ends (its rough opening, else its type's
+    /// width), and no other room on the other side there. A room not read is never checked here (its rows say so). Else
+    /// false, with <paramref name="unsure"/> saying why in words naming the rooms (GOD-202): never a room guessed.</summary>
+    internal static bool Beside(RevitModel model, OpeningRecord rec, string room, string what,
+                                Dictionary<string, RoomPlan> plans, Func<string, string> roomName, out string? unsure)
+    {
+        unsure = null;
+        if (!plans.TryGetValue(room, out var mine))
+            return true;
+        var named = roomName(room);
+        if (RouteReader.Place(model, rec, out var why, what: what) is not { } p)
+        {
+            unsure = $"Revit puts it in {named}, but where it stands in its wall isn't read ({why}), so whether it is beside {named} isn't known";
+            return false;
+        }
+        var t = model.InternalToShared;
+        var uc = p.Centre.X * p.Along.X + p.Centre.Y * p.Along.Y;
+        double lo, hi;
+        if (rec.WallOpening is { Count: > 0 } cut)
+        {
+            var u = cut.Select(t.Apply).Select(q => q.X * p.Along.X + q.Y * p.Along.Y).ToList();
+            (lo, hi) = (u.Min(), u.Max());
+        }
+        else if (rec.TypeWidth is > 0 and var w)
+            (lo, hi) = (uc - w / 2, uc + w / 2);
+        else
+        {
+            unsure = $"Revit puts it in {named}, but neither the opening it cuts in its wall nor its type's width is read, so whether all of it is beside {named} isn't known";
+            return false;
+        }
+        var inset = Math.Min(BesideInset, (hi - lo) / 4);
+        var reach = p.Thickness / 2 + GroundReader.Adjoin;
+        static bool In(RoomPlan r, P2 q) => RouteReader.StrictlyInside(q, r.Outer) && !r.Holes.Any(h => RouteReader.StrictlyInside(q, h));
+        // a room on another level is never beside it (its level's id, else its name; one with neither may be)
+        static string? Level(RoomPlan r) => r.Record.LevelId ?? r.Record.Level;
+        var level = Level(mine);
+        int? side = null;
+        var beside = new List<string>();
+        var ok = true;
+        foreach (var a in new[] { lo + inset, (lo + hi) / 2, hi - inset })
+        {
+            var mineAt = new List<int>();
+            foreach (var s in new[] { 1, -1 })
+            {
+                var q = new P2(p.Centre.X + (a - uc) * p.Along.X + s * reach * p.Normal.X,
+                               p.Centre.Y + (a - uc) * p.Along.Y + s * reach * p.Normal.Y);
+                foreach (var (id, r) in plans)
+                {
+                    if ((level is not null && Level(r) is { } theirs && theirs != level) || !In(r, q))
+                        continue;
+                    if (id == room)
+                        mineAt.Add(s);
+                    else if (!beside.Contains(id))
+                        beside.Add(id);
+                }
+            }
+            if (mineAt.Count != 1 || (side is { } was && was != mineAt[0]))
+                ok = false;
+            side ??= mineAt.Count == 1 ? mineAt[0] : null;
+        }
+        if (ok && beside.Count == 0)
+            return true;
+        var others = string.Join(" and ", beside.Select(roomName));
+        unsure = beside.Count > 0
+            ? $"Revit puts it in {named}, but it stands beside {others} in its wall{(ok ? "" : $", not {named} along all of it")}: which room it is the escape opening of isn't known"
+            : $"Revit puts it in {named}, but {named} isn't beside it along all of its wall: which room it is the escape opening of isn't known";
+        return false;
+    }
+
     private static JsonObject ReadOpening(RevitModel model, InteriorRecords records, MarkedElement e, OpeningMarks o,
                                           List<InteriorNote> notes, JsonObject evidence, Dictionary<string, RoomPlan> plans,
-                                          (GroundReader.Grounds Set, List<(EnclosedArea Area, string Id, List<P2>? Outline)> Unknown)? ground)
+                                          (GroundReader.Grounds Set, List<(EnclosedArea Area, string Id, List<P2>? Outline)> Unknown)? ground,
+                                          Func<string, string>? roomName = null)
     {
         var id = o.Id;
         void Out(string field, string why) => notes.Add(new(id, field, why));
@@ -1938,8 +2015,18 @@ public static class InteriorReader
             // the two Rooms it joins: the checker sets its escape mark aside when left blank (interior/moot.py)
             opening["between_rooms"] = new JsonArray(rec.FromRoom, rec.ToRoom);
         }
-        else
+        else if (Beside(model, rec, (rec.FromRoom ?? rec.ToRoom)!, o.Kind == MarkedKind.Door ? "door" : "window", plans,
+                        roomName ?? (r => r), out var unsure))
             opening["room"] = rec.FromRoom ?? rec.ToRoom;
+        else
+        {
+            // Revit's room for it (its From/To Room: one calculation point) isn't the room beside it in its wall
+            // everywhere along it (a moved Room Calculation Point, a partition meeting the wall within its width): it
+            // is no room's, so every sleeping room it may be in needs review, the words naming the rooms (GOD-202:
+            // a bedroom with no window of its own passed 1031.2 on the closet's)
+            Out("room", unsure!);
+            opening["room_unsure"] = unsure;
+        }
         if (o.Escape is { } escape)
             opening["escape"] = escape;
         else
@@ -1981,7 +2068,8 @@ public static class InteriorReader
             if (evidence[id] is not JsonObject seen)
                 evidence[id] = seen = new JsonObject();
             var noun = o.Kind == MarkedKind.Door ? "door" : "window";
-            if (GroundReader.Outside(model, g.Set, rec, opening["room"]?.GetValue<string>(), noun, plans, g.Unknown, seen, out why) is { } at)
+            if (GroundReader.Outside(model, g.Set, rec, opening["room"]?.GetValue<string>() ?? (opening["room_unsure"] is null ? null : rec.FromRoom ?? rec.ToRoom),
+                                     noun, plans, g.Unknown, seen, out why) is { } at)
             {
                 opening["ground_outside"] = at;
                 if (between is not null)
