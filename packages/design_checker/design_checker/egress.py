@@ -84,12 +84,11 @@ REVALIDATING = ("Rules being re-validated: review for now. Gordium validates the
                 "their frozen copy is missing or out of date with the files ({why}), so it is validating them again "
                 "now; none of them was used in this check. Check again in a few minutes for the full rows")
 REVALIDATION_FAILED = "None of the {title} rules was used: they couldn't be validated ({why}). Review this law yourself"
-# ... and never once Gordium's own code changed on disk since the worker started: rules validated by one version of
-# the code are never checked by another (the worker still runs the code it started with)
+# ... and never once Gordium's files changed on disk since the worker started: it holds the code and law it read then
+# (rule_format/revalidation.py), so rules are never checked by a worker holding another version of either
+RESTART_WORDS = "Gordium's files changed while Revit was open: close and reopen Revit to check with them"
 RESTART_NAME = "{short} rules: restart to use them"
-RESTART = ("None of the {title} rules was used: Gordium's own code changed on disk since it started ({why}), and "
-           "its rules are used only as validated by the code that checks them. Close and reopen Revit (or Rhino), then "
-           "check again. Review this law for now")
+RESTART = RESTART_WORDS + ". None of the {title} rules was used in this check, so review this law for now ({why})"
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "
@@ -173,9 +172,9 @@ def laws(jurisdiction) -> dict:
         else:
             got = frozen(folder, book, memo=memo)
             again = revalidation.status(folder, book, got["problems"])
-            if again and again.get("state") == revalidation.CODE_CHANGED and not got["problems"]:
-                # current, but Gordium's code changed since this worker started: its rules aren't used either
-                got = {"problems": [f"Gordium's own code changed on disk since this worker started: {_few(again['why'])}"],
+            if again and again.get("state") == revalidation.CHANGED and not got["problems"]:
+                # current, but Gordium's files changed since this worker started: its rules aren't used either
+                got = {"problems": [f"Gordium's files changed on disk since this worker started: {_few(again['why'])}"],
                        "documents": {}, "kinds": {}, "book": None}
             law.update(problems=got["problems"], documents=got["documents"], kinds=got["kinds"],
                        unpublished=bool(got["problems"]), revalidation=again)
@@ -1080,11 +1079,11 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
         state = again.get("state")
         if state == revalidation.RUNNING:       # it is being published: the "run publish" advice isn't the reader's
             why = "; ".join(w.removesuffix(f": run {PUBLISH}") for w in law["problems"][:3])
-        elif state in (revalidation.FAILED, revalidation.CODE_CHANGED):
+        elif state in (revalidation.FAILED, revalidation.CHANGED):
             why = _few(again.get("why") or [why])
         words = {revalidation.RUNNING: REVALIDATING, revalidation.FAILED: REVALIDATION_FAILED,
-                 revalidation.CODE_CHANGED: RESTART}.get(state) or (UNPUBLISHED if law.get("unpublished") else BAD_RULES)
-        name = {revalidation.RUNNING: REVALIDATING_NAME, revalidation.CODE_CHANGED: RESTART_NAME}.get(state,
+                 revalidation.CHANGED: RESTART}.get(state) or (UNPUBLISHED if law.get("unpublished") else BAD_RULES)
+        name = {revalidation.RUNNING: REVALIDATING_NAME, revalidation.CHANGED: RESTART_NAME}.get(state,
                                                                                                     "{short} rules")
         return [_own_item(law, f"{law['short'].lower()}.rules", name.format(short=law["short"]), present.REVIEW,
                           words.format(title=law["title"], why=why))]

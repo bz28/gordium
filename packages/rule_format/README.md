@@ -147,14 +147,15 @@ Yes/no measures: a measure with unit `yes_no` is a true/false fact from the mode
 
 - `published.py`: compile, then freeze: works out each law's and each zoning rulebook's checks once and saves them as a
   certificate in `7_published_rulebooks/` (`python -m rule_format publish`).
-- `revalidation.py`: the worker's re-validation (GOD-185): in `python -m design_checker serve` only, a check that
-  finds a certificate out of date with its files (the checkout pulled while Revit is open) publishes it again in the
-  background, one publish at a time; meanwhile that law's answer is one needs-review item, "being re-validated", and
-  the next check once it is done has the full rows. A law that can't be published says why and isn't tried again
-  until one of its files is edited (even the same file again). Once Gordium's own code changes on disk, the worker
-  publishes nothing more and every law says to restart Revit (or Rhino): rules validated by one version of the code
-  are never checked by another.
-  Every other reader keeps refusing a stale certificate.
+- `revalidation.py`: the worker's re-validation (GOD-185): in `python -m design_checker serve` only, a certificate
+  missing or out of date with the files the worker started with (a fresh clone, a pull made while Revit was closed)
+  is published again in the background, one publish at a time; meanwhile that law's answer is one needs-review item,
+  "being re-validated", and the next check once it is done has the full rows. A law that can't be published says
+  why. Once any of Gordium's files changes on disk after the worker started (its code, the law, the research
+  reports; what Python and the tools write there left out), the worker publishes nothing more and every law says
+  "Gordium's files changed while Revit was open: close and reopen Revit to check with them": the worker holds the
+  code and law files it read, so it never checks with rules of another version. Every other reader keeps refusing a
+  stale certificate.
 - `state_law.py`: a state law folder's settings (`state.yaml`) and the record of the second reading of its numbers
   (`text_verification.yaml`).
 - `code_numbers.py`: the numbers a rule drafted from a building code may use: only those the second reading confirmed.

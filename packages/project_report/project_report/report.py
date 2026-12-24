@@ -370,10 +370,9 @@ def tables(project_path: Path) -> dict:
     shown = book_path.relative_to(REPO) if book_path.is_relative_to(REPO) else book_path
     # the worker publishing it again in the background (rule_format/revalidation.py, GOD-185 part 3): said plainly
     again = revalidation.status(j, book_path, got["problems"]) or {}
-    if again.get("state") == revalidation.CODE_CHANGED:
-        raise ValueError(f"The zoning rules ({shown}) weren't used: Gordium's own code changed on disk since it started "
-                         f"({'; '.join(again['why'][:3])}), and its rules are used only as validated by the code that "
-                         "checks them. Close and reopen Revit (or Rhino), then check again")
+    if again.get("state") == revalidation.CHANGED:      # the same words as each law's (egress.RESTART_WORDS)
+        raise ValueError("Gordium's files changed while Revit was open: close and reopen Revit to check with them. "
+                         f"The zoning rules ({shown}) weren't used ({'; '.join(again['why'][:3])})")
     if got["problems"]:
         if again.get("state") == revalidation.RUNNING:
             raise ValueError(f"Rules being re-validated: the zoning rules ({shown}) are validated before they are used, "

@@ -66,12 +66,12 @@ class _Disk:
 def worker():
     """Re-validation on, as `python -m design_checker serve` turns it on; off and finished afterwards."""
     with revalidation._lock:
-        revalidation._state.update(on=True, failed={}, code=None, changed=None, looked=None)
+        revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None)
     yield
     revalidation.stop()
     assert revalidation.wait(30)
     with revalidation._lock:
-        revalidation._state.update(failed={}, code=None, changed=None, looked=None)
+        revalidation._state.update(failed={}, files=None, changed=None, looked=None)
 
 
 def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_the_full_rows(monkeypatch, tmp_path,
@@ -111,8 +111,6 @@ def test_a_check_while_re_validating_passes_nothing_of_that_law_even_waiting_on_
 def test_a_failed_re_validation_keeps_saying_review_with_why_and_is_not_started_again(monkeypatch, tmp_path, house,
                                                                                       worker):
     disk = _Disk(monkeypatch, tmp_path, refuse="R310.2.1's formula names a measure that isn't defined")
-    files = {"general.yaml": "as broken"}                       # the law's files' contents, as _digest reads them
-    monkeypatch.setattr(revalidation, "_digest", lambda folder: repr(sorted(files.items())))
     check_site(_site(), dict(FACTS), interior=house)           # finds it stale: the publish starts, then is refused
     disk.go.set()
     assert revalidation.wait(30)
@@ -122,14 +120,6 @@ def test_a_failed_re_validation_keeps_saying_review_with_why_and_is_not_started_
         assert "couldn't be validated (" in mine[0]["reason"] and "Review this law yourself" in mine[0]["reason"]
         assert "R310.2.1's formula names a measure that isn't defined" in mine[0]["reason"]
         assert revalidation.wait(0) and disk.calls == [1]
-    # the same file edited again (its fix): the stale reasons read the same (they name the file, not its contents),
-    # but its contents changed, so it is tried again, and the check after that has the rows
-    files["general.yaml"] = "fixed"
-    disk.refuse = None
-    mine = _mine(check_site(_site(), dict(FACTS), interior=house))
-    assert mine[0]["name"] == "Egress rules: being re-validated" and len(disk.calls) == 2
-    assert revalidation.wait(30)
-    assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
 
 
 def test_a_law_still_not_current_after_a_publish_that_said_nothing_is_failed_not_restarted(monkeypatch, tmp_path,
@@ -146,49 +136,111 @@ def test_a_law_still_not_current_after_a_publish_that_said_nothing_is_failed_not
         assert "no certificate at" in mine[0]["reason"] and disk.calls == [1]
 
 
-def test_once_gordiums_code_changes_on_disk_nothing_is_published_and_every_law_says_restart(monkeypatch, tmp_path,
-                                                                                           house, worker):
-    """The worker checks with the code it loaded; a publish validates with the code on disk. Once any of Gordium's
-    code changes on disk (a pull while Revit is open), nothing is published (it would be validated by code other than
-    what checks it), and every law is dropped, its certificate current or not (published by this worker, by another
-    process, or before): one needs-review item saying to restart, never its rows. Zoning refuses the check the same
-    way. A module the worker imports only later counts too: every file of packages/ is looked at."""
-    disk = _Disk(monkeypatch, tmp_path)
-    module = tmp_path / "plugin_measuring.py"                 # one imported only at a check
-    module.write_text("old = 1\n", encoding="utf-8")
-    monkeypatch.setattr(revalidation, "_code_files", lambda: [module])
+def _watching(monkeypatch, tmp_path):
+    """The worker's watched folders made in tmp_path (packages/, regulations/, docs/research/), noted as start() notes
+    them, looked at again at every ask (LOOKED_S 0)."""
+    root = tmp_path / "repo"
+    code = root / "packages/model_measurement/model_measurement/plugin_measuring.py"   # one imported only at a check
+    law = root / "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"
+    for f, text in ((code, "old = 1\n"), (law, "- id: r310\n  verdict: not_stricter\n"),
+                    (root / "docs/research/a.md", "# A\n")):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(revalidation, "REPO", root)
     monkeypatch.setattr(revalidation, "LOOKED_S", 0.0)
+    files = revalidation._files_now()
+    assert len(files) == 3
     with revalidation._lock:
-        revalidation._state["code"] = revalidation._code_now()
+        revalidation._state["files"] = files
+    return root, code, law
+
+
+def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_says_restart(monkeypatch, tmp_path,
+                                                                                           house, worker):
+    """The worker holds the code it loaded and law files it read once (records kept in lru_caches, a place's settings,
+    files read at import); a publish validates the files on disk now. Once any of them changes (a pull while Revit is
+    open: code, a law's records, a research report), nothing is published, and every law is dropped, its certificate
+    current or not: one needs-review item saying to restart, never its rows. Zoning refuses the check the same way."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
     disk.go.set()
-    first = _mine(check_site(_site(), dict(FACTS), interior=house))   # the code as it started: published
+    first = _mine(check_site(_site(), dict(FACTS), interior=house))   # the files as it started: published
     assert first[0]["name"] == "Egress rules: being re-validated"
     assert revalidation.wait(30) and disk.calls == [1]
     assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
-    module.write_text("new = 22\n", encoding="utf-8")               # the pull
+    law.write_text("- id: r310\n  verdict: stricter\n", encoding="utf-8")        # the pull: a records file only
     for stale in (False, True):                                    # its certificate current, then out of date again
         disk.stale = stale
         found = egress.laws(ITHACA)["laws"]
-        assert all(law["rules"] == [] and law["revalidation"]["state"] == revalidation.CODE_CHANGED for law in found)
-        with pytest.raises(ValueError, match=r"zoning rules .* Gordium's own code changed on disk .*plugin_measuring"):
+        assert all(x["rules"] == [] and x["revalidation"]["state"] == revalidation.CHANGED for x in found)
+        with pytest.raises(ValueError, match=r"^Gordium's files changed while Revit was open: close and reopen Revit "
+                                             r"to check with them\. The zoning rules .*can_tighten"):
             check_site(_site(), dict(FACTS), interior=house)
-        assert revalidation.wait(0) and disk.calls == [1]          # never published by the changed code
+        assert revalidation.wait(0) and disk.calls == [1]          # never published from files it doesn't hold
     mine = egress._law_items({**found[0], "short": "Egress"}, None, {}, {}, [], {})
     assert [(i["name"], i["status"]) for i in mine] == [("Egress rules: restart to use them", present.REVIEW)]
-    assert "Close and reopen Revit (or Rhino)" in mine[0]["reason"] and "plugin_measuring.py" in mine[0]["reason"]
+    assert mine[0]["reason"].startswith("Gordium's files changed while Revit was open: close and reopen Revit to check "
+                                        "with them. ")
+    assert "can_tighten" in mine[0]["reason"]
 
 
-def test_gordiums_code_that_cant_be_read_counts_as_changed(monkeypatch, tmp_path, worker):
-    """Never a current law used with its code unchecked: a look at the code that fails says it changed."""
+@pytest.mark.parametrize("edit", ["code", "research"])
+def test_an_edit_of_its_code_or_a_research_report_says_restart_too(monkeypatch, tmp_path, worker, edit):
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    assert revalidation.status(disk.folder, disk.book, []) is None
+    (code if edit == "code" else root / "docs/research/a.md").write_text("new = 22\n", encoding="utf-8")
+    assert revalidation.status(disk.folder, disk.book, [])["state"] == revalidation.CHANGED
+    disk.go.set()
+
+
+def test_what_python_and_the_tools_write_beside_the_files_never_says_restart(monkeypatch, tmp_path, worker):
+    """Its own writes never trip it: compiled code (a __pycache__ folder, a .pyc beside its source), pytest's cache, the
+    certificates a publish writes and their temporary files, the publishing lock, the tests."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    law_folder = root / "regulations/jurisdictions/new_york/new_york_state"
+    for f in (code.parent / "__pycache__/plugin_measuring.cpython-314.pyc", code.with_suffix(".pyc"),
+              root / "packages/.pytest_cache/v/cache/nodeids", root / "packages/model_measurement/tests/test_x.py",
+              law_folder / "7_published_rulebooks/general.published.json",
+              law_folder / "7_published_rulebooks/.general.published.json.123.tmp",
+              root / "regulations/jurisdictions/.publishing.lock", root / "packages/x.egg-info/PKG-INFO"):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"written")
+    assert revalidation.status(disk.folder, disk.book, []) is None
+    assert revalidation.changed_since_start() == []
+    code.write_text("old = 2\n", encoding="utf-8")                   # the code itself, once: said
+    assert revalidation.changed_since_start() == ["packages/model_measurement/model_measurement/plugin_measuring.py"]
+    disk.go.set()
+
+
+def test_a_file_touched_but_unchanged_is_not_a_change(monkeypatch, tmp_path, worker):
+    """A time that moved with the same bytes (a checkout rewriting a file as it was) is read and found the same."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    import os
+    os.utime(code, ns=(1, 10**18))
+    assert revalidation.changed_since_start() == []
+    disk.go.set()
+
+
+def test_gordiums_files_that_cant_be_read_count_as_changed_and_start_never_raises(monkeypatch, tmp_path, worker):
+    """Never a current law used with its files unchecked: a look that fails says they changed; and a worker whose
+    first look fails still starts (every law then says to restart), publishing nothing."""
     disk = _Disk(monkeypatch, tmp_path)
     with revalidation._lock:
-        revalidation._state["code"] = {"packages/x.py": (0, 0, "0")}
+        revalidation._state["files"] = {"packages/x.py": (0, 0, "0")}
 
     def unreadable(kept=None):
         raise PermissionError("locked by the checkout")
-    monkeypatch.setattr(revalidation, "_code_now", unreadable)
+    monkeypatch.setattr(revalidation, "_files_now", unreadable)
     got = revalidation.status(disk.folder, disk.book, [])
-    assert got["state"] == revalidation.CODE_CHANGED and "couldn't be read" in got["why"][0]
+    assert got["state"] == revalidation.CHANGED and "couldn't be read" in got["why"][0]
+    with revalidation._lock:
+        revalidation._state.update(files=None, changed=None)
+    revalidation.start()
+    assert revalidation.wait(0) and disk.calls == []
+    assert revalidation.status(disk.folder, disk.book, [])["state"] == revalidation.CHANGED
     disk.go.set()
 
 

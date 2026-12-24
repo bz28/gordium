@@ -505,18 +505,3 @@ def test_one_compile_works_out_what_its_certificates_share_once(monkeypatch):
     out = json.loads(published._child(str(ithaca), str(REPO), [], [True]))
     assert calls == [1] and len(out) == 3
 
-
-def test_a_laws_digest_follows_its_files_contents_never_its_certificate(tmp_path):
-    """GOD-185 part 3: the worker tries a failed law again once one of its files changes, the same file edited
-    again included (the stale reasons name a file, not its contents); writing its certificate changes nothing."""
-    from rule_format import revalidation
-    law = tmp_path / "law"
-    (law / "5_building_code_rules").mkdir(parents=True)
-    rules = law / "5_building_code_rules/general.yaml"
-    rules.write_text("rules: [broken]\n", encoding="utf-8")
-    first = revalidation._digest(law)
-    (law / published.PUBLISHED).mkdir()
-    (law / published.PUBLISHED / f"general{published.SUFFIX}").write_text("{}", encoding="utf-8")
-    assert revalidation._digest(law) == first
-    rules.write_text("rules: [fixed]\n", encoding="utf-8")
-    assert revalidation._digest(law) != first
