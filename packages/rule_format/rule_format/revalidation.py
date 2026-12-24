@@ -63,8 +63,7 @@ STOPPED_WORDS = STOPPED + ": close and reopen Revit (or Rhino) to check with the
 _now = time.monotonic
 _lock = threading.Lock()
 _state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": None, "looked": None, "pending": set(),
-          "asked": {}, "held": None, "seen": None}
-# seen: the last look's (mtime_ns, size, sha256) of each file, read again only where its time or size moved since
+          "asked": {}, "held": None}
 # held: what a certificate's files are held against where it isn't the start's snapshot (`files`; a test's own)
 # asked: {_key: the problems a check saw} of each law a check found not current and was told RUNNING: one the next run
 # finds current all the same (a rulebook named another way: its case, a "..") is failed with why, never RUNNING forever
@@ -197,14 +196,14 @@ def changed_since_start() -> list[str]:
         return []
     if looked is not None and _now() - looked < LOOKED_S:
         return []
-    with _lock:                         # the last look's times: a file touched with its bytes the same is read once
-        seen = _state["seen"] or files
-    now = _files_now(seen)
+    # against the start's times every look: a file touched since is read again each time (about 10 ms for all of them),
+    # never trusted by an earlier look's time, which a same-size edit within one clock tick keeps (round 6 of #653)
+    now = _files_now(files)
     found = sorted(set(files) ^ set(now) | {f for f in files if f in now and now[f][2] != files[f][2]})
     with _lock:
         if found:
             _state["changed"] = found
-        _state["looked"], _state["seen"] = _now(), now
+        _state["looked"] = _now()
     return found
 
 

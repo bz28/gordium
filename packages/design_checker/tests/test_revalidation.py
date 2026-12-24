@@ -70,13 +70,12 @@ def worker():
     """Re-validation on, as `python -m design_checker serve` turns it on; off and finished afterwards."""
     with revalidation._lock:
         revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None, pending=set(), asked={},
-                                   held=None, seen=None)
+                                   held=None)
     yield
     revalidation.stop()
     assert revalidation.wait(30)
     with revalidation._lock:
-        revalidation._state.update(failed={}, files=None, changed=None, looked=None, pending=set(), asked={}, held=None,
-                                   seen=None)
+        revalidation._state.update(failed={}, files=None, changed=None, looked=None, pending=set(), asked={}, held=None)
 
 
 def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_the_full_rows(monkeypatch, tmp_path,
@@ -167,7 +166,7 @@ def _watching(monkeypatch, tmp_path):
     assert len(files) == 3
     with revalidation._lock:
         # the certificates' files held against the real repo's, as the worker started with them (status: `hashes`)
-        revalidation._state.update(files=files, held=_real_files(), seen=None)
+        revalidation._state.update(files=files, held=_real_files())
     return root, code, law
 
 
@@ -686,21 +685,20 @@ def test_a_check_asked_during_a_run_is_not_failed_by_the_next_one(monkeypatch, t
     assert revalidation._key(disk.folder, disk.book) not in revalidation._state["failed"]
 
 
-def test_a_file_touched_with_its_bytes_the_same_is_read_once_not_at_every_look(monkeypatch, tmp_path, worker):
-    """Its time moved since start, its bytes didn't: read at the next look, then kept by the last look's time, never at
-    every look for the life of the worker (round 5 of #653); a later edit of it is still caught."""
+def test_a_same_size_edit_within_the_clock_tick_of_a_look_is_still_found(monkeypatch, tmp_path, worker):
+    """A file touched with its bytes the same, looked at, then edited to the same size within one clock tick (its time
+    and size those of the look): found at the next look, as each look reads against the start's times, never an earlier
+    look's (round 6 of #653: a look that kept its own times missed it for good)."""
     root, code, law = _watching(monkeypatch, tmp_path)
-    os.utime(law, ns=(10 ** 18, 10 ** 18))
-    reads = []
-    real = revalidation.watched.hashlib.sha256
-    monkeypatch.setattr(revalidation.watched.hashlib, "sha256", lambda b=b"": reads.append(1) or real(b))
-    for _ in range(3):
-        assert revalidation.changed_since_start() == []
-    assert len(reads) == 1
-    law.write_text("- id: r310\n  verdict: is_stricter\n", encoding="utf-8")
+    tick = 10 ** 18
+    os.utime(law, ns=(tick, tick))
+    assert revalidation.changed_since_start() == []
+    size = law.stat().st_size
+    law.write_bytes(law.read_bytes().replace(b"not_stricter", b"is_stricter_"))     # other bytes, the same size
+    os.utime(law, ns=(tick, tick))
+    assert law.stat().st_size == size
     assert revalidation.changed_since_start() == [
         "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"]
-
 
 def test_the_revit_failure_card_knows_the_checkers_restart_and_re_validating_words():
     """The Revit add-in tells the zoning refusals apart by how they start (CheckFailures.cs RestartWords,
