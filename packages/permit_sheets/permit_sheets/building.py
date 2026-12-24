@@ -353,11 +353,15 @@ NAMING = (ONE_OUTSIDE, MANY_OUTSIDE)
 
 def _plain(why: str) -> str:
     """The check's reason with its asides in brackets taken out, so its one line says why (never cut mid-aside). A
-    bracket naming the rooms it is about (NAMING) is no aside and stays."""
+    bracket naming the rooms it is about (NAMING) is no aside and stays whole, the brackets in a room's own name too
+    (the Revit reader's "An enclosed area on L1 has no Room (12.0 sq ft, ...)": review of #634's sheet note)."""
     text = " ".join(str(why or "").split())
-    for who in NAMING:
-        text = re.sub(re.escape(who) + r" \(([^()]*)\)", lambda m, w=who: f"{w} \x00{m.group(1)}\x01", text)
-    return re.sub(r" \([^()]*\)", "", text).replace("\x00", "(").replace("\x01", ")")
+    kept = re.compile("(?:" + "|".join(map(re.escape, NAMING)) + r") \((?:[^()]|\([^()]*\))*\)")
+    out, at = [], 0
+    for m in kept.finditer(text):
+        out += [re.sub(r" \([^()]*\)", "", text[at:m.start()]), m.group(0)]
+        at = m.end()
+    return "".join(out + [re.sub(r" \([^()]*\)", "", text[at:])])
 
 
 def load_words(r: dict) -> str:

@@ -898,3 +898,13 @@ def test_the_sheet_names_the_rooms_outside_the_outline_as_the_checks_reason_does
     assert "inside faces" not in r["note"], r["note"]
     assert building._plain(f"x (an aside) and {why}").startswith("x and " + (
         "a room or enclosed space" if len(outside) == 1 else "rooms or enclosed spaces") + f" {names} ")
+
+
+def test_a_room_outside_the_outline_named_with_brackets_of_its_own_keeps_its_whole_name():
+    """The Revit reader names a space with no Room by its level, size and place in brackets; the sheet keeps that
+    whole name, never a cut one (review of #634's sheet note), and the reason's asides still go."""
+    name = "An enclosed area on L1 has no Room (12.0 sq ft, around x 1, y 2)"
+    why = occupant_load._outside_words([name, "Kitchen (k2)"])
+    note = building._plain(why)
+    assert f"rooms or enclosed spaces ({name}, Kitchen (k2)) lie" in note, note
+    assert "inside faces" not in note, note
