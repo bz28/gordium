@@ -108,6 +108,8 @@ public sealed class SetupMenusTests
         var view = Src("ResultsView.cs");
         Assert.Contains("ReferenceEquals(_bodyHost.Child, _detail) && !MenuOpen(_detail) && !MenusOwnKey(e) && DetailKey(e))", view, StringComparison.Ordinal);
         Assert.Contains("if (Within<C.ComboBox>(e.OriginalSource) is null)", view, StringComparison.Ordinal);
+        // and Space opens the menu's list itself (a WPF ComboBox doesn't): the render 16c checks it on a real page
+        Assert.Contains("combo.IsDropDownOpen = true;", Src("AnswerSwitch.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

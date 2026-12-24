@@ -3256,7 +3256,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         // never while a dropdown's list is open on the page (Esc closes the list first, GOD-55: the question's menu is a
         // ComboBox since #666, and its open list's keys tunnel through here), nor a dropdown's own keys (Alt+Up / Alt+Down
-        // open and close it, Space opens it): orchestrator review of #666
+        // open and close it; Space opens the question's menu, AnswerSwitch.Menu's own handler): orchestrator review of #666
         if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && !MenuOpen(_detail) && !MenusOwnKey(e) && DetailKey(e))
         {
             e.Handled = true;
@@ -3271,8 +3271,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
     }
 
-    /// <summary>A key a dropdown takes for itself, pressed on one: Alt+Up / Alt+Down (its list opened or closed) and
-    /// Space (its list opened).</summary>
+    /// <summary>A key a dropdown takes for itself, pressed on one: Alt+Up / Alt+Down (WPF opens or closes its list) and
+    /// Space (the question's menu opens its list: AnswerSwitch.Menu).</summary>
     private static bool MenusOwnKey(I.KeyEventArgs e)
     {
         if (Within<C.ComboBox>(e.OriginalSource) is null)

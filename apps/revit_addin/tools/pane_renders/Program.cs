@@ -2761,6 +2761,14 @@ internal static class Program
                                 Settle(p.View);
                                 Check(FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
                                       "16c: Escape in the question's open menu leaves the result's page shown");
+                                // Space on the closed menu opens its list, the page still shown (the button it replaced did)
+                                menu.IsDropDownOpen = false;
+                                Settle(p.View);
+                                menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, Key.Space) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                Settle(p.View);
+                                Check(menu.IsDropDownOpen && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
+                                      "16c: Space on the question's menu opens its list, the result's page kept");
+                                menu.IsDropDownOpen = false;
                             }
                             var still = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
                             Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),
