@@ -244,9 +244,15 @@ def _run() -> None:
                 failed[key] = (tuple(why) or ("its frozen copy reads as out of date",), _now() + RETRY_S, 1)
         if not before:
             return                      # nothing stale: nothing published, no law held back
-        every = {_key(folder, book) for folder, book in published.published_folders()}
-        with _lock:                     # every law a check says RUNNING until the files are read again after it
-            _state["pending"] = every
+        # the laws this run may rewrite: every book of each folder with a stale one (publish(folder) writes a folder's
+        # books together; ensure() publishes only the folders stale() names, which frozen() problems always include),
+        # each a check says RUNNING until the files are read again after it. A law of another folder isn't held
+        # back: no certificate of it is written (GOD-212: a Maine rule file edited held New York's egress back)
+        stale_folders = {_key(folder, folder)[0] for folder, _ in before}
+        rewrites = {_key(folder, book) for folder, book in published.published_folders()
+                    if _key(folder, folder)[0] in stale_folders}
+        with _lock:
+            _state["pending"] = rewrites
         try:
             notes = published.ensure()
         except Exception as e:          # the lock or the disk: every law still stale failed, with why
