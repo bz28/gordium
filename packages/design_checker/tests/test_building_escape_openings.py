@@ -946,3 +946,20 @@ def test_a_bedroom_fails_1031_2_only_where_no_opening_elsewhere_may_be_its_own()
     owned = {k: v for k, v in other.items() if k != "room_unsure"}
     _, owned = _rows_1031(_no_window_of_its_own(dict(owned, room="clo")))
     assert [r["outcome"] for r in owned[rid]] == ["fail"]
+
+
+def test_a_bedroom_s_opening_onto_a_balcony_drawn_as_a_room_never_passes_1031_2():
+    """BCNYS 1031.2 (gov.ny.building.2025.pdf p.360): "Such openings shall open directly into a public way or to a yard or
+    court that opens to a public way, or to an egress balcony that leads to a public way." Whether a balcony drawn as a
+    Room is an egress balcony leading to a public way isn't read, so a bedroom whose escape opening is its door onto the
+    balcony needs review, never passes. The Setup page lists such a door as the bedroom's (round 3 of #681), but the
+    reader sends it as between two rooms (InteriorReader: `between_rooms`, no `room`), and the checker credits it to no
+    room: every sleeping room's 1031.2 needs review, its reason saying an opening may be its own."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    desc = _bedroom_and_closet()
+    desc["rooms"][1].update(id="bal", name="Balcony B", sleeping=False)
+    door = dict(desc["openings"][0], id="bal_door", name="Door to the balcony", between_rooms=["bed", "bal"])
+    desc["openings"] = [door]
+    room, rows = _rows_1031(desc)
+    assert [r["outcome"] for r in rows[rid]] == ["needs_review"]
+    assert "may be this room's" in room["not_measured"]["sleeping_room_escape_openings"]
