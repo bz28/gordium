@@ -45,7 +45,7 @@ foreach (var group in result.Groups)                      // the panel's heading
    `about` is checked the same way.
 2. **Sends one request per line,** UTF-8 without a byte-order mark (the worker refuses one) and in fact plain
    ASCII (any other character is written as a JSON `\u` escape, so no code page can change it), each with the next id,
-   `"protocol": "1.4"` (a 1.0 to 1.3 worker answers it too, all but what it doesn't have: `objects.left_out` is
+   `"protocol": "1.5"` (a 1.0 to 1.4 worker answers it too, all but what it doesn't have: `model_shows` is 1.5's (an older worker refuses it, and Setup then reads nothing as shown); `objects.left_out` is
    1.1's; a site description with a slab (`left_out[].slab`, 1.3's) a 1.2 or older worker refuses, never checks, and
    one with a left-out object's outline (`left_out[].outline`, 1.4's) a 1.3 or older worker refuses; `check_site`'s `interior`, the house's inside, is 1.2's, and the client sends one only to a worker whose
    `hello` said 1.2 or later, refusing with `WorkerVersionException` before sending anything otherwise: an older
@@ -910,7 +910,12 @@ GORDIUM_PYTHON=/path/to/.venv/bin/python dotnet test --framework net8.0    # or 
 ```
 
 The first line makes the four-unit apartment's answer the pane tests read (below, "The four-unit apartment's
-answer"); it is made, never committed, and a build of the tests without it stops with that line. Run it again after
+answer"); it is made, never committed, and a build of the tests without it stops with that line. The tests of what only the
+twelve-unit test building shows (its fails letter, its red issue groups, its blockers, nothing hidden under any
+filter) read its answer too, made the same way (`make_apartment_answer.py twelve_unit`, a minute or two); without it
+they skip. Both CI jobs running `dotnet test` make it while the tests compile and set `GORDIUM_TWELVE_UNIT_CI=1`, under
+which `TwelveUnitAnswerTests` fails if it is missing (four of them failed unseen until 2026-12-23, when no CI job made
+it; how we know: `tools/tests/test_make_apartment_answer.py`). Run it again after
 pulling or changing rules, so the tests read today's answer (CI always makes it fresh). `GORDIUM_PYTHON` defaults to
 `python` on the PATH. CI runs it on Ubuntu on every push (`.github/workflows/ci.yml`, job `revit_worker_client`) and on Windows
 once a PR is labelled merge-ready and every night on main (`.github/workflows/windows.yml`, job

@@ -333,7 +333,7 @@ public sealed class SetupPagesTests
         Assert.Empty(draft.Writes([field]).Writes);                                     // and nothing to write over it
         // the form's handler takes it back and draws the form again
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
-        Assert.Contains("Forget = mark =>\n        {\n            Draft.Forget(mark);\n            Redraw();\n        },", flow, StringComparison.Ordinal);
+        Assert.Contains("Forget = mark =>\n        {\n            Draft.Forget(mark);\n            Redraw(\"forget\");\n        },", flow, StringComparison.Ordinal);
     }
 
     // ---- the contract ------------------------------------------------------------------------------------------------

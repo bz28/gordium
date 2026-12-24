@@ -2383,10 +2383,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// keyboard: the form is made anew on every choice, and what changed above it (a banner gone, a fact moved into or
     /// out of the steps, a line of help) would otherwise move every row under the pointer, so a quick second click
     /// landed on another row (reported 2026-11-29).</summary>
-    internal void RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool force = false)
+    /// <returns>Whether the form was drawn (false: no form shown, the Results tab or another screen in its place, so a
+    /// timing is never logged for a redraw that didn't happen: review round 2 of #622).</returns>
+    internal bool RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool force = false)
     {
         if (_setupScroll is null || !force && !ShowsSetup)
-            return;
+            return false;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
@@ -2415,6 +2417,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _setupPad = KeepAnchor(_setup, _setupScroll, a, _setupPad);
             _setupBelow = _setup.BottomGap;
         }
+        return true;
     }
 
     /// <summary>The gap under the Setup form's tabs taken away, the view scrolled up by as much so the rows stay where

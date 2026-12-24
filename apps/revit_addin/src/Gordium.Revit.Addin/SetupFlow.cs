@@ -30,6 +30,10 @@ internal static class SetupRun
     private static readonly SetupDraft Draft = new();
     private static readonly HashSet<string> Open = new(StringComparer.Ordinal);
 
+    /// <summary>The chip clicked last and its own answer just before (RoomChips.Capture): a double click's second press
+    /// puts it back (SetupView.ChipBack).</summary>
+    private static (string List, string Id, ChipBefore Before)? _chipBefore;
+
     /// <summary>What the architect chose "Check now anyway" for, per project, this session: the form isn't shown
     /// again for the same facts missing (a fact newly missing shows it again).</summary>
     private static readonly Dictionary<string, HashSet<string>> Anyway = new(StringComparer.Ordinal);
@@ -329,7 +333,7 @@ internal static class SetupRun
         // opened afresh: the summary for a project already set up, else step 1 (GOD-21; the screen shown is kept only
         // while the form stays open)
         SetupPages.Show(Open, SetupPages.Opening(screen, notice));
-        ShowKept(ui, doc, screen, notice, fresh: true);    // opened afresh: at its top (round 3 of the GOD-7 Setup)
+        ShowKept(ui, doc, screen, notice, "open", fresh: true);   // opened afresh: at its top (round 3 of the GOD-7 Setup)
     }
 
     /// <summary>The pane's Project details tab (GOD-21 idea 3): the form of <paramref name="doc"/> shown again where the
@@ -340,28 +344,38 @@ internal static class SetupRun
     {
         if (_doc is null || !_doc.Equals(doc) || _shown is null)
             return false;
-        ShowKept(ui, doc, Read(doc), _notice);
+        ShowKept(ui, doc, Read(doc), _notice, "resume");
         return true;
     }
 
     /// <summary>Shows the form with the notice it had, while the facts it names are still the ones needed
-    /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
-    private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice, bool fresh = false)
+    /// (SetupNotice.Keep: after a Save or an edit that set one, it goes). The form shown anew from
+    /// <paramref name="screen"/>, as read (<paramref name="kind"/>: what asked for it,
+    /// logged with how long the drawing took, as every Redraw logs: `open`, `resume`, `read` for the facts read again
+    /// after a write or a Revit edit, `not_sent` for a Save whose check isn't sent; review of #622: these redraws went
+    /// unlogged, the Revit edit's among them, which GOD-50 is about). The marks' read before it isn't timed here.</summary>
+    private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice, string kind, bool fresh = false)
     {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         screen = SeenRooms(screen, onScreen: true);          // about to be shown
         _notice = SetupNotice.Keep(notice, _noticeFor, screen);
         notice = _notice;
         _shown = screen;
         AskOptions();
         ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open, fresh);
+        Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = kind });
     }
 
     /// <summary>The form drawn again from what is kept (the panel's thread, no Revit call): after a choice, or when the
-    /// options arrive.</summary>
-    private static void Redraw()
+    /// options arrive. <paramref name="kind"/>: what asked for it (a choice, a tick, a page, or "form", a redraw the form
+    /// asks for itself: the checklist's "N more" fold, a list's page...; a topic's fold and the search change the form in
+    /// place, no redraw), logged with how long the redraw took on the pane's thread (setup_click_ms: GOD-126's before and after, GOD-50 in the
+    /// Windows trial; docs/decisions/2026-12-06_check_speed.md).</summary>
+    private static void Redraw(string kind)
     {
         if (_model is null || _doc is null || !_doc.IsValidObject)
             return;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         // what the lookup stands by, filled in by itself once (Ben's walkthrough, 2026-12-19): chosen in the draft with its
         // source's chip, written only on Save; never again for the same lookup once the architect clears or changes it
@@ -372,8 +386,10 @@ internal static class SetupRun
         // it doubts) are kept no longer, nor shown as current anywhere (merge of #541: the Results tab shows them again)
         if (_doc is not null && ResultsDoubted(_doc))
             ResultsPane.ZoneDoubted(_doc);
-        ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
+        var drew = ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for
+        if (drew)                                            // no form shown (the Results tab): nothing drawn, nothing timed
+            Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = kind });
     }
 
     /// <summary>A change to <paramref name="doc"/> (Revit's DocumentChanged): its readings of none dropped once it
@@ -474,7 +490,7 @@ internal static class SetupRun
                 ResultsPane.Ui(() =>
                 {
                     (_options, _optionsAddress, _optionsPlace) = (options, address, placed);
-                    Redraw();
+                    Redraw("options");
                 });
             }
             catch (Exception e)
@@ -513,7 +529,7 @@ internal static class SetupRun
                 GroupsFollowUse.Confirm(Screen(), Draft);        // the use they're ticked under (GOD-64)
             // the rooms are no longer the step after "New building or existing": they are asked in the topics that use
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
-            Redraw();
+            Redraw("choose");
         },
         // a box typed in: the draft only (no redraw while typing); the address typed forgets a Look up's place, and
         // gets it back once the box shows the address looked up again (a space typed, a letter typed and taken back)
@@ -530,7 +546,7 @@ internal static class SetupRun
                 SetupPages.Show(Open, SetupPages.Opening(Screen(), null));
             else
                 ShowTab("");
-            Redraw();
+            Redraw("discard");
         },
         Accept: accepted => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
                                   () => (SetupWrites.Accept(accepted), [])),
@@ -545,7 +561,7 @@ internal static class SetupRun
                 ResultsPane.Say(refused);
         }),
         ProjectInformation: ResultsPane.OpenProjectInformation,
-        Redraw: Redraw)
+        Redraw: () => Redraw("form"))
     {
         SelectHere = (uids, done) => Select(uids, say: false, done),
         // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
@@ -597,19 +613,19 @@ internal static class SetupRun
         {
             foreach (var (id, name) in boxes)
                 Draft.TickMark(mark, id, name, false);
-            Redraw();
+            Redraw("untick");
         },
         Zoom = Zoom,
         Tab = tab =>
         {
             ShowTab(tab);
-            Redraw();
+            Redraw("tab");
         },
         // a screen of the flow (GOD-21): Back, Continue, a progress bar part, the summary's Edit; nothing written
         Page = (page, fromSummary) =>
         {
             SetupPages.Show(Open, page, fromSummary);
-            Redraw();
+            Redraw("page");
         },
         // Continue on the code books: confirmed with the facts as they are now (the summary's highlight goes, Save wakes)
         ConfirmBooks = (page, fromSummary) =>
@@ -617,7 +633,7 @@ internal static class SetupRun
             if (_model is not null)
                 Open.Add(SetupSummary.ConfirmedKey(Screen(), Draft));
             SetupPages.Show(Open, page, fromSummary);
-            Redraw();
+            Redraw("page");
         },
         // the five facts' suggestions: chosen in the form only by this click, written on Save (Ben's tweak)
         AcceptFacts = accepted =>
@@ -625,7 +641,7 @@ internal static class SetupRun
             FactSuggestions.Accept(Draft, accepted);
             if (accepted.Any(g => g.Mark == Marks.OccupancyGroups) && _model is not null)
                 GroupsFollowUse.Confirm(Screen(), Draft);        // the use they're accepted under (GOD-64)
-            Redraw();
+            Redraw("accept_facts");
         },
         Edition = words => ResultsPane.Post("Code edition", ui =>
         {
@@ -641,12 +657,12 @@ internal static class SetupRun
         Forget = mark =>
         {
             Draft.Forget(mark);
-            Redraw();
+            Redraw("forget");
         },
         TickRoom = (room, ticked) =>
         {
             Draft.TickRoom(room, ticked);
-            Redraw();
+            Redraw("tick_room");
         },
         LookUp = LookUpAddress,
         // what the model shows on the building checklist, taken by the architect's click (plan A2)
@@ -659,7 +675,7 @@ internal static class SetupRun
             foreach (var (mark, value) in ChecklistFromModel.StillOffered(chosen, BuildingChecklist.Items(Screen()), Draft,
                                                                           Open.Contains(SetupView.ChecklistMoreKey)))
                 Draft.Choose(mark, value, SetupSources.Model);
-            Redraw();
+            Redraw("use_model");
         },
         // the building checklist's statement covers exactly the lines blank on the form now (never one shown later, nor
         // one folded under its closed "N more": Revit eval 2026-12-15)
@@ -670,18 +686,35 @@ internal static class SetupRun
                     BuildingChecklist.OnScreen(BuildingChecklist.Items(Screen()), Open.Contains(SetupView.ChecklistMoreKey)), Draft));
             else if (!ticked)
                 Draft.TakeBackNoneOfTheOthers();
-            Redraw();
+            Redraw("none_of_the_others");
         },
         // a per-room Yes / No box ticked or unticked (GOD-21 idea 2): the draft only, written on Save
         Pick = (mark, id, name, word) =>
         {
             Draft.Pick(mark, id, name, word);
-            Redraw();
+            Redraw("pick");
+        },
+        // a room's chip pressed (GOD-76): Yes, cleared, or (Mark No) No, from the draft as it is now; a saved Yes clicked
+        // stays, the page saying how to change it
+        Chip = (list, mark, box, action) =>
+        {
+            if (RoomChips.Press(Draft, list, mark, box, action) == ChipResult.HeldYes)
+                Open.Add(RoomChips.HeldKey(box.Id));
+            Redraw("chip");
+        },
+        // a double click on a chip ends where it began: its first click's answer kept, then put back by the second
+        ChipBefore = (list, mark, box) => _chipBefore = (list, box.Id, RoomChips.Capture(Draft, list, mark, box)),
+        ChipBack = (list, mark, box) =>
+        {
+            if (_chipBefore is { } c && c.List == list && c.Id == box.Id)
+                RoomChips.Restore(Draft, list, mark, box, c.Before);
+            _chipBefore = null;
+            Redraw("chip_back");
         },
         TickMark = (mark, room, name, yes) =>
         {
             Draft.TickMark(mark, room, name, yes);
-            Redraw();
+            Redraw("tick");
         },
         // "The unticked ones are No": exactly the boxes shown not answered, still not answered now (never a folded
         // level's, never a room drawn or renamed since)
@@ -699,7 +732,7 @@ internal static class SetupRun
                 else
                     Draft.StateMarksNo(ticks.Mark, covered.Select(b => (b.Id, b.Name)));
             }
-            Redraw();
+            Redraw("state_no");
         },
         TakeBackNo = list =>
         {
@@ -707,7 +740,7 @@ internal static class SetupRun
                 Draft.TakeBackNotSleeping();
             else if (_shown?.Lines.FirstOrDefault(l => l.Key == list) is { } line)
                 Draft.TakeBackMarksNo(line.Mark);
-            Redraw();
+            Redraw("take_back_no");
         },
         // the statement covers exactly the rooms the tab shows unticked now (never one drawn or renamed later)
         OthersNotSleeping = others =>
@@ -716,7 +749,7 @@ internal static class SetupRun
                 Draft.StateNotSleeping(SleepingRooms.Uncovered(shown.Rooms, Draft));
             else if (!others)
                 Draft.TakeBackNotSleeping();                 // the whole statement, every room it covered
-            Redraw();
+            Redraw("others_not_sleeping");
         },
         // what the lookup found, chosen only while it is the address the form holds (an address changed since: nothing)
         ChooseAll = chosen =>
@@ -725,7 +758,7 @@ internal static class SetupRun
                 && SavedPlace.SameAddress(AddressNow(), done.Address))
                 foreach (var (mark, value) in chosen)
                     Draft.Choose(mark, value, SetupSources.Found(done.Finding, mark));
-            Redraw();
+            Redraw("choose_all");
         },
         // the district the lookup isn't sure of, confirmed by the architect's click (ScreenOne.Doubt): chosen with its map's
         // source where the field doesn't show it yet, only while the lookup is for the address the form holds
@@ -733,7 +766,7 @@ internal static class SetupRun
         {
             if (_model is not null)
                 ScreenOne.Confirm(Screen(), Draft, zone);
-            Redraw();
+            Redraw("confirm_zone");
         },
     };
 
@@ -771,7 +804,7 @@ internal static class SetupRun
         Draft.ForgetZoneConfirmed();                         // a district confirmed against the last lookup: asked again
         SetupFacts.LookingUp(Draft, _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)), sent);
         _lookup = new AddressLookupState(sent, null, null);
-        Redraw();
+        Redraw("lookup");
         WorkerOptions python;
         try
         {
@@ -780,7 +813,7 @@ internal static class SetupRun
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _lookup = new AddressLookupState(sent, null, AddressFinding.Failed("The lookup can't start: " + e.Message + " Set the facts yourself."));
-            Redraw();
+            Redraw("lookup");
             return;
         }
         var doc = _doc;
@@ -808,7 +841,7 @@ internal static class SetupRun
                     // the place its parcel map found the lot in, or outside it, for this address (saved on Save with
                     // it); a lookup that failed or doubts the lot changes nothing
                     SetupFacts.LookedUp(Draft, found, sent);
-                    Redraw();                                // a doubt of the district on the field greys the results (Redraw)
+                    Redraw("lookup");                        // a doubt of the district on the field greys the results (Redraw)
                 });
             }
         });
@@ -900,7 +933,7 @@ internal static class SetupRun
                 }
                 // the form first, then the line: the form shown anew clears the line under the header, so said before it
                 // the words were never seen (the full-PR round on f26c25d)
-                ShowKept(ui, doc, screen, null);
+                ShowKept(ui, doc, screen, null, "not_sent");
                 ResultsPane.Say(said, whole);
                 return;
             }
@@ -910,7 +943,9 @@ internal static class SetupRun
             // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the
             // relevant code books"), left in view under the check's progress until its results come
             ShowTab(SetupView.CodesTab);
-            ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            if (ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open))
+                Log(new() { ["setup_click_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1), ["setup_action"] = "save" });
             // Save's warning kept through the check and said with its results (review round 1 of #616: the progress
             // line replaced it at once); a check refused says it with the refusal
             ResultsPane.Notice(warning, Key(doc));
@@ -944,7 +979,7 @@ internal static class SetupRun
             }
             return;
         }
-        ShowKept(ui, doc, screen, _notice);                 // the notice only while it still holds
+        ShowKept(ui, doc, screen, _notice, "read");         // the notice only while it still holds
         ResultsPane.Say(said, warning is not null);
     }
 
@@ -1052,7 +1087,7 @@ internal static class SetupRun
             Draft.PickedWords = CheckProjectCommand.EdgesInWords(doc, kept);
         log["street_edge_chosen"] = text;
         Trial.Log("setup", log);
-        Redraw();
+        Redraw("street_pick");
         ResultsPane.Say(text is null ? StreetEdges.NonePickedFromSetup
             : $"Street edge picked: {Draft.PickedWords ?? "kept"}. Save writes it with the other facts.");
     });
