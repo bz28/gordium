@@ -109,6 +109,11 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// <summary>The worker's links to the law's source at its page (<c>detail.cited</c>), each once.</summary>
     public IReadOnlyList<LawLink> Links { get; init; } = [];
 
+    /// <summary>Gordium's readings of the law that decide this result (the worker's <c>detail.readings[].text</c>:
+    /// "Gordium's reading · yours to confirm: …"), its words exactly, each once. Shown in the detail only, never in
+    /// the row's name or status (GOD-184).</summary>
+    public IReadOnlyList<string> Readings { get; init; } = [];
+
     /// <summary>The figures, each set against its limit, as <see cref="Figures"/> says them (the same words, split).</summary>
     public IReadOnlyList<FigureLine> FigureLines { get; init; } = [];
 
@@ -456,8 +461,20 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Readings = ReadingsOf(raw), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
         };
+    }
+
+    // the worker's readings that decide the row (detail.readings[].text), each once, in its order
+    private static List<string> ReadingsOf(JsonElement raw)
+    {
+        var got = new List<string>();
+        if (raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("detail", out var d) && d.ValueKind == JsonValueKind.Object
+            && d.TryGetProperty("readings", out var rs) && rs.ValueKind == JsonValueKind.Array)
+            foreach (var r in rs.EnumerateArray())
+                if (r.ValueKind == JsonValueKind.Object && Text(r, "text") is { Length: > 0 } t && !got.Contains(t))
+                    got.Add(t);
+        return got;
     }
 
     // the kind of part a row of a rule for each part is of: its part's own "part" ({part, id, name}), or null

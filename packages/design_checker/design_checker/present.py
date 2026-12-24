@@ -21,6 +21,7 @@ from pathlib import Path
 
 from rule_export.workbook import citer, page_link, sections_lookup
 from rule_format import figures, formula
+from rule_format import readings as shown_readings
 from rule_format.place import places as _places
 from rule_format.rulebook import (MEASURE_KINDS, REPO, _jsonl_rows, cited_folders, load, open_question_tags, outcome,
                                   research_entries)
@@ -1753,6 +1754,21 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
     return out
 
 
+def _first_place(rule: dict) -> tuple:
+    """(file, page, first line) of a rule's first quote with a file: where its section is looked up."""
+    src = next((x for x in rule.get("sources") or [] if isinstance(x, dict) and x.get("file")), {})
+    lines = src.get("lines") if isinstance(src.get("lines"), list) else []
+    return src.get("file"), src.get("page"), lines[0] if lines else None
+
+
+def _readings_shown(got: list[dict], rule: dict, measured: dict) -> list[dict]:
+    """A zoning rule's readings as its rows show them (rule_format.readings), less any its measuring applied and
+    says already (the reason's "reading_applied" part, from the measurements' basis): each said once."""
+    names = formula.names(rule["check"]) if rule.get("check") else set()
+    said = {b.get("id") for n in names for b in (measured.get(n) or {}).get("basis") or [] if isinstance(b, dict)}
+    return [{k: r[k] for k in ("id", "holder", "kind", "text")} for r in got if r["id"] not in said]
+
+
 def _applied(names: set, measured: dict) -> dict:
     """What research settled that a rule's measurements apply (each measurement's `basis`): {"all": each one's
     words (the law, Gordium's reading, or an answer), "note": the readings to confirm, short, for the reason}."""
@@ -1763,8 +1779,8 @@ def _applied(names: set, measured: dict) -> dict:
     notes = []
     for b in found.values():
         if b["kind"] == "reading":
-            first = b["text"].split(": ", 1)[-1].split(". ")[0].rstrip(".")
-            notes.append(f"Gordium's reading · confirm with {b['confirm_with']}: {first}")
+            first = shown_readings.first_sentence(b["text"].split(": ", 1)[-1])
+            notes.append(f"{shown_readings.prefix(b['confirm_with'])}: {first}")
         elif b["kind"] == "answer":
             notes.append(b["text"])
     return {"all": [b["text"] for b in found.values()], "note": " · ".join(dict.fromkeys(notes))}
@@ -2974,9 +2990,15 @@ def view(rows, interior, rules_by_id, measured, facts, extras=None, jurisdiction
     if values.get("lot_area") is None and (measured.get("lot_area") or {}).get("readings"):
         values = dict(values, lot_area=measured["lot_area"]["readings"][0]["value"])   # the lot as drawn
     items = []
+    shown = shown_readings.on_rules(list(rules_by_id.values()), lambda r: (section_of(*where) if (where := _first_place(r))[2] is not None
+                                                                    else "") or None)
     for row in rows:
-        items += _items_for(row, rules_by_id[row["Rule id"]], measured, values, facts, extras, cite, documents, j,
-                            use_names)
+        rule = rules_by_id[row["Rule id"]]
+        got = _items_for(row, rule, measured, values, facts, extras, cite, documents, j, use_names)
+        mine = _readings_shown(shown.get(row["Rule id"]) or [], rule, measured)
+        for i in got if mine else []:            # Gordium's readings: in the detail only, never the status (GOD-184)
+            i.setdefault("detail", {})["readings"] = mine
+        items += got
     left_out = extras.get("not_included") or []
     _raise_yards(items, measured, values, facts)
     clear = _clear_of_yards(measured, values, facts, rules_by_id, items)   # where each left-out object stands, if sent

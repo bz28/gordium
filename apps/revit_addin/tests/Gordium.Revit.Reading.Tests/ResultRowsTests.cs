@@ -372,4 +372,24 @@ public sealed class ResultRowsTests(RealWorker worker) : IClassFixture<RealWorke
         Assert.Equal(text.Headline, model.Headline);
         Assert.Equal(text.Checked, model.Checked);
     }
+
+    /// <summary>GOD-184: Gordium's readings that decide a result (the worker's <c>detail.readings[].text</c>) are read
+    /// in its words, each once, and the detail says them under the law's words; the row's own line (its name and
+    /// verdict) never says them, so they never read as the result.</summary>
+    [Fact]
+    public void A_readings_line_is_read_into_the_detail_never_the_row_line()
+    {
+        const string reading = "Gordium's reading (1006.2.2.6) · yours to confirm: Only where the building is equipped with a 13D system";
+        var item = Egress("e", "complies", "");
+        ((JsonObject)item["detail"]!)["readings"] = new JsonArray(
+            new JsonObject { ["id"] = "nfpa_13d_installed", ["holder"] = "general.bc_1006_2_2_6_r3_r4_nfpa_13d", ["kind"] = "reading", ["text"] = reading },
+            new JsonObject { ["id"] = "nfpa_13d_installed", ["text"] = reading });
+        var row = One(item);
+        Assert.Equal([reading], row.Readings);
+        Assert.DoesNotContain("Gordium's reading", row.Line(), StringComparison.Ordinal);
+        var text = Details.Of(new ListRow(row, ListSection.Complies, PanelStatus.Complies, "", "", 1, false), 0, 1, null, null).Text();
+        Assert.Contains("  READING: " + reading, text, StringComparison.Ordinal);
+        Assert.True(text.IndexOf("THE LAW'S WORDS:", StringComparison.Ordinal) < text.IndexOf("READING: ", StringComparison.Ordinal), text);
+        Assert.Empty(One(Egress("e", "complies", "")).Readings);                // none sent: none shown
+    }
 }

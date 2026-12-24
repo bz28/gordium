@@ -1392,7 +1392,8 @@ def validate(rulebook, ctx: Context) -> list[str]:
         if rid in seen:
             problems.append(f"{rid}: duplicate id")
         seen.add(rid)
-    return problems
+    from .readings import also_decides_problems
+    return problems + also_decides_problems(rules)
 
 
 def _list_of_dicts(rule, key):
@@ -1690,7 +1691,8 @@ SOURCE_RANKS = {1: "the city's code or charts", 2: "the City's own interpretatio
                 3: "the NYS Uniform Code, IBC or IRC and their commentary", 4: "other places' codes"}
 PENDING = "pending"     # why_open of a question not researched yet starts with it: "pending the 2026-10-20 research pass"
 RESEARCH_FIELDS = {"question", "searched", "sources", "why_open", "readings", "report"}
-FINDING_FIELDS = {"id", "question", "kind", "answer", "sources", "strength", "confirm_with", "still_open", "report"}
+FINDING_FIELDS = {"id", "question", "kind", "answer", "sources", "strength", "confirm_with", "still_open", "report",
+                  "also_decides"}   # also_decides: the other rules whose result a reading settles (readings.py)
 SLUG = re.compile(r"[a-z][a-z0-9_]*")
 
 
@@ -1800,6 +1802,8 @@ def research_problems(entry: dict, ctx: Context) -> list[str]:
             continue
         if x["question"] in questions:
             p.append(f"{where}: the question is still in open_questions; a question is open or found, not both")
+        if "also_decides" in x and entry.get("kind") not in KINDS:
+            p.append(f"{where}: only a rule's reading has 'also_decides' (the other rules whose result it settles)")
         if "id" in x and not (isinstance(x["id"], str) and SLUG.fullmatch(x["id"])):
             p.append(f"{where}: 'id' (what measurement code calls it) is lowercase_with_underscores")
         if not (isinstance(x["answer"], str) and x["answer"].strip()):

@@ -28,6 +28,7 @@ from openpyxl.styles import Border, Font, PatternFill, Side
 from rule_export.workbook import FONT, INK, citer, page_link, title, write_block
 from . import plain
 from rule_format import figures, formula
+from rule_format import readings as shown_readings
 from rule_format.formula import EvaluationError, MissingMeasure
 from rule_format.published import frozen
 from rule_format.rulebook import MEASURE_KINDS, MEASURES_FILE, REPO, joined_rulebook, load, outcome, rulebook_for
@@ -37,14 +38,16 @@ INPUTS_TAB, OUTPUT_TAB = "Inputs", "Output"
 INPUTS_TITLE = "Inputs and sources"
 INPUT_HEADERS = ["Model / project input", "Value", "Units / meaning"]
 PARAMETER_HEADERS = ["Table parameters", "Value", "Source: tables PDF"]
+# Gordium's readings that decide the row, each as one to confirm (rule_format.readings, GOD-184), " | " between
+READINGS = "Gordium's readings (to confirm)"
 OUTPUT_HEADERS = ["Requirement", "Table limit", "Proposed", "Units", "Comparison", "PDF page", "Error"]
 # Ours, after theirs.
 INPUT_EXTRA = ["Where the value comes from"]
 PARAMETER_EXTRA = ["Rule", "Link"]
-OUTPUT_EXTRA = ["Rule id", "Formula", "Why it needs review", "Citation", "City's exact words", "Link", "Rulebook"]
+OUTPUT_EXTRA = ["Rule id", "Formula", "Why it needs review", READINGS, "Citation", "City's exact words", "Link", "Rulebook"]
 # What the Output tab shows after the architects' columns (in their words); the rule id, formula and rulebook,
 # for checking the rules themselves, are on their own tab at the end (TRACE_TAB).
-OUTPUT_SHOWN = ["Why it needs review", "Citation", "City's exact words", "Link"]
+OUTPUT_SHOWN = ["Why it needs review", READINGS, "Citation", "City's exact words", "Link"]
 TRACE_TAB = "Rule trace"
 TRACE_HEADERS = ["Requirement", "Rule id", "Formula", "Rulebook"]
 
@@ -60,7 +63,7 @@ RESULT_INK = {"FAIL": "FF0000", "NEEDS REVIEW": "9A6400"}   # their FAIL is red;
 # Excel's default, and ours is 14 to fit a list of measurements), then ours.
 INPUT_WIDTHS = [43, 17, 46.375, 40]
 OUTPUT_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [28, 40, 40, 40, 60, 10, 30]
-OUTPUT_SHOWN_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [50, 40, 60, 10]
+OUTPUT_SHOWN_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [50, 50, 40, 60, 10]
 
 MEASURES = load(MEASURES_FILE)
 SYMBOL = {ast.GtE: "≥", ast.LtE: "≤", ast.Gt: ">", ast.Lt: "<", ast.Eq: "=", ast.NotEq: "≠"}
@@ -386,6 +389,7 @@ def tables(project_path: Path) -> dict:
               for k, m in project["measurements"].items()]
 
     rows, links, params, param_links, later = [], [], [], [], []
+    by_rule = shown_readings.on_rules(book.get("rules") or [])
     for rule in book.get("rules") or []:
         result = outcome(rule, values, allowed)
         sources = rule.get("sources") or [{}]
@@ -396,6 +400,7 @@ def tables(project_path: Path) -> dict:
         row = [rule.get("title", rule.get("id", "")), limit, proposed, units, COMPARISON[result],
                first.get("page", ""), RESULT[result], rule.get("id", ""), rule.get("check", ""),
                needs_review_reason(rule, values, kinds) if result == "needs_review" else "",
+               " | ".join(r["text"] for r in by_rule.get(rule.get("id")) or []),
                cite(first), " ".join(str(first.get("quote", "")).split()),
                f"Open p.{first['page']}" if first.get("file") else "",
                f"{which} ({rule.get('drafted_by', '')}, {rule.get('status', '')})"]
@@ -446,7 +451,7 @@ def shown(t: dict, use_names: dict | None = None) -> dict:
         out = [r[col["Requirement"]], plain.limit(lim, unit, names, r[col["Proposed"]]),
                plain.proposed(r[col["Proposed"]], unit, lim, names),
                r[col["Units"]], r[col["Comparison"]], r[col["PDF page"]], r[col["Error"]],
-               plain.names(r[col["Why it needs review"]], names), r[col["Citation"]], r[col["City's exact words"]],
+               plain.names(r[col["Why it needs review"]], names), r[col[READINGS]], r[col["Citation"]], r[col["City's exact words"]],
                r[col["Link"]]]
         return out
 

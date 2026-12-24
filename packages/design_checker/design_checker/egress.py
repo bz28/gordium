@@ -56,6 +56,7 @@ import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
 from model_measurement.routes import LEVEL_READINGS, confirm_level_changes, outdoor, room_use, stair_rooms, work_area
 from rule_format import parts as part_rules
+from rule_format import readings as shown_readings
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
 from rule_format.place import place as place_of
@@ -1448,7 +1449,35 @@ def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
                        "quotes": [{"text": w["quote"], "section": w["section"], "link": w["link"], "where": ", ".join(
                            str(x) for x in (w["section"], w["document"],
                                             f"PDF p.{w['page']}" if w["page"] is not None else "") if x)}
-                           for w in where]}}
+                           for w in where],
+                       # Gordium's readings that decide this rule (its own, and any another rule's also_decides gives
+                       # it): one line each, in the detail only, never the status (GOD-184; rule_format.readings)
+                       **({"readings": got} if (got := _readings_of(law, item.get("rule"))) else {})}}
+
+
+_READINGS: dict = {}            # id of a law's rules -> (the rules, {rule id: its readings}): read once per rulebook
+
+
+def _readings_of(law: dict, rule_id) -> list[dict]:
+    """The readings shown on a rule's rows (rule_format.readings.on_rules), each {id, holder, kind, text}; another
+    rule's reading names that rule's section (its first quote's), as a row's own cite does."""
+    rules = law.get("rules") or []
+    with _READINGS_LOCK:
+        got = _READINGS.get(id(rules))
+        if got is None or got[0] is not rules:
+            def section_of(r):
+                s = next((x for x in r.get("sources") or [] if isinstance(x, dict) and x.get("file")), {})
+                lines = s.get("lines") if isinstance(s.get("lines"), list) else []
+                return (law["section_of"](s.get("file"), s.get("page"), lines[0])
+                        if law.get("section_of") and lines else None) or None
+            got = (rules, shown_readings.on_rules(rules, section_of))
+            _READINGS[id(rules)] = got
+            while len(_READINGS) > 8:
+                _READINGS.pop(next(iter(_READINGS)))
+    return [{k: r[k] for k in ("id", "holder", "kind", "text")} for r in got[1].get(rule_id) or []]
+
+
+_READINGS_LOCK = threading.Lock()
 
 
 # a word a code book's PDF broke across two lines, as its quote keeps it ("mini- mum", "fire-resis- tance";

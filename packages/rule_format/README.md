@@ -124,7 +124,7 @@ A source gives the **exact position** of its quote: the page and the first and l
 `searched` may be empty only while `why_open` starts with "pending" (a question raised by a drafting run says
 `pending: ...`, from `rulebook.pending_research`). `readings` lists the readings still in play as
 `{id, reading}` (two or more), for the measurement code to check a design under each. A question research settled
-moves to `findings`: `{id?, question, kind, answer, sources, strength?, confirm_with?, report?}`. Kind `law` must
+moves to `findings`: `{id?, question, kind, answer, sources, strength?, confirm_with?, report?, also_decides?}`. Kind `law` must
 quote the code (a source `{file, page, lines, quote}`, verified like a rule's) and is `strong`. Kind `reading` has
 a `strength` no higher than its best source (`strong` = the code, rank 1; `city_practice` = the City's own records,
 rank 2; `moderate` = the NYS Uniform Code, IBC or IRC, rank 3; `weak` = other places' codes, rank 4; other sources
@@ -132,6 +132,14 @@ are `{rank, cite, url?, quote?}`, named and linked for a person since code can't
 confirm it (`confirm_with`). A question can't be both open and found. `report` names the research report and its
 section ("docs/research/2026-10-20_architect_questions.md §2.1"); the file and the section must exist. Findings
 are part of the approval fingerprint. An architect's or the City's answer (`answers`) outranks a reading.
+
+A rule's reading is shown on the rows it decides, in the row's detail (never its status): "Gordium's reading ·
+confirm with the City zoning office: …", or "· yours to confirm: …" where `confirm_with` is the architects, since
+the architect is the reader (`rule_format/readings.py`, used by the pane, the project report and the permit
+sheets). It shows on its own rule's rows, and on each rule its `also_decides` names (rule ids in the same
+rulebook, kind `rule`): a reading that settles another rule's result, such as 1006.2.2.6's 13D reading deciding
+whether Table 1017.2's sprinklered travel limit applies. There the line names the section that holds it:
+"Gordium's reading (1006.2.2.6) · …". An answer that picks a reading shows instead, with who answered.
 
 Definitions (`4_term_definitions/definitions.yaml`) have `term`, `measures`, `sources` (the city's whole sentences, no paraphrase), `open_questions` with their `research`, `findings`, and once an architect answers a question, `answers`: `{question, answer, answered_by (a reviewer), answered_on}`. The answers are part of the approval fingerprint, so an answer can't change after approval. Use names (`uses.yaml`) have `name` and `sources`.
 

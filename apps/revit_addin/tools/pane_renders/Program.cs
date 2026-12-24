@@ -2488,6 +2488,21 @@ internal static class Program
                         Check(p.SavedAnswers == 2, "16x: and a click on it then saves");
                     });
                     var exits = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal) && r.Name.Contains("APARTMENT SOUTH L1", StringComparison.Ordinal));
+                    // GOD-184: a result another rule's reading decides (Table 1017.2's travel limit, by 1006.2.2.6's 13D
+                    // reading) shows the reading on its page, under the law's words, named by its section; not on its row
+                    var decided = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Readings.Any(x => x.StartsWith("Gordium's reading (1006.2.2.6) · ", StringComparison.Ordinal)));
+                    Check(decided is not null, "17r: a result Table 1017.2's travel limit decides carries 1006.2.2.6's reading");
+                    if (decided is not null)
+                        Step(make(theme, []), "17r_detail_reading_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions);
+                            p.OpenResult(decided.Id);
+                            Settle(p.View);
+                            var lines = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, DetailView.ReadingTag)).Select(TextOf).ToList();
+                            Check(lines.Count == decided.Readings.Count && lines.SequenceEqual(decided.Readings),
+                                  $"17r: each of the result's {decided.Readings.Count} readings on its page, the worker's words ({lines.Count} drawn)");
+                            Check(!decided.Line().Contains("Gordium's reading", StringComparison.Ordinal), "17r: the reading is not on the row's line");
+                        });
                     foreach (var why in new[] { false, true })
                         Step(make(theme, []), why ? "17b_detail_why_open_apartment" : "17_detail_apartment", 900, dark, p =>
                         {
