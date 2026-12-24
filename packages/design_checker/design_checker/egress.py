@@ -620,6 +620,24 @@ def _routes_stories(interior, values: dict | None):
     return stated
 
 
+def no_stairs_refused(interior, values: dict | None = None, ground: dict | None = None) -> str | None:
+    """Why the egress check doesn't take the model's "no stairs" (`stairs: []`), or None where it does: wherever either
+    of its readings refuses it, each by its own function, so Setup's "what the model shows" (model_shows), which reads
+    the claim through this, never drifts from them (#603, Ben's decision 2026-12-22):
+    - the routes' (model_measurement.routes.no_stairs_refused, as _stair_points reads it, with _routes_stories and the
+      ground the architect stated, story_place.ground_of: levels listed, a block count that can't be read, floors a
+      story from the ground);
+    - the stair measuring's (model_measurement.interior._stairs_against_floors with _stated_stories). The Building
+      Code's landing bounds (BUILDING_LANDING, 1/2 in either way) lie within the house code's (8 1/4 in below, 1 1/2 in
+      above), so its refusal covers the house measuring's too."""
+    from model_measurement.interior.read import Reader
+    from model_measurement.routes import no_stairs_refused as routes_refuse
+    return routes_refuse(interior, _routes_stories(interior, values), ground) or \
+        interior_landing._stairs_against_floors(interior, Reader(interior.get("units")),
+                                                _stated_stories(interior, values),
+                                                landing=interior_landing.BUILDING_LANDING)
+
+
 def _stairs_and_guards(interior, stated_stories=None) -> dict:
     """The interior measuring of the description's stairs and guards alone (BUILDING_INTERIOR_KINDS): the measuring
     run on the description with its rooms, openings and doors given as none and no `has_none` (a house's claims), so
