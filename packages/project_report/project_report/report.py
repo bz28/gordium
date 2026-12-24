@@ -424,7 +424,8 @@ def tables(project_path: Path) -> dict:
                f"Open p.{first['page']}" if first.get("file") else "",
                f"{which} ({rule.get('drafted_by', '')}, {rule.get('status', '')})"]
         (later if result == "not_applicable" else rows).append((row, link))
-        if result != "not_applicable" and rule.get("check"):     # the limit as the table writes it
+        if result != "not_applicable" and rule.get("check") and not overruled:  # the limit as the table writes it
+            # (an overruled rule's is the reading the answer rejects, never "the table's" here: GOD-198 round 4)
             params.append([rule.get("title", ""), table_values(rule["check"]),
                            cite(first),
                            rule.get("id", ""), f"Open p.{first['page']}" if first.get("file") else ""])

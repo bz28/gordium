@@ -315,3 +315,66 @@ def test_a_building_off_the_lot_keeps_its_fail_and_its_advice_when_overruled(ans
     (item,) = ev.rows(got, COVERAGE)
     assert item["status"] == present.FAILS and "move it back onto the lot" in (item.get("hint") or "")
     assert "isn't taken" not in item["reason"], item["reason"]
+
+
+# ---- review round 4 ---------------------------------------------------------------------------------------------
+
+def _overrule_on_r1b(monkeypatch, target):
+    from project_report import report
+    real = report.joined_rulebook
+    monkeypatch.setattr(report, "joined_rulebook", lambda b, *a, **k: (
+        lambda book: dict(book, rules=[_overrule(r) if r["id"] == target else r for r in book["rules"]])
+        if isinstance(book, dict) and "rules" in book else book)(real(b, *a, **k)))
+
+
+@pytest.mark.parametrize("surveyed", [True, False])
+def test_a_height_bonus_raises_no_yard_an_answer_overrules(monkeypatch, surveyed):
+    """A 36 ft house complies by §325-16C's bonus, which raises every yard's minimum; an overruled front yard row
+    is given none of it back (the raised required, margin, limit line), and keeps the answer as its reason."""
+    _overrule_on_r1b(monkeypatch, "R-1b.front_yard")
+    got = ev.run(ev.floors(15, 30, 45, 70, 2, h=18.0), lot_surveyed=surveyed)
+    (item,) = ev.rows(got, "R-1b.front_yard")
+    assert (item["required"], item["margin"], item["limit_ft"], item["detail"]["line"]) == ("", "", None, "")
+    assert not item.get("delta") and not item.get("how_far") and "_overruled" not in item
+    assert item["reason"].endswith("until Gordium's rule is updated to your answer."), item["reason"]
+
+
+def test_an_overruled_height_rows_section_draws_no_limit(monkeypatch):
+    _overrule_on_r1b(monkeypatch, "R-1b.height")
+    (item,) = ev.rows(ev.run(ev.floors(15, 30, 45, 70, 2)), "R-1b.height")
+    assert item["detail"]["diagram"]["limit"] is None and item["detail"]["diagram"]["text"]["limit"] == "—"
+
+
+def test_the_reports_parameters_leave_out_an_overruled_rules_limit(answered_book):
+    from project_report import report
+    t = report.tables(REPO / "test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design.yaml")
+    assert COVERAGE not in {p[3] for p in t["parameters"]}
+    assert t["parameters"]
+
+
+def test_setup_counts_no_row_another_rules_overruled_reading_decides():
+    """Setup says which rows a fact settles; a row another rule's overruled reading decides needs review whatever
+    the fact says, so it isn't counted (never a pass: only a question's count)."""
+    from design_checker import code_scope, set_aside, setup_facts
+    from rule_format import parts as rule_parts
+    building = {"occupancy_groups": ["R-3"], "sprinkler_system": "none"}
+    values = {**code_scope.building_measures(building), set_aside.GIVEN: code_scope._given(building)[0]}
+    story = {"id": "L1", "name": "Level 1",
+             "measures": {"egress_travel_distance": 20.0, "story_assembly_seating_possible": False}}
+    rules = copy.deepcopy(on_rows.BUILDING["rules"])
+    law = {**on_rows.BUILDING, "rules": rules, "problems": []}
+
+    def detail():
+        return setup_facts.settling_detail(law, {"parts": {"story": [copy.deepcopy(story)]}, "problems": [],
+                                                 "not_checked": []}, values, on_rows.BUILDING["kinds"], building,
+                                           None, None)
+    ids = {r["id"]: r for r in rules}
+    fact, rid = next((f, rid) for f, e in detail().items() for rid in sorted(e["alone"])
+                     if rule_parts.is_part_rule(ids[rid]) and ids[rid].get("kind") != "flag")
+    holder = next(x for x in rules if x.get("id") != rid and x.get("kind") != "flag" and not x.get("answers"))
+    holder["findings"] = [*(holder.get("findings") or []), {"kind": "reading", "id": "zz", "question": "Q zz?",
+                                                            "answer": "Gordium reads it so.", "also_decides": [rid]}]
+    holder["answers"] = [{"question": "Q zz?", "answer": "No.", "answered_by": "jane_doe",
+                          "answered_on": "2026-12-24"}]
+    got = detail()
+    assert rid not in got.get(fact, {}).get("alone", set()) and rid not in got.get(fact, {}).get("together", {})

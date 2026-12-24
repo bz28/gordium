@@ -41,6 +41,7 @@ Words only: what the Setup form asks. A fact left out is never read as answered;
 import copy
 
 from design_checker import code_scope, occupant_load
+from rule_format import readings
 
 # asked of every project whatever this check settles (the coordinator's core: who the building is, how high, how it
 # is sprinklered, whether it is work on an existing building)
@@ -235,6 +236,14 @@ def settling_detail(law: dict, measured: dict | None, values: dict, allowed: dic
         for rule in rules:
             if rule not in out.get(fact, {}).get("alone", ()):
                 together(fact, rule)
+    # a rule whose reading an answer overrules (its own, or another rule's that decides it) needs review whatever is
+    # stated: no fact settles it (GOD-198 review round 4). Every such rule, whatever a `when` says: only ever a fact
+    # fewer said to settle it
+    over = readings.overruled_ids(law.get("rules") or [])
+    for e in out.values():
+        e["alone"] -= over
+        for rule in over & set(e["together"]):
+            del e["together"][rule]
     return out
 
 
