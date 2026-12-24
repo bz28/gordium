@@ -65,6 +65,10 @@ public static class ListPages
     /// <summary>The keys of the rows and chips the architect changed on the page open now.</summary>
     public const string TouchedPrefix = "rooms.touched:";
 
+    /// <summary>The keys of the chips holding a saved Yes the architect clicked (RoomChips.HeldKey): the page says how
+    /// to change one, until it is left.</summary>
+    public const string HeldPrefix = "rooms.held:";
+
     /// <summary>A row or chip changed on the page: kept in view under "Hide answered" until the page is left (Revit
     /// walkthrough test16: a chip ticked under the filter vanished at once, its new answer unseen).</summary>
     public static void Touch(ISet<string> open, string id)
@@ -109,6 +113,7 @@ public static class ListPages
         ArgumentNullException.ThrowIfNull(open);
         foreach (var k in open.Where(k => k.StartsWith(Prefix, StringComparison.Ordinal) || k.StartsWith(SavedPrefix, StringComparison.Ordinal)
                                           || k.StartsWith(FocusCardPrefix, StringComparison.Ordinal) || k.StartsWith(TouchedPrefix, StringComparison.Ordinal)
+                                          || k.StartsWith(HeldPrefix, StringComparison.Ordinal)
                                           || k.StartsWith(ConfirmPrefix, StringComparison.Ordinal) || k.StartsWith(FoldPrefix, StringComparison.Ordinal)
                                           || k == FocusTitleKey || k == NeedsOnlyKey).ToList())
             open.Remove(k);
@@ -340,7 +345,7 @@ public static class ListPages
     public static string? Primary(IReadOnlyList<string?> tags) => Answering.FirstOrDefault(tags.Contains);
 
     /// <summary>The amber line under chips not answered: what that leaves (the count is the head's).</summary>
-    public const string ChipsWhy = "A chip marked ? is not answered, so its rules need review until you answer it.";
+    public const string ChipsWhy = "A room with an empty box is not answered, so its rules need review until you answer it.";
 
     /// <summary>The amber line under menu rows not answered.</summary>
     public const string PicksWhy = "A row with no pick is not answered, so its rules need review until you pick one.";

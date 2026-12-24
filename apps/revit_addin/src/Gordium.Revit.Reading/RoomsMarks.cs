@@ -272,7 +272,7 @@ public static class RoomsMarks
             RoomTickSource.Name => "room name",
             RoomTickSource.Bed => "bed drawn",
             RoomTickSource.Note => "room data",
-            RoomTickSource.You => r.Ticked ? "you ticked" : "you unticked",
+            RoomTickSource.You => r.Ticked ? "you ticked" : r.ByYou ? "you unticked" : "left blank by you",
             _ => null,
         };
     }
