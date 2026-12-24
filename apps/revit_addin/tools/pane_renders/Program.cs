@@ -4162,6 +4162,8 @@ internal static class Program
             Interaction.GroupTicks(im, isides, options, noGroups);
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
             Switches.ScreenReaderToggle();
+            // GOD-53: the facts' search never filters in a keystroke, and ends on the latest text (SearchTyping.cs)
+            SearchTyping.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
         // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
         foreach (var dark in new[] { false, true })

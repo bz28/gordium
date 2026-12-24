@@ -464,7 +464,8 @@ hover says so. Any other single answer is a "Choose… ▾" menu with "Clear ans
 them. In the
 results, a question card and its result's page both ask the question with that control, into one draft; the pane's
 foot then shows one "Save N answers and check" (one undo), which writes through `SetupDraft.Writes`, the same writes
-the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`), the building
+the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`; it filters 120 ms after typing pauses, or at
+once on Enter or leaving the box, so the box never lags the typing: GOD-53), the building
 checklist as "What's in the building". The four setup screens draw no question heading (the step line says what each
 is), Code books says why each book applies on screen, and the Summary has one check button and says the rules are
 drafts.

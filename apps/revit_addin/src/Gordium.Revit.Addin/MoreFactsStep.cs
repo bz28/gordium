@@ -62,7 +62,7 @@ internal sealed class MoreFactsStep : ISetupStep
     // ---- the topics and the search (design pass section 5, Ben 2026-12-20) ---------------------------------------
 
     /// <summary>The search typed, kept in the form's open set across redraws (an answer draws the form again).</summary>
-    private const string SearchKey = "facts.search:";
+    internal const string SearchKey = "facts.search:";
 
     /// <summary>A topic's open key; the first topic is open until closed (its own closed key).</summary>
     internal static string TopicKey(string topic) => "facts.topic:" + topic;
@@ -179,8 +179,19 @@ internal sealed class MoreFactsStep : ISetupStep
         return (fold, inside);
     }
 
+    /// <summary>How long typing pauses before the search is applied (GOD-53, Ben's review of 2026-12-21: "search about 120
+    /// ms after typing pauses, always on the latest text"): the first letter opened every topic with a match, laying their
+    /// rows out for the first time in the keystroke (57-84 ms measured with one topic open), so the box lagged the typing.</summary>
+    internal static readonly TimeSpan SearchPause = TimeSpan.FromMilliseconds(120);
+
+    /// <summary>How many times a search has been applied to a form (<see cref="Filter"/>), for the renders to count (GOD-53:
+    /// none in a keystroke, one after the pause).</summary>
+    internal static int FilterPasses { get; private set; }
+
     /// <summary>The search over every fact's question: typed, the topics with a match open and the rest hide, the form
-    /// not drawn again (the keyboard stays in the box).</summary>
+    /// not drawn again (the keyboard stays in the box). Each keystroke keeps the text (the box, its caret, the search kept
+    /// in the open set) at once and applies it once typing pauses (<see cref="SearchPause"/>), on the box's latest text,
+    /// pasted or cleared alike; Enter, or the keyboard leaving the box, applies it at once (GOD-53).</summary>
     private W.UIElement SearchBox()
     {
         var box = new C.TextBox { Text = Search, Margin = new W.Thickness(0, 8, 0, 0), Tag = SearchTag };
@@ -189,13 +200,38 @@ internal sealed class MoreFactsStep : ISetupStep
         hint.IsHitTestVisible = false;
         hint.Margin = new W.Thickness(6, 11, 0, 0);
         hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        var pause = new System.Windows.Threading.DispatcherTimer { Interval = SearchPause };
+        void Apply()
+        {
+            pause.Stop();
+            Filter();
+        }
+        pause.Tick += (_, _) => Apply();
         box.TextChanged += (_, _) =>
         {
             _open.RemoveWhere(k => k.StartsWith(SearchKey, StringComparison.Ordinal));
             if (box.Text.Length > 0)
                 _open.Add(SearchKey + box.Text);
             hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
-            Filter();
+            pause.Stop();                                    // the pause counts from the latest keystroke
+            pause.Start();
+        };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter && pause.IsEnabled)
+                Apply();
+        };
+        // the keyboard gone from the box (Tab, a click elsewhere): never a search typed and not applied (a form drawn
+        // again applies the kept search itself: Body)
+        box.LostKeyboardFocus += (_, _) =>
+        {
+            if (pause.IsEnabled)
+                Apply();
+        };
+        box.Unloaded += (_, _) =>
+        {
+            if (pause.IsEnabled)
+                Apply();                                     // the pane hidden mid-pause shows the search applied when back
         };
         var grid = new C.Grid();
         grid.Children.Add(box);
@@ -208,6 +244,7 @@ internal sealed class MoreFactsStep : ISetupStep
     /// and each topic opened or closed as the architect left it.</summary>
     private void Filter()
     {
+        FilterPasses++;
         var search = Search;
         var any = search.Trim().Length > 0;
         _filtering = true;
