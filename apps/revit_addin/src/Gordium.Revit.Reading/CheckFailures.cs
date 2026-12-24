@@ -141,10 +141,10 @@ public static class CheckFailures
             // any refusal, no claim the model is unchanged (the read may have written)
             WorkerRefusedException r when RestartWords.FirstOrDefault(w => r.Error.StartsWith(w, StringComparison.Ordinal)) is { } why =>
                 new(FailureKind.Refused, "Gordium's rules need a restart", why + RestartCause,
-                    "Close and reopen Revit, then check again.", FailureAction.None, details),
+                    $"Close and reopen Revit, then {CheckWords.RunAgain}.", FailureAction.None, details),
             WorkerRefusedException r when r.Error.StartsWith(RevalidatingWords, StringComparison.Ordinal) =>
                 new(FailureKind.Refused, "Gordium is re-validating its rules", RevalidatingCause,
-                    "Check again in a few minutes.", FailureAction.TryAgain, details),
+                    $"In a few minutes, {CheckWords.RunAgain}.", FailureAction.TryAgain, details),
             // the checker's refusals are written for the architect ("Gordium doesn't have rules for district B-1a yet…",
             // "lot facts: no zone given"): its first line, plain, with what to do
             WorkerRefusedException r => new(FailureKind.Refused, "The checker couldn't use what was sent",

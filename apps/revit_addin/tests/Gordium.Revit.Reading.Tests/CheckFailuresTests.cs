@@ -64,7 +64,7 @@ public sealed class CheckFailuresTests
             var restart = CheckFailures.Of(new WorkerRefusedException("check_site", start + ": close and reopen Revit (or Rhino) to check "
                                                                       + "with them. The zoning rules (R-1b.yaml) weren't used (a.yaml)", null), Details);
             Assert.Equal("Gordium's rules need a restart", restart.Title);
-            Assert.Equal("Close and reopen Revit, then check again.", restart.Next);
+            Assert.Equal("Close and reopen Revit, then run the check again.", restart.Next);
             Assert.Equal(FailureAction.None, restart.Action);
             Assert.Equal(start + ", so it didn't use the zoning rules.", restart.Words);       // never cut mid-word
             Assert.Equal(CheckFailures.NothingChecked, restart.Safety);           // a refusal: no claim about the model
@@ -73,7 +73,7 @@ public sealed class CheckFailuresTests
                                                                 + "validated before they are used, and Gordium is validating them again now. "
                                                                 + "Check again in a few minutes: no certificate at x", null), Details);
         Assert.Equal("Gordium is re-validating its rules", again.Title);
-        Assert.Equal("Check again in a few minutes.", again.Next);
+        Assert.Equal("In a few minutes, run the check again.", again.Next);
         Assert.Equal("The zoning rules are being validated again before Gordium uses them.", again.Words);   // never cut mid-word
         Assert.Equal(FailureAction.TryAgain, again.Action);
         Assert.DoesNotContain("Fix what it says", again.Next, StringComparison.Ordinal);
