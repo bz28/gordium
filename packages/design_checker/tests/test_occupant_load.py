@@ -6,6 +6,7 @@ residential (Table 1004.5: 200 gross); the stairs are exits and the corridor a c
 own and their area is the apartments' support."""
 
 import copy
+import math
 import random
 import re
 import sys
@@ -1594,6 +1595,12 @@ def test_one_gross_rooms_sliver_never_shrinks_another_gross_rooms_share(east, no
     assert over["story"][0]["more"].get(ROOMS_BEYOND, {}).get("k2")
     got, want = (max(_values(_space(p, "k1"), "space_occupant_load")) for p in (over, trim))
     assert got == pytest.approx(want, abs=1e-9), (got, want)
+    # the floor k1 shares: the outline's, with the corridor's sliver (no factor of its own: more floor to share) and
+    # k2 at the outline (round 2 of #665)
+    story = over["story"][0]
+    past, gross = story["more"][ROOMS_BEYOND], story["measures"]["story_gross_floor_area"]
+    a1, a2 = (_space(over, k)["measures"]["space_floor_area"] for k in ("k1", "k2"))
+    assert got == pytest.approx(a1 * (gross + past.get("c", 0.0)) / (a1 + a2 - past["k2"]) / 150, abs=1e-9), got
     k2, k2_trim = (max(_values(_space(p, "k2"), "space_occupant_load")) for p in (over, trim))
     assert k2 >= k2_trim - 1e-9, (k2, k2_trim)
 
@@ -1616,17 +1623,66 @@ def test_a_room_filling_the_outline_but_for_its_sliver_still_has_its_doors_bound
     assert ROOMS_OUTSIDE not in story["more"] and story["more"].get(ROOMS_BEYOND), story["more"]
     assert story["measures"]["story_gross_floor_area"] < 5000, story["measures"]
     assert most and max(most) == pytest.approx(5000 / 150, abs=1e-6), (most, parts["means_of_egress_door"])
+    # the story is never counted under its one room (review round 2 of #665: 33.32 for the room's 33.33)
+    k = min(_values(_space(parts, "k"), "space_occupant_load"))
+    assert min(_values(story, "story_occupant_load")) >= k - 1e-9, (_values(story, "story_occupant_load"), k)
 
 
-def test_a_gross_rooms_sliver_leaves_a_one_factor_storys_count_the_outlines_area_over_the_factor():
-    """GOD-174: a story of one gross factor (business) and no net rooms counts its gross floor area / 150, the law's
-    count (class A), with k2's sliver past the outline as without: the sliver is in no floor area, so never added."""
+def test_a_one_factor_storys_count_is_its_floor_out_to_the_rooms_lines():
+    """GOD-174: which line is off, a room's drawn 0.3 in past the outline or the wall's, can't be told, so a story of one
+    gross factor (business) and no net rooms counts its gross floor area and every sliver past it (the corridor's and
+    k2's) at 150 sq ft: never under the outline's own count, nor under its rooms' (review round 2 of #665)."""
     over, _ = _sliver_loads(_sliver_layout(0.3 / 12, 0.3 / 12))
     story = over["story"][0]
     gross = story["measures"]["story_gross_floor_area"]
-    assert story["more"].get(ROOMS_BEYOND)
+    past = story["more"].get(ROOMS_BEYOND)
+    assert past and set(past) == {"c", "k2"}, past
     assert _values(story, "story_occupant_load") and min(_values(story, "story_occupant_load")) == pytest.approx(
-        gross / 150, abs=1e-6), (_values(story, "story_occupant_load"), gross)
+        (gross + sum(past.values())) / 150, abs=1e-6), (_values(story, "story_occupant_load"), gross)
+
+
+@pytest.mark.parametrize("building", [NO_MEZZANINE_OR_OUTDOORS, {"mezzanines": False, "occupied_outdoor_areas": False}])
+def test_a_story_is_never_counted_under_its_own_room_or_door_where_a_room_is_drawn_past_the_wall(building):
+    """Review round 2 of #665 (skeptic): one business room k, 100 by 50 ft, on a story 60 ft deep whose east wall's
+    inside face is 0.45 in short of k. A story counted from the outline alone (39.985; 856.82 at 7 sq ft) came out
+    under k's own most (40.0) and its exit door's (857.09 at 7 sq ft): the story's floor reaches the rooms' lines, so
+    neither is ever over it, the increase ruled out or not."""
+    right = 100 - SLIVER
+    desc = description([room("k", rect(0, 0, 100, 50), use="other", lockable=False, function="business")],
+                       [door("x", (50, -0.25), (1, 0), ("k", "outside"), exit_id="A")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [right + 0.5, -0.5], [right + 0.5, 60.5],
+                                                        [-0.5, 60.5]],
+                               "inner": [[0, 0], [right, 0], [right, 60], [0, 60]]}]
+    parts, most = _sliver_loads(desc, building)
+    story = max(_values(parts["story"][0], "story_occupant_load"))
+    k = max(_values(_space(parts, "k"), "space_occupant_load"))
+    assert story >= k - 1e-9 and story >= max(most) - 1e-9, (story, k, most)
+    # k is the story's only room: with the wall's line the one off, its most (the increase ruled out) is the whole
+    # floor's at 150 sq ft, out to its line
+    if building.get("occupant_load_increased") is False:
+        assert k == pytest.approx(story, abs=1e-9), (k, story)
+
+
+def test_the_storys_ceiling_takes_the_floor_out_to_the_rooms_lines():
+    """GOD-174 review round 3 of #665: the story's ceiling (_bounds, the floor at the densest factor, set where its load
+    isn't worked out) takes every room's sliver past the outline as floor too, never the outline's area alone (one
+    person under it here: k1 has no function, so the story's load waits; k2 standing space, 5 sq ft, 0.45 in past)."""
+    desc = _sliver_layout(SLIVER, 0.0, k2="assembly_standing")
+    for r in desc["rooms"]:
+        if r["id"] == "k1":
+            r.pop("function", None)
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    story = parts["story"][0]
+    gross, past = story["measures"]["story_gross_floor_area"], story["more"][ROOMS_BEYOND]
+    areas = sum(s["measures"]["space_floor_area"] for s in parts["space"])
+    bound = story["bounds"]["story_occupant_load"]
+    got = (bound.get(occupant_load.BOUND) or bound[occupant_load.IF_STATED])
+    got = got if isinstance(got, (int, float)) else got[occupant_load.BOUND]
+    want = math.ceil(max(gross + sum(past.values()), areas) / 5 - 1e-9)
+    assert got == want and want > math.ceil(max(gross, areas) / 5 - 1e-9), (got, want, gross, past, areas)
 
 
 def _vestibule_story(**marks):

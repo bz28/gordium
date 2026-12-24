@@ -1722,6 +1722,9 @@ def _outside_outline(story, items, reader, spaces=()) -> tuple:
     return sorted(out), sorted(unread - out)
 
 
+SLIVER_NOISE = 1e-6   # sq ft (0.000144 sq in): an outline drawn on the inner outline differs from it by float error alone
+
+
 def _beyond_outline(story, items, reader) -> dict:
     """{room id: the sq ft of its area's outline past the story's inner outline}, for each room on the story the
     outline holds to within straight.SLACK yet not exactly (GOD-174): a room's area (`space_floor_area`, _floor_area) is
@@ -1746,7 +1749,7 @@ def _beyond_outline(story, items, reader) -> dict:
         except InteriorStop:
             continue
         past = shape.difference(story.inner).area / SF
-        if past > 0:
+        if past > SLIVER_NOISE:                 # a room drawn to the outline leaves float noise, never a sliver
             out[rid] = past
     return out
 
