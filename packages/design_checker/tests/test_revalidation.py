@@ -700,6 +700,7 @@ def test_a_same_size_edit_within_the_clock_tick_of_a_look_is_still_found(monkeyp
     assert revalidation.changed_since_start() == [
         "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"]
 
+
 def test_the_revit_failure_card_knows_the_checkers_restart_and_re_validating_words():
     """The Revit add-in tells the zoning refusals apart by how they start (CheckFailures.cs RestartWords,
     RevalidatingWords): each of the worker's restart words starts with one of them, and zoning's re-validating refusal

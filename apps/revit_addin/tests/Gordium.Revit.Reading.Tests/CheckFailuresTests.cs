@@ -67,7 +67,7 @@ public sealed class CheckFailuresTests
             Assert.Equal("Close and reopen Revit, then check again.", restart.Next);
             Assert.Equal(FailureAction.None, restart.Action);
             Assert.Equal(start + ", so it didn't use the zoning rules.", restart.Words);       // never cut mid-word
-            Assert.StartsWith("Nothing was checked, so nothing here passes or fails.", restart.Safety, StringComparison.Ordinal);
+            Assert.Equal(CheckFailures.NothingChecked, restart.Safety);           // a refusal: no claim about the model
         }
         var again = CheckFailures.Of(new WorkerRefusedException("check_site", "Rules being re-validated: the zoning rules (R-1b.yaml) are "
                                                                 + "validated before they are used, and Gordium is validating them again now. "

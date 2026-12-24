@@ -137,13 +137,14 @@ public static class CheckFailures
                 FailureAction.TryAgain, details) { ModelUnchanged = true },
             // PR #653: the zoning rules not used because Gordium's files changed after the checker started (or couldn't
             // be read, or a re-validation stopped part-way), or because they are being re-validated: nothing for the
-            // architect to fix in the model, so the card says what to do instead (rule_format/revalidation.py words)
+            // architect to fix in the model, so the card says what to do instead (rule_format/revalidation.py words); as
+            // any refusal, no claim the model is unchanged (the read may have written)
             WorkerRefusedException r when RestartWords.FirstOrDefault(w => r.Error.StartsWith(w, StringComparison.Ordinal)) is { } why =>
                 new(FailureKind.Refused, "Gordium's rules need a restart", why + RestartCause,
-                    "Close and reopen Revit, then check again.", FailureAction.None, details) { ModelUnchanged = true },
+                    "Close and reopen Revit, then check again.", FailureAction.None, details),
             WorkerRefusedException r when r.Error.StartsWith(RevalidatingWords, StringComparison.Ordinal) =>
                 new(FailureKind.Refused, "Gordium is re-validating its rules", RevalidatingCause,
-                    "Check again in a few minutes.", FailureAction.TryAgain, details) { ModelUnchanged = true },
+                    "Check again in a few minutes.", FailureAction.TryAgain, details),
             // the checker's refusals are written for the architect ("Gordium doesn't have rules for district B-1a yet…",
             // "lot facts: no zone given"): its first line, plain, with what to do
             WorkerRefusedException r => new(FailureKind.Refused, "The checker couldn't use what was sent",
@@ -214,13 +215,13 @@ public static class CheckFailures
     /// <summary>How the checker's refusal starts while it re-validates the zoning rules (project_report/report.py).</summary>
     public const string RevalidatingWords = "Rules being re-validated";
 
-    /// <summary>The re-validating card's cause in fixed words: the worker's line names the rules' paths first and runs
-    /// past <see cref="Plain"/>'s 200 characters (the paths stay behind Copy details).</summary>
     /// <summary>The restart card's cause after its reason (one of <see cref="RestartWords"/>): fixed words, as the
     /// worker's line names the rules' paths and the changed files and runs past <see cref="Plain"/>'s 200 characters
     /// (they stay behind Copy details); what to do is the card's next line.</summary>
     public const string RestartCause = ", so it didn't use the zoning rules.";
 
+    /// <summary>The re-validating card's cause in fixed words: the worker's line names the rules' paths first and runs
+    /// past <see cref="Plain"/>'s 200 characters (the paths stay behind Copy details).</summary>
     public const string RevalidatingCause = "The zoning rules are being validated again before Gordium uses them.";
 
     /// <summary>The checker's refusal in one plain line: its first line, no traceback, at most 200 characters, ending
