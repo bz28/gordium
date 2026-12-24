@@ -21613,11 +21613,12 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   1005.7.1:
-    label: flag
+    label: rule
     topic: means_of_egress
     reason: 'A door fully open takes at most 7 inches of the required width, in any position at most half (latch hardware 34
-      to 48 inches up aside; not inside an R-2 dwelling or sleeping unit or an R-3 dwelling unit): the doors'' swing into a
-      corridor isn''t drawn, so a person''s check.'
+      to 48 inches up aside; not inside an R-2 dwelling or sleeping unit or an R-3 dwelling unit): measured per door since
+      GOD-106: a door within one dwelling unit (its two rooms'' unit marks) doesn''t apply, a pocket door complies, and a
+      swinging door''s reach (its leaf, hinge side and opening angle aren''t sent) is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 314
@@ -23150,10 +23151,12 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   1010.1.4:
-    label: flag
+    label: rule
     topic: means_of_egress
     reason: 'A floor or landing at the same elevation on each side of a door, level (an exterior landing at most 2 percent),
-      with six exceptions: floor levels at doors and landings aren''t in the model, a person''s check.'
+      with six exceptions: measured per door since GOD-106 from the two rooms'' confirmed floors; a door to the outside or
+      beside a stair''s room, any door while a ramp, alternating tread device or ship''s ladder isn''t ruled out,
+      or a step the exceptions may allow, is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 323

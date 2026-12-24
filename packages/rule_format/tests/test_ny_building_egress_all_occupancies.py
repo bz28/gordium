@@ -1517,15 +1517,16 @@ def test_1011_11_handrails_on_each_side(ctx, rules):
     assert _stair(rules, rid, {"stair_riser_count": 3} | none, {}, ctx) == "fail"
 # ---- section group 6c (2026-11-25): the rest of 1010.1, 1010.1.3 to 1010.1.7 (pp.323-324) -----------------------------
 
-FLAGS_6C = {"general.bc_1010_1_3_door_forces": (323, 26), "general.bc_1010_1_4_floor_elevation": (324, 5),
+FLAGS_6C = {"general.bc_1010_1_3_door_forces": (323, 26),
             "general.bc_1010_1_5_landings": (324, 9), "general.bc_1010_1_6_thresholds": (324, 25),
             "general.bc_1010_1_7_door_arrangement": (324, 32)}
 
 
 @pytest.mark.parametrize("rid", sorted(FLAGS_6C))
 def test_1010_1_3_to_1010_1_7_are_always_a_persons_check(ctx, rules, rid):
-    """Forces, floor levels, landings, thresholds and doors in a series aren't in the model: each is a flag shown for
-    every building, whatever its group or doors, never a pass or a fail (typed from the page: the line each cites)."""
+    """Forces, landings, thresholds and doors in a series aren't in the model: each is a flag shown for every building,
+    whatever its group or doors, never a pass or a fail (typed from the page: the line each cites). 1010.1.4's floor
+    levels are measured per door since GOD-106 (test_1010_1_4_is_measured_per_door)."""
     r = rules[rid]
     assert r["kind"] == "flag" and not _narrowing(r) and "for_each" not in r
     assert _cites(r, *FLAGS_6C[rid])
@@ -1547,11 +1548,24 @@ def test_1010_1_3_2_a_door_not_stated_side_hinged_is_a_persons_check(ctx, rules)
         assert _one(r, "means_of_egress_door", {"moe_door_swinging": True}, {"occupancy_group": g}, ctx) ==             "not_applicable", g
 
 
+def test_1010_1_4_is_measured_per_door(rules):
+    """GOD-106: 1010.1.4 reads each door's floors (model_measurement/routes/doors.py floor_steps), citing the page
+    through exception 6 (p.324 line 5); it fails only past exception 3's 7 3/4 inches and reviews 0 to 7 3/4 (review
+    round 1: a room beyond the door may be a porch the outdoor reading can't tell)."""
+    r = rules["general.bc_1010_1_4_floor_elevation"]
+    assert r["kind"] == "rule" and r["for_each"] == "means_of_egress_door" and r["when_none"] == "not_applicable"
+    assert _cites(r, 324, 5)
+    assert r["check"] == "moe_door_floor_step == 0"
+    assert [w["when"] for w in r["review_when"]] == ["moe_door_floor_step > 0 and moe_door_floor_step <= 7.75"]
+
+
 def test_the_6c_flags_state_each_exceptions_own_conditions(rules):
     """Review round 1 of group 6c: a flag's note is what a person checks by, so an exception's conditions are stated
-    whole, never looser or stricter than the page (p.323 lines 46-56, p.324 lines 22-25 and 30-32)."""
+    whole, never looser or stricter than the page (p.323 lines 46-56, p.324 lines 22-25 and 30-32). 1010.1.4's, a
+    rule since GOD-106, in the note of its example a person checks (a door to the outside)."""
     note = lambda rid: " ".join(rules[rid]["examples"][0]["note"].split())
-    floor = note("general.bc_1010_1_4_floor_elevation")
+    floor = " ".join(next(e["note"] for e in rules["general.bc_1010_1_4_floor_elevation"]["examples"]
+                          if "What a person checks there" in e["note"]).split())
     assert "with an impervious surface up to 4 inches lower" in floor                       # exception 5
     assert "other than an exterior storm or screen door, not swinging over it" in floor       # exception 2
     assert "storm and screen doors included, may swing over either landing" in floor          # exception 3
