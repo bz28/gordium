@@ -10,7 +10,7 @@ namespace Gordium.Revit.Addin;
 /// <summary>
 /// The frame every Setup screen shares (Linear GOD-21, Ben approved 2026-12-19; docs/decisions/2026-12-19_setup_flow.md):
 /// a four-part progress bar and "Step N of 4 · Name" (no question heading: Ben, 2026-12-20); and the summary screen a
-/// project already set up opens on, one row per screen with its answers and an Edit link, the code books' row
+/// project already set up opens on, one row per screen with its answers, the whole row opening its screen (GOD-57), the code books' row
 /// highlighted while they must be confirmed again. Back / Continue are in the form's footer (SetupView.MakeFooter).
 /// What each says comes from <see cref="SetupPages"/> and <see cref="SetupSummary"/>; plain WPF in the panel's tokens.
 /// </summary>
@@ -25,7 +25,7 @@ internal static class SetupFrame
     /// <summary>"Project details · Step 1 of 4".</summary>
     internal const string StepTag = "setup.frame.step";
 
-    /// <summary>A summary row, its Edit link, and the code books row while it must be confirmed again.</summary>
+    /// <summary>A summary row (the whole row opens its step: GOD-57), and the code books row while it must be confirmed again.</summary>
     internal const string SummaryRowTag = "setup.summary.row";
     internal const string ConfirmRowTag = "setup.summary.confirm";
 
@@ -99,7 +99,7 @@ internal static class SetupFrame
         return new C.ControlTemplate(typeof(C.Button)) { VisualTree = box };
     }
 
-    /// <summary>The summary screen: "Project details", its lead, and one row per step (its name, what it holds, Edit); a step that
+    /// <summary>The summary screen: "Project details", its lead, and one row per step (its name, what it holds; the row opens it); a step that
     /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the marked colour with why, its link
     /// "Confirm". <paramref name="edit"/> opens a step from the summary.</summary>
     internal static C.StackPanel Summary(IReadOnlyList<(SetupPage Page, ISetupStep Step)> steps, Action<SetupPage> edit)
@@ -207,8 +207,10 @@ internal static class SetupFrame
         W.Automation.AutomationProperties.SetName(open, "Open " + said);
         if (!confirm)
         {
+            // hit-testable everywhere (its padding, the chevron's side), not only over its words (review round 1 of PR 4)
+            row.Background = M.Brushes.Transparent;
             open.MouseEnter += (_, _) => row.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
-            open.MouseLeave += (_, _) => row.ClearValue(C.Border.BackgroundProperty);
+            open.MouseLeave += (_, _) => row.Background = M.Brushes.Transparent;
         }
         open.Click += (_, _) => edit(page);
         return open;

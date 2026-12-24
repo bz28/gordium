@@ -85,10 +85,20 @@ internal sealed class MoreFactsStep : ISetupStep
     internal const string TopicCountTag = "setup.facts.topic_count";
 
     private bool UnansweredOnly => _open.Contains(UnansweredKey);
+
+    /// <summary>The facts answered when "Unanswered only" was ticked, kept in the open set (one key each) so a fact
+    /// answered after stays in place across the redraw its answer makes (review round 1 of PR 4); the snapshot's own
+    /// key says one was taken (none: the box drawn ticked by its key alone, every answer hiding its fact).</summary>
+    private const string HideKey = "facts.unanswered.hide:";
+    private const string SnapKey = "facts.unanswered.snap";
+
+    private bool Hidden(SetupField f) =>
+        UnansweredOnly && (_open.Contains(SnapKey) ? _open.Contains(HideKey + f.Mark.Guid.ToString("N")) : FactTopics.Answered(f, _draft));
     private readonly List<W.UIElement> _noneParts = [];
     // "Use what the model shows" when it answers a reading of none, and what's said in its place while a search hides
     // lines (GOD-97 review round 3)
-    private W.UIElement? _useNone, _useHidden;
+    private W.UIElement? _useNone;
+    private C.TextBlock? _useHidden;
     private C.Expander? _checklistFold;
     private C.TextBlock? _noneHidden, _noMatch;
     private bool _filtering;
@@ -217,8 +227,15 @@ internal sealed class MoreFactsStep : ISetupStep
         };
         only.Click += (_, _) =>
         {
+            _open.RemoveWhere(k => k.StartsWith(HideKey, StringComparison.Ordinal) || k == SnapKey);
             if (only.IsChecked == true)
+            {
                 _open.Add(UnansweredKey);
+                // what is answered now hides; what is answered from here on stays where it is until ticked again
+                _open.Add(SnapKey);
+                foreach (var g in FactTopics.AnsweredWhenTicked(_rows.Select(r => r.Field), _draft))
+                    _open.Add(HideKey + g.ToString("N"));
+            }
             else
                 _open.Remove(UnansweredKey);
             Filter();
@@ -243,7 +260,7 @@ internal sealed class MoreFactsStep : ISetupStep
         {
             // the question and the law it answers, with the words an architect may use for it (GOD-61)
             foreach (var (row, title, _, field) in _rows)
-                row.Visibility = FactTopics.Shown(field, title, search, only, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
+                row.Visibility = FactTopics.Shown(field, title, search, Hidden(field)) ? W.Visibility.Visible : W.Visibility.Collapsed;
             var shown = 0;
             foreach (var (topic, name, first, count, words) in _topics)
             {
@@ -260,9 +277,12 @@ internal sealed class MoreFactsStep : ISetupStep
                 p.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
             if (_useNone is not null && _useHidden is not null)
             {
+                _useHidden.Text = FactTopics.HiddenWords("what the model shows", search.Trim().Length > 0, only);
                 _useNone.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
                 _useHidden.Visibility = any ? W.Visibility.Visible : W.Visibility.Collapsed;
             }
+            if (_noneHidden is not null)
+                _noneHidden.Text = FactTopics.HiddenWords("\"None of the others\"", search.Trim().Length > 0, only);
             if (_noneHidden is not null)
                 _noneHidden.Visibility = any && _noneParts.Count > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
             if (_noMatch is not null)

@@ -155,10 +155,29 @@ public static class FactTopics
                                || Synonyms.TryGetValue(w, out var others) && others.Any(o => text.Contains(o, StringComparison.OrdinalIgnoreCase)));
     }
 
-    /// <summary>Whether a fact is shown under the search and "Unanswered only" (GOD-60): it matches, and, with the
-    /// filter on, holds no answer (<see cref="Answered"/>); an answer chosen in the form hides it too.</summary>
-    public static bool Shown(SetupField field, string title, string? search, bool unansweredOnly, SetupDraft draft) =>
-        MatchesText(SearchText(field, title), search) && !(unansweredOnly && Answered(field, draft ?? throw new ArgumentNullException(nameof(draft))));
+    /// <summary>Whether a fact is shown under the search and "Unanswered only" (GOD-60): it matches, and the filter
+    /// doesn't hide it (<paramref name="hiddenByFilter"/>: answered when the box was ticked, <see cref="AnsweredWhenTicked"/>).</summary>
+    public static bool Shown(SetupField field, string title, string? search, bool hiddenByFilter) =>
+        MatchesText(SearchText(field ?? throw new ArgumentNullException(nameof(field)), title), search) && !hiddenByFilter;
+
+    /// <summary>The facts "Unanswered only" hides: those answered when it was ticked (review round 1 of PR 4). A fact
+    /// answered after stays in place until the box is ticked again, so answering never takes a row away under the
+    /// pointer (the rows below would move up, and a quick second click land on the next fact: RedrawSetup's own
+    /// 2026-11-29 report), and a wrong answer stays in view to correct.</summary>
+    public static IReadOnlySet<Guid> AnsweredWhenTicked(IEnumerable<SetupField> fields, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(draft);
+        return fields.Where(f => Answered(f, draft)).Select(f => f.Mark.Guid).ToHashSet();
+    }
+
+    /// <summary>What is said in place of a part that states only lines on screen ("None of the others", "Use what the
+    /// model shows") while lines are hidden, by what hides them: the search, "Unanswered only", or both (review round 1
+    /// of PR 4: "Clear the search" was said with no search typed).</summary>
+    public static string HiddenWords(string what, bool searchTyped, bool unansweredOnly) =>
+        searchTyped && unansweredOnly ? $"Clear the search and untick \"{UnansweredOnlyWords}\" to use {what}."
+        : unansweredOnly ? $"Untick \"{UnansweredOnlyWords}\" to use {what}."
+        : $"Clear the search to use {what}.";
 
     /// <summary>The "Unanswered only" box's words.</summary>
     public const string UnansweredOnlyWords = "Unanswered only";

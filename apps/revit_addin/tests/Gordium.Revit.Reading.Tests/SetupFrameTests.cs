@@ -161,7 +161,7 @@ public sealed class SetupFrameTests
         // left, else at its top (GOD-58, SetupPageScroll)
         Assert.Contains("offset = _pageScroll.Open(SetupPageScroll.Key(_setup.Page, _setup.ListKey));", pane, StringComparison.Ordinal);
         Assert.Contains("anchor = null;", pane, StringComparison.Ordinal);
-        // the summary stays usable while a check runs (its Edit only goes to a screen)
+        // the summary stays usable while a check runs (a row only opens its screen: GOD-57)
         Assert.Contains("Children.Add(_tabs = SetupFrame.Summary(", Src("SetupView.cs"), StringComparison.Ordinal);
         // waiting only for the books, the footer says so
         Assert.Contains("confirm && SetupSteps.CanStart(_screen, _draft) ? PaneWords.ConfirmBooksWhy", Src("SetupView.cs"), StringComparison.Ordinal);

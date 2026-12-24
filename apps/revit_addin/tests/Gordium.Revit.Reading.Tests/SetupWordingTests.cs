@@ -58,14 +58,26 @@ public sealed class SetupWordingTests
     {
         var draft = new SetupDraft();
         var corner = Field(Marks.CornerLot, draft);
+        var lot = Field(Marks.LotSurveyed, draft);
         var title = SetupSteps.Question(corner) ?? corner.Label;
-        Assert.True(FactTopics.Shown(corner, title, null, unansweredOnly: true, draft));
+        // ticked: what is answered then hides (the snapshot), the rest shows
         draft.Choose(Marks.CornerLot, "No");
-        Assert.False(FactTopics.Shown(corner, title, null, unansweredOnly: true, draft));
-        Assert.True(FactTopics.Shown(corner, title, null, unansweredOnly: false, draft));
+        var hidden = FactTopics.AnsweredWhenTicked([corner, lot], draft);
+        Assert.Equal([Marks.CornerLot.Guid], hidden);
+        Assert.False(FactTopics.Shown(corner, title, null, hiddenByFilter: hidden.Contains(corner.Mark.Guid)));
+        // answered after the tick: stays in place (review round 1: a row taken away moved the rows under the pointer)
+        draft.Choose(Marks.LotSurveyed, "Yes");
+        Assert.DoesNotContain(Marks.LotSurveyed.Guid, hidden);
+        Assert.True(FactTopics.Shown(lot, SetupSteps.Question(lot) ?? lot.Label, null, hiddenByFilter: hidden.Contains(lot.Mark.Guid)));
         Assert.Equal("2 of 5 shown", FactTopics.ShownWords(2, 5));
+        // what stands in for "None of the others" says what hides the lines (never "Clear the search" with none typed)
+        Assert.Equal("Untick \"Unanswered only\" to use \"None of the others\".", FactTopics.HiddenWords("\"None of the others\"", false, true));
+        Assert.Equal(FactTopics.NoneHiddenWords, FactTopics.HiddenWords("\"None of the others\"", true, false));
+        Assert.Equal(FactTopics.UseHiddenWords, FactTopics.HiddenWords("what the model shows", true, false));
+        Assert.StartsWith("Clear the search and untick", FactTopics.HiddenWords("x", true, true), StringComparison.Ordinal);
         var step = Src("MoreFactsStep.cs");
-        Assert.Contains("row.Visibility = FactTopics.Shown(field, title, search, only, _draft)", step, StringComparison.Ordinal);
+        Assert.Contains("row.Visibility = FactTopics.Shown(field, title, search, Hidden(field))", step, StringComparison.Ordinal);
+        Assert.Contains("foreach (var g in FactTopics.AnsweredWhenTicked(_rows.Select(r => r.Field), _draft))", step, StringComparison.Ordinal);
         Assert.Contains("count.Text = any ? FactTopics.ShownWords(hits, _rows.Count(r => ReferenceEquals(r.Topic, topic))) : words;", step, StringComparison.Ordinal);
         Assert.Contains("var any = search.Trim().Length > 0 || only;", step, StringComparison.Ordinal);
     }
@@ -98,6 +110,8 @@ public sealed class SetupWordingTests
         Assert.Contains("open.Click += (_, _) => edit(page);", frame, StringComparison.Ordinal);
         Assert.DoesNotContain("\"Edit\"", frame, StringComparison.Ordinal);
         Assert.DoesNotContain("confirm ? \"Confirm\"", frame, StringComparison.Ordinal);
+        // clickable over its whole area, never only over its words (review round 1)
+        Assert.Contains("row.Background = M.Brushes.Transparent;", frame, StringComparison.Ordinal);
         // a row to confirm only opens its step: the click is edit(page), nothing confirmed on the summary
         var row = frame[frame.IndexOf("private static C.Button Row(", StringComparison.Ordinal)..];
         Assert.DoesNotContain("ConfirmBooks", row, StringComparison.Ordinal);
