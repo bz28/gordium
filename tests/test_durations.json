@@ -335,6 +335,7 @@
 "packages/design_checker/tests/test_discharge_level_facts.py::test_a_row_passing_on_a_stair_through_the_level_says_the_reading_1031_2_too": 18.0,
 "packages/design_checker/tests/test_discharge_level_facts.py::test_an_openings_rows_passing_on_its_rooms_one_exit_figure_say_the_reading_too": 12.3,
 "packages/design_checker/tests/test_discharge_level_facts.py::test_the_credits_sprinkler_condition_asks_its_own_fact": 24.4,
+"packages/design_checker/tests/test_door_capacity.py::test_a_door_narrower_than_its_most_needs_review_and_never_fails_on_a_least_of_none": 68.0,
 "packages/design_checker/tests/test_dwelling_units_check.py::test_a_13r_system_alone_never_passes_the_one_exit_row[2]": 24.8,
 "packages/design_checker/tests/test_dwelling_units_check.py::test_a_13r_system_alone_never_passes_the_one_exit_row[None]": 30.0,
 "packages/design_checker/tests/test_dwelling_units_check.py::test_counted_from_the_unit_marks_the_row_says_the_marks_not_the_reading": 21.7,

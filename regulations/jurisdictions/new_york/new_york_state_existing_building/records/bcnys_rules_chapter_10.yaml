@@ -461,6 +461,17 @@ rules:
     corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
     limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
     (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1005_3_2_other_components
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
 - id: general.bc_1010_1_1_door_width
   higher: stands
   ebcnys:

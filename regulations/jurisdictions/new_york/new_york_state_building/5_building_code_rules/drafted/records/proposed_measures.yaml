@@ -35,6 +35,7 @@ sprinklered_903_3_1_1:
   stated: true
   fact: provided
   needed_by:
+  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
   - general.bc_1007_1_1_space_remoteness
@@ -254,6 +255,7 @@ sprinklered_903_3_1_2:
   stated: true
   fact: provided
   needed_by:
+  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
   - general.bc_1007_1_1_space_remoteness
@@ -512,6 +514,7 @@ occupancy_group:
   - mixed
   needed_by:
   - general.bc_1004_9_posting
+  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1006_3_3_story_exits
@@ -788,6 +791,14 @@ occupancy_group:
   - general.bc_907_2_10_1_storage_fire_alarm
   - general.bc_907_2_11_1_group_r1_smoke_alarm_locations
   - general.bc_907_2_11_2_group_r_smoke_alarm_locations
+  - general.bc_907_2_11_2_item_1_smoke_alarms_outside_sleeping_areas
+  - general.bc_907_2_11_2_item_2_smoke_alarms_in_sleeping_rooms
+  - general.bc_907_2_11_2_item_3_smoke_alarms_each_story
+  - general.bc_907_2_11_2_item_4_smoke_alarms_bathroom_clearance
+  - general.bc_907_2_11_2_item_5_smoke_alarms_raised_ceiling_hallway
+  - general.bc_907_2_11_2_item_6_smoke_alarms_sleeping_loft
+  - general.bc_907_2_11_2_item_7_smoke_alarms_common_spaces
+  - general.bc_907_2_11_2_item_8_smoke_alarms_large_levels
   - general.bc_907_2_11_3_smoke_alarms_near_cooking
   - general.bc_907_2_11_4_smoke_alarms_near_bathrooms
   - general.bc_907_2_11_5_smoke_alarm_interconnection
@@ -1430,6 +1441,7 @@ special_egress_spaces:
     (3104.9); left unstated, the rows those spaces change need review'
   unit: yes_no
   needed_by:
+  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1006_2_2_1_boiler_rooms
   - general.bc_1006_2_2_2_refrigeration_machinery_rooms
@@ -1694,6 +1706,7 @@ emergency_voice_alarm_system:
   stated: true
   fact: provided
   needed_by:
+  - general.bc_1005_3_2_other_components
   - general.bc_1020_3_corridor_capacity
   - general.bc_907_2_1_1_group_a_voice_alarm
   - general.bc_907_2_1_1_mixed_voice_alarm
@@ -2684,3 +2697,31 @@ table_601_upper_floors_least_hours:
   unit: count
   needed_by:
   - general.bc_table_601_floor_construction
+fire_walls:
+  meaning: 'The building has a fire wall (2025 BCNYS 202 and Section 706: a fire-resistance-rated wall dividing it into
+    separate buildings), as the architect states it: construction the model doesn''t show, asked only where it would change
+    a row. A No, with other_fire_separations No, lets a door joining a rated corridor to a dwelling unit''s room alone be held
+    to the corridor row''s 20 minutes (Table 716.1(2); GOD-95). A No isn''t read beside a construction type stated as
+    more than one or that can''t be read (503.1''s portions separated by fire walls)'
+  unit: yes_no
+  stated: true
+  fact: provided
+  needed_by:
+  - general.bc_table_716_1_2__corridor_doors_rating
+other_fire_separations:
+  meaning: 'The building has a fire barrier (2025 BCNYS 707) or fire partition (708) other than the enclosures of its interior
+    exit stairways and ramps and shafts, its corridor walls and the walls between its dwelling or sleeping
+    units (420.2): one separating occupancies (508.4), fire areas (707.3.10) or incidental uses (509), a control area (414.2),
+    an atrium (404.6), an exit passageway (1024), a horizontal exit (1026), an enclosed elevator lobby (3006.3), a discharge vestibule (1028.2), or units''
+    1-hour separations from public or common areas taken for 907.2.8.1''s or 907.2.9.1''s exception 1 in place of a fire
+    alarm (708.1 item 7), as the architect states it: construction the model doesn''t show, asked only where it would change
+    a row. A No, with fire_walls No, lets a door joining a rated corridor to a dwelling unit''s room alone be held to the
+    corridor row''s 20 minutes (Table 716.1(2); GOD-95). A No isn''t read beside a horizontal exit, an atrium, a discharge vestibule''s fire
+    partition or an exit passageway the building states or the model shows or may show, or whose answer can''t be
+    read (code_scope._separation_shown), nor beside
+    a construction type stated as more than one or that can''t be read'
+  unit: yes_no
+  stated: true
+  fact: provided
+  needed_by:
+  - general.bc_table_716_1_2__corridor_doors_rating

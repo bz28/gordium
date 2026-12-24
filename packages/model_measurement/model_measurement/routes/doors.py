@@ -142,7 +142,7 @@ def _quoted(v) -> str:
 
 
 def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=frozenset(), stair_rooms=None,
-                    not_occupied=frozenset()) -> None:
+                    not_occupied=frozenset(), units=None) -> None:
     """Each door part's sides as Table 716.1(2) reads them (the building facts' marks, PR D), once the spaces and
     corridors are measured: `moe_door_in_exit_enclosure` (a side is itself an exit: a space with `space_is_exit`, or a
     room a door marked an exit enclosure or exit passageway enters, `exit_rooms`, a corridor-marked passageway too), and
@@ -153,7 +153,17 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
     `stair_rooms`: the rooms a flight stands in (stair_rooms.rooms_holding_stairs; None: not worked out), and
     `not_occupied` the rooms stated not occupied: a side that isn't an exit but is one of those may be a shaft or a
     stairway's enclosure (Table 716.1(2)'s rows for shafts), so it never makes the door "not in an enclosure" (review
-    round 2 of PR D)."""
+    round 2 of PR D).
+
+    `units`: each room's unit mark (Gordium: Unit) as routes.dwelling_units reads one name, by room id (a Stop where
+    the mark isn't one name; no entry where none is given). With it, `moe_door_corridor_unit_wall` (GOD-95): the door
+    is in the wall between a rated corridor and a room of a dwelling unit, as the rooms show it, so the only roles
+    its wall may have beside the corridor's are ones a building statement rules out (a fire wall, another fire
+    barrier or fire partition: an elevator lobby's, units' 1-hour separations taken for 907.2.9.1's exception 1, 708.1
+    item 7; the rule reads those). True only where the door has exactly two sides, both
+    rooms on its story: one a corridor with a stated rating above 0, no unit mark, no exit and no flight in it; the
+    other a room marked one dwelling unit, known no exit, not stated not occupied and holding no flight. Never
+    false: anything else leaves it not measured, with its reason."""
     space_by = {p["id"]: p for p in spaces or []}
     for p in spaces or []:                  # an enclosed area said with its story's: that part, by the area's own id
         for aid in (p.get("more") or {}).get("enclosed_areas") or []:
@@ -166,11 +176,13 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
         sides = (part.get("more") or {}).get("sides")
         m, why, name = part["measures"], part["not_measured"], part["name"]
         # the rating Table 716.1(2) asks of this door: never measured yet (which wall the door is in, and what that
-        # wall is, are read from the model's rooms, which no pass rests on; the coordinator's redesign of PR D)
+        # wall is, are read from the model's rooms, which no pass rests on; the coordinator's redesign of PR D). The
+        # corridor door rule's one other way to pass is moe_door_corridor_unit_wall with the building's statements
+        # (GOD-95: the architect's marks and the door's two rooms, never a room's walls)
         part["not_measured"]["moe_door_required_rating_hours"] = Stop("door_required_rating_unread", name=name).reason
         if not sides:
             reason = Stop("door_sides_not_read", name=name).reason
-            for k in ("moe_door_in_exit_enclosure", "moe_door_corridor_rating_hours"):
+            for k in ("moe_door_in_exit_enclosure", "moe_door_corridor_rating_hours", "moe_door_corridor_unit_wall"):
                 why[k] = reason
             continue
         exits, open_exit = [], None
@@ -231,6 +243,60 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
             m["moe_door_corridor_rating_hours"] = max(corridor_ratings)
         elif open_corridor:
             why["moe_door_corridor_rating_hours"] = open_corridor
+        _corridor_unit_wall(part, sides, space_by, corridor_by, exit_rooms, stair_rooms, not_occupied, units)
+
+
+def _corridor_unit_wall(part, sides, space_by, corridor_by, exit_rooms, stair_rooms, not_occupied, units) -> None:
+    """`moe_door_corridor_unit_wall` (enclosure_sides' words): measured True, or not measured with the first reason
+    it can't be. BCNYS 420.2 (p.127) makes fire partitions of the walls between dwelling units, or between them and
+    sleeping units or other occupancies, never of a unit's wall to its own building's corridor: that wall is the
+    corridor's (708.1 item 3, 1020.2), whose doors Table 716.1(2) rates 20 minutes, unless the building takes another
+    role for it (708.1 item 7: units' 1-hour separations from common areas taken for 907.2.9.1's exception 1), which
+    the rule's statement rules out. A room marked a unit can't be a 1028.2 exception 2 vestibule either (2.4: used
+    only for means of egress)."""
+    name, m, why = part["name"], part["measures"], part["not_measured"]
+    key = "moe_door_corridor_unit_wall"
+    if (part.get("more") or {}).get("exit_kind") == "horizontal_exit":
+        why[key] = Stop("door_horizontal_exit", name=name).reason
+        return
+    inside = [s for s in sides if s != OUTSIDE]
+    if len(sides) != 2 or len(set(inside)) != 2:
+        why[key] = Stop("door_not_corridor_unit", name=name, what="it doesn't join exactly two rooms").reason
+        return
+    corridor = [s for s in inside if s in corridor_by]
+    if len(corridor) != 1:
+        why[key] = Stop("door_not_corridor_unit", name=name,
+                        what="it doesn't join one corridor to one room that isn't a corridor").reason
+        return
+    c, other = corridor_by[corridor[0]], next(s for s in inside if s not in corridor_by)
+    p = space_by.get(other)
+    unit = (units or {}).get(other)
+    named = p["name"] if p else other
+    if stair_rooms is None:
+        reason = Stop("door_not_corridor_unit", name=name, what="where the stairs stand isn't worked out").reason
+    elif c.get("within") != part.get("within") or p is None or p.get("within") != part.get("within"):
+        reason = Stop("door_not_corridor_unit", name=name, what="a side isn't read on the door's story").reason
+    elif not (c["measures"].get("corridor_fire_rating_hours") or 0) > 0:
+        reason = Stop("door_not_corridor_unit", name=name,
+                      what=f"the corridor {c['name']} isn't stated rated (its corridor fire rating)").reason
+    elif (corridor[0] in exit_rooms or corridor[0] in stair_rooms or (units or {}).get(corridor[0]) is not None
+          or corridor[0] in not_occupied):                   # stated not occupied: may be a shaft (review round 17)
+        reason = Stop("door_not_corridor_unit", name=name,
+                      what=f"the corridor {c['name']} is an exit, holds a flight, carries a unit mark or is stated "
+                           "not occupied").reason
+    elif isinstance(unit, Stop):
+        reason = unit.reason
+    elif not isinstance(unit, str):
+        reason = Stop("door_not_corridor_unit", name=name,
+                      what=f"{named} isn't marked a dwelling unit's room (Gordium: Unit)").reason
+    elif (other in exit_rooms or p["measures"].get("space_is_exit") is not False or other in stair_rooms
+          or other in not_occupied):
+        reason = Stop("door_not_corridor_unit", name=name,
+                      what=f"{named} may be an exit, holds a flight or is stated not occupied").reason
+    else:
+        m[key] = True
+        return
+    why[key] = reason
 
 
 def _sizes(part, item, reader) -> None:

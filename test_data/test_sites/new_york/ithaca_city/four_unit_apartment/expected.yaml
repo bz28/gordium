@@ -280,7 +280,8 @@ results:
   general.bc_1020_6_air_movement: needs_review
   general.bc_1020_7_continuity: needs_review
   # section group 5a: 1020.3's capacity is a rule (as above, its load not worked out: needs review); the stairways'
-  # and the doors' capacity are flags (their widths aren't measured)
+  # capacity is a flag (their widths aren't measured); the doors' capacity is a rule for each door since GOD-107 (no
+  # door's load is worked out, the mezzanine fact not stated: needs review)
   general.bc_1005_3_1_stairway_capacity: needs_review
   general.bc_1005_3_2_other_components: needs_review
   # section group 5b: continuity, distribution and convergence are flags (the exits' and stairways' widths aren't
@@ -296,11 +297,10 @@ results:
   # 1), from each one's maker's stated clear opening (eval_marks.yaml door_types: 34 in by 80 in), never its 36 by 84
   # leaf. Width: 34 in is past 32 in and Group R-2 isn't Group I-2, but how many leaves each door has isn't stated (no
   # Revit mark yet), and a pair's one leaf must give the 32 in: needs review. Height: 80 in, 1010.1.1's own, on every
-  # door: complies. The capacity (its occupants per door aren't worked out), 1010.1's look and 1010.1.1.1's projections
-  # are flags
+  # door: complies. 1010.1's look and 1010.1.1.1's projections are flags (the capacity is 1005.3.2's rule above since
+  # GOD-107)
   general.bc_1010_1_1_door_width: needs_review
   general.bc_1010_1_1_door_height: pass
-  general.bc_1010_1_1_door_capacity: needs_review
   general.bc_1010_1_1_1_projections: needs_review
   general.bc_1010_1_doors_general: needs_review
   # section group 6b: every door is side-hinged (eval_marks.yaml door_types, Gordium: Operation): 1010.1.2's flag for a
@@ -971,6 +971,14 @@ results:
   general.bc_907_2_11_smoke_alarms: needs_review
   general.bc_907_2_11_1_group_r1_smoke_alarm_locations: not_applicable
   general.bc_907_2_11_2_group_r_smoke_alarm_locations: needs_review
+  general.bc_907_2_11_2_item_1_smoke_alarms_outside_sleeping_areas: needs_review
+  general.bc_907_2_11_2_item_2_smoke_alarms_in_sleeping_rooms: needs_review
+  general.bc_907_2_11_2_item_3_smoke_alarms_each_story: needs_review
+  general.bc_907_2_11_2_item_4_smoke_alarms_bathroom_clearance: needs_review
+  general.bc_907_2_11_2_item_5_smoke_alarms_raised_ceiling_hallway: needs_review
+  general.bc_907_2_11_2_item_6_smoke_alarms_sleeping_loft: needs_review
+  general.bc_907_2_11_2_item_7_smoke_alarms_common_spaces: needs_review
+  general.bc_907_2_11_2_item_8_smoke_alarms_large_levels: needs_review
   general.bc_907_2_11_3_smoke_alarms_near_cooking: needs_review
   general.bc_907_2_11_4_smoke_alarms_near_bathrooms: needs_review
   general.bc_907_2_11_5_smoke_alarm_interconnection: needs_review

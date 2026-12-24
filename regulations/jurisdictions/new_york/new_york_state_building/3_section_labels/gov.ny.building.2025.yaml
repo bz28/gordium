@@ -20201,15 +20201,9 @@ labels:
   907.2.11.2:
     label: flag
     topic: means_of_egress
-    reason: 'New York places smoke alarms in Groups R-2, R-3, R-4 and I-1 outside each separate sleeping area near the bedrooms,
-      in each room used for sleeping, on each story within a unit including basements (not crawl spaces or uninhabitable attics)
-      (a split level''s upper alarm serving a lower level less than a full story below with no door between), at least 3 feet
-      horizontally from the door or opening of a bathroom with a tub or shower unless that would prevent a required alarm,
-      in a hallway serving bedrooms and the room open to it where that room''s ceiling is 24 inches or more above the hallway''s,
-      in the room a sleeping loft opens to, near the loft, in each common space shared by three or more units, clearly audible
-      there, and, on a level of a unit over 1000 square feet of interior floor area, garages excluded, within 30 feet of travel
-      of every ceiling point or one per 500 square feet (upper-floor alarms may serve great rooms and vaulted ceilings): a
-      person''s check (general.bc_907_2_11_2_group_r_smoke_alarm_locations).'
+    reason: 'New York requires single- or multiple-station smoke alarms in Groups R-2, R-3, R-4 and I-1, whatever the
+      occupant load, installed and maintained at each location 907.2.11.2 lists (each location its own check, items 1 to 8):
+      a person''s check (general.bc_907_2_11_2_group_r_smoke_alarm_locations).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 289
@@ -21525,8 +21519,9 @@ labels:
     reason: 'The capacity of an egress component other than a stairway: 0.2 inch per occupant served (0.15 with a sprinkler
       system per 903.3.1.1 or 903.3.1.2 and an emergency voice/alarm system, other than Groups H and I-2; assembly seating''s
       own factors): measurable for a corridor (its width and the occupants it serves, the rule "Corridor capacity, 0.2 or
-      0.15 in per occupant"; a 903.3.1.2 system counts where 903.3.1.2 allows it, in Group R); doors, ramps and exit
-      passageways aren''t measured, a flag.'
+      0.15 in per occupant"; a 903.3.1.2 system counts where 903.3.1.2 allows it, in Group R) and for a door (its clear
+      width and the occupants it serves, the rule "Door capacity for the occupants it serves"); a ramp''s capacity is the flag
+      "Ramp width and capacity" (1012.5.1), an exit passageway''s the flag "Exit passageways at least 44 in wide" (1024.2).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 314
@@ -22992,7 +22987,8 @@ labels:
     topic: means_of_egress
     reason: 'Each door opening''s clear width (32 inches, 41 1/2 inches for Group I-2 bed movement) and clear height (80 inches),
       with exceptions that loosen them within dwelling and sleeping units, for small storage closets and for compartments: measurable
-      per door from its maker''s stated clear opening. Its capacity for the occupant load is a person''s check.'
+      per door from its maker''s stated clear opening. Its capacity for the occupant load is checked door by door with 1005.3.2,
+      the rule "Door capacity for the occupants it serves".'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 322

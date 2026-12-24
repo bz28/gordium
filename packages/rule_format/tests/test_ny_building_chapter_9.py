@@ -667,8 +667,8 @@ def test_part_ds_review_round_1(book, ctx):
         assert "attic and crawl spaces" in _shown_note(_rule(book, rid)) and "common areas" in _shown_note(_rule(book, rid))
     assert "leading directly to the exits" in _shown_note(_rule(book, "general.bc_907_2_9_1_group_r2_fire_alarm"))
     assert "leading directly to an exit" in _shown_note(_rule(book, "general.bc_907_2_9_3_group_r2_college_detection"))
-    two = _shown_note(_rule(book, "general.bc_907_2_11_2_group_r_smoke_alarm_locations"))
-    assert "crawl spaces" in two and "upper-floor" in two and "prevent a required alarm" in two
+    two = " ".join(_shown_note(r) for r in book if r["id"].startswith("general.bc_907_2_11_2_"))   # its 8 locations (GOD-102)
+    assert "crawl spaces" in two and "upper-floor alarms meant to protect" in two and "prevent a required alarm" in two
     assert "prevent a required alarm" in _shown_note(_rule(book, "general.bc_907_2_11_1_group_r1_smoke_alarm_locations"))
 
 
@@ -802,9 +802,9 @@ def test_part_ds_review_round_2(book):
     assert "all care providers' control stations" in i and "at exits" in i
     i2 = _shown_note(_rule(book, "general.bc_907_2_6_2_group_i2_smoke_detection"))
     assert "required alerting function" in i2 and "unit sides" in i2 and "audible and visual alarm" in i2
-    for rid in ("general.bc_907_2_11_1_group_r1_smoke_alarm_locations", "general.bc_907_2_11_2_group_r_smoke_alarm_locations"):
-        n = _shown_note(_rule(book, rid))
-        assert "serving bedrooms" in n and "garages excluded" in n and "clearly audible" in n, rid
+    for n in (_shown_note(_rule(book, "general.bc_907_2_11_1_group_r1_smoke_alarm_locations")),
+              " ".join(_shown_note(r) for r in book if r["id"].startswith("general.bc_907_2_11_2_"))):   # GOD-102's split
+        assert "serving bedrooms" in n and "garages excluded" in n and "clearly audible" in n, n
 
 
 LABEL_COPIES_NOTE = ("907.2.6", "907.2.7", "907.2.8", "907.2.9", "907.2.10", "907.2.11", "907.5.2.2", "905.3", "905.4",
@@ -828,9 +828,9 @@ def test_part_ds_review_round_3(book):
         checked += 1
     assert checked >= 35
     assert "its letters at least 3 inches high" in _shown_note(rules["general.bc_907_2_11_8_portable_smoke_alarms"])
-    for rid in ("general.bc_907_2_11_1_group_r1_smoke_alarm_locations", "general.bc_907_2_11_2_group_r_smoke_alarm_locations"):
-        n = _shown_note(rules[rid])
-        assert "including basements" in n and "door or opening of a bathroom" in n and "a sleeping loft opens to" in n, rid
+    for n in (_shown_note(rules["general.bc_907_2_11_1_group_r1_smoke_alarm_locations"]),
+              " ".join(_shown_note(r) for k, r in rules.items() if k.startswith("general.bc_907_2_11_2_"))):   # GOD-102
+        assert "including basements" in n and "door or opening of a bathroom" in n and "a sleeping loft opens to" in n, n
     assert "occupant notification needn't be activated" in _shown_note(rules["general.bc_907_2_6_group_i_fire_alarm"])
     i3 = _shown_note(rules["general.bc_907_2_6_3_3_group_i3_smoke_detection"])
     assert "equivalent protection" in i3 and "contiguous day rooms" in i3 and "normally open" in i3
@@ -1220,3 +1220,33 @@ def test_905_3_1_counts_a_13r_system_only_where_903_3_1_2_counts_it(book, ctx):
     # with NFPA 13, exception 1 needs no one group
     assert _answer(rule, {**base, "sprinkler_system": "nfpa_13", "occupancy_groups": ["R-2", "S-2"]}, allowed) == "pass"
 
+
+
+SMOKE_ALARM_ITEMS = {1: "outside_sleeping_areas", 2: "in_sleeping_rooms", 3: "each_story", 4: "bathroom_clearance",
+                     5: "raised_ceiling_hallway", 6: "sleeping_loft", 7: "common_spaces", 8: "large_levels"}
+
+
+def test_907_2_11_2_is_split_by_its_locations_each_a_flag_quoting_its_own_item(book, ctx):
+    """GOD-102 (the plan review's item 4): 907.2.11.2 lists 8 locations, so a reading of the model's smoke alarms can
+    settle one location only as a flag of its own, never the whole list. The lead-in keeps its id (the recorded
+    answers name it) and quotes only the lead-in; each item quotes its own words (item 8 with 8.1 and 8.2), the eight
+    covering lines 10 to 29 once each, in order; every one a person's check in the groups it names, set aside
+    elsewhere, never passing or failing on nothing stated."""
+    allowed = ctx.allowed()
+    lead = _rule(book, "general.bc_907_2_11_2_group_r_smoke_alarm_locations")
+    assert [s["lines"] for s in lead["sources"]] == [[8, 9]]
+    assert lead["sources"][0]["quote"].endswith("at all of the following locations:")
+    covered = []
+    for n, name in SMOKE_ALARM_ITEMS.items():
+        r = _rule(book, f"general.bc_907_2_11_2_item_{n}_smoke_alarms_{name}")
+        assert r["kind"] == "flag" and f"907.2.11.2 item {n}" in r["title"], n
+        (src,) = r["sources"]
+        assert src["page"] == 289 and src["quote"].startswith(f"{n}. "), n
+        covered.append(src["lines"])
+        for group, expect in (("R-2", "needs_review"), ("R-3", "needs_review"), ("I-1", "needs_review"),
+                              ("B", "not_applicable"), ("R-1", "not_applicable")):
+            assert outcome(r, code_scope.building_measures({"occupancy_groups": [group]}), allowed) == expect, (n, group)
+    assert [a for a, _ in covered] == [10, 11, 12, 16, 18, 20, 21, 23] and covered[-1] == [23, 29]
+    assert all(b + 1 == nxt[0] for (_, b), nxt in zip(covered, covered[1:]))
+    assert "8.2 Where dwelling units include great rooms" in _rule(book, "general.bc_907_2_11_2_item_8_smoke_alarms_large_levels")[
+        "sources"][0]["quote"]

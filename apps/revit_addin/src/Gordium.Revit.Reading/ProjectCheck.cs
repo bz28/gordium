@@ -199,6 +199,8 @@ public static class BuildingFacts
                      // 1028.2 exceptions 1 and 2: a stair discharging through the level of exit discharge
                      (Marks.DischargeLevelSeparatedBelow, "discharge_level_separated_below"),
                      (Marks.DischargeVestibuleFirePartition, "discharge_vestibule_fire_partition"),
+                     // GOD-95: a corridor door's Table 716.1(2) rating rests on its wall having no other role
+                     (Marks.FireWalls, "fire_walls"), (Marks.OtherFireSeparations, "other_fire_separations"),
                      // the Existing Building Code's part c2: a change of occupancy (605), 804.1's shared exits or corridors
                      (Marks.ChangeOfOccupancy, "change_of_occupancy"), (Marks.SharedExitsOrCorridors, "shared_exits_or_corridors"),
                      // window replacement: whether the house is a bed and breakfast dwelling (RCNYS R202; Appendix BO's BO108)

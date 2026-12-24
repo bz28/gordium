@@ -274,6 +274,42 @@ def test_a_column_with_no_rule_of_the_check_is_needs_review(monkeypatch):
         assert all(r[c]["status"] == present.REVIEW for c in ("exits", "travel", "common", "width"))
 
 
+
+def _width_items(g: dict) -> list[dict]:
+    return [x for law in g["laws"] for x in law["items"] if building.COLUMNS["width"][2].match(building._section(x))]
+
+
+def _door_ids(g: dict, story: str) -> set:
+    parts = building._parts(g)
+    level = next(p["id"] for p in parts["story"] if p.get("name") == story)
+    return {d["id"] for d in parts["means_of_egress_door"] if d.get("within") == level}
+
+
+def test_a_storys_width_cell_reads_its_doors_own_capacity_rows():
+    """1005.3.2 is checked door by door: the story's width cell names it and is decided by its rows (#613 review)."""
+    g = got(FOUR)
+    level1 = {r["story"]: r for r in building.exits(g, building.occupant_loads(g))}["Level 1"]["width"]
+    assert "1005.3.2" in level1["sections"]
+    assert level1["limit"] == "capacity: checked on each door's own row (1005.3.2)"
+    assert "person" not in level1["limit"] and "by hand" not in level1["limit"]
+
+
+def test_a_door_short_of_its_capacity_never_leaves_the_storys_width_complying():
+    """Every other width row complying, one Level 1 door's 1005.3.2 row needs review: the cell is REVIEW, never
+    COMPLIES, and that rule decides it."""
+    g = got(FOUR)
+    doors = _door_ids(g, "Level 1")
+    door_rows = [x for x in _width_items(g) if building._section(x) == "1005.3.2"
+                 and (x["item"].get("part") or {}).get("id") in doors]
+    assert door_rows, "the four-unit golden carries Level 1's doors' 1005.3.2 rows"
+    for x in _width_items(g):
+        x["status"] = present.COMPLIES
+    door_rows[0]["status"] = present.REVIEW
+    level1 = {r["story"]: r for r in building.exits(g, building.occupant_loads(g))}["Level 1"]["width"]
+    assert level1["status"] == present.REVIEW
+    assert level1["deciding"]
+
+
 # ---- the summary ------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name", [FOUR, EUROPA])

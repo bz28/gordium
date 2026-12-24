@@ -8963,7 +8963,15 @@
        "coverage": "flag",
        "id": "907.2.11.2",
        "rules": [
-        "general.bc_907_2_11_2_group_r_smoke_alarm_locations"
+        "general.bc_907_2_11_2_group_r_smoke_alarm_locations",
+        "general.bc_907_2_11_2_item_1_smoke_alarms_outside_sleeping_areas",
+        "general.bc_907_2_11_2_item_2_smoke_alarms_in_sleeping_rooms",
+        "general.bc_907_2_11_2_item_3_smoke_alarms_each_story",
+        "general.bc_907_2_11_2_item_4_smoke_alarms_bathroom_clearance",
+        "general.bc_907_2_11_2_item_5_smoke_alarms_raised_ceiling_hallway",
+        "general.bc_907_2_11_2_item_6_smoke_alarms_sleeping_loft",
+        "general.bc_907_2_11_2_item_7_smoke_alarms_common_spaces",
+        "general.bc_907_2_11_2_item_8_smoke_alarms_large_levels"
        ],
        "title": "Groups R-2, R-3, R-4 and I-1"
       },
@@ -10286,8 +10294,7 @@
        "id": "1010.1.1",
        "rules": [
         "general.bc_1010_1_1_door_width",
-        "general.bc_1010_1_1_door_height",
-        "general.bc_1010_1_1_door_capacity"
+        "general.bc_1010_1_1_door_height"
        ],
        "title": "Size of doors"
       },

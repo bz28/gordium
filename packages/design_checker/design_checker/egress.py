@@ -959,6 +959,12 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
         # the where-provided facts and the ramps' measure only as building_measures works them out (the block over the
         # check's values, a No the model contradicts set aside): never read back from the values (review round 1)
         features = set(code_scope.WHERE_PROVIDED) | {code_scope.RAMPS}
+        # nor the statements a door's pass rests on (GOD-95's review rounds 10 and 11): they reach building_measures
+        # through `given`, the block over the values, and are read only as it works them out (a No it set aside as
+        # contradicted, or one the block's unreadable answer outranks, is never read back from the values); and no
+        # other fact it set aside as contradicted
+        features |= set(code_scope.STATEMENTS_A_PASS_RESTS_ON)
+        features |= {k for k in stated.get(code_scope.FEATURE_CLASHES) or {} if k not in stated}
         values = {**{k: v for k, v in values.items() if k not in features}, **stated,
                   **_stated_over_measured(_measured_building(measured)["measures"], stated)}
         # the facts as stated, beside the measures worked out from them: a rule set aside says what was stated, and a

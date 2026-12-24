@@ -5547,50 +5547,251 @@ rules:
 - id: general.bc_907_2_11_2_group_r_smoke_alarm_locations
   kind: flag
   topic: means_of_egress
-  title: Smoke alarm locations, Groups R-2 to R-4 and I-1 (BCNYS 907.2.11.2)
+  title: Smoke alarms, Groups R-2 to R-4 and I-1 (BCNYS 907.2.11.2)
   applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 289
     lines:
     - 8
-    - 29
+    - 9
     quote: '[NY] 907.2.11.2 Groups R-2, R-3, R-4 and I-1. Single- or multiple-station smoke alarms shall be installed and
-      maintained in Groups R-2, R-3, R-4 and I-1 regardless of occupant load at all of the following locations: 1. On the
-      ceiling or wall outside of each separate sleeping area in the immediate vicinity of bedrooms. 2. In each room used for
-      sleeping purposes. 3. In each story within a dwelling unit, including basements but not including crawl spaces and uninhabitable
-      attics. In dwellings or dwelling units with split levels and without an intervening door between the adjacent levels,
-      a smoke alarm installed on the upper level shall suffice for the adjacent lower level provided that the lower level
-      is less than one full story below the upper level. 4. Not less than 3 feet (914 mm) horizontally from the door or opening
-      of a bathroom that contains a bathtub or shower unless this would prevent placement of a smoke alarm required by this
-      section. 5. In the hallway and in the room open to the hallway in dwelling units where the ceiling height of a room
-      open to a hall- way serving bedrooms exceeds that of the hallway by 24 inches (610 mm) or more. 6. Within the room to
-      which a sleeping loft is open, in the immediate vicinity of the sleeping loft. 7. In each common space shared by three
-      or more dwelling units such that an alarm notification is clearly audible in each common space. 8. Where the interior
-      floor area for a given level of a dwelling unit, excluding garage areas, is greater than 1000 ft2 (93 m2), smoke alarms
-      shall be installed per both of the following: 8.1 All points on the ceiling shall have a smoke alarm within a distance
-      of 30 ft (9.1 m) travel distance or shall have an equivalent of one smoke alarm per 500 ft2 (46 m2) of floor area. 8.2
-      Where dwelling units include great rooms or vaulted/cathedral ceilings extending over multiple floors, smoke alarms
-      located on the upper floor that are intended to protect the aforementioned area shall be permitted to be considered
-      as part of the lower floor’s protection scheme.'
+      maintained in Groups R-2, R-3, R-4 and I-1 regardless of occupant load at all of the following locations:'
   examples:
   - given: {}
     expect: needs_review
-    note: 'New York places smoke alarms in Groups R-2, R-3, R-4 and I-1 outside each separate sleeping area near the bedrooms,
-      in each room used for sleeping, on each story within a unit including basements (not crawl spaces or uninhabitable attics)
-      (a split level''s upper alarm serving a lower level less than a full story below with no door between), at least 3 feet
-      horizontally from the door or opening of a bathroom with a tub or shower unless that would prevent a required alarm,
-      in a hallway serving bedrooms and the room open to it where that room''s ceiling is 24 inches or more above the hallway''s,
-      in the room a sleeping loft opens to, near the loft, in each common space shared by three or more units, clearly audible
-      there, and, on a level of a unit over 1000 square feet of interior floor area, garages excluded, within 30 feet of travel
-      of every ceiling point or one per 500 square feet (upper-floor alarms may serve great rooms and vaulted ceilings): a
-      person''s check.'
+    note: 'New York requires single- or multiple-station smoke alarms in Groups R-2, R-3, R-4 and I-1, whatever the occupant
+      load, installed and maintained at each location 907.2.11.2 lists (each location its own check, items 1 to 8): a person''s
+      check.'
   - given:
       occupancy_group: B
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  notes: '907.2.11.2: smoke alarms aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    d).'
+  notes: '907.2.11.2''s lead-in: smoke alarms aren''t in the model; each location is a flag of its own (GOD-102), so a location''s
+    reading can stand without the others. Split by hand in a Claude Code session (2026-12-21, GOD-102) from the one flag drafted
+    2026-11-27 (Chapter 9 part d).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_907_2_11_2_item_1_smoke_alarms_outside_sleeping_areas
+  kind: flag
+  topic: means_of_egress
+  title: Smoke alarm outside each sleeping area (BCNYS 907.2.11.2 item 1)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 289
+    lines:
+    - 10
+    - 10
+    quote: 1. On the ceiling or wall outside of each separate sleeping area in the immediate vicinity of bedrooms.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In Groups R-2, R-3, R-4 and I-1, a smoke alarm on the ceiling or wall outside each separate sleeping area, in the
+      immediate vicinity of the bedrooms: a person''s check.'
+  - given:
+      occupancy_group: B
+    expect: not_applicable
+    note: 'Set aside by what the building states: not applicable.'
+  notes: '907.2.11.2 item 1, a flag of its own (GOD-102: the section split by its locations before any reading of the model''s
+    smoke alarms): smoke alarms aren''t read from the model yet. Split by hand in a Claude Code session (2026-12-21, GOD-102)
+    from the one flag drafted 2026-11-27 (Chapter 9 part d).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_907_2_11_2_item_2_smoke_alarms_in_sleeping_rooms
+  kind: flag
+  topic: means_of_egress
+  title: Smoke alarm in each sleeping room (BCNYS 907.2.11.2 item 2)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 289
+    lines:
+    - 11
+    - 11
+    quote: 2. In each room used for sleeping purposes.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In Groups R-2, R-3, R-4 and I-1, a smoke alarm in each room used for sleeping: a person''s check.'
+  - given:
+      occupancy_group: B
+    expect: not_applicable
+    note: 'Set aside by what the building states: not applicable.'
+  notes: '907.2.11.2 item 2, a flag of its own (GOD-102: the section split by its locations before any reading of the model''s
+    smoke alarms): smoke alarms aren''t read from the model yet. Split by hand in a Claude Code session (2026-12-21, GOD-102)
+    from the one flag drafted 2026-11-27 (Chapter 9 part d).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_907_2_11_2_item_3_smoke_alarms_each_story
+  kind: flag
+  topic: means_of_egress
+  title: Smoke alarm on each story of a unit (BCNYS 907.2.11.2 item 3)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 289
+    lines:
+    - 12
+    - 15
+    quote: 3. In each story within a dwelling unit, including basements but not including crawl spaces and uninhabitable attics.
+      In dwellings or dwelling units with split levels and without an intervening door between the adjacent levels, a smoke
+      alarm installed on the upper level shall suffice for the adjacent lower level provided that the lower level is less
+      than one full story below the upper level.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In Groups R-2, R-3, R-4 and I-1, a smoke alarm on each story within a dwelling unit, including basements (not crawl
+      spaces or uninhabitable attics); with split levels and no door between adjacent levels, the upper level''s alarm serves
+      a lower level less than a full story below: a person''s check.'
+  - given:
+      occupancy_group: B
+    expect: not_applicable
+    note: 'Set aside by what the building states: not applicable.'
+  notes: '907.2.11.2 item 3, a flag of its own (GOD-102: the section split by its locations before any reading of the model''s
+    smoke alarms): smoke alarms aren''t read from the model yet. Split by hand in a Claude Code session (2026-12-21, GOD-102)
+    from the one flag drafted 2026-11-27 (Chapter 9 part d).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_907_2_11_2_item_4_smoke_alarms_bathroom_clearance
+  kind: flag
+  topic: means_of_egress
+  title: Smoke alarms 3 ft from a bathroom (BCNYS 907.2.11.2 item 4)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 289
+    lines:
+    - 16
+    - 17
+    quote: 4. Not less than 3 feet (914 mm) horizontally from the door or opening of a bathroom that contains a bathtub or
+      shower unless this would prevent placement of a smoke alarm required by this section.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In Groups R-2, R-3, R-4 and I-1, smoke alarms at least 3 feet horizontally from the door or opening of a bathroom
+      with a bathtub or shower, unless that would prevent a required alarm: a person''s check.'
+  - given:
+      occupancy_group: B
+    expect: not_applicable
+    note: 'Set aside by what the building states: not applicable.'
+  notes: '907.2.11.2 item 4, a flag of its own (GOD-102: the section split by its locations before any reading of the model''s
+    smoke alarms): smoke alarms aren''t read from the model yet. Split by hand in a Claude Code session (2026-12-21, GOD-102)
+    from the one flag drafted 2026-11-27 (Chapter 9 part d).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_907_2_11_2_item_5_smoke_alarms_raised_ceiling_hallway
+  kind: flag
+  topic: means_of_egress
+  title: Smoke alarms where a room's ceiling is raised (BCNYS 907.2.11.2 item 5)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 289
+    lines:
+    - 18
+    - 19
+    quote: 5. In the hallway and in the room open to the hallway in dwelling units where the ceiling height of a room open
+      to a hall- way serving bedrooms exceeds that of the hallway by 24 inches (610 mm) or more.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In Groups R-2, R-3, R-4 and I-1, a smoke alarm in a hallway serving bedrooms and in the room open to it, where
+      that room''s ceiling is 24 inches or more above the hallway''s, in dwelling units: a person''s check.'
+  - given:
+      occupancy_group: B
+    expect: not_applicable
+    note: 'Set aside by what the building states: not applicable.'
+  notes: '907.2.11.2 item 5, a flag of its own (GOD-102: the section split by its locations before any reading of the model''s
+    smoke alarms): smoke alarms aren''t read from the model yet. Split by hand in a Claude Code session (2026-12-21, GOD-102)
+    from the one flag drafted 2026-11-27 (Chapter 9 part d).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_907_2_11_2_item_6_smoke_alarms_sleeping_loft
+  kind: flag
+  topic: means_of_egress
+  title: Smoke alarm near a sleeping loft (BCNYS 907.2.11.2 item 6)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 289
+    lines:
+    - 20
+    - 20
+    quote: 6. Within the room to which a sleeping loft is open, in the immediate vicinity of the sleeping loft.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In Groups R-2, R-3, R-4 and I-1, a smoke alarm in the room a sleeping loft opens to, in the immediate vicinity
+      of the loft: a person''s check.'
+  - given:
+      occupancy_group: B
+    expect: not_applicable
+    note: 'Set aside by what the building states: not applicable.'
+  notes: '907.2.11.2 item 6, a flag of its own (GOD-102: the section split by its locations before any reading of the model''s
+    smoke alarms): smoke alarms aren''t read from the model yet. Split by hand in a Claude Code session (2026-12-21, GOD-102)
+    from the one flag drafted 2026-11-27 (Chapter 9 part d).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_907_2_11_2_item_7_smoke_alarms_common_spaces
+  kind: flag
+  topic: means_of_egress
+  title: Smoke alarms in shared common spaces (BCNYS 907.2.11.2 item 7)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 289
+    lines:
+    - 21
+    - 22
+    quote: 7. In each common space shared by three or more dwelling units such that an alarm notification is clearly audible
+      in each common space.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In Groups R-2, R-3, R-4 and I-1, smoke alarms in each common space shared by three or more dwelling units, an alarm
+      clearly audible in each: a person''s check.'
+  - given:
+      occupancy_group: B
+    expect: not_applicable
+    note: 'Set aside by what the building states: not applicable.'
+  notes: '907.2.11.2 item 7, a flag of its own (GOD-102: the section split by its locations before any reading of the model''s
+    smoke alarms): smoke alarms aren''t read from the model yet. Split by hand in a Claude Code session (2026-12-21, GOD-102)
+    from the one flag drafted 2026-11-27 (Chapter 9 part d).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_907_2_11_2_item_8_smoke_alarms_large_levels
+  kind: flag
+  topic: means_of_egress
+  title: Smoke alarm spacing on a large level (BCNYS 907.2.11.2 item 8)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "I-1", "mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 289
+    lines:
+    - 23
+    - 29
+    quote: '8. Where the interior floor area for a given level of a dwelling unit, excluding garage areas, is greater than
+      1000 ft2 (93 m2), smoke alarms shall be installed per both of the following: 8.1 All points on the ceiling shall have
+      a smoke alarm within a distance of 30 ft (9.1 m) travel distance or shall have an equivalent of one smoke alarm per
+      500 ft2 (46 m2) of floor area. 8.2 Where dwelling units include great rooms or vaulted/cathedral ceilings extending
+      over multiple floors, smoke alarms located on the upper floor that are intended to protect the aforementioned area shall
+      be permitted to be considered as part of the lower floor’s protection scheme.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In Groups R-2, R-3, R-4 and I-1, on a level of a dwelling unit over 1000 square feet of interior floor area, garages
+      excluded, a smoke alarm within 30 feet of travel of every point on the ceiling or one per 500 square feet of floor area
+      (where a unit has a great room or a vaulted or cathedral ceiling over several floors, upper-floor alarms meant to protect
+      it may count toward the floor below): a person''s check.'
+  - given:
+      occupancy_group: B
+    expect: not_applicable
+    note: 'Set aside by what the building states: not applicable.'
+  notes: '907.2.11.2 item 8, a flag of its own (GOD-102: the section split by its locations before any reading of the model''s
+    smoke alarms): smoke alarms aren''t read from the model yet; the quote starts at item 8''s own words, since items 8.1
+    and 8.2 print again at lines 3-7 (907.2.11.1''s) and a quote must be unique on its page. Split by hand in a Claude Code
+    session (2026-12-21, GOD-102) from the one flag drafted 2026-11-27 (Chapter 9 part d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_11_3_smoke_alarms_near_cooking

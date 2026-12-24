@@ -90,6 +90,19 @@ FACTS = {
     # discharges through the level (model_measurement routes/discharge_level.py), asked only where it would change a row
     "discharge_level_separated_below": "yes_no",
     "discharge_vestibule_fire_partition": "yes_no",
+    # GOD-95: the rating Table 716.1(2) asks of a door in a corridor's wall rests on that wall having no other role.
+    # The building has a fire wall (706); and it has another fire separation: a fire barrier (707.3) or fire partition
+    # (708.1) other than the enclosures of its interior exit stairways and ramps and its shafts (which the rooms show),
+    # its corridor walls and the walls between its units (420.2): an occupancy, fire area or incidental use separation,
+    # a control area, an atrium, an exit passageway (1024), a horizontal exit, an enclosed elevator lobby (3006.3), a
+    # discharge vestibule (1028.2), or units' 1-hour separations from common areas taken for 907.2.8.1's or
+    # 907.2.9.1's exception 1 (708.1 item 7). Construction the architect provides, never read from the model: asked only
+    # where it would change a row. Not where-provided features: a No here holds a door's pass (a stated construction
+    # fact, as the sprinkler system's). That pass also needs the door's measured rating, so it shows as Complies, not
+    # met as stated (docs/decisions/2026-11-30_met_as_stated.md); the rule's review reasons name these statements
+    # wherever one is left blank
+    "fire_walls": "yes_no",
+    "other_fire_separations": "yes_no",
     # Chapter 4 part f: the building has a stage, a platform or a technical production area (202; 410.5, and Table
     # 1006.2.1's 125 ft rows held to 410.5.3.3's 100 ft common path); and it is or holds an aircraft-related occupancy
     # (Section 412: an airport traffic control tower, an aircraft hangar, an aircraft paint hangar, an aircraft
@@ -177,6 +190,9 @@ FACTS = {
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
 }
+# the statements a door's pass rests on (GOD-95): read only as building_measures works them out, never straight from
+# a check's values (egress._law_values)
+STATEMENTS_A_PASS_RESTS_ON = ("fire_walls", "other_fire_separations")
 GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1",
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
@@ -202,7 +218,9 @@ NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alter
                     "egress_balconies", "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses",
                     "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies",
                     # the type of construction limits the building, never says which book covers it (B2)
-                    "construction_type", "special_height_area_provisions", "unwalled_covered_areas")
+                    "construction_type", "special_height_area_provisions", "unwalled_covered_areas",
+                    # nor do a door's rating's statements (GOD-95)
+                    "fire_walls", "other_fire_separations")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -333,6 +351,7 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         "discharge_level_separated_below": "Gordium: Discharge level separated from below",
         "discharge_vestibule_fire_partition": "Gordium: Discharge vestibule fire partition",
+        "fire_walls": "Gordium: Fire walls", "other_fire_separations": "Gordium: Other fire separations",
         # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
         "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method",
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
@@ -917,6 +936,21 @@ def building_measures(building: dict | None, interior=None) -> dict:
             out[fact] = True
         elif fact not in out:
             unread[fact] = words            # may show: no answer settles its rows, so none is asked
+    if out.get("other_fire_separations") is False and (why := _separation_shown(out, shown, building)):
+        del out["other_fire_separations"]       # a stated No the model or another answer contradicts isn't read
+        clashes["other_fire_separations"] = why  # (review round 3 of GOD-95: the door's pass never rests on it)
+    held = building.get("construction_type") if isinstance(building, dict) else None
+    if facts.get("construction_type") == CONSTRUCTION_MIXED or (held is not None and held not in CONSTRUCTION_TYPES):
+        # more than one type: portions separated by fire walls (503.1, 706.1) or 510's separations (510.2's 3-hour
+        # horizontal assembly and its fire barriers): a No to either contradicts it (review round 8 of GOD-95); and a
+        # type stated that can't be read as one of 602's ("IIIB and VB") may be more than one (review round 13)
+        said = ("states more than one type" if facts.get("construction_type") == CONSTRUCTION_MIXED else
+                f"holds {value_words(held)}, which may be more than one type")
+        for fact in ("fire_walls", "other_fire_separations"):
+            if out.get(fact) is False:
+                del out[fact]
+                clashes[fact] = (f"{MARK[fact]} is No, but {MARK['construction_type']} {said}, whose portions are "
+                                 "separated by fire walls (503.1) or 510's fire barriers")
     ramps, clash = _ramps(interior, shown)
     if ramps is not None:
         out[RAMPS] = ramps
@@ -939,6 +973,30 @@ def building_measures(building: dict | None, interior=None) -> dict:
     elif isinstance(interior, dict) and interior.get("has_none") and (ask := stories_connected_ask(interior)):
         out["stories_connected_ask"] = ask        # one tick stated, the other not: the panel asks the one left
     return out
+
+
+# the where-provided features whose showing is another fire separation (code_scope's other_fire_separations, GOD-95):
+# a horizontal exit's separation is a fire barrier (1026.2), an atrium's is one (404.6)
+SEPARATION_SHOWN = {"horizontal_exits": "a horizontal exit, whose separation is a fire barrier (1026.2)",
+                    "building_has_atrium": "an atrium, whose separation is a fire barrier (404.6)",
+                    "discharge_vestibule_fire_partition": "a discharge vestibule separated by a fire partition "
+                                                          "(1028.2 exception 2.3, 708.1 item 8)",
+                    # an exit passageway's walls are fire barriers (1024.3) whose doors are rated more (Table
+                    # 716.1(2)); the rooms show one only through a door marked as entering it, so one stated or shown
+                    # may be a room drawn as a corridor (review round 5: simple and safe, never a pass beside one)
+                    "exit_passageways": "an exit passageway, whose walls are fire barriers (1024.3), which the doors "
+                                        "may not show"}
+
+
+def _separation_shown(out: dict, shown: dict, building=None) -> str | None:
+    """Why a stated No to other fire separations can't be taken: the building is stated or shown (surely, or it may
+    be) to have a feature whose separation is one (SEPARATION_SHOWN), or its answer can't be read (review round 13),
+    or None. Never a reading kinder than the No."""
+    for fact, words in SEPARATION_SHOWN.items():
+        held = building.get(fact) if isinstance(building, dict) else None
+        if out.get(fact) is True or fact in shown or (held is not None and type(held) is not bool):
+            return f"{MARK['other_fire_separations']} is No, but the building has, or may have, {words}"
+    return None
 
 
 # part d2: which way a stated change of occupancy goes by Table 1011.5 (change_of_occupancy.direction), as the two
@@ -1268,6 +1326,8 @@ DERIVED = {
     "nfpa_13r_heights_within": ("nfpa_13r_heights_within", lambda v: v),
     "discharge_level_separated_below": ("discharge_level_separated_below", lambda v: v),
     "discharge_vestibule_fire_partition": ("discharge_vestibule_fire_partition", lambda v: v),
+    "fire_walls": ("fire_walls", lambda v: v),
+    "other_fire_separations": ("other_fire_separations", lambda v: v),
     "stages_or_platforms": ("stages_or_platforms", lambda v: v),
     "aircraft_related_occupancy": ("aircraft_related_occupancy", lambda v: v),
     "service_corridors": ("service_corridors", lambda v: v),
