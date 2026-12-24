@@ -344,9 +344,10 @@ def rulebook_sha256(book) -> str:
     return h.hexdigest()
 
 
-HIDDEN_WORDS = ("a hidden file (its name starts with a dot): Gordium won't check with a law folder that holds one, "
-                "since it couldn't tell whether its rules, labels or text should count; rename it without the dot, or "
-                "remove it (a copy macOS writes beside a file, \"._name\", can be removed)")
+HIDDEN_WORDS = ("a hidden file (its name starts with a dot): Gordium won't use this law while its folder holds one, "
+                "since it can't tell whether its rules, labels or text should count. Remove it (a \"._name\" copy "
+                "macOS writes can always be removed; an editor's \".#name\" lock goes once the file is saved), or, "
+                "if it is meant to be part of the law, rename it without the dot")
 
 
 def hidden_file_problems(folder) -> list[tuple[str, str]]:

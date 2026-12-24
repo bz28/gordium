@@ -64,7 +64,9 @@ def hidden_law_file(name: str) -> bool:
     (GOD-191 follow-up: a hidden rule file added after a publish left the certificate current while a fresh compile
     refused the law). Every certificate and the worker's watch count it, so one appearing makes the certificate
     stale, and the compile reports it as a problem (rulebook.hidden_file_problems): never read unseen, never left out
-    unseen. Other hidden names (.DS_Store, a publish's lock and temporary files) stay left out."""
+    unseen. Other hidden names (.DS_Store, a publish's lock and temporary files) stay left out. An editor's lock of an
+    open rule file (Emacs's ".#R-1b.yaml") is one too, the safe way: on Windows the compile's walks read it, so the law
+    is refused (and elsewhere its certificate stale) until the file is saved and the lock goes."""
     return name.startswith(".") and name.lower().endswith(READ_SUFFIXES)
 
 
