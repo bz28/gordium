@@ -651,6 +651,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",
                  "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
                  "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY",   # and names
+                 "PASSED_SAME_READINGS",                         # GOD-190: the same rooms at either end: words
+                 "PASSED_SAME_QUESTION", "PASSED_LEAST", "PASSED_MOST",   # and names
                  "PASSED_OWN",                                 # a `more` key: the room's own load beside the sum
                  "PASSED_UNKNOWN"}                             # an aside to a room's own words (who passes unknown)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
@@ -2052,3 +2054,44 @@ def test_a_room_of_no_load_on_a_story_whose_routes_arent_measured_says_who_passe
     row = building.room_load(p)
     assert (row["load"], row["status"], row["note"]) == (0, building.NR, building.OWN_ONLY)
     assert building.load_words(row) == "0 own: NEEDS REVIEW"
+
+
+def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_passes_differs():
+    """GOD-190: the kitchen (classroom, 20 net) with the closet served through it (exhibit gallery, 30 net), 1004.5.1's
+    increase not ruled out: 5.4 and 16.0, the same room (cl) passing at either end, so what separates them is the
+    increase, never who passes. Its readings are named so and its words say "the same rooms at their most", never
+    "every room whose way out may". Where a loaded room may pass but needn't, the readings stay named by who passes;
+    where only rooms of no load pass, the room's own words."""
+    from design_checker.occupant_load import (MEZZANINES, OUTDOOR, PASSED_LEAST, PASSED_MAY, PASSED_MOST, PASSED_MUST,
+                                              PASSED_QUESTION, PASSED_SAME_QUESTION, _passed_loads)
+    from rule_format import parts as part_rules
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert [r["named"] for r in k["readings"]["space_occupant_load"]] == [
+        {PASSED_SAME_QUESTION: PASSED_LEAST}, {PASSED_SAME_QUESTION: PASSED_MOST}]
+    assert _values(k, "space_occupant_load") == pytest.approx([5.4, 16.0], abs=0.05)
+    said = k["not_measured"]["space_occupant_load"]
+    assert said.startswith("given as two readings (5.4, its own with the rooms whose way out passes through it (cl), "
+                           "at their least; 16.0, the same rooms at their most: at one occupant per 7 sq ft"), said
+    assert "every room whose way out may" not in said
+    asked = part_rules.question_words([PASSED_SAME_QUESTION])
+    assert "the same rooms passing through it" in asked and "may pass" not in asked
+    least = part_rules.READING_QUESTIONS[PASSED_SAME_QUESTION]["answers"][PASSED_LEAST]
+    assert least.startswith("itself and the rooms passing through it")        # each answer says whose load it is
+    most = part_rules.READING_QUESTIONS[PASSED_SAME_QUESTION]["answers"][PASSED_MOST]
+    assert "1004.5.1's increase isn't ruled out" in most and "gross factor" in most
+    assert PASSED_SAME_QUESTION in part_rules.READING_QUESTIONS
+
+    def named(may, must, own):
+        p = {"id": "k", "measures": {}, "not_measured": {}, "more": {"passed_by": {"may": may, "must": must}}}
+        _passed_loads([p], {"k": (5.0, 14.3), **own}, {}, "no share", {MEZZANINES: False, OUTDOOR: False}, {}, None)
+        return [r["named"] for r in p["readings"]["space_occupant_load"]], p["not_measured"]["space_occupant_load"]
+    got, said = named(["d", "m"], ["d"], {"d": (5.0, 14.3), "m": (2.0, 3.0)})     # m may pass, bringing 2 to 3
+    assert got == [{PASSED_QUESTION: PASSED_MUST}, {PASSED_QUESTION: PASSED_MAY}]
+    assert "with every room whose way out may (d, m)" in said
+    got, said = named(["cl"], ["cl"], {"cl": (0.0, 0.0)})     # only a closet of no load passes: the room's own names
+    assert got == [{occupant_load.QUESTION: occupant_load.LOWER}, {occupant_load.QUESTION: occupant_load.UPPER}]
+    assert said.startswith("given as two readings (5, its own at its least; 14.3, at its most"), said
