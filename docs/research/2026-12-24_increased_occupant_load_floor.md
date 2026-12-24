@@ -18,9 +18,9 @@ genuinely unclear, an open question. BCNYS quotes are from the 2025 Building Cod
   7 sq ft while others hold fewer, and a door serving some of a story's rooms can carry more than those rooms' areas
   at 7.
 - **What Gordium does until it is answered (never a pass under a reading still open, principle 4):** a story's most
-  under the increase takes its whole floor at 7 sq ft. A door (or a room others pass through) takes the most the
-  averaging reading allows: the story's whole floor at 7, less the rooms it doesn't serve at their Table 1004.5 loads
-  (a door serving every room: the whole floor at 7). The words beside each row say which, and that stating the design
+  under the increase takes its whole floor at 7 sq ft. A door, a room others pass through, and a room on its own each
+  take the most the averaging reading allows: the story's whole floor at 7, less the rooms it doesn't serve (a room:
+  the other rooms) at their Table 1004.5 loads (a door serving every room: the whole floor at 7). The words beside each row say which, and that stating the design
   doesn't take the increase gives the ordinary count. Before this note a door whose rooms all have net factors took
   only its rooms' areas at 7 (GOD-201), fewer than its story's.
 
@@ -80,6 +80,9 @@ genuinely unclear, an open question. BCNYS quotes are from the 2025 Building Cod
 - **Averaging over a story: C** (below). Until it is answered, Gordium takes the figure no open reading exceeds, so
   no pass rests on a reading still open (principle 4):
   - a story at its whole floor at 7 sq ft (`parts.py` READING_QUESTIONS `occupant_load_increase_floor`);
+  - a room on its own at the larger of its own area at 7 and the story's whole floor at 7 less the other rooms at
+    their Table 1004.5 loads (review round 2 of #677: a room rule such as 1006.2.1's one exit for 49 or fewer read
+    its own area at 7, 426.4 for room A, while its only door carried 940.3);
   - a door, and a room others pass through, at the larger of (a) its rooms, each at the larger of its table load and
     its area at 7, with the whole floor outside every room at 7, and (b) the averaging bound: the story's whole floor
     at 7 less the rooms it doesn't serve at their Table 1004.5 loads (`occupant_load_increase_averaged`, said beside
@@ -106,5 +109,6 @@ larger area'. A Florida informal opinion says it is neither gross nor net. NYC's
 paths.
 
 Until you answer, Gordium counts the story at up to its whole floor / 7, and each door (and each room others pass
-through) at up to the story's whole floor / 7 less the rooms it doesn't serve at their table loads: the most any
-reading allows. A room on its own is counted at up to its own area / 7."
+through, and each room on its own) at up to the story's whole floor / 7 less the rooms it doesn't serve at their
+table loads: the most any reading allows. Stating that the design doesn't take the increase gives the ordinary
+count."

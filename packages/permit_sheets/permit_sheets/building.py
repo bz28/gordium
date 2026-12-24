@@ -221,6 +221,13 @@ INCREASED_OWN = ("{low} by Table 1004.5 from the room's own area ({area} / {fact
                  "ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: "
                  "where the design takes no increase, mark Gordium: Occupant load increased: No; its own load is then "
                  "at least {low}, and anyone whose way out passes through it would add (1004.2)")
+# the higher reading is 1004.5.1's increase averaged over the story (open, GOD-201, review round 2 of #677): the
+# story's floor at 7 less the other rooms at their Table 1004.5 loads (occupant_load FLOOR_AVERAGED)
+INCREASED_AVERAGED = ("{low} by Table 1004.5 from the room's own area ({area} / {factor}); up to {high} at one occupant "
+                      "per 7 sq ft of the story's floor less the other rooms at their Table 1004.5 loads: 1004.5.1's "
+                      "increased load, which the building doesn't rule out, were it averaged over the story (still "
+                      "open). The higher is shown: where the design takes no increase, mark Gordium: Occupant load "
+                      "increased: No, and the check works the load out again (at least {low})")
 SEVEN = "at 1 per 7 sq ft"
 
 
@@ -238,11 +245,18 @@ def _increased(hi_value: float, area) -> bool:
     return type(area) in (int, float) and area > 0 and abs(hi_value - area / 7) < 1e-6 * max(1.0, hi_value)
 
 
-def _two(lo_value, hi_value, area, factor, basis, own: bool = False) -> dict:
-    """Two readings of a load: the higher shown, said which it is, and NEEDS REVIEW (the check doesn't say which)."""
+def _two(lo_value, hi_value, area, factor, basis, own: bool = False, averaged: bool = False) -> dict:
+    """Two readings of a load: the higher shown, said which it is, and NEEDS REVIEW (the check doesn't say which).
+    `averaged`: the higher is the increase averaged over the story (the check's FLOOR_AVERAGED words beside it)."""
     lo, hi = persons(lo_value), persons(hi_value)
     if lo == hi:
         return {"load": hi, "low": lo, "footnote": None, "seven": False, "status": None}
+    if averaged:   # (what the story's sum adds of it: its own area at 7, never the story's floor again, which every
+        # averaged room's most takes in: the story's own figure bounds them all; review round 2 of #677)
+        alone = persons(max(lo_value, area / 7)) if type(area) in (int, float) and area > 0 else lo
+        return {"load": hi, "low": lo, "seven": True, "status": NR, "sum_load": alone,
+                "footnote": INCREASED_AVERAGED.format(low=lo, high=hi, area=words_area(area),
+                                                      factor=f"{factor:g} {basis}" if factor else "its factor")}
     seven = _increased(hi_value, area)
     said = INCREASED_OWN if own else INCREASED_GROSS if basis == "gross" else INCREASED
     words = said.format(low=lo, high=hi, area=words_area(area), factor=f"{factor:g} {basis}" if factor else
@@ -294,7 +308,9 @@ def _room_load(p, function, m, nm, more, entry) -> dict:
     if readings and not all(type(v) in (int, float) for v in readings):      # a reading not a number: not known
         return {"load": None, "low": None, "at_least": None, "footnote": None, "note": NOT_MEASURED, "status": NR}
     if readings:
-        two = _two(min(readings), max(readings), m.get("space_floor_area"), entry.get("factor"), entry.get("area"))
+        said = (p.get("rests_on") or {}).get("space_occupant_load") or ""
+        two = _two(min(readings), max(readings), m.get("space_floor_area"), entry.get("factor"), entry.get("area"),
+                   averaged=occupant_load.FLOOR_AVERAGED_QUESTION in said)
         return {**two, "at_least": None, "note": ""}
     own = more.get(occupant_load.OWN_LOAD)
     why = nm.get("space_occupant_load") or ""

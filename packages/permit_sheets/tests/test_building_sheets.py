@@ -211,7 +211,11 @@ def test_europas_loads_are_the_rooms_own():
 def test_a_storys_total_is_never_less_than_its_rooms_nor_the_checks():
     g = got(FOUR)
     for s in building.occupant_loads(g):
-        rooms = sum(r["load"] for r in s["rows"])
+        # a room whose most is the story's floor averaged (review round 2 of #677) adds its own area at 7, never the
+        # story's floor once per room: the apartments print 254 each, the story 258, never 508
+        rooms = sum(r.get("sum_load", r["load"]) for r in s["rows"])
+        assert any(r.get("sum_load") is not None and r["sum_load"] < r["load"] for r in s["rows"]), s["rows"]
+        assert s["total"] < sum(r["load"] for r in s["rows"])
         part = s["story"]
         check = max(r["value"] for r in part["readings"]["story_occupant_load"])
         assert s["total"] == max(rooms, math.ceil(check)) and s["status"] == present.REVIEW
@@ -619,12 +623,14 @@ def test_an_apartments_load_says_it_is_the_increased_load_and_what_table_1004_5_
     "OL 99" for an apartment read as a wrong figure)."""
     rows = {r["name"]: r for s in building.occupant_loads(got(FOUR)) for r in s["rows"]}
     r = rows["Apartment North L1"]
-    assert r["seven"] and building.load_words(r) == "99 at 1 per 7 sq ft: NEEDS REVIEW"
-    assert r["footnote"].startswith("4 by Table 1004.5 from the room's own area (690 sq ft / 200 gross); 99 at one "
-                                    "occupant per 7 sq ft")
-    assert "Gordium: Occupant load increased: No" in r["footnote"]
+    # (review round 2 of #677: at most the story's floor at 7 less the other apartment, 1004.5.1's limit averaged
+    # over the story being open: 1800 / 7 - 3.45 = 253.7, so 254)
+    assert r["seven"] and building.load_words(r) == "254 at 1 per 7 sq ft: NEEDS REVIEW", building.load_words(r)
+    assert r["footnote"].startswith("4 by Table 1004.5 from the room's own area (690 sq ft / 200 gross); up to 254 "
+                                    "at one occupant per 7 sq ft of the story's floor less the other rooms"), r["footnote"]
+    assert "Gordium: Occupant load increased: No" in r["footnote"] and "still open" in r["footnote"]
     ls = " ".join(texts(p) for n, _, p in pages(FOUR) if n == "LS-101")
-    assert "OL 99 at 1 per 7 sq ft ?" in ls and "OL 99 " not in ls.replace("OL 99 at", "")
+    assert "OL 254 at 1 per 7 sq ft ?" in ls and "OL 254 " not in ls.replace("OL 254 at", "")
     total = building.occupant_loads(got(FOUR))[0]
     assert "one occupant per 7 sq ft, 1004.5.1's increased load" in total["total_words"]
 
