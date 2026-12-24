@@ -20444,9 +20444,8 @@ rules:
   - given:
       occupancy_group: R-2
     expect: needs_review
-    note: 'Each emergency escape and rescue opening opens directly into a public way, or to a yard or court that opens to
-      a public way, or to an egress balcony that leads to a public way: what lies outside each opening isn''t in the model,
-      so a person''s check.'
+    note: 'Each escape opening must open straight onto a public way, a yard or court that opens to one, or an egress balcony
+      that leads to one. What lies outside each opening, a balcony included, isn''t in the model.'
   - given:
       occupancy_group: B
     expect: not_applicable
@@ -20454,6 +20453,13 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 8a.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: examples
+    by: Claude for Ben (GOD-211)
+    date: 2026-12-24
+    why: 'The needs-review example''s note is the reason the pane shows for this row; the pane puts "A person checks
+      this (Gordium doesn''t decide it):" before it, and it ended "so a person''s check" and named no balcony. Reworded
+      plainly, naming a balcony; no outcome, given value or quote changed.'
 - id: general.bc_1031_2_1_operational_constraints
   kind: flag
   topic: means_of_egress
