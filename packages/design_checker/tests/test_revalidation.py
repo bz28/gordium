@@ -509,7 +509,7 @@ def test_a_start_with_nothing_stale_holds_no_law_back(monkeypatch, tmp_path, hou
 
 
 def test_a_re_validation_that_stops_between_its_publish_and_the_read_after_says_restart(monkeypatch, tmp_path, worker):
-    """Its certificates may be in place unchecked: never used, every law says restart (couldn't read)."""
+    """Its certificates may be in place unchecked: never used, every law says restart, saying it didn't finish."""
     disk = _Disk(monkeypatch, tmp_path)
 
     class Broken(str):
@@ -518,7 +518,9 @@ def test_a_re_validation_that_stops_between_its_publish_and_the_read_after_says_
     monkeypatch.setattr(published, "ensure", lambda missing_only=False: (setattr(disk, "stale", False), [Broken("x")])[1])
     revalidation._run()
     got = revalidation.status(disk.folder, disk.book, [])
-    assert got["state"] == revalidation.CHANGED and revalidation.restart_words(got["why"]) == revalidation.UNREADABLE_WORDS
+    assert got["state"] == revalidation.CHANGED and revalidation.restart_words(got["why"]) == revalidation.STOPPED_WORDS
+    law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
+    assert law["rules"] == [] and law["problems"] == [f"Since this worker started: {revalidation.STOPPED}"]
     disk.go.set()
 
 

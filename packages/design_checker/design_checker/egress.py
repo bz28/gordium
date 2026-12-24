@@ -175,9 +175,9 @@ def laws(jurisdiction) -> dict:
                 got = {"problems": list(again["why"]), "documents": {}, "kinds": {}, "book": None}
             if again and again.get("state") == revalidation.CHANGED and not got["problems"]:
                 # current, but Gordium's files changed since this worker started: its rules aren't used either
-                lead = ("Gordium couldn't read its own files since this worker started"
-                        if revalidation.restart_words(again["why"]) == revalidation.UNREADABLE_WORDS
-                        else "Gordium's files changed on disk since this worker started")
+                lead = {revalidation.UNREADABLE_WORDS: "Gordium couldn't read its own files since this worker started",
+                        revalidation.STOPPED_WORDS: "Since this worker started"}.get(
+                    revalidation.restart_words(again["why"]), "Gordium's files changed on disk since this worker started")
                 got = {"problems": [f"{lead}: {_few(again['why'])}"],
                        "documents": {}, "kinds": {}, "book": None}
             law.update(problems=got["problems"], documents=got["documents"], kinds=got["kinds"],

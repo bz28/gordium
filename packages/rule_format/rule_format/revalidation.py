@@ -53,6 +53,8 @@ UNREADABLE = "Gordium's files couldn't be read"
 # the pane's words, the same for every law (design_checker/egress.py) and zoning's refusal (project_report/report.py)
 RESTART_WORDS = "Gordium's files changed while Revit was open: close and reopen Revit to check with them"
 UNREADABLE_WORDS = "Gordium couldn't read its own files while Revit was open: close and reopen Revit to check with them"
+STOPPED = "Gordium's check of its files after publishing rules didn't finish"
+STOPPED_WORDS = STOPPED + " while Revit was open: close and reopen Revit to check with them"
 
 _now = time.monotonic
 _lock = threading.Lock()
@@ -67,7 +69,9 @@ JUST_PUBLISHED = "Gordium is publishing rules now, and checks its files again be
 
 def restart_words(why: list) -> str:
     """The first words of a law dropped as CHANGED: its files changed, or couldn't be read."""
-    return UNREADABLE_WORDS if why and str(why[0]).startswith(UNREADABLE) else RESTART_WORDS
+    first = str(why[0]) if why else ""
+    return UNREADABLE_WORDS if first.startswith(UNREADABLE) else STOPPED_WORDS if first.startswith(STOPPED) \
+        else RESTART_WORDS
 
 
 def start(since_ns: int | None = None) -> None:
@@ -231,7 +235,7 @@ def _run() -> None:
     finally:                            # CHANGED (if found) is set before pending clears: never a gap
         with _lock:
             if _state["pending"] and not checked and not _state["changed"]:     # stopped before the read after
-                _state["changed"] = [f"{UNREADABLE} again after the re-validation: it stopped before"]
+                _state["changed"] = [STOPPED]
             _state["failed"] = failed
             _state["pending"] = set()
             _state["thread"] = None
