@@ -144,5 +144,7 @@ def _write_or_check(path: Path, fresh: str, check: bool) -> bool:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     utf8_console()
     sys.exit(main(sys.argv[1:]))

@@ -69,7 +69,7 @@ from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, SE
     region, solid, without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest, plan_routes
-from model_measurement.routes.serves import Serves, door_serves
+from model_measurement.routes.serves import room_passed, Serves, door_serves
 from model_measurement.routes.stops import Stop, plan_piece_words
 from rule_format.parts import UNREAD
 
@@ -197,6 +197,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                 v.one_way = not ways and holding is not None and flights is not None and \
                     len(v.other_levels) == 1 and stair_rooms.one_stairway(flights.get(v.other_levels[0]))
         serves.update(got)
+        _passed_through(parts, level, story, room_passed(
+            story, access, holding, anywhere, _is_exit, here,
+            _may_discharge(story, _marked_below(level, marked, elevations), reached)))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -553,6 +556,33 @@ def _net_floor_area(sp, story, told, unknown, said, exits, unsure) -> None:
         sp["not_measured"]["story_net_floor_area"] = Stop("net_area_bounds", high=f"{high:,.1f}").reason
     if said:
         sp.setdefault("confirm", {})["story_net_floor_area"] = said
+
+
+def _passed_through(parts, level, story, got: dict) -> None:
+    """Each space's `more["passed_by"]` (GOD-130): whose egress on its own story passes through it
+    (serves.room_passed), {"may": room ids, "must": room ids, "outside": room ids}, which
+    design_checker/occupant_load.py adds the rooms' loads of into the space's own (1004.2), or `more["passed_by_why"]`,
+    why it isn't known. Another story's occupants are never added to a room's own load (2025 BCNYS 1004.2.3: "Other
+    than for the egress components designed for convergence in accordance with Section 1005.6, the occupant load from
+    separate stories shall not be added"; 1005.6 sizes the converging egress components' capacity, never a room's own
+    occupant load: the orchestrator, 2026-12-21, withdrawing review round 3's strict reading). Where who passes isn't
+    known, on a story whose rooms, doors and passages were all read (round 5: else an unread way may be the one others
+    use), a room with one door or passage read at most is passed through by no one; one with more may be (round 4)."""
+    for p in parts.get("space") or []:
+        if str(p.get("within")) != str(level) or p["id"] not in got:
+            continue
+        v = got[p["id"]]
+        if isinstance(v, Stop):
+            ways = sum(p["id"] in d.sides for d in story.doors.values()) + \
+                sum(p["id"] in (a, b) for a, b, _ in story.passages)
+            read = v.key not in ("story_not_measured", "door_load_rooms_unread", "door_load_unknown_space") \
+                and not story.stops
+            if read and ways <= 1:            # one way in and out: nobody's walk passes through it
+                p["more"]["passed_by"] = {"may": [], "must": [], "outside": []}
+            else:
+                p["more"]["passed_by_why"] = v.reason
+            continue
+        p["more"]["passed_by"] = {"may": list(v.may), "must": list(v.must), "outside": list(v.outside)}
 
 
 def _floor_spans(description, elev) -> dict:
