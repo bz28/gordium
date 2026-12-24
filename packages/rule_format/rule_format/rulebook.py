@@ -1885,24 +1885,33 @@ def _answer_problems(answers, ctx: Context, entry: dict | None = None) -> list[s
             p.append(f"answered_by must be a reviewer in regulations/reviewers.yaml, not {a['answered_by']!r}")
         elif not isinstance(a["answered_on"], datetime.date):
             p.append("answered_on must be a date (YYYY-MM-DD)")
-        elif a["question"] not in _asked(entry):
-            # word for word: an answer is matched to its reading by its question (readings.py), so one that matches
-            # none would leave the formula's result standing unseen (GOD-198 review round 2)
-            p.append(f"an answer's question {a['question'][:60]!r} isn't word for word one of this entry's open "
-                     "questions, research questions or findings' questions")
+        elif near := _near_reading(a["question"], entry):
+            # an answer is matched to its reading by its question, word for word (readings.py): one a slip away from
+            # a reading's question (a space, a case, a misspelt word) would leave the formula's result standing
+            # unseen (GOD-198 review round 2). An open question answered leaves the entry's list, so an answer's
+            # question may be none of those it still asks; only a near miss of a reading's is refused
+            p.append(f"an answer's question {a['question'][:60]!r} is a near miss of reading {near!r}'s question; "
+                     "copy that question word for word")
     asked = [a.get("question") for a in answers if isinstance(a.get("question"), str)]
     if len(set(asked)) != len(asked):          # one answer per question: the row shows it, and its reason quotes it
         p.append("a question is answered twice; keep one answer per question")
     return p
 
 
-def _asked(entry: dict) -> set:
-    """Every question an entry asks: its open questions, its research's and its findings' (what an answer answers)."""
-    got = {q for q in entry.get("open_questions") or [] if isinstance(q, str)}
-    for k in ("research", "findings"):
-        got |= {x.get("question") for x in entry.get(k) or []
-                if isinstance(x, dict) and isinstance(x.get("question"), str)}
-    return got
+NEAR_MISS = 0.85     # difflib's likeness of two questions at or above which one reads as a slip of the other
+
+
+def _near_reading(question: str, entry: dict):
+    """The id (or question) of the reading whose question `question` is a slip of: alike (NEAR_MISS) but not the
+    same words. None when it is one word for word, or like none."""
+    import difflib
+    asked = [(x.get("id") or x["question"], x["question"]) for x in entry.get("findings") or []
+             if isinstance(x, dict) and x.get("kind") == "reading" and isinstance(x.get("question"), str)]
+    if any(q == question for _, q in asked):
+        return None
+    folded = " ".join(question.casefold().split())
+    return next((i for i, q in asked
+                 if difflib.SequenceMatcher(None, folded, " ".join(q.casefold().split())).ratio() >= NEAR_MISS), None)
 
 
 def validate_terms(entries, ctx: Context, schema: str) -> list[str]:
