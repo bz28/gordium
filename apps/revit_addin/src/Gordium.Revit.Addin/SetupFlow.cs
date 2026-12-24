@@ -700,7 +700,7 @@ internal static class SetupRun
         {
             if (RoomChips.Press(Draft, list, mark, box, action) == ChipResult.HeldYes)
                 Open.Add(RoomChips.HeldKey(box.Id));
-            Redraw();
+            Redraw("chip");
         },
         // a double click on a chip ends where it began: its first click's answer kept, then put back by the second
         ChipBefore = (list, mark, box) => _chipBefore = (list, box.Id, RoomChips.Capture(Draft, list, mark, box)),
@@ -709,7 +709,7 @@ internal static class SetupRun
             if (_chipBefore is { } c && c.List == list && c.Id == box.Id)
                 RoomChips.Restore(Draft, list, mark, box, c.Before);
             _chipBefore = null;
-            Redraw();
+            Redraw("chip_back");
         },
         TickMark = (mark, room, name, yes) =>
         {
