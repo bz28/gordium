@@ -772,8 +772,37 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         if held:                         # the law's own review, holding whatever the measures not asked are
             return f"{head}: " + "; ".join(dict.fromkeys(held))
         return f"{head}: {_title(rule)}: needs review"
-    return f"{head}: {_title(rule)}" + (": complies" + _height_said(rule, values) + _ratings_said(rule, values, allowed)
+    return f"{head}: {_title(rule)}" + (": complies" + _set_aside_said(rule, row) + _height_said(rule, values)
+                                        + _ratings_said(rule, values, allowed)
                                         if row["outcome"] == "pass" else ": not applicable")
+
+
+# why a part passes where its check holds by a set-aside of its own, a yes/no measure the law leaves out of the
+# requirement, never its figures: said in brackets after "complies", as a pass's other notes are, so a pass with no
+# figure beside it says why (the live eval of the combined chain D build: the four-unit's stair rooms read a bare
+# "complies" on 1007.1.1, no doorways apart). In brackets, the existing-building guard still takes "complies" off a
+# turned row (existing_work.COMPLIES_END) and the workbook says it once as what the pass rests on (review of #633's fix)
+SET_ASIDE_WORDS = {"space_is_exit": "it is itself an exit, an exit stair's enclosure or an exit passageway, as a door "
+                                    "into it is marked: not a room, area or space within a story that exits serve"}
+
+
+def _set_aside_said(rule: dict, row: dict) -> str:
+    """The words for the set-aside a passing row's check holds by: the first of its check's top-level "or" arms that
+    holds, where that arm is a yes/no measure of the part that is true (SET_ASIDE_WORDS); "" where an arm before it,
+    or the requirement itself, is what holds, or the check is no "or"."""
+    try:
+        body = formula.parse(rule["check"]).body
+    except (formula.FormulaError, KeyError, TypeError):
+        return ""
+    if not (isinstance(body, ast.BoolOp) and isinstance(body.op, ast.Or)):
+        return ""
+    values = row.get("values") or {}
+    for arm in body.values:
+        if isinstance(arm, ast.Name) and values.get(arm.id) is True:
+            return f" ({SET_ASIDE_WORDS[arm.id]})" if arm.id in SET_ASIDE_WORDS else ""
+        if not isinstance(arm, ast.Name):
+            return ""                      # an arm that isn't a set-aside of its own comes first: never said past it
+    return ""
 
 
 TABLE_601 = "bc_table_601_"
