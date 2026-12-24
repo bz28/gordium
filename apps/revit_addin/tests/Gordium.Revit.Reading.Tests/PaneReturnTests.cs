@@ -86,7 +86,12 @@ public sealed class PaneReturnTests
         Assert.Equal(T0.AddMilliseconds(-1500), PaneReturn.WhenInFront(T0, 10_000, 8_500));
         Assert.Equal(T0.AddMilliseconds(-20), PaneReturn.WhenInFront(T0, 5, uint.MaxValue - 14));     // wrapped
         Assert.Equal(T0, PaneReturn.WhenInFront(T0, 8_500, 10_000));                             // from the future
-        Assert.Equal(T0, PaneReturn.WhenInFront(T0, 200_000, 100_000));                          // past a minute
+        Assert.Equal(T0.AddSeconds(-100), PaneReturn.WhenInFront(T0, 200_000, 100_000));         // a long freeze too
+        // Revit frozen 90 s: the leaving's word waited 90 s, the return's 10 s, both got at once: 80 s away (round 2)
+        var r = new PaneReturn();
+        var got = T0.AddSeconds(90);
+        r.InFront(false, PaneReturn.WhenInFront(got, 90_000, 0), paneShown: true, showsSetup: false);
+        Assert.Equal(80.0, r.InFront(true, PaneReturn.WhenInFront(got, 90_000, 80_000), paneShown: true, showsSetup: false)!["away_s"]);
     }
 
     /// <summary>The add-in reads Revit in front from Windows' foreground window, and starts and stops listening with

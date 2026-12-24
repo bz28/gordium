@@ -30,11 +30,12 @@ public sealed class PaneReturn
 
     /// <summary>When Windows put the window in front: <paramref name="now"/> less the time Windows' word waited for
     /// Revit's thread (<paramref name="tickNow"/> and <paramref name="tickThen"/> are Windows' millisecond counts, which
-    /// wrap; a wait past a minute, or a count from the future, is read as none).</summary>
+    /// wrap: a difference under 2^31 ms, some 24 days, is a real wait, however long Revit was frozen; one over it is a
+    /// count from the future, read as none).</summary>
     public static DateTimeOffset WhenInFront(DateTimeOffset now, uint tickNow, uint tickThen)
     {
         var waited = unchecked(tickNow - tickThen);
-        return waited <= 60_000 ? now.AddMilliseconds(-waited) : now;
+        return waited <= int.MaxValue ? now.AddMilliseconds(-waited) : now;
     }
 
     /// <summary>Windows says which program is in front now (<paramref name="revitInFront"/>), at <paramref name="now"/>.
