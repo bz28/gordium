@@ -71,6 +71,23 @@ def test_two_measures_from_one_fact_are_one_ask_naming_its_field():
     assert all(a["kind"] == ui_data.MARK for a in got)
 
 
+def test_a_row_asking_the_method_never_asks_the_alteration_level_too():
+    """GOD-81: the alteration level is read only under the work area method, and Setup hides it while no method is
+    stated, so a row still waiting on the method asks the method, never the level (answered first, a level stated with
+    no method was set aside unread and the same row asked it again). Once the method is settled the level is asked; the
+    row stays in review either way."""
+    def cause(m):
+        return {"kind": "mark", "key": f"fact:{m}", "words": f"{m}: not stated for the project", "elements": [],
+                "measure": m, "field": f"facts.{m}"}
+    item = {"status": present.REVIEW, "group": present.LAW_GROUP,
+            "causes": [cause("work_area_method"), cause("alteration_level_3"), cause("change_of_occupancy")]}
+    got = [a["field"] for a in ui_data.asks_of(item, {})]
+    assert got == [ui_data.METHOD_FIELD, "building.change_of_occupancy"]
+    # the method settled (Work area): the level asked
+    item["causes"] = [cause("alteration_level_2_or_3"), cause("change_of_occupancy")]
+    assert [a["field"] for a in ui_data.asks_of(item, {})] == [ui_data.LEVEL_FIELD, "building.change_of_occupancy"]
+
+
 # ---- C2, C3, C5: one ask per clause, each with its kind, headline and elements ------------------------------
 
 def _zoning(reason, needs=(), objects=(), item_id="R-3a.height"):

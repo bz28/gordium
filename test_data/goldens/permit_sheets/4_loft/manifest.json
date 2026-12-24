@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "e412fc517939714757358ed6cd80e964db5546dc78393a1019b6ac1bbc339774",
-  "G-001.svg": "f9880c634bcbc10b96c3f3e68d82b96c061bd412188a36b421cb005de37f92f1",
-  "G-002.svg": "0e433d4ad2ff6fe8a6245c35c9259284f98cccc79febd4b295156809fbb725b0",
-  "LS-101.svg": "ef1cb18b57fd0923e030fd63807ca30bc10ea3b8f2fdec7c7d068461e1354ae6",
-  "LS-102.svg": "aac27b4cb9c6d669a51ffc1ab3bd9c783317e6458ad662e8b3ecba63ce36edeb",
-  "code_analysis.csv": "d3b0f38e2444e9702b9765437478ed61d33285c92e6bbd64887e796e48444783",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "2e5f42c55d09979023cec72e197135737f5a1671d32cbaa10d032c2c78aea92b"
+  "A-601.svg": "9e2655bdd431accec3696fbdf10aa532e1b0e6fe9808900e19af1c19f3d62c79",
+  "G-001.svg": "937c7eac5c40f4dd2c50f930a029f5efe775c0a5caa9abd0111764cee34ab6d4",
+  "G-002.svg": "716259fca0a568ef7d52869b5ffded685927357954db7add1121f65054cc8a27",
+  "LS-101.svg": "6d9c80f62d3650e5d58b758219542d9347c7d800df20b91aa85c95622aba8e2f",
+  "LS-102.svg": "6e256802ec2d4ae56c42e1d06aabbada7bb0baa9e4478fae84f8b986098faa98",
+  "code_analysis.csv": "017ae1e84b94925254fa8e26a44ef3dbb109259cf83827e2a964f829eac5409a",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "cb283871cfca00e7811f7e5a8e4718c3d2062279f52896a7369d2924bd5d34f4"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd640fa0"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "689afe77d704512115fd36f4078e359b112fa9ad09420cd0ab9862e8c3b72c40"
+  "new_york/ithaca_city": "30bd1f73e2d6cc616c0312b9d91534c6666c9903afe74d987511b7ad236ea64b"
  },
- "worker_fingerprint": "eb638fdf16cd5d4706c40619b966c6cfeef34effb3d2e475968d07babb1ea03c"
+ "worker_fingerprint": "01edf3f9f41d51fad7dd8834487d8d8f10d9f1435b5df2ff0e2098afac7ef9d8"
 }
