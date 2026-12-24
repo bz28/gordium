@@ -815,7 +815,7 @@ public sealed class EntryView : C.Border
                 var usedName = W.Automation.AutomationProperties.GetName(used);
                 control.Dispatcher.BeginInvoke(() =>
                 {
-                    W.UIElement? target = control as C.Button
+                    W.UIElement? target = AnswerSwitch.Box(control)
                         ?? (W.UIElement?)YesNoSwitch.Sides(control).FirstOrDefault(s => W.Automation.AutomationProperties.GetName(s) == usedName)
                         ?? YesNoSwitch.Sides(control).FirstOrDefault();
                     target?.Focus();

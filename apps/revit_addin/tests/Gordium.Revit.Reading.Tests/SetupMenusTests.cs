@@ -1,0 +1,113 @@
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-126 PR 3 (Ben's review of Dec 21, root cause 5: "four menu styles in Setup"): one menu style. GOD-55
+/// (absorbing GOD-51, the existing building method menu slow to open): every single-answer question is the themed
+/// dropdown, never a context menu built on each open. GOD-80: the groups before a change of occupancy are ticked in the
+/// same many-answer menu as the occupancy groups, never typed. GOD-49: a fold inside a topic folds only itself.</summary>
+public sealed class SetupMenusTests
+{
+    private static string Src(string file) =>
+        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file)).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+    private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null) =>
+        new() { Document = "x.rvt", Marked = [], ProjectMarks = TestPlaces.Placed(project), ProjectAddress = TestPlaces.IthacaAddress };
+
+    private static MarkValue Text(string t) => new(true, Text: t);
+
+    // existing work with a change of occupancy: the groups before it are asked
+    private static readonly Dictionary<Guid, MarkValue> Change = new()
+    {
+        [Marks.ProjectWork.Guid] = Text("Existing building work"), [Marks.ChangeOfOccupancy.Guid] = new(true, 1),
+    };
+
+    private static SetupField Previous(RevitModel model, SetupDraft? draft = null) =>
+        SetupScreen.Build(model, [], null, draft).Fields.Single(f => f.Mark == Marks.PreviousOccupancyGroups);
+
+    [Fact]
+    public void A_single_answer_question_is_the_one_dropdown_never_a_context_menu()
+    {
+        var menu = Src("AnswerSwitch.cs");
+        Assert.DoesNotContain("ContextMenu", menu, StringComparison.Ordinal);
+        Assert.DoesNotContain("MenuItem", menu, StringComparison.Ordinal);
+        Assert.Contains("var combo = new C.ComboBox", menu, StringComparison.Ordinal);
+        // its list scrolls inside itself, sized as every other dropdown of the form
+        Assert.Contains("MaxDropDownHeight = SetupFacts.DropDownHeight(choices.Count + 1)", menu, StringComparison.Ordinal);
+        // "Clear answer" kept, the line before it never a row that can be chosen
+        Assert.Contains("Content = ChooseMenu.ClearAnswer, IsEnabled = ChooseMenu.CanClear(chosen)", menu, StringComparison.Ordinal);
+        Assert.Contains("Content = new C.Separator(), IsEnabled = false", menu, StringComparison.Ordinal);
+        // no context menu anywhere in Setup's steps
+        foreach (var file in new[] { "SetupControls.cs", "MoreFactsStep.cs", "ProjectStep.cs", "RoomsStep.cs", "CodeBooksStep.cs", "SetupView.cs" })
+            Assert.DoesNotContain("ContextMenu", Src(file), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_many_answer_box_wears_the_dropdowns_look_and_Escape_leaves_the_keyboard_on_it()
+    {
+        var controls = Src("SetupControls.cs");
+        Assert.Contains("box.SetResourceReference(W.FrameworkElement.StyleProperty, MenuBoxStyle);", controls, StringComparison.Ordinal);
+        Assert.Contains("box.Focus();                       // the keyboard back on the field", controls, StringComparison.Ordinal);
+        Assert.Contains("Child = new C.ScrollViewer { Content = list", controls, StringComparison.Ordinal);
+        var styles = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "PanelStyles.xaml"));
+        Assert.Contains("<Style x:Key=\"menu.box\" TargetType=\"ToggleButton\">", styles, StringComparison.Ordinal);
+        // the same chevron as the ComboBox's
+        Assert.Equal(2, styles.Split("Data=\"M 0 0 L 4 4 L 8 0\"").Length - 1);
+    }
+
+    [Fact]
+    public void The_groups_before_a_change_are_ticked_in_the_same_menu_as_the_groups()
+    {
+        var field = Previous(Model(Change));
+        Assert.Equal(FieldKind.Choice, field.Kind);
+        Assert.True(field.Many);
+        Assert.Equal(OccupancyGroupWords.Words, field.Choices.Select(c => c.Value));
+        // ticked: one list in the book's order, written as the checker reads it
+        var draft = new SetupDraft();
+        draft.Choose(Marks.PreviousOccupancyGroups, "R-3, B");
+        var (writes, problems) = draft.Writes([Previous(Model(Change), draft)]);
+        Assert.Empty(problems);
+        Assert.Equal(OccupancyGroupWords.Join(["B", "R-3"]), writes.Single().Value.Text);
+        Assert.True(SetupSteps.Done(Previous(Model(Change), draft), draft));
+    }
+
+    [Fact]
+    public void Every_group_unticked_leaves_the_answer_open_never_a_group()
+    {
+        // groups held, all unticked: cleared (not stated), so the rules it settles need review; never a group kept
+        var held = Model(new(Change) { [Marks.PreviousOccupancyGroups.Guid] = Text("R-3") });
+        var draft = new SetupDraft();
+        draft.Choose(Marks.PreviousOccupancyGroups, "");
+        var field = Previous(held, draft);
+        var write = draft.Writes([field]).Writes.Single();
+        Assert.Equal("", write.Value.Text);
+        Assert.Null(Marks.Text(write.Value));                     // read as not stated
+        Assert.False(SetupSteps.Done(field, draft));
+        // nothing held and nothing ticked: nothing written, still open
+        var blank = new SetupDraft();
+        blank.Choose(Marks.PreviousOccupancyGroups, "");
+        Assert.Empty(blank.Writes([Previous(Model(Change), blank)]).Writes);
+        // words Revit holds that aren't groups: a problem to correct, never erased by unticking
+        var typed = Model(new(Change) { [Marks.PreviousOccupancyGroups.Guid] = Text("garage") });
+        var untick = new SetupDraft();
+        untick.Choose(Marks.PreviousOccupancyGroups, "");
+        Assert.NotNull(Previous(typed).Problem);
+        Assert.Empty(untick.Writes([Previous(typed, untick)]).Writes);
+    }
+
+    [Fact]
+    public void A_fold_acts_only_on_its_own_event_never_one_passed_up_from_a_fold_inside_it()
+    {
+        // GOD-49: Expanded and Collapsed bubble; every Setup fold's handler goes through OwnFold, which checks the source
+        var controls = Src("SetupControls.cs");
+        Assert.Contains("if (ReferenceEquals(e.OriginalSource, fold))\n                act();", controls, StringComparison.Ordinal);
+        foreach (var file in new[] { "SetupControls.cs", "MoreFactsStep.cs", "ProjectStep.cs", "RoomsStep.cs", "CodeBooksStep.cs", "SetupView.cs" })
+        {
+            var code = Src(file);
+            Assert.DoesNotContain(".Expanded += (", code, StringComparison.Ordinal);
+            Assert.DoesNotContain(".Collapsed += (", code, StringComparison.Ordinal);
+        }
+        var more = Src("MoreFactsStep.cs");
+        Assert.Contains("fold.Collapsed += SetupControls.OwnFold(fold, () =>\n        {\n            if (_filtering)", more, StringComparison.Ordinal);
+    }
+}

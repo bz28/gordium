@@ -331,6 +331,46 @@ internal static class Program
                                   $"03q: a new building, its existing-work topic holding nothing, not drawn ({string.Join(" | ", names)})");
                         });
                     }
+                    // GOD-55 and GOD-80 (GOD-126 PR 3): one menu style. Existing work with a change of occupancy: the
+                    // method a dropdown (its list open: it scrolls inside, the answer marked), the groups before the change
+                    // the same box as the occupancy groups', ticked; no context menu anywhere on the step
+                    {
+                        var changeDraft = Filled(blank, "apartment");
+                        changeDraft.Choose(Marks.ProjectWork, "Existing building work");
+                        changeDraft.Choose(Marks.ChangeOfOccupancy, "Yes");
+                        changeDraft.Choose(Marks.ExistingBuildingMethod, "Prescriptive");
+                        changeDraft.Choose(Marks.PreviousOccupancyGroups, "B, R-3");
+                        var changeScreen = SetupScreen.Build(model, sides, options, changeDraft);
+                        Step(make(theme, []), "03r_setup_more_facts_one_menu_style_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, changeScreen, changeDraft, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var fold = FindAll<Expander>(form).FirstOrDefault(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag) && e.IsExpanded);
+                            var method = fold is null ? null : FindAll<ComboBox>(fold).FirstOrDefault(c => c.IsVisible && Equals(c.Tag, AnswerSwitch.MenuTag)
+                                && System.Windows.Automation.AutomationProperties.GetItemStatus(c) == "Prescriptive");
+                            Check(method is not null, "03r: the existing building method is the one dropdown, Prescriptive shown");
+                            var before = fold is null ? null : FindAll<System.Windows.Controls.Primitives.ToggleButton>(fold).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+                            var beforeSaid = before is null ? "" : string.Join(" ", FindAll<TextBlock>(before).Select(TextOf));
+                            Check(before is not null && beforeSaid == "B, R-3",
+                                  $"03r: the groups before the change are ticked in the groups' box, the list said on it (“{beforeSaid}”)");
+                            Check(!FindAll<ContextMenu>(form).Any() && FindAll<Button>(form).All(b => !Equals(b.Tag, AnswerSwitch.MenuTag)),
+                                  "03r: no context menu or menu button on the step: every menu is the dropdown");
+                            if (method is not null)
+                            {
+                                var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                                scroll.ScrollToVerticalOffset(Math.Max(0, method.TranslatePoint(new Point(0, 0), form).Y - 120));
+                                Settle(p.View);
+                                var offset = scroll.VerticalOffset;
+                                method.IsDropDownOpen = true;
+                                Settle(p.View);
+                                var items = method.Items.OfType<ComboBoxItem>().Where(i => i.Content is string).ToList();
+                                Check(method.IsDropDownOpen && items.Any(i => i.IsSelected && Equals(i.Tag, "Prescriptive"))
+                                      && items.Any(i => Equals(i.Tag, AnswerSwitch.ClearTag)) && Math.Abs(scroll.VerticalOffset - offset) < 1,
+                                      "03r: the open list marks Prescriptive, ends with Clear answer, and the page stays still");
+                            }
+                        });
+                    }
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
@@ -483,7 +523,7 @@ internal static class Program
                             Check(switchSaid.Count > 0 && switchSaid.All(x => x.Ok),
                                   $"03m: every blank fact's switch reads No | Yes with neither side selected and no undo arrow ({string.Join("; ", switchSaid.Select(x => $"{x.Name}: {x.Said}"))})");
                             var menuSaid = blank.Where(x => !YesNoSwitchState.Fits(SetupSteps.Choices(x.f)))
-                                .Select(x => (x.f.Mark.Name, Said: FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.MenuTag)) is { } m
+                                .Select(x => (x.f.Mark.Name, Said: FindAll<ComboBox>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.MenuTag)) is { } m
                                     ? System.Windows.Automation.AutomationProperties.GetItemStatus(m) : "no menu")).ToList();
                             Check(menuSaid.All(x => x.Said == ChooseMenu.NotAnswered),
                                   $"03m: every blank yes/no fact with other answers is a menu, not answered ({string.Join(", ", menuSaid.Select(x => $"{x.Name}: {x.Said}"))})");
@@ -2356,7 +2396,7 @@ internal static class Program
                         // answered in place (GOD-29, Decision 6): each yes/no question its No | Yes switch with neither side
                         // selected ("Not answered", GOD-54), any other single answer its "Choose… ▾" menu
                         var switches = Switches.All(p.View).ToList();
-                        combos += FindAll<Button>(p.View).Count(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.MenuTag));
+                        // (the "Choose…" menus are ComboBoxes too since GOD-55: counted above)
                         Check(combos >= 2 && switches.Count >= 2, $"16 questions: asked in the card ({combos} menus and lists, {switches.Count} No | Yes switches)");
                         Check(switches.All(w => Switches.NeitherSelected(w) && Switches.Status(w) == ChooseMenu.NotAnswered && Switches.Undo(w) is null
                                                 && Switches.Sides(w).Select(t => t.Content as string).SequenceEqual(["No", "Yes"])),
@@ -2709,7 +2749,7 @@ internal static class Program
                             var page = FindAll<StackPanel>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag));
                             var said = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible).Select(TextOf).ToList();
                             Check(said.Contains("Correct the use or the occupancy group: they disagree")
-                                  && FindAll<Button>(page!).Any(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag)),
+                                  && FindAll<ComboBox>(page!).Any(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag)),
                                   $"16c: the result's page asks to correct the use or the group, its menu beside it ({string.Join(" | ", said.Take(4))})");
                             var still = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
                             Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),
@@ -4160,6 +4200,8 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // GOD-49: a fold inside a topic folds only itself
+            Interaction.NestedFoldKeepsTopic(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
             Switches.ScreenReaderToggle();
         }

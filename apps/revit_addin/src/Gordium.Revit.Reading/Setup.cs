@@ -863,6 +863,8 @@ public static class SetupFacts
     {
         [Marks.GroundFrom.Guid] = () => Marks.GroundWords.Select(w => new FieldChoice(w.Word, w.Word)).ToList(),
         [Marks.OccupancyGroups.Guid] = () => OccupancyGroupWords.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        // the groups before a change of occupancy: ticked from the same list, in one menu (GOD-80), never typed
+        [Marks.PreviousOccupancyGroups.Guid] = () => OccupancyGroupWords.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.SprinklerSystem.Guid] = () => SprinklerWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.R2SleepingUnits.Guid] = () => R2UnitWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.StandpipeSystem.Guid] = () => StandpipeWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
@@ -1153,8 +1155,10 @@ public static class SetupFacts
             : choices.Any(c => c.Value != LeaveBlank && string.Equals(c.Value, text.Trim(),
                                              ReadExactly.Contains(m) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups.</summary>
-    public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups;
+    /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups, and
+    /// those before a change of occupancy (GOD-80: ticked in the same many-answer menu, the list said on the field; every
+    /// one unticked clears the answer, not stated, so its rules need review).</summary>
+    public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups || m == Marks.PreviousOccupancyGroups;
 
     /// <summary>The fields as a place with no zoning district asks them (none of them the district: a place whose zoning
     /// Gordium doesn't check, the address deciding, #456): the use in the building code's words, never the zoning chart's
