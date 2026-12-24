@@ -1704,14 +1704,29 @@ def _vestibule_story(**marks):
         door("kc", (25, 6.25), (1, 0), ("k", "c"))])
 
 
-def _counted_or_only_its_floor_unknown(story):
-    """The story's load worked out, or (GOD-197) left at its lower reading for one reason only: it has no outline
-    and the 1004.5.1 increase isn't ruled out, so its whole floor at 7 sq ft isn't known. Never left open for a
-    vestibule's sake."""
+def _only_its_floor_unknown(story):
+    """GOD-197: this story has no outline and the 1004.5.1 increase isn't ruled out, so its whole floor at 7 sq ft
+    isn't known: no count and no readings, its lower reading only (the library's 95 sq ft / 50 net = 1.9), for that
+    reason alone, never for the vestibule's sake."""
     why = story["not_measured"].get("story_occupant_load", "")
+    assert "story_occupant_load" not in story["measures"], story["measures"]
+    assert not story.get("readings", {}).get("story_occupant_load"), story.get("readings")
+    assert why.startswith(occupant_load.NO_FLOOR_AT_SEVEN) and why.endswith("give 1.9, the lower reading)"), why
+    assert "vestibule" not in why, why
+
+
+def _outlined(desc):
+    """The same story with its outline drawn (0 to 40 by 0 to 21 ft inside its walls): its floor is known."""
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [40.5, -0.5], [40.5, 21.5], [-0.5, 21.5]],
+                               "inner": [[0, 0], [40, 0], [40, 21], [0, 21]]}]
+    return desc
+
+
+def _counted(story):
+    """The story's load worked out (the library's, with the whole floor at 7 sq ft as a reading), never left open
+    for the vestibule's sake."""
     assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
-        "story_occupant_load") or (why.startswith(occupant_load.NO_FLOOR_AT_SEVEN) and "vestibule" not in why
-                                   and "the lower reading" in why), why
+        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
 
 
 def test_a_vestibule_holds_no_load_of_its_own():
@@ -1727,7 +1742,11 @@ def test_a_vestibule_holds_no_load_of_its_own():
     assert "a vestibule" in said or said.startswith("other rooms' egress passes through it (1004.2")
     (story,) = parts["story"]                     # the story's load worked out (the kitchen's), never left open
     # for want of the vestibule's function
-    _counted_or_only_its_floor_unknown(story)
+    _only_its_floor_unknown(story)
+    desc = _outlined(_vestibule_story())
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    _counted(parts["story"][0])                   # with its outline drawn, its load is worked out
 
 
 def test_a_vestibule_neither_seats_nor_lifts_the_storys_ceiling():
@@ -1774,7 +1793,11 @@ def test_a_clean_vestibule_holds_no_load_only_behind_an_exit_within_its_size():
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, None)
     (story,) = parts["story"]
-    _counted_or_only_its_floor_unknown(story)
+    _only_its_floor_unknown(story)
+    outlined = _outlined(_vestibule_story())
+    parts = measure(outlined)["parts"]
+    occupant_load.apply(parts, outlined, FACTORS, None)
+    _counted(parts["story"][0])
     for change, why in (("no door out", "no exterior exit door of its own"),
                         ("no stair door", "no door from an exit stair"), ("big", "at most 300 sq ft")):
         desc = _vestibule_story()
