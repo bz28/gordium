@@ -5,6 +5,9 @@
 #   key_stricter         the key fails or needs review where the law may allow it; never a false pass
 #   both_follow_the_law  the difference comes from the example (a measure or part it leaves out) or from how a case
 #                        nothing applies to is reported (pass or not applicable), not from the law
+#   key_wrong            the key's answer is not the law's, and it is looser than the drafts' (it could pass what the law
+#                        fails): a suspected key error, logged with its proof in docs/discrepancies_with_architects.md (its citation-audit section);
+#                        the key itself is never edited (Ben, 2026-11-21)
 # ids: each disagreement's id (comparison.md): its cause.
 # Fixes to the key made after the comparison (each recorded in the key's notes): key_fixes.
 # Fixes to the drafts made after the comparison (review round 5): draft_fixes, one per cause fixed (a cause fixed only
@@ -641,6 +644,14 @@ draft_fixes:
   cases: []
   pinned_by: test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row
 causes:
+  key_r318_3_zero_risers:
+    verdict: key_wrong
+    why: >-
+      The key's R318.3 and R318.3.2 rules read R318.3.2's exception as met by 0 risers ("not more than two"), so a door
+      other than the egress door with no landing and no stairway outside passes or needs review there; the exception
+      needs a stairway on the exterior side, so the law fails it, as the drafts do (the citation audit, 2026-12-21,
+      GOD-154). Logged in docs/discrepancies_with_architects.md (the citation audit's section, K1); the key is not edited.
+    law: 'R318.3.2 exception: "An exterior landing or floor is not required at the exterior doorway where a stairway of not more than two risers is located on the exterior side of the door, provided that the door does not swing over the stairway."'
   r318_2_readily_openable_flag:
     verdict: drafts_stricter
     why: >-
@@ -697,7 +708,8 @@ causes:
       flag it on a measure they propose (stair_nosings_under_floor_opening) that no model gives yet, so every stair
       needs review; the key has no rule for it and fails any headroom under 6 ft 8 in (a stair the exception may
       allow: stricter than the law there). Neither passes a stair the law fails. A measure for the exception is a
-      to-do.
+      to-do. The key also checks no landing's headroom, which the drafts' landing flag does (a suspected key
+      error: docs/discrepancies_with_architects.md, the citation audit's section, K3).
     law: 'R318.7.2 exception 1: "Where the nosings of treads at the side of a flight extend under the edge of a floor opening through which the stair passes, the floor opening shall not project horizontally into the required headroom more than 4 3/4 inches (121 mm)."'
   opening_examples_without_a_room:
     verdict: both_follow_the_law
@@ -787,9 +799,6 @@ ids:
   "R318.2/draft/general.r318_2_egress_door_clear_height#1/d1": missing_input_in_the_example
   "R318.2/draft/general.r318_2_egress_door_clear_height#2/d1": missing_input_in_the_example
   "R318.7.1/draft/general.r318_7_1_stair_clear_width_above_handrail#2/s1": missing_input_in_the_example
-  "R318.7.2/key/general.r318_7_2_stair_headroom#1/s1": r318_7_2_floor_opening_flag
-  "R318.7.2/key/general.r318_7_2_stair_headroom#4/s1": loft_stair_may_follow_r318_7
-  "R318.7.2/draft/general.r318_7_2_stair_headroom#1/s1": r318_7_2_floor_opening_flag
   "R318.7.5.2/draft/general.r318_7_5_2_stair_tread_variation_max#3/s1": loft_stair_may_follow_r318_7
   "R319.1/draft/general.r319_1_escape_opening_opens_to_public_way_or_yard#1/o1": opening_examples_without_a_room
   "R319.1/draft/general.r319_1_escape_opening_opens_to_public_way_or_yard#2/o1": opening_examples_without_a_room
@@ -827,8 +836,6 @@ ids:
   "R318.7.11.1/draft/general.r318_7_11_1_spiral_stair_headroom#3/s1": yes_no_left_out
   "R318.7.11.2/only": r318_7_11_2_exemption_only
   "no piece/only": outside_this_steps_scope
-  "R318.7.2/key/general.r318_7_2_stair_headroom#5/s1": r318_7_2_floor_opening_flag
-  "R318.7.2/draft/general.r318_7_2_stair_headroom#3/s1": r318_7_2_floor_opening_flag
   "R318.7.5.1/draft/general.r318_7_5_1_stair_riser_variation_max#3/s1": r318_7_5_1_riser_slope_flag
   "R320.5/key/general.r320_5_stair_handrail_continuity#1/the building": handrail_examples_without_a_stair_or_ramp
   "R320.5/key/general.r320_5_stair_handrail_continuity#2/the building": handrail_examples_without_a_stair_or_ramp
@@ -879,3 +886,11 @@ ids:
   "R320.4/key/general.r320_4_ramp_handrail_wall_clearance#2/the building": handrail_examples_without_a_stair_or_ramp
   "R320.4/key/general.r320_4_ramp_handrail_wall_clearance#3/the building": handrail_examples_without_a_stair_or_ramp
   "R320.4/key/general.r320_4_ramp_handrail_wall_clearance#3/none in r1": handrail_examples_without_a_stair_or_ramp
+  "R318.3/draft/general.r318_3_exterior_door_landing_each_side#5/d1": key_r318_3_zero_risers
+  "R318.3.2/draft/general.r318_3_2_other_exterior_door_floor_elevation#6/d1": key_r318_3_zero_risers
+  "R318.7.2/key/general.r318_7_2_stair_headroom#1/s1": r318_7_2_floor_opening_flag
+  "R318.7.2/key/general.r318_7_2_stair_headroom#4/s1": loft_stair_may_follow_r318_7
+  "R318.7.2/key/general.r318_7_2_stair_headroom#5/s1": r318_7_2_floor_opening_flag
+  "R318.7.2/draft/general.r318_7_2_stair_headroom#1/s1": r318_7_2_floor_opening_flag
+  "R318.7.2/draft/general.r318_7_2_stair_headroom#3/s1": r318_7_2_floor_opening_flag
+  "R318.7.2/draft/general.r318_7_2_landing_headroom#2/s1": r318_7_2_floor_opening_flag

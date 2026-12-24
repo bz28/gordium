@@ -1,21 +1,21 @@
 {
  "files": {
-  "A-601.svg": "7eb979b01693c7a6f4a23d44709f4e7bb33a47bf596b64b1f832c39752f56174",
-  "G-001.svg": "60eba28b9f775f2f3496cb0f4466c8e067f2271b27048467e653f0df6b779dd9",
-  "G-002.svg": "0dc7507cf6d7843485e432cd665acf108daf36693e7aeb624b5e5e103d09c7f2",
-  "G-003.svg": "cab978014e9ae52ce3a64acbe9efc2ae8cb0d406db0462806731269fb1a7061e",
-  "LS-101.svg": "8f084271e75355e0fa173eef0f469d221d581696aaaad5a8b336146fb2b0dfd1",
-  "LS-102.svg": "1f1df1530d05d99e7cf4db042588e1cb7db81dfc49da67e42478625db449b6c0",
-  "code_analysis.csv": "fb1a0a2512c250d9722deb6c74292a01261f958ce39a15e6d7bf9d698c72583c",
+  "A-601.svg": "14f8c92b138ae30f51ea6ec336a939bedee1b16b5002824763eb362b0f0a4049",
+  "G-001.svg": "54f8b4d6c7a192f1fee40f034293945eec9838e1decc94dd1b9597e4a01837bc",
+  "G-002.svg": "8302df8b3652685d5c6c1532cde1153555fadb76e4aeaa8a520e66a0d51669c9",
+  "G-003.svg": "a1a90b677a37590bb5a7c32a0bd0cdbc66df98c62125d47543f52133273f8a08",
+  "LS-101.svg": "ef26a6ef212e03b14b6e1886125d2c8ae52dcc88de95a0c4bdf7d3b69613af88",
+  "LS-102.svg": "379b4758a28b239e3e18ec2c38d9fb06397c8f07090c1ffbbb59cee85c87fc97",
+  "code_analysis.csv": "6aed22723e2ac889a9e279f689b1a99a2ed2d566b9d98a0fa76a1bcca4200839",
   "escape_window_schedule.csv": "a1dcd6a5221d08aa496bfcb0f8ba2c2eeb0e09bf0b9db571201e24df3fc45c4a",
-  "permit_sheets.pdf": "9f72c647adb5fa1d5dab178114e41e2667ce21562f8ce1913eee1ed27faef11e"
+  "permit_sheets.pdf": "368d5c5538b8d92c23187402efb53e7f250779d1f0b450be9a85a5fe4b2e6996"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state_building": "e64b0150533bc11192064c4200045f3f7fee83f7fbc2797ebe768ce7fe7be90c"
+  "new_york/new_york_state_building": "4dd5a1fde9fab5e237e71e8240ffff51d53ec98acfa6adfc0bf1133cb3023d09"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "8616f45b7cdf1fe7837a547ba8b460b8011dedb4bd23eaf5c50d02095107947a"
+  "new_york/ithaca_city": "2208793aaceb7f2b61daa3bb3178123678f32eefd9037f8ff3e84da713504d01"
  },
- "workbook_contents_sha256": "93f01c762fa1f72cdcb65853a12ad59276e7bd8799250ce47e31ddd8481b2401",
- "worker_fingerprint": "bff2bde96d9bd1b100510de108fbb32a78162e11b9269cdfe73e6120f0d4fdd4"
+ "workbook_contents_sha256": "0b8b63dd7d67ce72ad7410c7c334c17caf8407a8dbaa7c728dd4eb535ab9ffc5",
+ "worker_fingerprint": "a821f1c31e162d29ef9ce3004f5ed1066083f354156d3765ffa9a34ad4af63e7"
 }

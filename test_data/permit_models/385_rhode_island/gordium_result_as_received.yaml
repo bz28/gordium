@@ -564,6 +564,8 @@ egress_rows:
     needs_review: 1
   general.r318_7_1_stair_clear_width_at_handrail:
     needs_review: 1
+  general.r318_7_2_landing_headroom:
+    needs_review: 1
   general.r318_7_2_stair_floor_opening_headroom:
     needs_review: 1
   general.r318_7_2_stair_headroom:
@@ -1808,6 +1810,7 @@ egress_results:
   general.r318_7_13_ship_ladder_egress_use: needs_review
   general.r318_7_1_stair_clear_width_above_handrail: needs_review
   general.r318_7_1_stair_clear_width_at_handrail: needs_review
+  general.r318_7_2_landing_headroom: needs_review
   general.r318_7_2_stair_floor_opening_headroom: needs_review
   general.r318_7_2_stair_headroom: needs_review
   general.r318_7_3_stair_vertical_rise_max: needs_review

@@ -65,6 +65,8 @@ def keep(lines) -> tuple[list[dict], dict]:
 
 
 def record(target: Path = SESSION) -> int:
+    from design_checker import recorders
+    recorders.publish_first()             # every law certificate current, or nothing recorded (GOD-185)
     with tempfile.TemporaryDirectory() as folder:
         env = dict(os.environ, GORDIUM_RECORD_CALLS=folder,      # (the plugin, tests/record_calls.py)
                    PYTHONPATH=os.pathsep.join(p for p in (str(REPO / "tests"), os.environ.get("PYTHONPATH")) if p))
@@ -77,6 +79,8 @@ def record(target: Path = SESSION) -> int:
             for k, v in json.loads(f.read_text(encoding="utf-8")).items():
                 skipped[k] = skipped.get(k, 0) + v
     out, seen = keep(lines)
+    from design_checker import recorders
+    recorders.refuse_dropped(out, "a recorded call")       # a call holding an answer short of a law (GOD-185)
     target.parent.mkdir(parents=True, exist_ok=True)
     with open(target, "w", encoding="utf-8", newline="\n") as f:
         for entry in out:
@@ -90,6 +94,8 @@ def record(target: Path = SESSION) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     utf8_console()
     if sys.argv[1:] != ["--record"]:
         print(__doc__)

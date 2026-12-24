@@ -362,7 +362,9 @@ def test_the_stated_level_is_checked_against_the_work_area_drawn():
     none_marked = {**interior, "rooms": [{k: v for k, v in r.items() if k != "in_work_area"} for r in interior["rooms"]]}
     assert existing_work.work_area_share(none_marked) is None
     own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
-    [item] = existing_work.level_items({}, {"alteration_level": "level_3"}, interior, own)
+    # the level line only under the work area method (GOD-81: level_items' own test below)
+    [item] = existing_work.level_items({}, {"alteration_level": "level_3", "existing_building_method": "work_area"},
+                                       interior, own)
     assert item["status"] == present.REVIEW and item["causes"][0]["field"] == "building.alteration_level"
     # review of fix/room-fields-normalised: a work area mark Gordium can't read ("yes", 1) may say Yes, so the share is
     # read with it in and out, either contradicting the level taking it away (before, only an exact Yes counted: a
@@ -383,6 +385,49 @@ def test_the_stated_level_is_checked_against_the_work_area_drawn():
     for none in (False, None, "", "  "):                      # No, left out or blank: no mark, read as before
         plain = {**interior, "rooms": [{"level": "L1", "floor": _sq(0, 0, 10, 10), "in_work_area": none}]}
         assert existing_work.level_contradiction({"alteration_level": "level_1"}, plain) is None, none
+
+
+def test_the_stated_level_is_read_only_under_the_work_area_method():
+    """GOD-81: every rule of the Existing Building Code that reads the alteration level sits behind work_area_method, so
+    a level kept from an earlier choice under another method, or none, is never read: no level line (even where the
+    work area drawn contradicts it), and the law's values leave it out; the Existing Building Code's line says it was
+    set aside, never a pass. Under the work area method, stated and read, the level line is as before."""
+    interior = {"rooms": [{"level": "L1", "floor": _sq(0, 0, 10, 10), "in_work_area": True},
+                          {"level": "L1", "floor": _sq(10, 0, 20, 10), "in_work_area": False}],
+                "levels": [{"id": "L1", "name": "Level 1"}]}
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    level = {"alteration_level": "level_3"}                                # 50 percent marked: Level 3 contradicted
+    work_area = {**level, "existing_building_method": "work_area"}
+    [item] = existing_work.level_items({}, work_area, interior, own)
+    assert item["id"] == existing_work.LEVEL_ID and item["status"] == present.REVIEW
+    assert existing_work.level_items({}, level, interior, own, {"existing_building_method": "work_area"})   # the values'
+    assert existing_work.level_read(work_area) and existing_work.without_level(work_area, {}) == (work_area, {})
+    assert existing_work.level_set_aside_words(work_area) == ""
+    for building, values, said in (
+            ({**level, "existing_building_method": "prescriptive"}, {}, "the method stated is prescriptive"),
+            ({**level, "existing_building_method": "performance"}, {}, "the method stated is performance"),
+            (level, {}, "no method is stated"),
+            ({}, level, "no method is stated"),                                # a level sent in the check's values
+            ({**level, "existing_building_method": "Work"}, {}, "the method can't be read"),
+            (work_area, {"existing_building_method": "prescriptive"}, "the method can't be read")):   # two ways
+        assert not existing_work.level_read(building, values), (building, values)
+        assert existing_work.level_items({}, building, interior, own, values) == [], (building, values)
+        b, v = existing_work.without_level(building, values)
+        assert "alteration_level" not in b and "alteration_level" not in v, (building, values)
+        words = existing_work.level_set_aside_words(building, values)
+        assert "Level 3" in words and "isn't read" in words and said in words, (building, values, words)
+    # no level given: nothing said
+    assert existing_work.level_set_aside_words({"existing_building_method": "prescriptive"}) == ""
+    # said on the Existing Building Code's line, the method as stated, every answer still needs review
+    out, _, results = _run({"existing_building_work": True, "existing_building_method": "prescriptive",
+                            "alteration_level": "level_2"})
+    assert out[0]["id"] == existing_work.GOVERNS_ID
+    assert "alteration level stated (Level 2; Gordium: Alteration level) isn't read" in out[0]["reason"]
+    assert "the method stated is prescriptive" in out[0]["reason"]
+    assert set(results.values()) == {"needs_review"}
+    out, _, _ = _run({"existing_building_work": True, "existing_building_method": "work_area",
+                      "alteration_level": "level_2"})
+    assert "isn't read" not in out[0]["reason"]
 
 
 def test_a_stated_method_rules_chapters_7_and_8_out_only_where_it_can_stand():
