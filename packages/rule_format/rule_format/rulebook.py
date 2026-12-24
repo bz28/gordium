@@ -2119,8 +2119,6 @@ GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rule
                    "four_unit_use_conflict_check_answer.json",
                    # and its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
                    "four_unit_use_read_check_answer.json",
-                   # and the twelve-unit with its checklist left blank (make_apartment_answer.py twelve_unit_unstated)
-                   "twelve_unit_apartment_unstated_check_answer.json",
                    # and the pane renders' made-up near-limit readings (make_near_limit_answer.py)
                    "near_limit_check_answer.json")
 PUBLISHED_SUFFIX = ".published.json"

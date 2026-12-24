@@ -314,7 +314,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     /// of its 2 stair runs, the door its own item; in the tree (All, every line opened) one red group ("✕ Fail · 2 stair
     /// runs"), the door its own red row; under Needs input everything opened, far fewer lines than results.</summary>
     [Fact]
-    public void The_twelve_units_repeats_fold_and_its_riser_fails_are_one_item()
+    public void The_twelve_units_repeats_fold_and_its_riser_fails_are_one_red_row()
     {
         var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         static bool Risers(ResultRow r) => r.RuleKey.EndsWith("riser_height", StringComparison.Ordinal);
@@ -354,7 +354,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         var g = folded.OfType<IssueGroupEntry>().First(x => x.Group.Status == RowStatus.Fail);
         Assert.Equal(g.Key, ResultViewList.KeyToggles(g, "Right"));
         Assert.Null(ResultViewList.KeyToggles(g, "Left"));
-        Assert.StartsWith($"{PaneTree.StatusText(g.Mark, false)}, {g.Group.Rows.Count} ", ResultViewList.Spoken(g), StringComparison.Ordinal);
+        Assert.StartsWith(PaneTree.StatusText(g.Mark, false) + ", 2 ", ResultViewList.Spoken(g), StringComparison.Ordinal);
         Assert.Contains(", folded", ResultViewList.Spoken(g), StringComparison.Ordinal);
         open.Add(g.Key);
         var opened = Lay(m, open, grouped: true);
