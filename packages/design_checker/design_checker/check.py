@@ -1185,7 +1185,7 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
         if r["Rule id"] in overruled:
             # an answer overrules a reading it rests on (the report's row says so, GOD-198): no verdict, proof or
             # reading of the formula's, its sides' included; only the answer, and the reading it overrules
-            r.update({"Verdict": present.REVIEW, "Fails": False, "Named": None, "Unknown": None, "Provisional": None,
+            r.update({"Overruled": overruled[r["Rule id"]], "Verdict": present.REVIEW, "Fails": False, "Named": None, "Unknown": None, "Provisional": None,
                       "Readings": None, "Survey": False, "Turns on": [],
                       "Sides": {m: present.REVIEW for m in r["Sides"]},
                       "Side provisional": {m: None for m in r["Sides"]}, "Side named": {m: None for m in r["Sides"]},

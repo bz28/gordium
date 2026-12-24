@@ -125,8 +125,12 @@ def test_a_zoning_rows_pass_on_an_overruled_reading_needs_review(answered_book):
     got = _house()
     assert ev.status(got, COVERAGE) == present.REVIEW
     (item,) = ev.rows(got, COVERAGE)
-    assert '"Parts below ground count."' in item["reason"] and "Gordium's rule is updated to your answer" in \
-        item["reason"], item["reason"]
+    assert '"Parts below ground count."' in item["reason"], item["reason"]
+    # review round 2: the reason is the answer and the reading alone, and nothing of the formula's is shown (its
+    # limit, margin, working, the reading it applied), which read as complying with room to spare
+    assert item["reason"].endswith("until Gordium's rule is updated to your answer."), item["reason"]
+    assert (item["required"], item["margin"], item["detail"]["line"], item["detail"]["calc"]) == ("", "", "", None)
+    assert not item.get("delta") and not item.get("how_far") and not item["detail"].get("basis")
     assert ev.status(got, HEIGHT) == present.COMPLIES                     # another rule: untouched
 
 
@@ -237,3 +241,34 @@ def test_the_report_names_the_section_of_another_rules_reading(answered_book, mo
     assert "Gordium's reading (§325-8A) settles" in row[cols.index("Why it needs review")]
     own = next(r for r in t["output"] + t["not_applicable"] if r[cols.index("Rule id")] == COVERAGE)
     assert "Gordium's reading settles" in own[cols.index("Why it needs review")]      # its own: no section
+
+
+def test_an_overruled_part_row_keeps_its_laws_sources():
+    """Review round 2: an overruled Building Code row keeps its law's quotes and their files, as every row does."""
+    plain = _egress(on_rows.RULES[on_rows.R13D], "nfpa_13", 200)[on_rows.TABLE][1][0]
+    over = _egress(_answered(on_rows.RULES[on_rows.R13D], "nfpa_13d_installed"), "nfpa_13", 200)[on_rows.TABLE][1][0]
+    assert over["detail"]["sources"] and over["detail"]["sources"] == plain["detail"]["sources"]
+
+
+def test_another_rules_overruled_reading_stops_what_is_read_from_this_rules_formula():
+    """Review round 2: a reading whose also_decides names an opening's limit (or a zoning yard) overrules what other
+    code reads from that formula too: no opening counts compliant, no envelope is drawn."""
+    from design_checker import escape_openings
+    from envelope_builder import envelope as env
+    from rule_format.rulebook import load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    base = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]}
+    holder = _overrule(base[on_rows.R13D])
+    holder["findings"][-1]["also_decides"] = ["general.bc_1031_3_1_escape_opening_min_area"]
+    assert escape_openings.limits(list(base.values()))
+    assert escape_openings.limits([*[r for i, r in base.items() if i != on_rows.R13D], holder]) == []
+    sys.path.insert(0, str(REPO / "packages/envelope_builder/tests"))
+    import test_envelope as te
+    site = {"lot": te.lot([(0, 0), (73, 0), (73, 100), (0, 100)]), "buildings": [te.box(10, 30, 63, 65)], "problems": []}
+    m = te.measure(site, te.FACTS)
+    reading = {"id": "r1", "question": "Q?", "kind": "reading", "answer": "A.", "also_decides": ["front"]}
+    other = {"id": "other", "check": "building_height <= 99", "findings": [reading],
+             "answers": [{"question": "Q?", "answer": "No.", "answered_by": "jane_doe", "answered_on": "2026-12-24"}]}
+    assert env.envelope(site, te.FACTS, m, te.R1B)["outline"] is not None
+    got = env.envelope(site, te.FACTS, m, [*te.R1B, other])
+    assert got["outline"] is None and any(n.startswith("front: an answer overrules") for n in got["notes"])

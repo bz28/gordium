@@ -72,7 +72,8 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
                 row["line"] = f"{label(row)}: {row['reason']}"
                 open_[id(row)] = {"gordium": None, "measures": [], "gaps": [], "inputs": [], "notes": [row["reason"]],
                                   "decide": True}
-                panel[id(row)] = {}
+                from design_checker import panel_data
+                panel[id(row)] = {"sources": panel_data.sources(rule)}    # its law's quotes, as every row's
                 continue
             claim = _claim_of(rule, row, given, claims, stated, values, allowed)
             if claim is None and row["outcome"] == "pass" and (doubt := _reading_read(rule, row, claims, stated)):

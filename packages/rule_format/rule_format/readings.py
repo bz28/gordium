@@ -296,3 +296,11 @@ def overrules(entries: list, values, kinds) -> str | None:
     """The first of a rule's overruled_on entries whose `when` this row's values don't rule out (decides: a row
     without values, or one they can't answer, is overruled), or None."""
     return next((e["why"] for e in entries or [] if decides(e, values, kinds)), None)
+
+
+def overruled_ids(rules: list) -> set[str]:
+    """The ids of every rule an overruled reading decides: its own rule's, and each its `also_decides` names
+    (whatever its `when`: code that reads a rule's formula for a value of its own, not a row, can't say which rows the
+    reading settles, so it takes none of them; GOD-198 review round 2)."""
+    rules = [r for r in rules or [] if isinstance(r, dict)]
+    return ({r["id"] for r in rules if isinstance(r.get("id"), str) and overruled(r)} | set(overruled_on(rules)))

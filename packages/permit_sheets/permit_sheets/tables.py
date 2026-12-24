@@ -93,6 +93,8 @@ def code_rows(got: dict) -> list[dict]:
             required = proposed = ""
             if row is not None and rule is not None:
                 required, proposed = words.required_and_proposed(rule, row.get("values") or {})
+                if row.get("overruled"):     # an answer overrules its reading: the formula's limit isn't (GOD-198)
+                    required = ""
             # a pass says no why, unless it stands on a reading or a statement (a Building Code building's rests_on:
             # a derived door out, a plan-only stair): then its reason says it, as the panel does (merge train 9,
             # round 2; a house's pass on a reading is needs review, so a house's sheets are unchanged)
@@ -148,6 +150,7 @@ def _cell(xs: list[dict], m: str):
     req, said = [], []
     for x in mine:
         r, p = words.required_and_proposed(x["rule"], x["row"].get("values") or {})
+        r = "" if x["row"].get("overruled") else r       # an answer overrules its reading (GOD-198)
         req.append(r)
         said.append(_own_text(p, m))
     # the value as the strictest of its rules would round it: a minimum rounds down, a maximum up

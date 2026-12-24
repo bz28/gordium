@@ -7,6 +7,7 @@ the reading decides needs review, its reason the answer and the reading, never t
 
 import copy
 import dataclasses
+import datetime
 
 import pytest
 
@@ -157,3 +158,32 @@ def test_the_reason_quotes_once_and_keeps_the_answers_own_full_stop():
             'under 2 in 12")') in why, why
     assert ': "No: measure it as pitched." ' in readings.overruled({**RULE, "answers": [_answer(
         answer="No: measure it as pitched")]})
+
+
+def test_an_answer_whose_question_matches_none_is_refused(book, ctx):
+    """GOD-198 review round 2: an answer is matched to its reading by its question, word for word, so one whose
+    question is none of the entry's (a typo) would leave the formula's result standing unseen: refused. So is a
+    question answered twice (the row shows one answer; its reason must quote that one)."""
+    from rule_format.rulebook import _answer_problems
+    ctx = dataclasses.replace(ctx, reviewers=set(ctx.reviewers) | {"jane_doe"})
+    rule = _with_answer(book[R13D], answered_on=datetime.date(2026, 12, 24))      # a date, as YAML reads one
+    assert _answer_problems(rule["answers"], ctx, rule) == []
+    typo = {**rule["answers"][0], "question": rule["answers"][0]["question"] + " "}
+    assert any("isn't word for word" in p for p in _answer_problems([typo], ctx, rule))
+    twice = [rule["answers"][0], {**rule["answers"][0], "answer": "Yes."}]
+    assert any("answered twice" in p for p in _answer_problems(twice, ctx, rule))
+
+
+def test_overruled_ids_take_every_rule_a_reading_decides_whatever_its_when(book):
+    rules = [book[TABLE], _with_answer(book[R13D])]
+    assert readings.overruled_ids(rules) == {TABLE, R13D}
+    assert readings.overruled_ids([book[TABLE], book[R13D]]) == set()
+
+
+def test_the_drafting_eval_reads_examples_by_the_formula_alone(book, ctx):
+    """GOD-198 review round 2: a drafted rule carrying an answer gives its examples' verdicts as written."""
+    from rule_drafting import book_eval
+    rule = book[R13D]
+    for ex in rule["examples"]:
+        assert book_eval.verdicts([_with_answer(rule)], ex, ctx.allowed()) == book_eval.verdicts([rule], ex,
+                                                                                                ctx.allowed())

@@ -1751,7 +1751,20 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             }})
         if node is not None and node.left.id == "building_height":
             out[-1]["detail"].update(_height_detail(j, facts, values, node, numbers))
+        if row.get("Overruled"):
+            _overruled_item(out[-1], row["Overruled"])
     return out
+
+
+def _overruled_item(item: dict, why: str) -> None:
+    """A zoning row whose reading an answer overrules (check.py's "Overruled", GOD-198 review round 2): what was
+    measured, and the answer and the reading as its reason, alone; nothing of the formula's (its limit, margin,
+    working, advice, the reading it applied, a limit line on the plan), which would read as a result the answer may
+    change."""
+    item.update({"required": "", "margin": "", "sign": "", "_node": None, "_expr": None, "_raises": [],
+                 "_turns_on": [], "_advice": None, "hint": None, "needs": [], "limit_ft": None, "limit_span_ft": None,
+                 "reason": reason_part("review", why)})
+    item["detail"].update({"line": "", "calc": None, "at_limit": None, "basis": []})
 
 
 def _first_place(rule: dict) -> tuple:

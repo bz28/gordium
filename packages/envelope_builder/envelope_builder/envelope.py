@@ -19,7 +19,7 @@ from shapely.geometry import LineString, Polygon
 
 from model_measurement.plugin_measuring import Lot, union
 from rule_format import formula, parts
-from rule_format.readings import overruled
+from rule_format.readings import overruled_ids
 from rule_format.rulebook import MEASURE_KINDS
 
 YARDS = {"front_yard": "front", "side_yard_smaller": "side", "side_yard_larger": "side", "rear_yard": "rear"}
@@ -158,6 +158,7 @@ def envelope(site: dict, facts: dict, measured: dict, rules: list[dict], margin:
     if not level:   # the height plane is from the grade plane: without one the plan is drawn, never a top
         out["base"] = None
         notes.append("the grade isn't set: the buildable area is drawn, the height limit isn't")
+    overruled = overruled_ids(rules)      # an answer overrules a reading these rules' limits rest on (GOD-198)
     for rule in rules:
         if parts.is_part_rule(rule):
             # a rule for each part (a bedroom's escape opening, a stair) is about the inside, answered per part by
@@ -173,7 +174,7 @@ def envelope(site: dict, facts: dict, measured: dict, rules: list[dict], margin:
                              "can't read it as a limit on the building; no envelope drawn")
                 return out
             continue
-        if overruled(rule) and parts.formula_names(rule) & GEOMETRIC:
+        if rule.get("id") in overruled and parts.formula_names(rule) & GEOMETRIC:
             # an answer overrules a reading the rule's limit is written to (GOD-198): the limit isn't known, so no
             # envelope is drawn rather than one the answer may make too large
             notes.append(f"{rule.get('id')}: an answer overrules Gordium's reading its limit rests on; no envelope "

@@ -792,3 +792,16 @@ def test_a_discharging_exit_among_the_passers_is_not_who_differs():
     more[occupant_load.PASSED_OWN]["who"] = True
     building._passed_own(r, more)
     assert "every room whose way out may" in r["footnote"]
+
+
+def test_an_overruled_rows_formula_limit_is_never_printed():
+    """GOD-198 review round 2: a row whose reading an answer overrules (each_part's "overruled") prints no limit of
+    its formula's beside its NEEDS REVIEW (a 250 ft max an answer may make 125 ft), in the code-check table."""
+    g = got(FOUR)
+    rows = tables.code_rows(g)
+    line = next(r for r in rows if r["Required"])
+    x = [x for law in g["laws"] for x in law["items"]][line["Line"] - 1]
+    assert x["item"].get("id") == line["Item id"]
+    x["row"]["overruled"] = True
+    again = {r["Line"]: r for r in tables.code_rows(g)}
+    assert again[line["Line"]]["Required"] == "" and again[line["Line"]]["Proposed"] == line["Proposed"]

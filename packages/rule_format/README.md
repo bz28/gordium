@@ -147,7 +147,11 @@ one with no `reading` counts, since code can't tell it agrees) overrules it: the
 the reading, so every row the reading decides (its own rule's, from `outcome()` itself, and each `also_decides` rule's
 where its `when` holds) needs review, its reason the answer and the reading, never the formula's pass, fail or not
 applicable, until Gordium's rule is updated to the answer (GOD-198). Worked examples still test the formula as
-written (`readings.formula_only`), so an answer never stops a rulebook validating.
+written (`readings.formula_only`), so an answer never stops a rulebook validating. An answer's `question` must be one of its
+entry's open questions, research questions or findings' questions word for word (that is how it finds its
+reading), and each question is answered once. Code that reads a rule's formula for a value of its own (the escape
+openings counted compliant, the envelope) takes no value from a rule any overruled reading decides
+(`readings.overruled_ids`).
 
 Definitions (`4_term_definitions/definitions.yaml`) have `term`, `measures`, `sources` (the city's whole sentences, no paraphrase), `open_questions` with their `research`, `findings`, and once an architect answers a question, `answers`: `{question, answer, answered_by (a reviewer), answered_on}`. The answers are part of the approval fingerprint, so an answer can't change after approval. Use names (`uses.yaml`) have `name` and `sources`.
 

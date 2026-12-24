@@ -1885,7 +1885,24 @@ def _answer_problems(answers, ctx: Context, entry: dict | None = None) -> list[s
             p.append(f"answered_by must be a reviewer in regulations/reviewers.yaml, not {a['answered_by']!r}")
         elif not isinstance(a["answered_on"], datetime.date):
             p.append("answered_on must be a date (YYYY-MM-DD)")
+        elif a["question"] not in _asked(entry):
+            # word for word: an answer is matched to its reading by its question (readings.py), so one that matches
+            # none would leave the formula's result standing unseen (GOD-198 review round 2)
+            p.append(f"an answer's question {a['question'][:60]!r} isn't word for word one of this entry's open "
+                     "questions, research questions or findings' questions")
+    asked = [a.get("question") for a in answers if isinstance(a.get("question"), str)]
+    if len(set(asked)) != len(asked):          # one answer per question: the row shows it, and its reason quotes it
+        p.append("a question is answered twice; keep one answer per question")
     return p
+
+
+def _asked(entry: dict) -> set:
+    """Every question an entry asks: its open questions, its research's and its findings' (what an answer answers)."""
+    got = {q for q in entry.get("open_questions") or [] if isinstance(q, str)}
+    for k in ("research", "findings"):
+        got |= {x.get("question") for x in entry.get(k) or []
+                if isinstance(x, dict) and isinstance(x.get("question"), str)}
+    return got
 
 
 def validate_terms(entries, ctx: Context, schema: str) -> list[str]:
