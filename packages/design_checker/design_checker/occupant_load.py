@@ -53,11 +53,16 @@ import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from design_checker.outline_areas import MANY_OUTSIDE, ONE_OUTSIDE, named   # one naming of the rooms outside (GOD-173)
-from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED
+from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED, STORIES_FLOOR_UNREAD, \
+    STORIES_PENTHOUSE, STORIES_SHORT, UNLISTED_LEVEL, WAY_IN_BELOW, WAY_IN_GROUND_REFUSED, WAY_IN_UNPROVEN
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
 from rule_format.rulebook import load
+
+# the routes' own words in a door's other levels (no level of the model's: none to mark Gordium: Not a story)
+ROUTES_NOTES = (UNLISTED_LEVEL, WAY_IN_UNPROVEN, WAY_IN_BELOW, WAY_IN_GROUND_REFUSED, STORIES_SHORT, STORIES_PENTHOUSE,
+                STORIES_FLOOR_UNREAD)
 
 SUPPORT_USES = ("corridor", "closet", "toilet")   # no load of their own unless a function says (202 NET FLOOR AREA)
 QUESTION = "occupant_load_area"
@@ -94,6 +99,14 @@ PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose e
                    "story's area outside every room as theirs): 1004.2's cumulative "
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
+# the same where the same rooms pass at either end (`who` False: none who may pass and needn't brings anyone) and one
+# of them brings someone (with none loaded, PASSED_OWN_READINGS): the two figures differ only by 1004.5.1's increase
+# not ruled out or a gross factor's share of the story, so the readings say that, never who passes (GOD-190)
+PASSED_SAME_READINGS = ("given as two readings ({low}, its own with the rooms whose way out passes through it ({must}), "
+                        "at their least; {high}, the same rooms at their most: at one occupant per 7 sq ft where "
+                        "1004.5.1's increase isn't ruled out, and where a gross factor counts it, the story's area "
+                        "outside every room as theirs): 1004.2's cumulative occupant load: a rule reading it complies "
+                        "only if it complies at the most, fails only if it fails at the least")
 PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: at one occupant per 7 "
                        "sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, the "
                        "story's area outside every room): a rule reading it complies only if it complies at the most, "
@@ -105,6 +118,8 @@ PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant lo
                "worked out ({why})")
 # a room's cumulative load's two readings (_passed_loads): their own names, never the room's own area readings'
 PASSED_QUESTION, PASSED_MUST, PASSED_MAY = "room_occupants_passing", "rooms_that_must_pass", "rooms_that_may_pass"
+# and their names where the same rooms pass at either end (`who` False, GOD-190): what separates them is the factors
+PASSED_SAME_QUESTION, PASSED_LEAST, PASSED_MOST = "room_occupants_passing_same_rooms", "at_their_least", "at_their_most"
 # a room whose load is 1004.2's sum with others': its own load alone (`more`), which a story's sum of its rooms adds
 # (permit_sheets/building.py), never the sum, which already holds the rooms passing through it (review round 1, finding 1)
 PASSED_OWN = "own_occupant_load_before_1004_2"
@@ -212,9 +227,10 @@ DOOR_OTHER_OUTDOOR = ("; the building doesn't say none of its outdoor areas is o
                       "the building that its occupants use no outdoor areas (occupied_outdoor_areas; Revit: Gordium: "
                       "Occupied outdoor areas), or " +
                       STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
-DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out (a level with no rooms "
-                   "read among them: where it is no story at all, a roof, Gordium: Not a story says so), so the "
-                   "door's isn't either")
+DOOR_OTHER_ROOF = (" (a level with no rooms read among them: where it is no story at all, a roof, Gordium: Not a "
+                   "story says so)")
+DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out" + DOOR_OTHER_ROOF +
+                   ", so the door's isn't either")
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
 DOOR_MEZZANINE = ("the building doesn't say it has no mezzanine, whose occupants add to the room below it (1004.2.2), so "
@@ -772,14 +788,15 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
                               why_of, gross_share)
         _drop(p, name)
         mine = own.get(p["id"])
+        # `who`: whether those who may pass differ from those who must, counting only rooms that bring someone
+        # (exit rooms left out, as in the sum: review round 3, finding 1; a room of no load, a closet, adds no
+        # one: round 4, finding 1); where they don't, the readings are named by what does separate them (GOD-190)
+        loaded = {r for r in may if tuple(own.get(r) or ()) != (0, 0)}
+        who = loaded != loaded & must
         if may and mine is not None:   # its own load beside the sum, so a story's sum of rooms never counts a passer twice
             # (review round 1, finding 1), and kept where the sum isn't worked out, so a story's "at least" still adds
             # the room's own (review round 2, finding 3)
-            # `who`: whether those who may pass differ from those who must, counting only rooms that bring someone
-            # (exit rooms left out, as in the sum: review round 3, finding 1; a room of no load, a closet, adds no
-            # one: round 4, finding 1)
-            loaded = {r for r in may if tuple(own.get(r) or ()) != (0, 0)}
-            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1], "who": loaded != loaded & must}
+            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1], "who": who}
         if bounds is None:
             said, ask = _room_words(scratch["not_measured"].get("moe_door_occupant_load") or "")
             # (round 7: with nobody else passing, the door's reason alone, never "other rooms' egress passes through it")
@@ -789,9 +806,16 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
         if abs(high - low) < 1e-9:
             p["measures"][name] = low
             continue
-        p.setdefault("readings", {})[name] = [{"value": low, "named": {PASSED_QUESTION: PASSED_MUST}},
-                                              {"value": high, "named": {PASSED_QUESTION: PASSED_MAY}}]
-        if may:
+        # named by what separates the two: who passes; else the factors, with the same rooms passing; else (no one
+        # passing brings anyone) the room's own readings' names, as _give names them (GOD-190)
+        q, lo, hi = ((PASSED_QUESTION, PASSED_MUST, PASSED_MAY) if who else
+                     (PASSED_SAME_QUESTION, PASSED_LEAST, PASSED_MOST) if loaded else (QUESTION, LOWER, UPPER))
+        p.setdefault("readings", {})[name] = [{"value": low, "named": {q: lo}}, {"value": high, "named": {q: hi}}]
+        if loaded and not who:
+            p["not_measured"][name] = PASSED_SAME_READINGS.format(
+                low=_tenth(low, "down"), high=_tenth(high, "up"),
+                must=", ".join(names.get(r, r) for r in sorted(must)))
+        elif who:
             p["not_measured"][name] = PASSED_READINGS.format(
                 low=_tenth(low, "down"), high=_tenth(high, "up"),
                 must=", ".join(names.get(r, r) for r in sorted(must)) or "none",
@@ -953,7 +977,10 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         open_ = [lv for lv, v in most.items() if v is None]
         said = d["not_measured"].get(name) or ""
         if open_:
-            d["not_measured"][name] = said + DOOR_OTHER_OPEN.format(
+            words = DOOR_OTHER_OPEN
+            if all(lv in ROUTES_NOTES for lv in open_):  # only the routes' own notes (a level
+                words = words.replace(DOOR_OTHER_ROOF, "")   # not listed, a way in unproven: GOD-135): no level to mark
+            d["not_measured"][name] = said + words.format(
                 levels=", ".join(level_names.get(lv, lv) for lv in open_))
             continue
         if not out_ok:                  # another story's outdoor areas' occupants may come in on it too (1004.7)
