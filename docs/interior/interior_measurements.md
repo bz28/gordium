@@ -179,6 +179,7 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `not_a_list` | the {key} sent from the model can't be read (they aren't a list) |
 | `stairs_left_out` | the model may leave out stairs: only the stairs found in it are read ({why}) |
 | `not_a_mapping` | {what} #{n} isn't a mapping |
+| `room_and_unsure` | {what} names the room it opens from and also says {said}: which room's it is can't be read |
 | `flag_missing` | {what} doesn't say whether {question} (yes or no) |
 | `all_set_aside` | the {what} weren't read: every one drawn is {where}, so none is {question}; one to the outside may not be drawn as a {one} |
 | `flag_not_yes_no` | {what} gives whether {question} as {got}, not as a yes/no value |

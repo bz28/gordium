@@ -16,6 +16,8 @@ STOPS = {
     "not_a_list": "the {key} sent from the model can't be read (they aren't a list)",
     "stairs_left_out": "the model may leave out stairs: only the stairs found in it are read ({why})",
     "not_a_mapping": "{what} #{n} isn't a mapping",
+    # a room it opens from, and words that its room isn't known (two rooms, or a room unsure): it can't be both (GOD-202)
+    "room_and_unsure": "{what} names the room it opens from and also says {said}: which room's it is can't be read",
     "flag_missing": "{what} doesn't say whether {question} (yes or no)",
     # every one drawn is set aside as not needed (interior/moot.py): the one to the outside may not be drawn, so "none"
     # is never read from it (never a fail for an exit or escape opening drawn some other way)

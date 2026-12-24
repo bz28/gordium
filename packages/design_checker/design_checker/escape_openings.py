@@ -167,7 +167,11 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
         if len(same) > 1:
             why["sleeping_room_escape_openings"] = WHY["room_id_shared"].format(name=name)
         elif stray:
-            why["sleeping_room_escape_openings"] = WHY["opening_stray"]
+            # the host's words naming the rooms a window may be (GOD-202: its Revit room isn't the one beside it)
+            said = [f"{o.get('name') or o.get('id')}: {o['more']['room_unsure']}" for o in openings
+                    if isinstance(o, dict) and isinstance(o.get("more"), dict)
+                    and isinstance(o["more"].get("room_unsure"), str) and o["more"]["room_unsure"].strip()]
+            why["sleeping_room_escape_openings"] = WHY["opening_stray"] + "".join(f" ({s})" for s in said)
         elif isinstance(openings, list):
             m["sleeping_room_escape_openings"] = sum(1 for o in openings if isinstance(o, dict) and o.get("within") == pid)
         else:

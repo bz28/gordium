@@ -566,8 +566,10 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             continue
         else:                            # nowhere, or an id two parts share: never dropped
             doubtful.add(ANYWHERE)           # it could be any room's (a mistyped id): no room is "none"
+            unsure = (c.get("more") or {}).get("room_unsure") if isinstance(c.get("more"), dict) else None
             out.append(_row(rule, "needs_review", c,
-                            reason=f"{_words(kind)} {_name(c)} isn't within any {_words(parent)} that was read"))
+                            reason=f"{_words(kind)} {_name(c)} isn't within any {_words(parent)} that was read"
+                                   + (f": {unsure}" if isinstance(unsure, str) and unsure.strip() else "")))
     for p in parents:
         within = _ref(p, parent)
         mine = by_parent[p["id"]]

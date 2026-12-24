@@ -94,6 +94,12 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
             return None
         if key == "rooms" and off_plan(item):
             continue                       # a Room the host says isn't on the plan: whether it sleeps may be unsaid
+        if key == "openings" and item.get("room") is not None and (said := [w for k, w in (("between_rooms", "it is between two rooms"),
+                                                                             ("room_unsure", "its room isn't known"))
+                                                         if item.get(k) is not None]):
+            # counted as its room's, it would be an escape opening that may be another's: the list unread (GOD-202)
+            problems.append(Stop("room_and_unsure", what=f"opening {name_of(item)}", said=" and ".join(said)).reason)
+            return None
         if flag:
             if scope is not None and item.get(flag) is None and (why := moot.why_moot(kind, item, scope)):
                 set_aside.append(id(item))
@@ -505,6 +511,8 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
                          else o.get("room"))
             if measured[3]:                                   # measures standing on Gordium's reading, to confirm
                 part["confirm"] = {m: words for m, words in measured[3].items() if m in part["measures"]}
+            if isinstance(o.get("room_unsure"), str) and o["room_unsure"].strip():
+                part["more"]["room_unsure"] = o["room_unsure"]      # the host's words naming the rooms (GOD-202)
             parts["emergency_escape_opening"].append(part)
 
     stairs = _given(description, "stair", problems)
