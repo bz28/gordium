@@ -756,8 +756,9 @@ def test_an_excel_owner_file_and_what_the_watch_always_left_out_of_the_code_are_
 
 
 def test_the_watch_holds_every_file_of_the_law_a_certificate_counts_and_no_rule_of_its_own(tmp_path):
-    """The law's files the worker watches are exactly those a certificate counts (published._folder_inputs:
-    place_files and shared_files), by one rule in watched.py (UNCERTIFIED_FOLDERS, uncertified_name): a rule file in
+    """The law's files the worker watches are those a certificate counts (published._folder_inputs: place_files and
+    shared_files), by one rule in watched.py (UNCERTIFIED_FOLDERS, uncertified_name), and a place's source PDFs and
+    forms besides (which no certificate counts: held, they only say restart when one changes): a rule file in
     a "build/" (or "tests/", "__pycache__/", ".x/", "old~/") is certified and watched both, never certified unwatched,
     which says restart for every law, every time (review of the #656 merge); the certificates' folder, a hidden file
     and an Excel owner file are neither."""
@@ -774,9 +775,14 @@ def test_the_watch_holds_every_file_of_the_law_a_certificate_counts_and_no_rule_
     for f in files:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("x\n", encoding="utf-8")
+    beside = [place / "1_source_documents" / "code.pdf", place / "forms" / "permit.xlsx"]   # held, not certified
+    for f in beside + [place / "1_source_documents" / "sources.yaml", place / "forms" / "forms.yaml"]:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("x\n", encoding="utf-8")
     certified = published._folder_inputs(place, tmp_path)
     held = {f.relative_to(tmp_path).as_posix() for f in watched.watched_files(tmp_path)}
-    assert held == certified
+    beside = {f.relative_to(tmp_path).as_posix() for f in beside}
+    assert held == certified | beside and not beside & certified
     assert "regulations/jurisdictions/somewhere/place/build/x.yaml" in held
     assert "docs/research/build/r.md" in held and "regulations/topics/build/t.yaml" in held
     # a shared file is certified in any folder (shared_files), so watched in any: a "7_published_rulebooks" is a law
