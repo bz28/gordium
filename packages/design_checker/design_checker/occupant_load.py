@@ -50,6 +50,7 @@ otherwise.
 """
 
 import math
+import re
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED, STORIES_FLOOR_UNREAD, \
@@ -230,6 +231,10 @@ DOOR_OTHER_ROOF = (" (a level with no rooms read among them: where it is no stor
                    "story says so)")
 DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out" + DOOR_OTHER_ROOF +
                    ", so the door's isn't either")
+# an open level whose story's rooms are read, and lie partly outside its inner outline or can't be told to (GOD-172):
+# named with its story's own reason (whatever holds its load back: the outline, gross or net-only, or a room's
+# function), never "no rooms read" (chain D's review)
+DOOR_OTHER_OUTSIDE = " ({level}: {why})"
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
 DOOR_MEZZANINE = ("the building doesn't say it has no mezzanine, whose occupants add to the room below it (1004.2.2), so "
@@ -978,8 +983,14 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         said = d["not_measured"].get(name) or ""
         if open_:
             words = DOOR_OTHER_OPEN
-            if all(lv in ROUTES_NOTES for lv in open_):  # only the routes' own notes (a level
-                words = words.replace(DOOR_OTHER_ROOF, "")   # not listed, a way in unproven: GOD-135): no level to mark
+            outside = [lv for lv in open_ if isinstance(stories.get(lv), dict)
+                       and ((stories[lv].get("more") or {}).get(ROOMS_OUTSIDE))]
+            # the roof's note only for a level that may be no story: never the routes' own notes (a level not listed,
+            # a way in unproven: GOD-135), nor a story whose rooms lie outside its outline (its own reason, GOD-172)
+            roofs = [lv for lv in open_ if lv not in ROUTES_NOTES and lv not in outside]
+            mark = "".join(DOOR_OTHER_OUTSIDE.format(level=level_names.get(lv, lv), why=_story_why(stories[lv]))
+                           for lv in outside) + (DOOR_OTHER_ROOF if roofs else "")
+            words = words.replace(DOOR_OTHER_ROOF, mark.replace("{", "{{").replace("}", "}}"))
             d["not_measured"][name] = said + words.format(
                 levels=", ".join(level_names.get(lv, lv) for lv in open_))
             continue
@@ -1336,6 +1347,15 @@ def _beside_persons(v: float) -> str:
     with the same margin, so the words never read a tenth below the count (49.0000004 and 49.00000005 are 50
     persons: "49.1"; round 4)."""
     return f"{math.ceil(v * 10 - 1e-8) / 10:,.1f}"
+
+
+def _story_why(story: dict) -> str:
+    """Why the story's own load isn't worked out, in its own words (the lower reading's figure left out: the door's
+    words say only why), or that it isn't."""
+    why = (story.get("not_measured") or {}).get("story_occupant_load")
+    if not isinstance(why, str) or not why.strip():
+        return "its occupant load isn't worked out"
+    return re.sub(r" \([^()]*, the lower reading\)", "", why).rstrip(" ;,:")
 
 
 def _story_most(story: dict) -> tuple:
