@@ -309,9 +309,10 @@ STOPS = {
     "ground_existing": "the ground given is the existing ground, not the finished ground the grade plane is "
                        "measured from (the Building Code's grade plane, 202)",
     "ground_assumed": "the ground is assumed flat, not stated ({why}): where the grade plane is isn't known",
+    # Rhino's tick by its own name, quoted (GOD-164 review round 3: reworded, it named a box that isn't there)
     "ground_spots_not_finished": "the spot grades aren't stated as finished ground (Revit's Ground from mark set to "
-                                 "Finished spot grades, or no regrading near the building): the grade plane is measured "
-                                 "from the finished ground",
+                                 "Finished spot grades, or Rhino's \"No regrading near the house\" ticked): the grade "
+                                 "plane is measured from the finished ground",
     "ground_disagrees": "the ground is stated flat at {flat} but finished ground at an opening is stated higher "
                         "({high}): which is right isn't known",
     "ground_disagrees_spots": "the highest finished spot grade is {high} but finished ground at an opening is "

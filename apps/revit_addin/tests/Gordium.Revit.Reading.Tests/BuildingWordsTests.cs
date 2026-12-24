@@ -85,7 +85,8 @@ public sealed class BuildingWordsTests
         var ramps = Marks.All.First(m => m.Name == "Gordium: This house has no ramps");
         var cards = new[]
         {
-            new CauseCard("clash:building_has_ramps", CauseKind.Mark, $"Correct {Marks.Said(ramps)} or the model: they disagree", [], ["r1"], null, "review"),
+            new CauseCard("clash:building_has_ramps", CauseKind.Mark, $"Correct {Marks.Said(ramps)} or the model: they disagree", [], ["r1"], null, "review")
+                { Fields = ["has_none: ramp"] },                  // the worker's own field for the tick
             new CauseCard("unread:stories", CauseKind.Mark, $"Set {Marks.Stories.Name} on Project Information", [], ["r2"], null, "review"),
         };
         var fix = Assert.Single(Fixes.Of(cards, null), f => f.Key == "pi");

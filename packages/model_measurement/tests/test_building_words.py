@@ -55,3 +55,8 @@ def test_the_ways_and_the_stairs_to_do_name_each_tick_in_quotes():
     for mark in STAIRS_TO_DO_MARKS:
         if "house" in mark:
             assert named(mark) in STAIRS_TO_DO, mark
+
+
+def test_a_host_s_tick_is_named_as_the_host_names_it():
+    """Rhino's ground tick is quoted whole, never reworded into a box that isn't there (review round 3)."""
+    assert named("No regrading near the house") in ROUTE_STOPS["ground_spots_not_finished"]
