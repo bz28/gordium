@@ -209,6 +209,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     if nowhere:                                          # any story's area may be short by them (GOD-173 round 5)
         for sp in parts["story"]:
             sp["more"][ROOMS_ON_NO_STORY] = nowhere
+            sp["more"][ROOMS_OVERLAP] = OVERLAP_UNREAD   # nor whether it overlaps a room here (GOD-194 review round 4)
     parts["means_of_egress_door"] = door_parts(description, floor, toward, serves)   # every door (section group 6a)
     _say_derived_swings(parts["means_of_egress_door"], floor, discharging)
     _via_outside(parts["means_of_egress_door"], via)
@@ -1757,7 +1758,7 @@ def _beyond_outline(story, items, reader) -> dict:
 EDGE_NOISE = 1e-5     # in: an exported coordinate's float error (Revit's feet to 15 digits, far under 1e-5 in)
 
 
-def _overlapping(story, items, reader) -> dict:
+def _overlapping(story, items, reader) -> dict | str:
     """{room id: the sq ft of its area's outline that another room's outline on the story also takes in}, for each room
     whose outline overlaps another's by more than float noise (GOD-194): each room's area (`space_floor_area`,
     _floor_area) is its whole outline, from `floor` else `area_outline`, so floor two rooms both take in is counted in
@@ -1765,20 +1766,27 @@ def _overlapping(story, items, reader) -> dict:
     areas) reads short by it, while whose floor it is (at whose factor) can't be told. Read from the same outlines as
     the areas, every room on the plan with one (the routes' own check, floor._zones, reads only the rooms they route
     through, and only past 1/16 in along a room's edge); float error along a shared edge (EDGE_NOISE) isn't an
-    overlap. Rooms overlapping none are left out."""
-    shapes = {}
+    overlap. Rooms overlapping none are left out. OVERLAP_UNREAD where a room on the plan has no outline read (none
+    drawn, a curved or self-crossing one) beside another room: whether it overlaps one can't be told (review round 4:
+    a corridor of no load drawn over a net room, unread, left the story counted under a reading of it)."""
+    if reader is None:
+        return {}
+    shapes, unread = {}, False
     for rid in story.rooms:
         item = (items or {}).get(rid)
-        if not isinstance(item, dict) or item.get("on_plan") is False or reader is None:
-            continue
-        key = ("floor" if item.get("floor") is not None
+        if isinstance(item, dict) and item.get("on_plan") is False:
+            continue                            # off the plan: no floor of its own
+        key = (None if not isinstance(item, dict) else "floor" if item.get("floor") is not None
                else "area_outline" if item.get("area_outline") is not None else None)
         if key is None:
+            unread = True
             continue
         try:
             shapes[rid] = reader.outline(item[key], "the room's area outline")
         except InteriorStop:
-            continue
+            unread = True
+    if unread and shapes:
+        return OVERLAP_UNREAD
     out, ids = {}, sorted(shapes)
     for i, a in enumerate(ids):
         for b in ids[i + 1:]:
