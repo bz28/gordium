@@ -39,9 +39,6 @@ from pathlib import Path
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare_check_result import BadResult, logged_answer  # noqa: E402  (the log's answer, read one way: GOD-187)
-
 REPO = Path(__file__).resolve().parents[4]
 FOLDER = REPO / "test_data/permit_models"
 MODELS = {"288_linwood_ave": "288 Linwood building permit 05.12.14.rvt",
@@ -299,6 +296,10 @@ def record(entry: dict, which: str, out: Path, replay=None) -> dict:
     checker (`replay`, the worker's answer) to the answer Revit got: a replay that differs writes nothing (review
     rounds 3 and 4)."""
     request = recorded_request(entry)
+    # the log's answer, read one way (GOD-187); imported here, after the own-checkout guard ran, never at the top: a
+    # copy of this script run from another checkout stops with the guard's words, not a missing sibling (GOD-185)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from compare_check_result import BadResult, logged_answer
     try:
         sent = logged_answer(entry)                     # its answer file, or the answer in the line (GOD-187)
     except BadResult as e:
