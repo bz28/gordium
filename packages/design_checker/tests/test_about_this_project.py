@@ -384,3 +384,19 @@ def test_the_about_title_sits_level_with_its_first_question():
     at = ui.index('title = label("About this project", bold=True)')
     assert "title.VerticalAlignment = ef.VerticalAlignment.Top" in ui[at:at + 200]
     assert "layout.AddRow(title, grid)" in ui[at:at + 400]
+
+
+def test_a_review_that_cant_hold_for_the_use_asks_nothing(options):
+    """A rule with no applies_when reads every name, but a review_when false for the use whatever the rest is never
+    fires for it, so what only it reads isn't asked (PR #639 review round 1: R-2c's row-house review, which reads the
+    attached building's units, made the box ask a bank and a detached house how many units the attached building
+    has). A review that may hold for the use is still asked."""
+    uses = {"bank": "Bank", "one_family_attached": "One-family dwelling, attached"}
+    rule = {"id": "X.side", "kind": "rule", "check": "side_yard_larger >= 10",
+            "review_when": [{"when": 'use == "one_family_attached" and dwelling_units < attached_units_in_building',
+                             "reason": "r"}]}
+    assert "attached_units_in_building" not in check.follow_up_facts([rule], "bank", uses)
+    assert "attached_units_in_building" in check.follow_up_facts([rule], "one_family_attached", uses)
+    # the real rulebook: only the attached use is asked the building's units
+    for use, asked in (("bank", False), ("one_family_detached", False), ("one_family_attached", True)):
+        assert ("attached_units_in_building" in options["follow_ups"]["R-2c"][use]) is asked, use
