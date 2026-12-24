@@ -314,6 +314,80 @@ def test_every_name_the_repos_gitignore_files_ignore_is_a_generated_name():
     assert paths >= 5
 
 
+ITHACA = "regulations/jurisdictions/new_york/ithaca_city"
+# what an editor or Office writes beside a file it has open (GOD-191; rulebook.open_beside)
+OPEN_BESIDE_NAMES = ("~$haca_city_rules.xlsx", "~$x.xlsx", "can_tighten.yaml~", "#can_tighten.yaml#")
+
+
+def test_office_and_editor_files_are_the_names_left_out_and_no_others():
+    """GOD-191: Excel's and Word's owner file "~$name", a backup "name~" and an autosave "#name#" are left out by the
+    one helper, through generated_name (the listings and the repo walk) and in place_files and shared_files; a name
+    merely holding those characters is not."""
+    from rule_format import rulebook
+    for name in OPEN_BESIDE_NAMES:
+        assert rulebook.open_beside(name) and rulebook.generated_name(name), name
+    for name in ("ithaca_city_rules.xlsx", "a~b.yaml", "#", "#notes.md", "notes#.md", "$x.xlsx", "x~$y.xlsx",
+                 "~$apter_05.yaml", "~$x.jsonl", "~$x"):     # a "~$" name a reader finds by its suffix still counts
+        assert not rulebook.open_beside(name) and not rulebook.generated_name(name), name
+
+
+def test_an_excel_owner_file_beside_ithacas_rules_leaves_its_certificates_current(tmp_path_factory):
+    """GOD-191: opening regulations/.../ithaca_city_rules.xlsx in Excel writes "~$haca_city_rules.xlsx" beside it;
+    place_files and the folder listing counted it, so every Ithaca zoning certificate read as stale (zoning refused)
+    while the spreadsheet was open and after. In a copy of the Ithaca folder, published, the owner file (and an
+    editor's backup and autosave, in the folder and one under it) leaves every certificate current and frozen() gives
+    no problems."""
+    repo = _copy_repo(tmp_path_factory.mktemp("ithaca") / "repo")
+    for f in (REPO / ITHACA).rglob("*"):
+        if f.is_file() and not published._generated(f.relative_to(REPO)):
+            shutil.copyfile(f, repo / f.relative_to(REPO))
+    code, said = _run(repo, ITHACA)
+    assert code == 0 and "written" in said, said
+    folder = repo / ITHACA
+    books = published.books_of(folder)
+    assert books and all(published.stale(folder, b, repo=repo) == [] for b in books)
+    dropped = [folder / n for n in OPEN_BESIDE_NAMES] + [folder / "5_zoning_rules" / "~$x.xlsx"]
+    for p in dropped:
+        p.write_bytes(b"owner")
+    try:
+        assert not any(p in published.place_files(folder) for p in dropped)
+        for b in books:
+            assert published.stale(folder, b, repo=repo) == [], b
+            assert published.frozen(folder, b, repo=repo)["problems"] == [], b
+    finally:
+        for p in dropped:
+            p.unlink()
+
+
+def test_an_office_owner_file_in_the_shared_folders_leaves_a_certificate_current(copy):
+    """Review round 1 of GOD-191: an owner file beside a shared file every check reads (regulations/ outside any
+    place, docs/research/) is left out by shared_files as by the listings."""
+    dropped = [copy / "regulations/document_extraction_guide/~$drafting_rules.docx", copy / "docs/research/~$x.docx",
+               copy / "docs/research/notes.md~", copy / "regulations/document_extraction_guide/#notes.md#"]
+    for p in dropped:
+        p.write_bytes(b"owner")
+    try:
+        assert not any(p in published.shared_files(copy) for p in dropped)
+        assert published.stale(copy / MAINE, repo=copy) == []
+    finally:
+        for p in dropped:
+            p.unlink()
+    assert published.stale(copy / MAINE, repo=copy) == []
+
+
+def test_a_tilde_dollar_yaml_in_a_rule_files_folder_still_makes_the_certificate_stale(copy):
+    """Review round 1 of GOD-191: the compile finds a rulebook's rule files by their suffix (rule_files_problems), so
+    a "~$" name ending in .yaml is read and must count: never a certificate current while a fresh compile differs."""
+    stray = copy / BC / "5_building_code_rules/drafted/general/~$apter_05.yaml"
+    assert stray.parent.is_dir()
+    stray.write_bytes(b"rules: []\n")
+    try:
+        assert published.stale(copy / BC, repo=copy) != []
+    finally:
+        stray.unlink()
+    assert published.stale(copy / BC, repo=copy) == []
+
+
 def test_a_rhino_lock_beside_a_model_leaves_mains_certificate_current(copy):
     models = copy / "test_data/host_conformance/models"
     lock = models / "01_box_house.rhl"

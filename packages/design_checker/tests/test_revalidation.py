@@ -718,14 +718,73 @@ def test_the_revit_failure_card_knows_the_checkers_restart_and_re_validating_wor
 
 
 def test_the_names_every_walk_leaves_out_are_one_rule_in_watched_and_rulebook():
-    """rulebook re-exports watched.py's GENERATED_NAMES, GENERATED_SUFFIXES, PUBLISHED_SUFFIX and generated_name, the
-    very objects: an edit of one (#656 adds Office owner files to generated_name) can't leave the other behind."""
+    """rulebook re-exports watched.py's GENERATED_NAMES, GENERATED_SUFFIXES, PUBLISHED_SUFFIX and generated_name, and
+    #656's OFFICE_SUFFIXES and open_beside, the very objects: an edit of one can't leave the other behind."""
     from rule_format import rulebook, watched
-    for name in ("GENERATED_NAMES", "GENERATED_SUFFIXES", "PUBLISHED_SUFFIX", "generated_name"):
+    for name in ("GENERATED_NAMES", "GENERATED_SUFFIXES", "PUBLISHED_SUFFIX", "generated_name", "OFFICE_SUFFIXES",
+                 "open_beside"):
         assert getattr(rulebook, name) is getattr(watched, name), name
+    assert revalidation.open_beside is watched.open_beside
     assert published._left_out is watched.generated_name
     text = (REPO / "packages/rule_format/rule_format/rulebook.py").read_text(encoding="utf-8")
     assert "def generated_name" not in text and "GENERATED_NAMES = " not in text      # one copy only
+    assert "def open_beside" not in text and "OFFICE_SUFFIXES = " not in text
+    assert "def _open_beside" not in (REPO / "packages/rule_format/rule_format/watched.py").read_text(encoding="utf-8")
+
+
+def test_an_excel_owner_file_and_what_the_watch_always_left_out_of_the_code_are_both_left_out(tmp_path):
+    """#653 with #656: one rule, watched.generated_name (open_beside within it), leaves out Excel's "~$a.xlsx" (and a
+    backup, an autosave) in rulebook's walks and the worker's watch alike, and the watch of the code (packages/) still
+    leaves out what it always did (compiled code, caches, the tests, hidden files); a "~$" name the compile reads by
+    its suffix is still watched, and so is a folder named "old~" (open_beside is of file names)."""
+    from rule_format import rulebook, watched
+    for name in ("~$a.xlsx", "~$ithaca_city_rules.xlsx", "notes.yaml~", "#notes.yaml#"):
+        assert watched.generated_name(name) and rulebook.generated_name(name), name
+    for name in ("~$x.yaml", "a.yaml", "a.xlsx"):
+        assert not watched.generated_name(name) and not rulebook.generated_name(name), name
+    code = tmp_path / "packages" / "pkg"
+    for folder in ("tests", "__pycache__", "x.egg-info", ".pytest_cache"):
+        (code / folder).mkdir(parents=True)
+        (code / folder / "a.yaml").write_text("x\n", encoding="utf-8")
+    kept = ("a.py", "a.yaml", "~$x.yaml", "old~/a.yaml", "#old#/a.yaml")
+    for folder in ("old~", "#old#"):
+        (code / folder).mkdir()
+    for name in kept + ("~$a.xlsx", "notes.yaml~", "#notes.yaml#", "m.pyc", "m.pyo", "w.tmp", ".lock"):
+        (code / name).write_text("x\n", encoding="utf-8")
+    got = sorted(f.relative_to(tmp_path).as_posix() for f in watched.watched_files(tmp_path))
+    assert got == sorted(f"packages/pkg/{n}" for n in kept)
+
+
+def test_the_watch_holds_every_file_of_the_law_a_certificate_counts_and_no_rule_of_its_own(tmp_path):
+    """The law's files the worker watches are exactly those a certificate counts (published._folder_inputs:
+    place_files and shared_files), by one rule in watched.py (UNCERTIFIED_FOLDERS, uncertified_name): a rule file in
+    a "build/" (or "tests/", "__pycache__/", ".x/", "old~/") is certified and watched both, never certified unwatched,
+    which says restart for every law, every time (review of the #656 merge); the certificates' folder, a hidden file
+    and an Excel owner file are neither."""
+    from rule_format import watched
+    place = tmp_path / "regulations" / "jurisdictions" / "somewhere" / "place"
+    research = tmp_path / "docs" / "research"
+    files = [place / n for n in ("rules.yaml", "~$x.yaml", "build/x.yaml", "tests/x.yaml", "__pycache__/x.yaml",
+                                 ".hidden/x.yaml", "x.egg-info/x.yaml", "old~/x.yaml", "bin/m.pyc", "w.tmp",
+                                 "stray.published.json", "~$a.xlsx", "notes.yaml~", ".lock",
+                                 "7_published_rulebooks/R-1b.published.json")]
+    files += [research / n for n in ("report.md", "build/r.md", "~$r.docx")]
+    shared = tmp_path / "regulations" / "topics"         # the shared law, outside any place (published.shared_files)
+    files += [shared / n for n in ("topics.yaml", "build/t.yaml", "7_published_rulebooks/s.yaml")]   # rounds 3, 4
+    for f in files:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("x\n", encoding="utf-8")
+    certified = published._folder_inputs(place, tmp_path)
+    held = {f.relative_to(tmp_path).as_posix() for f in watched.watched_files(tmp_path)}
+    assert held == certified
+    assert "regulations/jurisdictions/somewhere/place/build/x.yaml" in held
+    assert "docs/research/build/r.md" in held and "regulations/topics/build/t.yaml" in held
+    # a shared file is certified in any folder (shared_files), so watched in any: a "7_published_rulebooks" is a law
+    # folder's certificates only (round 4: leaving it out of the shared hid a report a rule cites from the certificate)
+    assert "regulations/topics/7_published_rulebooks/s.yaml" in held
+    assert "regulations/jurisdictions/somewhere/place/7_published_rulebooks/R-1b.published.json" not in held
+    assert not any(n.endswith(("~$a.xlsx", "notes.yaml~", ".lock", "R-1b.published.json", "~$r.docx")) for n in held)
+    assert published.PUBLISHED in watched.UNCERTIFIED_FOLDERS
 
 
 def test_the_pane_line_of_each_restart_reads_without_brackets_or_a_second_colon():

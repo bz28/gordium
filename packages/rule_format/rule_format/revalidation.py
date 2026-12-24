@@ -17,8 +17,8 @@ behind its back.
   once and keeps (lru_caches over records files, a place's settings, files read as a module is imported), while a
   publish validates the files on disk now. So the worker re-validates only the certificates that are missing or stale
   against the files it started with. Once any of Gordium's files changes on disk after start() (every file under
-  packages/ but the tests, under regulations/ and under docs/research/; what Python and the tools write there left
-  out: compiled code, caches, the certificates, the publishing lock), or can't be read, it never publishes again and
+  packages/ but the tests, what Python and the tools write there left out (compiled code, caches); under regulations/
+  and docs/research/ every file a certificate counts, and more: watched.py, UNCERTIFIED_FOLDERS), or can't be read, it never publishes again and
   every law, current or not, is one needs-review item saying to restart (CHANGED): rules are never checked by a
   worker holding another version of the code or of the law. The look is every watched file's size and time (its
   bytes read only where one differs), at most once every LOOKED_S, and once a change is found it stands; before any
@@ -44,7 +44,7 @@ from pathlib import Path
 from . import published
 from . import watched
 from .rulebook import REPO
-from .watched import OFFICE, WATCHED, WRITTEN, _open_beside  # noqa: F401  (the watch: watched.py)
+from .watched import OFFICE_SUFFIXES, WATCHED, WRITTEN, open_beside  # noqa: F401  (the watch: watched.py)
 
 RUNNING = "running"
 FAILED = "failed"
@@ -163,7 +163,7 @@ def status(folder, book, problems, hashes: dict | None = None) -> dict | None:
                 # (but what Office or an editor writes beside an open file, which no check reads and the watch
                 # leaves out: an Excel owner file a certificate's place folder counts until GOD-191, #656)
                 other = sorted(n for n, h in (hashes or {}).items()
-                               if files is not None and not _open_beside(n.rsplit("/", 1)[-1])
+                               if files is not None and not open_beside(n.rsplit("/", 1)[-1])
                                and (files.get(n) or (None, None, None))[2] != h)
                 if other and not pending:
                     _state["changed"] = other

@@ -9,8 +9,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 
-# folder listings a published law's certificate keeps (rule_format/published.py): one rule for both, so a certificate
-# never leaves out a name this walk could see, and publishing never changes what it sees.
+# The names no file of the repo's own (generated_name): the walk of the repo (rulebook.repo_file_names) skips them, and
+# so do the folder listings a published law's certificate keeps (rule_format/published.py): one rule for both, so a
+# certificate never leaves out a name this walk could see, and publishing never changes what it sees.
 # Every name the repo's .gitignore files ignore is one (test_published pins it): Rhino's lock and backup files beside
 # an open model (review round 2) are no more the repo's than a Python cache. Except a name Python can import: a
 # compiled module (.pyd, .pyc) beside a validator's .py is imported in its place, so it must change the listing
@@ -34,35 +35,74 @@ PUBLISHED_SUFFIX = ".published.json"
 GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak", "_five_facts_check_answer.json")
 
 
-def generated_name(name: str) -> bool:
+# the documents Office writes an owner file "~$name" beside while open (it keeps the document's own suffix)
+OFFICE_SUFFIXES = (".xlsx", ".xlsm", ".xls", ".docx", ".docm", ".doc", ".pptx", ".ppt")
+
+
+def open_beside(name: str) -> bool:
+    """Whether a name is what an editor or Office writes beside a file it has open, never read by a check (GOD-191):
+    Excel's and Word's owner file "~$name" of an Office document (written while regulations/.../ithaca_city_rules.xlsx
+    is open, and often left after), an editor's backup "name~" and an autosave "#name#". The one list of them:
+    published.place_files and shared_files, the folder listings (published._listing), the repo walk
+    (rulebook.repo_file_names, through generated_name) and the worker's watch (watched_files, revalidation.status) all
+    leave them out, so opening a spreadsheet never makes a certificate stale or the worker restart. Never a name the
+    compile can read: it finds rule, label and text files by their suffix (.yaml, .jsonl), so a "~$" name with any
+    other suffix than an Office document's still counts (review round 1: "~$x.yaml" in a rule files folder is read by
+    rule_files_problems, so it must make the certificate stale), and "name~" and "#name#" end in no suffix any reader
+    looks for."""
+    return (name.startswith("~$") and name.lower().endswith(OFFICE_SUFFIXES)) or name.endswith("~") \
+        or (len(name) > 1 and name.startswith("#") and name.endswith("#"))
+
+
+def tool_made(name: str) -> bool:
+    """A file or folder a tool makes as it runs, or publish writes (GENERATED_NAMES, GENERATED_SUFFIXES, hidden names)."""
     return name.startswith(".") or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES)
+
+
+def generated_name(name: str) -> bool:
+    return tool_made(name) or open_beside(name)
 
 
 WATCHED = ("packages", "regulations", "docs/research")      # what the worker holds read: its code, the law, the reports
 WRITTEN = (".pyc", ".pyo", ".tmp")                          # what Python and publish write beside them (never read)
-# what an editor or Office writes beside a file it has open (never read): Excel's and Word's owner file "~$name", a
-# backup "name~", an autosave "#name#" (the rules spreadsheet, regulations/.../ithaca_city_rules.xlsx, is opened to read)
-# only Office's own names: a "~$x.yaml" is read by the rule compile by its suffix (#656), so it is watched
-OFFICE = (".xlsx", ".xls", ".xlsm", ".docx", ".docm", ".doc", ".pptx", ".ppt")
+LAW = ("regulations", "docs/research")                      # of WATCHED, the files a certificate counts by folder
+
+# What no certificate counts of the law (LAW), one rule for the certificates (published.place_files, shared_files,
+# _folder_inputs, _shared) and the worker's watch, so the two can't drift apart: in a law folder (under JURISDICTIONS)
+# the folder publish writes (its certificates), and anywhere by file name a hidden file (a publish's lock and
+# temporary files) and what an editor or Office writes beside a file it has open. Every other file there is
+# certified, in whatever folder it is (a "build/", "tests/" or ".x/" of rule files too: the compile finds rule files
+# by their suffix; and the shared files, regulations/ outside JURISDICTIONS and docs/research/, in any folder at all),
+# so the watch walks every other folder of the law; else a certified file it doesn't hold says restart for every law,
+# every time (review of the #656 merge).
+UNCERTIFIED_FOLDERS = ("7_published_rulebooks",)
+JURISDICTIONS = "regulations/jurisdictions"
 
 
-def _open_beside(name: str) -> bool:
-    """Office's owner file "~$name.xlsx" (Office suffixes only), an editor's backup "name~" or autosave "#name#"."""
-    return (name.startswith("~$") and name.lower().endswith(OFFICE)) or name.endswith("~") or \
-        (len(name) > 1 and name.startswith("#") and name.endswith("#"))
+def uncertified_name(name: str) -> bool:
+    """A file name of the law no certificate counts (UNCERTIFIED_FOLDERS)."""
+    return name.startswith(".") or open_beside(name)
 
 
 def watched_files(repo: Path = REPO) -> list[Path]:
-    """What the worker holds read: every file under WATCHED but the tests and what Python and the tools write there
-    (compiled code, caches, build records, the certificates and the publishing lock: generated_name, WRITTEN), and what
-    an editor or Office writes beside a file it has open."""
+    """What the worker holds read: of the law (LAW), every file a certificate counts (all but UNCERTIFIED_FOLDERS and
+    uncertified_name); of the code (packages/), every file but the tests and what Python and the tools write there
+    (compiled code, caches, build records: generated_name, WRITTEN), and what an editor or Office writes beside a file
+    it has open."""
     out = []
     for top in WATCHED:
+        law = top in LAW
         for dirpath, dirs, names in os.walk(repo / top):
-            # never into a folder of what tools make (a __pycache__, .pytest_cache, the certificates) or the tests
-            dirs[:] = [d for d in dirs if d != "tests" and not generated_name(d) and not d.endswith(".egg-info")]
-            out += [Path(dirpath) / n for n in names if not generated_name(n) and not n.endswith(WRITTEN)
-                    and not _open_beside(n)]
+            if law:
+                if Path(dirpath).is_relative_to(repo / JURISDICTIONS):
+                    dirs[:] = [d for d in dirs if d not in UNCERTIFIED_FOLDERS]
+                out += [Path(dirpath) / n for n in names if not uncertified_name(n)]
+                continue
+            # never into a folder of what tools make (a __pycache__, .pytest_cache) or the tests (open_beside is of
+            # file names only: a folder "old~" is walked)
+            dirs[:] = [d for d in dirs if d != "tests" and not tool_made(d) and not d.endswith(".egg-info")]
+            # (generated_name leaves out what an editor or Office writes beside an open file too: open_beside)
+            out += [Path(dirpath) / n for n in names if not generated_name(n) and not n.endswith(WRITTEN)]
     return out
 
 
