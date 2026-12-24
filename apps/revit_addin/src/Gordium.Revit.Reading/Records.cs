@@ -157,6 +157,17 @@ public sealed record DrawnFeature(string Kind, string UniqueId, string Name, str
 
     /// <summary>The linked model it is drawn in (its name), or null: this model (S1).</summary>
     public string? Linked { get; init; }
+
+    /// <summary>The level it stands on (a stair's base level; a railing's own, or its stair's), by name, or null: not
+    /// read (GOD-82: the Setup form lists the stairs and railings found by level).</summary>
+    public string? Level { get; init; }
+
+    /// <summary>That level's elevation (Revit's internal feet), to list the levels bottom up; null: not read.</summary>
+    public double? LevelElevation { get; init; }
+
+    /// <summary>A stair drawn in Stairs that isn't a Revit Stair (an in-place or loaded family): listed, but Gordium's
+    /// stair read doesn't measure it (<see cref="Marks.AllStairs"/>: "drawn as a Revit stair"), said so (GOD-82).</summary>
+    public bool NotRevitStair { get; init; }
 }
 
 /// <summary>A bed drawn in a room: the room's <c>UniqueId</c>, and the family and type names that say it is a bed.</summary>

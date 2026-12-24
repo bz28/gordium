@@ -32,6 +32,10 @@ public sealed record MoreFact(SetupField Field, string Title)
     /// draws its kind (GOD-88), said under it; null otherwise.</summary>
     public string? DrawnAgainst { get; init; }
 
+    /// <summary>What Gordium found of the kind a "these are all the stairs / guards and handrails" tick states, listed
+    /// beside it by level (GOD-82); null for every other fact. It never answers the tick.</summary>
+    public FoundList? Found { get; init; }
+
     /// <summary>Another fact on step 4 whose answer alone settles exactly the rules this one's does, by its name on the
     /// screen (null: none), and whether more do (T10: "settles 62 rules" twice was one set of 62).</summary>
     public string? SameAs { get; init; }
@@ -109,6 +113,9 @@ public static class MoreFacts
             // a "no stairs" Yes while stairs are drawn: said, never hidden nor cleared (GOD-88)
             if (NoneTicksDrawn.ContradictedWords(f, screen.NoneDrawn, draft) is { } drawnAgainst)
                 item = item with { DrawnAgainst = drawnAgainst };
+            // the stairs or railings found, listed beside "These are all …" so it isn't answered blind (GOD-82)
+            if (screen.Found.TryGetValue(f.Mark.Guid, out var found))
+                item = item with { Found = found };
             // taken from the model by the last check: nothing for an answer to settle, so no count
             if (Key(f.Mark) is not { } fact || screen.ModelSettled.Contains(fact) || screen.SettleRules is not { } counts)
             {

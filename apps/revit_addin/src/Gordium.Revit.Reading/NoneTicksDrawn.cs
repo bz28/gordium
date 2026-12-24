@@ -15,6 +15,10 @@ public static class NoneTicksDrawn
     /// <summary>A railing the Setup read lists that no stair hosts (a guard, as <see cref="HasNone"/> reads one).</summary>
     public const string Guard = "guard";
 
+    /// <summary>A railing the Setup read lists that a stair hosts (its handrail, GOD-82): listed beside "These are all the
+    /// guards and handrails", never counted as a guard.</summary>
+    public const string Handrail = "handrail";
+
     /// <summary>The ticks this applies to: the description's own lists (stairs, doors, guards).</summary>
     public static IReadOnlyList<MarkDefinition> Ticks { get; } = [Marks.NoStairs, Marks.NoDoors, Marks.NoGuards];
 
