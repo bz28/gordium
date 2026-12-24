@@ -76,8 +76,15 @@ internal sealed class MoreFactsStep : ISetupStep
     private string Search => _open.FirstOrDefault(k => k.StartsWith(SearchKey, StringComparison.Ordinal))?[SearchKey.Length..] ?? "";
 
     /// <summary>Every row a search can hide, with its words, and the topic it sits in.</summary>
-    private readonly List<(W.FrameworkElement Row, string Title, C.Expander Topic)> _rows = [];
-    private readonly List<(C.Expander Topic, string Key, bool Default)> _topics = [];
+    private readonly List<(W.FrameworkElement Row, string Title, C.Expander Topic, SetupField Field)> _rows = [];
+    private readonly List<(C.Expander Topic, string Key, bool Default, C.TextBlock Count, string Words)> _topics = [];
+
+    /// <summary>"Unanswered only" ticked (GOD-60), kept in the form's open set across redraws.</summary>
+    internal const string UnansweredKey = "facts.unanswered";
+    internal const string UnansweredTag = "setup.facts.unanswered";
+    internal const string TopicCountTag = "setup.facts.topic_count";
+
+    private bool UnansweredOnly => _open.Contains(UnansweredKey);
     private readonly List<W.UIElement> _noneParts = [];
     // "Use what the model shows" when it answers a reading of none, and what's said in its place while a search hides
     // lines (GOD-97 review round 3)
@@ -133,7 +140,7 @@ internal sealed class MoreFactsStep : ISetupStep
             {
                 var row = (W.FrameworkElement)FactRow(f);
                 body.Children.Add(row);
-                _rows.Add((row, f.Title, topic));
+                _rows.Add((row, f.Title, topic, f.Field));
             }
             first = false;
         }
@@ -148,6 +155,7 @@ internal sealed class MoreFactsStep : ISetupStep
     {
         var head = new C.DockPanel { LastChildFill = true };
         var count = Muted(FactTopics.CountWords(answered, facts));
+        count.Tag = TopicCountTag;
         count.VerticalAlignment = W.VerticalAlignment.Center;
         C.DockPanel.SetDock(count, C.Dock.Right);
         head.Children.Add(count);
@@ -174,7 +182,7 @@ internal sealed class MoreFactsStep : ISetupStep
             _open.Remove(TopicKey(name));
             _open.Add(TopicShutKey(name));
         });
-        _topics.Add((fold, name, first));
+        _topics.Add((fold, name, first, count, FactTopics.CountWords(answered, facts)));
         Children.Add(Card(fold, top: 10));
         return (fold, inside);
     }
@@ -200,7 +208,25 @@ internal sealed class MoreFactsStep : ISetupStep
         var grid = new C.Grid();
         grid.Children.Add(box);
         grid.Children.Add(hint);
-        return grid;
+        // "Unanswered only" beside the search (GOD-60, Ben's review of Dec 21: a filter, not bookmarks): the facts not
+        // answered yet, the topics' counts following what is shown; nothing drawn again
+        var only = new C.CheckBox
+        {
+            Content = FactTopics.UnansweredOnlyWords, IsChecked = UnansweredOnly, Margin = new W.Thickness(0, 6, 0, 0), Tag = UnansweredTag,
+            HorizontalAlignment = W.HorizontalAlignment.Left,
+        };
+        only.Click += (_, _) =>
+        {
+            if (only.IsChecked == true)
+                _open.Add(UnansweredKey);
+            else
+                _open.Remove(UnansweredKey);
+            Filter();
+        };
+        var both = new C.StackPanel();
+        both.Children.Add(grid);
+        both.Children.Add(only);
+        return both;
     }
 
     /// <summary>The search applied: a row shows when its question matches; a topic shows (open) when any of its rows
@@ -209,17 +235,22 @@ internal sealed class MoreFactsStep : ISetupStep
     private void Filter()
     {
         var search = Search;
-        var any = search.Trim().Length > 0;
+        var only = UnansweredOnly;
+        // a search typed, or "Unanswered only": lines hidden, so what states lines on screen only hides too (GOD-60)
+        var any = search.Trim().Length > 0 || only;
         _filtering = true;
         try
         {
-            foreach (var (row, title, _) in _rows)
-                row.Visibility = FactTopics.Matches(title, search) ? W.Visibility.Visible : W.Visibility.Collapsed;
+            // the question and the law it answers, with the words an architect may use for it (GOD-61)
+            foreach (var (row, title, _, field) in _rows)
+                row.Visibility = FactTopics.Shown(field, title, search, only, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
             var shown = 0;
-            foreach (var (topic, name, first) in _topics)
+            foreach (var (topic, name, first, count, words) in _topics)
             {
                 var hits = _rows.Count(r => ReferenceEquals(r.Topic, topic) && r.Row.Visibility == W.Visibility.Visible);
                 shown += hits;
+                // the count follows what is shown (GOD-60): "2 of 5 shown" while lines are hidden, else the topic's own
+                count.Text = any ? FactTopics.ShownWords(hits, _rows.Count(r => ReferenceEquals(r.Topic, topic))) : words;
                 ((W.FrameworkElement)topic.Parent).Visibility = !any || hits > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
                 topic.IsExpanded = any ? hits > 0 : first ? !_open.Contains(TopicShutKey(name)) : _open.Contains(TopicKey(name));
             }
@@ -235,7 +266,10 @@ internal sealed class MoreFactsStep : ISetupStep
             if (_noneHidden is not null)
                 _noneHidden.Visibility = any && _noneParts.Count > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
             if (_noMatch is not null)
+            {
+                _noMatch.Text = only && search.Trim().Length == 0 ? FactTopics.AllAnsweredWords : FactTopics.NoMatchWords;
                 _noMatch.Visibility = any && shown == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+            }
         }
         finally
         {
@@ -291,7 +325,7 @@ internal sealed class MoreFactsStep : ISetupStep
         {
             var row = (W.FrameworkElement)ChecklistRow(i);
             card.Children.Add(row);
-            _rows.Add((row, i.Title, topic));
+            _rows.Add((row, i.Title, topic, i.Field));
         }
         if (items.Count > BuildingChecklist.Shown)
         {
@@ -300,7 +334,7 @@ internal sealed class MoreFactsStep : ISetupStep
             {
                 var row = (W.FrameworkElement)ChecklistRow(i);
                 rest.Children.Add(row);
-                _rows.Add((row, i.Title, topic));
+                _rows.Add((row, i.Title, topic, i.Field));
             }
             var more = items.Count - BuildingChecklist.Shown;
             var fold = new C.Expander
@@ -539,7 +573,39 @@ internal sealed class MoreFactsStep : ISetupStep
             stack.Children.Add(_c.Control(f, shown, chosen));
             row.Children.Add(stack);
         }
-        return row;                                // no problem line: SetupSteps.MoreFields asks only fields without one
+        // an unfamiliar question's "What's this?" fold under it (GOD-56): what it asks, an example, how to answer
+        if (FactHelp.Of(f.Mark) is not { } help)
+            return row;                            // no problem line: SetupSteps.MoreFields asks only fields without one
+        var withHelp = new C.StackPanel();
+        withHelp.Children.Add(row);
+        withHelp.Children.Add(HelpFold(f.Mark, help));
+        return withHelp;
+    }
+
+    /// <summary>A help fold's open key: closed until opened, kept across redraws.</summary>
+    internal static string HelpKey(MarkDefinition mark) => "facts.help:" + mark.Guid.ToString("N");
+
+    internal const string HelpTag = "setup.more_facts.help";
+
+    /// <summary>"What's this?" under a question (GOD-56): what it asks, an example, how to answer it as the checker
+    /// reads each answer, and the section it comes from (<see cref="FactHelp"/>). Folded until opened.</summary>
+    private W.UIElement HelpFold(MarkDefinition mark, FactHelpText help)
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
+        inside.Children.Add(Muted(help.Asks, top: 2, wrap: true));
+        inside.Children.Add(Muted("Example: " + help.Example, top: 4, wrap: true));
+        inside.Children.Add(Words(help.Answer, Caption, wrap: true, top: 4));
+        inside.Children.Add(Muted(help.Law, top: 4, wrap: true));
+        var key = HelpKey(mark);
+        var fold = new C.Expander
+        {
+            Header = Words(FactHelp.Heading, Caption, semibold: true), Content = inside, IsExpanded = _open.Contains(key),
+            Margin = new W.Thickness(0, 4, 0, 0), Tag = HelpTag,
+        };
+        W.Automation.AutomationProperties.SetName(fold, $"{FactHelp.Heading} {mark.Name}");
+        fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(key));
+        fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(key));
+        return fold;
     }
 
     /// <summary>The screen's tags (the renders find them by them).</summary>

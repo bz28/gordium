@@ -117,6 +117,59 @@ public static class FactTopics
         return (draft.Chosen(field.Mark) ?? held) is { Length: > 0 };
     }
 
+    /// <summary>Words an architect may search by that the law says otherwise (GOD-61, Ben's review of Dec 21: "B&amp;B",
+    /// "lodging", "alteration"): a word typed matches a fact that holds it or any of its other words. Data: a word
+    /// added is one line.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> Synonyms { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["b&b"] = ["bed and breakfast", "bed-and-breakfast"],
+        ["bnb"] = ["bed and breakfast", "bed-and-breakfast"],
+        ["lodging"] = ["bed and breakfast", "bed-and-breakfast", "rooms let", "boarding", "sleeping unit", "transient"],
+        ["inn"] = ["bed and breakfast", "bed-and-breakfast"],
+        ["alteration"] = ["alteration", "existing building", "work area"],
+        ["renovation"] = ["alteration", "existing building", "work area"],
+        ["sprinkler"] = ["sprinkler", "nfpa 13"],
+        ["handrail"] = ["handrail", "guard", "railing"],
+        ["railing"] = ["handrail", "guard", "railing"],
+        ["adu"] = ["accessory dwelling unit"],
+    };
+
+    /// <summary>What a fact's search reads (GOD-61): its question and the law it answers (the mark's description), so
+    /// "1004.5" or "lodging" finds it, not only words of the question.</summary>
+    public static string SearchText(SetupField field, string title)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(title);
+        return title + "\n" + field.Law;
+    }
+
+    /// <summary>Whether a fact's search text matches: every word typed found in it, or one of that word's other words
+    /// (<see cref="Synonyms"/>); case ignored; an empty search matches every fact.</summary>
+    public static bool MatchesText(string text, string? search)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (string.IsNullOrWhiteSpace(search))
+            return true;
+        return search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                     .All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase)
+                               || Synonyms.TryGetValue(w, out var others) && others.Any(o => text.Contains(o, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>Whether a fact is shown under the search and "Unanswered only" (GOD-60): it matches, and, with the
+    /// filter on, holds no answer (<see cref="Answered"/>); an answer chosen in the form hides it too.</summary>
+    public static bool Shown(SetupField field, string title, string? search, bool unansweredOnly, SetupDraft draft) =>
+        MatchesText(SearchText(field, title), search) && !(unansweredOnly && Answered(field, draft ?? throw new ArgumentNullException(nameof(draft))));
+
+    /// <summary>The "Unanswered only" box's words.</summary>
+    public const string UnansweredOnlyWords = "Unanswered only";
+
+    /// <summary>Said when "Unanswered only" hides every fact the search matches.</summary>
+    public const string AllAnsweredWords = "Every fact here is answered.";
+
+    /// <summary>A topic's line while a search or "Unanswered only" hides some of its facts (GOD-60: counts follow what
+    /// is shown): "2 of 5 shown", never the whole topic's count over a part of it.</summary>
+    public static string ShownWords(int shown, int facts) => $"{shown} of {facts} shown";
+
     /// <summary>The search box's hint.</summary>
     public const string SearchHint = "Search the facts";
 

@@ -3,6 +3,7 @@ using static Gordium.Revit.Addin.SetupControls;
 using static Gordium.Revit.Addin.SetupView;
 using W = System.Windows;
 using C = System.Windows.Controls;
+using M = System.Windows.Media;
 
 namespace Gordium.Revit.Addin;
 
@@ -26,7 +27,6 @@ internal static class SetupFrame
 
     /// <summary>A summary row, its Edit link, and the code books row while it must be confirmed again.</summary>
     internal const string SummaryRowTag = "setup.summary.row";
-    internal const string EditTag = "setup.summary.edit";
     internal const string ConfirmRowTag = "setup.summary.confirm";
 
     /// <summary>A summary row's dot: filled when its step is done, hollow when partly (the design pass, screen 6).</summary>
@@ -144,17 +144,24 @@ internal static class SetupFrame
         return chip;
     }
 
-    private static C.Border Row(SetupPage page, ISetupStep step, Action<SetupPage> edit)
+    /// <summary>A summary row's whole-row button (GOD-57): a click anywhere on it, Enter or Space opens its step.</summary>
+    internal const string OpenRowTag = "setup.summary.open";
+
+    /// <summary>One step's row (GOD-57, Ben's review of Dec 21): the whole row opens its step, by a click anywhere on it
+    /// or Enter or Space, with no separate Edit link; a row that needs confirming only opens its step, never confirms
+    /// it there. A chevron at its right says it opens.</summary>
+    private static C.Button Row(SetupPage page, ISetupStep step, Action<SetupPage> edit)
     {
         var confirm = step.NeedsConfirm;
         var line = new C.DockPanel();
-        var link = CauseCardsView.Link(confirm ? "Confirm" : "Edit", () => edit(page));
-        link.Tag = EditTag;
-        link.VerticalAlignment = W.VerticalAlignment.Top;
-        link.Margin = new W.Thickness(10, 0, 0, 0);
-        W.Automation.AutomationProperties.SetName(link, (confirm ? "Confirm " : "Edit ") + step.Name);
-        C.DockPanel.SetDock(link, C.Dock.Right);
-        line.Children.Add(link);
+        var chevron = new W.Shapes.Path
+        {
+            Data = M.Geometry.Parse("M 0 0 L 4 4 L 0 8"), StrokeThickness = 1.5, VerticalAlignment = W.VerticalAlignment.Center,
+            Margin = new W.Thickness(10, 0, 2, 0),
+        };
+        chevron.SetResourceReference(W.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);
+        C.DockPanel.SetDock(chevron, C.Dock.Right);
+        line.Children.Add(chevron);
         // a dot per row, neutral (the design pass, screen 6): filled in the accent when the step is done, a hollow ring when
         // partly; never green or a ✓, a step done is no pass
         var dot = new W.Shapes.Ellipse { Width = 8, Height = 8, Margin = new W.Thickness(0, 4, 8, 0), VerticalAlignment = W.VerticalAlignment.Top,
@@ -187,7 +194,23 @@ internal static class SetupFrame
             row.CornerRadius = new W.CornerRadius(0);
             row.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         }
-        W.Automation.AutomationProperties.SetName(row, step.Name + (step.Done ? ", done: " : ", partly done: ") + step.SummaryLine + (confirm ? ". " + SetupSummary.ConfirmWords : ""));
-        return row;
+        var said = step.Name + (step.Done ? ", done: " : ", partly done: ") + step.SummaryLine + (confirm ? ". " + SetupSummary.ConfirmWords : "");
+        W.Automation.AutomationProperties.SetName(row, said);
+        // the whole row a button: no look of its own (the row's), the keyboard's ring round it, the row lit on hover
+        var template = new C.ControlTemplate(typeof(C.Button)) { VisualTree = new W.FrameworkElementFactory(typeof(C.ContentPresenter)) };
+        var open = new C.Button
+        {
+            Content = row, Template = template, Tag = OpenRowTag, Cursor = W.Input.Cursors.Hand,
+            HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Margin = new W.Thickness(0),
+        };
+        open.SetResourceReference(W.FrameworkElement.FocusVisualStyleProperty, "focus.ring");
+        W.Automation.AutomationProperties.SetName(open, "Open " + said);
+        if (!confirm)
+        {
+            open.MouseEnter += (_, _) => row.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
+            open.MouseLeave += (_, _) => row.ClearValue(C.Border.BackgroundProperty);
+        }
+        open.Click += (_, _) => edit(page);
+        return open;
     }
 }

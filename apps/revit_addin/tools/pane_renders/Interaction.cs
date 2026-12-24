@@ -532,4 +532,46 @@ internal static class Interaction
         Program.Check(!open.Contains(MoreFactsStep.TopicKey(FactTopics.Building)), "GOD-49: the topic's own fold still closes it");
         window.Close();
     }
+
+    /// <summary>GOD-58 (its scroll part): a page left and shown again opens where it was left; a page never seen yet at
+    /// its top. As SetupFlow does it: the page's key in the open set, the form drawn again. More facts scrolled down,
+    /// Back to Rooms (its top), then Continue to More facts: where it was.</summary>
+    internal static void PageScrollKept(RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft)
+    {
+        var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
+        var window = Host(view, 520);
+        var open = new HashSet<string>([SetupPages.MoreFactsKey, .. FactTopics.Order.Select(MoreFactsStep.TopicKey)]);
+        SetupHandlers? h = null;
+        void Redraw() => view.RedrawSetup(SetupScreen.Build(model, sides, options, draft), draft, h!, null, open);
+        h = new SetupHandlers((m, v) => { draft.Choose(m, v); Redraw(); }, (m, v) => draft.Choose(m, v), () => { }, () => { },
+                              _ => { }, _ => { }, () => { }, () => { }, () => { }, Redraw);
+        view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h, null, open);
+        Program.Settle(view);
+        ScrollViewer Scroll() => Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
+        void Go(string? key)
+        {
+            open.RemoveWhere(k => k is SetupPages.MoreFactsKey or SetupPages.RoomsKey or SetupPages.CodeBooksKey or SetupPages.SummaryKey);
+            if (key is not null)
+                open.Add(key);
+            Redraw();
+            Program.Settle(view);
+        }
+        var more = Scroll();
+        if (more.ScrollableHeight < 200)
+        {
+            Program.Check(false, $"GOD-58: More facts is long enough to scroll ({more.ScrollableHeight:0} px)");
+            window.Close();
+            return;
+        }
+        more.ScrollToVerticalOffset(200);
+        Program.Settle(view);
+        var left = Scroll().VerticalOffset;
+        Go(SetupPages.RoomsKey);                                     // Back: Rooms & marks, never seen yet
+        Program.Check(((SetupView)Scroll().Content).Page == SetupPage.Rooms && Scroll().VerticalOffset < 1,
+                      $"GOD-58: a page never seen yet opens at its top ({Scroll().VerticalOffset:0} px)");
+        Go(SetupPages.MoreFactsKey);                                 // Continue: back to More facts
+        Program.Check(((SetupView)Scroll().Content).Page == SetupPage.MoreFacts && Math.Abs(Scroll().VerticalOffset - left) < 1,
+                      $"GOD-58: More facts opens where it was left ({left:0} px → {Scroll().VerticalOffset:0} px)");
+        window.Close();
+    }
 }
