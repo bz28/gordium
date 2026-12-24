@@ -1927,8 +1927,8 @@ public static class InteriorReader
 
     /// <summary>Whether <paramref name="room"/>, the one Revit names for the opening (its From/To Room, taken at one
     /// calculation point), is the room beside it in its wall: on one side of the wall, the same side, an inch beyond
-    /// the wall's face at the opening's middle and an inch in from each of its ends (its rough opening, else its type's
-    /// width), and no other room on the other side there. A room not read is never checked here (its rows say so). Else
+    /// the wall's face at the opening's middle and an inch in from each of its ends (its rough opening, else what is drawn of it
+    /// between the wall's faces), and no other room there. A room not read is never checked here (its rows say so). Else
     /// false, with <paramref name="unsure"/> saying why in words naming the rooms (GOD-202): never a room guessed.</summary>
     internal static bool Beside(RevitModel model, OpeningRecord rec, string room, string what,
                                 Dictionary<string, RoomPlan> plans, Func<string, string> roomName, out string? unsure)
@@ -1937,26 +1937,15 @@ public static class InteriorReader
         if (!plans.TryGetValue(room, out var mine))
             return true;
         var named = roomName(room);
-        if (RouteReader.Place(model, rec, out var why, what: what) is not { } p)
+        // where it stands in its wall only (its type's width and placement point aren't asked: review round 1, an
+        // instance-width family lost its room)
+        if (RouteReader.Place(model, rec, out var why, what: what, whereOnly: true) is not { } p)
         {
             unsure = $"Revit puts it in {named}, but where it stands in its wall isn't read ({why}), so whether it is beside {named} isn't known";
             return false;
         }
-        var t = model.InternalToShared;
         var uc = p.Centre.X * p.Along.X + p.Centre.Y * p.Along.Y;
-        double lo, hi;
-        if (rec.WallOpening is { Count: > 0 } cut)
-        {
-            var u = cut.Select(t.Apply).Select(q => q.X * p.Along.X + q.Y * p.Along.Y).ToList();
-            (lo, hi) = (u.Min(), u.Max());
-        }
-        else if (rec.TypeWidth is > 0 and var w)
-            (lo, hi) = (uc - w / 2, uc + w / 2);
-        else
-        {
-            unsure = $"Revit puts it in {named}, but neither the opening it cuts in its wall nor its type's width is read, so whether all of it is beside {named} isn't known";
-            return false;
-        }
+        var (lo, hi) = (p.Lo, p.Hi);
         var inset = Math.Min(BesideInset, (hi - lo) / 4);
         var reach = p.Thickness / 2 + GroundReader.Adjoin;
         static bool In(RoomPlan r, P2 q) => RouteReader.StrictlyInside(q, r.Outer) && !r.Holes.Any(h => RouteReader.StrictlyInside(q, h));

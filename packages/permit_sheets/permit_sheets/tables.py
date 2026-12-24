@@ -119,9 +119,10 @@ ROOM_OPENINGS = {"sleeping_room_escape_openings", "sleeping_room_compliant_openi
 
 def _rows_for(got: dict, pid=None, within=None) -> list[dict]:
     """Every item (with its row) about one opening (by its id), or about a room's openings as a whole (id None,
-    within the room): those of its openings, and the room's own about whether it has one (BCNYS 1031.2, IRC R310.1),
-    so a room with none marked carries that rule's answer, never "no row" (GOD-202: a 1031.2 bedroom with no window
-    printed NEEDS REVIEW beside the code analysis's DOES NOT COMPLY)."""
+    within the room): those of its openings (a house's RCNYS R319.1 row for a room with none marked is one of these),
+    and the room's own rule about whether it has one (BCNYS 1031.2, a rule for each sleeping room reading
+    `sleeping_room_compliant_openings`), so a room with none marked carries that rule's answer, never "no row"
+    (GOD-202: a 1031.2 bedroom with no window printed NEEDS REVIEW beside the code analysis's DOES NOT COMPLY)."""
     out = []
     for law in got["laws"]:
         for x in law["items"]:

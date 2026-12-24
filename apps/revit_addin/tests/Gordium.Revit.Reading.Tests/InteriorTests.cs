@@ -559,6 +559,29 @@ public sealed class InteriorTests
         Assert.Equal(said, Note(moved, "w1", "room"));
     }
 
+    /// <summary>Review round 1: where a window stands in its wall is read without its type's width or its placement
+    /// point (asked only of a door's clear opening): an instance-width family, a rough opening wider than the window and
+    /// a frame, or a cut off its placement point, in its own room's wall, keeps its room.</summary>
+    [Theory]
+    [InlineData("no type width")]
+    [InlineData("wide cut")]
+    [InlineData("off its point")]
+    public void A_window_whose_clear_opening_isnt_placed_keeps_its_room_beside_it(string how)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        var o = house.Openings[w];
+        house.Openings[w] = how switch
+        {
+            "no type width" => o with { TypeWidth = null },
+            "wide cut" => o with { TypeWidth = 1.0 },
+            _ => o with { Location = o.Location!.Value with { X = o.Location!.Value.X + 0.5 } },
+        };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Equal(FakeHouse.Uid("bed1"), Opening(read, "w1")!["room"]?.GetValue<string>());
+        Assert.Null(Opening(read, "w1")!["room_unsure"]);
+    }
+
     [Fact]
     public void A_window_a_partition_meets_within_its_width_is_beside_both_rooms_and_neither_room_has_it()
     {
