@@ -188,11 +188,6 @@ internal sealed class MoreFactsStep : ISetupStep
     /// none in a keystroke, one after the pause).</summary>
     internal static int FilterPasses { get; private set; }
 
-    /// <summary>The search over every fact's question: typed, the topics with a match open and the rest hide, the form
-    /// not drawn again (the keyboard stays in the box). Each keystroke keeps the text (the box, its caret, the search kept
-    /// in the open set) at once and applies it once typing pauses (<see cref="SearchPause"/>), on the box's latest text,
-    /// pasted or cleared alike; Enter, Tab, a click in the step, or the keyboard leaving the box, applies it at once
-    /// (GOD-53).</summary>
     /// <summary>Whether a part is the element or inside it (its own visual or logical parents).</summary>
     private static bool Within(W.DependencyObject element, W.DependencyObject? part)
     {
@@ -202,6 +197,11 @@ internal sealed class MoreFactsStep : ISetupStep
         return false;
     }
 
+    /// <summary>The search over every fact's question: typed, the topics with a match open and the rest hide, the form
+    /// not drawn again (the keyboard stays in the box). Each keystroke keeps the text (the box, its caret, the search kept
+    /// in the open set) at once and applies it once typing pauses (<see cref="SearchPause"/>), on the box's latest text,
+    /// pasted or cleared alike; Enter, Tab, a click in the step, or the keyboard leaving the box, applies it at once
+    /// (GOD-53).</summary>
     private W.UIElement SearchBox()
     {
         var box = new C.TextBox { Text = Search, Margin = new W.Thickness(0, 8, 0, 0), Tag = SearchTag };

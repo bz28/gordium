@@ -23,11 +23,11 @@ namespace Gordium.Revit.PaneRenders;
 /// <item>typing "alteration" a letter at a time: no search applied in any keystroke (no row, no topic changed), the box
 /// holding every letter with its caret at the end and the keyboard; after the pause, one search applied, on
 /// "alteration";</item>
-/// <item>each way of ending (the pause after typing, a paste, the box emptied, Enter, Tab, a click in the step, the
-/// keyboard taken elsewhere, within the pause) ends on the form the latest text gives when applied at once (a form drawn
+/// <item>each way of ending (the pause after typing, a paste, the box emptied, Enter, Tab, a click in the step, a click in
+/// the box itself, the keyboard taken elsewhere, within the pause) ends on the form the latest text gives when applied at once (a form drawn
 /// with that search kept); Tab never leaves the keyboard on a line the search hides, with a match after the box or none
 /// (review round 2); a click in the step within the pause is spent on the search, never opening or shutting the fold it
-/// landed on (review round 2).</item>
+/// landed on (review round 2); a click in the box only places the caret (review round 3).</item>
 /// </list>
 /// The keystroke's time and the search's are printed, never checked (a machine's speed is no pass or fail).
 /// </summary>
@@ -202,8 +202,9 @@ internal static class SearchTyping
     }
 
     /// <summary>The ways a search ends: after the pause, a paste, the box emptied, Enter, Tab (on a word with a match, and
-    /// on one with none: every fold hides), a click on a fold's header in the step, the keyboard taken elsewhere.</summary>
-    private enum End { Pause, Paste, Cleared, Enter, Tab, TabNoMatch, ClickFold, ClickElsewhere }
+    /// on one with none: every fold hides), a click on a fold's header in the step, a click in the box itself, the keyboard taken elsewhere
+    /// (by a click outside the step, such as the pane's own buttons).</summary>
+    private enum End { Pause, Paste, Cleared, Enter, Tab, TabNoMatch, ClickFold, ClickInBox, FocusElsewhere }
 
     /// <summary>A word no fact's question holds.</summary>
     private const string NoMatch = "zzqx";
@@ -230,7 +231,7 @@ internal static class SearchTyping
             foreach (var i in Enumerable.Range(1, latest.Length))
                 Type(box, latest[..i]);
         var passes = MoreFactsStep.FilterPasses;
-        var atOnce = end is End.Enter or End.Tab or End.TabNoMatch or End.ClickFold or End.ClickElsewhere;
+        var atOnce = end is End.Enter or End.Tab or End.TabNoMatch or End.ClickFold or End.FocusElsewhere;
         var landed = "";                                             // where the keyboard or click ended, if wrong
         switch (end)
         {
@@ -263,8 +264,18 @@ internal static class SearchTyping
                 if (!press.Handled)
                     landed = $", the press not spent (the fold {(wasOpen ? "open" : "shut")} toggled to {(fold.IsExpanded ? "open" : "shut")})";
                 break;
-            case End.ClickElsewhere:
-                // a click on a switch's side elsewhere in the form takes the keyboard (Switches.Click focuses it first)
+            case End.ClickInBox:
+                // the mouse pressed inside the box (on its text, a part of the box): it only places the caret, the
+                // search left to the pause (review round 3)
+                var inner = Program.FindAll<ScrollViewer>(box).FirstOrDefault() ?? (FrameworkElement)box;
+                var inBox = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent };
+                inner.RaiseEvent(inBox);
+                if (inBox.Handled || MoreFactsStep.FilterPasses != passes)
+                    landed = $", the press in the box {(inBox.Handled ? "spent" : "let through")} and {MoreFactsStep.FilterPasses - passes} applied at once";
+                break;
+            case End.FocusElsewhere:
+                // the keyboard taken out of the box by other than Tab or a click in the step (a click outside the step,
+                // such as the pane's own buttons, takes it): a switch's side here stands for wherever it went
                 Keyboard.Focus(Program.FindAll<ToggleButton>(f.Setup).First(t => t.IsVisible && Equals(t.Tag, YesNoSwitch.SideTag)));
                 break;
         }
