@@ -7715,7 +7715,7 @@ rules:
   kind: rule
   topic: means_of_egress
   title: Top landing at enclosed garage stair, drop below threshold (R318.7.6 exc. 2)
-  applies_when: stair_top_door or stair_at_enclosed_garage
+  applies_when: stair_top_door or stair_at_enclosed_garage or stair_top_landing_drop > 0
   check: not stair_at_enclosed_garage or stair_top_landing_drop <= 8.25
   for_each: stair
   fixed_on: placement
@@ -7825,6 +7825,39 @@ rules:
     expect: needs_review
   - given: {}
     parts:
+      stair:
+      - id: s1
+        name: Interior stair
+        measures:
+          stair_at_enclosed_garage: false
+          stair_top_door: false
+          stair_top_landing: true
+          stair_top_landing_drop: 7
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The top landing on the stair''s side of a door at the top of an interior stair (not at a garage), 7 in below
+      the door''s threshold: R318.7.6 gives a drop only "At an enclosed garage", so the law gives no number here and
+      a person checks, as for the same drop with the landing beyond the door.'
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Interior stair
+        measures:
+          stair_at_enclosed_garage: false
+          stair_top_door: false
+          stair_top_landing: true
+          stair_top_landing_drop: 0
+    rows:
+    - part: s1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'The top landing on the stair''s side, level with the threshold (or no door there), not at a garage: no drop
+      for this exception to limit.'
+  - given: {}
+    parts:
       stair: []
     rows:
     - outcome: not_applicable
@@ -7902,6 +7935,26 @@ rules:
       (stair_top_door), so a garage-side landing 12 in below the threshold was not checked, and the top-landing rule
       passed it (a false pass). It now applies to every stair at an enclosed garage. Found by the citation audit
       (GOD-154, 2026-12-21).'
+  - field: applies_when
+    by: Claude for Ben (GOD-177)
+    date: 2026-12-24
+    why: 'R318.7.6 exception 2 (p.101, lines 21-22): "At an enclosed garage, the top landing at the stair shall be
+      permitted to be not more than 8 1/4 inches (209 mm) below the top of the threshold." Elsewhere than a garage the
+      law gives no number for a top landing below a door''s threshold (R318.3.1 and R318.3.2 set drops only at
+      exterior doors), so such a landing needs review. The rule applied only where the landing is beyond the door
+      (stair_top_door) or at a garage, so the same 7 in drop with the landing on the stair''s side of the door was not
+      applicable while the landing beyond the door needed review. It now applies wherever the top landing is below
+      a threshold; a landing level with it stays not applicable. Found by the GOD-154 review (PR #604); GOD-177.'
+  - field: examples
+    by: Claude for Ben (GOD-177)
+    date: 2026-12-24
+    why: 'R318.7.6 exception 2 (p.101, lines 21-22): "At an enclosed garage, the top landing at the stair shall be
+      permitted to be not more than 8 1/4 inches (209 mm) below the top of the threshold." Elsewhere than a garage the
+      law gives no number for a top landing below a door''s threshold (R318.3.1 and R318.3.2 set drops only at
+      exterior doors), so such a landing needs review. The rule applied only where the landing is beyond the door
+      (stair_top_door) or at a garage, so the same 7 in drop with the landing on the stair''s side of the door was not
+      applicable while the landing beyond the door needed review. It now applies wherever the top landing is below
+      a threshold; a landing level with it stays not applicable. Found by the GOD-154 review (PR #604); GOD-177.'
 - id: general.r318_7_6_top_landing_width
   kind: rule
   topic: means_of_egress
