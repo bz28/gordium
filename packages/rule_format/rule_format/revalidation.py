@@ -188,6 +188,13 @@ def _run() -> None:
             notes = [f"publishing failed ({type(e).__name__}: {e})"]
         for note in notes:
             print(f"not published: {note}", file=sys.stderr)
+        try:                            # and again after: a file rewritten during the publish (minutes) is said changed
+            if _rewritten():
+                return
+        except Exception as e:
+            with _lock:
+                _state["changed"] = [f"{UNREADABLE} ({type(e).__name__}: {e})"]
+            return
         memo = {}
         for folder, book in before:
             key = _key(folder, book)

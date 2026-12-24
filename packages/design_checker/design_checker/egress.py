@@ -173,7 +173,10 @@ def laws(jurisdiction) -> dict:
             again = revalidation.status(folder, book, got["problems"])
             if again and again.get("state") == revalidation.CHANGED and not got["problems"]:
                 # current, but Gordium's files changed since this worker started: its rules aren't used either
-                got = {"problems": [f"Gordium's files changed on disk since this worker started: {_few(again['why'])}"],
+                lead = ("Gordium couldn't read its own files since this worker started"
+                        if revalidation.restart_words(again["why"]) == revalidation.UNREADABLE_WORDS
+                        else "Gordium's files changed on disk since this worker started")
+                got = {"problems": [f"{lead}: {_few(again['why'])}"],
                        "documents": {}, "kinds": {}, "book": None}
             law.update(problems=got["problems"], documents=got["documents"], kinds=got["kinds"],
                        unpublished=bool(got["problems"]), revalidation=again)

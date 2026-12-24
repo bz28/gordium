@@ -275,6 +275,11 @@ def test_files_that_cant_be_read_say_so_not_that_they_changed(monkeypatch, tmp_p
     mine = egress._law_items({**law, "short": "Egress"}, None, {}, {}, [], {})
     assert mine[0]["reason"].startswith("Gordium couldn't read its own files while Revit was open: close and reopen "
                                         "Revit to check with them. ")
+    disk.stale = False                  # a current certificate: its one problem is the files' state
+    law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
+    assert law["rules"] == [] and law["problems"] == [
+        "Gordium couldn't read its own files since this worker started: Gordium's files couldn't be read "
+        "(PermissionError: locked by the checkout)"]
     disk.go.set()
 
 
@@ -383,7 +388,15 @@ def note(event, args):
         opened.add(os.path.abspath(os.fsdecode(args[0])))
 sys.addaudithook(note)                  # before any of Gordium is imported: its import-time reads are seen too
 from design_checker.__main__ import answer
-for path in sys.argv[1:]:
+import yaml
+from design_checker.check import check_site
+sys.path.insert(0, "packages/model_measurement/tests")
+from test_measure import FACTS, box, lot
+with open(sys.argv[1], encoding="utf-8") as f:            # a one-family house: the Residential Code interior path
+    interior = yaml.safe_load(f)
+check_site({"units": "ft", "lot": lot([(0, 0), (60, 0), (60, 110), (0, 110)]),
+            "buildings": [box(10, 25, 40, 75, 0, 30)], "problems": []}, dict(FACTS), interior=interior)
+for path in sys.argv[2:]:
     with open(path, encoding="utf-8") as f:
         assert answer(json.load(f))["ok"], path
 assert answer({"id": 2, "cmd": "options", "jurisdiction": "regulations/jurisdictions/new_york/ithaca_city",
@@ -404,23 +417,43 @@ def test_every_file_a_check_reads_is_one_the_worker_watches(tmp_path):
                 for b in ("four_unit_apartment", "twelve_unit_apartment")]
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(str(p) for p in sorted((REPO / "packages").glob("*"))
                                                       if (p / p.name).is_dir()))
-    done = subprocess.run([sys.executable, "-c", _AUDIT, *map(str, requests)], capture_output=True, cwd=str(REPO),
+    done = subprocess.run([sys.executable, "-c", _AUDIT, str(HOUSE), *map(str, requests)], capture_output=True, cwd=str(REPO),
                           env=env, timeout=1200)
     assert done.returncode == 0, done.stderr.decode("utf-8", "replace")[-3000:]
     opened = json.loads(done.stdout.decode("utf-8").strip().splitlines()[-1])
     root = REPO.resolve()
     watched = {(REPO / p).resolve() for p in revalidation._files_now()}
-    asked = {p.resolve() for p in requests}
+    asked = {HOUSE.resolve(), *(p.resolve() for p in requests)}
     unseen = []
     for name in opened:
         f = Path(name).resolve()
         if not f.is_file() or not f.is_relative_to(root) or f in watched or f in asked:
             continue
         rel = f.relative_to(root)
-        if "__pycache__" in rel.parts or published.PUBLISHED in rel.parts or rel.parts[:2] == (".cache", "parsed_yaml"):
+        if ("__pycache__" in rel.parts or published.PUBLISHED in rel.parts or rel.parts[:2] == (".cache", "parsed_yaml")
+                or rel.as_posix() == "packages/model_measurement/tests/test_measure.py"):     # the audit's own house
             continue
         unseen.append(rel.as_posix())
     assert unseen == [] and len(watched) > 300, unseen
+
+
+def test_a_file_rewritten_while_a_publish_runs_is_said_changed_not_certified(monkeypatch, tmp_path, house, worker):
+    """A publish takes minutes: a file given other bytes under its old time and size meanwhile (the quick look passes
+    it) is caught by the full read after the publish, so the new certificate is never used: restart."""
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    old = os.stat(law)
+
+    def ensure_and_rewrite(missing_only=False):
+        law.write_bytes(law.read_bytes().replace(b"not_stricter", b"is_stricter_"))
+        os.utime(law, ns=(old.st_atime_ns, old.st_mtime_ns))
+        return disk.ensure(missing_only)
+    monkeypatch.setattr(published, "ensure", ensure_and_rewrite)
+    disk.go.set()
+    check_site(_site(), dict(FACTS), interior=house)
+    assert revalidation.wait(30) and len(disk.calls) == 1        # it published, then found the file rewritten
+    got = revalidation.status(disk.folder, disk.book, [])
+    assert got["state"] == revalidation.CHANGED and any("can_tighten" in w for w in got["why"])
 
 
 def test_files_that_cant_be_read_before_a_publish_say_so_and_never_start_one_again(monkeypatch, tmp_path, worker):
