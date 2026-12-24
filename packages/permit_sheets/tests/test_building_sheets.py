@@ -884,3 +884,17 @@ def test_a_discharging_exit_among_the_passers_is_not_who_differs():
     more[occupant_load.PASSED_OWN]["who"] = True
     building._passed_own(r, more)
     assert "every room whose way out may" in r["footnote"]
+
+
+@pytest.mark.parametrize("outside, names", [(["k2"], "(k2)"), (["k2", "k3", "k4", "k5"], "(k2, k3, k4 and 1 more)")])
+def test_the_sheet_names_the_rooms_outside_the_outline_as_the_checks_reason_does(outside, names):
+    """GOD-173: where no load is worked out because rooms lie outside the story's inner outline, the check's reason
+    names them in brackets ("a room or enclosed space (k2) lies ..."). That bracket is no aside: the sheet's note
+    keeps it, so it says which room to fix, while the reason's asides ("(its exterior walls' inside faces)") still go."""
+    why = occupant_load._outside_words(outside)
+    r = building.room_load(_space(not_measured={"space_occupant_load": why}))
+    assert r["load"] is None and r["status"] == present.REVIEW
+    assert names in r["note"], r["note"]
+    assert "inside faces" not in r["note"], r["note"]
+    assert building._plain(f"x (an aside) and {why}").startswith("x and " + (
+        "a room or enclosed space" if len(outside) == 1 else "rooms or enclosed spaces") + f" {names} ")

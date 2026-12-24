@@ -20,7 +20,7 @@ import re
 from collections import Counter
 
 from design_checker import code_scope, egress, occupant_load, present
-from design_checker.outline_areas import WITHHELD
+from design_checker.outline_areas import MANY_OUTSIDE, ONE_OUTSIDE, WITHHELD
 from model_measurement.routes.floor import function_of
 from rule_format import formula, parts as part_rules
 from rule_format.rulebook import REPO, _kinds, load
@@ -346,9 +346,18 @@ def _passed_own(r: dict, more: dict) -> None:
     r["seven"] = False                   # (the load is a sum: 1004.5.1's marker is said in the words, never on the sum)
 
 
+# a bracket that names the rooms a reason is about, never an aside: the rooms outside a story's outline (GOD-173,
+# outline_areas: "a room or enclosed space (k2) lies ..."), kept so the sheet names them as the check does
+NAMING = (ONE_OUTSIDE, MANY_OUTSIDE)
+
+
 def _plain(why: str) -> str:
-    """The check's reason with its asides in brackets taken out, so its one line says why (never cut mid-aside)."""
-    return re.sub(r" \([^()]*\)", "", " ".join(str(why or "").split()))
+    """The check's reason with its asides in brackets taken out, so its one line says why (never cut mid-aside). A
+    bracket naming the rooms it is about (NAMING) is no aside and stays."""
+    text = " ".join(str(why or "").split())
+    for who in NAMING:
+        text = re.sub(re.escape(who) + r" \(([^()]*)\)", lambda m, w=who: f"{w} \x00{m.group(1)}\x01", text)
+    return re.sub(r" \([^()]*\)", "", text).replace("\x00", "(").replace("\x01", ")")
 
 
 def load_words(r: dict) -> str:
