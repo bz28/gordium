@@ -2,7 +2,7 @@ namespace Gordium.Revit.Reading;
 
 /// <summary>When the architect comes back to the Gordium pane from another program (GOD-181, for GOD-50: "More facts
 /// responds slowly after switching back to Revit"): the trial log's <c>setup_pane_activated</c> line, so the time from
-/// that moment to the next <c>setup_click_ms</c> line can be read.
+/// that moment to the next click can be read (with #622's <c>setup_click_ms</c> line, not merged yet).
 ///
 /// The signal is Windows' foreground window: Revit (any of its windows, the pane floating or docked) in front, or
 /// another program. Never WPF keyboard focus, whose five pitfalls (a redraw swapping the focused control, the keyboard
