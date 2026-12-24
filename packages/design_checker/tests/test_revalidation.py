@@ -88,10 +88,10 @@ def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_th
     # meanwhile: one needs-review item saying so plainly, no row of this law at all (so none passes)
     assert [(i["name"], i["status"]) for i in mine] == [("Egress rules: being re-validated", present.REVIEW)]
     assert mine[0]["reason"].startswith("Rules being re-validated: review for now.")
-    assert "Check again in a few minutes" in mine[0]["reason"] and "no certificate at" in mine[0]["reason"]
+    assert "Run the check again in a few minutes" in mine[0]["reason"] and "no certificate at" in mine[0]["reason"]
     assert "run python -m rule_format publish" not in mine[0]["reason"]         # the worker is already publishing
     # and the pane's line under the verdict says what to do (Revit CodeBookRun.DownOf reads `down`)
-    assert mine[0]["down"] == egress.REVALIDATING_DOWN == "its rules are being re-validated, check again in a few minutes"
+    assert mine[0]["down"] == egress.REVALIDATING_DOWN == "its rules are being re-validated, run the check again in a few minutes"
     # still a dropped law: no recorder keeps it as the checker's answer
     dropped = during[recorders.DROPPED]
     assert [(d["law"], d.get("revalidation")) for d in dropped] == [(RESIDENTIAL, revalidation.RUNNING)]
@@ -206,7 +206,7 @@ def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_s
     assert mine[0]["reason"].startswith("Gordium's files changed after it started: close and reopen Revit (or Rhino) to "
                                         "check with them. ")
     assert "can_tighten" in mine[0]["reason"]
-    assert mine[0]["down"] == "Gordium's files changed after it started, close and reopen Revit (or Rhino) to check with them"
+    assert mine[0]["down"] == "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them"
 
 
 @pytest.mark.parametrize("edit", ["code", "research"])
@@ -726,3 +726,14 @@ def test_the_names_every_walk_leaves_out_are_one_rule_in_watched_and_rulebook():
     assert published._left_out is watched.generated_name
     text = (REPO / "packages/rule_format/rule_format/rulebook.py").read_text(encoding="utf-8")
     assert "def generated_name" not in text and "GENERATED_NAMES = " not in text      # one copy only
+
+
+def test_the_pane_line_of_each_restart_reads_without_brackets_or_a_second_colon():
+    """Each restart's words (changed, unreadable, stopped) as the pane's line under the verdict: a comma, no brackets
+    of their own inside the pane's (round 8 of #653)."""
+    assert [egress._down_of(w) for w in (revalidation.RESTART_WORDS, revalidation.UNREADABLE_WORDS,
+                                          revalidation.STOPPED_WORDS)] == [
+        "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them",
+        "Gordium couldn't read its own files after it started, close and reopen Revit or Rhino to check with them",
+        "Gordium's check of its files after publishing rules didn't finish, close and reopen Revit or Rhino to check "
+        "with them"]

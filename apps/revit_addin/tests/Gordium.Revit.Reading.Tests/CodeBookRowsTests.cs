@@ -476,8 +476,8 @@ public sealed class CodeBookRowsTests
         refused["rule"] = "—";
         Assert.Equal(CodeBookRun.RulesNotUsed, CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", Zoned(), refused))[BC]);
         // its rules unused for a reason with something to do (PR #653): the line says what, not "couldn't be used"
-        foreach (var words in new[] { "Gordium's files changed after it started, close and reopen Revit (or Rhino) to check with them",
-                                      "its rules are being re-validated, check again in a few minutes" })
+        foreach (var words in new[] { "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them",
+                                      "its rules are being re-validated, run the check again in a few minutes" })
         {
             var told = Law("egress.rules", "needs_review");
             told["rule"] = "—";

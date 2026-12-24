@@ -81,7 +81,7 @@ UNPUBLISHED = ("None of the {title} rules was used: they are validated once and 
 # it is done the law's rules aren't used (one needs-review item, never a pass); the next check once it is has the rows
 REVALIDATING_NAME = "{short} rules: being re-validated"
 REVALIDATING = ("Rules being re-validated: review for now. Gordium validates the {title} rules before using any, and "
-                "it is validating them again now ({why}); none of them was used in this check. Check again in a few minutes for the full rows")
+                "it is validating them again now ({why}); none of them was used in this check. Run the check again in a few minutes for the full rows")
 REVALIDATION_FAILED = "None of the {title} rules was used: they couldn't be validated ({why}). Review this law yourself"
 # ... and never once Gordium's files changed on disk since the worker started: it holds the code and law it read then
 # (rule_format/revalidation.py), so rules are never checked by a worker holding another version of either
@@ -90,7 +90,16 @@ RESTART = "{words}. None of the {title} rules was used in this check, so review 
 # why the law didn't run, in a few words, for the pane's line under the verdict ("Not checked: NY Building Code 2025
 # (egress didn't run: …)", Revit CodeBookRun.DownOf): what to do, where it isn't the rules that are wrong (live check
 # of #653: "its rules couldn't be used" read like a broken install, the restart hidden in the law's own row)
-REVALIDATING_DOWN = "its rules are being re-validated, check again in a few minutes"
+REVALIDATING_DOWN = "its rules are being re-validated, run the check again in a few minutes"
+
+
+def _down_of(restart: str) -> str:
+    """The restart words as the pane's line under the verdict, inside its own brackets ("egress didn't run: ..."):
+    a comma for the colon and no brackets of their own. Raises if the words no longer read as expected."""
+    lead, sep, rest = restart.partition(": close and reopen Revit (or Rhino)")
+    if not sep:
+        raise ValueError(f"restart words not as the pane line expects: {restart!r}")
+    return f"{lead}, close and reopen Revit or Rhino{rest}"
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "
@@ -1095,7 +1104,7 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
                                                                                                     "{short} rules")
         restart = revalidation.restart_words(again.get("why") or [])
         down = {revalidation.RUNNING: REVALIDATING_DOWN,
-                revalidation.CHANGED: restart.replace(": close and reopen", ", close and reopen")}.get(state)
+                revalidation.CHANGED: _down_of(restart)}.get(state)
         return [_own_item(law, f"{law['short'].lower()}.rules", name.format(short=law["short"]), present.REVIEW,
                           words.format(title=law["title"], why=why, words=restart),
                           **({"down": down} if down else {}))]

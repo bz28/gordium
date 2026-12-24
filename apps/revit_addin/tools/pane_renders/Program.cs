@@ -2137,8 +2137,8 @@ internal static class Program
                     // used" (Gordium's files changed after it started; its rules being re-validated)
                     foreach (var (scene, down) in new (string, string)[]
                              {
-                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started, close and reopen Revit (or Rhino) to check with them"),
-                                 ("46e_coverage_revalidating_apartment", "its rules are being re-validated, check again in a few minutes"),
+                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them"),
+                                 ("46e_coverage_revalidating_apartment", "its rules are being re-validated, run the check again in a few minutes"),
                              })
                     {
                         var answer = LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), [BuildingCode], down);
