@@ -1941,8 +1941,8 @@ rules:
           The walls stand on both side lot lines: a unit in the middle of a row, each unit on its own lot, has no
           unattached side, and the chart sets an attached dwelling's side yard only on its unattached sides (p.3 notes 14
           and 15), but a unit at an end of the row needs 10 ft on its open end. Gordium can't tell which this is. (A
-          whole row on one lot, which the architect states, is held to 10 ft at each end by the rule “A whole attached
-          row on one lot: 10 ft at each end (chart p.3, note 14)”.)
+          whole row on one lot, which the architect states, is held to 10 ft at one end by the rule “A whole attached
+          row on one lot: 10 ft at one end (chart p.3, note 14)”.)
       - when: >-
           use in ["one_family_detached_zero_lot_line", "one_family_semi_detached", "one_family_attached"]
           and side_yard_larger >= (15 if use == "one_family_detached_zero_lot_line" else 10)
@@ -1989,7 +1989,7 @@ rules:
     examples:
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0}
         expect: needs_review
-        note: a middle unit of a row, on its own lot, has no unattached side, an end unit needs 10 ft; a whole row on one lot is for the rule “A whole attached row on one lot, 10 ft at each end” (citation audit)
+        note: a middle unit of a row, on its own lot, has no unattached side, an end unit needs 10 ft; a whole row on one lot is for the rule “A whole attached row on one lot, 10 ft at one end” (citation audit)
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0.5}
         expect: fail
         note: a side with any yard is an unattached side and needs 10 ft (citation audit)
@@ -2142,16 +2142,29 @@ rules:
   - id: R-2c.whole_row_on_one_lot
     kind: rule
     topic: dimensions
-    title: "A whole attached row on one lot: 10 ft at each end (chart p.3, note 14)"
+    title: "A whole attached row on one lot: 10 ft at one end (chart p.3, note 14)"
     # Only where the architect states the lot holds the whole attached building (this lot's units equal the
     # building's, as R-2c.lot_area_one_family_attached reads it): then both end walls are unattached sides. Any other
     # use, or a lot with fewer units than its building, is not this rule's (a middle unit's side yards are
     # R-2c.side_yards' review); counts not stated: needs review (the applies_when can't be worked out).
     applies_when: use == "one_family_attached" and dwelling_units == attached_units_in_building
     check: >-
-      side_yard_smaller >= 10 + max(building_height - 35, 0)
-      and side_yard_smaller_eaves >= 10 + max(building_height - 35, 0) - 2
+      side_yard_larger >= 10 + max(building_height - 35, 0)
       and side_yard_larger_eaves >= 10 + max(building_height - 35, 0) - 2
+      and side_yard_smaller >= 10 + max(building_height - 35, 0)
+      and side_yard_smaller_eaves >= 10 + max(building_height - 35, 0) - 2
+    review_when:
+      - when: >-
+          ((side_yard_larger >= 10 + max(building_height - 35, 0) and side_yard_larger_eaves >= 10 + max(building_height - 35, 0) - 2)
+          or (side_yard_smaller >= 10 + max(building_height - 35, 0) and side_yard_smaller_eaves >= 10 + max(building_height - 35, 0) - 2))
+          and not (side_yard_larger >= 10 + max(building_height - 35, 0) and side_yard_larger_eaves >= 10 + max(building_height - 35, 0) - 2
+          and side_yard_smaller >= 10 + max(building_height - 35, 0) and side_yard_smaller_eaves >= 10 + max(building_height - 35, 0) - 2)
+        reason: >-
+          One end meets the 10 ft that note 14 gives an attached dwelling's unattached sides, its eave 2 ft less, but the
+          other end is short of 10 ft or its eave short of 8 ft (each more over 35 ft high). Column 12 sets that 10 ft for
+          one side yard, and note 15 gives an attached dwelling no other-side figure: whether the other end also needs
+          10 ft, 5 ft as for a two-family house, or 0 ft is an open question for the architects (the rule “Side yards
+          minimum by use”).
     sources:
       - file: zoning_charts_2026-04.pdf             # a use this rule's figures depend on
         page: 2
@@ -2159,6 +2172,18 @@ rules:
       - file: zoning_charts_2026-04.pdf
         page: 3
         cell: {section: Yard Dimensions, row: Side (one side minimum), column: R-2C}
+      - file: zoning_charts_2026-04.pdf
+        page: 3
+        cell: {section: Yard Dimensions, row: Side (other side minimum), column: R-2C}
+      - file: zoning_charts_2026-04.pdf
+        page: 3
+        lines: [63, 65]
+        quote: "(15) The first number applies to one-family detached zero lot line dwellings and one-family semi-detached dwellings with attached sides; the second number applies to one- family detached dwellings, two-family dwellings, and other uses; and the third number applies to one-family detached zero-lot line dwellings on the side abutting a non-zero lot line building or lot."
+      - file: chapter_325_zoning_2026-10.pdf
+        page: 25
+        lines: [15, 17]
+        quote: "(12) Column 12: Yard Dimensions, Side, One Side at Least. Buildings hereafter altered or erected in each district must be located so that one side yard will be at least as wide as specified in this column, subject to the further regulations of Column 13."
+        not_limits: {1: "one side yard: which yard this column's number is for, not a limit"}
       - file: zoning_charts_2026-04.pdf
         page: 3
         lines: [61, 62]
@@ -2184,25 +2209,55 @@ rules:
         note: a whole six-unit row on this lot
       - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 0, side_yard_larger: 0, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, building_height: 30}
         expect: fail
-        note: a whole row on this lot built to both side lot lines; both ends are unattached sides and need 10 ft (PR #639 review round 1)
+        note: a whole row on this lot built to both side lot lines; one end must have 10 ft under every reading, and neither has (PR #639 review rounds 1 and 6)
       - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 9.99, side_yard_larger: 10, side_yard_smaller_eaves: 8, side_yard_larger_eaves: 8, building_height: 30}
+        expect: needs_review
+        note: one end 9.99 ft, the other 10 ft; the other end's minimum is open (10, 5 or 0 ft; review round 4)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 0, side_yard_larger: 10, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 8, building_height: 30}
+        expect: needs_review
+        note: one end on its side lot line, the other 10 ft; complies if the other end may be 0 ft (review round 4)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 5, side_yard_larger: 10, side_yard_smaller_eaves: 3, side_yard_larger_eaves: 8, building_height: 30}
+        expect: needs_review
+        note: one end 5 ft, the other 10 ft; complies if the other end is 5 ft as for a two-family house (review round 4)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 5, side_yard_larger: 9.99, side_yard_smaller_eaves: 3, side_yard_larger_eaves: 7.99, building_height: 30}
         expect: fail
-        note: one end 9.99 ft
+        note: neither end 10 ft, so no end meets note 14's 10 ft under any reading (review round 4)
       - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 10, side_yard_larger: 10, side_yard_smaller_eaves: 7.99, side_yard_larger_eaves: 8, building_height: 30}
-        expect: fail
-        note: the eave over the narrower end 2.01 ft into its yard
+        expect: needs_review
+        note: the eave over one end 2.01 ft into a 10 ft yard, the other end's eave 2 ft; that end's minimum is open (review round 4)
       - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 10, side_yard_larger: 10, side_yard_smaller_eaves: 8, side_yard_larger_eaves: 7.99, building_height: 30}
+        expect: needs_review
+        note: the eave over one end 2.01 ft into a 10 ft yard, the other end's eave 2 ft; that end's minimum is open (review round 5)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 10, side_yard_larger: 15, side_yard_smaller_eaves: 8, side_yard_larger_eaves: 3, building_height: 30}
+        expect: needs_review
+        note: the 10 ft end and its eave meet note 14's 10 ft, so the 15 ft end, its eave 3 ft from the line, may be the open other end (review round 5)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 10, side_yard_larger: 15, side_yard_smaller_eaves: 7.99, side_yard_larger_eaves: 7.99, building_height: 30}
         expect: fail
-        note: the eave over the wider end 2.01 ft into its yard
+        note: neither end has 10 ft with its eave at least 8 ft from the line, so no end meets note 14's 10 ft under any reading (review round 5)
       - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 10, side_yard_larger: 10, side_yard_smaller_eaves: 8, side_yard_larger_eaves: 8, building_height: 35}
         expect: pass
         note: 35 ft, no bonus height, so no larger yards
       - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 10, side_yard_larger: 10, side_yard_smaller_eaves: 8, side_yard_larger_eaves: 8, building_height: 35.01}
         expect: fail
-        note: just over 35 ft, each end yard grows by the extra height (§325-16C(1)), so 10 ft is short
+        note: just over 35 ft, the 10 ft end yard grows by the extra height (§325-16C(1)), so neither end is enough
       - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 13, side_yard_larger: 14, side_yard_smaller_eaves: 11, side_yard_larger_eaves: 11, building_height: 38}
         expect: pass
         note: 38 ft, each end 10 + 3 ft, its eaves 2 ft into it
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 12.99, side_yard_larger: 13, side_yard_smaller_eaves: 10.99, side_yard_larger_eaves: 11, building_height: 38}
+        expect: needs_review
+        note: 38 ft, the wider end 10 + 3 ft, the narrower just short of it; that end's minimum is open (review round 4)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 13, side_yard_larger: 13, side_yard_smaller_eaves: 10.99, side_yard_larger_eaves: 10.99, building_height: 38}
+        expect: fail
+        note: 38 ft, both ends 13 ft but both eaves 2.01 ft into them, so no end meets the bonus-raised limit (review round 4)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 10, side_yard_larger: 10, building_height: 30}
+        expect: needs_review
+        note: the eaves not measured (review round 4)
+      - given: {use: one_family_attached, dwelling_units: 3, attached_units_in_building: 3, side_yard_smaller: 15, side_yard_larger: 15, side_yard_smaller_eaves: 13, side_yard_larger_eaves: 13}
+        expect: needs_review
+        note: the height not measured, so the §325-16C bonus yards can't be worked out (review round 4)
+      - given: {use: one_family_attached, side_yard_smaller: 10, side_yard_larger: 10, side_yard_smaller_eaves: 8, side_yard_larger_eaves: 8, building_height: 30}
+        expect: needs_review
+        note: meets the rule at any count, but the counts not stated, so whether this lot holds the whole row isn't known (review round 4)
       - given: {use: one_family_attached, dwelling_units: 1, attached_units_in_building: 3, side_yard_smaller: 0, side_yard_larger: 0, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, building_height: 30}
         expect: not_applicable
         note: one unit of a three-unit row on this lot, not the whole row (the rule “Side yards minimum by use” reviews it)
@@ -2231,15 +2286,40 @@ rules:
         expect: not_applicable
         note: not an attached dwelling; its unit counts never stated and never needed
     notes: >-
-      A whole attached building on one lot has two ends, and note 14 gives an attached dwelling's 10 ft side yard to its
-      unattached sides, so each end needs 10 ft, both ends at once (the one-side figure, Column 12, for each). Its eaves
-      may project 2 ft into each (§325-18B). Over 35 ft each grows by the extra height (§325-16C(1)); these yards are
-      required yards of 10 ft, so the bonus raises them on any reading (open question §5.25 is only about yards of 0 ft
-      or none). The side yards themselves are measured to the walls, the eaves to the eaves, each side to its own lot
+      A whole attached building on one lot has two ends, both unattached sides, and note 14 gives an attached dwelling's
+      10 ft side yard to its unattached sides; Column 12 sets that figure for one side yard, and note 15 gives an
+      attached dwelling no other-side figure. So under every reading one end needs 10 ft, its eave 2 ft less: a row with
+      no end meeting both fails. Whether the other end also needs 10 ft, or 5 ft or 0 ft, is the open question of the
+      rule “Side yards minimum by use”, so a row with one end meeting both and the other not needs review (review rounds
+      4 and 5). Its eaves may project 2 ft into each required yard (§325-18B). Over 35 ft the 10 ft end grows by the
+      extra height (§325-16C(1)), a required yard of 10 ft on any reading; the other end is held to the same for a pass
+      and needs review short of it, since its minimum, and whether the bonus raises a 0 ft yard (open question §5.25),
+      are open (review round 6). The side yards themselves are measured to the walls, the eaves to the eaves, each side to its own lot
       line. Added in PR #639 review round 3 (GOD-157), so the rule “Side yards minimum by use” and the rule “Eaves into required yards” need not read
       the unit counts for every use.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (review round 4, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review round 4 (PR #639, two skeptics): the rule failed a whole row whose wider end meets 10 ft and whose
+        narrower end is under it (0/10, 5/10, 9.99/10 ft), which holds only under one reading of the open question of
+        the rule “Side yards minimum by use” (the other end 10, 5 or 0 ft: Column 12 sets 10 ft for one side yard, note
+        15 gives an attached dwelling no other-side figure). That narrower end now needs review. Review round 5: either
+        end may be the one with note 14's 10 ft, so a row needs review wherever one end has 10 ft (plus the §325-16C
+        bonus) with its eave 8 ft (plus the bonus) and the other end doesn't, and fails only where no end has both, which
+        fails under every reading. Only a fail becomes needs review, no pass is added.
+    - field: examples
+      by: Claude for Ben (review round 4, GOD-157)
+      date: 2026-12-23
+      why: >-
+        Review round 4 (PR #639): the narrower end's 9.99 ft and 7.99 ft eave examples now need review; 0/10, 5/10,
+        5/9.99 (fails), 12.99/13 at 38 ft, both eaves short of the bonus-raised limit (fails), eaves or height not
+        measured, and counts not stated on a design that meets the rule at any count, added. Review round 5: the wider
+        end's 7.99 ft eave example now needs review too; 10/15 ft with the 15 ft end's eave 3 ft from the line (needs
+        review) and both eaves 7.99 ft (fails) added.
 
   - id: R-2c.rear_yard
     kind: rule
@@ -2325,7 +2405,7 @@ rules:
           unattached side, and the chart sets an attached dwelling's side yard only on its unattached sides (p.3 notes 14
           and 15), so its eaves may reach those lines; a unit at an end of the row needs 10 ft on its open end, less the
           2 ft an eave may project. Gordium can't tell which this is. (A whole row on one lot, which the architect
-          states, is held to that at each end by the rule “A whole attached row on one lot: 10 ft at each end (chart
+          states, is held to that at one end by the rule “A whole attached row on one lot: 10 ft at one end (chart
           p.3, note 14)”.)
       - when: >-
           use in ["one_family_detached_zero_lot_line", "one_family_semi_detached", "one_family_attached"]
@@ -2424,7 +2504,7 @@ rules:
     examples:
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
         expect: needs_review
-        note: a row house's walls and eaves on its side lot lines; a middle unit has no unattached side, an end unit needs 10 less 2 ft; a whole row on one lot is for the rule “A whole attached row on one lot, 10 ft at each end” (citation audit)
+        note: a row house's walls and eaves on its side lot lines; a middle unit has no unattached side, an end unit needs 10 less 2 ft; a whole row on one lot is for the rule “A whole attached row on one lot, 10 ft at one end” (citation audit)
       - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 37}
         expect: needs_review
         note: 37 ft, the band's edge (35 ft plus the 2 ft an eave may project); front eaves 12 against 10 + 2 - 2, rear 48 against 25 + 2 - 2 (review round 1)
