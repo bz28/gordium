@@ -3,8 +3,8 @@
 <rect x="0" y="0" width="1224" height="792" fill="#ffffff"/>
 <text x="68" y="47.6" font-size="14" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">CODE ANALYSIS</text>
 <text x="68" y="63.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">Egress result: DOES NOT COMPLY</text>
-<text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Building Code 2025): 6 do not comply · 676 to review · 66 comply · 2 parts not read yet · 125 sections not checked yet (the check's own count)</text>
-<text x="68" y="83.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 125 code sections, review them (code_analysis.csv line 792)</text>
+<text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Building Code 2025): 6 do not comply · 668 to review · 56 comply · 2 parts not read yet · 125 sections not checked yet (the check's own count)</text>
+<text x="68" y="83.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 125 code sections, review them (code_analysis.csv line 784)</text>
 <text x="68" y="113.6" font-size="9" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">A  PROJECT DATA</text>
 <polygon points="68,119.6 994,119.6 994,134.1 68,134.1" fill="#e6e6e6" stroke="#1a1a1a" stroke-width="0.6"/>
 <text x="71" y="129.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Item</text>
@@ -112,7 +112,7 @@
 <text x="272.7" y="306.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
 <text x="446.9" y="306.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.5" y="306.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0</text>
-<text x="598.18" y="306.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">it is itself an exit: it holds no occupant load of its own (why: workbook line 793)</text>
+<text x="598.18" y="306.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">it is itself an exit: it holds no occupant load of its own (why: workbook line 785)</text>
 <line x1="68" y1="310.6" x2="994" y2="310.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="298.6" x2="205.52" y2="310.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="298.6" x2="269.7" y2="310.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -126,7 +126,7 @@
 <text x="272.7" y="318.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
 <text x="446.9" y="318.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.5" y="318.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0</text>
-<text x="598.18" y="318.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">it is itself an exit: it holds no occupant load of its own (why: workbook line 794)</text>
+<text x="598.18" y="318.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">it is itself an exit: it holds no occupant load of its own (why: workbook line 786)</text>
 <line x1="68" y1="322.6" x2="994" y2="322.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="310.6" x2="205.52" y2="322.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="310.6" x2="269.7" y2="322.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -174,7 +174,7 @@
 <text x="272.7" y="384.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
 <text x="446.9" y="384.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.5" y="384.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0</text>
-<text x="598.18" y="384.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">it is itself an exit: it holds no occupant load of its own (why: workbook line 795)</text>
+<text x="598.18" y="384.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">it is itself an exit: it holds no occupant load of its own (why: workbook line 787)</text>
 <line x1="68" y1="388.6" x2="994" y2="388.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="376.6" x2="205.52" y2="388.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="376.6" x2="269.7" y2="388.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -188,7 +188,7 @@
 <text x="272.7" y="396.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
 <text x="446.9" y="396.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.5" y="396.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0</text>
-<text x="598.18" y="396.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">it is itself an exit: it holds no occupant load of its own (why: workbook line 796)</text>
+<text x="598.18" y="396.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">it is itself an exit: it holds no occupant load of its own (why: workbook line 788)</text>
 <line x1="68" y1="400.6" x2="994" y2="400.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="388.6" x2="205.52" y2="400.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="388.6" x2="269.7" y2="400.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -403,17 +403,17 @@
 <text x="1016" y="234.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULEBOOK</text>
 <text x="1016" y="243.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">regulations/jurisdictions/new_york/new_york_state_building/5_building_c</text>
 <text x="1016" y="251.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">ode_rules/drafted/general.yaml · status: draft · sha256</text>
-<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">3b293074312d4b6f0fab9f3073805ded1b1444c17a93285153bf825b1e3f</text>
-<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">dfc7</text>
+<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">4dd5a1fde9fab5e237e71e8240ffff51d53ec98acfa6adfc0bf1133cb3023d0</text>
+<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9</text>
 <line x1="1008" y1="277.1" x2="1202.4" y2="277.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="285.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
 <text x="1016" y="294.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">b0d3fa5647cedb7d32cb838d1acc4e2bde4f2acd8752769d91702918e62</text>
-<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">bb18c</text>
+<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">2208793aaceb7f2b61daa3bb3178123678f32eefd9037f8ff3e84da713504</text>
+<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">d01</text>
 <line x1="1008" y1="320.1" x2="1202.4" y2="320.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="328.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">bff2bde96d9bd1b100510de108fbb32a78162e11b9269cdfe73e6120f0d4f</text>
-<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">dd4</text>
+<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">a821f1c31e162d29ef9ce3004f5ed1066083f354156d3765ffa9a34ad4af63</text>
+<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">e7</text>
 <line x1="1008" y1="355.1" x2="1202.4" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="363.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="372.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

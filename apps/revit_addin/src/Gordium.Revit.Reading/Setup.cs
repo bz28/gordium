@@ -395,6 +395,11 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>What the model shows of the building checklist's lines (plan A2: <see cref="ChecklistFromModel"/>), by mark.</summary>
     public IReadOnlyDictionary<Guid, ChecklistHint> Drawn { get; init; } = new Dictionary<Guid, ChecklistHint>();
 
+    /// <summary>By each "has none" list tick's mark (no stairs, doors, guards), how many of its kind the model draws
+    /// (<see cref="NoneTicksDrawn.Of"/>; a kind not read left out): step 4 doesn't ask a blank tick drawn against, and
+    /// says a Yes drawn against (GOD-88).</summary>
+    public IReadOnlyDictionary<Guid, int> NoneDrawn { get; init; } = new Dictionary<Guid, int>();
+
     /// <summary>How each building fact settles rules as the last check said (its
     /// <c>setup_fact_rules</c>), or null: the building checklist asks the biggest first (plan A3).</summary>
     public SettleCounts? SettleRules { get; init; }
@@ -497,7 +502,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         return screen with
         {
             Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
-            Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = drawn,
+            Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = drawn, NoneDrawn = NoneTicksDrawn.Of(model),
             DecidingChangedSince = checkedUnder is not null && decidingChangedSince,
             CheckedBefore = checkedUnder is not null,
             // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
@@ -867,11 +872,14 @@ public static class SetupFacts
                                                new FieldChoice(LeaveBlank, LeaveBlankWords)],
         [Marks.SmokeproofEnclosures.Guid] = () => SmokeproofWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ProjectWork.Guid] = () => ProjectWorkWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
-        [Marks.ExistingBuildingMethod.Guid] = () => ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
-        [Marks.AlterationLevel.Guid] = () => AlterationLevelWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        // or not stated: a method or a level kept after the work changed is cleared by this choice (GOD-59, GOD-81)
+        [Marks.ExistingBuildingMethod.Guid] = () => [.. ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)),
+                                                     new FieldChoice(LeaveBlank, LeaveBlankWords)],
+        [Marks.AlterationLevel.Guid] = () => [.. AlterationLevelWords.Table.Words.Select(w => new FieldChoice(w, w)),
+                                              new FieldChoice(LeaveBlank, LeaveBlankWords)],
     };
 
-    /// <summary>The choice that clears an optional mark (the construction type): Save writes it blank, not stated. Never
+    /// <summary>The choice that clears an optional mark (the construction type, the existing building method, the alteration level): Save writes it blank, not stated. Never
     /// a word the mark is read as (<see cref="Reads"/>): typed in Revit, it is a word to correct like any other.</summary>
     public const string LeaveBlank = "(leave blank)";
 
@@ -1498,6 +1506,11 @@ public sealed class SetupDraft
                 _chosen.Remove(guid);
         _noneOfTheOthers.Clear();
     }
+
+    /// <summary>Whether the statement still answers <paramref name="mark"/>'s line (chosen by it, not changed since).</summary>
+    public bool NoneOfTheOthersStates(MarkDefinition mark) =>
+        (mark ?? throw new ArgumentNullException(nameof(mark))) is var m && _noneOfTheOthers.TryGetValue(m.Guid, out var value)
+        && _chosen.TryGetValue(m.Guid, out var now) && now == value;
 
     /// <summary>The lines the statement still answers (chosen by it, not changed since).</summary>
     public int NoneOfTheOthersCount =>

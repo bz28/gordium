@@ -330,6 +330,16 @@ public static class ChecklistFromModel
         return item.UsesModel(draft) ? $"{said} {UsedWords}" : said;
     }
 
+    /// <summary>What a line says under its title of the model's reading (<see cref="HintWords"/>), or null: none read, or
+    /// none found and sure of it, said once under the card's "Not found in model" fold instead
+    /// (<see cref="BuildingChecklist.NotFound"/>; GOD-87). A suggestion, a read that can't be sure and a reading of none to
+    /// confirm (<see cref="ChecklistHint.ReadNone"/>, GOD-97: never folded away from the button that takes it) stay on the line.</summary>
+    public static string? LineWords(ChecklistItem item, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return BuildingChecklist.FoldsAsNotFound(item, draft) ? null : HintWords(item, draft);
+    }
+
     /// <summary>How <see cref="HintWords"/> begins a reading of none: the architect's to confirm, as of the last check.</summary>
     public const string ReadNoneWords = "Read from the model at the last check, to confirm";
 

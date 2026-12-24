@@ -2760,7 +2760,7 @@ rules:
   topic: means_of_egress
   title: Stories without exterior wall openings (BCNYS 903.2.11.1)
   applies_when: not occupancy_group in ["U"]
-  met_when: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1 or sprinklered_903_3_1_2
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2789,15 +2789,21 @@ rules:
       sprinklered_903_3_1_1: true
     expect: met_as_stated
     note: 'Sprinklered throughout per 903.3.1.1 (NFPA 13), as the building states it: what this section requires is there, met as stated.'
+  - given:
+      sprinklered_903_3_1_2: true
+    expect: met_as_stated
+    note: 'Sprinklered throughout per 903.3.1.2 (NFPA 13R), as the building states it, in a Group R building within that
+      section''s limits: "automatic sprinkler systems in Group R occupancies shall be permitted to be installed throughout
+      in accordance with NFPA 13R", so what this section requires is there, met as stated.'
   notes: '903.2.11.1: in every group but U; met as stated in a building stated sprinklered throughout per 903.3.1.1, set aside in a
-    building stated Group U. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.'
+    building stated Group U. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass. Met as stated too where the building is stated sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits (GOD-94, 2026-12-21): 903.3.1 lets a Group R building within 903.3.1.2''s limits have its system installed per NFPA 13R in place of 903.3.1.1 ("unless otherwise permitted by Sections 903.3.1.2 and 903.3.1.3"), and 903.2.11.1 names no standard.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_1_1_opening_dimensions
   kind: flag
   topic: means_of_egress
   title: Those openings' size and fire department access (BCNYS 903.2.11.1.1)
-  applies_when: not sprinklered_903_3_1_1 and not occupancy_group in ["U"]
+  applies_when: not (sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and not occupancy_group in ["U"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2816,8 +2822,17 @@ rules:
       sprinklered_903_3_1_1: true
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
+  - given:
+      sprinklered_903_3_1_2: true
+    expect: not_applicable
+    note: 'Sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits, as the building states it: the openings
+      903.2.11.1 counts are not needed, so their size and access are set aside: not applicable.'
+  - given:
+      sprinklered_903_3_1_1: false
+    expect: needs_review
+    note: 'No NFPA 13 system, and NFPA 13R not known to count: the openings may be needed, a person''s check.'
   notes: '903.2.11.1.1: the openings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    c).'
+    c). Set aside too where the building is stated sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits (GOD-94, 2026-12-21): such a building meets 903.2.11.1 (903.3.1), so the openings are not needed.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_1_2_openings_on_one_side
@@ -2825,7 +2840,7 @@ rules:
   topic: means_of_egress
   title: Openings on one side only (BCNYS 903.2.11.1.2)
   applies_when: not occupancy_group in ["U"]
-  met_when: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1 or sprinklered_903_3_1_2
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2844,8 +2859,14 @@ rules:
       sprinklered_903_3_1_1: true
     expect: met_as_stated
     note: 'Sprinklered throughout per 903.3.1.1 (NFPA 13), as the building states it: what this section requires is there, met as stated.'
+  - given:
+      sprinklered_903_3_1_2: true
+    expect: met_as_stated
+    note: 'Sprinklered throughout per 903.3.1.2 (NFPA 13R), as the building states it, in a Group R building within that
+      section''s limits: "automatic sprinkler systems in Group R occupancies shall be permitted to be installed throughout
+      in accordance with NFPA 13R", so what this section requires is there, met as stated.'
   notes: '903.2.11.1.2: the openings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.'
+    c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass. Met as stated too where the building is stated sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits (GOD-94, 2026-12-21): 903.3.1 lets a Group R building within 903.3.1.2''s limits have its system installed per NFPA 13R in place of 903.3.1.1 ("unless otherwise permitted by Sections 903.3.1.2 and 903.3.1.3"), and 903.2.11.1 names no standard.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_1_3_basements
@@ -2853,7 +2874,7 @@ rules:
   topic: means_of_egress
   title: Basements far from openings (BCNYS 903.2.11.1.3)
   applies_when: not occupancy_group in ["U"]
-  met_when: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1 or sprinklered_903_3_1_2
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2872,8 +2893,14 @@ rules:
       sprinklered_903_3_1_1: true
     expect: met_as_stated
     note: 'Sprinklered throughout per 903.3.1.1 (NFPA 13), as the building states it: what this section requires is there, met as stated.'
+  - given:
+      sprinklered_903_3_1_2: true
+    expect: met_as_stated
+    note: 'Sprinklered throughout per 903.3.1.2 (NFPA 13R), as the building states it, in a Group R building within that
+      section''s limits: "automatic sprinkler systems in Group R occupancies shall be permitted to be installed throughout
+      in accordance with NFPA 13R", so what this section requires is there, met as stated.'
   notes: '903.2.11.1.3: the openings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.'
+    c). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass. Met as stated too where the building is stated sprinklered throughout per 903.3.1.2 (NFPA 13R) within its limits (GOD-94, 2026-12-21): 903.3.1 lets a Group R building within 903.3.1.2''s limits have its system installed per NFPA 13R in place of 903.3.1.1 ("unless otherwise permitted by Sections 903.3.1.2 and 903.3.1.3"), and 903.2.11.1 names no standard.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_2_chutes
@@ -3692,7 +3719,8 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Class I hose connections in exit stairways and passageways (BCNYS 905.4)
-  applies_when: standpipe_class_i_connections
+  applies_when: standpipe_class_i_connections or (not occupancy_group in ["R-3"] and not (occupancy_group in ["R-2"]
+    and townhouse_units and separate_means_of_egress))
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -3731,12 +3759,35 @@ rules:
       connection reaches the floor areas next to it), at a mall''s public entrances and its exit passageway and corridor entrances,
       at the roof or the highest landing with roof access per 1011.12 where the roof''s slope is under 4 in 12, and more where
       the fire code official asks (a floor''s most remote point over 150 feet from one, 200 feet sprinklered): a person''s
-      check.'
+      check. Where the building states no Class I or Class III system, it is still asked while
+      905.3.1 (Class III standpipes by height) may require one.'
   - given:
       standpipe_class_i_connections: false
+      occupancy_group: R-3
     expect: not_applicable
     note: 'No Class I hose connections in the building (no standpipe system, or a Class II system only), as the building
-      states it: not applicable.'
+      states it, in a building 905.3 asks no standpipes of (Group R-3): not applicable.'
+  - given:
+      standpipe_class_i_connections: false
+      occupancy_group: R-2
+      townhouse_units: true
+      separate_means_of_egress: true
+    expect: not_applicable
+    note: 'No Class I hose connections, in Group R-2 townhouses with a separate means of egress (905.3''s exception): not
+      applicable.'
+  - given:
+      standpipe_class_i_connections: false
+      occupancy_group: R-2
+      townhouse_units: false
+    expect: needs_review
+    note: 'No Class I hose connections stated, but whether 905.3.1 requires a standpipe system here isn''t settled (the floors''
+      heights over the fire department''s access, four or more stories): if it does, its hose connections go where 905.4 says,
+      so a person checks, never not applicable while that is open (the correctness audit, 2026-12-21).'
+  - given:
+      standpipe_class_i_connections: false
+    expect: needs_review
+    note: 'No Class I hose connections stated, and the group not stated: whether a standpipe system is required isn''t settled,
+      so a person checks.'
   - given:
       standpipe_class_i_connections: true
     expect: needs_review
@@ -3748,11 +3799,22 @@ rules:
     connections; the building facts'' marks, PR B, 2026-11-28).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: applies_when
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'The correctness audit (2026-12-21): the twelve-unit apartment read 905.4 "not applicable as you stated: the building
+      has no standpipe system" while 905.3.1 (whether Class III standpipes are required: four or more stories, a floor more
+      than 30 feet above the fire department''s access) was still in review; if they are, their hose connections are 905.4''s.
+      A stated "no standpipe system" now sets it aside only in a building 905.3''s exceptions leave out (Group R-3, Group R-2
+      townhouses with a separate means of egress), as 905.3.1''s own applies_when reads them; anywhere else it needs review,
+      the person checking 905.3.1 and 905.4 together.'
 - id: general.bc_905_4_1_standpipe_protection
   kind: flag
   topic: means_of_egress
   title: Protection of standpipe risers and laterals (BCNYS 905.4.1)
-  applies_when: standpipe_class_i_connections
+  applies_when: standpipe_class_i_connections or (not occupancy_group in ["R-3"] and not (occupancy_group in ["R-2"]
+    and townhouse_units and separate_means_of_egress))
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -3768,12 +3830,20 @@ rules:
     expect: needs_review
     note: 'Where a Class I or Class III standpipe system is installed (Class III through 905.6 and 905.6.1), required or not
       (901.2), its risers and laterals not in an interior exit stairway have the fire resistance the building''s vertical
-      enclosures need (laterals left unenclosed in a building sprinklered throughout): a person''s check.'
+      enclosures need (laterals left unenclosed in a building sprinklered throughout): a person''s check. Where the building states no Class I or Class III system, it is still asked while
+      905.3.1 (Class III standpipes by height) may require one.'
   - given:
       standpipe_class_i_connections: false
+      occupancy_group: R-3
     expect: not_applicable
     note: 'No Class I risers or laterals in the building (no standpipe system, or a Class II system only), as the building
-      states it: not applicable.'
+      states it, in a building 905.3 asks no standpipes of (Group R-3): not applicable.'
+  - given:
+      standpipe_class_i_connections: false
+      occupancy_group: B
+    expect: needs_review
+    note: 'No Class I risers or laterals stated, but whether 905.3.1 requires a standpipe system here isn''t settled: if it
+      does, its risers and laterals are protected as 905.4.1 says, so a person checks.'
   - given:
       standpipe_class_i_connections: true
     expect: needs_review
@@ -3785,6 +3855,13 @@ rules:
     connections; the building facts'' marks, PR B, 2026-11-28).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: applies_when
+    by: Claude for Ben (results correctness, GOD-103)
+    date: 2026-12-21
+    why: 'As for 905.4 (the correctness audit, 2026-12-21): a stated "no Class I connections" sets it aside only where 905.3''s
+      exceptions leave standpipes out (Group R-3, Group R-2 townhouses with a separate means of egress); anywhere else 905.3.1
+      may still require a system, so a person checks.'
 - id: general.bc_905_4_2_standpipe_interconnection
   kind: flag
   topic: means_of_egress
