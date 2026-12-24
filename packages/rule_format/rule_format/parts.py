@@ -647,6 +647,9 @@ def _combinations(rule: dict, part: dict, own: set, mine: dict):
 # ACCESSORY_AREA_QUESTION), in an architect's words: the question as its own list names it (the open questions of
 # docs/decisions/2026-11-20_route_measurement.md, by number) and what each answer means. A test checks every tag the
 # measuring gives is here; a tag that isn't is still said in words, never as "tag = answer".
+# `asks: False`: no question for the architects, only the two ends the measuring gives, said in the row's words (a
+# door's occupants, a story's net area): where the row also waits on a measure, that measure's card is the one to act
+# on and these give none (design_checker/panel_data.py causes; #596's review round 1, kept beside GOD-140 in chain D)
 READING_QUESTIONS = {
     "space_ratio_area_served": {
         "question": "whether the area a room's exit access doorways serve takes in the rooms whose way out may pass "
@@ -726,12 +729,14 @@ READING_QUESTIONS = {
     # a door's occupant load (design_checker/occupant_load.py _door_value): no question for the architects, the two
     # ends of what the rooms (and other stories) may bring, said in words, never as tags (GOD-19, the live eval)
     "door_occupants_served": {
+        "asks": False,
         "question": "how many of the rooms whose way out may pass the door use it",
         "shows": {"measure": "moe_door_occupant_load", "words": "{v} occupants",
                   "down": ("rooms_that_must_pass",)},
         "answers": {"rooms_that_must_pass": "only the rooms whose every way out passes the door use it, at their least",
                     "rooms_that_may_pass": "every room whose way out may pass the door uses it, at their most"}},
     "door_occupants_with_other_stories": {
+        "asks": False,
         "question": "how many people, of the door's own story and of the stories above or below that may come down "
                     "or up to it, use the door",
         "shows": {"measure": "moe_door_occupant_load", "words": "{v} occupants",
@@ -743,6 +748,7 @@ READING_QUESTIONS = {
     # a story's net floor area (model_measurement/routes/areas.py net_floor_area, GOD-129): no question for the
     # architects, the least (none) and the most its rooms give, said in words
     "net_area_rooms": {
+        "asks": False,
         "question": "which of the story's rooms are its net floor area (202 FLOOR AREA, NET: the actual occupied area)",
         "shows": {"measure": "story_net_floor_area", "words": "{v} sf net", "down": ("none_proved",)},
         "answers": {"none_proved": "none of the story's area is proved occupied (a room may hold a closet, a toilet or "

@@ -1429,8 +1429,13 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             read = set(missing)
         tags = sorted({t for m in read if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
-        if tags:      # no measure it waits on is given as readings: no question to decide (a story's 508.2.3 row
-            #           waiting on its accessory area alone: #596's review round 1)
+        if any(m not in readings for m in missing):
+            # the row waits on a measure (its own card, above): a reading that is no question for the architects
+            # (READING_QUESTIONS `asks: False`, its two ends said in the row's words) gives no card beside it (a
+            # story's 508.2.3 row waiting on its accessory area, its net area's bounds: #596's review round 1, kept
+            # beside GOD-140's every-measure tags in chain D)
+            tags = [t for t in tags if parts.READING_QUESTIONS.get(t, {}).get("asks", True)]
+        if tags:      # no question among its readings: nothing to decide
             add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
                  "questions": tags})
     elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always and \

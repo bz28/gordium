@@ -124,7 +124,12 @@ def test_counted_from_the_unit_marks_the_row_says_the_marks_not_the_reading():
     got = _check(interior)
     rows = [r for r in got["rows"] if r["rule"] == ROW]
     assert [r["outcome"] for r in rows] == ["pass", "pass"] and all(r["values"][UNITS] == 2 for r in rows)
-    assert all(MARKED in r["architect_stated"] and not r.get("rests_on") for r in rows)
+    # the grouping reading (1016.2.1) gone; what the rows still rest on is the story's occupant load, the east stair a
+    # storeroom (300 gross) beside the apartments (200 gross): two gross uses sharing the corridor, Gordium's reading
+    # (GOD-140, research note §1c), said on every row reading the load (chain D: #602's reading beside the marks)
+    two_gross = parts.question_words(["story_occupant_load_two_gross"])
+    assert all(MARKED in r["architect_stated"] and r.get("rests_on") == [two_gross] for r in rows), rows
+    assert not any(QUOTE_1016_2_1 in w for r in rows for w in r.get("rests_on") or [])
     assert all(MARKED in str(i) for i in got["items"] if i.get("rule") == ROW)
     stair = next(r for r in interior["rooms"] if "STAIR WEST" in r["name"].upper() and r["level"].endswith("1"))
     stair["unit"] = "Apartment 1"
