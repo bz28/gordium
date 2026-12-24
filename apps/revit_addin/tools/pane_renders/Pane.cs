@@ -65,6 +65,13 @@ internal sealed class Pane
                     ListPages.Saved(open, list, words);
                     _view.RedrawSetup(screen, draft, drawn!, null, open);
                 },
+                // a room's chip pressed, as SetupFlow's (GOD-76; a per-room mark's chips: they read the draft as drawn)
+                Chip = (list, mark, box, action) =>
+                {
+                    if (RoomChips.Press(draft, list, mark, box, action) == ChipResult.HeldYes)
+                        open.Add(RoomChips.HeldKey(box.Id));
+                    _view.RedrawSetup(screen, draft, drawn!, null, open);
+                },
                 TickMark = (mark, id, name, yes) =>
                 {
                     draft.TickMark(mark, id, name, yes);

@@ -2,24 +2,20 @@
   <!-- The Revit add-in itself: the ribbon buttons and the thin layer over the Revit API. It needs Revit's own
        RevitAPI.dll and RevitAPIUI.dll, so its install build runs only on a Windows machine with Revit installed, and it
        is not in Gordium.Worker.slnx (CI and the Mac build and test everything else); CI compiles it on every pull
-       request against Revit 2027's API files from NuGet instead (GordiumRevitFromNuGet below). One build per Revit version:
-       net10.0-windows against Revit 2027, net8.0-windows against Revit 2026 (each only where that Revit is
-       installed). docs/revit/windows_trial_runbook.md, days 3 and 4. -->
+       request against Revit 2027's API files from NuGet instead (GordiumRevitFromNuGet below).
+       Requires Revit 2027: one build, net10.0-windows against Revit 2027 (Ben, 2026-12-21, GOD-123). The Revit 2026
+       build (net8.0-windows) was dropped: it no longer compiled, and could not without behaviour of its own, since
+       Revit 2026's API has no PropertyLine.Create or GetBoundary (the lot lines' reading and the trial's scenes use
+       both); no Revit 2026 was installed anywhere to test one. docs/revit/windows_trial_runbook.md, days 3 and 4. -->
   <PropertyGroup>
-    <!-- not Directory.Build.props' net8.0;net10.0: only the builds whose Revit is installed here -->
+    <!-- not Directory.Build.props' net8.0;net10.0 (the worker client's two): Revit 2027 runs add-ins on .NET 10 -->
     <TargetFrameworks></TargetFrameworks>
-    <TargetFrameworks Condition="Exists('$(ProgramW6432)\Autodesk\Revit 2027\RevitAPI.dll')">net10.0-windows</TargetFrameworks>
-    <TargetFrameworks Condition="Exists('$(ProgramW6432)\Autodesk\Revit 2026\RevitAPI.dll')">$(TargetFrameworks);net8.0-windows</TargetFrameworks>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <!-- CI's compile check (ci.yml, revit_addin_build: -p:GordiumRevitFromNuGet=true): with no Revit installed,
          against Revit 2027's API files from NuGet (below), so every one of the add-in's files is compiled on every
-         pull request, not only the view files the pane renders link. Revit 2027 only: the Revit 2026 build
-         (net8.0-windows) no longer compiles (it calls .NET 10 and Revit 2027 APIs; no Revit 2026 is installed
-         anywhere to notice, docs/revit/windows_trial_runbook.md): GOD-123. Never set for an install -->
-    <TargetFrameworks Condition="'$(GordiumRevitFromNuGet)' == 'true'">net10.0-windows</TargetFrameworks>
-    <!-- WPF and Windows Forms reference files on a Linux runner too (a compile check only: nothing runs there) -->
+         pull request, not only the view files the pane renders link. Never set for an install.
+         WPF and Windows Forms reference files on a Linux runner too (a compile check only: nothing runs there) -->
     <EnableWindowsTargeting Condition="'$(GordiumRevitFromNuGet)' == 'true'">true</EnableWindowsTargeting>
-    <!-- with no Revit installed there is nothing to build: say so plainly (the target below), not as missing types -->
-    <TargetFramework Condition="'$(TargetFrameworks)' == ''">net10.0-windows</TargetFramework>
     <RootNamespace>Gordium.Revit.Addin</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
     <!-- Revit's API is built on WPF and Windows Forms: without them the build warns that WindowsBase, System.Drawing and friends conflict (MSB3277) -->
@@ -29,14 +25,9 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <!-- Revit loads the add-in's own dependencies from its folder: copy Gordium.Worker beside it -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-    <!-- no packages, and its builds depend on which Revits the machine has: a lock file would differ per machine -->
+    <!-- no lock file: its Revit references depend on whether Revit is installed here (a lock file would differ per machine) -->
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
     <RevitVersion>2027</RevitVersion>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
-    <RevitVersion>2026</RevitVersion>
   </PropertyGroup>
   <PropertyGroup>
     <RevitDir>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)</RevitDir>
@@ -56,7 +47,7 @@
   </ItemGroup>
   <!-- CI's compile check: the same three API files from NuGet (Nice3point's compile-only reference files: nothing
        of Revit's is copied or run), pinned to the Revit the trial laptop runs (2027.4, as the pane renders tool) -->
-  <ItemGroup Condition="'$(GordiumRevitFromNuGet)' == 'true' And '$(RevitVersion)' == '2027'">
+  <ItemGroup Condition="'$(GordiumRevitFromNuGet)' == 'true'">
     <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="[2027.4.0]" PrivateAssets="all" />
     <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="[2027.4.0]" PrivateAssets="all" />
     <PackageReference Include="Nice3point.Revit.Api.AdWindows" Version="[2027.4.0]" PrivateAssets="all" />
@@ -71,8 +62,17 @@
     <ProjectReference Include="../Gordium.Worker/Gordium.Worker.csproj" />
     <ProjectReference Include="../Gordium.Revit.Reading/Gordium.Revit.Reading.csproj" />
   </ItemGroup>
+  <!-- with no Revit 2027 installed there is nothing to build: say so plainly, naming an older Revit found, never as
+       missing types -->
   <Target Name="NeedsRevit" BeforeTargets="Restore;_CheckForInvalidConfigurationAndPlatform"
-          Condition="'$(GordiumRevitFromNuGet)' != 'true' And !Exists('$(ProgramW6432)\Autodesk\Revit 2027\RevitAPI.dll') And !Exists('$(ProgramW6432)\Autodesk\Revit 2026\RevitAPI.dll')">
-    <Error Text="No Revit 2026 or 2027 found under $(ProgramW6432)\Autodesk (looked for Revit 2026 and Revit 2027): the Gordium add-in builds only on a Windows machine with Revit installed" />
+          Condition="'$(GordiumRevitFromNuGet)' != 'true' And !Exists('$(RevitDir)\RevitAPI.dll')">
+    <ItemGroup>
+      <OlderRevit Include="$([System.IO.Directory]::GetDirectories('$(ProgramW6432)\Autodesk', 'Revit 20*'))"
+                  Condition="Exists('$(ProgramW6432)\Autodesk')" />
+      <!-- a Revit 2027 folder with no RevitAPI.dll (left by an uninstall) is not another Revit (review round 1) -->
+      <OlderRevit Remove="@(OlderRevit)" Condition="'%(Filename)%(Extension)' == 'Revit 2027'" />
+    </ItemGroup>
+    <Error Text="Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $(ProgramW6432)\Autodesk, only @(OlderRevit->'%(Filename)%(Extension)', ', '). Install Revit 2027, then build again" Condition="'@(OlderRevit)' != ''" />
+    <Error Text="Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $(ProgramW6432)\Autodesk, no other Revit either. The add-in builds only on a Windows machine with Revit 2027 installed" Condition="'@(OlderRevit)' == ''" />
   </Target>
 </Project>

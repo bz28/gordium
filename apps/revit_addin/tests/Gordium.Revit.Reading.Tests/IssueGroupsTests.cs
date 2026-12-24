@@ -306,21 +306,33 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.True(seen >= 1, $"{seen} buildings");
     }
 
-    /// <summary>What grouping does on the twelve-unit building (GOD-17's numbers): under Fail, the two riser fails one
-    /// row ("✕ Fail · 2 stair runs"), red; under All everything opened, far fewer lines than results.</summary>
+    /// <summary>What grouping does on the twelve-unit building (GOD-17's numbers): the two riser fails one line, red.
+    /// Under Fail it is the fails letter's one numbered item (the Fail filter's list since GOD-28: FailLetter.cs), "worst"
+    /// of its 2 stair runs, the door its own item; in the tree (All, every line opened) one red group ("✕ Fail · 2 stair
+    /// runs"), the door its own red row; under Needs input everything opened, far fewer lines than results.</summary>
     [Fact]
     public void The_twelve_units_repeats_fold_and_its_riser_fails_are_one_red_row()
     {
         if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
             return;
-        var (_, open) = Opened(m, PaneFilter.Fail, grouped: true, groups: false);
-        var fails = Lay(m, open, grouped: true);
-        var risers = Assert.Single(fails.OfType<IssueGroupEntry>(), g => g.Group.Rows[0].RuleKey.EndsWith("riser_height", StringComparison.Ordinal));
+        static bool Risers(ResultRow r) => r.RuleKey.EndsWith("riser_height", StringComparison.Ordinal);
+        var (letter, _) = Opened(m, PaneFilter.Fail, grouped: true, groups: false);
+        var item = Assert.Single(letter.OfType<FailItemEntry>(), i => i.Fail.Rows.Any(Risers));
+        Assert.Equal(2, item.Fail.Rows.Count);
+        Assert.All(item.Fail.Rows, r => Assert.True(Risers(r)));
+        Assert.Equal("2 stair runs", item.Fail.Place);
+        Assert.StartsWith("worst ", item.Fail.Figure?.Lead, StringComparison.Ordinal);
+        // the door that fails stays its own item; the letter draws no rows and no groups
+        Assert.Contains(letter.OfType<FailItemEntry>(), i => i.Fail.Rows.Count == 1 && !i.Fail.Rows.Any(Risers));
+        Assert.DoesNotContain(letter, e => e is ListRowEntry or IssueGroupEntry);
+        var (_, open) = Opened(m, PaneFilter.All, grouped: true, groups: false);
+        var tree = Lay(m, open, grouped: true);
+        var risers = Assert.Single(tree.OfType<IssueGroupEntry>(), g => g.Group.Status == RowStatus.Fail && Risers(g.Group.Rows[0]));
         Assert.Equal((RowStatus.Fail, 2), (risers.Group.Status, risers.Group.Rows.Count));
         Assert.StartsWith("✕ Fail · 2 ", IssueGroups.Head(risers.Group, false), StringComparison.Ordinal);
         Assert.StartsWith("worst ", risers.Group.Cause, StringComparison.Ordinal);
         // the door that fails stays its own row, red
-        Assert.Contains(fails.OfType<ListRowEntry>(), e => e.Mark!.Status == RowStatus.Fail);
+        Assert.Contains(tree.OfType<ListRowEntry>(), e => e.Mark!.Status == RowStatus.Fail);
         // under Needs input (GOD-20; was Fixes), opened everywhere but the groups: the lines drawn against the results they hold
         var (before, _) = Opened(m, PaneFilter.NeedsInput, grouped: false, groups: false);
         var (after, _) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
@@ -336,8 +348,9 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     {
         if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
             return;
-        var (folded, open) = Opened(m, PaneFilter.Fail, grouped: true, groups: false);
-        var g = folded.OfType<IssueGroupEntry>().First();
+        // the tree's red group (the two riser fails; under Fail the letter draws no groups: GOD-28)
+        var (folded, open) = Opened(m, PaneFilter.All, grouped: true, groups: false);
+        var g = folded.OfType<IssueGroupEntry>().First(x => x.Group.Status == RowStatus.Fail);
         Assert.Equal(g.Key, ResultViewList.KeyToggles(g, "Right"));
         Assert.Null(ResultViewList.KeyToggles(g, "Left"));
         Assert.StartsWith(PaneTree.StatusText(g.Mark, false) + ", 2 ", ResultViewList.Spoken(g), StringComparison.Ordinal);
