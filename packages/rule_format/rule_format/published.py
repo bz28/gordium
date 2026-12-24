@@ -49,7 +49,7 @@ import time
 from pathlib import Path
 
 from .rulebook import (PARSE_ONLY, PUBLISHED_SUFFIX, REPO, STATE_SETTINGS, Context, building_code_rulebook,
-                       cited_folders, generated_name,
+                       cited_folders, generated_name, open_beside,
                        law_folders, load, read_rulebook, repo_file_names, rulebook_file_problems, rulebook_for, rulebook_paths,
                        rules_folder, term_file_problems)
 from .state_law import state_settings_problems
@@ -120,6 +120,7 @@ def place_files(folder: Path) -> list[Path]:
     what isn't checked yet; of its source documents only sources.yaml (their fingerprints), not the PDFs; of the forms
     applicants fill in (forms/, which no check reads: the Excel export copies their layout) only forms.yaml."""
     return [f for f in Path(folder).rglob("*") if f.is_file() and not f.name.startswith(".")
+            and not open_beside(f.name)                      # Excel's "~$name" and the like (GOD-191)
             and (f.parent.name != "1_source_documents" or f.name == "sources.yaml")
             and (f.parent.name != "forms" or f.name == "forms.yaml")]
 
@@ -130,8 +131,9 @@ def shared_files(repo: Path = REPO) -> list[Path]:
     docs/research/ that definitions and rules cite."""
     regulations = Path(repo) / "regulations"
     shared = [f for f in regulations.rglob("*") if f.is_file() and "jurisdictions" not in f.relative_to(regulations).parts
-              and not f.name.startswith(".")]
-    return shared + [f for f in (Path(repo) / "docs/research").rglob("*") if f.is_file() and not f.name.startswith(".")]
+              and not f.name.startswith(".") and not open_beside(f.name)]
+    return shared + [f for f in (Path(repo) / "docs/research").rglob("*") if f.is_file() and not f.name.startswith(".")
+                     and not open_beside(f.name)]
 
 
 def _folder_inputs(folder: Path, repo: Path, memo: dict | None = None) -> set[str]:
