@@ -157,6 +157,10 @@ ROOMS_OVERLAP_WORDS = ("the rooms {names} overlap one another (floor drawn insid
                        "story's occupant load{share} can't be worked out until they are drawn apart")
 OVERLAP_SHARE = " and the gross-function rooms' share of its floor"   # (where a room on the story has a gross factor)
 LEAST = "occupant_load_least"   # a `more` key: an overlapping room's least, its area less the floor it shares (GOD-194)
+# GOD-197: a story whose gross floor area isn't measured, where 1004.5.1's increase isn't ruled out: the whole floor's
+# reading at 7 sq ft isn't known (the rooms' areas leave out the corridors, stairs and walls)
+NO_FLOOR_AT_SEVEN = ("the story's gross floor area isn't measured, so the whole floor's reading at one occupant per 7 sq "
+                     "ft (1004.5.1's increase, which the building doesn't state it doesn't take) can't be worked out")
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
 # a corridor's load (section group 4): the story's bounds it only where no other level's occupants reach it
@@ -715,6 +719,13 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 _give(story, "story_occupant_load", low, None, no_share)
                 story["not_measured"]["story_occupant_load"] += LOWER_ONLY.format(low=_tenth(low, "down"), whose=(
                     "its rooms' own areas, less the floor they share, give" if shared else "its rooms' own areas alone give"))
+            elif not increase_ruled_out and gross is None:
+                # GOD-197: 1004.5.1's increase, not ruled out, reads the whole floor at 7 sq ft per occupant, and with no
+                # gross floor area measured that floor isn't known (the rooms' areas alone at 7 can be far under it:
+                # 857 for 6000 sq ft of rooms on a 7000 sq ft floor, whose reading is 1000): the lower reading only
+                _give(story, "story_occupant_load", law, None, NO_FLOOR_AT_SEVEN)
+                story["not_measured"]["story_occupant_load"] += LOWER_ONLY.format(
+                    low=_tenth(law, "down"), whose="its rooms' own areas, as Table 1004.5 counts them, give")
             else:
                 high = law
                 if not increase_ruled_out:            # 1004.5.1's increase, unless stated not taken: its own reading

@@ -626,6 +626,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "EXIT_FUNCTION": (ol.EXIT_FUNCTION.format(name="s", f="business"), model),
         "CORRIDOR_FUNCTION": (ol.CORRIDOR_FUNCTION.format(name="c", f="business"), model),
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
+        "NO_FLOOR_AT_SEVEN": (ol.NO_FLOOR_AT_SEVEN, model),        # GOD-197: the story's outline is the model's to draw
         # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
         "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
         "ROOMS_OUTSIDE_NET_WORDS": (ol._outside_words(["k"], net_only=True), model),
@@ -2793,3 +2794,53 @@ def test_a_story_with_rooms_both_outside_its_outline_and_overlapping_gives_both_
     why = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A")])[
         "not_measured"]["story_occupant_load"]
     assert "outside the story's inner outline" in why and "overlap one another" in why, why
+
+
+
+# --- GOD-197: a story with no outline, 1004.5.1's increase not ruled out ------------------------------------------
+
+def _two_rooms_on_a_floor(outline: bool, fn="library_reading_room"):
+    """Two rooms (50 by 60 ft each: 6000 sq ft) on a floor 100 by 70 ft inside its walls (7000 sq ft), the outline
+    drawn or not."""
+    desc = description([room("A", rect(0, 0, 50, 60), use="other", lockable=False, function=fn),
+                        room("B", rect(50, 0, 100, 60), use="other", lockable=False, function=fn)],
+                       [door("x", (-0.25, 30), (0, 1), ("A", "outside"), exit_id="A"),
+                        door("y", (100.25, 30), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    if outline:
+        desc["story_outlines"] = [{"level": "L1",
+                                   "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                                   "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    return desc
+
+
+@pytest.mark.parametrize("increased", [None, True])
+def test_with_no_outline_the_increase_not_ruled_out_gives_no_upper_reading_of_the_story(increased):
+    """GOD-197: with no outline the story's floor isn't known, so its reading at 7 sq ft per occupant (1004.5.1) isn't
+    either: before, the story was given up to 857 (its rooms' 6000 sq ft at 7), under the whole floor's 1000. Now its
+    upper reading isn't worked out (needs review), its lower one (the rooms at 50 net: 120) said; the rooms' own
+    readings stand (each room's floor is known)."""
+    building = dict(NO_MEZZANINE_OR_OUTDOORS, occupant_load_increased=increased)
+    if increased is None:
+        building.pop("occupant_load_increased")
+    parts = _overlap_loads(_two_rooms_on_a_floor(False), building)
+    story = parts["story"][0]
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    why = story["not_measured"]["story_occupant_load"]
+    assert why.startswith(occupant_load.NO_FLOOR_AT_SEVEN) and _said_least(story) == pytest.approx(120), why
+    assert max(_values(_space(parts, "A"), "space_occupant_load")) == pytest.approx(3000 / 7)
+
+
+def test_with_its_outline_drawn_the_storys_increase_reads_the_whole_floor():
+    """GOD-197's other side, unchanged: the outline drawn, the story's upper reading is the whole floor at 7 (1000)."""
+    building = dict(NO_MEZZANINE_OR_OUTDOORS)
+    building.pop("occupant_load_increased")
+    story = _overlap_loads(_two_rooms_on_a_floor(True), building)["story"][0]
+    assert max(_values(story, "story_occupant_load")) == pytest.approx(1000), _values(story, "story_occupant_load")
+
+
+def test_with_no_outline_and_the_increase_ruled_out_the_story_keeps_its_count():
+    """GOD-197: the increase ruled out, no floor at 7 is read: the story keeps its Table 1004.5 count (6000 / 50)."""
+    story = _overlap_loads(_two_rooms_on_a_floor(False))["story"][0]
+    assert _values(story, "story_occupant_load") == [pytest.approx(120)], story["not_measured"]
