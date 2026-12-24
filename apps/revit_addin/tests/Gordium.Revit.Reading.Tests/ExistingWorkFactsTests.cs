@@ -252,6 +252,14 @@ public sealed class ExistingWorkFactsTests
         var typedLabel = Screen(typed, untick).Fields.Single(f => f.Mark == Marks.PreviousOccupancyGroups).Label;
         Assert.Contains($"clear {typedLabel} in Revit's Project Information", typedWarning, StringComparison.Ordinal);
         Assert.DoesNotContain($"untick every group in {typedLabel}", typedWarning, StringComparison.Ordinal);
+        // groups ticked over those words are written in their place: then unticking is what clears them (review round 2)
+        var over = new SetupDraft();
+        over.Choose(Marks.PreviousOccupancyGroups, "A-2");
+        // (the warning first, as SaveAndCheck works it out before Save writes)
+        var overWarning = ExistingWorkFacts.SaveWarning(Screen(typed, over), over)!;
+        Assert.Contains($"untick every group in {typedLabel}", overWarning, StringComparison.Ordinal);
+        Assert.DoesNotContain($"clear {typedLabel} in Revit's Project Information", overWarning, StringComparison.Ordinal);
+        Assert.Contains(SetupFacts.SaveWrites(typed, over, Screen(typed, over)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups && w.Value.Text == "A-2");
     }
 
     /// <summary>Review of GOD-81: only "Not stated" clears the level on Save; a blank choice writes nothing, so the level is

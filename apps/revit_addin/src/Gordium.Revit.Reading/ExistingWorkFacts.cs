@@ -187,11 +187,14 @@ public static class ExistingWorkFacts
             how.Add($"choose Not stated for {stated}");
         if (Labels(f => f.Kind == FieldKind.YesNo) is { Length: > 0 } yesNo)
             how.Add($"choose No for {yesNo}");
-        // the groups before a change: unticked, they clear (GOD-80); words Revit holds that aren't groups are never erased
-        // by a tick, so those are cleared in Revit (review round 1 of PR 3)
-        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups && f.Problem is null) is { Length: > 0 } ticked)
+        // the groups before a change: unticked, they clear (GOD-80). Words Revit holds that aren't groups, and that Save
+        // leaves as they are (nothing ticked over them), are never erased by unticking, so those are cleared in Revit
+        // (review round 1 of PR 3); groups ticked over them are written in their place, so those are unticked as any
+        // (review round 2: the instruction follows what Revit holds after Save, never the screen before it)
+        bool KeptAsTyped(SetupField f) => f.Problem is not null && !(draft?.Changes(f) ?? false);
+        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups && !KeptAsTyped(f)) is { Length: > 0 } ticked)
             how.Add($"untick every group in {ticked}");
-        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups && f.Problem is not null) is { Length: > 0 } typed)
+        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups && KeptAsTyped(f)) is { Length: > 0 } typed)
             how.Add($"clear {typed} in Revit's Project Information (what it holds isn't the Building Code's groups)");
         return $"New building or existing work says New building, but {names} {(held.Count == 1 ? "holds an answer" : "hold answers")} " +
                $"only existing building work has: the check reads that as a contradiction (whether the work is new isn't read) " +
