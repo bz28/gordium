@@ -263,6 +263,10 @@ public sealed record NeedsOne(string Key, string Name, string Group, IReadOnlyLi
     /// with no tick of the architect's (marked Yes, or blank and ticked by its name, a bed or a note). The
     /// architect's own tick there, saved or not, decides over it (<see cref="FlatTicks.Bedrooms"/>).</summary>
     public bool Taken { get; init; } = true;
+
+    /// <summary>Its level as the model names it ("Level 1"), or "" (a unit's doors, a hand-built group): the escape
+    /// openings page names a bedroom with none linked by it (GOD-72, <see cref="FlatTicks.Unlinked"/>).</summary>
+    public string Level { get; init; } = "";
 }
 
 /// <summary>Everything the Setup form shows, made from the model's marks alone.</summary>
@@ -2286,7 +2290,7 @@ public static class SetupChecklist
             var said = RoomNames.NormalCase(RowName(room));
             escapeRows.Add(new(room.UniqueId, unitOf.TryGetValue(room.UniqueId, out var unit) ? $"{said}, Apt {unit}" : said,
                                GroupOf(room), [.. served[room.UniqueId].Select(o => o.UniqueId)])
-            { Taken = SleepingRoom(room.UniqueId) });
+            { Taken = SleepingRoom(room.UniqueId), Level = room.LevelName?.Trim() ?? "" });
         }
         // a unit's doors to the outside, where the rooms' numbers name the units; a house (one unit) its doors to the
         // outside. A unit with a door to a room of no unit (a corridor, a shared hall: its real way out, between two

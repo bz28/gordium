@@ -1259,6 +1259,62 @@ internal static class Program
                                 Check(FlatTicks.Bedrooms(escapeLine, flatDraft).Count == 6 && said.Contains(FlatTicks.Header(escapeLine, flatDraft)!),
                                       $"05j: the head counts the bedrooms with one ticked ({FlatTicks.Header(escapeLine, flatDraft)})");
                             }, width: 680);
+                            // GOD-72: a bedroom with no escape window linked, named at the top of the Escape openings page (screen 4),
+                            // with what to check in Revit and Show in model; "To review", whatever is ticked
+                            {
+                                var (unlinked, unlinkedSides) = God6Data.FlatsModelUnlinked();
+                                var unDraft = new SetupDraft();
+                                unDraft.Choose(Marks.Use, "multiple_family");
+                                unDraft.Choose(Marks.OccupancyGroups, "R-2");
+                                var unScreen = SetupScreen.Build(unlinked, unlinkedSides, real, unDraft);
+                                var unEscape = unScreen.Lines.Single(l => l.Key == "escape_opening");
+                                Step(make(theme, []), "05j2_setup_escape_bedroom_no_window_linked_flats", 1200, dark, p =>
+                                {
+                                    var open = new HashSet<string> { SetupView.RoomsTab, RoomsStep.OpenKey("escape_opening") };
+                                    p.Setup("Four flats", unScreen, unDraft, open, null, live: true);
+                                    Settle(p.View);
+                                    FlatPage(p, "05j2", unScreen, unDraft, unEscape);
+                                    List<Border> Cards() => FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.UnlinkedTag)).ToList();
+                                    string? Part(Border card, string tag) => FindAll<TextBlock>(card).Where(t => Equals(t.Tag, tag)).Select(TextOf).FirstOrDefault();
+                                    var want = FlatTicks.Unlinked(unEscape, unDraft);
+                                    var cards = Cards();
+                                    Check(want.Count == 1 && want[0].Key == "103-3" && cards.Count == 1
+                                          && Part(cards[0], RoomsStep.UnlinkedTitleTag) == "Bedroom 2, Apt 103 (Level 1): no escape window linked"
+                                          && Part(cards[0], RoomsStep.UnlinkedHelpTag) == FlatTicks.UnlinkedHelp
+                                          && Part(cards[0], RoomsStep.UnlinkedStatusTag) == FlatTicks.UnlinkedStatus,
+                                          $"05j2: the bedroom with no window linked named at the top, \"To review\", with what to check in Revit ({cards.Count})");
+                                    var amber = ((SolidColorBrush)p.View.FindResource(PanelTokens.StatusReview)).Color;
+                                    var status = FindAll<TextBlock>(cards[0]).First(t => Equals(t.Tag, RoomsStep.UnlinkedStatusTag));
+                                    Check(status.Foreground is SolidColorBrush sb && sb.Color == amber, "05j2: \"To review\" in the review colour");
+                                    var drop = FindAll<StackPanel>(p.View).First(x => x.IsVisible && Equals(x.Tag, RoomsStep.DropTag));
+                                    Check(cards[0].TransformToVisual(p.View).Transform(new Point()).Y < drop.TransformToVisual(p.View).Transform(new Point()).Y,
+                                          "05j2: named above the Windows and Doors lists");
+                                    var show = FindAll<Button>(cards[0]).Single(b => Equals(b.Tag, RoomsStep.UnlinkedShowTag));
+                                    Check(Equals(show.Content, RoomsStep.ShowInModel) || FindAll<TextBlock>(show).Any(t => TextOf(t) == RoomsStep.ShowInModel),
+                                          "05j2: its button says \"Show in model\", as the page's other Show buttons");
+                                    var zooms = p.Zooms;
+                                    show.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, show));
+                                    Check(p.Zooms == zooms + 1 && p.Zoomed.SequenceEqual(["103-3"]), "05j2: Show in model selects and zooms to the room");
+                                    // GOD-72 asked "No link" and "Unselected" removed: gone since the Dec 20-21 tick lists; never back
+                                    var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(!words.Any(t => t.Contains("No link", StringComparison.OrdinalIgnoreCase) || t.Contains("Unselected", StringComparison.OrdinalIgnoreCase)),
+                                          "05j2: no \"No link\" or \"Unselected\" anywhere on the page");
+                                    // every window and door on the page ticked: the bedroom still named, still to review
+                                    foreach (var b in FindAll<CheckBox>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.FlatBoxTag) && b.IsChecked != true).ToList())
+                                    {
+                                        b.IsChecked = true;
+                                        b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, b));
+                                    }
+                                    Settle(p.View);
+                                    Check(Cards() is [var again] && Part(again, RoomsStep.UnlinkedStatusTag) == FlatTicks.UnlinkedStatus,
+                                          "05j2: every box ticked, the bedroom still named and to review");
+                                    var first = new SetupDraft();               // the picture shows the page as first drawn
+                                    first.Choose(Marks.Use, "multiple_family");
+                                    first.Choose(Marks.OccupancyGroups, "R-2");
+                                    p.Setup("Four flats", unScreen, first, open, null, live: true);
+                                    Settle(p.View);
+                                }, width: 680);
+                            }
                             // its Save's confirmation: what will be No, Gordium's ticks never touched, every bedroom left with none
                             Step(make(theme, []), "05n_setup_escape_confirm_flats", 1100, dark, p =>
                             {
