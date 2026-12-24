@@ -61,7 +61,8 @@ STOPPED_WORDS = STOPPED + " while Revit was open: close and reopen Revit to chec
 _now = time.monotonic
 _lock = threading.Lock()
 _state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": None, "looked": None, "pending": set(),
-          "asked": {}, "held": None}
+          "asked": {}, "held": None, "seen": None}
+# seen: the last look's (mtime_ns, size, sha256) of each file, read again only where its time or size moved since
 # held: what a certificate's files are held against where it isn't the start's snapshot (`files`; a test's own)
 # asked: {_key: the problems a check saw} of each law a check found not current and was told RUNNING: one the next run
 # finds current all the same (a rulebook named another way: its case, a "..") is failed with why, never RUNNING forever
@@ -158,8 +159,11 @@ def status(folder, book, problems, hashes: dict | None = None) -> dict | None:
                 files = _state["held"] if _state["held"] is not None else _state["files"]
                 # a current certificate is of exactly the files this process started with, whoever published it and
                 # whenever (frozen(): `hashes`), else every law says to restart: never one of files it doesn't hold
+                # (but what Office or an editor writes beside an open file, which no check reads and the watch
+                # leaves out: an Excel owner file a certificate's place folder counts until GOD-191, #656)
                 other = sorted(n for n, h in (hashes or {}).items()
-                               if files is not None and (files.get(n) or (None, None, None))[2] != h)
+                               if files is not None and not _open_beside(n.rsplit("/", 1)[-1])
+                               and (files.get(n) or (None, None, None))[2] != h)
                 if other and not pending:
                     _state["changed"] = other
                     return {"state": CHANGED, "why": list(other)}
@@ -191,12 +195,14 @@ def changed_since_start() -> list[str]:
         return []
     if looked is not None and _now() - looked < LOOKED_S:
         return []
-    now = _files_now(files)
+    with _lock:                         # the last look's times: a file touched with its bytes the same is read once
+        seen = _state["seen"] or files
+    now = _files_now(seen)
     found = sorted(set(files) ^ set(now) | {f for f in files if f in now and now[f][2] != files[f][2]})
     with _lock:
         if found:
             _state["changed"] = found
-        _state["looked"] = _now()
+        _state["looked"], _state["seen"] = _now(), now
     return found
 
 

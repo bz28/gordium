@@ -70,12 +70,13 @@ def worker():
     """Re-validation on, as `python -m design_checker serve` turns it on; off and finished afterwards."""
     with revalidation._lock:
         revalidation._state.update(on=True, failed={}, files=None, changed=None, looked=None, pending=set(), asked={},
-                                   held=None)
+                                   held=None, seen=None)
     yield
     revalidation.stop()
     assert revalidation.wait(30)
     with revalidation._lock:
-        revalidation._state.update(failed={}, files=None, changed=None, looked=None, pending=set(), asked={}, held=None)
+        revalidation._state.update(failed={}, files=None, changed=None, looked=None, pending=set(), asked={}, held=None,
+                                   seen=None)
 
 
 def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_the_full_rows(monkeypatch, tmp_path,
@@ -90,6 +91,8 @@ def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_th
     assert mine[0]["reason"].startswith("Rules being re-validated: review for now.")
     assert "Check again in a few minutes" in mine[0]["reason"] and "no certificate at" in mine[0]["reason"]
     assert "run python -m rule_format publish" not in mine[0]["reason"]         # the worker is already publishing
+    # and the pane's line under the verdict says what to do (Revit CodeBookRun.DownOf reads `down`)
+    assert mine[0]["down"] == egress.REVALIDATING_DOWN == "its rules are being re-validated, check again in a few minutes"
     # still a dropped law: no recorder keeps it as the checker's answer
     dropped = during[recorders.DROPPED]
     assert [(d["law"], d.get("revalidation")) for d in dropped] == [(RESIDENTIAL, revalidation.RUNNING)]
@@ -164,7 +167,7 @@ def _watching(monkeypatch, tmp_path):
     assert len(files) == 3
     with revalidation._lock:
         # the certificates' files held against the real repo's, as the worker started with them (status: `hashes`)
-        revalidation._state.update(files=files, held=_real_files())
+        revalidation._state.update(files=files, held=_real_files(), seen=None)
     return root, code, law
 
 
@@ -204,6 +207,7 @@ def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_s
     assert mine[0]["reason"].startswith("Gordium's files changed while Revit was open: close and reopen Revit to check "
                                         "with them. ")
     assert "can_tighten" in mine[0]["reason"]
+    assert mine[0]["down"] == "Gordium's files changed while Revit was open, close and reopen Revit to check with them"
 
 
 @pytest.mark.parametrize("edit", ["code", "research"])
@@ -429,13 +433,13 @@ print(json.dumps(sorted(opened)))
 def test_every_file_a_check_reads_is_one_the_worker_watches(tmp_path):
     """The restart rule is only as safe as what it watches: a file a check reads that isn't watched could change under
     a running worker unseen (the false pass of review round 3). In a fresh Python (so its imports' reads, and every
-    lru_cache's first read, are seen), both apartments' Revit requests (zoning, the Building Code, the Existing Building
-    Code) and the Setup form's options with its codes and topics: every repo file opened is watched, but the requests
+    lru_cache's first read, are seen), the twelve-unit apartment's Revit request (zoning, the Building Code, the
+    Existing Building Code; it reads every file the four-unit's does, and more) and the Setup form's options with its codes and topics: every repo file opened is watched, but the requests
     themselves, compiled code, the certificates (checked against their files every time) and the parse cache (kept by
     the sha256 of the text it read)."""
     import subprocess
     requests = [REPO / f"test_data/test_sites/new_york/ithaca_city/{b}/revit_check_site_request.json"
-                for b in ("four_unit_apartment", "twelve_unit_apartment")]
+                for b in ("twelve_unit_apartment",)]      # reads every file the four-unit's does, and more
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(str(p) for p in sorted((REPO / "packages").glob("*"))
                                                       if (p / p.name).is_dir()))
     done = subprocess.run([sys.executable, "-c", _AUDIT, str(HOUSE), *map(str, requests)], capture_output=True, cwd=str(REPO),
@@ -658,6 +662,10 @@ def test_a_current_certificate_of_files_other_than_the_worker_started_with_says_
     assert revalidation.status(disk.folder, disk.book, [], got["hashes"]) is None          # its files: used
     name = next(n for n in got["hashes"] if n.endswith(".yaml"))
     other = {**got["hashes"], name: "0" * 64}                    # a certificate of another version of one file
+    # an Excel owner file a certificate counts (its place folder's, until GOD-191) is no file the worker holds: never
+    # a restart for it (round 5 of #653: opening the rules spreadsheet would say restart)
+    owner = {**got["hashes"], "regulations/jurisdictions/new_york/ithaca_city/~$ithaca_city_rules.xlsx": "1" * 64}
+    assert revalidation.status(disk.folder, disk.book, [], owner) is None
     found = revalidation.status(disk.folder, disk.book, [], other)
     assert found == {"state": revalidation.CHANGED, "why": [name]}
     law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
@@ -676,3 +684,19 @@ def test_a_check_asked_during_a_run_is_not_failed_by_the_next_one(monkeypatch, t
     assert revalidation._state["asked"] == {}
     revalidation._run()                                          # a later run: L current, nothing asked
     assert revalidation._key(disk.folder, disk.book) not in revalidation._state["failed"]
+
+
+def test_a_file_touched_with_its_bytes_the_same_is_read_once_not_at_every_look(monkeypatch, tmp_path, worker):
+    """Its time moved since start, its bytes didn't: read at the next look, then kept by the last look's time, never at
+    every look for the life of the worker (round 5 of #653); a later edit of it is still caught."""
+    root, code, law = _watching(monkeypatch, tmp_path)
+    os.utime(law, ns=(10 ** 18, 10 ** 18))
+    reads = []
+    real = revalidation.watched.hashlib.sha256
+    monkeypatch.setattr(revalidation.watched.hashlib, "sha256", lambda b=b"": reads.append(1) or real(b))
+    for _ in range(3):
+        assert revalidation.changed_since_start() == []
+    assert len(reads) == 1
+    law.write_text("- id: r310\n  verdict: is_stricter\n", encoding="utf-8")
+    assert revalidation.changed_since_start() == [
+        "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"]
