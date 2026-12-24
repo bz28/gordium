@@ -121,7 +121,10 @@ public sealed class SetupMenusTests
         // as the architect's pick; a Save then wrote it. Those keys open the list; text search is off
         var menu = Src("AnswerSwitch.cs");
         Assert.Contains("IsEditable = false, IsTextSearchEnabled = false,", menu, StringComparison.Ordinal);
-        Assert.Contains("if (!combo.IsDropDownOpen && W.Input.Keyboard.Modifiers == W.Input.ModifierKeys.None && OpensList(e.Key))", menu, StringComparison.Ordinal);
+        Assert.Contains("if (!combo.IsDropDownOpen && !alt && OpensList(key))", menu, StringComparison.Ordinal);
+        // the root rule (review round 6): only a selection in the open list, or by a committing key there, is a pick;
+        // any other (Shift or Ctrl with a key, the wheel) is put back and passed on as nothing
+        Assert.Contains("if (!combo.IsDropDownOpen && !committing)\n            {\n                reverting = true;\n                combo.SelectedItem = start;", menu, StringComparison.Ordinal);
         foreach (var key in new[] { "Space", "Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown" })
             Assert.Contains("W.Input.Key." + key, menu[menu.IndexOf("internal static bool OpensList(", StringComparison.Ordinal)..], StringComparison.Ordinal);
     }

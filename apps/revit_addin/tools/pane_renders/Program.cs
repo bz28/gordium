@@ -2785,6 +2785,13 @@ internal static class Program
                                     menu.IsDropDownOpen = false;
                                     Settle(p.View);
                                 }
+                                // a selection moved while the menu is closed (as Shift+Down or the wheel move it) is put
+                                // back and answers nothing (focused review round 6)
+                                menu.SelectedIndex = menu.SelectedIndex + 1 < menu.Items.Count ? menu.SelectedIndex + 1 : 0;
+                                Settle(p.View);
+                                var menuNow = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                Check(ReferenceEquals(menuNow, menu) && (menu.SelectedIndex, SaveSaid()) == before,
+                                      $"16c: a selection moved on the closed menu is put back, nothing answered (selected {menu.SelectedIndex}, was {before.SelectedIndex}; Save “{SaveSaid()}”)");
                             }
                             var still = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
                             Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),
