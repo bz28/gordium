@@ -53,10 +53,12 @@ RETRY_S = 120.0                 # a publish that failed of itself (not the law's
 LOOKED_S = 2.0                  # a look at the files stands this long: one check asks for each law it runs
 UNREADABLE = "Gordium's files couldn't be read"
 # the pane's words, the same for every law (design_checker/egress.py) and zoning's refusal (project_report/report.py)
-RESTART_WORDS = "Gordium's files changed while Revit was open: close and reopen Revit to check with them"
-UNREADABLE_WORDS = "Gordium couldn't read its own files while Revit was open: close and reopen Revit to check with them"
+# the words name no one host: the Rhino plugin runs the same worker (round 5 of #653)
+RESTART_WORDS = "Gordium's files changed after it started: close and reopen Revit (or Rhino) to check with them"
+UNREADABLE_WORDS = ("Gordium couldn't read its own files after it started: close and reopen Revit (or Rhino) to check "
+                    "with them")
 STOPPED = "Gordium's check of its files after publishing rules didn't finish"
-STOPPED_WORDS = STOPPED + " while Revit was open: close and reopen Revit to check with them"
+STOPPED_WORDS = STOPPED + ": close and reopen Revit (or Rhino) to check with them"
 
 _now = time.monotonic
 _lock = threading.Lock()

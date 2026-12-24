@@ -153,7 +153,7 @@ Yes/no measures: a measure with unit `yes_no` is a true/false fact from the mode
   "being re-validated", and the next check once it is done has the full rows. A law that can't be published says
   why. Once any of Gordium's files changes on disk after the worker started (its code, the law, the research
   reports; what Python and the tools write there left out), the worker publishes nothing more and every law says
-  "Gordium's files changed while Revit was open: close and reopen Revit to check with them": the worker holds the
+  "Gordium's files changed after it started: close and reopen Revit (or Rhino) to check with them": the worker holds the
   code and law files it read, so it never checks with rules of another version. It looks at its files before it
   imports any of them, and uses a current certificate only if every file it is of has the bytes it started with.
   Every other reader keeps refusing a stale certificate.

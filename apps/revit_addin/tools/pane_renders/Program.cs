@@ -2134,10 +2134,10 @@ internal static class Program
                         });
                     }
                     // PR #653: a law whose rules weren't used says what to do in that line, not "its rules couldn't be
-                    // used" (Gordium's files changed while Revit was open; its rules being re-validated)
+                    // used" (Gordium's files changed after it started; its rules being re-validated)
                     foreach (var (scene, down) in new (string, string)[]
                              {
-                                 ("46d_coverage_restart_apartment", "Gordium's files changed while Revit was open, close and reopen Revit to check with them"),
+                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started, close and reopen Revit (or Rhino) to check with them"),
                                  ("46e_coverage_revalidating_apartment", "its rules are being re-validated, check again in a few minutes"),
                              })
                     {
@@ -2817,6 +2817,16 @@ internal static class Program
                         ("24_error_read", CheckFailures.ReadFailed("Nothing was checked: InvalidOperationException: boom (logged to C:\\x\\results.jsonl)") with { Project = "Four-unit apartment" }),
                         ("25_error_closed", CheckFailures.Closed()),
                         ("26_error_unreadable", CheckFailures.Of(new WorkerProtocolException("p"), "WorkerProtocolException: result.view.groups is null") with { Project = "Four-unit apartment" }),
+                        // PR #653: zoning's rules unused until a restart, or while they are re-validated (the worker's words)
+                        ("26b_error_zoning_restart", CheckFailures.Of(new WorkerRefusedException("check_site",
+                            "Gordium's files changed after it started: close and reopen Revit (or Rhino) to check with them. The zoning rules "
+                            + "(regulations\\jurisdictions\\new_york\\ithaca_city\\5_zoning_rules\\R-1b.yaml) weren't used "
+                            + "(packages/model_measurement/model_measurement/plugin_measuring.py)", null), "WorkerRefusedException") with { Project = "Four-unit apartment" }),
+                        ("26c_error_zoning_revalidating", CheckFailures.Of(new WorkerRefusedException("check_site",
+                            "Rules being re-validated: the zoning rules (regulations\\jurisdictions\\new_york\\ithaca_city\\5_zoning_rules\\R-1b.yaml) "
+                            + "are validated before they are used, and Gordium is validating them again now. Check again in a few minutes: "
+                            + "no certificate at regulations/jurisdictions/new_york/ithaca_city/7_published_rulebooks/R-1b.published.json", null),
+                            "WorkerRefusedException") with { Project = "Four-unit apartment" }),
                     };
                     foreach (var (name, failure) in failures)
                         Step(make(theme, []), name, 430, dark, p =>

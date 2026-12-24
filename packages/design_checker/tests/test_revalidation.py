@@ -198,16 +198,16 @@ def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_s
         disk.stale = stale
         found = egress.laws(ITHACA)["laws"]
         assert all(x["rules"] == [] and x["revalidation"]["state"] == revalidation.CHANGED for x in found)
-        with pytest.raises(ValueError, match=r"^Gordium's files changed while Revit was open: close and reopen Revit "
-                                             r"to check with them\. The zoning rules .*can_tighten"):
+        with pytest.raises(ValueError, match=r"^Gordium's files changed after it started: close and reopen Revit "
+                                             r"\(or Rhino\) to check with them\. The zoning rules .*can_tighten"):
             check_site(_site(), dict(FACTS), interior=house)
         assert revalidation.wait(0) and disk.calls == [1]          # never published from files it doesn't hold
     mine = egress._law_items({**found[0], "short": "Egress"}, None, {}, {}, [], {})
     assert [(i["name"], i["status"]) for i in mine] == [("Egress rules: restart to use them", present.REVIEW)]
-    assert mine[0]["reason"].startswith("Gordium's files changed while Revit was open: close and reopen Revit to check "
-                                        "with them. ")
+    assert mine[0]["reason"].startswith("Gordium's files changed after it started: close and reopen Revit (or Rhino) to "
+                                        "check with them. ")
     assert "can_tighten" in mine[0]["reason"]
-    assert mine[0]["down"] == "Gordium's files changed while Revit was open, close and reopen Revit to check with them"
+    assert mine[0]["down"] == "Gordium's files changed after it started, close and reopen Revit (or Rhino) to check with them"
 
 
 @pytest.mark.parametrize("edit", ["code", "research"])
@@ -284,7 +284,7 @@ def test_a_copy_that_kept_a_files_old_time_and_size_is_caught_before_any_publish
     assert revalidation.wait(30) and disk.calls == []          # but the full read first says changed: none
     found = egress.laws(ITHACA)["laws"]
     assert all(x["rules"] == [] and x["revalidation"]["state"] == revalidation.CHANGED for x in found)
-    with pytest.raises(ValueError, match=r"^Gordium's files changed while Revit was open.*can_tighten"):
+    with pytest.raises(ValueError, match=r"^Gordium's files changed after it started.*can_tighten"):
         check_site(_site(), dict(FACTS), interior=house)
 
 
@@ -298,8 +298,8 @@ def test_files_that_cant_be_read_say_so_not_that_they_changed(monkeypatch, tmp_p
     monkeypatch.setattr(revalidation, "_files_now", unreadable)
     law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
     mine = egress._law_items({**law, "short": "Egress"}, None, {}, {}, [], {})
-    assert mine[0]["reason"].startswith("Gordium couldn't read its own files while Revit was open: close and reopen "
-                                        "Revit to check with them. ")
+    assert mine[0]["reason"].startswith("Gordium couldn't read its own files after it started: close and reopen "
+                                        "Revit (or Rhino) to check with them. ")
     disk.stale = False                  # a current certificate: its one problem is the files' state
     law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
     assert law["rules"] == [] and law["problems"] == [
@@ -700,3 +700,30 @@ def test_a_file_touched_with_its_bytes_the_same_is_read_once_not_at_every_look(m
     law.write_text("- id: r310\n  verdict: is_stricter\n", encoding="utf-8")
     assert revalidation.changed_since_start() == [
         "regulations/jurisdictions/new_york/new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml"]
+
+
+def test_the_revit_failure_card_knows_the_checkers_restart_and_re_validating_words():
+    """The Revit add-in tells the zoning refusals apart by how they start (CheckFailures.cs RestartWords,
+    RevalidatingWords): each of the worker's restart words starts with one of them, and zoning's re-validating refusal
+    with the other, so the card says what to do (round 5 of #653)."""
+    import re
+    cs = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/CheckFailures.cs").read_text(encoding="utf-8")
+    block = cs[cs.index("RestartWords ="):cs.index("];", cs.index("RestartWords ="))]
+    starts = re.findall(r'"([^"]+)"', block)
+    assert len(starts) == 3
+    for words in (revalidation.RESTART_WORDS, revalidation.UNREADABLE_WORDS, revalidation.STOPPED_WORDS):
+        assert sum(words.startswith(s) for s in starts) == 1, words
+    revalidating = re.search(r'RevalidatingWords = "([^"]+)"', cs)[1]
+    report = (REPO / "packages/project_report/project_report/report.py").read_text(encoding="utf-8")
+    assert f'raise ValueError(f"{revalidating}: the zoning rules' in report
+
+
+def test_the_names_every_walk_leaves_out_are_one_rule_in_watched_and_rulebook():
+    """rulebook re-exports watched.py's GENERATED_NAMES, GENERATED_SUFFIXES, PUBLISHED_SUFFIX and generated_name, the
+    very objects: an edit of one (#656 adds Office owner files to generated_name) can't leave the other behind."""
+    from rule_format import rulebook, watched
+    for name in ("GENERATED_NAMES", "GENERATED_SUFFIXES", "PUBLISHED_SUFFIX", "generated_name"):
+        assert getattr(rulebook, name) is getattr(watched, name), name
+    assert published._left_out is watched.generated_name
+    text = (REPO / "packages/rule_format/rule_format/rulebook.py").read_text(encoding="utf-8")
+    assert "def generated_name" not in text and "GENERATED_NAMES = " not in text      # one copy only
