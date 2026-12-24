@@ -25,6 +25,11 @@ public sealed record SetupTask(string Key, string Title, string Section, SetupFi
     /// <summary>A second fact on the same step (the sprinklers' step asks new or existing too: one step, two answers),
     /// or null. The step is done only when both are.</summary>
     public SetupField? Second { get; init; }
+
+    /// <summary>Not done only because the value it holds waits to be confirmed (the occupancy groups set for another use:
+    /// <see cref="GroupsFollowUse.Stale"/>), never because it is blank: its tag says "To confirm", not "Needed", and the
+    /// summary counts it as to confirm, not blank (GOD-64 live eval).</summary>
+    public bool ToConfirm { get; init; }
 }
 
 /// <summary>The steps, the "More facts" fold and the words of each, from a <see cref="SetupScreen"/>.</summary>
@@ -32,6 +37,15 @@ public static class SetupSteps
 {
     /// <summary>The word beside a needed fact on step 1 not answered yet, in the needs-input amber (Decision 4).</summary>
     public const string NeededWord = "Needed";
+
+    /// <summary>The word beside a step that holds a value still to confirm (<see cref="SetupTask.ToConfirm"/>), in the same
+    /// amber: "Needed" over groups already shown read as if they were blank (GOD-64 live eval).</summary>
+    public const string ConfirmWord = "To confirm";
+
+    /// <summary>The word beside a step's title: "Set" once answered, "To confirm" over a value waiting to be confirmed,
+    /// else "Needed".</summary>
+    public static string Tag(SetupTask step) =>
+        (step ?? throw new ArgumentNullException(nameof(step))).Done ? "Set" : step.ToConfirm ? ConfirmWord : NeededWord;
 
     /// <summary>The five facts' heading (Ben's decision 1 of 2026-12-06), where the district is asked.</summary>
     public const string Facts = "5 FACTS DECIDE WHICH LAWS APPLY";
@@ -233,8 +247,9 @@ public static class SetupSteps
         {
             var f = Field(m)!;
             var second = m == Marks.SprinklerSystem ? Field(Marks.ProjectWork) : null;
-            var done = Done(f, draft) && (second is null || Done(second, draft)) && !(m == Marks.Zone && doubted);
-            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, done) { Second = second });
+            var answered = Done(f, draft) && (second is null || Done(second, draft)) && !(m == Marks.Zone && doubted);
+            var stale = m == Marks.OccupancyGroups && GroupsFollowUse.Stale(screen, draft) is not null;
+            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, answered && !stale) { Second = second, ToConfirm = answered && stale });
         }
         // any other fact holding what the check would refuse: a step too, so the form says what waits for it
         // and any number box emptied over a value the model holds (Save refuses it: final pass, review round 3: an
@@ -274,13 +289,15 @@ public static class SetupSteps
 
     /// <summary>Whether "Check zoning only" is offered on this screen (an earlier edition: never; nothing is checked).</summary>
     public static bool ZoningOnly(SetupScreen screen) =>
-        ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
+        ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked
+        && !screen.Needed.Contains(SetupScreen.GroupsStaleKey);   // never sent until they are confirmed (GOD-64)
 
     /// <summary>Whether "Check zoning only" is offered with the form as it holds now (what was typed since it was drawn,
     /// as <see cref="CanStart(SetupScreen, SetupDraft?)"/>): never beside a Start the typing woke.</summary>
     public static bool ZoningOnly(SetupScreen screen, SetupDraft? draft) =>
         ZoningOnly(Of(screen ?? throw new ArgumentNullException(nameof(screen)), draft)) && !screen.Edition.Blocked
-        && !(draft is not null && screen.Fields.Any(draft.Emptied));     // its Save would refuse the emptied box
+        && !(draft is not null && screen.Fields.Any(draft.Emptied))      // its Save would refuse the emptied box
+        && GroupsFollowUse.Stale(screen, draft) is null;                  // nor before the groups are confirmed (GOD-64)
 
     /// <summary>Whether "Check zoning only" is offered: the zoning district is set (or chosen) and some other step isn't
     /// (Ben's decision 1 of 2026-12-06: kept when only the district is known). The check then shows only Zoning, every

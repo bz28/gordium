@@ -318,7 +318,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", help="where to write the comparison (default: the building's revit_eval_comparison.yaml)")
     args = parser.parse_args(argv)
     try:
-        made = COMPARE[args.building](result_of(Path(args.result), args.model))
+        result = result_of(Path(args.result), args.model)
+        from design_checker.recorders import refuse_dropped
+        refuse_dropped(result, "the add-in's result")   # Revit's worker short of a law: never compared (GOD-185)
+        made = COMPARE[args.building](result)
     except (BadResult, json.JSONDecodeError) as e:
         print(f"not compared: {e}", file=sys.stderr)
         return 2
@@ -330,4 +333,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     sys.exit(main())

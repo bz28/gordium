@@ -13,13 +13,13 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 38443 >>
+<< /Length 38842 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
-BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 838 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
+BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 840 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 708.4 Td (Egress \(NY State Existing Building Code 2025\): 172 to review \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1524\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1526\)) Tj ET
 BT /F2 9 Tf 0 0 0 rg 68 668.4 Td (A  PROJECT DATA) Tj ET
 0.6 w [] 0 d
 0.9 0.9 0.9 rg 0.1 0.1 0.1 RG 68 662.4 m 994 662.4 l 994 647.9 l 68 647.9 l h B
@@ -350,8 +350,10 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 71 327.4 Td (Men \(16\)) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 327.4 Td (81.18 sq ft) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 327.4 Td (not stated) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 327.4 Td () Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 506.5 327.4 Td (0) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 327.4 Td (a toilet with no function stated holds no occupant load of its own \(why: workbook line 146\)) Tj ET
+0.5 w [] 0 d
+1 0.95 0.84 rg 503.5 335.4 m 595.18 335.4 l 595.18 323.4 l 503.5 323.4 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 327.4 Td (0 own: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 327.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 323.4 m 994 323.4 l S
 0.3 w [] 0 d
@@ -372,8 +374,10 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 71 315.4 Td (Women \(17\)) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 315.4 Td (110.82 sq ft) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 315.4 Td (not stated) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 315.4 Td () Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 506.5 315.4 Td (0) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 315.4 Td (a toilet with no function stated holds no occupant load of its own \(why: workbook line 147\)) Tj ET
+0.5 w [] 0 d
+1 0.95 0.84 rg 503.5 323.4 m 595.18 323.4 l 595.18 311.4 l 503.5 311.4 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 315.4 Td (0 own: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 315.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 311.4 m 994 311.4 l S
 0.3 w [] 0 d
@@ -418,8 +422,10 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 71 291.4 Td (Closet \(36\)) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 291.4 Td (20.76 sq ft) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 291.4 Td (not stated) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 291.4 Td () Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 506.5 291.4 Td (0) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 291.4 Td (a closet with no function stated holds no occupant load of its own \(why: workbook line 149\)) Tj ET
+0.5 w [] 0 d
+1 0.95 0.84 rg 503.5 299.4 m 595.18 299.4 l 595.18 287.4 l 503.5 287.4 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 291.4 Td (0 own: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 291.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 287.4 m 994 287.4 l S
 0.3 w [] 0 d
@@ -795,21 +801,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -832,7 +838,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 38868 >>
+<< /Length 38884 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -1400,7 +1406,7 @@ BT /F1 5.5 Tf 0.54 0.33 0 rg 72 114.9 Td (\(workbook lines 1060–1113\)) Tj ET
 0.55 0.55 0.55 RG 68 111.9 m 994 111.9 l S
 0.4 w [] 0 d
 0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 110.9 m 994 110.9 l 994 96.9 l 68 96.9 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 101.9 Td (BCNYS Chapter 9 · Fire protection and life safety systems · 186 need review · of them 180 a person's check) Tj ET
+BT /F2 6.5 Tf 0 0 0 rg 71 101.9 Td (BCNYS Chapter 9 · Fire protection and life safety systems · 188 need review · of them 182 a person's check) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 71 88.9 Td (905.3.1) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 137.7 88.9 Td (Class III standpipes by height \(BCNYS 905.3.1\)) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 349.58 88.9 Td (1st floor; and 5 more \(6 rows\)) Tj ET
@@ -1434,17 +1440,17 @@ BT /F1 5.5 Tf 0.54 0.33 0 rg 72 77.9 Td (A person checks these \(Gordium doesn't
 0.1 0.1 0.1 RG 68 75.9 m 68 66.9 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 75.9 m 994 66.9 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 68.9 Td (903.2.11.4, 903.2.11.5, 903.2.11.6, 903.2.12, 905.3, 905.3.2, 905.3.3, 905.3.6, 907.1.3, 907.2, 907.2.1, 907.2.1.1, 907.2.1.2, 907.2.1.3, 907.2.2, 907.2.2.2, 907.2.3, 907.2.4, 907.2.4.1, 907.2.5, 907.2.6, 907.2.6.1, 907.2.6.1.1, 907.2.6.2, 907.2.6.3, 907.2.6.3.1, 907.2.6.3.2, 907.2.6.3.2.1, 907.2.6.3.3, 907.2.7.1, 907.2.7.1.1, 907.2.7.2, 907.2.8.1, 907.2.8.2, 907.2.8.3, 907.2.9.1,) Tj ET
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 68.9 Td (903.2.11.4, 903.2.11.5, 903.2.11.6, 903.2.12, 905.3, 905.3.2, 905.3.3, 905.3.6, 905.4, 905.4.1, 907.1.3, 907.2, 907.2.1, 907.2.1.1, 907.2.1.2, 907.2.1.3, 907.2.2, 907.2.2.2, 907.2.3, 907.2.4, 907.2.4.1, 907.2.5, 907.2.6, 907.2.6.1, 907.2.6.1.1, 907.2.6.2, 907.2.6.3, 907.2.6.3.1, 907.2.6.3.2, 907.2.6.3.2.1, 907.2.6.3.3, 907.2.7.1, 907.2.7.1.1, 907.2.7.2, 907.2.8.1, 907.2.8.2,) Tj ET
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 68 66.9 m 68 57.9 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 66.9 m 994 57.9 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 59.9 Td (907.2.9.2, 907.2.9.3, 907.2.10.1, 907.2.10.2, 907.2.11, 907.2.11.1, 907.2.11.2, 907.2.11.3, 907.2.11.4, 907.2.11.5, 907.2.11.6, 907.2.11.7, 907.2.11.8, 907.5.2.2, 907.5.2.2.1, 907.5.2.2.2, 907.5.2.2.3, 907.5.2.2.4, 907.5.2.2.5, 909.1, 909.20, 909.20.1, 909.20.2, 909.20.2.1, 909.20.3.1, 909.20.3.2, 909.20.3.3, 909.20.4, 909.20.5.1, 909.20.5.2, 909.20.5.3, 909.20.5.4, 909.20.6,) Tj ET
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 59.9 Td (907.2.8.3, 907.2.9.1, 907.2.9.2, 907.2.9.3, 907.2.10.1, 907.2.10.2, 907.2.11, 907.2.11.1, 907.2.11.2, 907.2.11.3, 907.2.11.4, 907.2.11.5, 907.2.11.6, 907.2.11.7, 907.2.11.8, 907.5.2.2, 907.5.2.2.1, 907.5.2.2.2, 907.5.2.2.3, 907.5.2.2.4, 907.5.2.2.5, 909.1, 909.20, 909.20.1, 909.20.2, 909.20.2.1, 909.20.3.1, 909.20.3.2, 909.20.3.3, 909.20.4, 909.20.5.1, 909.20.5.2, 909.20.5.3,) Tj ET
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 68 57.9 m 68 48.9 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 57.9 m 994 48.9 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 50.9 Td (909.20.6.1, 909.20.6.2, 911.1 \(workbook lines 143–196, 203–229, 1114–1212\)) Tj ET
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 50.9 Td (909.20.5.4, 909.20.6, 909.20.6.1, 909.20.6.2, 911.1 \(workbook lines 143–196, 203–229, 1114–1214\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 47.9 m 994 47.9 l S
 1.2 w [] 0 d
@@ -1483,21 +1489,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2065,7 +2071,7 @@ BT /F1 5.5 Tf 0.54 0.33 0 rg 72 196.4 Td (1030.11.2, 1030.12, 1030.12.1, 1030.12
 0.1 0.1 0.1 RG 68 194.4 m 68 185.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 194.4 m 994 185.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 187.4 Td (1031.2.1, 1031.5.3, 1031.6 \(workbook lines 230–310, 344–355, 416–470, 487–494, 1213–1520\)) Tj ET
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 187.4 Td (1031.2.1, 1031.5.3, 1031.6 \(workbook lines 230–310, 344–355, 416–470, 487–494, 1215–1522\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 184.4 m 994 184.4 l S
 0.4 w [] 0 d
@@ -2081,7 +2087,7 @@ BT /F2 6 Tf 0.54 0.33 0 rg 545.77 161.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 616.4 161.4 Td (Stated work on an existing building, so the 2025 Existing Building Code of New York State governs \(19 NYCRR Part) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 616.4 153.4 Td (1227\), by the method the applicant selects \(work area, Chapters 6 to 12; 301.3\). Gordium checks the Building Code's) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 616.4 145.4 Td (limits, which aren't the Existing Building Code's answer yet) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 938.14 161.4 Td (1, 1521–1523) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 938.14 161.4 Td (1, 1523–1525) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 141.4 m 994 141.4 l S
 0.3 w [] 0 d
@@ -2174,21 +2180,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2379,7 +2385,7 @@ BT /F1 5.5 Tf 0.54 0.33 0 rg 72 526.4 Td (507.8.1.1.3, 508.3.1, 508.3.1.1, 508.3
 0.1 0.1 0.1 RG 68 524.4 m 68 515.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 524.4 m 994 515.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 517.4 Td (602.4.3.5, 602.4.3.6, 602.4.4, 602.4.4.1, 602.4.4.2, 602.4.4.3, 602.4.4.4, 603.1, 603.1.1, 603.1.2, 603.1.3 \(code_analysis.csv line 1524\)) Tj ET
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 517.4 Td (602.4.3.5, 602.4.3.6, 602.4.4, 602.4.4.1, 602.4.4.2, 602.4.4.3, 602.4.4.4, 603.1, 603.1.1, 603.1.2, 603.1.3 \(code_analysis.csv line 1526\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 514.4 m 994 514.4 l S
 0.6 w [] 0 d
@@ -2432,21 +2438,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2473,9 +2479,9 @@ endobj
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: BASEMENT FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
-BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 838 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
+BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 840 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 708.4 Td (Egress \(NY State Existing Building Code 2025\): 172 to review \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1524\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1526\)) Tj ET
 0.5 w [2 2] 0 d
 0.95 0.95 0.95 rg 0.55 0.55 0.55 RG 535.02 251.35 m 528.27 251.35 l 528.27 244.6 l 535.02 244.6 l h B
 0.8 w [] 0 d
@@ -2557,21 +2563,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2594,13 +2600,13 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
 endobj
 15 0 obj
-<< /Length 15268 >>
+<< /Length 15286 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 1ST FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
-BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 838 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
+BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 840 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 708.4 Td (Egress \(NY State Existing Building Code 2025\): 172 to review \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1524\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1526\)) Tj ET
 0.5 w [2 2] 0 d
 0.95 0.95 0.95 rg 0.55 0.55 0.55 RG 304.12 591.81 m 307.12 591.81 l 307.12 605.02 l 304.12 605.03 l h B
 0.5 w [2 2] 0 d
@@ -2631,11 +2637,11 @@ BT /F2 6 Tf 0.54 0.33 0 rg 321.02 230.88 Td (OL at least 1 ?) Tj ET
 0.8 w [] 0 d
 0.1 0.1 0.1 RG 513.04 543.29 m 464.34 543.29 l 464.34 509.54 l 513.04 509.54 l h S
 BT /F2 7 Tf 0 0 0 rg 473.72 530.42 Td (MEN \(16\)) Tj ET
-BT /F2 6 Tf 0.1 0.1 0.1 rg 482.02 521.42 Td (OL 0) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 472.52 521.42 Td (OL 0 own ?) Tj ET
 0.8 w [] 0 d
 0.1 0.1 0.1 RG 464.34 506.82 m 464.34 461.45 l 513.79 461.45 l 513.79 506.82 l h S
 BT /F2 7 Tf 0 0 0 rg 468.07 488.13 Td (WOMEN \(17\)) Tj ET
-BT /F2 6 Tf 0.1 0.1 0.1 rg 482.4 479.13 Td (OL 0) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 472.9 479.13 Td (OL 0 own ?) Tj ET
 0.8 w [] 0 d
 0.1 0.1 0.1 RG 410.25 660.15 m 410.25 541.46 l 411.84 541.46 l 411.84 534.71 l 422.48 524.06 l 422.48 541.46 l 443.6 541.46 l 444.51 540.85 l 463.43 545.12 l 496.24 545.12 l 496.24 616.53 l 470.32 616.53 l 470.32 653.64 l 461.88 662.07 l 410.92 662.07 l 410.92 660.15 l h S
 BT /F2 7 Tf 0 0 0 rg 438.47 584.83 Td (BAR \(18\)) Tj ET
@@ -2730,10 +2736,10 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 377.4 Td (Exit Door 3: Single-Panel 1: 36" x 
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 366.9 Td (Exit Door 26: Single-Flush Vision: 44" x 84" \(26\), 3'-6" clear) Tj ET
 BT /F2 7 Tf 0 0 0 rg 766.4 350.4 Td (NOTES) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 340.4 Td (1st floor: rooms shown by number \(too small for their name or load\): 36:) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 331.9 Td (Closet \(36\), OL 0; 37: Stairway \(37\), OL ?; 8: Dry Storage \(8\), OL at least 1 ?;) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 323.4 Td (9: Employee \(9\), OL at least 1 ?; 28: Mercantile Storage \(28\), OL at least 1 ?;) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 314.9 Td (29: Mercantile Showroom \(29\), OL at least 6 ?; 30: Furnace \(30\), OL at least 1) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 306.4 Td (?; 35: Vestibule \(35\), OL ?) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 331.9 Td (Closet \(36\), OL 0 own ?; 37: Stairway \(37\), OL ?; 8: Dry Storage \(8\), OL at) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 323.4 Td (least 1 ?; 9: Employee \(9\), OL at least 1 ?; 28: Mercantile Storage \(28\), OL at) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 314.9 Td (least 1 ?; 29: Mercantile Showroom \(29\), OL at least 6 ?; 30: Furnace \(30\), OL) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 306.4 Td (at least 1 ?; 35: Vestibule \(35\), OL ?) Tj ET
 1.2 w [] 0 d
 0.1 0.1 0.1 RG 54 770.4 m 1202.4 770.4 l 1202.4 21.6 l 54 21.6 l h S
 1.2 w [] 0 d
@@ -2770,21 +2776,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2811,9 +2817,9 @@ endobj
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: KITCHEN CRAWL SPACE) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
-BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 838 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
+BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 840 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 708.4 Td (Egress \(NY State Existing Building Code 2025\): 172 to review \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1524\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1526\)) Tj ET
 BT /F2 12 Tf 0.54 0.33 0 rg 278.85 341.2 Td (No room drawn on this story: NEEDS REVIEW) Tj ET
 BT /F2 7 Tf 0 0 0 rg 766.4 682.4 Td (LEGEND) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 672.4 Td (Room: its name and occupant load \(OL, persons, rounded up; G-001 table B\); OL) Tj ET
@@ -2882,21 +2888,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2923,9 +2929,9 @@ endobj
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: BANQUET) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
-BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 838 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
+BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 840 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 708.4 Td (Egress \(NY State Existing Building Code 2025\): 172 to review \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1524\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1526\)) Tj ET
 0.5 w [2 2] 0 d
 0.95 0.95 0.95 rg 0.55 0.55 0.55 RG 198.7 558.71 m 198.7 531.34 l 224.39 531.34 l 224.39 558.71 l h B
 0.5 w [2 2] 0 d
@@ -3020,21 +3026,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3061,9 +3067,9 @@ endobj
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 2ND FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
-BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 838 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
+BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 840 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 708.4 Td (Egress \(NY State Existing Building Code 2025\): 172 to review \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1524\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1526\)) Tj ET
 BT /F2 12 Tf 0.54 0.33 0 rg 278.85 341.2 Td (No room drawn on this story: NEEDS REVIEW) Tj ET
 BT /F2 7 Tf 0 0 0 rg 766.4 682.4 Td (LEGEND) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 672.4 Td (Room: its name and occupant load \(OL, persons, rounded up; G-001 table B\); OL) Tj ET
@@ -3132,21 +3138,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3173,9 +3179,9 @@ endobj
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 3RD FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
-BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 838 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
+BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Building Code 2025\): 840 to review · 1 part not read yet · 125 sections not checked yet \(the check's own count\)) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 708.4 Td (Egress \(NY State Existing Building Code 2025\): 172 to review \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1524\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 698.4 Td (Not checked yet by Gordium: 125 code sections, review them \(code_analysis.csv line 1526\)) Tj ET
 0.5 w [2 2] 0 d
 0.95 0.95 0.95 rg 0.55 0.55 0.55 RG 514.92 662.4 m 305.48 662.4 l 305.48 411.76 l 330.42 386.82 l 330.42 116.96 l 514.92 116.96 l h B
 BT /F1 5.5 Tf 0.54 0.33 0 rg 400.7 399.29 Td (NO ROOM ?) Tj ET
@@ -3262,21 +3268,21 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 528.9 Td (regulations/jurisdictions/new_york/n
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 520.9 Td (ode_rules/drafted/general.yaml;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 512.9 Td (regulations/jurisdictions/new_york/new_york_state_existing_building/5_b) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (uilding_code_rules/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (55edf3144d1436e5b5e121d98d0c7f331e8725421d30af9d26eefc0a8c0f1) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (290;) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 496.9 Td (dfbec66dc414efacac2aeb6d983caffc443fc76df7c9f772213997809f439da) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 488.9 Td (e;) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 480.9 Td (98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (a5bf230cc50fa7a35e9876e6960745c8c0db0abdc25d6afae0817867e58e) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (a37a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (aadc2585b40b336237e9da86ca242e45d06d0871da43318e654bb54069) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (64a34d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (5fe465ff55440374f7ded5cf52052441a5b0866f67f9c9a724e4880d29551a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (80) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (d701afd2f3de106475c9de27f26a90e23a28edd38249a96bfb4b7c8a7f879) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (1f8) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3309,28 +3315,28 @@ xref
 0000000184 00000 n 
 0000000281 00000 n 
 0000000383 00000 n 
-0000038878 00000 n 
-0000039015 00000 n 
-0000077935 00000 n 
-0000078072 00000 n 
-0000114012 00000 n 
-0000114150 00000 n 
-0000129210 00000 n 
-0000129349 00000 n 
-0000138669 00000 n 
-0000138808 00000 n 
-0000154129 00000 n 
-0000154268 00000 n 
-0000162552 00000 n 
-0000162691 00000 n 
-0000173573 00000 n 
-0000173712 00000 n 
-0000181971 00000 n 
-0000182110 00000 n 
-0000191763 00000 n 
-0000191902 00000 n 
+0000039277 00000 n 
+0000039414 00000 n 
+0000078350 00000 n 
+0000078487 00000 n 
+0000114427 00000 n 
+0000114565 00000 n 
+0000129625 00000 n 
+0000129764 00000 n 
+0000139084 00000 n 
+0000139223 00000 n 
+0000154562 00000 n 
+0000154701 00000 n 
+0000162985 00000 n 
+0000163124 00000 n 
+0000174006 00000 n 
+0000174145 00000 n 
+0000182404 00000 n 
+0000182543 00000 n 
+0000192196 00000 n 
+0000192335 00000 n 
 trailer
 << /Size 26 /Root 1 0 R /Info 25 0 R >>
 startxref
-192060
+192493
 %%EOF
