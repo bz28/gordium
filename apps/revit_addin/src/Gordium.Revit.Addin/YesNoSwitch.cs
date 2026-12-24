@@ -296,7 +296,7 @@ internal static class YesNoSwitch
     /// (Space, Enter) or a screen reader: its automation peer's Toggle presses it as a click does (review of #617: a
     /// screen reader's Toggle flipped IsChecked with no Click, so the pane showed an answer it wouldn't save, or hid one
     /// it would, and the switch's status went stale).</summary>
-    internal sealed class Side : C.Primitives.ToggleButton
+    internal sealed class Side : C.Primitives.ToggleButton, IPressesAsClick
     {
         internal Side() => SetResourceReference(StyleProperty, typeof(C.Primitives.ToggleButton));   // the panel's ToggleButton style
 
