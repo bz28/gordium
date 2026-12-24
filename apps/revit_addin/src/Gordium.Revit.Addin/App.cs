@@ -36,6 +36,7 @@ public sealed class App : IExternalApplication
         application.ControlledApplication.DocumentChanged += ResultsPane.OnDocumentChanged;
         application.ControlledApplication.DocumentClosing += ResultsPane.OnDocumentClosing;
         application.Idling += OnIdling;
+        RevitInFront.Start();                 // GOD-181: the architect back at the pane from another program, logged
         Trial.Log("startup", new Dictionary<string, object?> { ["build"] = Trial.Build(), ["runtime"] = Trial.Runtime() });
         return Result.Succeeded;
     }
@@ -196,6 +197,7 @@ public sealed class App : IExternalApplication
         application.ThemeChanged -= ResultsPane.OnThemeChanged;
         application.ThemeChanged -= Ribbon.OnThemeChanged;
         PaneExtras.Stop(application);
+        RevitInFront.Stop();
         var worker = Trial.StopWorker();
         if (worker is not null)
         {
