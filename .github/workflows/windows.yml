@@ -131,7 +131,8 @@ jobs:
       - name: Make the Revit pane's apartment answer (the checker's answer to its trial request; never committed)
         run: python apps/revit_addin/tools/evals/make_apartment_answer.py
       # the pinned SDK (global.json, which brings the .NET 10 runtime) and the .NET 8 runtime: the client is built
-      # for both (Revit 2025-2026 load add-ins on .NET 8, Revit 2027 on .NET 10) and tested on each. The NuGet
+      # for both (Revit 2025-2026 load add-ins on .NET 8, Revit 2027 on .NET 10) and tested on each, though the
+      # add-in itself now requires Revit 2027 (GOD-123): a Revit 2026 build could come back without the client changing. The NuGet
       # packages are cached by the lock files' contents (restore still runs --locked-mode below)
       - uses: actions/setup-dotnet@v4
         with:
