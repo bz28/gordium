@@ -52,13 +52,15 @@ public sealed class FoundBesideTicksTests
         // Level 1, then Level 2, then the stair whose level wasn't read; the demolished one left out
         Assert.Equal(["Level 1", "Level 2", FoundBesideTicks.NoLevel], stairs.Levels.Select(l => l.Level));
         Assert.Equal(["s1", "s3"], stairs.Levels[0].Elements.Select(e => e.UniqueId));
-        Assert.DoesNotContain("gone", found.Ids);
+        Assert.DoesNotContain("gone", stairs.Levels.SelectMany(l => l.Elements).Select(e => e.UniqueId));
         Assert.Equal(4, found.Count);
         // the family stair is listed, said not measured (the stair read takes Revit Stairs only)
         Assert.True(stairs.Levels[2].Elements.Single().NotRead);
-        Assert.Equal("Gordium found 4 stairs: 2 on Level 1, 1 on Level 2, 1 on Level not read.", FoundBesideTicks.Words(found));
-        // Show all selects every one listed
-        Assert.Equal(["s1", "s3", "s2", "fam"], found.Ids);
+        Assert.Equal("Gordium found 4 stairs: 2 on Level 1, 1 on Level 2, 1 with no level read.", FoundBesideTicks.Words(found));
+        // each level's Show all selects exactly that level's stairs, as FoundPanel builds it
+        var step = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
+        Assert.Contains("[.. level.Elements.Select(e => e.UniqueId)]", step, StringComparison.Ordinal);
+        Assert.Equal(["s2"], stairs.Levels[1].Elements.Select(e => e.UniqueId));
     }
 
     [Fact]

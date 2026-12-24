@@ -30,9 +30,6 @@ public sealed record FoundList(MarkDefinition Tick, IReadOnlyList<FoundGroup> Gr
 {
     /// <summary>How many elements the list holds.</summary>
     public int Count => Groups.Sum(g => g.Count);
-
-    /// <summary>Every element's UniqueId, for "Show all".</summary>
-    public IReadOnlyList<string> Ids => [.. Groups.SelectMany(g => g.Levels).SelectMany(l => l.Elements).Select(e => e.UniqueId)];
 }
 
 /// <summary>The stairs and railings the model draws, listed beside the two "these are all" ticks of step 4 (GOD-82).</summary>
@@ -109,7 +106,9 @@ public static class FoundBesideTicks
             if (list.Groups.FirstOrDefault() is not { } stairs)
                 return "Gordium found no stair drawn in the model.";
             return $"Gordium found {Many(stairs.Count, "stair", "stairs")}: " +
-                   string.Join(", ", stairs.Levels.Select(l => $"{l.Elements.Count.ToString(CultureInfo.InvariantCulture)} on {l.Level}")) + ".";
+                   string.Join(", ", stairs.Levels.Select(l => l.Level == NoLevel
+                       ? $"{l.Elements.Count.ToString(CultureInfo.InvariantCulture)} with no level read"
+                       : $"{l.Elements.Count.ToString(CultureInfo.InvariantCulture)} on {l.Level}")) + ".";
         }
         var guards = list.Groups.FirstOrDefault(g => g.Heading == GuardsHeading)?.Count ?? 0;
         var handrails = list.Groups.FirstOrDefault(g => g.Heading == HandrailsHeading)?.Count ?? 0;
