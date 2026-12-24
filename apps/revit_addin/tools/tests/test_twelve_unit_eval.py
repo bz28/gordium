@@ -57,8 +57,10 @@ def _answer(request: dict) -> dict:
     from design_checker.__main__ import answer
     from rule_format.published import ensure
     assert not ensure(), "a rulebook isn't published"
+    from design_checker.recorders import refusal
     got = answer(request)
     assert got.get("ok") is True, json.dumps(got)[:2000]
+    assert refusal(got) is None, refusal(got)     # a law dropped: the eval would grade a check without it (GOD-185)
     return got["result"]
 
 

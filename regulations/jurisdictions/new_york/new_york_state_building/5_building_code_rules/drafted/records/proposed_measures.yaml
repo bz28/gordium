@@ -285,6 +285,10 @@ sprinklered_903_3_1_2:
   - general.bc_506_2_note_d_not_sprinklered
   - general.bc_705_9_5_vertical_separation
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
+  - general.bc_903_2_11_1_1_opening_dimensions
+  - general.bc_903_2_11_1_2_openings_on_one_side
+  - general.bc_903_2_11_1_3_basements
+  - general.bc_903_2_11_1_stories_without_openings
   - general.bc_903_2_8_group_r_sprinklers
   - general.bc_905_3_1_class_iii_by_height
   - general.bc_table_1006_2_1_a_e_m
@@ -780,6 +784,8 @@ occupancy_group:
   - general.bc_905_3_4_underground_standpipes
   - general.bc_905_3_5_helistop_standpipes
   - general.bc_905_3_standpipes_required
+  - general.bc_905_4_1_standpipe_protection
+  - general.bc_905_4_class_i_hose_connections
   - general.bc_907_2_10_1_storage_fire_alarm
   - general.bc_907_2_11_1_group_r1_smoke_alarm_locations
   - general.bc_907_2_11_2_group_r_smoke_alarm_locations
@@ -1898,6 +1904,8 @@ townhouse_units:
   - general.bc_905_3_4_underground_standpipes
   - general.bc_905_3_5_helistop_standpipes
   - general.bc_905_3_standpipes_required
+  - general.bc_905_4_1_standpipe_protection
+  - general.bc_905_4_class_i_hose_connections
 separate_means_of_egress:
   meaning: 'Every dwelling unit of the building has a separate means of egress, as the architect states it (2025 BCNYS 202
     TOWNHOUSE UNIT: "has a separate means of egress"): read with townhouse_units, as 905.3''s exception leaves standpipes
@@ -1909,6 +1917,8 @@ separate_means_of_egress:
   - general.bc_905_3_4_underground_standpipes
   - general.bc_905_3_5_helistop_standpipes
   - general.bc_905_3_standpipes_required
+  - general.bc_905_4_1_standpipe_protection
+  - general.bc_905_4_class_i_hose_connections
 nfpa_13r_stated:
   meaning: 'The architect states an NFPA 13R sprinkler system, whether or not it counts as one per 2025 BCNYS 903.3.1.2
     (sprinklered_903_3_1_2 is yes only where every one of its limits is known to hold, no where one is stated broken, not

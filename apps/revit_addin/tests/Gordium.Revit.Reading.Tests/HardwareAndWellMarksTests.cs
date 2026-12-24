@@ -60,11 +60,14 @@ public sealed class HardwareAndWellMarksTests
         return CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
     }
 
-    /// <summary>The trial apartment's real answer (no door's hardware marked): before, its panic hardware results asked
-    /// "Mark the door latched in the model" and "Mark the door electric lock in the model", marks Revit didn't have;
-    /// now one card names the field Gordium: Hardware answers and selects the doors to set it on.</summary>
+    /// <summary>The trial apartment's real answer (no door's hardware marked, its Revit request stating no occupancy
+    /// group): before, its panic hardware results asked "Mark the door latched in the model" and "Mark the door electric
+    /// lock in the model", marks Revit didn't have; now one card names the field Gordium: Hardware answers and selects
+    /// the doors to set it on. 1010.2.8 governs only Group H, and Groups A and E where a room serves 50 or more (the
+    /// 2026-12-21 correctness audit), so its rows wait first on the occupancy group: they sit on the group's cause card,
+    /// set once, which settles them for an R-2 (doesn't apply), never on a hardware card of their own.</summary>
     [Fact]
-    public void The_apartments_panic_hardware_ask_is_one_card_opening_the_hardware_mark()
+    public void The_apartments_panic_hardware_ask_is_one_card_opening_the_hardware_mark_its_rows_waiting_on_the_group()
     {
         var model = ResultViews.Build(Apartment());
         var cards = model.Fix.SelectMany(g => g.Cards).ToList();
@@ -74,11 +77,9 @@ public sealed class HardwareAndWellMarksTests
         Assert.Equal(Marks.DoorHardware, Marks.All.Single(k => CauseCardsFields(k).Contains(card.Field!)));
         Assert.DoesNotContain(cards, c => c.Headline.Contains("latched in the model", StringComparison.Ordinal)
                                           || c.Headline.Contains("panic hardware in the model", StringComparison.Ordinal));
-        var cause = Assert.Single(ResultRows.Build(Apartment(), null, [], null).Causes, c => c.Fields.Contains("doors[].hardware"));
-        var labels = cause.Elements.ToDictionary(e => e, e => "door " + e, StringComparer.Ordinal);
-        Assert.Equal(CardAction.ShowAndProperties, CauseCards.Action(cause, labels));
-        Assert.Equal([Marks.DoorHardware], CauseCards.MarksOf(cause));
-        Assert.DoesNotContain("Edit Type", CauseCards.AfterProperties(cause, 3), StringComparison.Ordinal);   // the door's own mark
+        var causes = ResultRows.Build(Apartment(), null, [], null).Causes;
+        Assert.DoesNotContain(causes, c => c.Fields.Contains("doors[].hardware"));
+        Assert.Contains(causes, c => c.Key == "fact:occupancy_group" && c.Fields.Contains("facts.occupancy_group"));
     }
 
     private static IEnumerable<string> CauseCardsFields(MarkDefinition m) =>

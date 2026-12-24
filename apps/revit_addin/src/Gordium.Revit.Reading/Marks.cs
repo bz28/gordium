@@ -858,6 +858,7 @@ public static class Marks
         "Gordium: Alteration level", new("5933e452-249d-4df0-b45d-5c0b0dc6cc21"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.alteration_level",
         "For work on an existing building: the alteration level the work is classified, one of: " + AlterationLevelWords.Table.Listed + ". Level 1: removing and replacing or covering existing materials, elements, equipment or fixtures with new ones for the same purpose (602). Level 2: adding or eliminating a door or window, reconfiguring or extending a system, or installing additional equipment, where the work area is 50 percent of the building area or less (603.1). Level 3: where the work area exceeds 50 percent of the building area (604). " +
+        "Read only under the work area method (Gordium: Existing building method = Work area, EBCNYS 301.3.2): under another method, or none, it isn't read, and Gordium's Project details says to clear it. " +
         "It decides which chapters' person's checks show (Chapter 8's at Level 2 and 3); where the rooms marked Gordium: Work area contradict it (any room marked with Level 1, a work area being reconfigured space; over half the floor area drawn with Level 2; half or less with Level 3), the level isn't read. Blank: every chapter's show.");
 
     /// <summary>Whether the work is or includes a change of occupancy (<c>building.change_of_occupancy</c>, EBCNYS 202,
@@ -1289,6 +1290,15 @@ public static class Marks
         "The Architect review results ticked \"Reviewed\" in Gordium's pane, one fingerprint each: the rule, where it " +
         "applies and its words. A result whose rule, place or words change is no longer ticked. Gordium's checker never reads " +
         "it: a tick is the architect's own review, never a pass. Blank: nothing ticked.");
+
+    /// <summary>The use the occupancy groups were last confirmed for in Gordium's Project details (GOD-64:
+    /// <see cref="GroupsFollowUse"/>): while the use is another, the groups step asks to confirm them again. Never a fact:
+    /// it is not in <see cref="All"/> and never sent to the checker; Save adds it the first time the groups are ticked.</summary>
+    public static readonly MarkDefinition GroupsSetForUse = new(
+        "Gordium: Groups set for use", new("c6b0d1c4-3f7e-4a52-9b8e-6e1f2a7d9c35"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "",
+        "Written by Gordium when you tick the occupancy groups in Gordium's Project details: the use they were ticked for. " +
+        "When Gordium: Use changes, Project details asks you to confirm the groups for the new use. Don't type in it.");
 
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =

@@ -188,18 +188,19 @@ def test_the_manual_fire_alarm_mark_stated_on_the_apartment(no_mall, laws):
 
 def test_the_standpipe_mark_stated_on_the_apartment(no_mall, laws):
     """The building facts' marks, PR B: Gordium: Standpipe system on the apartment (Group R-2, stories above grade plane
-    not stated). None sets aside the four flags that bind a system provided (905.3.7, 905.4, 905.4.1, 905.4.2), Class
-    II the two for Class I hose connections; 905.3.1 stays needs review while the units aren't stated townhouse units
-    or not (905.3's exception 1), and with them stated not townhouse units, Class III passes it."""
+    not stated). None sets aside the two flags that bind a system provided (905.3.7, 905.4.2); 905.4 and 905.4.1, the
+    Class I hose connections' (Class II: none), stay needs review while 905.3.1 may still require a Class III system
+    (an R-2 not stated townhouse units: the 2026-12-21 correctness audit); 905.3.1 stays needs review while the units
+    aren't stated townhouse units or not (905.3's exception 1), and with them stated not townhouse units, Class III
+    passes it."""
     def moved(**facts):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **NO_MALL, **facts}
         now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
-    aside = ("general.bc_905_3_7_roof_garden_standpipes", "general.bc_905_4_class_i_hose_connections",
-             "general.bc_905_4_1_standpipe_protection", "general.bc_905_4_2_standpipe_interconnection")
+    aside = ("general.bc_905_3_7_roof_garden_standpipes", "general.bc_905_4_2_standpipe_interconnection")
     assert moved(standpipe_system="none") == {k: ("needs_review", "not_applicable") for k in aside}
-    assert moved(standpipe_system="class_ii") == {k: ("needs_review", "not_applicable") for k in aside[1:3]}
+    assert moved(standpipe_system="class_ii") == {}
     assert moved(standpipe_system="class_i") == moved(standpipe_system="class_iii") == {}
     stated = moved(standpipe_system="class_iii", townhouse_units=False)
     # its pass rests only on the stated class, a provided system: met as stated (docs/decisions/2026-11-30_met_as_stated.md)
@@ -257,7 +258,7 @@ def test_a_story_whose_room_may_seat_people_served_by_aisles_never_passes_on_tra
     assert row(lambda d: next(r for r in d["rooms"] if r["id"] == "L1S").update(function="courtroom")) == "needs_review"
 
     def group_a(d):                                  # review round 1: a Group A building whose assembly room isn't shown
-        d["building"]["occupancy_groups"] = ["A-2"]
+        d["building"]["occupancy_groups"] = ["R-2", "A-2"]     # the apartments beside it (GOD-64: never A-2 alone)
         for r in d["rooms"]:
             if r.get("function") is not None:
                 r["function"] = "business"

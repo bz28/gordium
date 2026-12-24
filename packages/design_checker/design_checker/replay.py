@@ -99,7 +99,9 @@ def record_seed(folder: Path) -> int:
     import shutil
     from design_checker import rhino_logic as logic
     from design_checker.goldens import stress_generator
+    from design_checker import recorders
     folder = Path(folder)
+    recorders.publish_first()                 # every law certificate current, or nothing recorded (GOD-185)
     if folder.exists():                       # only ever a session folder is emptied (never `.` by mistake)
         if not {p.name for p in folder.iterdir()} <= {"session.jsonl", "files"}:
             raise ValueError(f"{folder} isn't a recorded session (it holds other files): give a new folder")
@@ -122,8 +124,12 @@ def record_seed(folder: Path) -> int:
                                record=recorder)
         if reply is None or bool(reply.get("ok")) != ok:
             raise RuntimeError(f"the worker gave {reply!r} for {request['cmd']}")
+        short[0] = recorders.refusal(reply, f"the worker's answer to {request['cmd']}")
+        if short[0]:                          # an answer short of a law: the session is removed, never kept
+            raise SystemExit(short[0])
         return reply.get("result")
 
+    short = [None]
     try:
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -167,6 +173,8 @@ def record_seed(folder: Path) -> int:
         sends.put(None)
         worker.kill()
         worker.wait(timeout=10)
+        if short[0]:
+            shutil.rmtree(folder, ignore_errors=True)
     if recorder.failed:
         raise RuntimeError("the recorder failed: " + recorder.failed)
     return len(entries(folder))
@@ -187,5 +195,7 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     utf8_console()
     sys.exit(main(sys.argv[1:]))
