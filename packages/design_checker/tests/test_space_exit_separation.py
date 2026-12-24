@@ -94,9 +94,9 @@ def test_a_room_that_is_itself_an_exit_passes_saying_why_never_a_bare_complies()
     parts["space"][0]["measures"] = {"space_is_exit": True}
     row, = check_parts([rule], parts, VALUES, Context.for_jurisdiction(NY).allowed())["rows"]
     assert row["outcome"] == "pass"
-    assert row["line"].endswith(": complies (it is itself an exit, an exit stair's enclosure or an exit passageway, "
-                                "as a door into it is marked: not a room, area or space within a story that exits "
-                                "serve)"), row["line"]
+    assert row["line"].endswith(": complies (it is itself an exit, an exit stair's or ramp's enclosure or an exit "
+                                "passageway, as a door into it is marked: not a room, area or space within a story "
+                                "that exits serve)"), row["line"]
     # turned to review by the existing-building guard (the building not stated new), it never still says "complies"
     # (existing_work.COMPLIES_END: review of #633's fix, P2)
     sys.path.insert(0, str(Path(__file__).parent))
@@ -113,3 +113,21 @@ def test_a_room_that_is_itself_an_exit_passes_saying_why_never_a_bare_complies()
     assert said.startswith("it is itself an exit") and said.endswith("exits serve"), said
     passed = _row(shop(xs=(3, 27)))                    # on its own doorways' figures: no exit's words
     assert passed["outcome"] == "pass" and "itself an exit" not in passed["line"]
+
+
+@pytest.mark.parametrize("check, values, said", [
+    ("space_is_exit or space_exit_count < 2", {"space_is_exit": True}, True),
+    ("space_is_exit or space_exit_count < 2", {"space_is_exit": False, "space_exit_count": 1}, False),
+    # a yes/no set-aside with no words of its own: nothing said, never another's words
+    ("space_holds_stairs or space_exit_count < 2", {"space_holds_stairs": True}, False),
+    # an arm that isn't a set-aside of its own before it: never said past it (it may be what holds)
+    ("space_exit_count < 2 or space_is_exit", {"space_is_exit": True, "space_exit_count": 1}, False),
+    ("space_is_exit and space_exit_count < 2", {"space_is_exit": True, "space_exit_count": 1}, False),
+    # a building fact first, not among the row's values: it may be what holds, so never said past it (round 4)
+    ("sprinklered_903_3_1_1 or space_is_exit", {"space_is_exit": True}, False),
+    ("space_holds_stairs or space_is_exit", {"space_holds_stairs": False, "space_is_exit": True}, True)])
+def test_the_set_aside_is_said_only_where_it_is_the_first_arm_and_has_words(check, values, said):
+    """Round 3 of the review of #633's fix: each way _set_aside_said keeps quiet, pinned."""
+    from design_checker.each_part import SET_ASIDE_WORDS, _set_aside_said
+    got = _set_aside_said({"check": check}, {"values": values})
+    assert got == (f" ({SET_ASIDE_WORDS['space_is_exit']})" if said else ""), got

@@ -782,8 +782,9 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
 # figure beside it says why (the live eval of the combined chain D build: the four-unit's stair rooms read a bare
 # "complies" on 1007.1.1, no doorways apart). In brackets, the existing-building guard still takes "complies" off a
 # turned row (existing_work.COMPLIES_END) and the workbook says it once as what the pass rests on (review of #633's fix)
-SET_ASIDE_WORDS = {"space_is_exit": "it is itself an exit, an exit stair's enclosure or an exit passageway, as a door "
-                                    "into it is marked: not a room, area or space within a story that exits serve"}
+SET_ASIDE_WORDS = {"space_is_exit": "it is itself an exit, an exit stair's or ramp's enclosure or an exit passageway, "
+                                    "as a door into it is marked: not a room, area or space within a story that exits "
+                                    "serve"}
 
 
 def _set_aside_said(rule: dict, row: dict) -> str:
@@ -798,10 +799,12 @@ def _set_aside_said(rule: dict, row: dict) -> str:
         return ""
     values = row.get("values") or {}
     for arm in body.values:
-        if isinstance(arm, ast.Name) and values.get(arm.id) is True:
-            return f" ({SET_ASIDE_WORDS[arm.id]})" if arm.id in SET_ASIDE_WORDS else ""
-        if not isinstance(arm, ast.Name):
-            return ""                      # an arm that isn't a set-aside of its own comes first: never said past it
+        if not isinstance(arm, ast.Name) or values.get(arm.id) is not False:
+            # the first arm that isn't the part's own yes/no known false: its words where it is a set-aside that holds,
+            # never past an arm that may be what holds (a building fact the row's values don't carry, a comparison:
+            # review round 4 of #633's fix)
+            return (f" ({SET_ASIDE_WORDS[arm.id]})" if isinstance(arm, ast.Name) and values.get(arm.id) is True
+                    and arm.id in SET_ASIDE_WORDS else "")
     return ""
 
 
