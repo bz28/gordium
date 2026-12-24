@@ -21,7 +21,7 @@ namespace Gordium.Revit.Reading;
 //   4. the counts are the RuleWork's, as the ribbon's badge and the exports take them, and the tree's add up to them.
 
 /// <summary>The verdict at the top of the pane: its title ("Does not comply", "Needs review", "Complies"), its one count
-/// line ("1 fail · 166 rules wait on you · 244 to check by hand") and its glyph.</summary>
+/// line ("2 rules fail · 253 need input · 253 for architect review · 8 not checked yet": <see cref="CalmPane.CountLine"/>) and its glyph.</summary>
 public sealed record PaneVerdict(string Title, string Line, PanelStatus Status);
 
 /// <summary>"› Details: counts and facts", folded; opened: <see cref="DetailsTopEntry"/> (GOD-7: no phase, no topics).</summary>
@@ -241,8 +241,8 @@ public static class CalmPane
         return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled) + ". " + ComplyCaveat, PanelStatus.Complies);
     }
 
-    /// <summary>The verdict as the Results tab says it, ONE line (Ben, 2026-12-20): "Does not comply · 2 fail · 227 to do ·
-    /// 8 not checked", its title then its counts (the filters' counts added: PaneJobs.Line), then what a partial check
+    /// <summary>The verdict as the Results tab says it, ONE line (Ben, 2026-12-20): "Does not comply · 2 rules fail · 253 need
+    /// input · 253 for architect review · 8 not checked yet", its title then its counts (the filters', in rules: <see cref="CountLine"/>), then what a partial check
     /// shows ("Showing zoning only"). Always drawn, never left out (the verdict stays visible).</summary>
     public static string OneLine(PaneVerdict verdict, string? showing = null)
     {

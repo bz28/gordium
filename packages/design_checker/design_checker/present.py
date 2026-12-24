@@ -2314,7 +2314,7 @@ _RULE_WORST = (FAILS, REVIEW, NOT_CHECKED, MET, COMPLIES, NOT_APPLICABLE)
 # the asks of something to put in the model (ResultViews.NeedsInput, the "Needs input" filter: a question or a mark, a
 # fix in the model, a survey, a measure); any other kind (an open question about the law, confirm, decide, a word not
 # known) is the architect's own reading: "Architect review" (GOD-20; GOD-121, one split of the rules everywhere)
-_FROM_YOU = ("mark", "fix_model", "survey", "measure")
+_NEEDS_INPUT = ("mark", "fix_model", "survey", "measure")
 
 
 def _verdict_of(i: dict) -> str:
@@ -2383,7 +2383,7 @@ def verdict_counts(items: list[dict]) -> dict:
     told = any(_verdict_of(i) == REVIEW and _asks(i) for i in items)
     if told:
         from_you = {_rule_key(i) for i in items if _verdict_of(i) == REVIEW and _rule_key(i) in review
-                    and any(a.get("kind") in _FROM_YOU for a in _asks(i))}
+                    and any(a.get("kind") in _NEEDS_INPUT for a in _asks(i))}
     else:
         from_you = set(review)
     return {"fails": len([k for k, v in worst.items() if v == FAILS]),
@@ -2476,7 +2476,7 @@ NOT_WHOLE = "Gordium can't say this design meets the code yet: see Details."
 
 def workbook_title(view: dict) -> str:
     """The Check tab's title (A1): the pane's verdict and its one count line, as the pane, its badge and its Summary say
-    them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to review")."""
+    them ("GORDIUM | Does not comply: 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet")."""
     return "GORDIUM | " + export_line(view)
 
 
@@ -2496,7 +2496,7 @@ def _in_workbook(line: str) -> str:
 def export_line(view: dict) -> str:
     """The pane's verdict and its one count line, as the export says them on every tab that gives the check's count (the
     Check tab's title, the zoning worksheet's line, Codes summary where no worksheet is written), as the printed Summary
-    says them (printed): "Does not comply: 1 fail · 166 rules wait on you"."""
+    says them (printed): "Does not comply: 2 rules fail · 253 need input · 253 for architect review"."""
     title, line = verdict(view["items"], view.get("state"))
     return f"{title}: {_in_workbook(printed(line))}"
 
