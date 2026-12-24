@@ -385,6 +385,34 @@ public sealed class CheckerRestartTests
         }
     }
 
+    /// <summary>The same when the request in flight on the old worker then failed for its own reason (a cancel) and
+    /// stopped it first: the stop a restart asked for is still known, so the waiting check is asked again of the fresh
+    /// worker, never shown "checker stopped" (GOD-189 round 5: it read only why the worker stopped).</summary>
+    [Fact]
+    public async Task A_check_on_a_worker_a_restart_asked_to_stop_restarts_even_when_another_failure_stopped_it_first()
+    {
+        using var old = await Fake("hang");
+        using var cancel = new CancellationTokenSource();
+        var first = old.CheckSiteAsync(Request.Site, Request.Facts, cancel: cancel.Token);
+        await Task.Delay(300);                                            // the first request in flight
+        var stop = old.StopBetweenRequestsAsync(CheckerRestart.Why);      // another check's restart
+        cancel.Cancel();                                                  // its own failure stops the worker first
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.WaitAsync(TimeSpan.FromSeconds(30)));
+        await stop.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.NotEqual(CheckerRestart.Why, old.StoppedBecause);
+        var fresh = new Fresh("ok");
+        try
+        {
+            var got = await fresh.Restart().AskAsync(old, Request, new Sent().Ask).WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.True(got.AfterRestart);
+            Assert.Single(fresh.Calls);
+        }
+        finally
+        {
+            fresh.Stop();
+        }
+    }
+
     /// <summary>A restart takes a start under way or another running worker as it is, and launches only when there is
     /// neither: never a start superseded or another check's worker stopped (Trial.RestartAsync's choice).</summary>
     [Fact]
