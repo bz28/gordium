@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// <summary>The Results tab's top (GOD-28; Ben, 2026-12-20): the verdict as one line that always says its counts and what
 /// isn't checked, "N to do" the two job buttons added, the fails as a numbered comment letter (FailLetter), a grey line
 /// for each book a filter hides, and the Export menu saying the check it exports. Held on hand-made code trees and on the
-/// real answers the pane tests read (the four-unit apartment, the house at 106, and the twelve-unit where it is made).
+/// real answers the pane tests read (the four-unit apartment, the house at 106, and the twelve-unit).
 /// Each test fails when its part is taken out.</summary>
 public sealed class FailLetterTests
 {
@@ -19,7 +19,7 @@ public sealed class FailLetterTests
     private static ResultModel? Load(string file)
     {
         var path = Path.Combine(Answers, file);
-        if (!File.Exists(path))
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
@@ -27,13 +27,18 @@ public sealed class FailLetterTests
     }
 
     /// <summary>The answers held: the four-unit (always made before the C# tests), the house at 106 (committed, one fail),
-    /// and the twelve-unit where it is made (three fails).</summary>
+    /// and the twelve-unit (made before the C# tests too; missing, the test fails: MadeAnswers).</summary>
     private static IEnumerable<(string Name, ResultModel Model)> Real()
     {
         foreach (var file in new[] { "four_unit_apartment_check_answer.json", "ithaca_106_house_check_answer.json", "ithaca_106_house_after_check_answer.json",
                                      "twelve_unit_apartment_check_answer.json" })
-            if (Load(file) is { Views: not null } m)
-                yield return (file, m);
+            if (Load(file) is { } m)
+            {
+                // a made answer with no views is a failure, never one quietly left out (review round 2 of #578)
+                Assert.True(m.Views is not null || !MadeAnswers.Made.ContainsKey(file), $"{file}: no views");
+                if (m.Views is not null)
+                    yield return (file, m);
+            }
     }
 
     private static ResultRow Row(string id, string name, Verdict verdict, string? rule = null, string? section = null, RowFigure? figure = null,
@@ -179,7 +184,10 @@ public sealed class FailLetterTests
             PaneTree.Choose(fail, PaneFilter.Fail);
             // (an answer the calm pane doesn't draw, with no check sets: the older views, no letter)
             if (CalmPane.Layout(v, placed, fail, null, null, false) is not { } underFail)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             var letter = FailLetter.Of(v);
             Assert.Equal(letter.Select(f => f.Number), underFail.OfType<FailItemEntry>().Select(e => e.Fail.Number));
             Assert.Empty(underFail.OfType<ListRowEntry>());                    // no tree rows: the letter lists them
@@ -226,7 +234,10 @@ public sealed class FailLetterTests
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false, checkerFails: true) is not { } laid)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             var said = laid.OfType<NoFailsEntry>().Single();
             Assert.Equal(NoFailsEntry.CheckerWords, said.Words);
             Output($"{name}: {said.Words}");
@@ -256,7 +267,10 @@ public sealed class FailLetterTests
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false) is not { } laid)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             foreach (var book in m.Views!.Code.Where(b => tally.NotChecked[b] > 0 && !tally.Counts[b].IsZero))
                 if (laid.OfType<HiddenBookEntry>().FirstOrDefault(h => h.Book == FailLetter.BookName(book.Title)) is { } line)
                 {
