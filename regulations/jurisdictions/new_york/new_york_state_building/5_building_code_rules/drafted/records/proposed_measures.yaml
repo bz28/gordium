@@ -512,6 +512,7 @@ occupancy_group:
   - mixed
   needed_by:
   - general.bc_1004_9_posting
+  - general.bc_1005_7_1_door_encroachment
   - general.bc_1006_2_1_two_exits
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1006_3_3_story_exits
@@ -2684,3 +2685,13 @@ table_601_upper_floors_least_hours:
   unit: count
   needed_by:
   - general.bc_table_601_floor_construction
+table_601_roofs_least_hours:
+  meaning: 'The least fire-resistance rating, in hours, of every roof of the model (each Revit roof type''s Gordium: Roof fire
+    rating as typed: Revit''s roof types have no Fire Rating) and every floor above the lowest level that may be a story (a
+    floor may be a roof), read as a duration, only where every one''s is read, no roof is in-place or imported, no tall
+    Generic Model or Mass stands, and every level that may be a story is wholly under rated Roof elements or the floors
+    of the stories above (measured, design_checker/element_ratings.py,
+    GOD-100; 2025 BCNYS Table 601: roof construction)'
+  unit: count
+  needed_by:
+  - general.bc_table_601_roof_construction

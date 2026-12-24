@@ -78,7 +78,9 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            # B4: Table 601's ratings, measured, read only by Table 601's rules (their walk: test_ny_building_chapter_6.py)
            "table_601_exterior_walls_least_hours", "table_601_exterior_bearing_walls_least_hours",
            "table_601_interior_walls_least_hours", "table_601_interior_bearing_walls_least_hours",
-           "table_601_floors_least_hours", "table_601_upper_floors_least_hours")
+           "table_601_floors_least_hours", "table_601_upper_floors_least_hours",
+           # GOD-100: the roofs' Table 601 rating, measured, read only by its roof construction rule (same walk)
+           "table_601_roofs_least_hours")
 
 
 def _given(group, sprinkler, facts):

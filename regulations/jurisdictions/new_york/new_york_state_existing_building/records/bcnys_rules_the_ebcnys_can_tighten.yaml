@@ -17,7 +17,7 @@
 # single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
 # 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
 # building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
-# Walk of the 198 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, Table 504.4's 26, Table 506.2's 62 and Table 504.3's 11 since (Chapters 5 and 6's B3), Table 601's 3 (B4), none stricter) against the
+# Walk of the 202 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, Table 504.4's 26, Table 506.2's 62 and Table 504.3's 11 since (Chapters 5 and 6's B3), Table 601's 3 (B4) and its roof construction (GOD-100), GOD-106's 1005.7.1 and 1010.1.4 doors, and GOD-101's 1014.2 handrail height, none stricter) against the
 # 2025 EBCNYS (all compliance methods, all work types): 42 stricter.
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
@@ -617,6 +617,22 @@ rules:
   quote: New construction elements, components, systems and spaces shall comply with the requirements of the Building
     Code of New York State. (801.4)
   why: No EBCNYS door-height provision; new doors follow the BCNYS 80 in.
+- id: general.bc_1005_7_1_door_encroachment
+  verdict: not_stricter
+  ebcnys: []
+  quote: New construction elements, components, systems and spaces shall comply with the requirements of the Building
+    Code of New York State. (801.4)
+  why: No EBCNYS provision limits how far a door reaches into the required width; its door sections (804.6's doorways,
+    swing, closing, panic hardware and I-3 power, 804.7's corridor door construction) ask other things, and new doors
+    follow the BCNYS (walked 2026-12-21, GOD-106).
+- id: general.bc_1010_1_4_floor_elevation
+  verdict: not_stricter
+  ebcnys: []
+  quote: New construction elements, components, systems and spaces shall comply with the requirements of the Building
+    Code of New York State. (801.4)
+  why: The EBCNYS's only floor-at-a-door limit is a fire escape's landing, not more than 8 in below the door (504.4,
+    804.5.1.2.3), looser than the BCNYS 7 3/4 in; no provision asks for less change in level at a door (walked
+    2026-12-21, GOD-106).
 - id: general.bc_1003_2_ceiling_height
   verdict: not_stricter
   ebcnys: []
@@ -702,6 +718,14 @@ rules:
     with a required egress width of more than 66 inches (1676 mm) shall have handrails on both sides. (804.13.1)
   why: The EBCNYS asks existing stairs for one handrail (both sides only above 66 in), looser than the rule's handrail
     on each side; 1203.9 relaxes further.
+- id: general.bc_1014_2_stair_handrail_height
+  verdict: not_stricter
+  ebcnys: []
+  quote: Handrails required in accordance with Section 804.13.1 shall be designed and installed in accordance with the
+    provisions of the Building Code of New York State. (804.13.2)
+  why: The EBCNYS sends required handrails to the BCNYS (804.13.2), so their height is the rule's 34 to 38 in; its one
+    exception (full extension where hazardous) is about extensions, not height, and 1203.9 lets existing handrails
+    remain (looser). No provision asks for another height (walked 2026-12-21, GOD-101).
 - id: general.bc_1015_3_guard_height
   verdict: not_stricter
   ebcnys: []
@@ -1904,6 +1928,14 @@ rules:
     (1011.6.1)
   why: The EBCNYS asks no rating of its own of these elements (Table 601's ratings); an addition complies with Chapter 5, and so with its type of construction's Table 601, as new work (502.1), and an alteration keeps the existing level of protection (701.2), never more than Table 601; work on an existing building turns every pass into needs review anyway. (The quotes are 502.1's and 1011.6.1's, which send height, area and type back to the Building Code.)
 - id: general.bc_table_601_floor_construction
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS asks no rating of its own of these elements (Table 601's ratings); an addition complies with Chapter 5, and so with its type of construction's Table 601, as new work (502.1), and an alteration keeps the existing level of protection (701.2), never more than Table 601; work on an existing building turns every pass into needs review anyway. (The quotes are 502.1's and 1011.6.1's, which send height, area and type back to the Building Code.)
+- id: general.bc_table_601_roof_construction
   verdict: not_stricter
   ebcnys: []
   quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
