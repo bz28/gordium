@@ -2833,7 +2833,7 @@ internal static class Program
                                     menu.IsDropDownOpen = false;
                                     Settle(p.View);
                                 }
-                                // a selection moved while the menu is closed (as Shift+Down or the wheel move it) is put
+                                // a selection moved while the menu is closed (as the wheel or a UI Automation Select move it) is put
                                 // back and answers nothing (focused review round 6)
                                 menu.SelectedIndex = menu.SelectedIndex + 1 < menu.Items.Count ? menu.SelectedIndex + 1 : 0;
                                 Settle(p.View);
