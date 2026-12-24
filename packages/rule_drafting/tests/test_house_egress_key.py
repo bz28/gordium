@@ -432,7 +432,8 @@ def test_a_top_landing_below_the_threshold_needs_review_on_either_side_of_the_do
     """GOD-177: R318.7.6 gives a top landing's drop below a door's threshold only "At an enclosed garage" (exception 2,
     p.101 l.21-22). An interior stair not at a garage whose top landing is 7 in below the threshold needs review
     whether the landing is beyond the door (stair_top_door) or on the stair's side of it: before, the second was not
-    applicable. Level with the threshold on the stair's side stays not applicable; an unanswered drop needs review."""
+    applicable. Level with the threshold on the stair's side stays not applicable; an unanswered drop needs review. An
+    exterior stoop's drop is R318.3.1's or R318.3.2's (their own rules), so this rule leaves it out (review round 1)."""
     from rule_format import parts
     (rule,) = [r for r in drafts if r["id"] == "general.r318_7_6_garage_top_landing_drop"]
 
@@ -440,11 +441,15 @@ def test_a_top_landing_below_the_threshold_needs_review_on_either_side_of_the_do
         design = {"stair": [{"id": "s1", "measures": dict({"stair_at_enclosed_garage": False}, **m)}]}
         (row,) = parts.rows(rule, design, {}, ctx.allowed())
         return row["outcome"]
+    assert outcome(stair_top_door=False, stair_top_door_exterior=False, stair_top_landing_drop=7) == "needs_review"
     assert outcome(stair_top_door=False, stair_top_landing_drop=7) == "needs_review"      # the issue's first probe
+    assert outcome(stair_top_door=False, stair_top_door_exterior=True, stair_top_landing_drop=1) == "not_applicable"
     assert outcome(stair_top_door=True, stair_top_landing_drop=7) == "needs_review"       # its second
     assert outcome(stair_top_door=False, stair_top_landing_drop=0) == "not_applicable"
     assert outcome(stair_top_door=True, stair_top_landing_drop=0) == "pass"
     assert outcome(stair_top_door=False) == "needs_review"
+    # a stair with no door at its top clears it with 0: the measure says so (review round 1)
+    assert "0 where there is no door" in parts.registry()["stair"]["measures"]["stair_top_landing_drop"]["meaning"]
 
 
 def test_a_handrail_that_stops_short_is_never_read_as_broken_only_at_a_newel():

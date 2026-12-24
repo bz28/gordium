@@ -7715,7 +7715,7 @@ rules:
   kind: rule
   topic: means_of_egress
   title: Top landing at enclosed garage stair, drop below threshold (R318.7.6 exc. 2)
-  applies_when: stair_top_door or stair_at_enclosed_garage or stair_top_landing_drop > 0
+  applies_when: stair_top_door or stair_at_enclosed_garage or (stair_top_landing_drop > 0 and not stair_top_door_exterior)
   check: not stair_at_enclosed_garage or stair_top_landing_drop <= 8.25
   for_each: stair
   fixed_on: placement
@@ -7831,6 +7831,7 @@ rules:
         measures:
           stair_at_enclosed_garage: false
           stair_top_door: false
+          stair_top_door_exterior: false
           stair_top_landing: true
           stair_top_landing_drop: 7
     rows:
@@ -7854,8 +7855,41 @@ rules:
     - part: s1
       outcome: not_applicable
     expect: not_applicable
-    note: 'The top landing on the stair''s side, level with the threshold (or no door there), not at a garage: no drop
-      for this exception to limit.'
+    note: 'The top landing on the stair''s side, level with the threshold, not at a garage: no drop for this exception
+      to limit.'
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Front stoop
+        measures:
+          stair_at_enclosed_garage: false
+          stair_exterior: true
+          stair_top_door: false
+          stair_top_door_exterior: true
+          stair_top_landing: true
+          stair_top_landing_drop: 1
+    rows:
+    - part: s1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'An exterior stoop, its top landing outside the exterior door, 1 in below the threshold: R318.3.1 and R318.3.2
+      set the drop at exterior doors (their own rules check it), so this exception does not read it.'
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        measures:
+          stair_at_enclosed_garage: false
+          stair_top_door: false
+          stair_top_landing: true
+          stair_top_landing_drop: 7
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A top landing on the stair''s side 7 in below the threshold, whether the door is exterior not said: a person
+      checks.'
   - given: {}
     parts:
       stair: []
@@ -7944,7 +7978,9 @@ rules:
       exterior doors), so such a landing needs review. The rule applied only where the landing is beyond the door
       (stair_top_door) or at a garage, so the same 7 in drop with the landing on the stair''s side of the door was not
       applicable while the landing beyond the door needed review. It now applies wherever the top landing is below
-      a threshold; a landing level with it stays not applicable. Found by the GOD-154 review (PR #604); GOD-177.'
+      the threshold of a door that is not an exterior door (an exterior door''s drop is R318.3.1''s or R318.3.2''s,
+      checked by their rules); a landing level with it stays not applicable. Found by the GOD-154 review (PR #604);
+      GOD-177.'
   - field: examples
     by: Claude for Ben (GOD-177)
     date: 2026-12-24
@@ -7954,7 +7990,9 @@ rules:
       exterior doors), so such a landing needs review. The rule applied only where the landing is beyond the door
       (stair_top_door) or at a garage, so the same 7 in drop with the landing on the stair''s side of the door was not
       applicable while the landing beyond the door needed review. It now applies wherever the top landing is below
-      a threshold; a landing level with it stays not applicable. Found by the GOD-154 review (PR #604); GOD-177.'
+      the threshold of a door that is not an exterior door (an exterior door''s drop is R318.3.1''s or R318.3.2''s,
+      checked by their rules); a landing level with it stays not applicable. Found by the GOD-154 review (PR #604);
+      GOD-177.'
 - id: general.r318_7_6_top_landing_width
   kind: rule
   topic: means_of_egress
