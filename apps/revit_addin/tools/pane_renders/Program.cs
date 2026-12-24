@@ -3246,6 +3246,13 @@ internal static class Program
                             Settle(p.View);
                             var greyed = list.Items.OfType<CodeNodeItem>().Where(n => n.Entry.Node is { Greyed: true, State: CodeState.NotCheckedYet }).ToList();
                             Check(greyed.Count > 0, $"40h {tag}: some lines not checked by Gordium yet are listed ({greyed.Count})");
+                            // the first such line brought into view (the accuracy banner above the verdict, GOD-122, pushes
+                            // it past the rows the list draws)
+                            if (greyed.Count > 0)
+                            {
+                                list.ScrollIntoView(greyed[0]);
+                                Settle(p.View);
+                            }
                             var asides = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeAsideTag)).ToList();
                             Check(!asides.Any(t => TextOf(t).Contains("Not checked by Gordium yet", StringComparison.Ordinal)),
                                   $"40h {tag}: no \"Not checked by Gordium yet\" beside a line");
