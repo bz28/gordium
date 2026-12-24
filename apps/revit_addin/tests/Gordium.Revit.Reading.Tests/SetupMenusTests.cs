@@ -123,7 +123,7 @@ public sealed class SetupMenusTests
         Assert.Contains("IsEditable = false, IsTextSearchEnabled = false,", menu, StringComparison.Ordinal);
         Assert.Contains("if (!combo.IsDropDownOpen && !alt && OpensList(key))", menu, StringComparison.Ordinal);
         // the root rule (review round 6): only a selection in the open list, or by a committing key there, is a pick;
-        // any other (Shift or Ctrl with a key, the wheel) is put back and passed on as nothing
+        // any other (the wheel, a UI Automation Select while closed) is put back and passed on as nothing
         // a committing key in the open list keeps its pick (Enter closes the list, then selects): render 16c picks by Enter and a click
         Assert.Contains("else if (combo.IsDropDownOpen && (key is W.Input.Key.Enter or W.Input.Key.F4 || alt && key is W.Input.Key.Up or W.Input.Key.Down))\n            {\n                committing = true;\n                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Loaded);", menu, StringComparison.Ordinal);
         Assert.Contains("if (!combo.IsDropDownOpen && !committing)\n            {\n                reverting = true;\n                combo.SelectedItem = start;", menu, StringComparison.Ordinal);

@@ -57,9 +57,10 @@ internal static class AnswerSwitch
         var start = shown is null ? null : combo.Items.OfType<C.ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, shown));
         combo.SelectedItem = start;
         // only the architect's own pick is a choice (focused review of #666's key fix, round 6): a selection made in the
-        // open list, by a click or by Enter / F4 / Alt+Up / Alt+Down there. Any other change of selection (a key with
-        // Shift or Ctrl on the closed menu, the wheel over it while it has the keyboard: WPF moves a closed ComboBox's
-        // selection on each) is put back as it was and passed on as nothing, so no Save writes what nobody chose
+        // open list, by a click or by Enter / F4 / Alt+Up / Alt+Down there. Any other change of selection (the wheel over
+        // it while it has the keyboard, which WPF turns into a move; a UI Automation Select while the list is closed; one
+        // set from code) is put back as it was and passed on as nothing, so no Save writes what nobody chose. The keys that
+        // would move a closed menu open it first (PreviewKeyDown below)
         var committing = false;
         var reverting = false;
         combo.SelectionChanged += (_, _) =>
