@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "62a0933fc744c2b9dc899710c68667329872bf75954eb8d200fb194691f9a7d5",
-  "G-001.svg": "52bf0a74e886293f5b4df02a48f842dd59192bfef5a3918c24ed34ccb66eb8e4",
-  "G-002.svg": "92e6fec5ee8b5a8e99050c3abc6b52e90f6e4ca0386a962b739ce959c57a4c19",
-  "LS-101.svg": "20e0acd2ad2b6d884bc3befe5ceb6f337bc7f48f9e20fbc5153cbe6e45bc6ba2",
-  "LS-102.svg": "777ff3d80eb50733c51a22bc7da4ca6dcbffe480073fe874b1a5a3273f8821f5",
-  "code_analysis.csv": "2107bbf0ff9f9fa8078ea8d7bb9a4865bbd4f1b1d5c8c426f5f2cefeaa6f0cfd",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "2402b5f2a274a65a4753aa49b39951d24f80bc6466ea5d112444850f838f3833"
+  "A-601.svg": "177c526309b684e36359ca2540b982121ae524d40228abe333e6ad773eb2b90f",
+  "G-001.svg": "16506bcdddd51ed9ab66f2a0be45339c1735964fbd17abcda32227a90e8cd942",
+  "G-002.svg": "43b69c96bfc7fa4834b9cf1c9d52160fdb4b67115eff042de2662b42e617fa39",
+  "LS-101.svg": "ede74b4cc617e9298405ca029706a568d08388fe5425a56357cd13ad93e3fc81",
+  "LS-102.svg": "291056b144a4e8896f0abe8d38b1171b4138af183cb18040375ecbe8c7100441",
+  "code_analysis.csv": "c68e13f9aa98a34f9868cd254acfb17cdc5b358d909a2a3f91891f6b8301cf84",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "35142eab790a53c5eb85d7db9bed719505cd7d93086174cab15e3c7b684e5b94"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd640fa0"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "9d7e1cf184de9a6cd42790d9ed8cf35d74770cc47d55a5e1b56b8368210c2179"
+  "new_york/ithaca_city": "6a7378a69f8be025d49b33ac2af77c3e9188afc51b5a59071f7aab8973a1723f"
  },
- "worker_fingerprint": "b3bc68ab2624785194668a939f94a51b3195be988b8803eb04e445a1ca8b0faa"
+ "worker_fingerprint": "ce84cd3a4b5585035dfbd646901bde57511d8d6e1920391451365ea9de3538cf"
 }
