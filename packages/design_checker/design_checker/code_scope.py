@@ -602,6 +602,9 @@ WHERE_PROVIDED = {
 RAMPS = "building_has_ramps"
 RAMPS_FIELD = "has_none: ramp"
 RAMPS_TICK = "Gordium: This house has no ramps"
+# the tick as words name it: in quotes, Revit's own name (the architect finds it in Properties), never "house" said of
+# the building checked (GOD-164; model_measurement/building_words.py)
+RAMPS_TICK_SAID = f'"{RAMPS_TICK}"'
 RAMPS_NONE = "no ramp"
 # building_measures' {fact: what the model shows} for each where-provided fact stated No that the model contradicts:
 # the No isn't read, and the rows it would set aside need review naming it (egress._flag_item)
@@ -810,7 +813,7 @@ def _ramps(interior, shown: dict) -> tuple:
     ticked = isinstance(entries, list) and any(isinstance(e, dict) and e.get("kind") == "ramp" for e in entries)
     sure, words = shown.get(RAMPS, (None, None))
     if ticked and words:
-        return None, f"{words}, but {RAMPS_TICK} is ticked"
+        return None, f"{words}, but {RAMPS_TICK_SAID} is ticked"
     if sure:
         return True, None
     if not ticked:
@@ -927,7 +930,7 @@ def building_measures(building: dict | None, interior=None) -> dict:
     elif ramps is None and isinstance(interior, dict) and isinstance(interior.get("has_none"), list) and any(
             isinstance(e, dict) and e.get("kind") == "ramp" for e in interior["has_none"]):
         # ticked, but the tick isn't taken (given twice, without a source, resting on a reading): said, never "not stated"
-        unread[RAMPS] = (f"{RAMPS_TICK} is ticked, but the tick can't be read (given twice, without a source, or resting "
+        unread[RAMPS] = (f"{RAMPS_TICK_SAID} is ticked, but the tick can't be read (given twice, without a source, or resting "
                          "on a reading)")
     if clashes:
         out[FEATURE_CLASHES] = clashes

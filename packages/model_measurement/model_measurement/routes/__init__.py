@@ -433,10 +433,13 @@ TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot o
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
 WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given or one can't be read; where every stair is "
                       "drawn, Gordium: These are all the stairs says so)",
-             "ramp": "a ramp (Gordium: This house has no ramps)",
-             "alternating_tread_device": "an alternating tread device (Gordium: This house has no alternating tread "
-                                         "devices)",
-             "ships_ladder": "a ship's ladder (Gordium: This house has no ship ladders)"}
+             # each tick named as Revit shows it, in quotes: a name, never "house" said of the building (GOD-164)
+             # listed only where the tick doesn't rule it out: not Yes, or Yes but not used (held back by the add-in or
+             # refused; the pane says why beside the tick). Review round 1: "unless ... is ticked" was untrue then.
+             "ramp": 'a ramp ("Gordium: This house has no ramps" isn\'t Yes, or wasn\'t used)',
+             "alternating_tread_device": 'an alternating tread device ("Gordium: This house has no alternating tread '
+                                         'devices" isn\'t Yes, or wasn\'t used)',
+             "ships_ladder": 'a ship\'s ladder ("Gordium: This house has no ship ladders" isn\'t Yes, or wasn\'t used)'}
 # one drawn whose place the routes don't read yet (its list given): no tick says there is none
 WAY_DRAWN = {"ramp": "a ramp drawn (where it stands isn't read yet)",
              "alternating_tread_device": "an alternating tread device drawn (where it stands isn't read yet)",
