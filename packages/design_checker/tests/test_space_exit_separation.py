@@ -81,3 +81,21 @@ def test_a_lobby_whose_doorways_reach_stairs_merging_below_never_passes():
     parts["space"][0]["measures"]["space_is_exit"] = False
     row, = check_parts([rule], parts, VALUES, Context.for_jurisdiction(NY).allowed())["rows"]
     assert row["outcome"] == "needs_review", row
+
+
+def test_a_room_that_is_itself_an_exit_passes_saying_why_never_a_bare_complies():
+    """The live eval of the combined chain D build (four-unit, Revit 2027.4): its stair rooms, each entered by a door
+    marked an exit enclosure's, passed 1007.1.1 with a bare "complies" and no figure. An exit's own enclosure is no
+    space the exits serve (1007.1: "serving spaces"; 1007.1.1: "required from any portion of the exit access"), so the
+    rule's set-aside holds; the line now says so, and a room passing on its figures says nothing of an exit."""
+    rule = next(r for r in load(NY / "5_building_code_rules/drafted/general.yaml")["rules"] if r["id"] == RULE)
+    parts = measure(shop(xs=(3, 27)))["parts"]
+    parts = {"space": [p for p in parts["space"] if p["id"] == "r"]}
+    parts["space"][0]["measures"] = {"space_is_exit": True}
+    row, = check_parts([rule], parts, VALUES, Context.for_jurisdiction(NY).allowed())["rows"]
+    assert row["outcome"] == "pass"
+    assert row["line"].endswith(": complies, as it is itself an exit (an exit stair's enclosure or an exit "
+                                "passageway, a door marked so entering it), not a room, area or space within a story "
+                                "that exits serve"), row["line"]
+    passed = _row(shop(xs=(3, 27)))                    # on its own doorways' figures: no exit's words
+    assert passed["outcome"] == "pass" and "itself an exit" not in passed["line"]
