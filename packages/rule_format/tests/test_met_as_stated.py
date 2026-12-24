@@ -34,9 +34,13 @@ BEFORE = {
     "general.bc_907_2_9_1_group_r2_fire_alarm": f'occupancy_group in ["R-2", "mixed"] and not {MFA}',
     "general.bc_907_2_10_1_storage_fire_alarm": f'occupancy_group in ["S-1", "S-2", "mixed"] and not {MFA}',
     "general.bc_907_2_1_1_mixed_voice_alarm": 'occupancy_group in ["mixed"] and not emergency_voice_alarm_system',
-    "general.bc_903_2_11_1_stories_without_openings": 'not sprinklered_903_3_1_1 and not occupancy_group in ["U"]',
-    "general.bc_903_2_11_1_2_openings_on_one_side": 'not sprinklered_903_3_1_1 and not occupancy_group in ["U"]',
-    "general.bc_903_2_11_1_3_basements": 'not sprinklered_903_3_1_1 and not occupancy_group in ["U"]',
+    # NFPA 13R within 903.3.1.2's limits meets 903.2.11.1 too (GOD-94: 903.3.1 lets such a Group R building use it, and
+    # 903.2.11.1 names no standard), so the set-aside these three had then reads both systems
+    "general.bc_903_2_11_1_stories_without_openings":
+        'not (sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and not occupancy_group in ["U"]',
+    "general.bc_903_2_11_1_2_openings_on_one_side":
+        'not (sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and not occupancy_group in ["U"]',
+    "general.bc_903_2_11_1_3_basements": 'not (sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and not occupancy_group in ["U"]',
     "general.bc_903_2_11_3_buildings_55_feet": 'not sprinklered_903_3_1_1 and not occupancy_group in ["U", "F-2"]',
 }
 GROUPS = [None, "A-2", "B", "E", "F-1", "F-2", "M", "R-1", "R-2", "R-3", "S-1", "U", "mixed"]
