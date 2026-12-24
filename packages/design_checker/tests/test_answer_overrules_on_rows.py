@@ -15,7 +15,7 @@ import test_every_reading as ev                       # noqa: E402
 import test_readings_on_rows as on_rows               # noqa: E402
 
 ANSWER = "No: the 125 ft holds in every Group R-3."
-SAID = f'"{ANSWER.rstrip(".")}"'
+SAID = f'"{ANSWER}"'
 
 
 def _answered(rule: dict, finding: str, answer: str = ANSWER, **more) -> dict:
@@ -47,8 +47,8 @@ def test_an_answer_against_the_13d_reading_puts_the_sprinklered_r3s_pass_in_revi
     got = _egress(_answered(plain, "nfpa_13d_installed"), "nfpa_13", 200)
     outcome, (item,) = got[on_rows.TABLE]
     assert outcome == "needs_review" and item["status"] == present.REVIEW
-    assert item["reason"].startswith("Needs review: jane_doe answered the question Gordium's reading (1006.2.2.6) "
-                                     "settles, on 2026-12-24: " + SAID)
+    assert item["reason"].startswith("Level 1: jane_doe answered the question Gordium's reading (1006.2.2.6) "
+                                     "settles, on 2026-12-24: " + SAID), item["reason"]
     assert "1006.2.2.6's travel limits (125 ft for R-3, 75 ft for R-4) apply only where" in item["reason"]
     assert "complies" not in item["reason"].lower() and "250" not in item["reason"]
     assert not (item.get("open") or {}).get("measures")            # nothing to enter would settle it
@@ -125,7 +125,7 @@ def test_a_zoning_rows_pass_on_an_overruled_reading_needs_review(answered_book):
     got = _house()
     assert ev.status(got, COVERAGE) == present.REVIEW
     (item,) = ev.rows(got, COVERAGE)
-    assert '"Parts below ground count"' in item["reason"] and "Gordium's rule is updated to your answer" in \
+    assert '"Parts below ground count."' in item["reason"] and "Gordium's rule is updated to your answer" in \
         item["reason"], item["reason"]
     assert ev.status(got, HEIGHT) == present.COMPLIES                     # another rule: untouched
 
@@ -135,7 +135,12 @@ def test_a_zoning_row_another_rules_overruled_reading_decides_needs_review(answe
     got = _house()
     assert ev.status(got, HEIGHT) == present.REVIEW
     (item,) = ev.rows(got, HEIGHT)
-    assert '"Parts below ground count"' in item["reason"], item["reason"]
+    assert '"Parts below ground count."' in item["reason"], item["reason"]
+    # the reading is lot coverage's: its section is named as the row's detail names it ("Answered (<section>): …",
+    # here none: lot coverage quotes the district chart, which has no sections), review round 1
+    (shown,) = [r["text"] for r in item["detail"]["readings"] if r["kind"] == "answer"]
+    where = shown[len("Answered"):shown.index(": ")]
+    assert f"answered the question Gordium's reading{where} settles" in item["reason"], (shown, item["reason"])
 
 
 def test_the_project_report_row_says_so_too(answered_book):
@@ -145,5 +150,90 @@ def test_the_project_report_row_says_so_too(answered_book):
     t = report.tables(REPO / "test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design.yaml")
     row = next(r for r in t["output"] + t["not_applicable"] if r[cols.index("Rule id")] == COVERAGE)
     assert row[cols.index("Error")] == report.RESULT["needs_review"]
-    assert '"Parts below ground count"' in row[cols.index("Why it needs review")]
+    assert '"Parts below ground count."' in row[cols.index("Why it needs review")]
     assert COVERAGE in t["overruled"]
+
+
+def test_an_overruled_whole_building_flag_asks_for_nothing_and_says_why():
+    """Review round 1: a whole-building flag whose reading an answer overrules needs review whatever is stated, so it
+    asks for no fact (its waiting facts would say "not stated" though none can settle it); its reason is the answer."""
+    flag = copy.deepcopy(on_rows.RULES["general.bc_308_5_classification"])
+    assert egress._flag_item(on_rows.BUILDING, flag, "k", {}, on_rows.BUILDING["kinds"], {}, frozenset()).get(
+        "waiting_facts")                                                  # it asks, unanswered
+    flag["findings"] = [{"kind": "reading", "id": "applies", "question": "Does it apply?",
+                         "answer": "Gordium reads it as applying to care facilities.", "sources": []}]
+    flag["answers"] = [{"question": "Does it apply?", "answer": "Not here.", "answered_by": "jane_doe",
+                        "answered_on": "2026-12-24"}]
+    got = egress._flag_item(on_rows.BUILDING, flag, "k", {}, on_rows.BUILDING["kinds"], {}, frozenset())
+    assert got["status"] == present.REVIEW and not got.get("waiting_facts") and not got.get("clashes")
+    assert '"Not here."' in got["reason"] and "Gordium reads it as applying to care facilities" in got["reason"]
+
+
+# ---- review round 1: what other rules read from an overruled rule's formula ---------------------------------------
+
+def _overrule(rule: dict, question: str = "Is it measured so?") -> dict:
+    rule = copy.deepcopy(rule)
+    rule["findings"] = (rule.get("findings") or []) + [
+        {"id": "r1", "question": question, "kind": "reading", "answer": "Gordium reads it so.", "sources": [],
+         "strength": "strong", "confirm_with": "the architects"}]
+    rule["answers"] = [{"question": question, "answer": "No, something else.", "answered_by": "jane_doe",
+                        "answered_on": "2026-12-24"}]
+    return rule
+
+
+def test_an_overruled_opening_limit_never_counts_an_opening_compliant():
+    """1031.2 counts the sleeping room's compliant openings by 1031.3.1's (and the others') limits. With 1031.3.1's
+    reading overruled its limit isn't known, so no opening counts and 1031.2's row can't pass on the old formula."""
+    import test_building_escape_openings as t
+    from design_checker import escape_openings
+    from rule_format import parts as part_rules
+    from rule_format.rulebook import Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    base = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]}
+    area, where = "general.bc_1031_3_1_escape_opening_min_area", "general.bc_1031_2_escape_opening_where_required"
+    allowed = Context.for_jurisdiction(ny).allowed()
+
+    def room(rules):
+        one = {"id": "L1", "measures": {"story_exit_count": 1, "story_fourth_or_higher_above_grade_plane": False}}
+        parts, desc = t._parts(story=one, openings=[{"id": "w", "within": "b", "measures": dict(t.GOOD)}])
+        escape_openings.link(parts, desc, list(rules.values()))
+        given = {"occupancy_group": "R-3", **{f"sprinklered_903_3_1_{n}": False for n in (1, 2, 3)}}
+        return [r["outcome"] for r in part_rules.rows(rules[where], parts, given, allowed)]
+
+    assert room(base) == ["pass"]
+    assert escape_openings.limits(list({**base, area: _overrule(base[area])}.values())) == []
+    assert "pass" not in room({**base, area: _overrule(base[area])})
+
+
+def test_an_overruled_separation_check_never_counts_two_exits():
+    """1031.2 reads whether a sleeping room's story has one exit from 1007.1.1's check: overruled, it isn't known."""
+    import test_building_escape_openings as t
+    from design_checker import escape_openings
+    sep = t._separation()
+    assert escape_openings._separation_check(sep) is not None
+    assert escape_openings._separation_check([_overrule(sep[0]), *sep[1:]]) is None
+
+
+def test_a_when_on_a_parts_own_measure_is_answered_by_the_part():
+    """Review round 1: the `when` is worked out with the part's own measures described, so a row its values rule out
+    keeps its result (never every row of the rule in review)."""
+    holder = _answered(on_rows.RULES[on_rows.R13D], "nfpa_13d_installed")
+    f = next(x for x in holder["findings"] if x.get("id") == "nfpa_13d_installed")
+    f["also_decides"] = [{"rule": on_rows.TABLE, "when": "egress_travel_distance > 125"}]
+    assert _egress(holder, "nfpa_13", 100, "M")[on_rows.TABLE][0] == "pass"
+    assert _egress(holder, "nfpa_13", 200, "M")[on_rows.TABLE][0] == "needs_review"
+
+
+
+def test_the_report_names_the_section_of_another_rules_reading(answered_book, monkeypatch):
+    """Review round 1: the report's reason on another rule's row names the section that holds the reading, as the
+    Building Code's rows do (here a stand-in section, as the chart R-1b quotes has none)."""
+    from project_report import report
+    monkeypatch.setattr(report, "sections_lookup", lambda j: lambda file, page, line: "§325-8A")
+    answered_book["also"] = True
+    cols = report.OUTPUT_HEADERS + report.OUTPUT_EXTRA
+    t = report.tables(REPO / "test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design.yaml")
+    row = next(r for r in t["output"] + t["not_applicable"] if r[cols.index("Rule id")] == HEIGHT)
+    assert "Gordium's reading (§325-8A) settles" in row[cols.index("Why it needs review")]
+    own = next(r for r in t["output"] + t["not_applicable"] if r[cols.index("Rule id")] == COVERAGE)
+    assert "Gordium's reading settles" in own[cols.index("Why it needs review")]      # its own: no section

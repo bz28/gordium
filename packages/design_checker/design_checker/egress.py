@@ -1180,6 +1180,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     words say how it was measured, Gordium's reading of the levels with them."""
     from rule_format.rulebook import MET, _kinds, _outcome
     answer = _outcome(rule, values, allowed)
+    # an answer that overrules one of its readings: needs review whatever is stated, so nothing to enter (GOD-198)
+    over = shown_readings.overruled(rule)
     # a building of two or more groups where a stated group is one this rule is for: a person's check, never "not
     # applicable" (set_aside.py)
     reached = set_aside.groups_reached(rule.get("applies_when"), values, _kinds(allowed)) \
@@ -1205,8 +1207,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
             (present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split())))   # never met without its statement
     elif reached:
         status, why = present.REVIEW, set_aside.reached_why(values, reached)
-    elif overruled := shown_readings.overruled(rule):     # an answer overrules its reading (GOD-198): say so, alone
-        status, why = present.REVIEW, overruled
+    elif over:                                     # an answer overrules its reading (GOD-198): say so, alone
+        status, why = present.REVIEW, over
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
         when = rule.get("applies_when")
@@ -1217,9 +1219,9 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         if unsettled:
             why += FLAG_UNMEASURED.format(why="; ".join(unsettled))
     levels = ((measured_building or {}).get("more") or {}).get(LEVEL_READINGS)
-    if rule.get("id") in ELEVATION_CHANGE and status == present.REVIEW and levels:   # where Gordium walked a change in
+    if rule.get("id") in ELEVATION_CHANGE and status == present.REVIEW and levels and not over:   # walked a change in
         why += FLAG_LEVEL_READING.format(where="; ".join(levels))                   # level of 1/4 in or less
-    clashes = _feature_clashes(rule, values, allowed) if status == present.REVIEW else []
+    clashes = _feature_clashes(rule, values, allowed) if status == present.REVIEW and not over else []
     # a plain clash: what the model surely shows; the tick beside ramps that can't be read is no contradiction
     shown = [c for c in clashes if not c.get("unread") and code_scope.UNREADABLE not in c["what"]]
     tick_unread = [c for c in clashes if not c.get("unread") and code_scope.UNREADABLE in c["what"]]
@@ -1236,7 +1238,7 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     if [c for c in clashes if c.get("unread") == "may_no"]:
         why += FLAG_FEATURE_MAY_NO.format(what="; ".join(c["what"] for c in clashes if c.get("unread") == "may_no"))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
-    waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
+    waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW and not over else []
     met = {"met_as_stated": {"stated": code_scope.stated_words(formula_names(rule["met_when"]), values)}} \
         if status == present.MET else {}
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,

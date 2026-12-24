@@ -47,6 +47,7 @@ from design_checker import code_scope
 from rule_format import formula
 from rule_format import parts as part_rules
 from rule_format.parts import measure_kinds
+from rule_format.readings import overruled
 
 KIND = "sleeping_room"
 OPENINGS = "emergency_escape_opening"
@@ -255,6 +256,8 @@ def limits(rules) -> list[str]:
         return []                                         # basement's) isn't a sleeping room opening's requirement
     if any(part_rules.rule_problems(r) for r in over + counting):   # review round 3: a rule its own validation
         return []                                                     # refuses (a drifted limit) never counts
+    if any(overruled(r) for r in over + counting):   # an answer overrules a reading its formula is written to: its limit
+        return []                                      # is no longer known (GOD-198 review round 1)
     if len({_when(r) for r in over + counting}) != 1:
         return []
     return [r["limit"] for r in over]
@@ -443,8 +446,11 @@ def _separation_check(rules):
     `exit_remoteness_ratio`: general.bc_1007_1_1_remoteness, half the diagonal, or a third with an NFPA 13 system or,
     in Group R, an NFPA 13R one the building may count), or None where
     there isn't exactly one such check (merge review of #240: two exits count only where they are placed apart)."""
-    found = {r["check"] for r in rules or [] if isinstance(r, dict) and r.get("for_each") == "story"
-             and isinstance(r.get("check"), str) and RATIO in _names(r["check"])}
+    held = [r for r in rules or [] if isinstance(r, dict) and r.get("for_each") == "story"
+            and isinstance(r.get("check"), str) and RATIO in _names(r["check"])]
+    if any(overruled(r) for r in held):      # an answer overrules a reading its check is written to: not known apart
+        return None                          # (GOD-198 review round 1)
+    found = {r["check"] for r in held}
     return next(iter(found)) if len(found) == 1 else None
 
 

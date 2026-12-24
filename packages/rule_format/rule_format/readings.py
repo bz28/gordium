@@ -224,9 +224,14 @@ def also_decides_problems(rules: list, measure_kinds: dict | None = None) -> lis
 # until Gordium's rule is updated to the answer. An answer with no `reading` overrules too: code can't tell it agrees
 # (never a false pass). Only an exact pick keeps the formula's result.
 
-OVERRULED = ("Needs review: {who} answered the question Gordium's reading{where} settles, on {date}: \"{answer}\". "
-             "Gordium's rule is still written to its reading (\"{reading}\"), so its result isn't taken until "
-             "Gordium's rule is updated to your answer.")
+OVERRULED = ("{who} answered the question Gordium's reading{where} settles, on {date}: \"{answer}\" Gordium's "
+             "rule is still written to its reading (\"{reading}\"), so its result isn't taken until Gordium's rule "
+             "is updated to your answer.")
+
+
+def _quoted(text) -> str:
+    """Text to quote on one line: its spaces closed up, its own double quotes made single (never quotes in quotes)."""
+    return " ".join(str(text or "").split()).replace('"', "'")
 
 
 def _overruling(rule: dict, f: dict) -> dict | None:
@@ -240,9 +245,11 @@ def _overruling(rule: dict, f: dict) -> dict | None:
 
 def overruled_words(holder: dict, f: dict, a: dict, section: str | None = None) -> str:
     """The row's reason: who answered, when, the answer, and the reading the rule is still written to."""
+    said = _quoted(a.get("answer"))
+    said += "" if said.endswith((".", "?", "!")) else "."      # its own full stop, inside the quotes
     return OVERRULED.format(who=" ".join(str(a.get("answered_by") or "someone").split()),
-                            date=a.get("answered_on"), answer=" ".join(str(a.get("answer")).split()).rstrip("."),
-                            reading=first_sentence(f.get("answer")), where=f" ({section})" if section else "")
+                            date=a.get("answered_on"), answer=said, reading=_quoted(first_sentence(f.get("answer"))),
+                            where=f" ({section})" if section else "")
 
 
 def _readings_of_rule(rule: dict) -> list[dict]:

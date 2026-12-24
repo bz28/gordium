@@ -19,6 +19,7 @@ from shapely.geometry import LineString, Polygon
 
 from model_measurement.plugin_measuring import Lot, union
 from rule_format import formula, parts
+from rule_format.readings import overruled
 from rule_format.rulebook import MEASURE_KINDS
 
 YARDS = {"front_yard": "front", "side_yard_smaller": "side", "side_yard_larger": "side", "rear_yard": "rear"}
@@ -172,6 +173,12 @@ def envelope(site: dict, facts: dict, measured: dict, rules: list[dict], margin:
                              "can't read it as a limit on the building; no envelope drawn")
                 return out
             continue
+        if overruled(rule) and parts.formula_names(rule) & GEOMETRIC:
+            # an answer overrules a reading the rule's limit is written to (GOD-198): the limit isn't known, so no
+            # envelope is drawn rather than one the answer may make too large
+            notes.append(f"{rule.get('id')}: an answer overrules Gordium's reading its limit rests on; no envelope "
+                         "drawn until Gordium's rule is updated to your answer")
+            return out
         if rule.get("kind") == "flag" or not rule.get("check") or not _applies(rule, measured):
             continue
         body = formula.parse(rule["check"]).body

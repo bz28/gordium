@@ -12,7 +12,7 @@ from rule_format import figures, formula, parts
 from rule_format import readings as shown_readings
 from rule_format.formula import names as formula_names
 from rule_format.parts import part_outcome
-from rule_format.rulebook import MET
+from rule_format.rulebook import MET, _kinds
 
 from design_checker import code_scope, present
 from model_measurement.interior import KINDS as INTERIOR_KINDS
@@ -66,10 +66,10 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
                 row["home"] = home.get((row["part"], row["id"]))
             if not row.get("overruled") and (why := shown_readings.overrules(
                     crossed.get(rule.get("id")), {**parts.building_values(values), **(row.get("values") or {})},
-                    allowed)):
+                    _kinds(allowed, parts.measure_kinds(rule.get("for_each"))))):     # the part's measures too
                 row.update(outcome="needs_review", reason=why, overruled=True)
             if row.get("overruled"):     # an answer overrules a reading it rests on: its words, nothing to enter
-                row["line"] = row["reason"]
+                row["line"] = f"{label(row)}: {row['reason']}"
                 open_[id(row)] = {"gordium": None, "measures": [], "gaps": [], "inputs": [], "notes": [row["reason"]],
                                   "decide": True}
                 panel[id(row)] = {}

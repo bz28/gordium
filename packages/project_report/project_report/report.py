@@ -25,7 +25,7 @@ import yaml
 from openpyxl import Workbook
 
 from openpyxl.styles import Border, Font, PatternFill, Side
-from rule_export.workbook import FONT, INK, citer, page_link, title, write_block
+from rule_export.workbook import FONT, INK, citer, page_link, sections_lookup, title, write_block
 from . import plain
 from rule_format import figures, formula
 from rule_format import readings as shown_readings
@@ -390,7 +390,15 @@ def tables(project_path: Path) -> dict:
 
     rows, links, params, param_links, later = [], [], [], [], []
     by_rule = shown_readings.on_rules(book.get("rules") or [])
-    crossed = shown_readings.overruled_on(book.get("rules") or [])
+    looked = []                    # the sections, read only when an answer overrules another rule's reading
+
+    def holder_section(r):         # another rule's reading names its rule's section, as the pane's detail does
+        src = next((x for x in r.get("sources") or [] if isinstance(x, dict) and x.get("file")), {})
+        lines = src.get("lines") if isinstance(src.get("lines"), list) else []
+        if lines and not looked:
+            looked.append(sections_lookup(j))
+        return (looked[0](src.get("file"), src.get("page"), lines[0]) if lines else "") or None
+    crossed = shown_readings.overruled_on(book.get("rules") or [], holder_section)
     overruled_rows = {}           # {rule id: why}: the rows an answer overrules a reading of (the checker's verdict)
     for rule in book.get("rules") or []:
         result = outcome(rule, values, allowed)

@@ -67,8 +67,8 @@ def test_a_reading_with_no_id_is_overruled_by_any_answer():
 
 def test_the_reason_names_the_answer_and_the_reading_never_the_formulas_result():
     why = readings.overruled({**RULE, "answers": [_answer()]})
-    assert why == ("Needs review: jane_doe answered the question Gordium's reading settles, on 2026-12-24: \"No: "
-                   "measure it as pitched\". Gordium's rule is still written to its reading (\"A roof under 2 in 12 "
+    assert why == ("jane_doe answered the question Gordium's reading settles, on 2026-12-24: \"No: "
+                   "measure it as pitched.\" Gordium's rule is still written to its reading (\"A roof under 2 in 12 "
                    "is measured as flat, to its top\"), so its result isn't taken until Gordium's rule is updated to "
                    "your answer.")
     assert "redrawn" not in why and "pass" not in why.lower() and "complies" not in why.lower()
@@ -114,7 +114,7 @@ def test_each_part_row_of_the_readings_own_rule_needs_review_with_the_answer(boo
     rule = _with_answer(book[R13D])
     for got in (_story_rows(rule, ctx), parts.rows(rule, {"story": []}, {"occupancy_group": "R-3"}, ctx.allowed())):
         assert got and all(r["outcome"] == "needs_review" and r["overruled"] for r in got)
-        assert all("\"No: the 125 ft holds in every Group R-3\"" in r["reason"] for r in got)
+        assert all("\"No: the 125 ft holds in every Group R-3.\"" in r["reason"] for r in got)
         assert not any(k in r for r in got for k in ("bound_facts", parts.WAITS_ON, "confirm"))
     # an answer that picks the reading keeps the formula's pass
     assert {r["outcome"] for r in _story_rows(_with_answer(book[R13D], reading="nfpa_13d_installed"), ctx)} == {"pass"}
@@ -126,7 +126,7 @@ def test_the_readings_on_other_rules_are_overruled_where_their_when_holds(book, 
     rules = [book[TABLE], _with_answer(book[R13D])]
     got = readings.overruled_on(rules, lambda r: "1006.2.2.6")
     (entry,) = got[TABLE]
-    assert entry["why"].startswith("Needs review: jane_doe answered the question Gordium's reading (1006.2.2.6) "
+    assert entry["why"].startswith("jane_doe answered the question Gordium's reading (1006.2.2.6) "
                                    "settles, on 2026-12-24")
     kinds = ctx.kinds() | {k: frozenset(v) if not isinstance(v, str) else v for k, v in ctx.allowed().items()}
     r3 = {"occupancy_group": "R-3", "sprinklered_903_3_1_3": False}
@@ -145,3 +145,15 @@ def test_an_answer_never_makes_the_rules_worked_examples_fail(book, ctx):
     rule = _with_answer(book[R13D])
     assert not [p for p in _rule_problems(rule, "general", ctx) if "example" in p]
     assert readings.formula_only(rule).get("answers") is None and rule["answers"]
+
+
+def test_the_reason_quotes_once_and_keeps_the_answers_own_full_stop():
+    """Review round 1: quotes inside the answer or the reading turn single (never quotes in quotes), and the answer
+    keeps its own punctuation inside its quotes ("U.S." stays whole); an answer with none gets a full stop."""
+    rule = {**RULE, "findings": [{**READING, "answer": 'Gordium reads "flat" as under 2 in 12. More.'}],
+            "answers": [_answer(answer='Use "13D" per U.S.')]}
+    why = readings.overruled(rule)
+    assert (': "Use \'13D\' per U.S." Gordium\'s rule is still written to its reading ("Gordium reads \'flat\' as '
+            'under 2 in 12")') in why, why
+    assert ': "No: measure it as pitched." ' in readings.overruled({**RULE, "answers": [_answer(
+        answer="No: measure it as pitched")]})
