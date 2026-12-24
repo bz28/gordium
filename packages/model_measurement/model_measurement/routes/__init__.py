@@ -1722,6 +1722,35 @@ def _outside_outline(story, items, reader, spaces=()) -> tuple:
     return sorted(out), sorted(unread - out)
 
 
+def _beyond_outline(story, items, reader) -> dict:
+    """{room id: the sq ft of its area's outline past the story's inner outline}, for each room on the story the
+    outline holds to within straight.SLACK yet not exactly (GOD-174): a room's area (`space_floor_area`, _floor_area) is
+    its whole outline, from `floor` else `area_outline`, so a room drawn up to SLACK past the exterior walls' inside
+    faces (rounding, a finish face) has that sliver in its area though the story's gross floor area (the inner
+    outline's) doesn't take it in. The area the occupant loads leave outside every room (the story's gross floor area
+    less its rooms' areas) then reads short by it, so it is added back there (occupant_load: up to about 2.4 people at
+    7 sq ft along 400 ft of wall, never fewer counted). Only rooms with an area of their own are given (on the plan,
+    an outline read); a room named outside the outline (_outside_outline) leaves the story no share at all, so none is
+    worked out then. Rooms with no sliver are left out."""
+    out = {}
+    for rid in story.rooms:
+        item = (items or {}).get(rid)
+        if not isinstance(item, dict) or item.get("on_plan") is False or reader is None:
+            continue
+        key = ("floor" if item.get("floor") is not None
+               else "area_outline" if item.get("area_outline") is not None else None)
+        if key is None:
+            continue
+        try:
+            shape = reader.outline(item[key], "the room's area outline")
+        except InteriorStop:
+            continue
+        past = shape.difference(story.inner).area / SF
+        if past > 0:
+            out[rid] = past
+    return out
+
+
 def _on_no_story(items: dict, unknown: list, stories: dict) -> list:
     """The rooms and enclosed spaces with no room drawn in them that no story holds, by name, sorted (GOD-173 review
     round 5): a room on the plan whose level is missing or isn't one of the stories (no_level, level_unknown), an
@@ -1748,6 +1777,15 @@ def _story_areas(sp, story, uses, unknown, items=None, building=None, reader=Non
             sp["more"][ROOMS_OUTSIDE] = out
         if unread:                              # nor is it known to hold a room whose shape isn't read (GOD-173)
             sp["more"][ROOMS_SHAPE_UNREAD] = unread
+        if not out:                             # the slivers past the outline of the rooms it holds (GOD-174)
+            try:
+                beyond = _beyond_outline(story, items, reader)
+            except (ValueError, ShapelyError):
+                beyond = None
+            if beyond is None:
+                sp["more"][ROOMS_OUTSIDE] = OUTSIDE_UNREAD
+            elif beyond:
+                sp["more"][ROOMS_BEYOND] = beyond
     else:
         sp["not_measured"]["story_gross_floor_area"] = Stop(
             "outline_needed", reason=story.outline_stop or "no outline is given for it").reason
@@ -2843,6 +2881,9 @@ OUTSIDE_FACT = "story_rooms_exit_directly_outside"
 # read, by their area outlines), by name, or why that couldn't be read (a string): its gross floor area then doesn't
 # take them in, so no share of it, door bound or whole-floor reading is worked out (occupant_load, GOD-172)
 ROOMS_OUTSIDE = "rooms_outside_outline"
+# {room id: sq ft of its area's outline past the story's inner outline}, for rooms the outline holds to within
+# straight.SLACK yet not exactly (_beyond_outline, GOD-174): added back to the area outside every room (occupant_load)
+ROOMS_BEYOND = "rooms_beyond_outline_area"
 # a room on the plan whose shape isn't read (GOD-173): whether the story's outline holds it isn't known
 ROOMS_SHAPE_UNREAD = "rooms_shape_unread"
 # a room or enclosed space that no story holds (GOD-173 review round 5): set on every story, whose area may be short by it

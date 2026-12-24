@@ -14,7 +14,7 @@ import pytest
 
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
-from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_OUTSIDE, measure
+from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_BEYOND, ROOMS_OUTSIDE, measure
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -665,6 +665,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED", "ROOMS_OUTSIDE",   # `more` keys; the lower reading's words
+                     "ROOMS_BEYOND",                          # a `more` key: the rooms' slivers past the outline (GOD-174)
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
                  "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER",   # a story's count readings' names (rounds 5, 6 of #602)
                  "ONE_OUTSIDE", "MANY_OUTSIDE",          # ROOMS_OUTSIDE_WORDS' subject (outline_areas, GOD-173)
@@ -1486,6 +1487,146 @@ def test_with_every_room_inside_the_outline_the_door_keeps_its_bound():
     x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
     got = _values(x, "moe_door_occupant_load")
     assert got and max(got) >= 50.5 - 0.5, (got, x["not_measured"].get("moe_door_occupant_load"))
+
+
+SLIVER = 0.45 / 12         # ft: a room drawn 0.45 in past the inner outline, within straight.SLACK (0.5 in): held, never named
+
+
+def _sliver_layout(east: float = 0.0, north: float = 0.0, trimmed: bool = False, k1="business", k2="business"):
+    """The round-2 layout with the inner outline pulled in by `east` ft on the east wall and `north` ft on the north
+    one, k2 still drawn to 100 by 120.69 ft (a sliver past it) or, `trimmed`, drawn to the outline itself."""
+    desc = _outline_layout(120.69)
+    right, top = 100 - east, 120.69 - north
+    for r in desc["rooms"]:
+        if r["id"] in ("k1", "k2"):
+            r["function"] = k1 if r["id"] == "k1" else k2
+    if trimmed:
+        desc["rooms"] = [r if r["id"] != "k2" else room("k2", rect(60.5, 45.5, right, top), use="other",
+                                                        lockable=False, function=k2) for r in desc["rooms"]]
+        desc["doors"] = [d if d["id"] != "y" else door("y", (right + 0.25, 80), (0, 1), ("k2", "outside"), exit_id="B")
+                         for d in desc["doors"]]       # its exit door in the wall it now meets
+    desc["story_outlines"] = [{"level": "L1",
+                               "outer": [[-0.5, -0.5], [right + 0.5, -0.5], [right + 0.5, top + 0.5], [-0.5, top + 0.5]],
+                               "inner": [[0, 0], [right, 0], [right, top], [0, top]]}]
+    return desc
+
+
+def _sliver_loads(desc, building=NO_MEZZANINE_OR_OUTDOORS):
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, building)
+    x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
+    return parts, _values(x, "moe_door_occupant_load")
+
+
+@pytest.mark.parametrize("east, north, sliver", [
+    # along the east wall: k2's 75 ft of it, and the corridor's 45 ft (no function: in no room's count)
+    (SLIVER, 0.0, {"k2": 75.19 * SLIVER, "c": 45 * SLIVER}),
+    (0.0, SLIVER, {"k2": 39.5 * SLIVER}),                       # the issue's: the north wall, k2's 39.5 ft of it
+    # two sides, 0.3 in each: their corner 0.42 in out, within the slack too (0.45 in on both puts it 0.64 in out:
+    # named outside, as the diagonal's own check names it)
+    (0.3 / 12, 0.3 / 12, {"k2": (75.19 + 39.5 - 0.3 / 12) * 0.3 / 12, "c": 45 * 0.3 / 12})])
+def test_a_rooms_sliver_past_the_outline_counts_as_if_it_were_drawn_to_the_outline(east, north, sliver):
+    """GOD-174: a room drawn up to straight.SLACK past the story's inner outline isn't named outside it, yet its area
+    (its whole outline) holds the sliver the gross floor area doesn't, so the area outside every room read short by it
+    and the exit x's most (that area at the smallest gross factor) a sliver short. The sliver is now given (the
+    routes' ROOMS_BEYOND, by room) and added back: the exit's most is the same as with k2 drawn to the outline."""
+    over, most = _sliver_loads(_sliver_layout(east, north))
+    story = over["story"][0]
+    assert ROOMS_OUTSIDE not in story["more"], story["more"]
+    assert story["more"][ROOMS_BEYOND] == {k: pytest.approx(v, rel=1e-6) for k, v in sliver.items()}, story["more"]
+    trim, most_trim = _sliver_loads(_sliver_layout(east, north, trimmed=True))
+    assert "k2" not in (trim["story"][0]["more"].get(ROOMS_BEYOND) or {})
+    assert most and max(most) == pytest.approx(max(most_trim), abs=1e-9), (most, most_trim)
+    assert max(most) > 50.5
+
+
+def test_where_the_slivers_cant_be_worked_out_no_share_is_given(monkeypatch):
+    """GOD-174: where the rooms' slivers past the outline can't be measured (the shapes can't be compared), the area
+    outside every room isn't known, so it is said as a room outside the outline can't be told (no share, no door
+    bound), never the sliver taken as none."""
+    import model_measurement.routes as routes
+
+    def broken(*_):
+        raise ValueError("shapes")
+    monkeypatch.setattr(routes, "_beyond_outline", broken)
+    parts, most = _sliver_loads(_sliver_layout(0.0, SLIVER))
+    assert parts["story"][0]["more"].get(ROOMS_OUTSIDE) == OUTSIDE_UNREAD and not most, (most, parts["story"][0]["more"])
+
+
+def test_a_room_wholly_inside_the_outline_gives_no_sliver_and_its_doors_most_is_unchanged():
+    """GOD-174's control: the outline holding every room exactly (to 120.69 ft): no sliver is given, and the exit's most
+    is the story's area outside every room at 150 sq ft plus k1's and the corridor's, as before."""
+    parts, most = _sliver_loads(_outline_layout(120.69))
+    story = parts["story"][0]
+    assert ROOMS_BEYOND not in story["more"], story["more"]
+    gross = story["measures"]["story_gross_floor_area"]
+    rest = gross - 3000 - 39.5 * 75.19 - 4500
+    assert max(most) == pytest.approx((3000 + 4500 + rest) / 150, abs=0.05), most
+
+
+def test_a_net_rooms_sliver_keeps_the_storys_count_and_a_gross_rooms_share_never_under_the_outlines():
+    """GOD-174 for the story's count (_story_law) and a gross-factor room's share: k2 a reading room (50 sq ft net)
+    drawn 0.45 in past the east wall, k1 an airport waiting area (15 sq ft gross), the increase stated not taken. The
+    reading room's own area is the law's (its whole outline), and the gross floor area outside it is the outline less
+    its area inside: k1's share and the story's count are never under the same story with k2 drawn to the outline
+    (before, the 2.8 sq ft sliver came off the area the waiting area's 15 sq ft factor counts)."""
+    kw = {"k1": "airport_waiting", "k2": "library_reading_room"}
+    over, _ = _sliver_loads(_sliver_layout(SLIVER, **kw))
+    trim, _ = _sliver_loads(_sliver_layout(SLIVER, trimmed=True, **kw))
+    assert over["story"][0]["more"].get(ROOMS_BEYOND), over["story"][0]["more"]
+    k1, k1_trim = _space(over, "k1"), _space(trim, "k1")
+    assert max(_values(k1, "space_occupant_load")) == pytest.approx(max(_values(k1_trim, "space_occupant_load")),
+                                                                     abs=1e-9)
+    story, story_trim = (_values(p["story"][0], "story_occupant_load") for p in (over, trim))
+    assert story and story_trim, (over["story"][0]["not_measured"], trim["story"][0]["not_measured"])
+    assert min(story) >= min(story_trim) - 1e-9 and max(story) >= max(story_trim) - 1e-9, (story, story_trim)
+    # the reading room's sliver stays in its own count (50 sq ft each), the rest of the floor as the outline's
+    assert min(story) == pytest.approx(min(story_trim) + 75.19 * SLIVER / 50, abs=1e-6), (story, story_trim)
+
+
+@pytest.mark.parametrize("east, north", [(SLIVER, 0.0), (0.0, SLIVER)])
+def test_one_gross_rooms_sliver_never_shrinks_another_gross_rooms_share(east, north):
+    """GOD-174 review round 1: k1 and k2 both business (gross), k2 drawn 0.45 in past the outline. The gross rooms
+    share the floor by their areas inside the outline, so k1's most (its share of the corridors and walls) is the same
+    as with k2 drawn to the outline, never under it (40.417 for 40.436 when k2's whole area divided the share)."""
+    over, _ = _sliver_loads(_sliver_layout(east, north))
+    trim, _ = _sliver_loads(_sliver_layout(east, north, trimmed=True))
+    assert over["story"][0]["more"].get(ROOMS_BEYOND, {}).get("k2")
+    got, want = (max(_values(_space(p, "k1"), "space_occupant_load")) for p in (over, trim))
+    assert got == pytest.approx(want, abs=1e-9), (got, want)
+    k2, k2_trim = (max(_values(_space(p, "k2"), "space_occupant_load")) for p in (over, trim))
+    assert k2 >= k2_trim - 1e-9, (k2, k2_trim)
+
+
+def test_a_room_filling_the_outline_but_for_its_sliver_still_has_its_doors_bound():
+    """GOD-174 review round 1: whether the rooms add up to more than the story is asked of their areas inside its
+    outline. One business room k, 100 by 50 ft, fills a story whose east wall's inside face is 0.45 in short of it: its
+    whole outline is over the gross floor area by the sliver alone, yet inside the outline it fits, so its exit keeps
+    its bound (k's own area at 150 sq ft, nothing outside it but the sliver's own), never "the rooms add up to more"."""
+    right = 100 - SLIVER
+    desc = description([room("k", rect(0, 0, 100, 50), use="other", lockable=False, function="business")],
+                       [door("x", (50, -0.25), (1, 0), ("k", "outside"), exit_id="A")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [right + 0.5, -0.5], [right + 0.5, 50.5],
+                                                        [-0.5, 50.5]],
+                               "inner": [[0, 0], [right, 0], [right, 50], [0, 50]]}]
+    parts, most = _sliver_loads(desc)
+    story = parts["story"][0]
+    assert ROOMS_OUTSIDE not in story["more"] and story["more"].get(ROOMS_BEYOND), story["more"]
+    assert story["measures"]["story_gross_floor_area"] < 5000, story["measures"]
+    assert most and max(most) == pytest.approx(5000 / 150, abs=1e-6), (most, parts["means_of_egress_door"])
+
+
+def test_a_gross_rooms_sliver_leaves_a_one_factor_storys_count_the_outlines_area_over_the_factor():
+    """GOD-174: a story of one gross factor (business) and no net rooms counts its gross floor area / 150, the law's
+    count (class A), with k2's sliver past the outline as without: the sliver is in no floor area, so never added."""
+    over, _ = _sliver_loads(_sliver_layout(0.3 / 12, 0.3 / 12))
+    story = over["story"][0]
+    gross = story["measures"]["story_gross_floor_area"]
+    assert story["more"].get(ROOMS_BEYOND)
+    assert _values(story, "story_occupant_load") and min(_values(story, "story_occupant_load")) == pytest.approx(
+        gross / 150, abs=1e-6), (_values(story, "story_occupant_load"), gross)
 
 
 def _vestibule_story(**marks):

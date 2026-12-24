@@ -53,7 +53,7 @@ import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from design_checker.outline_areas import MANY_OUTSIDE, ONE_OUTSIDE, named   # one naming of the rooms outside (GOD-173)
-from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED
+from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_BEYOND, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
@@ -585,8 +585,17 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         net_area = sum(a for _, e, a in plan if e and e["area"] == "net")
         gross_area = sum(a for _, e, a in plan if e and e["area"] == "gross")
         outside = (story.get("more") or {}).get(ROOMS_OUTSIDE)     # a room outside the outline: no share (GOD-172)
-        share = ((gross - net_area) / gross_area) if (gross is not None and gross_area > 0 and gross >= net_area +
-                                                     gross_area and not outside) else None
+        # each room's sliver past the inner outline, within straight.SLACK (GOD-174): in its area, not in the story's
+        # gross floor area, so the area outside every room is the gross floor area less the rooms' areas inside it
+        past = (story.get("more") or {}).get(ROOMS_BEYOND) or {}
+        net_past = sum(past.get(p["id"], 0.0) for p, e, _ in plan if e and e["area"] == "net")
+        gross_past = [(past.get(p["id"], 0.0), e["factor"]) for p, e, _ in plan if e and e["area"] == "gross"]
+        net_in = net_area - net_past                      # the rooms' areas inside the outline
+        gross_in = gross_area - sum(a for a, _ in gross_past)
+        # the gross-factor rooms share what the net-factor rooms leave of the floor, each by its area inside the
+        # outline (review round 1: one room's sliver never shrinks another's share)
+        share = ((gross - net_in) / gross_in) if (gross is not None and gross_in > 0 and gross >= net_in + gross_in
+                                                   and not outside) else None
         no_load = {id(p) for p, e, _ in plan if e is None}          # exits, and support rooms with no function
         host_of = {p["id"]: (p.get("more") or {}).get("served_through") for p in mine}
         through = []    # the rooms others pass through (THROUGH, SERVED): their loads summed after (_passed_loads)
@@ -653,7 +662,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         elif loads:
             low = sum(x for x, _ in loads)            # the rooms' own areas: less than the law's count where a
             gross_factors = [e["factor"] for _, e, _ in plan if e and e["area"] == "gross"]   # gross factor holds
-            law = _story_law(low, gross_factors, gross, net_area, gross_area)
+            law = _story_law(low, gross_factors, gross, net_area, gross_area, net_past, gross_past)
             # a room outside the story's inner outline (GOD-172): the gross floor area doesn't take it in, so neither
             # the area outside every room (a gross factor's share) nor the whole floor at the increase's 7 sq ft is
             # worked out from it: the lower reading only (a net-only story whose increase is ruled out uses no gross
@@ -688,7 +697,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 own[cid] = (0.0, 0.0)
         names = {x["id"]: x.get("name") or x["id"] for x in mine + list(corridors.values())}
         why_of = {x["id"]: (x.get("not_measured") or {}).get("space_occupant_load") for x in mine}
-        rest = (gross - net_area - gross_area) if share is not None else None    # the area outside every room
+        rest = (gross - net_in - gross_in) if share is not None else None   # outside every room, inside the outline
         gross_share = {"raw": raw, "rest": rest, "cap": None if increase_ruled_out else cap}
         _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
                     gross_share, later)
@@ -1099,7 +1108,8 @@ def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None,
 LOWER_ONLY = " ({whose} {low}, the lower reading)"
 
 
-def _story_law(own: float, gross_factors: list, gross: float | None, net_area: float, gross_area: float):
+def _story_law(own: float, gross_factors: list, gross: float | None, net_area: float, gross_area: float,
+               net_past: float = 0.0, gross_past=()):
     """A story's occupant load (docs/research/2026-12-21_floor_area_readings.md §1a: the law's count where the story
     has one gross factor and no net-factor rooms, class A; with net-factor rooms 1004.3 doesn't say who gets their walls
     or a shared corridor, so Gordium's conservative reading, class B, counting them at the gross factor: never fewer
@@ -1110,12 +1120,20 @@ def _story_law(own: float, gross_factors: list, gross: float | None, net_area: f
     room (corridors, stairs, walls) at the densest gross factor on the story (§1c: how two gross factors share it isn't
     said, so the share that gives the most people). A story of net-factor rooms only adds none (202 FLOOR AREA, NET
     leaves corridors, stairs and toilets out). None where the area outside the rooms can't be known: the story's gross
-    area not measured, or its rooms adding up to more than it."""
+    area not measured, or its rooms' areas inside its outline adding up to more than it.
+
+    A room the inner outline holds to within straight.SLACK yet not exactly (GOD-174) has a sliver past it in its own
+    area that the gross floor area doesn't take in: the area outside every room is then the gross floor area less the
+    rooms' areas inside it (`net_past`, the net-factor rooms' slivers in sq ft; `gross_past`, each gross-factor room's
+    (sliver, factor)). A gross-factor room's sliver is part of no floor area (202: the gross floor area is within the
+    exterior walls' inside perimeter), so it is taken off its own count; a net-factor room's stays in its own (its own
+    area is the law's, 202 FLOOR AREA, NET). One gross factor and no net rooms: still the gross floor area / the factor."""
     if not gross_factors:
         return own
-    if gross is None or gross < net_area + gross_area:
+    outside = None if gross is None else gross - (net_area - net_past) - (gross_area - sum(a for a, _ in gross_past))
+    if outside is None or outside < 0:
         return None
-    return own + (gross - net_area - gross_area) / min(gross_factors)
+    return own - sum(a / f for a, f in gross_past) + outside / min(gross_factors)
 
 
 def _give_both(part: dict, low: float, gross_up: float, high: float, increase: tuple) -> None:
