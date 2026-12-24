@@ -792,3 +792,40 @@ def test_a_discharging_exit_among_the_passers_is_not_who_differs():
     more[occupant_load.PASSED_OWN]["who"] = True
     building._passed_own(r, more)
     assert "every room whose way out may" in r["footnote"]
+
+
+# ---- GOD-202: a sleeping room with no escape opening ------------------------------------------------------------------
+
+def _no_opening_room(one_exit: bool) -> list[dict]:
+    """The four-unit apartment's south unit on L1 a sleeping room with no escape opening marked, its story's two exits
+    shown (1031.2's R-2 exception applies) or only one (it doesn't): its A-601 schedule rows."""
+    from design_checker.check import check_description
+    from permit_sheets.source import checked
+    where, facts, house = goldens.building_inputs(FOUR)
+    house["rooms"][0]["sleeping"] = True
+    house["openings"] = []
+    for d in house["doors"]:            # the two doors out at discharge
+        if d["id"] in ("L1WO", "L1EO"):
+            d["exit_kind"], d["exit_id"] = "exterior_at_discharge", next(x for x in d["sides"] if x != "outside")
+    for d in house["doors"] if one_exit else []:        # one exit: no door makes the east stair an exit
+        if d.get("exit_id") == "L1SE":
+            del d["exit_kind"], d["exit_id"]
+    house["building"] = {**(house.get("building") or {}), "corridors_within_dwelling_units": False}
+    g = checked(lambda: check_description(where, facts, today=goldens.DATE, interior=house), house)
+    item = next(x["item"] for law in g["laws"] for x in law["items"]
+                if x["item"].get("rule") == "general.bc_1031_2_escape_opening_where_required")
+    rows = [r for r in tables.schedule_rows(g)[0] if r.get("Room id") == "L1S (sleeping room)"]
+    return item, rows
+
+
+@pytest.mark.parametrize("one_exit, status", [(True, present.FAILS), (False, present.COMPLIES)])
+def test_a_sleeping_room_with_no_escape_opening_prints_1031_2s_answer_on_a_601(one_exit, status):
+    """A-601's line for a sleeping room with none marked carries BCNYS 1031.2's own answer: DOES NOT COMPLY where the
+    room needs one (its story has one exit), as the code analysis says; it printed NEEDS REVIEW, "the check gave no
+    row for this opening" (GOD-202). With the R-2 exception (two exits) it is the rule's COMPLIES, never a guess."""
+    item, rows = _no_opening_room(one_exit)
+    assert item["status"] == status
+    assert len(rows) == 1 and rows[0]["Opening"] == "none marked"
+    assert rows[0]["status"] == status, rows[0]
+    assert "no row" not in rows[0]["Why"]
+    assert "1031.2" in rows[0]["Code sections"] or status == present.COMPLIES

@@ -113,14 +113,26 @@ def code_rows(got: dict) -> list[dict]:
     return out
 
 
+# a sleeping room's own measures of its escape openings: a rule naming one is about whether the room has one
+ROOM_OPENINGS = {"sleeping_room_escape_openings", "sleeping_room_compliant_openings"}
+
+
 def _rows_for(got: dict, pid=None, within=None) -> list[dict]:
     """Every item (with its row) about one opening (by its id), or about a room's openings as a whole (id None,
-    within the room)."""
+    within the room): those of its openings, and the room's own about whether it has one (BCNYS 1031.2, IRC R310.1),
+    so a room with none marked carries that rule's answer, never "no row" (GOD-202: a 1031.2 bedroom with no window
+    printed NEEDS REVIEW beside the code analysis's DOES NOT COMPLY)."""
     out = []
     for law in got["laws"]:
         for x in law["items"]:
             part = x["item"].get("part")
-            if not part or part.get("part") != OPENING:
+            if not part:
+                continue
+            if part.get("part") != OPENING:
+                if pid is None and part.get("part") == "sleeping_room" and part.get("id") == within \
+                        and isinstance(check := (x["rule"] or {}).get("check"), str) \
+                        and set(re.findall(r"[A-Za-z_][A-Za-z_0-9]*", check)) & ROOM_OPENINGS:
+                    out.append(x)
                 continue
             w = (part.get("within") or {}).get("id") if isinstance(part.get("within"), dict) else None
             if pid is not None and part.get("id") == pid:
