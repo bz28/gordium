@@ -360,8 +360,8 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     /// <summary>The Setup form drawn again (the panel's thread): after a choice, or when the place's options arrive;
     /// only while the pane shows it.</summary>
-    internal static void RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open) =>
-        _view?.RedrawSetup(screen, draft, handlers, notice, open);
+    internal static bool RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open) =>
+        _view?.RedrawSetup(screen, draft, handlers, notice, open) == true;
 
     /// <summary>A check that failed: the last check's rows taken down (never shown as this one's), and why. From any
     /// thread (put on the panel's).</summary>
@@ -386,6 +386,15 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     /// <summary>A line in the panel (a click's result, a problem), when the panel exists. From any thread.</summary>
     internal static void Say(string words) => Ui(() => _view?.Say(words));
+
+    /// <summary>Save's warning (null: none) for the project <paramref name="project"/> (its key), kept through the check
+    /// the Save begins and said with the line it ends on while that project is shown (CheckAgainState.Notice: review
+    /// round 1 of #616). From any thread.</summary>
+    internal static void Notice(string? words, string? project) => Ui(() => _view?.Notice(words, project));
+
+    /// <summary>A line holding Save's warning (<paramref name="whole"/>): room for it whole (ResultsView.Say). From any
+    /// thread.</summary>
+    internal static void Say(string words, bool whole) => Ui(() => _view?.Say(words, whole));
 
     /// <summary>While Revit waits for the street edge's click: the pane says so, with Cancel (UI polish change 9: the
     /// status bar alone is easy to miss, and the pane looked frozen); drawn at once (the pick runs on Revit's thread).</summary>
@@ -525,15 +534,17 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     /// <summary>Queues a Revit action; on a refusal (or no queue) <paramref name="refused"/> runs and the panel says so.
     /// From any thread (ExternalEvent.Raise may be called from any).</summary>
-    internal static void Post(string what, Action<UIApplication> act, Action? refused = null)
+    internal static void Post(string what, Action<UIApplication> act, Action? refused = null, bool quiet = false)
     {
+        // quiet: a background read nobody clicked (the Setup pass) never says "click again"; its refused says why
         if (PanelActions.Current is not { } actions)
         {
             refused?.Invoke();
-            Say("The Gordium add-in didn't start its pane's actions: restart Revit.");
+            if (!quiet)
+                Say("The Gordium add-in didn't start its pane's actions: restart Revit.");
             return;
         }
-        if (actions.Post(what, act, refused) is { } said)
+        if (actions.Post(what, act, refused) is { } said && !quiet)
             Say($"Revit didn't take \"{what}\" ({said}): finish what Revit is doing, then click again.");
     }
 
@@ -606,6 +617,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// whose results are shown, greys them and says the model changed since the check (ResultRows.Stale).</summary>
     internal static void OnDocumentChanged(object? sender, Autodesk.Revit.DB.Events.DocumentChangedEventArgs e)
     {
+        // the Setup pass's own read (its temporary transactions, each taken back): no change of the model, never the
+        // architect's (GOD-124, 2b review round 2: it greyed the results and read the form again during the pass)
+        if (SetupPass.InSlice)
+            return;
         // every change kept for the next read (PR 3), the check's own too: only what changed is read again; it never
         // throws (a change it can't follow lets every kept read go), so it can't keep what follows from running
         ReadCache.Changed(e);
@@ -644,6 +659,8 @@ internal sealed class ResultsPane : IDockablePaneProvider
             // edit then); counted, it would begin the read again for ever
             if (CheckRun.Reads(doc) && !CheckRead.InSlice)
                 CheckRun.Flow.Edited();
+            if (!CheckRead.InSlice)
+                SetupPass.Edited(doc);                       // what the Setup pass held is of the model before it (GOD-124)
             if (_checked is not null && _view is not null && doc.Equals(_checked))
             {
                 _view.MarkStale();

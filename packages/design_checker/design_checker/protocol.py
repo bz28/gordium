@@ -420,6 +420,8 @@ def write_doc() -> None:
 
 
 if __name__ == "__main__":
+    from rule_format.own_checkout import refuse_other_checkout
+    refuse_other_checkout(__file__)      # this checkout's code and laws, never another's (GOD-185)
     import sys
 
     from rule_format.rulebook import utf8_console

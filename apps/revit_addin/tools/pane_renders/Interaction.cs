@@ -120,51 +120,62 @@ internal static class Interaction
         var more = Program.FindAll<Expander>((SetupView)scroll.Content).First(e => e.IsExpanded && Equals(e.Tag, MoreFactsStep.TopicTag));
         scroll.ScrollToVerticalOffset(more.TranslatePoint(new Point(0, 0), (SetupView)scroll.Content).Y);
         Program.Settle(view);
-        // a toggle answered (Y, N: the keys that say their side): the form is made again, the toggle stays under the
-        // pointer and keeps the keyboard
-        static string Status(FrameworkElement e) => System.Windows.Automation.AutomationProperties.GetItemStatus(e);
-        IEnumerable<Button> Toggles() => Program.FindAll<Button>((SetupView)scroll.Content).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag));
-        void Press(Button t, Key key) =>
-            t.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(t)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        // a switch answered (GOD-54: a click on its No or Yes side): the form is made again, the side clicked stays under
+        // the pointer, keeps the keyboard and shows selected, the undo arrow beside it (on its left, so the side never
+        // moves)
+        static string Name(FrameworkElement e) => System.Windows.Automation.AutomationProperties.GetName(e);
+        IEnumerable<StackPanel> Rows() => Switches.All((SetupView)scroll.Content);
         for (var click = 0; click < 3; click++)
         {
-            var (target, top) = Toggles().Where(t => Status(t) == YesNoToggle.NotAnswered)
-                .Select(t => (t, top: t.TranslatePoint(new Point(0, 0), scroll).Y)).First(x => x.top > 40 && x.top < scroll.ViewportHeight - 40);
-            var name = System.Windows.Automation.AutomationProperties.GetName(target);
+            var label = click % 2 == 0 ? "Yes" : "No";
+            var (row, top) = Rows().Where(Switches.NeitherSelected)
+                .Select(r => (r, top: r.TranslatePoint(new Point(0, 0), scroll).Y)).First(x => x.top > 40 && x.top < scroll.ViewportHeight - 40);
+            var target = Switches.Side(row, label);
+            var name = Name(target);
             var left = target.TranslatePoint(new Point(0, 0), scroll).X;
-            target.Focus();
-            Press(target, click % 2 == 0 ? Key.Y : Key.N);
+            Switches.Click(target);
             Program.Settle(view);
-            var under = Toggles().FirstOrDefault(t => t.TranslatePoint(new Point(0, 0), scroll).Y is var y && y <= top + 5 && y + t.ActualHeight >= top + 5
+            var under = Rows().SelectMany(Switches.Sides).FirstOrDefault(t => t.TranslatePoint(new Point(0, 0), scroll).Y is var y && y <= top + 5 && y + t.ActualHeight >= top + 5
                 && t.TranslatePoint(new Point(0, 0), scroll).X is var x && Math.Abs(x - left) < 1);
             var focused = Keyboard.FocusedElement as FrameworkElement;
-            Program.Check(under is not null && System.Windows.Automation.AutomationProperties.GetName(under) == name
-                          && ReferenceEquals(focused, under) && Status(under) == (click % 2 == 0 ? YesNoToggle.YesLabel : YesNoToggle.NoLabel),
-                          $"setup toggle {click + 1}: “{name}” answered, stays under the pointer and keeps the keyboard after the form is made again " +
-                          $"(under it now: {(under is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(under) + ", " + Status(under))}; keyboard on " +
-                          $"{(focused is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(focused) is { Length: > 0 } f ? f : focused.GetType().Name)})");
+            var now = Rows().FirstOrDefault(r => Switches.Sides(r).Any(t => Name(t) == name));
+            Program.Check(under is not null && Name(under) == name && under.IsChecked == true && ReferenceEquals(focused, under)
+                          && now is not null && Switches.Status(now) == label && Switches.Undo(now) is not null,
+                          $"setup switch {click + 1}: “{name}” clicked, selected, stays under the pointer and keeps the keyboard after the form is " +
+                          $"made again, the undo arrow beside it (under it now: {(under is null ? "nothing" : Name(under) + (under.IsChecked == true ? ", selected" : ""))}; " +
+                          $"keyboard on {(focused is null ? "nothing" : Name(focused) is { Length: > 0 } f ? f : focused.GetType().Name)}; " +
+                          $"arrow {(now is not null && Switches.Undo(now) is not null ? "shown" : "missing")})");
         }
-        // Decision 5 (Ben, 2026-12-20): a toggle answered, then cleared (Delete, as its "Clear answer"): blank again, the
-        // keyboard on it; a click with no side (Space or Enter on a blank toggle) answers nothing
+        // GOD-54: a switch answered, then its selected side clicked again: neither side selected, nothing chosen, the
+        // keyboard on the side; answered again, then its undo arrow: neither side selected again, nothing chosen, the
+        // keyboard on the side the answer was on
         {
-            var side = Toggles().First(t => Status(t) == YesNoToggle.NotAnswered
-                && t.TranslatePoint(new Point(0, 0), scroll).Y is var y && y > 20 && y < scroll.ViewportHeight - 40);
-            var name = System.Windows.Automation.AutomationProperties.GetName(side);
-            Button Now() => Toggles().First(t => System.Windows.Automation.AutomationProperties.GetName(t) == name);
+            var row = Rows().First(r => Switches.NeitherSelected(r)
+                && r.TranslatePoint(new Point(0, 0), scroll).Y is var y && y > 20 && y < scroll.ViewportHeight - 40);
+            var name = Switches.Name(row);
+            StackPanel Now() => Rows().First(r => Switches.Name(r) == name);
             var chosenBefore = draft.Count;
-            Now().Focus();
-            Now().RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, Now()));
+            Switches.Click(Switches.Side(Now(), "Yes"));
             Program.Settle(view);
-            Program.Check(Status(Now()) == YesNoToggle.NotAnswered && draft.Count == chosenBefore,
-                          $"setup toggle “{name}”: a click with no side answers nothing ({Status(Now())})");
-            Now().Focus();
-            Press(Now(), Key.Y);
+            Switches.Click(Switches.Side(Now(), "Yes"));
             Program.Settle(view);
-            Press(Now(), Key.Delete);
+            var back = Keyboard.FocusedElement as FrameworkElement;
+            Program.Check(Switches.NeitherSelected(Now()) && Switches.Undo(Now()) is null && draft.Count == chosenBefore
+                          && back is not null && Name(back) == $"{name}: Yes",
+                          $"setup switch “{name}”: Yes clicked twice drops the choice, neither side selected, the keyboard on Yes " +
+                          $"({Switches.Status(Now())}, {draft.Count - chosenBefore} chosen, keyboard on {(back is null ? "nothing" : Name(back))})");
+            Switches.Click(Switches.Side(Now(), "No"));
             Program.Settle(view);
-            var back = Keyboard.FocusedElement as Button;
-            Program.Check(back is not null && System.Windows.Automation.AutomationProperties.GetName(back) == name && Status(back) == YesNoToggle.NotAnswered,
-                          $"setup toggle “{name}” answered then cleared: blank again, the keyboard on it ({(back is null ? "nothing" : Status(back))})");
+            Program.Check(draft.Count == chosenBefore + 1 && Switches.Undo(Now()) is not null, $"setup switch “{name}”: No chosen, the undo arrow beside it");
+            var overlap = Switches.Undo(Now()) is { } arrow ? Switches.RingOverlap(Now(), arrow) : "no arrow";
+            Program.Check(overlap is null, $"setup switch “{name}”: the undo arrow's keyboard ring stays clear of the switch and the title ({overlap ?? "clear"})");
+            Switches.Click(Switches.Undo(Now())!);
+            Program.Settle(view);
+            back = Keyboard.FocusedElement as FrameworkElement;
+            Program.Check(Switches.NeitherSelected(Now()) && Switches.Status(Now()) == ChooseMenu.NotAnswered && Switches.Undo(Now()) is null
+                          && draft.Count == chosenBefore && back is not null && Name(back) == $"{name}: No",
+                          $"setup switch “{name}”: the undo arrow drops the No, neither side selected, nothing chosen, the keyboard on No " +
+                          $"({Switches.Status(Now())}, {draft.Count - chosenBefore} chosen, keyboard on {(back is null ? "nothing" : Name(back))})");
         }
         // a box with the keyboard, its cursor at the end: Enter draws the form again; the box keeps the keyboard and its
         // cursor stays at the end, so the next key typed goes after the value (review round 1: it went to the start)
@@ -189,7 +200,7 @@ internal static class Interaction
         // arriving) keeps the view where it is (review round 1: putting the keyboard back scrolled the view to it)
         {
             var form = (SetupView)scroll.Content;
-            var toggle = Program.FindAll<Button>(form).First(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
+            var toggle = Switches.All(form).SelectMany(Switches.Sides).First(t => t.IsVisible && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
             toggle.Focus();
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset + scroll.ViewportHeight + 200);
             Program.Settle(view);
@@ -203,7 +214,7 @@ internal static class Interaction
         // keyboard and all, rather than scrolling it into view (review round 3: giving the keyboard back did)
         {
             var form = (SetupView)scroll.Content;
-            var toggle = Program.FindAll<Button>(form).First(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
+            var toggle = Switches.All(form).SelectMany(Switches.Sides).First(t => t.IsVisible && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
             var name = System.Windows.Automation.AutomationProperties.GetName(toggle);
             toggle.Focus();
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset + toggle.TranslatePoint(new Point(0, 0), scroll).Y + toggle.ActualHeight / 2);

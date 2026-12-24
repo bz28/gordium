@@ -53,10 +53,11 @@ public static class RoomsMarks
         ["exit"] = ("Building exits", "the doors that leave the building"),
         ["operation"] = ("How windows open", "how each window and door type opens"),
         ["clear_opening"] = ("Clear opening size", "from the maker’s sizes"),
-        ["room_use"] = ("Room use", "where an escape route may pass"),
+        // GOD-79: the two room lists read alike ("Choose what each room is" / "... is used for"): each named by what reads it
+        ["room_use"] = ("Room use (escape routes)", "which rooms an escape route may pass through"),
         ["can_be_locked"] = ("Locked rooms", "rooms locked against those passing through"),
         ["pass_through"] = ("Rooms you pass through", "rooms a route may pass through"),
-        ["room_function"] = ("Room function", "decides how many people"),
+        ["room_function"] = ("Room function (occupant count)", "each room's occupant load factor (BCNYS Table 1004.5)"),
     };
 
     /// <summary>A line's plain name ("Escape openings"), else its title.</summary>
@@ -271,7 +272,7 @@ public static class RoomsMarks
             RoomTickSource.Name => "room name",
             RoomTickSource.Bed => "bed drawn",
             RoomTickSource.Note => "room data",
-            RoomTickSource.You => r.Ticked ? "you ticked" : "you unticked",
+            RoomTickSource.You => r.Ticked ? "you ticked" : r.ByYou ? "you unticked" : "left blank by you",
             _ => null,
         };
     }

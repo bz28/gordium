@@ -287,6 +287,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// or null: the checklist's Basements line then says it, and "None of the others" never states it none.</summary>
     public BasementShown? BasementShown { get; init; }
 
+    /// <summary>The "what the model shows" pass as Setup opens (GOD-124), or null where no pass is asked (a screen made
+    /// outside the pane, as the tests and renders make it): then "None of the others" is gated as before.</summary>
+    public ModelPass? Pass { get; init; }
+
     /// <summary>What the last check read the model to show none of, by tick (<see cref="Gordium.Revit.Reading.NoneReadings"/>):
     /// the checklist offers each on its line, taken only by the architect's click. Empty: none read, or no check held.</summary>
     public IReadOnlyDictionary<Guid, string> NoneReadings { get; init; } = new Dictionary<Guid, string>();
@@ -395,6 +399,11 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>What the model shows of the building checklist's lines (plan A2: <see cref="ChecklistFromModel"/>), by mark.</summary>
     public IReadOnlyDictionary<Guid, ChecklistHint> Drawn { get; init; } = new Dictionary<Guid, ChecklistHint>();
 
+    /// <summary>By each "has none" list tick's mark (no stairs, doors, guards), how many of its kind the model draws
+    /// (<see cref="NoneTicksDrawn.Of"/>; a kind not read left out): step 4 doesn't ask a blank tick drawn against, and
+    /// says a Yes drawn against (GOD-88).</summary>
+    public IReadOnlyDictionary<Guid, int> NoneDrawn { get; init; } = new Dictionary<Guid, int>();
+
     /// <summary>How each building fact settles rules as the last check said (its
     /// <c>setup_fact_rules</c>), or null: the building checklist asks the biggest first (plan A3).</summary>
     public SettleCounts? SettleRules { get; init; }
@@ -422,7 +431,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
                                     CheckSetChoice? sets = null, bool setsAsked = false, IReadOnlySet<string>? unread = null,
                                     BasementShown? basement = null, SettleCounts? settleRules = null,
-                                    IReadOnlyDictionary<Guid, string>? noneReadings = null)
+                                    IReadOnlyDictionary<Guid, string>? noneReadings = null, ModelPass? pass = null,
+                                    string? readingsContext = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -474,7 +484,15 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement,
-            NoneReadings = noneReadings ?? new Dictionary<Guid, string>(), Rooms = SleepingRooms.Rows(model, draft),
+            // the pass's readings of none are of the model as it is now: they stand over the last check's (GOD-124), by
+            // the check's own rules (NoneReadings.Current: each only while the answers it rests on stand, in the model and
+            // the form, and only in the context it was read in, readingsContext now, never where that is
+            // null: review of #607's merge). While it reads (or couldn't), the last check's are of a model that may have
+            // changed: none offered (round 1). With no pass asked, the last check's as the caller kept them (Current too)
+            NoneReadings = pass is null ? noneReadings ?? new Dictionary<Guid, string>()
+                : pass.State == ModelPassState.Read ? Gordium.Revit.Reading.NoneReadings.Current(pass.Readings, model, draft, readingsContext)
+                : new Dictionary<Guid, string>(),
+            Pass = pass, Rooms = SleepingRooms.Rows(model, draft),
             ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
@@ -497,7 +515,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         return screen with
         {
             Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
-            Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = drawn,
+            Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = drawn, NoneDrawn = NoneTicksDrawn.Of(model),
             DecidingChangedSince = checkedUnder is not null && decidingChangedSince,
             CheckedBefore = checkedUnder is not null,
             // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
@@ -779,7 +797,24 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(screen);
+        // "None of the others" is saved only over lines the pass, read for the model and the facts as they are now, shows
+        // none of (GOD-124, 2b review round 3): while it reads, or when it couldn't, the statement isn't saved; a line it
+        // now shows one of keeps no "none" from before. Said, and the lines left blank to answer
+        IReadOnlyList<string> notSaved = [];
+        if (screen.Pass is { } pass && draft.NoneOfTheOthersMarks is { Count: > 0 } stated)
+        {
+            var shownNow = BuildingChecklist.ShownMarks(screen);
+            IReadOnlyList<Guid> drop = pass.State != ModelPassState.Read ? stated : [.. stated.Where(shownNow.Contains)];
+            if (drop.Count > 0 && draft.TakeBackNoneOfTheOthers(drop))
+                notSaved = [pass.State switch
+                {
+                    ModelPassState.Read => "“None of the others” wasn't saved on the lines the model now shows one of: answer them.",
+                    ModelPassState.Reading => "“None of the others” wasn't saved: Gordium hadn't read what the model shows yet. Tick it again once it has.",
+                    _ => "“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line.",
+                }];
+        }
         var (writes, problems) = draft.Writes(screen.Fields);
+        problems = [.. problems, .. notSaved];
         // the use the groups are ticked (or kept) for, beside them (GOD-64), worked out before the draft forgets the ticks
         var groupsFor = writes.Any(w => w.Mark == Marks.OccupancyGroups) || draft.Chosen(Marks.OccupancyGroups) is not null
             ? GroupsFollowUse.Write(screen, draft) : null;
@@ -867,11 +902,14 @@ public static class SetupFacts
                                                new FieldChoice(LeaveBlank, LeaveBlankWords)],
         [Marks.SmokeproofEnclosures.Guid] = () => SmokeproofWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ProjectWork.Guid] = () => ProjectWorkWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
-        [Marks.ExistingBuildingMethod.Guid] = () => ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
-        [Marks.AlterationLevel.Guid] = () => AlterationLevelWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        // or not stated: a method or a level kept after the work changed is cleared by this choice (GOD-59, GOD-81)
+        [Marks.ExistingBuildingMethod.Guid] = () => [.. ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)),
+                                                     new FieldChoice(LeaveBlank, LeaveBlankWords)],
+        [Marks.AlterationLevel.Guid] = () => [.. AlterationLevelWords.Table.Words.Select(w => new FieldChoice(w, w)),
+                                              new FieldChoice(LeaveBlank, LeaveBlankWords)],
     };
 
-    /// <summary>The choice that clears an optional mark (the construction type): Save writes it blank, not stated. Never
+    /// <summary>The choice that clears an optional mark (the construction type, the existing building method, the alteration level): Save writes it blank, not stated. Never
     /// a word the mark is read as (<see cref="Reads"/>): typed in Revit, it is a word to correct like any other.</summary>
     public const string LeaveBlank = "(leave blank)";
 
@@ -1304,18 +1342,47 @@ public sealed class SetupDraft
 
     public int Count => _chosen.Count;
 
-    private readonly Dictionary<string, bool> _rooms = new(StringComparer.Ordinal);
+    // a room's own answer: true Yes, false No, null left blank by the architect over Gordium's pre-tick (GOD-76)
+    private readonly Dictionary<string, bool?> _rooms = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _seen = new(StringComparer.Ordinal);
 
-    /// <summary>The architect ticked (or unticked) a room in the Sleeping rooms tab (not saved yet).</summary>
+    /// <summary>The architect chose Yes (true) or No (false) for a room in the Sleeping rooms list (not saved yet). A No
+    /// only by its Mark No (RoomChips), never by a plain click.</summary>
     public void TickRoom(string room, bool ticked)
     {
         ArgumentNullException.ThrowIfNull(room);
         _rooms[room] = ticked;
     }
 
-    /// <summary>The architect's tick for a room in the tab, or null when they didn't touch it.</summary>
+    /// <summary>The architect's Yes or No for a room in the tab, or null when they didn't give one (untouched, or left
+    /// blank: <see cref="RoomLeftBlank"/>).</summary>
     public bool? RoomTick(string room) => _rooms.TryGetValue(room, out var t) ? t : null;
+
+    /// <summary>The architect cleared Gordium's pre-tick on a room (GOD-76): it stays blank (never written, its
+    /// sleeping-room rules in review), until they choose again.</summary>
+    public void LeaveRoomBlank(string room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        _rooms[room] = null;
+    }
+
+    /// <summary>Whether the architect left the room blank over Gordium's pre-tick (<see cref="LeaveRoomBlank"/>).</summary>
+    public bool RoomLeftBlank(string room) => _rooms.TryGetValue(room, out var t) && t is null;
+
+    /// <summary>The architect's own answer for a room taken back: it shows what the model or Gordium's reading says again.</summary>
+    public void ForgetRoom(string room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        _rooms.Remove(room);
+    }
+
+    /// <summary>The statement "the rooms not ticked are not sleeping rooms" taken off one room (a chip pressed: its own
+    /// answer replaces it).</summary>
+    public void UnstateNotSleeping(string room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        _statedNot.Remove(room);
+    }
 
     /// <summary>The rooms the Sleeping rooms tab has shown on screen, by UniqueId with the name each had: Save writes a
     /// room's tick only if it was shown under the name it has when Save reads the model (a room drawn after, or renamed
@@ -1359,12 +1426,22 @@ public sealed class SetupDraft
     /// per-room Yes / No lines' too.</summary>
     public void ForgetRooms()
     {
-        _rooms.Clear();
+        ForgetRoomAnswers();
         _seen.Clear();
         _statedNot.Clear();
         _marked.Clear();
         _statedNo.Clear();
         _picked.Clear();
+    }
+
+    /// <summary>The rooms' Yes and No forgotten once written; a room left blank over Gordium's pre-tick is kept (never
+    /// written, so the model is still blank and Gordium would pre-tick it again: the next Save would write the Yes the
+    /// architect cleared; review round 1 of GOD-76). Only <see cref="Clear"/> (Undo changes, another project) or the
+    /// architect's own next answer ends it.</summary>
+    private void ForgetRoomAnswers()
+    {
+        foreach (var k in _rooms.Where(kv => kv.Value is not null).Select(kv => kv.Key).ToList())
+            _rooms.Remove(k);
     }
 
     /// <summary>One list's answers forgotten once its own Save wrote them whole (step 3's list pages, ListPages.Writes):
@@ -1375,7 +1452,7 @@ public sealed class SetupDraft
     {
         if (mark is null)
         {
-            _rooms.Clear();
+            ForgetRoomAnswers();
             _statedNot.Clear();
             return;
         }
@@ -1426,6 +1503,16 @@ public sealed class SetupDraft
         ArgumentNullException.ThrowIfNull(name);
         _marked[(mark.Guid, id)] = (yes, name);
         _statedNo.Remove((mark.Guid, id));                // a hand answer ends the statement's claim on the box
+    }
+
+    /// <summary>The architect's own Yes or No for the box taken back, and any statement over it (GOD-76: a second click
+    /// clears an unsaved answer): it shows what the model holds again.</summary>
+    public void ForgetMarkTick(MarkDefinition mark, string id)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(id);
+        _marked.Remove((mark.Guid, id));
+        _statedNo.Remove((mark.Guid, id));
     }
 
     /// <summary>The architect's own tick for the box, while the element has the name it was ticked under; else null.</summary>
@@ -1499,6 +1586,39 @@ public sealed class SetupDraft
         _noneOfTheOthers.Clear();
     }
 
+    /// <summary>The statement taken back from <paramref name="marks"/> only (lines the model is now read to show one of,
+    /// GOD-124: never left stating "none" over them); true when any was.</summary>
+    public bool TakeBackNoneOfTheOthers(IEnumerable<Guid> marks)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        var any = false;
+        foreach (var guid in marks.ToList())
+        {
+            if (!_noneOfTheOthers.TryGetValue(guid, out var value))
+                continue;
+            if (_chosen.TryGetValue(guid, out var now) && now == value)
+            {
+                _chosen.Remove(guid);
+                any = true;
+            }
+            _noneOfTheOthers.Remove(guid);
+        }
+        return any;
+    }
+
+    /// <summary>The lines "None of the others" still answers (chosen by it, not changed since), by mark.</summary>
+    public IReadOnlyList<Guid> NoneOfTheOthersMarks =>
+        [.. _noneOfTheOthers.Where(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value).Select(kv => kv.Key)];
+
+    /// <summary>Every choice the form holds, by mark: what the "what the model shows" pass reads beside the model's own
+    /// marks (GOD-124: a use chosen and not saved still shows a lodging house).</summary>
+    public IReadOnlyDictionary<Guid, string> AllChosen => _chosen;
+
+    /// <summary>Whether the statement still answers <paramref name="mark"/>'s line (chosen by it, not changed since).</summary>
+    public bool NoneOfTheOthersStates(MarkDefinition mark) =>
+        (mark ?? throw new ArgumentNullException(nameof(mark))) is var m && _noneOfTheOthers.TryGetValue(m.Guid, out var value)
+        && _chosen.TryGetValue(m.Guid, out var now) && now == value;
+
     /// <summary>The lines the statement still answers (chosen by it, not changed since).</summary>
     public int NoneOfTheOthersCount =>
         _noneOfTheOthers.Count(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value);
@@ -1511,6 +1631,7 @@ public sealed class SetupDraft
         _zoneConfirmed = null;
         PickedWords = null;
         ForgetRooms();
+        _rooms.Clear();                                   // the rooms left blank too: every answer taken back
     }
 
     /// <summary>Whether the draft changes <paramref name="f"/>: something is chosen, and it isn't what the mark holds

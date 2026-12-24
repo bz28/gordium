@@ -55,9 +55,34 @@ class Serves:
     one_way: bool = False                              # they arrive by one stairway only (routes: flights_by_room)
 
 
+def room_passed(story, access, holding, anywhere, is_exit, unknown_here=(), discharge=None) -> dict:
+    """{room id: Serves, or the Stop why not}: whose egress passes through each room of the story that isn't itself an
+    exit (1004.2: "where egress from rooms, areas or spaces passes through an adjacent room, area or space, the
+    cumulative occupant load shall be the total of occupant loads of all spaces that egress through it"; GOD-130), as
+    the doors' are worked out and as sound: `may`, every other room with a walk out through the room that never
+    enters a room twice (_Graph.through: two doors onto one corridor, or a room joined to its neighbour and both to
+    one corridor, are no way through for the corridor's people: review rounds 1 and 2 of #598); `must`, those of `may`
+    with no way out at all once the room is taken away (every walk of theirs passes through it). The room itself is in
+    neither. `other_levels`: the rooms of `may` (or the room itself) where another story's occupants may arrive;
+    `outside`: those of `may` (or the room itself) with a door to outside that isn't an exit (1004.7). A story the
+    doors can't be worked out on gives every room the story's own reason (never a door's: review round 1)."""
+    why, exits = _story_why(story, access, is_exit, unknown_here)
+    if why is not None:
+        return {r: why for r in story.rooms}
+    return _Graph(story, exits, holding, anywhere, discharge).rooms_passed()
+
+
 def door_serves(story, access, holding, anywhere, is_exit, unknown_here=(), discharge=None) -> dict:
     """{door id: Serves, or the Stop why not} for each door the story holds. `discharge`: whether this story may be a
     stair's level of discharge (None: one with a door marked an exterior exit door at discharge, _Graph's own test)."""
+    why, exits = _story_why(story, access, is_exit, unknown_here)
+    if why is not None:
+        return {d: why for d in story.doors}
+    return _Graph(story, exits, holding, anywhere, discharge).all()
+
+
+def _story_why(story, access, is_exit, unknown_here=()) -> tuple:
+    """(the Stop why the story's doors and rooms can't be worked out, or None; the rooms that are exits)."""
     why = None
     if access is None or story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops) or "its routes aren't measured")
@@ -72,9 +97,7 @@ def door_serves(story, access, holding, anywhere, is_exit, unknown_here=(), disc
             exits = {rid for rid in story.rooms if is_exit(story, rid)}
         except Stop as s:
             why = s
-    if why is not None:
-        return {d: why for d in story.doors}
-    return _Graph(story, exits, holding, anywhere, discharge).all()
+    return why, exits
 
 
 class _Graph:
@@ -145,6 +168,64 @@ class _Graph:
                     todo.append(x)
         return seen, out
 
+    def through(self) -> dict:
+        """{room: the rooms a walk from which may pass through it on its way out}, exactly, as simple walks (a walk
+        out never enters a room twice): x is on such a walk from s exactly when, the ways out merged into one end T,
+        x lies in a block of the graph (a part no one room cuts in two) on the way from s to T in the tree of blocks
+        (a block of three or more rooms holds a walk between any two of them through any third). Rooted at T, that
+        is every room below the first room of x's highest block in one depth-first walk (review round 2 of #598,
+        finding 1: a kitchen and dining room joined to each other and both off a corridor; the corridor's other
+        rooms never pass through the kitchen, only the dining room does). An exit room its occupants leave through
+        this story's rooms is an end and a room both: walks through it are kept, so the most stays a superset."""
+        end = OUT
+        nbr = {end: set()}
+        for r in self.rooms:
+            if self.ends(r):
+                continue
+            nbr.setdefault(r, set())
+            for _, y in self.adj[r]:
+                z = end if self.ends(y) else y
+                if z != r:
+                    nbr[r].add(z)
+                    nbr.setdefault(z, set()).add(r)
+            if r in self.discharging:
+                nbr[r].add(end)
+                nbr[end].add(r)
+        order, low, parent, done = {end: 0}, {end: 0}, {end: None}, {}
+        head = {}                                   # room -> the first room of its highest block (its block's child)
+        edges, walk = [], [(end, iter(sorted(nbr[end], key=str)))]
+        while walk:
+            u, it = walk[-1]
+            for v in it:
+                if v not in order:
+                    parent[v] = u
+                    order[v] = low[v] = len(order)
+                    edges.append((u, v))
+                    walk.append((v, iter(sorted(nbr[v], key=str))))
+                    break
+                if v != parent[u] and order[v] < order[u]:
+                    low[u] = min(low[u], order[v])
+                    edges.append((u, v))
+            else:
+                walk.pop()
+                done[u] = len(done)
+                p = parent[u]
+                if p is None:
+                    continue
+                low[p] = min(low[p], low[u])
+                if low[u] >= order[p]:              # a block ends: its rooms but p hang below u
+                    while True:
+                        a, b = edges.pop()
+                        for w in (a, b):
+                            if w != p and parent.get(w) is not None and (parent[w], w) == (a, b):
+                                head[w] = u
+                        if (a, b) == (p, u):
+                            break
+        result = {}
+        for x, u in head.items():
+            result[x] = {w for w in order if w != end and w != x and order[w] >= order[u] and done[w] <= done[u]}
+        return result
+
     def into(self, x, banned) -> set:
         """The rooms from which a walk may reach exit room x (through any door or passage but `banned`, never on
         from another exit reached): its occupants, as the exit carries them out."""
@@ -197,6 +278,53 @@ class _Graph:
             must &= may
             result[d.id] = Serves(sorted(may), sorted(must), sorted(may & (self.sources | self.exits)),
                                   sorted(may & self.outside_rooms), sorted(may & (self.placed | self.exits)))
+        return result
+
+
+    def out_without(self, room) -> set:
+        """The rooms with a way out once `room` is taken away: every room a walk back from an exit reached (or the
+        outside) comes to without crossing `room`, never walking on through an exit reached (an exit room's own
+        occupants leave by it). One walk for every room at once (review round 1: one walk per room was cubic)."""
+        seen, todo = set(), []
+        for r in self.rooms:
+            if r == room or r in seen:
+                continue
+            if r in self.exits or any(self.ends(x) for _, x in self.adj[r]):
+                seen.add(r)
+                todo.append(r)
+        while todo:
+            r = todo.pop()
+            if self.ends(r):
+                continue
+            for _, x in self.adj[r]:
+                if x == room or x == OUT or x in seen or self.ends(x):
+                    continue
+                seen.add(x)
+                todo.append(x)
+        return seen
+
+    def rooms_passed(self) -> dict:
+        """room_passed's result."""
+        shut = set()
+        for r in self.rooms:
+            if r not in shut and not self.ends(r):
+                got, out = self.part(r, None)
+                if not out:
+                    shut |= got
+        through = self.through()
+        result = {}
+        for x in self.rooms:
+            if x in self.exits:
+                continue
+            if x in shut:
+                result[x] = Stop("passed_no_way_out", name=self.rooms[x].name if self.rooms[x] else x)
+                continue
+            may = set(through.get(x, ()))
+            may -= self.sinks | {x}
+            must = may - self.out_without(x) if may else set()
+            mine = may | {x}                    # the room's own arrivals and door outside count too (round 1)
+            result[x] = Serves(sorted(may), sorted(must), sorted(mine & (self.sources | self.exits)),
+                               sorted(mine & self.outside_rooms), sorted(may & (self.placed | self.exits)))
         return result
 
 

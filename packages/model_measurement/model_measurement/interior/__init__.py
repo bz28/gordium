@@ -410,13 +410,17 @@ def _door(item: dict, measured) -> dict:
     return part
 
 
-def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING) -> dict:
+def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING, moot_claims=None,
+            moot_none_of=moot.NONE_OF) -> dict:
     """The description measured (the module's account). An empty list of stairs is read against the floors
     (_stairs_against_floors): those of `whole`, where the description given isn't the whole one (the Building
     Code's stairs and guards are measured on a description with its rooms left out; None: the description itself),
     and `stated_stories`, the stories the check gives (a count, or (count, whose words with {n}); None: none);
     `landing`: how far (in) the ground may be below and above a floor with no stair (HOUSE_LANDING, the Residential
-    Code's; BUILDING_LANDING for the Building Code's)."""
+    Code's; BUILDING_LANDING for the Building Code's); `moot_claims`, `moot_none_of`: the has-none claims and the
+    spaces besides sleeping rooms whose absence makes a room's blank escape mark moot (moot.Scope: None, the
+    description's own claims and the house code's three; the Building Code's check gives the whole building's claims and
+    moot.NONE_OF_BUILDING)."""
     out = {"format": MEASURED_FORMAT, "units": {"length": "in", "area": "sf"},
            "parts": {k: None for k in KINDS}, "problems": [], "not_checked": [], "has_none": {}}
     problems = out["problems"]
@@ -479,7 +483,8 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
     # each set aside in `set_aside` ({kind, id, name, why}), never in `not_checked` (which the check shows as an
     # element marked an escape opening yet not checked, to review: review round 1); one record per kind, so
     # an opening set aside never takes a door that is the same object with it (round 1)
-    scope, aside, aside_doors = moot.Scope(description, whole, claims), {}, {}
+    scope, aside, aside_doors = moot.Scope(description, whole, claims if moot_claims is None else moot_claims,
+                                           moot_none_of), {}, {}
     out["set_aside"] = []
     openings = _given(description, "emergency_escape_opening", problems, scope, aside)
     if openings is not None:

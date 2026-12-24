@@ -148,7 +148,7 @@ public sealed class TickBoxesTests
     [Fact]
     public void The_words_count_what_is_not_answered_and_name_each_box_with_its_answer()
     {
-        Assert.Equal("3 not answered yet. A room marked ? is not answered, so its rules need review until you tap it or say the rest are No.", TickBoxes.NotAnsweredLine(3));
+        Assert.Equal("3 not answered yet. A room with an empty box is not answered, so its rules need review until you click it, mark it No, or say the rest are No.", TickBoxes.NotAnsweredLine(3));
         var list = TickBoxes.Of(Locked(Apartment), new SetupDraft());
         Assert.Equal("Corridor (corridor): can be locked", TickBoxes.BoxName(list, list.Boxes.Single(b => b.Id == "corridor")));
         Assert.Equal("not answered", TickBoxes.BoxStatus(list.Boxes.Single(b => b.Id == "corridor")));
