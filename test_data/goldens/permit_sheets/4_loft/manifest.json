@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "8b97f693603a6f6151b6cf1154fc7f40eb546a2a1a29acbc05632dbc48ed80fa",
-  "G-001.svg": "86ba523dc5b9b118e85117f0a35239ff52cb8945f4399e1ff72d8eb5ba855c20",
-  "G-002.svg": "6fd2257f9693e8bc2b3baad3d9e4adbec70cb3ab17c0a2b41ecf264bf2d62aa6",
-  "LS-101.svg": "663fc444c71e89867bc428b5e1b6cc126dcc4ae1030d5f25f609a6e142328e60",
-  "LS-102.svg": "bd3c37311812a40ae1189b704e1e26cbc8e26643ff260ba70076eb8f8791edd1",
-  "code_analysis.csv": "b5382bd4a1b101b0441071676df020d6964cbcfc6d4d25f8da90fbeb66b7d4c9",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "bc197dc20cb753807204a685368a46934ed61eed633371469feb421478374cd3"
+  "A-601.svg": "dd65ade9131e4b102a5079b5a130ba5dd8c33e2184cac0bfd0fb863f45de0017",
+  "G-001.svg": "7870208050a8d726a7df391eb0a0c693fc9d05dc9fb0a3f0d566302e8ead0af5",
+  "G-002.svg": "7969c44a7c92629cfad54f726c5d34ad5dfb3fc6d59eff4b225ba6f10e4778b1",
+  "LS-101.svg": "12ebefe67465e1b6cb569aabe14c128815a3fe4635b48d902e5b062feed2a0be",
+  "LS-102.svg": "370c3f275c2f555902094928e2b784bdce2f69bb291aff66e61b93888aafb749",
+  "code_analysis.csv": "44ac079e582bd68885280c77a75fe0bf850e2a29f793a450e970a8445bb5f55e",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "3224237ea34057c4672ea647e21a7a3f9320fbb370c6853e80a5895738a1754f"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd640fa0"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "481711729ec2e7420f11b246395d92bfb087b01d7867d87c4245a2ff39e43c89"
+  "new_york/ithaca_city": "53f23095b3ce8b0382d8c640774d7d6f76899fbfcd9227ef9bda0afc29ef0f85"
  },
- "worker_fingerprint": "47f19df52665d1775bea9600c1bb0631f60e125358066e7d9682e7fb4df02ca2"
+ "worker_fingerprint": "42fa47026ae101ecd7288400dce06a5dca1091099a04faee51aee4cfee5d959c"
 }

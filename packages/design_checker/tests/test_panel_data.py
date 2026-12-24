@@ -1316,3 +1316,26 @@ def test_a_word_the_pdf_broke_across_lines_is_joined_only_where_the_law_writes_i
     got = egress._quote_words({"rules": [{"sources": [{"quote": "fire-retardant-treated wood, mini- mum"}]}]})
     assert {"fire-retardant", "retardant-treated", "wood"} <= got and "minimum" not in got and "mini" not in got
     assert egress.unbroken("1-inch- to 2-inch", words) == "1-inch- to 2-inch"
+
+
+def test_a_reading_no_one_is_asked_gives_no_card_beside_a_waiting_measure_and_its_card_where_none_waits(maine):
+    """Chain D (#596's review round 1 beside GOD-140's every-measure tags): a door's occupants given as their two ends
+    (READING_QUESTIONS `asks: False`, no question for the architects) on a row that also waits on the door's width: the
+    width's card is the one to act on, no question card beside it. With nothing waiting, the readings' card is the
+    row's only one and stays, keyed by its question."""
+    from rule_format import parts as part_rules
+    assert part_rules.READING_QUESTIONS["door_occupants_served"]["asks"] is False
+    rule = {"id": "r", "kind": "rule", "for_each": "door", "check": "moe_door_clear_width >= 0.2 * moe_door_occupant_load"}
+    a, b = {"door_occupants_served": "rooms_that_must_pass"}, {"door_occupants_served": "rooms_that_may_pass"}
+    part = {"id": "D1", "readings": {"moe_door_occupant_load": [{"value": 10.0, "named": a},
+                                                                {"value": 60.0, "named": b}]}}
+    waiting = {"outcome": "needs_review", "id": "D1", part_rules.WAITS_ON: ["moe_door_clear_width"],
+               "values": {"moe_door_clear_width": None, "moe_door_occupant_load": None},
+               "reason": part_rules.reading_words([a, b], [], [])}
+    keys = [c["key"] for c in panel_data.causes(rule, waiting, {}, part, {}, {}, {}, maine[1], ())]
+    assert not [k for k in keys if k.startswith("question:")], keys
+    alone = {**rule, "check": "moe_door_occupant_load <= 30"}
+    given = {"outcome": "needs_review", "id": "D1", "values": {"moe_door_occupant_load": None},
+             "reason": part_rules.reading_words([a, b], [a], [b])}
+    keys = [c["key"] for c in panel_data.causes(alone, given, {}, part, {}, {}, {}, maine[1], ())]
+    assert [k for k in keys if k.startswith("question:")] == ["question:door_occupants_served"], keys

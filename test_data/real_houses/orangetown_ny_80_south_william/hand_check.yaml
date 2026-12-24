@@ -309,6 +309,11 @@ rules:
     why: "not dimensioned; borderline with treads near 10 in (area stair_headroom)"
     predicted: needs_review
     because: "stairs not read"
+  - id: general.r318_7_2_landing_headroom
+    truth: needs_review
+    why: "the headroom over the stairs' landings isn't dimensioned (the stairs reach a '3'-4\" landing, A-2); added 2026-12-21 with the rule (citation audit)"
+    predicted: needs_review
+    because: "stairs not read"
   - id: general.r318_7_2_stair_floor_opening_headroom
     truth: needs_review
     why: "the main stair runs under the edge of the second-floor opening (A-3 9'-8\" opening; A-5 section): the projection into the headroom isn't given"
