@@ -21525,8 +21525,9 @@ labels:
     reason: 'The capacity of an egress component other than a stairway: 0.2 inch per occupant served (0.15 with a sprinkler
       system per 903.3.1.1 or 903.3.1.2 and an emergency voice/alarm system, other than Groups H and I-2; assembly seating''s
       own factors): measurable for a corridor (its width and the occupants it serves, the rule "Corridor capacity, 0.2 or
-      0.15 in per occupant"; a 903.3.1.2 system counts where 903.3.1.2 allows it, in Group R); doors, ramps and exit
-      passageways aren''t measured, a flag.'
+      0.15 in per occupant"; a 903.3.1.2 system counts where 903.3.1.2 allows it, in Group R) and for a door (its clear
+      width and the occupants it serves, the rule "Door capacity for the occupants it serves"); a ramp''s capacity is the flag
+      "Ramp width and capacity" (1012.5.1), an exit passageway''s the flag "Exit passageways at least 44 in wide" (1024.2).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 314
@@ -22992,7 +22993,8 @@ labels:
     topic: means_of_egress
     reason: 'Each door opening''s clear width (32 inches, 41 1/2 inches for Group I-2 bed movement) and clear height (80 inches),
       with exceptions that loosen them within dwelling and sleeping units, for small storage closets and for compartments: measurable
-      per door from its maker''s stated clear opening. Its capacity for the occupant load is a person''s check.'
+      per door from its maker''s stated clear opening. Its capacity for the occupant load is checked door by door with 1005.3.2,
+      the rule "Door capacity for the occupants it serves".'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 322

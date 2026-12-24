@@ -413,6 +413,11 @@ COLUMNS = {     # a column: the measure it shows (on the story, else its spaces)
     "common": ("common_path_of_travel", "space_common_path", re.compile(r"^1006\.2\.1$")),
     "width": (None, None, re.compile(r"^(1005\.3|1005\.1)")),
 }
+# the columns whose rules are also each door's own (1005.3.2 is checked door by door, for_each means_of_egress_door):
+# their result reads the rows of every egress door on the story too, so a door short of its capacity is never left
+# out of the story's cell (#613 review: a COMPLIES on the stamped sheet while a door's own row fails)
+DOOR_COLUMNS = ("width",)
+DOOR_CAPACITY = re.compile(r"^1005\.3\.2$")   # the doors' own capacity rule, named beside the widths
 
 
 def _section(x: dict) -> str:
@@ -467,9 +472,12 @@ def exits(got: dict, loads: list[dict]) -> list[dict]:
     for entry in loads:
         s = entry["story"]
         spaces = {p["id"] for p in parts.get("space") or [] if isinstance(p, dict) and p.get("within") == s["id"]}
+        # every egress door on the story, exit or not: a superset of the exit doors shown, so no door's own row of
+        # these sections is ever left out of the result
+        story_doors = {d["id"] for d in doors if d.get("within") == s["id"] and d.get("id")}
         row = {"story": s.get("name") or s["id"], "load": entry["total_words"], "load_status": entry["status"]}
         for col, (measure, space_measure, prefixes) in COLUMNS.items():
-            xs = _items_for(got, s["id"], spaces, prefixes)
+            xs = _items_for(got, s["id"], spaces | story_doors if col in DOOR_COLUMNS else spaces, prefixes)
             status = worst(x["status"] for x in xs) if xs else NR
             sections = sorted({_section(x) for x in xs}, key=_natural)
             v = (s.get("measures") or {}).get(measure) if measure else None
@@ -498,7 +506,9 @@ def exits(got: dict, loads: list[dict]) -> list[dict]:
             if need:
                 limit = " or ".join(dict.fromkeys(need))
             elif col == "width":
-                limit = "capacity: a person's check (1005.3)" if xs else ""
+                # each door's capacity is its own row of 1005.3.2, read into this cell's result above
+                limit = ("capacity: checked on each door's own row (1005.3.2)"
+                         if any(DOOR_CAPACITY.match(_section(x)) for x in xs) else "")
             else:
                 limit = ""
             if have == NOT_MEASURED and col != "width":

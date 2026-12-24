@@ -108,11 +108,13 @@ def test_the_corridor_rating_needs_review_however_the_corridor_facts_are_stated(
 
 def test_each_flags_short_name_names_its_whole_subject():
     """Review round 1 of group 5a (P3): a result line shows a rule's title cut at its first bracket and comma
-    (check.short); 1005.3.2's flag read "Doors" there though it covers every component but stairways."""
+    (check.short); 1005.3.2's flag read "Doors" there though it covered every component but stairways. Since GOD-107
+    it is a rule for each door alone (a ramp's and an exit passageway's capacity are their own flags), named so."""
     from design_checker import check
     rules = {r["id"]: r for r in load(REPO / "regulations/jurisdictions/new_york/new_york_state_building"
                                       / "5_building_code_rules/drafted/general.yaml")["rules"]}
-    assert check.short(rules["general.bc_1005_3_2_other_components"]["title"]) == "Other components' capacity"
+    title = rules["general.bc_1005_3_2_other_components"]["title"]
+    assert check.short(title) == "Door capacity for the occupants it serves"
 
 
 def test_the_occupant_loads_come_from_each_rooms_function(got):

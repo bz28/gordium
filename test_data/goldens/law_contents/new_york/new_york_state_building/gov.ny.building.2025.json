@@ -10286,8 +10286,7 @@
        "id": "1010.1.1",
        "rules": [
         "general.bc_1010_1_1_door_width",
-        "general.bc_1010_1_1_door_height",
-        "general.bc_1010_1_1_door_capacity"
+        "general.bc_1010_1_1_door_height"
        ],
        "title": "Size of doors"
       },

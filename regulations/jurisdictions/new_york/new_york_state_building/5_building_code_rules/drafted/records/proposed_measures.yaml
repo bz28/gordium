@@ -35,6 +35,7 @@ sprinklered_903_3_1_1:
   stated: true
   fact: provided
   needed_by:
+  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
   - general.bc_1007_1_1_space_remoteness
@@ -254,6 +255,7 @@ sprinklered_903_3_1_2:
   stated: true
   fact: provided
   needed_by:
+  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
   - general.bc_1007_1_1_space_remoteness
@@ -512,6 +514,7 @@ occupancy_group:
   - mixed
   needed_by:
   - general.bc_1004_9_posting
+  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1006_3_3_story_exits
@@ -1430,6 +1433,7 @@ special_egress_spaces:
     (3104.9); left unstated, the rows those spaces change need review'
   unit: yes_no
   needed_by:
+  - general.bc_1005_3_2_other_components
   - general.bc_1006_2_1_two_exits
   - general.bc_1006_2_2_1_boiler_rooms
   - general.bc_1006_2_2_2_refrigeration_machinery_rooms
@@ -1694,6 +1698,7 @@ emergency_voice_alarm_system:
   stated: true
   fact: provided
   needed_by:
+  - general.bc_1005_3_2_other_components
   - general.bc_1020_3_corridor_capacity
   - general.bc_907_2_1_1_group_a_voice_alarm
   - general.bc_907_2_1_1_mixed_voice_alarm
