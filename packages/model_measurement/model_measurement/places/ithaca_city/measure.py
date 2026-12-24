@@ -1547,6 +1547,25 @@ def tax_map_lot_area(polygon) -> dict:
 FLAT_FALL_FT = 0.5
 
 
+def ground_not_finished(facts: dict) -> str | None:
+    """Why the ground given isn't the finished ground height and stories are measured from, or None. §325-3B: HEIGHT
+    OF BUILDING is measured "from grade plane", GRADE PLANE is "the average of finished ground level on each side of
+    the building at exterior walls", and GRADE, FINISHED is "the natural surface of the ground or the surface of the
+    ground after completion of any change in contour": ground as it is now is finished only where nothing will change
+    it, which only the architect knows. So existing ground (grade_is existing) never decides, and spot grades or
+    terrain decide only where stated finished: grade_is finished (Rhino's "No regrading near the house", a regrade),
+    or Revit's "Finished spot grades" (grade_from finished_spots). Revit's plain "Spot grades" send no grade_is: they
+    are the ground as it is (docs/decisions/2026-11-25_story_facts_from_the_model.md; routes.story_place reads them
+    so), and wait for the architect's word (GOD-206: a 30 ft box on them passed). Flat ground stated with its
+    elevation (grade_elevation, "the ground level heights are measured from", README) is the architect's own grade
+    plane: it decides."""
+    if facts.get("grade_is") == "existing":
+        return stop("existing_grade")
+    if facts.get("grade_is") != "finished" and facts.get("grade_points") and facts.get("grade_from") != "finished_spots":
+        return stop("spots_not_finished")
+    return None
+
+
 def flat_assumption_unsafe(facts: dict) -> str | None:
     """Why the assumed flat ground can't decide height and stories, or None: the lookup's ground falls
     FLAT_FALL_FT or more across the lot, or there is no lookup ground to show it is flat. Ground the architect
@@ -1572,7 +1591,7 @@ def flat_margin(facts: dict) -> float | None:
     """How far the assumed flat ground may be off, in feet, when it decides height and stories (assumed, finished,
     and shown level by the lookup: flat_assumption_unsafe is None); None when it doesn't decide them (ground the
     architect gave, existing ground, or a lot the lookup shows sloping, which already needs review)."""
-    if facts.get("ground_assumed") != "flat" or facts.get("grade_is") == "existing" or flat_assumption_unsafe(facts):
+    if facts.get("ground_assumed") != "flat" or ground_not_finished(facts) or flat_assumption_unsafe(facts):
         return None
     return FLAT_FALL_FT
 
@@ -2266,19 +2285,20 @@ def _measure(site: dict, facts: dict) -> dict[str, dict]:
             out["building_height"] = _with_others(own, [_parts(b)[0] for b in others])
         if assumed and not why_g:       # and each other building as the main one, from its own grade plane
             out["building_height"] = _with_each_as_main(out["building_height"], candidates, facts)
-    if facts.get("grade_is") == "existing":     # the grade plane is finished ground: existing ground can't decide
+    why_ground = ground_not_finished(facts)   # the grade plane is finished ground: ground not stated so can't decide
+    if why_ground:
         for name in ("building_height", "stories"):
             if out[name].get("value") is None and not out[name].get("readings"):
                 continue                       # nothing measured: its own reason (no ground, ...) says why
             as_is = out[name].get("value")     # what the ground as it is gives: shown, never decides (no reading)
             as_is_readings = sorted({r["value"] for r in out[name].get("readings") or [] if r.get("value") is not None})
-            out[name] = _missing(name, stop("existing_grade"))
+            out[name] = _missing(name, why_ground)
             if as_is is not None:
                 out[name]["measured_as_is"] = as_is
             elif as_is_readings:               # its readings disagree: kept, so what waits is said as it is
                 out[name]["measured_as_is_readings"] = as_is_readings
     # flat ground assumed where it may not be: the same, its own reason (existing ground, above, already holds them)
-    why_flat = flat_assumption_unsafe(facts) if facts.get("grade_is") != "existing" else None
+    why_flat = flat_assumption_unsafe(facts) if not why_ground else None
     if why_flat:
         for name in ("building_height", "stories"):
             if out[name].get("value") is None and not out[name].get("readings"):
@@ -2523,7 +2543,7 @@ def _adu_building(out: dict, adu: dict | None, why: str | None, buildings: list[
     # the main building's two ground gates, the same way: finished ground decides (existing ground can't), and flat
     # ground assumed decides only where the lookup shows the lot level (flat_assumption_unsafe): else the 20 ft and
     # two-story limits could pass on ground never read. What the drawing gives is shown, never decides.
-    why_ground = (stop("existing_grade") if facts.get("grade_is") == "existing" else flat_assumption_unsafe(facts))
+    why_ground = ground_not_finished(facts) or flat_assumption_unsafe(facts)
     if why_ground:
         for name in ("adu_height", "adu_stories"):
             as_is = out[name].get("value")

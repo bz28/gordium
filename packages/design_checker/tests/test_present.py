@@ -160,7 +160,7 @@ def test_no_grade_means_height_and_stories_wait_for_one():
 
 def test_spot_grades_at_the_walls_give_the_grade_plane_and_moving_the_house_needs_review():
     spots = [[22, 24, 1.0], [22, 66, 3.0], [9, 45, 2.0], [36, 45, 2.0]]      # one at each wall of x 10-35, y 25-65
-    f = {**FACTS, "grade_elevation": None, "ground_is_flat": None, "grade_points": spots}
+    f = {**FACTS, "grade_elevation": None, "ground_is_flat": None, "grade_points": spots, "grade_is": "finished"}
     m = measure(_site([box(10, 25, 35, 65, 0, 30)]), f)
     assert m["building_height"]["value"] == pytest.approx(30 - 2.0)          # average of the walls' levels
     moved = measure(_site([box(10, 45, 35, 85, 0, 30)]), f)                  # the house moved 20 ft back
@@ -713,7 +713,8 @@ def test_the_envelope_height_plane_comes_from_spot_grades_and_never_from_existin
     from design_checker.check import check_site
     house = box(10, 25, 35, 65, 2, 30)
     spots = [[22, 24, 1], [22, 66, 3], [9, 45, 2], [36, 45, 2]]       # one per wall: grade plane 2
-    base = {**FACTS, "jurisdiction": CITY, "ground_is_flat": None, "grade_elevation": None, "grade_points": spots}
+    base = {**FACTS, "jurisdiction": CITY, "ground_is_flat": None, "grade_elevation": None, "grade_points": spots,
+            "grade_is": "finished"}
     r = check_site(_plot(house), base)
     assert r["envelope"]["base"] == pytest.approx(2) and r["envelope"]["top"] == pytest.approx(37)
     assert check_site(_plot(house), {**base, "grade_is": "existing"})["envelope"]["top"] is None
@@ -1810,7 +1811,7 @@ def test_the_with_every_other_solid_height_is_read_from_its_own_grade_not_the_la
     low, high = box(40, 30, 48, 40, -8, 4, "low"), box(40, 66, 48, 76, 5, 15, "high")
     points = _walls_spots(12, 30, 36, 60, 0) + _walls_spots(40, 30, 48, 40, -8) + _walls_spots(40, 66, 48, 76, 5)
     base = {**facts, "lot_surveyed": True, "stories": 3, "ground_is_flat": None, "grade_elevation": None,
-            "grade_points": points}
+            "grade_points": points, "grade_is": "finished"}
     site_ = _plot(*house, low, high, lot_=lot)
     from model_measurement.places.ithaca_city.measure import measure
     def with_others(f):

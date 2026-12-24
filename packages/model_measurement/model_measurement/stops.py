@@ -94,6 +94,9 @@ STOPS = {
                        "against your survey",
     "existing_grade":"measured from existing grade; the code's grade plane is finished ground level (§325-3): tick "
                       "No regrading near the house, or set the finished ground",
+    "spots_not_finished": "measured from spot grades not stated as finished ground; the code's grade plane is "
+                          "finished ground level (§325-3): if they are the finished ground, set Ground from to "
+                          "Finished spot grades (or tick No regrading near the house)",
     # facts a massing model doesn't show, until they are entered
     "no_use": "choose the use",
     "no_district": "enter the lot's zoning district (zone)",

@@ -1,0 +1,71 @@
+"""GOD-206: spot grades or terrain not stated as finished ground never decide height or stories.
+
+City of Ithaca Chapter 325, §325-3B: HEIGHT OF BUILDING is "the vertical distance measured from grade plane"; GRADE
+PLANE is "the average of finished ground level on each side of the building at exterior walls"; GRADE, FINISHED is
+"the natural surface of the ground or the surface of the ground after completion of any change in contour abutting a
+building". Ground as it is now is the finished grade only where nothing will change it, which only the architect
+knows. Revit's plain "Spot grades" send grade_from spot and no grade_is (the ground as it is): before this, Ithaca
+measured height from them as if finished, so a 30 ft box passed with no review."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+from model_measurement.places.ithaca_city.measure import ground_not_finished, measure
+from model_measurement.stops import stop
+
+sys.path.insert(0, str(Path(__file__).parent))
+from test_measure import FACTS, RECT, box, site  # noqa: E402
+
+# a spot 1 ft outside the middle of each wall of box(10, 25, 35, 65)
+SPOTS = [[22, 24, 0], [36, 45, 0], [22, 66, 0], [9, 45, 0]]
+SPOT_GROUND = {"grade_points": SPOTS, "ground_is_flat": None, "grade_elevation": None}
+
+
+@pytest.mark.parametrize("tall", [16, 30, 34.5, 40, 60])           # under, at the example, just under, over the 35 ft
+@pytest.mark.parametrize("source", [{"grade_from": "spot"}, {"grade_from": "terrain"}, {},
+                                    {"grade_from": "spot", "grade_is": None}])
+def test_spots_not_stated_finished_leave_height_and_stories_to_review(tall, source):
+    m = measure(site(RECT, box(10, 25, 35, 65, 0, tall)), {**FACTS, **SPOT_GROUND, **source})
+    for name in ("building_height", "stories"):
+        assert m[name]["value"] is None and not m[name].get("readings"), (name, m[name])
+        assert m[name]["reason"] == stop("spots_not_finished"), m[name]["reason"]
+    assert m["building_height"]["measured_as_is"] == pytest.approx(tall)     # shown, never deciding
+
+
+@pytest.mark.parametrize("finished", [{"grade_from": "finished_spots"}, {"grade_from": "spot", "grade_is": "finished"},
+                                      {"grade_from": "terrain", "grade_is": "finished"}])
+def test_spots_stated_finished_are_measured_from(finished):
+    m = measure(site(), {**FACTS, **SPOT_GROUND, **finished})
+    assert m["building_height"]["value"] == pytest.approx(30.0), m["building_height"]
+    assert ground_not_finished({**FACTS, **SPOT_GROUND, **finished}) is None
+
+
+def test_existing_ground_keeps_its_own_reason():
+    f = {**FACTS, **SPOT_GROUND, "grade_from": "spot", "grade_is": "existing"}
+    assert ground_not_finished(f) == stop("existing_grade")
+    m = measure(site(), f)
+    assert m["building_height"]["reason"] == stop("existing_grade")
+
+
+def test_flat_ground_stated_with_its_elevation_is_the_architects_grade_plane():
+    """grade_elevation is "the ground level heights are measured from (a flat site)" (the README's fact list): the
+    architect's own statement of the level the code measures from, so it decides, with or without grade_is."""
+    assert ground_not_finished(FACTS) is None and "grade_is" not in FACTS
+    assert measure(site(), FACTS)["building_height"]["value"] == pytest.approx(30.0)
+
+
+def test_the_adus_height_and_stories_wait_the_same_way():
+    house, adu = box(10, 25, 35, 55, id="house"), box(30, 70, 45, 90, 0, 18, id="adu")
+    spots = [[22, 24, 0], [36, 40, 0], [22, 56, 0], [9, 40, 0],          # the house's walls
+             [37, 69, 0], [46, 80, 0], [37, 91, 0], [29, 80, 0]]         # the ADU's
+    facts = {**FACTS, "grade_points": spots, "ground_is_flat": None, "grade_elevation": None,
+             "accessory_dwelling_unit": True, "adu_detached": True, "adu_building": "adu", "main_building": "house"}
+    s = site(RECT, house, adu)
+    stated = measure(s, {**facts, "grade_from": "finished_spots"})
+    assert stated["adu_height"]["value"] == pytest.approx(18.0), stated["adu_height"]
+    plain = measure(s, {**facts, "grade_from": "spot"})
+    for name in ("adu_height", "adu_stories", "building_height", "stories"):
+        assert plain[name]["value"] is None and plain[name]["reason"] == stop("spots_not_finished"), (name, plain[name])
+    assert plain["adu_height"]["measured_as_is"] == pytest.approx(18.0)
