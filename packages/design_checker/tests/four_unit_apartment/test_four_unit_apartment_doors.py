@@ -152,19 +152,20 @@ PANIC = "general.bc_1010_2_8_panic_hardware"
 
 
 def test_panic_hardware_as_sent_and_with_each_doors_hardware_stated(got):
-    """Before: 1010.2.8 complies on every door, its hardware not stated: it asks panic or fire exit hardware only in
-    Groups A, E and H, and the building is one group, R-2 (a classification settles it, the code's own words: never
-    "met as stated", the coordinator's decision of 2026-11-30). After, every door stated latched by an ordinary latch:
-    still every door complies, and nothing else changes; 1010.2.8.1's refrigeration rooms need review (special egress
-    spaces not stated), and 1010.2.13's controlled egress (Groups I-1 and I-2) doesn't apply."""
-    assert got["results"][PANIC] == "pass"
+    """Before: 1010.2.8 doesn't apply on any door, its hardware not stated: it asks panic or fire exit hardware only
+    in Group H, and in Groups A and E where a room serves 50 or more, and the building is one group, R-2 (a
+    classification settles it, the code's own words: never "met as stated", the coordinator's decision of 2026-11-30;
+    not a pass, nothing of the door being checked: the 2026-12-21 correctness audit). After, every door stated latched
+    by an ordinary latch: still it doesn't apply, and nothing else changes; 1010.2.8.1's refrigeration rooms need
+    review (special egress spaces not stated), and 1010.2.13's controlled egress (Groups I-1 and I-2) doesn't apply."""
+    assert got["results"][PANIC] == "not_applicable"
     rows = [r for r in got["rows"] if r["rule"] == PANIC]
-    assert len(rows) == 10 and {r["outcome"] for r in rows} == {"pass"}
+    assert len(rows) == 10 and {r["outcome"] for r in rows} == {"not_applicable"}
     assert got["results"]["general.bc_1010_2_8_1_refrigeration_machinery_rooms"] == present.REVIEW
     assert got["results"]["general.bc_1010_2_13_controlled_egress"] == "not_applicable"
     desc = build.interior_of()
     for d in desc["doors"]:
         d["hardware"] = "latch"
     stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
-    assert {r["outcome"] for r in stated["rows"] if r["rule"] == PANIC} == {"pass"}
+    assert {r["outcome"] for r in stated["rows"] if r["rule"] == PANIC} == {"not_applicable"}
     assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == set()

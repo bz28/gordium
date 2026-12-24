@@ -273,6 +273,7 @@ you:
   - door_load_rooms_unread
   - door_load_unknown_space
   - door_load_no_way_out
+  - passed_no_way_out
   - door_operation_not_given
   - door_operation_other
   - door_side_room_not_read
