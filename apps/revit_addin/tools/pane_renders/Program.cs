@@ -2815,6 +2815,23 @@ internal static class Program
                                     var afterClick = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
                                     Check(afterClick is not null && !ReferenceEquals(afterClick, afterEnter),
                                           $"16c: a click on a line of the open list answers it (the menu drawn again; Save “{saidNow}” → “{SaveSaid()}”)");
+                                    // Enter on the line already shown changes nothing and keeps the menu; once the dispatcher
+                                    // settles, the guard is back: a move while closed is put back (focused review round 8)
+                                    if (afterClick is not null)
+                                    {
+                                        var saidClick = SaveSaid();
+                                        afterClick.IsDropDownOpen = true;
+                                        Settle(p.View);
+                                        afterClick.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(afterClick)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                        afterClick.IsDropDownOpen = false;
+                                        Settle(p.View);
+                                        var kept = afterClick.SelectedIndex;
+                                        afterClick.SelectedIndex = Other(afterClick);
+                                        Settle(p.View);
+                                        var afterMove = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                        Check(ReferenceEquals(afterMove, afterClick) && afterClick.SelectedIndex == kept && SaveSaid() == saidClick,
+                                              $"16c: after an Enter that changed nothing, a move on the closed menu is still put back (selected {afterClick.SelectedIndex}, was {kept})");
+                                    }
                                 }
                             }
                             var still = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
