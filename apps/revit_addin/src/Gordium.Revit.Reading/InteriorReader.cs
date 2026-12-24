@@ -1938,6 +1938,30 @@ public static class InteriorReader
         if (!plans.TryGetValue(room, out var mine))
             return true;
         var named = roomName(room);
+        static bool In(RoomPlan r, P2 q) => RouteReader.StrictlyInside(q, r.Outer) && !r.Holes.Any(h => RouteReader.StrictlyInside(q, h));
+        // a room on another level is never beside it (its level's id, else its name; one with neither may be)
+        static string? Level(RoomPlan r) => r.Record.LevelId ?? r.Record.Level;
+        var level = Level(mine);
+        bool OnLevel(RoomPlan r) => level is null || Level(r) is not { } theirs || theirs == level;
+        if (!rec.HostIsWall)
+        {
+            // not in a wall (a roof's skylight, a floor's hatch): its placement point in plan, within its room alone
+            // (review round 4: such a window lost its room, and a blank escape mark in a room not slept in was asked)
+            if (rec.Location is not { } at)
+            {
+                unsure = $"Revit puts it in {named}, but it isn't in a wall and its placement point isn't read, so whether it is in {named} isn't known";
+                return false;
+            }
+            var w = model.InternalToShared.Apply(at);
+            var q0 = new P2(w.X, w.Y);
+            var over = plans.Where(kv => kv.Key != room && OnLevel(kv.Value) && In(kv.Value, q0)).Select(kv => kv.Key).ToList();
+            if (In(mine, q0) && over.Count == 0)
+                return true;
+            unsure = over.Count > 0
+                ? $"Revit puts it in {named}, but it stands over {string.Join(" and ", over.Select(roomName))}: which room it is the escape opening of isn't known"
+                : $"Revit puts it in {named}, but its placement point isn't within {named}: which room it is the escape opening of isn't known";
+            return false;
+        }
         // where it stands in its wall only (its type's width and placement point aren't asked: review round 1, an
         // instance-width family lost its room)
         if (RouteReader.Place(model, rec, out var why, what: what, whereOnly: true) is not { } p)
@@ -1949,10 +1973,6 @@ public static class InteriorReader
         var (lo, hi) = (p.Lo, p.Hi);
         var inset = Math.Min(BesideInset, (hi - lo) / 4);
         var reach = p.Thickness / 2 + GroundReader.Adjoin;
-        static bool In(RoomPlan r, P2 q) => RouteReader.StrictlyInside(q, r.Outer) && !r.Holes.Any(h => RouteReader.StrictlyInside(q, h));
-        // a room on another level is never beside it (its level's id, else its name; one with neither may be)
-        static string? Level(RoomPlan r) => r.Record.LevelId ?? r.Record.Level;
-        var level = Level(mine);
         int? side = null;
         var beside = new List<string>();
         var ok = true;
@@ -1965,7 +1985,7 @@ public static class InteriorReader
                                p.Centre.Y + (a - uc) * p.Along.Y + s * reach * p.Normal.Y);
                 foreach (var (id, r) in plans)
                 {
-                    if ((level is not null && Level(r) is { } theirs && theirs != level) || !In(r, q))
+                    if (!OnLevel(r) || !In(r, q))
                         continue;
                     if (id == room)
                         mineAt.Add(s);

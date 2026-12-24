@@ -582,6 +582,27 @@ public sealed class InteriorTests
         Assert.Null(Opening(read, "w1")!["room_unsure"]);
     }
 
+    /// <summary>Review round 4: an opening not in a wall (a roof's skylight) is its room's where its placement point is
+    /// within that room alone; over the next room, no room, naming both.</summary>
+    [Fact]
+    public void A_window_not_in_a_wall_is_its_room_by_its_placement_point()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        var o = house.Openings[w];
+        // Window 1's point (x 6, on Bedroom 1's outside wall) moved 2 ft in, inside Bedroom 1, and hosted in no wall
+        house.Openings[w] = o with { HostIsWall = false, Location = o.Location!.Value with { Y = o.Location!.Value.Y + 2 } };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Equal(FakeHouse.Uid("bed1"), Opening(read, "w1")!["room"]?.GetValue<string>());
+        // its point over Bedroom 2 (x 18) while Revit says Bedroom 1
+        house.Openings[w] = o with { HostIsWall = false, Location = o.Location!.Value with { X = o.Location!.Value.X + 12, Y = o.Location!.Value.Y + 2 } };
+        read = InteriorReader.Read(house.Model());
+        Assert.Null(Opening(read, "w1")!["room"]);
+        var said = Opening(read, "w1")!["room_unsure"]!.GetValue<string>();
+        Assert.Contains("Revit puts it in Bedroom 1", said);
+        Assert.Contains("over Bedroom 2", said);
+    }
+
     [Fact]
     public void A_window_a_partition_meets_within_its_width_is_beside_both_rooms_and_neither_room_has_it()
     {
