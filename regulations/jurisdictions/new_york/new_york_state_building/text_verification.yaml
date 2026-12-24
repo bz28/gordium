@@ -42,7 +42,7 @@ second_reading:
     1030.17, Table 1030.13.2.1 and 5 definitions, 2026-11-26), one for the 52 of Chapter 7 part a (703.2.1.1, 703.5, 707, 713 and 20 definitions, 2026-11-26), one for the 42 of Chapter 7 part b (716.1, Tables 716.1(1) to 716.1(3), 716.2 to 716.2.4 and 14 definitions), one for the 39 of Chapter 7 part c (708, 709, 710 and 3 definitions), one for the 38 of Chapter 7 part d (711, 712, 714.1 to 714.4 and 15 definitions) and one for its 12 more (714.5 and 5 definitions), one for the 24 of Chapter 7 part e1 (705 and 3 definitions, 2026-11-28) and one for its 9 more (705.2's projections and 3 definitions, its review round 1) and one for 705.4 (its review round 2), one for the 49 of Chapter 7 part e2 (716.2.5 to 716.4 and 2 definitions) and one for its 2 more (716.2.7 and 716.2.8, its review round 1), one for the 29 of Chapter 9 part a (903.1, 903.2, 903.2.5, 903.2.6, 903.2.8, 903.3, 903.3.1, 903.3.1.2.2, 903.3.1.3 and 12 definitions, 2026-11-27), one for the 44 of Chapter 9 part b (903.2.1 to 903.2.4, 903.2.7, 903.2.9, 903.2.10 and 15 definitions), one for the 67 of Chapter 9 part c (903.2.11, Table 903.2.11.6, 903.2.12, 907.1, 907.2, 907.2.1 to 907.2.5 and 39 definitions), one for the 52 of Chapter 9 part d (907.2.6 to 907.2.11, 907.5.2.2 and 13 definitions), one for the 48 of Chapter 9 part e (905.3, 905.4, 909.1, 909.20, 911.1 and 17 definitions), one for the 20 of section group 7c (1011.1 to 1011.11 and 11 definitions, 2026-11-26), one for the 29 of Chapter 4 part a (402.1, 402.1.1, 402.8 whole, 404.1, 404.9 to 404.11 and 7 definitions, 2026-11-26), one for the 39 of Chapter 4 part b (403.1, 403.2.2, 403.5, 403.6, 405.1, 405.4, 405.7 and 15 definitions), one for the 45 of Chapter 4 part c (407.1 to 407.4 and 17 definitions; the last two in its review round 1), one for the 28 of Chapter 4 part d (407.5, 407.6, 407.10, 408.1 to 408.4 and 3 definitions), one for the 24 of Chapter 4 part e (408.6, 408.8, 420.1 to 420.3, 420.6 to 420.9, 422.1 to 422.3 and 1 definition), one for the 47 of Chapter 4 part f (406.4.3, 406.5.7, 410.5, 411.4, 412.2.2, 412.4.2, 412.6, Table 412.6, 412.7.3, 415.11.3.3, 415.11.3.4, 415.11.6.6, 415.11.6.7, 428.3.5 and 18 definitions, 2026-11-27), one for the 58 of Chapter 8 (801, 802.1, 802.2, 802.3, 802.5, 802.7,
     Section 803 with Table 803.13, Section 804, 806.1, 806.6 to 806.8 and 9 definitions, 2026-11-29) and one for its 6
     more (Section 806's heading, 806.2 to 806.5 and FABRIC PARTITION, its review round 2), one for the 188 of Chapters 5 and 6 (501 to 510, 601 to 603, their eight
-    tables and 21 definitions, 2026-12-15), and a helper for the comparison words)
+    tables and 21 definitions, 2026-12-15), one for 1011.5.4.1 (GOD-132's follow-up, 2026-12-22, its review round 1), and a helper for the comparison words)
   'on': 2026-11-21
   how: 'Each brought-in page was rendered from the PDF at 170 dpi with a red box around every brought-in piece,
     labeled by its id (48 pages, 159 boxes, p.317''s Table 1006.3.4(1) on 2026-11-23 as step_4, 14 pages, 24 boxes
@@ -25703,6 +25703,39 @@ pieces:
     - <=
     - none
     - none
+  "1011.5.4.1":
+    piece_sha256: 243411b9c75a35bb719dd32b3c2edecea3878f308acd7faee578a2c5f7e47533
+    numbers:
+    - "less than 4 inch"
+    - "102 mm"
+    - "not to exceed one unit vertical"
+    - "12 unit horizontal"
+    - "8 percent"
+    - "not less than 1 inch"
+    - "25 mm"
+    - "not more than 2 inch"
+    - "51 mm"
+    second_reading: agrees
+    second_reading_numbers:
+    - "less than 4 inch"
+    - "102 mm"
+    - "not to exceed one unit vertical"
+    - "12 unit horizontal"
+    - "8 percent"
+    - "not less than 1 inch"
+    - "25 mm"
+    - "not more than 2 inch"
+    - "51 mm"
+    second_reading_comparisons:
+    - "<"
+    - "none"
+    - "<="
+    - "none"
+    - "none"
+    - ">="
+    - "none"
+    - "<="
+    - "none"
   "1011.5.5":
     piece_sha256: 0c9214c956bb0baf6020adb3b85228a84b6feb604404e41bc5a6d93ba65bf687
     numbers:
