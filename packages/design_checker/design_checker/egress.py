@@ -48,7 +48,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none, none_readings
+from model_measurement.interior import has_none, moot, none_readings
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -62,8 +62,8 @@ from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
-from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, set_aside,
-                             setup_facts, units_at_most)
+from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, recorders,
+                             set_aside, setup_facts, units_at_most)
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -391,7 +391,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                          "rules": len(law["rules"]), "rulebook": _shown(law["rulebook"]),
                          "problems": list(law["problems"])})
     measured = next(iter(readings.values()), None)
+    dropped = dropped_laws(run)
     return {"sections": sections, "items": items, "rows": rows, "results": results, "waiting": waiting,
+            # each law run here whose rules couldn't be used, with why (recorders.py: no recorder writes an answer
+            # while it isn't empty); only where one was, so an answer with every law used is as it was
+            **({recorders.DROPPED: dropped} if dropped else {}),
             "interior": None if measured is None else {k: measured[k] for k in ("parts", "problems", "not_checked",
                                                                                 "has_none")},
             "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {}),
@@ -424,6 +428,15 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # form asks the building checklist's biggest first (plan A3) by the rules an answer settles on its own;
             # words only: an order, never part of a verdict (_fact_rules)
             **_fact_rules(settle_rules)}
+
+
+def dropped_laws(run: list) -> list[dict]:
+    """[{law: its key, title, why: [each reason], certificate: True where its frozen copy (published.frozen) was the
+    reason}] for each law run whose rules weren't used (a certificate missing or stale, no rulebook, a rulebook that
+    can't be read): its answer is one needs-review item saying so, never a pass, but an answer short of a whole law,
+    which no recorder may keep as if it were the checker's whole answer (GOD-185)."""
+    return [{"law": law["key"], "title": law["title"], "why": list(law["problems"]),
+             "certificate": bool(law.get("unpublished"))} for law in run if law["problems"]]
 
 
 def _fact_rules(kept: dict | None) -> dict:
@@ -639,7 +652,8 @@ def _stairs_and_guards(interior, stated_stories=None) -> dict:
 
 
 # the interior measuring's sleeping rooms and escape openings the Building Code reads (section group 8a: 1031,
-# emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims
+# emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims (but
+# the building's stated no-basement claim, which decides which blank escape marks are moot: _moot_claims, GOD-94)
 BUILDING_ESCAPE_KINDS = ("sleeping_room", "emergency_escape_opening")
 # and every window of the openings (section group 7f: 1015.8, window openings), measured on its own
 # (model_measurement/interior/windows.py), read with them
@@ -656,7 +670,9 @@ def _reads_escape(law: dict) -> bool:
 def _escape_openings(interior, stated_stories=None) -> dict:
     """The interior measuring of the description's rooms and escape openings alone (BUILDING_ESCAPE_KINDS): run on
     the description with its doors given as none, its stairs and guards left out, and no `has_none` (a house's
-    claims, never a building's), so its only parts and problems are the sleeping rooms' and openings' own (the
+    claims, never a building's: none makes a part; only the whole description's stated no-basement claim decides
+    which blank escape marks are moot, _moot_claims, GOD-94), so its only parts and problems are the sleeping rooms'
+    and openings' own (the
     measuring's "weren't read" for the stairs and guards left out is dropped: _stairs_and_guards reads those). Never
     "stairs: []" forced in: an empty list of stairs says the building has none, which the measuring checks against
     its floors (#279), a needs-review line about stairs this reading never gives. A sleeping room is only a room
@@ -673,7 +689,7 @@ def _escape_openings(interior, stated_stories=None) -> dict:
         left_out = tuple(InteriorStop("not_read", what=k, key=k).reason for k in ("stairs", "guards"))
     # the whole description too: a door's two sides (its `sides`, `between_rooms`) say where its escape mark is moot
     # (interior/moot.py); its stairs aren't given here, so it is never read against the floors
-    got = measure_interior(interior, whole=whole)
+    got = measure_interior(interior, whole=whole, moot_claims=_moot_claims(whole), moot_none_of=moot.NONE_OF_BUILDING)
     got["problems"] = [p for p in got["problems"] if p not in left_out]
     parts = {k: got["parts"].get(k) for k in BUILDING_ESCAPE_KINDS}
     # a sleeping room is also a routes' space, and an opening's id may be a door's: each takes its kind into its id
@@ -695,6 +711,18 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     aside = [a for a in got.get("set_aside") or [] if a.get("kind") in BUILDING_ESCAPE_KINDS]
     return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]],
             "set_aside": aside}
+
+
+def _moot_claims(whole) -> dict:
+    """The whole description's has-none claims a blank escape mark's mootness reads under the Building Code (GOD-94):
+    its basement claim alone, as has_none.read takes it beside the whole description (refused where a room or space
+    below ground, an unknown space or a room off the plan may be one), and only where stated, never a reading to
+    confirm (moot.Scope reads `reading`). BCNYS 1031.2 asks escape openings of "Basements and sleeping rooms", so a
+    room marked not sleeping in a building with no basement needs none."""
+    if not isinstance(whole, dict):
+        return {}
+    claims, _ = has_none.read(whole)
+    return {k: v for k, v in claims.items() if k in moot.NONE_OF_BUILDING}
 
 
 WINDOW = "window"

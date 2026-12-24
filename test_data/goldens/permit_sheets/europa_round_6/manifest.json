@@ -1,26 +1,26 @@
 {
  "files": {
-  "G-001.svg": "c25397f7214b4e6017fc173e23c97b7e0cdb25faa9558b6b42528e90072785a5",
-  "G-002.svg": "6206b949dc244bc830c9181228e689561f09cc2d33af7febe733a0fb2cca3251",
-  "G-003.svg": "a3bb87dca1c5255301c6aecd4678d0da5e41a0c1fe939cbcab708b6ae60bfa45",
-  "G-004.svg": "34866b49f6c0a03c87f4fd3d1ebae371648523df9c7b8e1e2be22b700ba7f8cf",
-  "LS-101.svg": "1800dd00b5934d15591a5da4e96cf5d6973c9fb4098eb94a8c169f38f8245464",
-  "LS-102.svg": "12cf3f69d4fe3465641b02ba9590cd2a7207f83ed34ad0d70ece5f752b8682e9",
-  "LS-103.svg": "7747ad3e5b6e58e9c6cfdcb3a4166569e25a8dcbf471725f25d8b6344b6c69ae",
-  "LS-104.svg": "54389222e0c02300892c3e3b3334f3ac72adec9deb97e0f1a32fa727eb8a1296",
-  "LS-105.svg": "42c76985676206ab5d6ac760b2f58fbe6c08c9faae176d404e4eb39e4dd80612",
-  "LS-106.svg": "5fef4b575d2f3aa7c618817c4817d3365d18efed5dac593ab36dce5f19a3c4d3",
-  "code_analysis.csv": "c8ce768507d98c42472d98874747f9d287f1284907cfeb63f696f62108c0f0d3",
+  "G-001.svg": "25d2fb0b7ce30720e444f47cc27351e106694860fa3198b539458a79b9bfd395",
+  "G-002.svg": "ebeecce4a33f239b4cfe8b304f139d6d9b241bfc2e0474c4c924ab1f5c40def7",
+  "G-003.svg": "15a017df87dfd94a02443b7e8f464a1b1f24ac9b27f76ccd69a13eecdae58d9b",
+  "G-004.svg": "c647b8e4ede4b46644763ed39c88078be86c34363d0b260e80bd22d341b13ec8",
+  "LS-101.svg": "a215253a2f794e82572ddc047fb9c4bc068d4bc4ea7f3d29ee208904059a4914",
+  "LS-102.svg": "9b4a3484391e1a80ffa754b3d1d3a9b4e2a6ea0e39fc0baf72c9855776032acf",
+  "LS-103.svg": "8c179ca374d249ab82dd691183f46ad07bad55e628b13d232af8e82ab98fd4b7",
+  "LS-104.svg": "a864e0d5871f901572233d2806f8662c2e2303eb31b7516e37e1c1cbd8874a5f",
+  "LS-105.svg": "58dbb0791bc0fe2af2c15944601dc58e5c266753fd30c76014488ac43b7fb7b1",
+  "LS-106.svg": "577e693aa012e33bcc1ad7bdddf749e02040cc4523974af4d5c116dd331d0874",
+  "code_analysis.csv": "9b9cb72d80be62061b1f5d579f798295cacd081b6d46b6ead1ce429cb796d72f",
   "escape_window_schedule.csv": "5e40a98d7ac54edcc2bbe15e1482237e2d2daf4e164ac230ff8d195ca1599de6",
-  "permit_sheets.pdf": "c9e8644a2e188502e7b1777eb011506ac5ec502b9bfa0243123f10bc1abebdeb"
+  "permit_sheets.pdf": "d563adb51a870df9976ed9501da4b6ceade59f6aa4a2363b1d71499d560d2f41"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state_building": "403c057e03d09e212497bf351b0534cef06cb9addce6a40adfec186e5acfdda5",
+  "new_york/new_york_state_building": "2cc3c3a2ec8000ee36ff70bf22b68e0c1446a4a116add3e4ff63cab4d8f19d33",
   "new_york/new_york_state_existing_building": "98cf9cff6de17eba263ebf7752db32178070ebf1671437a31751ff64d9af36de"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "3fc3ba3f6d7e57c3a24c475738d35e6a96c979838b4b7ce7b38f5b40ef2d8441"
+  "new_york/ithaca_city": "3aafb873ced2f78ad7a1eecbb7754a70211e57f3ee76f553ca48d79e1dfa8d1b"
  },
- "workbook_contents_sha256": "43f332b4243fac2f07298c82845daf06237f05ce21c25cec07feea410f83ea9c",
- "worker_fingerprint": "08afee480cf60d704272afb32bbfbfd7e1eb4036e7606637107d134fdba632c0"
+ "workbook_contents_sha256": "9233ce89889c546bad21540ab0a2cc66fc748dde61285b9c9df525ee5b999f02",
+ "worker_fingerprint": "fa76cd0c2b25502dda285b9e1f658bea0e3e1112eed12933792f70f0668e899d"
 }
