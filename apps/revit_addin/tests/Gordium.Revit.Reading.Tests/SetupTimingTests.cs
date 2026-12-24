@@ -33,6 +33,8 @@ public sealed class SetupTimingTests
         Assert.Contains("Choose: (mark, value) =>", flow, StringComparison.Ordinal);
         Assert.Contains("Redraw(\"choose\")", flow, StringComparison.Ordinal);
         Assert.Contains("Redraw: () => Redraw(\"form\")", flow, StringComparison.Ordinal);
+        // the Setup pass's answer arriving (GOD-124, #607): its own action (the merge round of #622 and #607)
+        Assert.Contains("Redraw(\"pass\");", flow, StringComparison.Ordinal);
         // a room's chip (GOD-76, #618): its press and a double click's putting back, each its own action (merge of #618)
         Assert.Contains("Open.Add(RoomChips.HeldKey(box.Id));\n            Redraw(\"chip\");", flow, StringComparison.Ordinal);
         Assert.Contains("_chipBefore = null;\n            Redraw(\"chip_back\");", flow, StringComparison.Ordinal);
