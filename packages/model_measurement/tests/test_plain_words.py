@@ -612,6 +612,17 @@ def test_a_door_onto_an_enclosed_space_sharing_a_rooms_id_never_says_the_rooms_n
     assert any("is 'r', which is an enclosed space with no room drawn in it" in r for r in said), said
 
 
+def test_a_door_onto_a_room_on_another_story_names_the_room_never_its_revit_id():
+    """Review round 3 of GOD-188: a door's side that is a room of another story says the room's name."""
+    from routes_layouts import room_on_corridor
+    d = _revit_ids(room_on_corridor(), {"r": LIVING, "c": CORRIDOR})
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    d["rooms"][0].update(name="LIVING (101-5)", level="L2")
+    said = _route_reasons(d)
+    assert any("a side of the door d is 'LIVING (101-5)', which is a room on another story" in r for r in said), said
+    assert not [r for r in said if UNIQUE_ID.search(r)], said
+
+
 def test_no_route_reason_says_a_revit_unique_id_for_a_named_room():
     """Every reason the routes give on a layout whose rooms carry Revit UniqueIds and names, each room in turn not
     read: none says a raw UniqueId (each room is named by its name)."""
