@@ -13,7 +13,7 @@ namespace Gordium.Revit.Reading;
 /// <param name="UniqueId">What Show selects.</param>
 /// <param name="Name">The name it is listed under.</param>
 /// <param name="NotRead">A stair or railing Gordium's read doesn't measure (an in-place or family one): listed, said so.</param>
-/// <param name="TopLevel">The top level of a stair that climbs more than one, or null.</param>
+/// <param name="TopLevel">The highest level a multistory stair repeats to, or null.</param>
 public sealed record FoundElement(string UniqueId, string Name, bool NotRead = false, string? TopLevel = null);
 
 /// <summary>The elements found on one level (<see cref="FoundBesideTicks.NoLevel"/>: its level not read).</summary>
@@ -51,6 +51,7 @@ public static class FoundBesideTicks
     /// <summary>Said beside a stair or railing Gordium's read doesn't measure.</summary>
     public const string NotReadStairWords = "not a Revit stair: not measured";
     public const string NotReadRailingWords = "not a Revit railing: not measured";
+    public const string RepeatsWords = "its copies aren't measured yet";
 
     /// <summary>Said under every list: linked models' stairs and railings aren't in it.</summary>
     public const string LinksWords = "Stairs and railings in linked models aren't listed.";
@@ -96,15 +97,16 @@ public static class FoundBesideTicks
     private static string Named(DrawnFeature d) =>
         string.IsNullOrWhiteSpace(d.Name) ? (string.IsNullOrWhiteSpace(d.Category) ? "Unnamed" : d.Category) : d.Name;
 
-    /// <summary>An element's line: "Stair A", "Stair A (Level 1 to Level 3)" for one climbing several levels, with
-    /// what isn't measured said ("Spiral (not a Revit stair: not measured)").</summary>
+    /// <summary>An element's line: "Stair A"; a multistory stair "Stair A (repeats Level 1 to Level 4: its copies aren't
+    /// measured yet)", so the upper levels never look stairless; what isn't measured said ("Spiral (not a Revit stair:
+    /// not measured)").</summary>
     public static string Line(FoundElement e, FoundLevel level, bool stair)
     {
         ArgumentNullException.ThrowIfNull(e);
         ArgumentNullException.ThrowIfNull(level);
         var said = new List<string>();
         if (e.TopLevel is { } top)
-            said.Add($"{level.Level} to {top}");
+            said.Add($"repeats {level.Level} to {top}: {RepeatsWords}");
         if (e.NotRead)
             said.Add(stair ? NotReadStairWords : NotReadRailingWords);
         return said.Count == 0 ? e.Name : $"{e.Name} ({string.Join("; ", said)})";
@@ -113,8 +115,9 @@ public static class FoundBesideTicks
     /// <summary>What a group's elements are called in a Show all's name ("stairs", "railings").</summary>
     public static string Noun(FoundGroup g) => (g ?? throw new ArgumentNullException(nameof(g))).Heading == StairsHeading ? "stairs" : "railings";
 
-    /// <summary>The line over the list: "Gordium found 3 stairs: 2 on Level 1, 1 on Level 2", "Gordium found 2 guards
-    /// and 4 handrails", or what was found of neither ("Gordium found no stair drawn in Stairs").</summary>
+    /// <summary>The line over the list: "Gordium found 3 stairs: 2 on Level 1, 1 on Level 2.", "Gordium found 2 railings
+    /// on a stair and 1 other railing.", "Gordium found no stair drawn in the model." (or no railing), or that the list
+    /// couldn't be made.</summary>
     public static string Words(FoundList list)
     {
         ArgumentNullException.ThrowIfNull(list);

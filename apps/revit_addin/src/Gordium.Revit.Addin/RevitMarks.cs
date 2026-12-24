@@ -92,8 +92,8 @@ internal static class RevitMarks
     /// in Railings: on a stair (hosted by one, component or sketched, or one of a stair's own railings, as
     /// StairReader.OnStair reads it: a handrail, or a guard along the stair), or on none (a guard, as the "no guards" tick
     /// reads one: GOD-88); one that isn't a Revit Railing (in-place or a family) listed, said not measured, never counted
-    /// as a guard. Each with its phase, design option and levels (a stair's base and top level, as the stair read takes
-    /// them; a railing's own, else its stair's). Null when they can't be listed: then every tick is asked, as before, and
+    /// as a guard. Each with its phase, design option and level (a stair's base level, as the stair read takes it, and
+    /// for a multistory stair the highest level it repeats to; a railing's own, else its stair's). Null when they can't be listed: then every tick is asked, as before, and
     /// the form says the list couldn't be made (GOD-82).</summary>
     private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)
     {
@@ -117,15 +117,27 @@ internal static class RevitMarks
             var ownRailings = stairs.OfType<Stairs>().SelectMany(s => s.GetAssociatedRailings()).ToHashSet();
             bool OnStair(Railing r) =>
                 ownRailings.Contains(r.Id) || r.HasHost && doc.GetElement(r.HostId)?.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs;
+            // the highest level a stair repeats to, as the stair read finds a multistory one (its copies aren't read yet:
+            // StairReader's blockers): a sketched stair's multistory top, or the highest placement of a component stair
+            // in a Revit multistory stair; null for a stair of one storey (its own top level is the next one up)
+            Level? RepeatsTo(Element e)
+            {
+                if (e.get_Parameter(BuiltInParameter.STAIRS_MULTISTORY_TOP_LEVEL_PARAM)?.AsElementId() is { } m && Set(m) && doc.GetElement(m) is Level ml)
+                    return ml;
+                if (e is Stairs s && Set(s.MultistoryStairsId) && doc.GetElement(s.MultistoryStairsId) is MultistoryStairs group)
+                    return group.GetStairsPlacementLevels(s).Select(id => doc.GetElement(id) as Level).OfType<Level>()
+                        .OrderByDescending(l => l.Elevation).FirstOrDefault();
+                return null;
+            }
             DrawnFeature Feature(string kind, Element e, bool notRevit)
             {
                 var level = doc.GetElement(LevelId(e)) as Level;
-                var top = kind == NoneTicksDrawn.Stair && e.get_Parameter(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM)?.AsElementId() is { } t && Set(t)
-                    ? doc.GetElement(t) as Level : null;
+                var repeats = kind == NoneTicksDrawn.Stair ? RepeatsTo(e) : null;
                 return new(kind, e.UniqueId, e.Name, e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
                 {
                     Level = level?.Name, LevelElevation = level?.Elevation,
-                    TopLevel = top is not null && level is not null && top.Id != level.Id ? top.Name : null,
+                    // a multistory stair: listed with the level it repeats to, said not measured (its copies aren't read)
+                    TopLevel = repeats is not null && (level is null || repeats.Id != level.Id) ? repeats.Name : null,
                     NotRevit = notRevit,
                 };
             }

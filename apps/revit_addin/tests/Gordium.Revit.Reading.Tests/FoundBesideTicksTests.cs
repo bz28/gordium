@@ -31,7 +31,7 @@ public sealed class FoundBesideTicksTests
         Stair("s3", "Level 1", 0, "Stair C"),
         Stair("gone", "Level 1", 0, "Old stair") with { PhaseDemolished = "p1" },
         Stair("fam", null, null, "Spiral stair family") with { NotRevit = true },
-        Stair("up", "Level 1", 0, "Stair D") with { TopLevel = "Level 3" },
+        Stair("up", "Level 1", 0, "Stair D") with { TopLevel = "Level 4" },
         Railing(NoneTicksDrawn.Guard, "g1", "Level 3", 20),
         Railing(NoneTicksDrawn.StairRailing, "h1", "Level 1", 0),
         Railing(NoneTicksDrawn.StairRailing, "h2", "Level 2", 10),
@@ -60,8 +60,9 @@ public sealed class FoundBesideTicksTests
         // the family stair is listed, said not measured (the stair read takes Revit Stairs only)
         Assert.True(stairs.Levels[2].Elements.Single().NotRead);
         Assert.Equal("Spiral stair family (not a Revit stair: not measured)", FoundBesideTicks.Line(stairs.Levels[2].Elements.Single(), stairs.Levels[2], stair: true));
-        // a stair that climbs several levels says so, so the upper levels never look stairless
-        Assert.Equal("Stair D (Level 1 to Level 3)", FoundBesideTicks.Line(stairs.Levels[0].Elements[2], stairs.Levels[0], stair: true));
+        // a multistory stair says the levels it repeats to, so the upper levels never look stairless, and that its
+        // copies aren't measured (the stair read's blockers); a stair of one storey says neither
+        Assert.Equal("Stair D (repeats Level 1 to Level 4: its copies aren't measured yet)", FoundBesideTicks.Line(stairs.Levels[0].Elements[2], stairs.Levels[0], stair: true));
         Assert.Equal("Stair A", FoundBesideTicks.Line(stairs.Levels[0].Elements[0], stairs.Levels[0], stair: true));
         Assert.Equal("Gordium found 5 stairs: 3 on Level 1, 1 on Level 2, 1 with no level read.", FoundBesideTicks.Words(found));
         // each level's Show all selects exactly that level's stairs, as FoundPanel builds it
@@ -146,7 +147,10 @@ public sealed class FoundBesideTicksTests
         // a stair sketched the old way is measured (RevitInterior.LegacySketched), so never said "not measured"
         Assert.Contains("notRevit: e is not Stairs && !RevitInterior.LegacySketched(doc, e)", marks, StringComparison.Ordinal);
         Assert.Contains("BuiltInParameter.STAIRS_BASE_LEVEL_PARAM", marks, StringComparison.Ordinal);
-        Assert.Contains("BuiltInParameter.STAIRS_TOP_LEVEL_PARAM", marks, StringComparison.Ordinal);
+        // a multistory stair's reach as the stair read finds it (review round 3): never a one-storey stair's own top
+        Assert.Contains("BuiltInParameter.STAIRS_MULTISTORY_TOP_LEVEL_PARAM", marks, StringComparison.Ordinal);
+        Assert.Contains("group.GetStairsPlacementLevels(s)", marks, StringComparison.Ordinal);
+        Assert.DoesNotContain("STAIRS_TOP_LEVEL_PARAM", marks.Replace("STAIRS_MULTISTORY_TOP_LEVEL_PARAM", "", StringComparison.Ordinal), StringComparison.Ordinal);
         var step = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
         Assert.Contains("both.Children.Add(FoundPanel(found));", step, StringComparison.Ordinal);
         Assert.Contains("CauseCardsView.Link(words, () => _do.Zoom(ids))", step, StringComparison.Ordinal);
