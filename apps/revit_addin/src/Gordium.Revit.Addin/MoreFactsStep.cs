@@ -18,6 +18,9 @@ namespace Gordium.Revit.Addin;
 internal sealed class MoreFactsStep : ISetupStep
 {
     private readonly SetupControls _c;
+    /// <summary>The tag of the words said while "None of the others" waits for the model's pass (GOD-124).</summary>
+    internal const string NoneWaitsTag = "setup.none_waits";
+
     private readonly SetupScreen _screen;
     private readonly SetupDraft _draft;
     private readonly SetupHandlers _do;
@@ -363,6 +366,13 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         else if (folded == 0 && BuildingChecklist.AllAnsweredWords(items, _draft) is { } answered)
             card.Children.Add(Muted(answered, top: 8));
+        // "None of the others" waits for the pass reading what the model shows (GOD-124), said while a line is blank
+        if (items.Any(i => i.Waits && i.Blank(_draft)) && _screen.Pass?.NoneWaitsWords is { } waits)
+        {
+            var said = Muted(waits, top: 10, wrap: true);
+            said.Tag = NoneWaitsTag;
+            card.Children.Add(said);
+        }
         if (BuildingChecklist.DrawnLeftWords(items, _draft) is { } left)
         {
             var said = Muted(left, top: 4, wrap: true);

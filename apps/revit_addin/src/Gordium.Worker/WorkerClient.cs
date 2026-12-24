@@ -241,6 +241,17 @@ public sealed class WorkerClient : IDisposable
         return ExchangeAsync("start_site", fields, _options.StartSiteTimeout, cancel);
     }
 
+    /// <summary><c>model_shows {interior, facts}</c> (protocol 1.5): what the model and the lot facts show, for the
+    /// Setup form as it opens (GOD-124); read with <c>Reading.ModelShown.Read</c>. A 1.4 or older worker refuses it as an
+    /// unknown command (a <see cref="WorkerException"/>): the form then reads nothing as shown, never a "none".</summary>
+    public Task<WorkerAnswer> ModelShowsAsync(JsonNode interior, JsonNode facts, CancellationToken cancel = default)
+    {
+        ArgumentNullException.ThrowIfNull(interior);
+        ArgumentNullException.ThrowIfNull(facts);
+        var fields = new JsonObject { ["interior"] = interior.DeepClone(), ["facts"] = facts.DeepClone() };
+        return ExchangeAsync("model_shows", fields, _options.RequestTimeout, cancel);
+    }
+
     /// <summary><c>read_model {model, facts, inventory_complete?}</c>: a .3dm file read as a site description.</summary>
     public Task<WorkerAnswer> ReadModelAsync(string model, JsonNode facts, bool? inventoryComplete = null,
                                              CancellationToken cancel = default)
