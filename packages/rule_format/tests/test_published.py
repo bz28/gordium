@@ -326,7 +326,8 @@ def test_office_and_editor_files_are_the_names_left_out_and_no_others():
     from rule_format import rulebook
     for name in OPEN_BESIDE_NAMES:
         assert rulebook.open_beside(name) and rulebook.generated_name(name), name
-    for name in ("ithaca_city_rules.xlsx", "a~b.yaml", "#", "#notes.md", "notes#.md", "$x.xlsx", "x~$y.xlsx"):
+    for name in ("ithaca_city_rules.xlsx", "a~b.yaml", "#", "#notes.md", "notes#.md", "$x.xlsx", "x~$y.xlsx",
+                 "~$apter_05.yaml", "~$x.jsonl", "~$x"):     # a "~$" name a reader finds by its suffix still counts
         assert not rulebook.open_beside(name) and not rulebook.generated_name(name), name
 
 
@@ -356,6 +357,35 @@ def test_an_excel_owner_file_beside_ithacas_rules_leaves_its_certificates_curren
     finally:
         for p in dropped:
             p.unlink()
+
+
+def test_an_office_owner_file_in_the_shared_folders_leaves_a_certificate_current(copy):
+    """Review round 1 of GOD-191: an owner file beside a shared file every check reads (regulations/ outside any
+    place, docs/research/) is left out by shared_files as by the listings."""
+    dropped = [copy / "regulations/document_extraction_guide/~$drafting_rules.docx", copy / "docs/research/~$x.docx",
+               copy / "docs/research/notes.md~", copy / "regulations/document_extraction_guide/#notes.md#"]
+    for p in dropped:
+        p.write_bytes(b"owner")
+    try:
+        assert not any(p in published.shared_files(copy) for p in dropped)
+        assert published.stale(copy / MAINE, repo=copy) == []
+    finally:
+        for p in dropped:
+            p.unlink()
+    assert published.stale(copy / MAINE, repo=copy) == []
+
+
+def test_a_tilde_dollar_yaml_in_a_rule_files_folder_still_makes_the_certificate_stale(copy):
+    """Review round 1 of GOD-191: the compile finds a rulebook's rule files by their suffix (rule_files_problems), so
+    a "~$" name ending in .yaml is read and must count: never a certificate current while a fresh compile differs."""
+    stray = copy / BC / "5_building_code_rules/drafted/general/~$apter_05.yaml"
+    assert stray.parent.is_dir()
+    stray.write_bytes(b"rules: []\n")
+    try:
+        assert published.stale(copy / BC, repo=copy) != []
+    finally:
+        stray.unlink()
+    assert published.stale(copy / BC, repo=copy) == []
 
 
 def test_a_rhino_lock_beside_a_model_leaves_mains_certificate_current(copy):

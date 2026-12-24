@@ -2127,13 +2127,22 @@ PUBLISHED_SUFFIX = ".published.json"
 GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak", "_five_facts_check_answer.json")
 
 
+# the documents Office writes an owner file "~$name" beside while open (it keeps the document's own suffix)
+OFFICE_SUFFIXES = (".xlsx", ".xlsm", ".xls", ".docx", ".docm", ".doc", ".pptx", ".ppt")
+
+
 def open_beside(name: str) -> bool:
     """Whether a name is what an editor or Office writes beside a file it has open, never read by a check (GOD-191):
-    Excel's and Word's owner file "~$name" (written while regulations/.../ithaca_city_rules.xlsx is open, and often left
-    after), an editor's backup "name~" and an autosave "#name#". The one list of them: published.place_files and
-    shared_files, the folder listings (published._listing) and the repo walk (repo_file_names, through generated_name)
-    all leave them out, so opening a spreadsheet never makes a certificate stale."""
-    return name.startswith("~$") or name.endswith("~") or (len(name) > 1 and name.startswith("#") and name.endswith("#"))
+    Excel's and Word's owner file "~$name" of an Office document (written while regulations/.../ithaca_city_rules.xlsx
+    is open, and often left after), an editor's backup "name~" and an autosave "#name#". The one list of them:
+    published.place_files and shared_files, the folder listings (published._listing) and the repo walk
+    (repo_file_names, through generated_name) all leave them out, so opening a spreadsheet never makes a certificate
+    stale. Never a name the compile can read: it finds rule, label and text files by their suffix (.yaml, .jsonl), so
+    a "~$" name with any other suffix than an Office document's still counts (review round 1: "~$x.yaml" in a rule
+    files folder is read by rule_files_problems, so it must make the certificate stale), and "name~" and "#name#" end
+    in no suffix any reader looks for."""
+    return (name.startswith("~$") and name.lower().endswith(OFFICE_SUFFIXES)) or name.endswith("~") \
+        or (len(name) > 1 and name.startswith("#") and name.endswith("#"))
 
 
 def generated_name(name: str) -> bool:
