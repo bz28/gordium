@@ -327,7 +327,7 @@ public sealed class FlatTicksTests
         Assert.Equal("Bedroom, Apt 102 (Level 2): no escape window linked", FlatTicks.UnlinkedTitle(g));
         Assert.Equal("Gordium found no window beside this room. In Revit, check that the room's boundary reaches the window's " +
                      "wall (walls Room Bounding), that the room and the window are in the same phase, and that the window's " +
-                     "escape mark is filled in. Then check again.", FlatTicks.UnlinkedHelp);
+                     "escape mark is filled in. Then run the check again.", FlatTicks.UnlinkedHelp);
         Assert.Equal("To review", FlatTicks.UnlinkedStatus);
         Assert.DoesNotContain("by hand", FlatTicks.UnlinkedHelp + FlatTicks.UnlinkedStatus, StringComparison.OrdinalIgnoreCase);
         // a living room with none is no bedroom: not named; a level unknown is not said

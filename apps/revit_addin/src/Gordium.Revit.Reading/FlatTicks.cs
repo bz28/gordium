@@ -226,10 +226,11 @@ public static class FlatTicks
     // openings, not this row (packages/design_checker/tests/test_building_escape_openings.py: no window linked fails or
     // needs review, never passes).
 
-    /// <summary>The words under each such bedroom: what to check in Revit, then check again.</summary>
-    public const string UnlinkedHelp = "Gordium found no window beside this room. In Revit, check that the room's boundary " +
+    /// <summary>The words under each such bedroom: what to check in Revit, then run the check again (never the header
+    /// button's name: <see cref="CheckWords.RunAgain"/>).</summary>
+    public const string UnlinkedHelp = $"Gordium found no window beside this room. In Revit, check that the room's boundary " +
         "reaches the window's wall (walls Room Bounding), that the room and the window are in the same phase, and that " +
-        "the window's escape mark is filled in. Then check again.";
+        $"the window's escape mark is filled in. Then {CheckWords.RunAgain}.";
 
     /// <summary>Its status word: always to review (the pane's word, never "check by hand": Ben, 2026-12-19).</summary>
     public const string UnlinkedStatus = "To review";

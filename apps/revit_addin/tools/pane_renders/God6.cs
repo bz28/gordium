@@ -88,10 +88,6 @@ internal static class God6Data
         };
     }
 
-    /// <summary>A small apartment building as the step 3 redesign draws it (Ben, 2026-12-19): four apartments numbered as
-    /// drawn sets number them ("101-1": apartment 101's room 1), each bedroom with its windows. Apartment 101's windows
-    /// blank (Gordium picks the largest that opens); 102's marked in the model; 103's bedroom has only a fixed window
-    /// (needs you); 104's bedroom has two windows both marked Yes (shown "+1"). A corridor, asked Pass through like any room.</summary>
     /// <summary>The four flats with a second bedroom in apartment 103 that Revit links no window or door to (GOD-72: its
     /// window in another phase, or its boundary short of the window's wall).</summary>
     internal static (RevitModel Model, List<OpeningSides> Sides) FlatsModelUnlinked()
@@ -101,6 +97,10 @@ internal static class God6Data
         return (model with { Marked = [.. model.Marked, bedroom] }, sides);
     }
 
+    /// <summary>A small apartment building as the step 3 redesign draws it (Ben, 2026-12-19): four apartments numbered as
+    /// drawn sets number them ("101-1": apartment 101's room 1), each bedroom with its windows. Apartment 101's windows
+    /// blank (Gordium picks the largest that opens); 102's marked in the model; 103's bedroom has only a fixed window
+    /// (needs you); 104's bedroom has two windows both marked Yes (shown "+1"). A corridor, asked Pass through like any room.</summary>
     internal static (RevitModel Model, List<OpeningSides> Sides) FlatsModel()
     {
         static Dictionary<Guid, MarkValue> M(params (MarkDefinition Mark, MarkValue Value)[] marks) => marks.ToDictionary(m => m.Mark.Guid, m => m.Value);

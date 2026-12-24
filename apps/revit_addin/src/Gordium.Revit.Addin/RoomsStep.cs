@@ -882,8 +882,6 @@ internal sealed class RoomsStep : ISetupStep
         };
         card.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
         card.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
-        W.Automation.AutomationProperties.SetName(card, FlatTicks.UnlinkedTitle(g));
-        W.Automation.AutomationProperties.SetItemStatus(card, FlatTicks.UnlinkedStatus);
         return card;
     }
 
