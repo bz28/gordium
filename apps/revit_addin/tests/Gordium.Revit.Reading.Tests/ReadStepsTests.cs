@@ -203,7 +203,9 @@ public sealed class ReadStepsTests
         Assert.Equal(2, Count(sliced, "_check.Log[\"read_slices\"] = Slices();"));
         // the request sent is the one prepared, as before: never with the steps
         // (sent off Revit's thread by CheckFlow.Send for the panel; on this thread for a check asked for by file)
-        Assert.Contains("ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request,", source);
+        // (and asked again of a fresh worker, its request made again, when Gordium's files changed: GOD-189)
+        Assert.Contains("restart.AskAsync(await Trial.WorkerAsync().ConfigureAwait(false), request, Ask)", source);
+        Assert.Contains("ProjectCheck.SendAsync(w, r, silence: CheckFailures.FirstSilence)", source);
         // timed as the pane's Check: stopped only on the checker's silence (PR #319: three stories' routes take minutes)
         Assert.Contains("silence: CheckFailures.FirstSilence", source);
         Assert.Contains("ResultsPane.AfterInput(() => ResultsPane.Post(\"Send the check\", _ => check.Send(request),", source);

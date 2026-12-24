@@ -73,6 +73,10 @@ internal sealed class CheckRun
     internal string? ReadContext { get; set; }
 
     internal ProjectPrepared? Prepared { get; private set; }
+
+    /// <summary>The read's two models (CheckRead, once copied): the request is made from them again, the worker's
+    /// questions answered by a fresh worker, when the check restarts its worker (GOD-189).</summary>
+    internal (RevitModel Outside, RevitModel Inside)? Models { get; set; }
     internal int MarksAdded { get; private set; }
 
     /// <summary>Whether this check wrote to the project before it failed (marks added, drafts filled, a street edge
@@ -178,11 +182,18 @@ internal sealed class CheckRun
         // ReadAt, the check's own time, which the pane's check followed keeps); none when its folder can't be made
         var report = ExcelExport.Prepare(ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), ReadAt);
         Log["report"] = report;
+        // an answer saying Gordium's files changed on disk since the checker started: asked again, once, of a checker
+        // started afresh (GOD-189), the pane still "Checking…" with its step line saying so
+        var models = Models;
+        var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside)
+            ? Task.Run(() => CheckProjectCommand.Prepare(outside, inside, Task.FromResult(fresh), Anyway).Request, cancel)
+            : Task.FromResult<ProjectRequest?>(null));
         _ = Flow.Send(Ticket, Worker, request, (sent, seconds) =>
             ResultsPane.Post("Show the check's answer", app =>
             {
                 Log["check_s"] = seconds;
                 Clock.OffThread("check", seconds);
+                Restarted(restart, Log, Ticket);
                 // why the checker couldn't write the workbook, kept beside where it would be (Export to Excel says it)
                 if (report is not null && sent.Status == TaskStatus.RanToCompletion && sent.Result.ReportError is { } why)
                 {
@@ -191,7 +202,17 @@ internal sealed class CheckRun
                 }
                 CheckProjectCommand.Answered(app, Doc, this, sent);
             }, refused: () => Refused("the checker's answer")), Silence, new Said(step => ResultsPane.Ui(() => ResultsPane.Step(step))),
-            report);
+            report, restart);
+    }
+
+    /// <summary>A restart of the checker this check made (GOD-189), in its log line and as its own line
+    /// (<c>worker_restarted</c>: why, the old and new worker's process ids, or why no fresh one could be had).</summary>
+    internal static void Restarted(CheckerRestart restart, Dictionary<string, object?> log, long? ticket)
+    {
+        if (restart.LogFields() is not { } fields)
+            return;
+        log["worker_restarted"] = fields;
+        Trial.Log("worker_restarted", new Dictionary<string, object?>(fields) { ["check"] = ticket });
     }
 
     /// <summary>How long the checker may say nothing before it is stopped: 60 s, doubled by each "Try again with more

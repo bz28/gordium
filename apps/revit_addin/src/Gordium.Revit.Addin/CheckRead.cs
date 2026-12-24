@@ -234,6 +234,7 @@ internal sealed class CheckRead
         _check.ReadContext = CheckProjectCommand.KeptContext(_doc);   // the context the copy is of (KeptCheck)
         ResultsPane.Step(Working);
         var (outside, inside, steps, worker, anyway) = (_outside!, _inside!, _steps, _check.Worker, _before.Anyway);
+        _check.Models = (outside, inside);                       // its request made again if the worker restarts (GOD-189)
         Task.Run(() =>
             {
                 var took = Stopwatch.StartNew();

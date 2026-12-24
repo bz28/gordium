@@ -33,14 +33,19 @@ public sealed class WorkerClient : IDisposable
     private readonly Queue<string> _log = new();
     private readonly SemaphoreSlim _one = new(1, 1);
     private long _nextId;
+    private int _id;                     // the worker's process id, kept once it started (readable after Dispose)
     private string? _stopped;            // why the worker was stopped; null while it serves
     private Exception? _readFailure;     // what ended the reader, when it wasn't the worker closing its output
 
     /// <summary>What the worker said about itself at <c>hello</c>.</summary>
     public WorkerAbout About { get; private set; } = null!;
 
-    /// <summary>The worker's process id.</summary>
-    public int ProcessId => _process.Id;
+    /// <summary>The worker's process id (still given once the worker was stopped and disposed).</summary>
+    public int ProcessId => _id;
+
+    /// <summary>Why the worker was stopped (after a failure, <see cref="Dispose"/> or
+    /// <see cref="StopBetweenRequestsAsync"/>), or null while it serves.</summary>
+    public string? StoppedBecause => _stopped;
 
     /// <summary>Whether the worker was stopped (after a failure, or <see cref="Dispose"/>).</summary>
     public bool IsStopped => _stopped is not null;
@@ -74,6 +79,7 @@ public sealed class WorkerClient : IDisposable
         {
             if (!client._process.Start())
                 throw new WorkerUnavailableException("The Gordium checker didn't start");
+            client._id = client._process.Id;
         }
         catch (System.ComponentModel.Win32Exception e)
         {
@@ -488,7 +494,10 @@ public sealed class WorkerClient : IDisposable
             if (!answer.TryGetProperty("error", out var error) || error.ValueKind != JsonValueKind.String)
                 throw Untrusted($"{command}: the Gordium checker refused without saying why (no \"error\" words)");
             string? trace = answer.TryGetProperty("trace", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-            throw new WorkerRefusedException(command, error.GetString()!, trace);
+            // Gordium's files changed since this worker started (GOD-189): a host may start a fresh one and ask again
+            var changed = answer.TryGetProperty("restart", out var r) && r.ValueKind == JsonValueKind.String &&
+                          r.GetString() == Protocol.FilesChanged;
+            throw new WorkerRefusedException(command, error.GetString()!, trace, changed);
         }
         return Guard(() =>
         {
@@ -544,6 +553,39 @@ public sealed class WorkerClient : IDisposable
                 _process.Kill(entireProcessTree: true);
         }
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+    }
+
+    /// <summary>Stops the worker between requests (GOD-189: Gordium's files changed on disk, and a fresh worker reads
+    /// them): once the request it is answering, if any, has its answer (however long: that request's own limits stop a
+    /// worker that hangs), the worker and the processes it started are stopped, so it never answers again; a request
+    /// waiting for it is refused with <see cref="WorkerStoppedException"/> (<see cref="StoppedBecause"/> is
+    /// <paramref name="why"/>). Behind Windows' venv launcher a law's compile under way (rule_format/published.py
+    /// fresh) can't be reached and runs on to its end, writing nothing: the worker writes a certificate, and the
+    /// publishing lock it held is taken at once, its owner gone. Never throws.</summary>
+    public async Task StopBetweenRequestsAsync(string why)
+    {
+        var mine = false;
+        try
+        {
+            await _one.WaitAsync().ConfigureAwait(false);
+            mine = true;
+        }
+        catch (ObjectDisposedException) { }
+        try
+        {
+            Stop(why);                                // its whole tree where it can be walked
+        }
+        catch (AggregateException) { }                // a process of its tree that couldn't be stopped: never thrown
+        finally
+        {
+            if (mine)
+                _one.Release();
+        }
+        try
+        {
+            Dispose();
+        }
+        catch (AggregateException) { }
     }
 
     /// <summary>Stops the worker: closes its input (it ends on its own), then kills it if it hasn't within 2 s.</summary>

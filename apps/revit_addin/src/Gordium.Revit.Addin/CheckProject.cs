@@ -520,7 +520,8 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// no panel, nothing to keep free); everything in the log, whatever happens.</summary>
     internal static Ran Run(Document doc, RevitApplication app, Dictionary<string, object?> log, bool anyway = false)
     {
-        var prepared = ReadModel(doc, app, log, Trial.WorkerAsync(), anyway);
+        (RevitModel Outside, RevitModel Inside)? models = null;
+        var prepared = ReadModel(doc, app, log, Trial.WorkerAsync(), anyway, read: (o, i) => models = (o, i));
         if (prepared.Request is not { } request)
         {
             Trial.Log("check_project", log);
@@ -531,9 +532,23 @@ public sealed class CheckProjectCommand : IExternalCommand
         // progress lines and heartbeats keeping it going, up to the ceiling; a fixed 60 s for the whole answer stopped
         // the twelve-unit building's check once its stair rooms were read and its three stories' routes measured (about
         // 3 minutes on the trial laptop under load, every silence 15 s)
-        var result = Task.Run(async () => await ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request,
-                                                                       silence: CheckFailures.FirstSilence).ConfigureAwait(false))
+        // and asked again, once, of a checker started afresh when Gordium's files changed on disk since it started (GOD-189)
+        // (its request made again from the same read, the fresh worker answering the read's questions)
+        var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside)
+            ? Task.Run(() => Prepare(outside, inside, Task.FromResult(fresh), anyway).Request, cancel)
+            : Task.FromResult<ProjectRequest?>(null));
+        static Task<CheckResult> Ask(WorkerClient w, ProjectRequest r) => ProjectCheck.SendAsync(w, r, silence: CheckFailures.FirstSilence);
+        CheckResult result;
+        try
+        {
+            result = Task.Run(async () => await restart.AskAsync(await Trial.WorkerAsync().ConfigureAwait(false), request, Ask)
+                                                       .ConfigureAwait(false))
                          .GetAwaiter().GetResult();
+        }
+        finally
+        {
+            CheckRun.Restarted(restart, log, null);
+        }
         log["check_s"] = sw.Elapsed.TotalSeconds;
         var run = Answer(doc, prepared, result, log);
         Trial.Log("check_project", log);
@@ -545,13 +560,13 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// logged with whatever was read, a failure's too). <paramref name="worker"/> is the worker being started: waited
     /// for here only when the read asks it which objects are left out.</summary>
     internal static ProjectPrepared ReadModel(Document doc, RevitApplication app, Dictionary<string, object?> log, Task<WorkerClient> worker,
-                                              bool anyway = false)
+                                              bool anyway = false, Action<RevitModel, RevitModel>? read = null)
     {
         var steps = new ReadSteps();
         using var keep = ReadSteps.Begin(steps);
         try
         {
-            return ReadModel(doc, app, log, worker, steps, anyway);
+            return ReadModel(doc, app, log, worker, steps, anyway, read);
         }
         catch
         {
@@ -561,12 +576,13 @@ public sealed class CheckProjectCommand : IExternalCommand
     }
 
     private static ProjectPrepared ReadModel(Document doc, RevitApplication app, Dictionary<string, object?> log, Task<WorkerClient> worker,
-                                             ReadSteps steps, bool anyway)
+                                             ReadSteps steps, bool anyway, Action<RevitModel, RevitModel>? read = null)
     {
         var sw = Stopwatch.StartNew();
         // both reads on Revit's thread, one after the other, of the same document: the same phases and options
         var outside = ReadSteps.Time("outside", () => RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance));
         var inside = ReadSteps.Time("inside", () => RevitInterior.Model(doc));
+        read?.Invoke(outside, inside);
         var prepared = Prepare(outside, inside, worker, anyway);
         Logged(log, outside, prepared, steps, sw.Elapsed.TotalSeconds);
         return prepared;

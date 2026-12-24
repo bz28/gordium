@@ -24,11 +24,17 @@ public sealed class WorkerRefusedException : WorkerException
     /// <summary>The Python traceback, sent only when the worker itself crashed on the request (<c>trace</c>).</summary>
     public string? Trace { get; }
 
-    public WorkerRefusedException(string command, string error, string? trace)
+    /// <summary>Whether the worker refused because Gordium's files changed on disk since it started (its answer's
+    /// <c>"restart"</c> is <see cref="Protocol.FilesChanged"/>): a worker started afresh would read them (GOD-189).
+    /// Read from that field only, never from the words.</summary>
+    public bool FilesChanged { get; }
+
+    public WorkerRefusedException(string command, string error, string? trace, bool filesChanged = false)
         : base($"The Gordium checker refused {command}: {error}")
     {
         Error = error;
         Trace = trace;
+        FilesChanged = filesChanged;
     }
 }
 

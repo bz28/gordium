@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
+using Gordium.Revit.Reading;
 using Gordium.Worker;
 
 namespace Gordium.Revit.Addin;
@@ -91,23 +92,61 @@ internal static class Trial
                 return starting;
             App.Worker?.Dispose();
             App.Worker = null;
-            var clone = Clone();                              // on the caller's thread: a missing clone throws here
-            _starting = Task.Run(async () =>
-            {
-                var started = await WorkerClient.StartAsync(Options(clone)).ConfigureAwait(false);
-                lock (WorkerLock)
-                {
-                    if (_closing)
-                    {
-                        started.Dispose();                    // Revit closed while it started: never left running
-                        throw new InvalidOperationException("Revit is closing: the worker was stopped");
-                    }
-                    App.Worker = started;
-                }
-                return started;
-            });
-            return _starting;
+            return Launch();
         }
+    }
+
+    /// <summary>A worker for a check whose worker <paramref name="old"/> said Gordium's files changed on disk since it
+    /// started (GOD-189: CheckerRestart). The session's worker when it is another one, running or being started: only
+    /// a restart (this, for another check: the check by file beside the pane's) or a failure of the old one after its
+    /// answer replaces the old one, so it was launched after that answer and reads the files as they are now; never a
+    /// start superseded, never another check's worker stopped. Else a new one, launched now, with the old one stopped
+    /// between requests (a request it is answering gets its answer first) with every process it started. Under the
+    /// same lock as every start, so a check started meanwhile gets the new worker, never the old one. Refused after a
+    /// cancel (<paramref name="cancel"/>, looked at under the lock: a check started after the cancel restarts for
+    /// itself) and while Revit closes.</summary>
+    internal static Task<WorkerClient> RestartAsync(WorkerClient old, CancellationToken cancel)
+    {
+        lock (WorkerLock)
+        {
+            cancel.ThrowIfCancellationRequested();
+            if (_closing)
+                throw new InvalidOperationException("Revit is closing: the worker was stopped");
+            switch (CheckerRestart.Choose(App.Worker, _starting is { IsCompleted: false }, old))
+            {
+                case RestartUse.Starting:
+                    return _starting!;
+                case RestartUse.Running:
+                    return Task.FromResult(App.Worker!);
+            }
+            _ = old.StopBetweenRequestsAsync(CheckerRestart.Why);     // never asked again
+            if (App.Worker is { } stopped && !ReferenceEquals(stopped, old))
+                stopped.Dispose();                                    // a session worker that had failed
+            App.Worker = null;
+            return Launch();
+        }
+    }
+
+    /// <summary>A new worker started on a pool thread (the caller holds WorkerLock, with no start under way): the
+    /// session's worker once it has started, unless Revit closed meanwhile.</summary>
+    private static Task<WorkerClient> Launch()
+    {
+        var clone = Clone();                                  // on the caller's thread: a missing clone throws here
+        _starting = Task.Run(async () =>
+        {
+            var started = await WorkerClient.StartAsync(Options(clone)).ConfigureAwait(false);
+            lock (WorkerLock)
+            {
+                if (_closing)
+                {
+                    started.Dispose();                        // Revit closed while it started: never left running
+                    throw new InvalidOperationException("Revit is closing: the worker was stopped");
+                }
+                App.Worker = started;
+            }
+            return started;
+        });
+        return _starting;
     }
 
     /// <summary>The target framework this build was made for (<c>.NETCoreApp,Version=v10.0</c>).</summary>
