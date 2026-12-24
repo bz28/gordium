@@ -208,8 +208,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     nowhere = _on_no_story(items, unknown, floor.stories)
     if nowhere:                                          # any story's area may be short by them (GOD-173 round 5)
         for sp in parts["story"]:
-            sp["more"][ROOMS_ON_NO_STORY] = nowhere
-            sp["more"][ROOMS_OVERLAP] = OVERLAP_UNREAD   # nor whether it overlaps a room here (GOD-194 review round 4)
+            sp["more"][ROOMS_ON_NO_STORY] = nowhere   # nor whether it overlaps a room here (occupant_load, GOD-194)
     parts["means_of_egress_door"] = door_parts(description, floor, toward, serves)   # every door (section group 6a)
     _say_derived_swings(parts["means_of_egress_door"], floor, discharging)
     _via_outside(parts["means_of_egress_door"], via)

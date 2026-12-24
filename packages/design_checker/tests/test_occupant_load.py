@@ -671,6 +671,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                      "ROOMS_BEYOND",                          # a `more` key: the rooms' slivers past the outline (GOD-174)
                  "ROOMS_OVERLAP", "LEAST",                # `more` keys: the floor rooms' outlines share (GOD-194)
                  "OVERLAP_SHARE",                         # a clause of ROOMS_OVERLAP_WORDS
+                 "ROOMS_ON_NO_STORY", "NO_STORY_OVERLAP",   # a `more` key; a clause of the overlap's words (round 5)
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
                  "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER",   # a story's count readings' names (rounds 5, 6 of #602)
                  "ONE_OUTSIDE", "MANY_OUTSIDE",          # ROOMS_OUTSIDE_WORDS' subject (outline_areas, GOD-173)
@@ -2852,5 +2853,31 @@ def test_a_room_on_no_story_leaves_whether_the_storys_rooms_overlap_unread():
     story = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("G", "outside"), exit_id="G"),
                                    door("y", (100.25, 25), (0, 1), ("N", "outside"), exit_id="N")])
     assert story["more"].get(routes.ROOMS_ON_NO_STORY), story["more"]
-    assert story["more"][ROOMS_OVERLAP] == routes.OVERLAP_UNREAD, story["more"]
     assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    words = story["not_measured"]["story_occupant_load"]
+    assert "no story holds (C)" in words and "lower reading" not in words, words   # nor any lower reading (round 5)
+    assert "couldn't be read" not in words, words     # every shape here was read: the reason is the room's level
+    assert occupant_load.AREAS_OVER not in words, words   # the rooms fit in the floor (round 5 skeptic)
+
+
+def test_a_room_on_no_story_keeps_the_measured_overlap_and_gives_no_gross_least():
+    """Review round 5: a room on no story used to overwrite the overlap measured between A and B, and A was then
+    said to be "18.333333 from its own area (the lower reading)", its whole area, above its least of 16.67. Now the
+    overlap stays as measured and no gross room is given a lower reading (another room may take in its floor)."""
+    import model_measurement.routes as routes
+    desc = _overlap_layout(5.0, "business", "business")
+    hall = room("Z", rect(200, 200, 210, 210), use="corridor")
+    hall["level"] = "nowhere"
+    desc["rooms"].append(hall)
+    parts = _overlap_loads(desc)
+    [story] = parts["story"]
+    assert story["more"].get(ROOMS_OVERLAP) == pytest.approx({"A": 250.0, "B": 250.0}), story["more"]
+    assert story["more"].get(routes.ROOMS_ON_NO_STORY) == ["Z"], story["more"]
+    assert not _values(story, "story_occupant_load")
+    for rid in ("A", "B"):
+        sp = _space(parts, rid)
+        why = sp["not_measured"].get("space_occupant_load", "")
+        assert why and "lower reading" not in why, (rid, why)
+        assert occupant_load.OWN_LOAD not in (sp.get("more") or {}), (rid, sp.get("more"))
+        assert occupant_load.LEAST not in (sp.get("more") or {}), (rid, sp.get("more"))   # Z may take in more of it
+        assert occupant_load.AREAS_OVER not in why, why
