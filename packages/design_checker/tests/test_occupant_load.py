@@ -629,7 +629,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "NO_FLOOR_AT_SEVEN": (ol.NO_FLOOR_AT_SEVEN, model),        # GOD-197: the story's outline is the model's to draw
         "NO_FLOOR_AT_SEVEN_TAKEN": (ol.NO_FLOOR_AT_SEVEN_TAKEN, model),
         # GOD-201: a door whose most at 7 takes the floor outside its rooms, not known (the outline is the model's)
-        "DOOR_FLOOR_UNKNOWN": (ol.DOOR_FLOOR_UNKNOWN.format(why=ol.GROSS_NOT_MEASURED), model),
+        "DOOR_FLOOR_UNKNOWN": (ol.DOOR_FLOOR_UNKNOWN.format(why="its outline isn't drawn"), model),
+        "DOOR_FLOOR_UNKNOWN_TAKEN": (ol.DOOR_FLOOR_UNKNOWN_TAKEN.format(why="its outline isn't drawn"), model),
         # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
         "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
         "ROOMS_OUTSIDE_NET_WORDS": (ol._outside_words(["k"], net_only=True), model),
@@ -3076,3 +3077,16 @@ def test_with_no_outline_a_door_of_net_rooms_whose_increase_isnt_ruled_out_isnt_
     assert not _values(y, "moe_door_occupant_load"), _values(y, "moe_door_occupant_load")
     why = y["not_measured"]["moe_door_occupant_load"]
     assert why.startswith(occupant_load.DOOR_FLOOR_UNKNOWN.split(" ({why})")[0]), why
+
+
+
+def test_a_door_whose_floor_at_seven_isnt_known_asks_whether_the_design_takes_the_increase():
+    """GOD-201: a room others pass through (or a door) whose most at 7 waits on the floor outside the rooms is settled
+    by the building's fact too (not taken: its rooms' count): its card, beside the model's fix."""
+    from design_checker import ui_data
+    heads = _asked(occupant_load.PASSED_OPEN.format(why=occupant_load.DOOR_FLOOR_UNKNOWN.format(
+        why="the story's gross floor area isn't measured")))
+    assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] in heads, heads
+    assert any(h.startswith("Fix the model") for h in heads), heads
+    taken = _asked(occupant_load.DOOR_FLOOR_UNKNOWN_TAKEN.format(why="its outline isn't drawn"))
+    assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] not in taken, taken   # stated: never again

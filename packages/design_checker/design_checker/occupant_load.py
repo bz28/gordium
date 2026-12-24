@@ -173,6 +173,8 @@ NO_FLOOR_AT_SEVEN = ("the story's gross floor area isn't measured, so the whole 
 FLOOR_AT_SEVEN = "occupant_load_increase_floor"
 DOOR_FLOOR_UNKNOWN = ("its most at 1004.5.1's increase, which the building doesn't rule out, takes the story's floor "
                       "outside its rooms at one occupant per 7 sq ft, and that floor isn't known ({why})")
+DOOR_FLOOR_UNKNOWN_TAKEN = DOOR_FLOOR_UNKNOWN.replace("which the building doesn't rule out", "which the building "
+                                                      "states it takes")   # (its card isn't asked again)
 NO_FLOOR_AT_SEVEN_TAKEN = NO_FLOOR_AT_SEVEN.replace("doesn't state it doesn't take", "states it takes")  # (review 1)
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
@@ -1015,7 +1017,8 @@ def _door_bounds(d: dict, got: dict, own: dict, names: dict, no_share: str, buil
             _floor_reading(d, name)
     elif g.get("cap") and any(r in raw for r in may):   # net-factor rooms only, the increase not ruled out (GOD-201):
         if g.get("rest_all") is None:                     # the whole floor outside the rooms at 7 too, as the story's
-            d["not_measured"][name] = DOOR_FLOOR_UNKNOWN.format(why=_first(g.get("why") or GROSS_NOT_MEASURED))
+            said = DOOR_FLOOR_UNKNOWN_TAKEN if b.get("occupant_load_increased") is True else DOOR_FLOOR_UNKNOWN
+            d["not_measured"][name] = said.format(why=_first(g.get("why") or GROSS_NOT_MEASURED))
             return None
         if g["rest_all"] > 0:
             high += g["rest_all"] / g["cap"]
