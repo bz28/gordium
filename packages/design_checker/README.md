@@ -170,5 +170,6 @@ One line each; every module's own opening comment says more.
   sheets' `--check` and single run publish only missing ones. The comparison of a Revit result and the near-limit
   answer read an answer already made: they refuse one with a law dropped and publish nothing.
   The worker (`serve`) is the one reader that publishes a stale certificate again by itself, in the background
-  (`rule_format/revalidation.py`): its answer meanwhile still lists the law dropped (`"revalidation": "running"`, or
-  `"failed"`), so no recorder keeps it either.
+  (`rule_format/revalidation.py`): its answer meanwhile still lists the law dropped (`"revalidation": "running"`,
+  `"failed"`, or `"code_changed"`: Gordium's code changed on disk since the worker started, so every law waits for a
+  restart), so no recorder keeps it either.

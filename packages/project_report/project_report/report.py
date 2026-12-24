@@ -29,7 +29,7 @@ from rule_export.workbook import FONT, INK, citer, page_link, title, write_block
 from . import plain
 from rule_format import figures, formula
 from rule_format.formula import EvaluationError, MissingMeasure
-from rule_format.published import frozen
+from rule_format.published import PUBLISH, frozen
 from rule_format import revalidation
 from rule_format.rulebook import MEASURE_KINDS, MEASURES_FILE, REPO, joined_rulebook, load, outcome, rulebook_for
 
@@ -378,7 +378,8 @@ def tables(project_path: Path) -> dict:
         if again.get("state") == revalidation.RUNNING:
             raise ValueError(f"Rules being re-validated: the zoning rules ({shown}) are validated before they are used, "
                              "and their frozen copy is missing or out of date with the files, so Gordium is validating "
-                             "them again now. Check again in a few minutes: " + "; ".join(got["problems"]))
+                             "them again now. Check again in a few minutes: "
+                             + "; ".join(w.removesuffix(f": run {PUBLISH}") for w in got["problems"]))
         if again.get("state") == revalidation.FAILED:
             raise ValueError(f"The zoning rules ({shown}) couldn't be validated, so no report: " + "; ".join(again["why"]))
         raise ValueError(f"{shown} doesn't pass the rule checks (python -m rule_format) or its frozen copy can't be "

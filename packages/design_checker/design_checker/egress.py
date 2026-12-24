@@ -174,8 +174,8 @@ def laws(jurisdiction) -> dict:
             got = frozen(folder, book, memo=memo)
             again = revalidation.status(folder, book, got["problems"])
             if again and again.get("state") == revalidation.CODE_CHANGED and not got["problems"]:
-                # current, but published by code other than this process's: its rules aren't used either
-                got = {"problems": [f"published by Gordium code other than this worker's: {_few(again['why'])}"],
+                # current, but Gordium's code changed since this worker started: its rules aren't used either
+                got = {"problems": [f"Gordium's own code changed on disk since this worker started: {_few(again['why'])}"],
                        "documents": {}, "kinds": {}, "book": None}
             law.update(problems=got["problems"], documents=got["documents"], kinds=got["kinds"],
                        unpublished=bool(got["problems"]), revalidation=again)

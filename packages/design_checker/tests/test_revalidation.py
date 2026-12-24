@@ -66,12 +66,12 @@ class _Disk:
 def worker():
     """Re-validation on, as `python -m design_checker serve` turns it on; off and finished afterwards."""
     with revalidation._lock:
-        revalidation._state.update(on=True, failed={}, code=None, touched=set())
+        revalidation._state.update(on=True, failed={}, code=None, changed=None, looked=None)
     yield
     revalidation.stop()
     assert revalidation.wait(30)
     with revalidation._lock:
-        revalidation._state.update(failed={}, code=None, touched=set())
+        revalidation._state.update(failed={}, code=None, changed=None, looked=None)
 
 
 def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_the_full_rows(monkeypatch, tmp_path,
@@ -146,31 +146,67 @@ def test_a_law_still_not_current_after_a_publish_that_said_nothing_is_failed_not
         assert "no certificate at" in mine[0]["reason"] and disk.calls == [1]
 
 
-def test_once_gordiums_code_changes_on_disk_nothing_is_published_and_its_laws_say_restart(monkeypatch, tmp_path,
-                                                                                         house, worker):
-    """The worker checks with the code it started with; a publish validates with the code on disk. Once they differ
-    (a pull while Revit is open), a stale law is never published (it would be validated by code other than what checks
-    it), and a law this worker published before is dropped too, current or not: one needs-review item saying to
-    restart, never its rows."""
+def test_once_gordiums_code_changes_on_disk_nothing_is_published_and_every_law_says_restart(monkeypatch, tmp_path,
+                                                                                           house, worker):
+    """The worker checks with the code it loaded; a publish validates with the code on disk. Once any of Gordium's
+    code changes on disk (a pull while Revit is open), nothing is published (it would be validated by code other than
+    what checks it), and every law is dropped, its certificate current or not (published by this worker, by another
+    process, or before): one needs-review item saying to restart, never its rows. Zoning refuses the check the same
+    way. A module the worker imports only later counts too: every file of packages/ is looked at."""
     disk = _Disk(monkeypatch, tmp_path)
-    module = tmp_path / "formula.py"
+    module = tmp_path / "plugin_measuring.py"                 # one imported only at a check
     module.write_text("old = 1\n", encoding="utf-8")
+    monkeypatch.setattr(revalidation, "_code_files", lambda: [module])
+    monkeypatch.setattr(revalidation, "LOOKED_S", 0.0)
     with revalidation._lock:
-        revalidation._state["code"] = {str(module): published._sha(module)}
+        revalidation._state["code"] = revalidation._code_now()
     disk.go.set()
     first = _mine(check_site(_site(), dict(FACTS), interior=house))   # the code as it started: published
     assert first[0]["name"] == "Egress rules: being re-validated"
     assert revalidation.wait(30) and disk.calls == [1]
     assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
-    module.write_text("new = 2\n", encoding="utf-8")                # the pull
+    module.write_text("new = 22\n", encoding="utf-8")               # the pull
     for stale in (False, True):                                    # its certificate current, then out of date again
         disk.stale = stale
-        result = check_site(_site(), dict(FACTS), interior=house)
-        mine = _mine(result)
-        assert [(i["name"], i["status"]) for i in mine] == [("Egress rules: restart to use them", present.REVIEW)]
-        assert "Close and reopen Revit (or Rhino)" in mine[0]["reason"] and "formula.py" in mine[0]["reason"]
-        assert [d["law"] for d in result[recorders.DROPPED]] == [RESIDENTIAL]
+        found = egress.laws(ITHACA)["laws"]
+        assert all(law["rules"] == [] and law["revalidation"]["state"] == revalidation.CODE_CHANGED for law in found)
+        with pytest.raises(ValueError, match=r"zoning rules .* Gordium's own code changed on disk .*plugin_measuring"):
+            check_site(_site(), dict(FACTS), interior=house)
         assert revalidation.wait(0) and disk.calls == [1]          # never published by the changed code
+    mine = egress._law_items({**found[0], "short": "Egress"}, None, {}, {}, [], {})
+    assert [(i["name"], i["status"]) for i in mine] == [("Egress rules: restart to use them", present.REVIEW)]
+    assert "Close and reopen Revit (or Rhino)" in mine[0]["reason"] and "plugin_measuring.py" in mine[0]["reason"]
+
+
+def test_gordiums_code_that_cant_be_read_counts_as_changed(monkeypatch, tmp_path, worker):
+    """Never a current law used with its code unchecked: a look at the code that fails says it changed."""
+    disk = _Disk(monkeypatch, tmp_path)
+    with revalidation._lock:
+        revalidation._state["code"] = {"packages/x.py": (0, 0, "0")}
+
+    def unreadable(kept=None):
+        raise PermissionError("locked by the checkout")
+    monkeypatch.setattr(revalidation, "_code_now", unreadable)
+    got = revalidation.status(disk.folder, disk.book, [])
+    assert got["state"] == revalidation.CODE_CHANGED and "couldn't be read" in got["why"][0]
+    disk.go.set()
+
+
+def test_a_publish_that_failed_of_itself_is_tried_again_later(monkeypatch, tmp_path, worker):
+    """Not the law's rules (a write refused, a compile that crashed): said with why, then tried again after RETRY_S,
+    never left failed for the whole session."""
+    disk = _Disk(monkeypatch, tmp_path)
+    monkeypatch.setattr(published, "ensure",
+                        lambda missing_only=False: disk.calls.append(1) or [f"{published._shown(disk.folder)}: disk full"])
+    assert revalidation.status(disk.folder, disk.book, ["stale"])["state"] == revalidation.RUNNING
+    assert revalidation.wait(30)
+    problems = published.frozen(disk.folder, disk.book)["problems"]
+    assert revalidation.status(disk.folder, disk.book, problems) == {"state": revalidation.FAILED,
+                                                                      "why": [f"{published._shown(disk.folder)}: disk full"]}
+    monkeypatch.setattr(revalidation, "_now", lambda: 1e12)        # RETRY_S later
+    assert revalidation.status(disk.folder, disk.book, problems)["state"] == revalidation.RUNNING
+    assert revalidation.wait(30) and disk.calls == [1, 1]
+    disk.go.set()
 
 
 def test_two_checks_racing_start_one_publish(monkeypatch, tmp_path, worker):
@@ -214,8 +250,9 @@ def test_a_zoning_certificate_out_of_date_refuses_the_check_saying_it_is_being_r
         state["stale"] = False
         return []
     monkeypatch.setattr(published, "ensure", ensure)
-    with pytest.raises(ValueError, match=r"^Rules being re-validated: the zoning rules .* Check again in a few minutes"):
+    with pytest.raises(ValueError, match=r"^Rules being re-validated: the zoning rules .* Check again in a few minutes") as e:
         check_site(_site(), dict(FACTS), interior=house)
+    assert "run python -m rule_format publish" not in str(e.value)        # the worker is already publishing
     go.set()
     assert revalidation.wait(30)
     assert _mine(check_site(_site(), dict(FACTS), interior=house))
