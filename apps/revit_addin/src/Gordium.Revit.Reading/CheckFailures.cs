@@ -142,7 +142,7 @@ public static class CheckFailures
                 new(FailureKind.Refused, "Gordium's rules need a restart", Plain(r.Error),
                     "Close and reopen Revit, then check again.", FailureAction.None, details) { ModelUnchanged = true },
             WorkerRefusedException r when r.Error.StartsWith(RevalidatingWords, StringComparison.Ordinal) =>
-                new(FailureKind.Refused, "Gordium is re-validating its rules", Plain(r.Error),
+                new(FailureKind.Refused, "Gordium is re-validating its rules", RevalidatingCause,
                     "Check again in a few minutes.", FailureAction.TryAgain, details) { ModelUnchanged = true },
             // the checker's refusals are written for the architect ("Gordium doesn't have rules for district B-1a yet…",
             // "lot facts: no zone given"): its first line, plain, with what to do
@@ -202,8 +202,6 @@ public static class CheckFailures
         return s % 60 == 0 && s >= 120 ? $"{s / 60} minutes" : $"{s} seconds";
     }
 
-    /// <summary>The checker's refusal in one plain line: its first line, no traceback, at most 200 characters, ending
-    /// with a full stop.</summary>
     /// <summary>How the checker's refusal starts when its rules can't be used until Revit is restarted (rule_format/
     /// revalidation.py RESTART_WORDS, UNREADABLE_WORDS, STOPPED_WORDS; test_revalidation pins they match).</summary>
     public static readonly string[] RestartWords =
@@ -215,6 +213,13 @@ public static class CheckFailures
 
     /// <summary>How the checker's refusal starts while it re-validates the zoning rules (project_report/report.py).</summary>
     public const string RevalidatingWords = "Rules being re-validated";
+
+    /// <summary>The re-validating card's cause in fixed words: the worker's line names the rules' paths first and runs
+    /// past <see cref="Plain"/>'s 200 characters (the paths stay behind Copy details).</summary>
+    public const string RevalidatingCause = "The zoning rules are being validated again before Gordium uses them.";
+
+    /// <summary>The checker's refusal in one plain line: its first line, no traceback, at most 200 characters, ending
+    /// with a full stop.</summary>
 
     public static string Plain(string error)
     {

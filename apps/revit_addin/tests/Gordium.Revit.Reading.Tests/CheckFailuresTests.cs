@@ -74,6 +74,7 @@ public sealed class CheckFailuresTests
                                                                 + "Check again in a few minutes: no certificate at x", null), Details);
         Assert.Equal("Gordium is re-validating its rules", again.Title);
         Assert.Equal("Check again in a few minutes.", again.Next);
+        Assert.Equal("The zoning rules are being validated again before Gordium uses them.", again.Words);   // never cut mid-word
         Assert.Equal(FailureAction.TryAgain, again.Action);
         Assert.DoesNotContain("Fix what it says", again.Next, StringComparison.Ordinal);
         Assert.Equal("Facts: zone is missing.", CheckFailures.Of(all[6].E, Details).Words);
