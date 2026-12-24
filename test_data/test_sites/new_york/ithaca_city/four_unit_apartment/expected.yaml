@@ -1038,11 +1038,13 @@ results:
   general.bc_1011_5_4_tread_uniformity: needs_review
   general.bc_1011_6_stair_landings: needs_review
   general.bc_1011_11_stair_handrails: needs_review
-  # GOD-132: the rest of Section 1011, each a person's check (the stair ones on each flight): winders, nosings and
+  # GOD-132: the rest of Section 1011, each a person's check (the stair ones on each flight): winders, nonuniform
+  # risers at a sloping way (1011.5.4.1, its follow-up), nosings and
   # risers, construction, the 12 ft rise, curved and spiral stairways, guards at stairs (1015's own rows check them),
   # the stairway to the roof (four or more stories above grade plane: the count isn't stated here, so it shows), and
   # alternating tread devices, ship's ladders and ladders (none drawn, a person checks)
   general.bc_1011_5_3_winder_treads: needs_review
+  general.bc_1011_5_4_1_nonuniform_height_risers: needs_review
   general.bc_1011_5_5_nosing_and_riser_profile: needs_review
   general.bc_1011_5_5_1_nosing_projection_size: needs_review
   general.bc_1011_5_5_2_nosing_projection_uniformity: needs_review

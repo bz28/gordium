@@ -10689,7 +10689,7 @@
     {
      "book_page": 310,
      "counts": {
-      "flag": 26,
+      "flag": 27,
       "not_for_checking": 3,
       "rules": 5
      },
@@ -10745,6 +10745,14 @@
         "general.bc_1011_5_4_tread_uniformity"
        ],
        "title": "Dimensional uniformity"
+      },
+      {
+       "coverage": "flag",
+       "id": "1011.5.4.1",
+       "rules": [
+        "general.bc_1011_5_4_1_nonuniform_height_risers"
+       ],
+       "title": "Nonuniform height risers"
       },
       {
        "coverage": "flag",
@@ -10966,7 +10974,7 @@
       }
      ],
      "title": "Stairways",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 314,
