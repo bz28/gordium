@@ -95,7 +95,8 @@ internal static class Toggles
     /// Click, so it showed a choice never saved): + on an unticked tick is a click (ticked, one Click), + again nothing;
     /// - on a ticked one is a click, - again nothing; a half-set tick (a code book waiting) is unticked by - with a click,
     /// left as it is by +; + while Space is held is one click, and Space let go adds none. Fails on revert (a plain
-    /// CheckBox: ticked and unticked with no Click; without the press ended: Space let go clicks it back).</summary>
+    /// CheckBox: ticked and unticked with no Click; without the press ended: Space let go clicks it back, or the mouse
+    /// stays held, so a mouse move presses it again and letting go clicks it back).</summary>
     private static void Keys(ClickTick tick)
     {
         var clicks = new List<bool?>();
@@ -126,10 +127,13 @@ internal static class Toggles
         tick.IsChecked = false;
         var held = clicks.Count;
         tick.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space) { RoutedEvent = Keyboard.KeyDownEvent });
+        var began = tick.IsMouseCaptured;                       // Space's press holds the mouse, as a mouse press does
         Press(Key.Add);
+        var kept = tick.IsMouseCaptured;                        // the + ends the press: the mouse let go (review round 3)
         tick.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space) { RoutedEvent = Keyboard.KeyUpEvent });
-        if (tick.IsChecked != true || clicks.Count != held + 1)
-            said.Add($"Space held, +, Space let go: shown {tick.IsChecked?.ToString() ?? "half"}, {clicks.Count - held} clicks (wanted True, 1)");
+        if (!began || kept || tick.IsChecked != true || clicks.Count != held + 1)
+            said.Add($"Space held, +, Space let go: shown {tick.IsChecked?.ToString() ?? "half"}, {clicks.Count - held} clicks (wanted True, 1); " +
+                     $"the press {(began ? "held" : "never held")} the mouse, {(kept ? "still held after +" : "let go by +")}");
         Program.Check(said.Count == 0, "tick: the keyboard's + and - tick and untick it with a Click each time it changes, never without" +
                                        (said.Count == 0 ? "" : $" ({string.Join("; ", said)})"));
     }
