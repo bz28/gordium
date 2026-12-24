@@ -82,11 +82,12 @@ internal static class AnswerSwitch
 
     /// <summary>Setup's one rule for a dropdown (#666, GOD-208): it answers only on a pick in its open list, by a click
     /// or by Enter / F4 / Alt+Up / Alt+Down there (<paramref name="pick"/> is then called, the selection being the pick).
-    /// Any other change of selection is put back as it was and passes nothing on: a WPF ComboBox moves a closed list's
-    /// selection on the arrows, Home, End and the page keys, with or without Shift or Ctrl, on a typed letter (text
-    /// search is turned off), and on the wheel while it has the keyboard, and a Save then wrote an answer nobody chose.
-    /// Closed, those keys and Space open the list instead (any modifier but Alt: a ComboBox opens by itself only on
-    /// Alt+Up / Alt+Down and F4). Call it once the dropdown shows its first selection, in place of a SelectionChanged
+    /// A WPF ComboBox moves a closed list's selection on the arrows, Home, End, Left and Right (with or without Shift or
+    /// Ctrl), on a typed letter (text search is turned off here) and on the wheel while it has the keyboard, and a Save
+    /// then wrote an answer nobody chose. Closed, those keys and Space open the list first, so they never move it (any
+    /// modifier but Alt: a ComboBox opens by itself only on Alt+Up / Alt+Down and F4). Any other change of selection
+    /// (the wheel, a UI Automation Select while the list is closed, one set from code) is put back as it was and passes
+    /// nothing on. Call it once the dropdown shows its first selection, in place of a SelectionChanged
     /// handler of its own.</summary>
     internal static void PickOnly(C.ComboBox combo, Action pick)
     {
