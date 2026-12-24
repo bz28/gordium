@@ -407,6 +407,7 @@ LATER_KEYS = {"space_ratio_open", "space_ratio_no_diagonal", "space_ratio_readin
               "area_use_function_contradict", "area_mechanical_maybe_storage",      # test_routes_net_area.py (GOD-129)
               "area_day_care_not_main", "area_not_occupied_function", "area_unwalled_covered",
               "area_not_occupied_use", "area_exit_function", "area_exit_use",   # (#596 review)
+              "passed_no_way_out",                                                   # test_routes_room_passed.py (GOD-130)
               "stated_not_given", "corridor_fact_not_stated", "corridor_fact_not_read", "not_measured_yet", "readings",
               "room_not_measured", "maybe_kind",
               "exit_access_unclear", "passage_in_ring", "no_room_doors", "no_exit_access",   # test_routes_parts.py

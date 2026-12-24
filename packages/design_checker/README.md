@@ -162,3 +162,10 @@ One line each; every module's own opening comment says more.
   start box's context map; each run as its own short process.
 - `scenarios.py`: the hand-worked scenarios, built, checked and compared with their expected results.
 - `speed.py`: how long a check takes, model by model (`python -m design_checker.speed`).
+- `recorders.py`: what every recorder checks before it writes: an answer lists each law it couldn't use, with why
+  (`dropped_laws`, only where one was), and no recorder (goldens, permit sheets, replays, the eval answers) keeps
+  such an answer. Those that run the checker publish the law certificates first: goldens `--write`, permit sheets
+  `--write`, the permit-model replay and extract, `replay --record-seed`, `call_session --record`, and the
+  apartment, Odyssey and question-count answers publish every missing or stale one; goldens `--check` and permit
+  sheets' `--check` and single run publish only missing ones. The comparison of a Revit result and the near-limit
+  answer read an answer already made: they refuse one with a law dropped and publish nothing.

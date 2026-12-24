@@ -206,7 +206,8 @@ def test_a_room_a_loaded_closet_is_served_through_carries_it_so_its_own_load_isn
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
     k = _space(parts, "k")
     assert "space_occupant_load" not in k["measures"] and not (k.get("readings") or {}).get("space_occupant_load")
-    assert "cl egresses through it (1004.2" in k["not_measured"]["space_occupant_load"]
+    said = k["not_measured"]["space_occupant_load"]       # GOD-130: summed as a door's, waiting on the mezzanine fact
+    assert "cl egresses through it (1004.2" in said or said.startswith("other rooms' egress passes through it (1004.2")
     assert _space(parts, "cl")["measures"]["space_occupant_load"] == pytest.approx(12 / 30)
     desc = _kitchen_closet("classroom", "apartment")                  # the closet's own load not worked out
     parts = measure(desc)["parts"]
@@ -252,8 +253,9 @@ def test_a_load_served_through_a_chain_reaches_every_room_on_it():
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
     s14 = _space(parts, "s14")
-    assert "space_occupant_load" not in s14["measures"] and "cl egresses through it" in s14["not_measured"][
-        "space_occupant_load"]
+    said = s14["not_measured"]["space_occupant_load"]
+    assert "space_occupant_load" not in s14["measures"] and ("cl egresses through it" in said or said.startswith(
+        "other rooms' egress passes through it (1004.2"))
     assert _space(parts, "cl")["measures"]["space_occupant_load"] == pytest.approx(12 / 30)
 
 
@@ -394,7 +396,9 @@ def _check_the_laws_loads(desc, increase, parts):
         for r, e, w in zip(apts, entries, worked):
             p = next(q for q in parts["space"] if q["id"] == r["id"])
             got = _values(p, LOADS[0])
-            if not w or r["pass_through"]:
+            # (GOD-130: a room marked Pass through is summed as a door is: where nobody else on its story passes and
+            # the building rules out a mezzanine and occupied outdoor areas, its own load; else not given, saying why)
+            if not w or (r["pass_through"] and got == []):
                 assert got == [] and p["not_measured"][LOADS[0]], (r["id"], r.get("function"))
                 continue
             assert min(got) == pytest.approx(690 / e["factor"]), r["id"]
@@ -631,6 +635,9 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         # section group 4: a corridor's (asked on the corridor, below: _asked_corridor)
         "CORRIDOR_NOT_RULED_OUT": (ol.CORRIDOR_NOT_RULED_OUT, "mark"),    # Gordium: Other levels reach corridors
         "CORRIDOR_OTHER_LEVELS": (ol.CORRIDOR_OTHER_LEVELS, by_hand),
+        # the statement the model's routes contradict (the 2026-12-21 correctness audit): worked out by hand
+        "CORRIDOR_STATED_CONTRADICTED": (ol.CORRIDOR_STATED_CONTRADICTED.format(rooms="STAIR 2 (S2-1)"), by_hand),
+        "CORRIDOR_STAIR_IN_IT": (ol.CORRIDOR_STAIR_IN_IT, by_hand),
         "CORRIDOR_NO_STORY": (ol.CORRIDOR_NO_STORY, by_hand),
         # the egress UI audit's finding 5: a story waiting on its rooms' functions asks those, never by hand
         "CORRIDOR_NO_FUNCTION": (ol.CORRIDOR_NO_FUNCTION, function),
@@ -638,6 +645,9 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "AREA_OPEN": (ol.AREA_OPEN, model),
         "OWN_ONLY": (ol.OWN_ONLY.format(own="44.3", area=665.0, factor=15, basis="net", why=ROUTES_OPEN), model),
         "EXIT_UNKNOWN": (ol.EXIT_UNKNOWN.format(why=ROUTES_OPEN), model),
+        # GOD-130: a room others pass through whose sum isn't worked out (a door's reason, in the room's words)
+        "PASSED_OPEN": (ol.PASSED_OPEN.format(why=ol.DOOR_ROOMS_OPEN.format(names="k")) + ": " + ol.LOAD_STATED,
+                        by_hand),
     }
     fragments = {"QUESTION", "LOWER", "UPPER", "FUNCTION_STATED", "FUNCTION_FIELD", "FUNCTION_ROOMS", "LOAD_STATED",
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
@@ -653,11 +663,16 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "GREATEST", "GREATEST_WORDS",
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",   # `more` keys; the lower reading's words
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
-                 "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER"}   # a story's count readings' names (rounds 5, 6 of #602)
+                 "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER",   # a story's count readings' names (rounds 5, 6 of #602)
+                 "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
+                 "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY",   # and names
+                 "PASSED_OWN",                                 # a `more` key: the room's own load beside the sum
+                 "PASSED_UNKNOWN"}                             # an aside to a room's own words (who passes unknown)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
-                                        "CORRIDOR_NO_FUNCTION")}
+                                        "CORRIDOR_NO_FUNCTION", "CORRIDOR_STATED_CONTRADICTED",
+                                        "CORRIDOR_STAIR_IN_IT")}
     for why, kind in corridor.values():
         heads = _asked_corridor(why)
         assert heads and not any(h.startswith(("Mark the", "Fix the model")) for h in heads), (why, heads)
@@ -700,7 +715,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
     closet = _space(parts, "s13")["not_measured"]["space_occupant_load"]
-    assert "st egresses through it" in closet
+    assert "st egresses through it" in closet or closet.startswith("other rooms' egress passes through it")  # GOD-130
     assert not any(h.startswith(("Fix the model", "Mark the")) for h in _asked(closet)), closet
 
 
@@ -731,6 +746,87 @@ def test_a_corridor_asks_the_rooms_functions_only_where_they_alone_wait():
     c = parts["corridor"][0]
     assert c["not_measured"]["corridor_occupant_load"] == occupant_load.CORRIDOR_NO_STORY
     assert "corridor_occupant_load" not in c["more"]
+
+
+def _corridor_story(placed=("s",), stair_is_exit=False, own_door_out=False, lobby=False, passage=False,
+                    not_placed=False):
+    """One story: a room A (690 sf, business), a stair room S, a corridor C with A's door and C's exterior exit door
+    at discharge, S joined to C by a door (or a room separation line, `passage`), or through a lobby L with no door out
+    (`lobby`); the routes placing other stories' occupants in `placed` (each door's other_levels); S with an exterior
+    exit door of its own (`own_door_out`) or none; the stairs not placed (`not_placed`)."""
+    other = {"rooms": list(placed), "placed": list(placed), "above": [["L2"]], "below": [], "unplaced": [],
+             "one_way": True, "beside": []}
+
+    def door(i, sides, kind=None):
+        return {"id": i, "name": i, "within": "L1", "measures": {}, "not_measured": {},
+                "more": {"sides": list(sides), "exit_kind": kind, "egress_through": {
+                    "may": [], "must": [], "outside": [], **({"other_levels": other} if placed else {})}}}
+    doors = [door("d1", ("a", "c")), door("d2", ("c", "outside"), "exterior_at_discharge")]
+    passages = []
+    if lobby:
+        doors += [door("d3", ("s", "l")), door("d5", ("l", "c"))]
+    elif passage:
+        passages.append({"rooms": ["s", "c"], "line": []})
+    else:
+        doors.append(door("d3", ("s", "c")))
+    if own_door_out:
+        doors.append(door("d4", ("s", "outside"), "exterior_at_discharge"))
+    holds = lambda v: {"not_measured": {"space_holds_stairs": "the stairs aren't placed"}, "measures": {}} \
+        if not_placed else {"not_measured": {}, "measures": {"space_holds_stairs": v}}
+    def space(i, name, area, exit_=False, stairs=False):
+        h = holds(stairs)
+        return {"id": i, "name": name, "within": "L1", "not_measured": h["not_measured"],
+                "measures": {**h["measures"], "space_is_exit": exit_, **({"space_floor_area": area} if area else {})}}
+    spaces = [space("a", "A", 690.0), space("s", "STAIR (S-1)", None, stair_is_exit, True)]
+    if lobby:
+        spaces.append(space("l", "L", None))
+    parts = {"story": [{"id": "L1", "measures": {"story_gross_floor_area": 1800.0}, "not_measured": {}}],
+             "space": spaces,
+             "corridor": [{"id": "c", "name": "C", "within": "L1", "measures": {}, "not_measured": {}, "more": {}}],
+             "means_of_egress_door": doors}
+    desc = {"rooms": [{"id": "a", "function": "business"}, {"id": "s"}, {"id": "c", "use": "corridor"}]
+            + ([{"id": "l"}] if lobby else []), "passages": passages}
+    return parts, desc
+
+
+def test_a_stated_no_the_model_contradicts_isnt_taken_for_that_corridor():
+    """The 2026-12-21 correctness audit: the twelve-unit apartment states no other level's occupants reach its
+    corridors, while the routes place Stair 2's (a room holding the stair, no door of its own outside) beside the first
+    floor's corridor C-1; the corridor's load was still bounded by its own story's (0 to 21), so Table 1020.3 said
+    "36 in needed" where 44 may apply. Where the routes show other stories' occupants may come into a corridor (a
+    placed room reaching it by doors, passages or a lobby with no exterior exit door; a stair standing in it), the
+    statement isn't taken there: the load isn't worked out, saying so as a may (its rows need review, never a pass on
+    the story's bound). Review rounds 1 and 2: passages, lobbies and a stair in the corridor count; stairs not placed,
+    a room with its own exterior exit door, or nothing placed leave the statement standing."""
+    for kwargs, rooms in (({}, "STAIR (S-1)"), ({"passage": True}, "STAIR (S-1)"), ({"lobby": True}, "STAIR (S-1)"),
+                          ({"stair_is_exit": True}, "STAIR (S-1)"),
+                          ({"placed": ("c",), "stair_is_exit": True}, None)):
+        parts, desc = _corridor_story(**kwargs)
+        occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
+        c = parts["corridor"][0]
+        assert c["not_measured"].get("corridor_occupant_load") == (
+            occupant_load.CORRIDOR_STAIR_IN_IT if rooms is None else      # a stair standing in it (round 3)
+            occupant_load.CORRIDOR_STATED_CONTRADICTED.format(rooms=rooms)), kwargs
+        assert "corridor_occupant_load" not in c.get("readings", {}), kwargs
+    for kwargs in ({"own_door_out": True}, {"not_placed": True}, {"placed": ()}):   # the statement stands: bounded
+        parts, desc = _corridor_story(**kwargs)
+        parts["space"][1]["measures"]["space_is_exit"] = True              # (no load of its own: the story's known)
+        occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
+        c = parts["corridor"][0]
+        assert [r["value"] for r in c["readings"]["corridor_occupant_load"]][0] == 0, kwargs
+    # a corridor beyond one with no door out, joined by a room separation line (Revit's corridor in segments): the
+    # walk goes on through C into C2, where the door out is (review round 3)
+    parts, desc = _corridor_story()
+    parts["means_of_egress_door"][1]["more"]["sides"] = ["c2", "outside"]
+    parts["corridor"].append({"id": "c2", "name": "C2", "within": "L1", "measures": {}, "not_measured": {}, "more": {}})
+    desc["rooms"].append({"id": "c2", "use": "corridor"})
+    desc["passages"].append({"rooms": ["c", "c2"], "line": []})
+    occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
+    assert [c["not_measured"].get("corridor_occupant_load") for c in parts["corridor"]] == \
+        [occupant_load.CORRIDOR_STATED_CONTRADICTED.format(rooms="STAIR (S-1)")] * 2
+    parts, desc = _corridor_story()                                  # not stated: asked, as before
+    occupant_load.apply(parts, desc, FACTORS, {})
+    assert parts["corridor"][0]["not_measured"]["corridor_occupant_load"] == occupant_load.CORRIDOR_NOT_RULED_OUT
 
 
 # ---- the ceiling on a load not worked out (occupant_load._bounds; docs/decisions/2026-11-26_occupant_load_upper_bound.md)
@@ -1071,6 +1167,9 @@ def test_a_porch_is_no_room_of_the_loads_so_it_never_hides_a_room_unseen():
     law = {"scope": code_scope.BUILDING, "folder": str(NY), "rules": []}
     desc = description(rooms, doors)
     desc["story_outlines"] = [{"level": "L1", "outer": rect(-0.5, -0.5, 20.5, 20.5), "inner": rect(0, 0, 20, 20)}]
+    # (GOD-130: the porch's people may come in through the living room (1004.7) unless the building says no outdoor
+    # area is occupied: stated so here, the living room's load is its own)
+    desc["building"] = {"occupied_outdoor_areas": False, "mezzanines": False}
     got = egress._measured(law, desc, {})
     story = got["parts"]["story"][0]
     assert story["measures"][occupant_load.SEATING_STORY] is False
@@ -1261,7 +1360,10 @@ def test_a_vestibule_holds_no_load_of_its_own():
     desc = _vestibule_story()
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, None)
-    assert "a vestibule" in _space(parts, "v")["not_measured"]["space_occupant_load"]
+    said = _space(parts, "v")["not_measured"]["space_occupant_load"]
+    # GOD-130: the library's occupants may leave through the stair into the vestibule, so its 1004.2 load carries
+    # theirs (summed as a door's; here waiting on the mezzanine fact): never 0 for want of its own
+    assert "a vestibule" in said or said.startswith("other rooms' egress passes through it (1004.2")
     (story,) = parts["story"]                     # the story's load worked out (the kitchen's), never left open
     assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
         "story_occupant_load"), story["not_measured"].get("story_occupant_load")
@@ -1452,9 +1554,14 @@ def _applied(desc, building=None):
 
 
 def test_the_routes_measured_a_room_has_its_load_as_before():
-    parts = _applied(_restaurant(s={"function": "business"}))
+    """The dining room's own load is 40 (600 / 15 net); the kitchen and the stair room open only into it, so its
+    1004.2 load carries theirs too (GOD-130, review round 1, finding 6: before, 40 alone): at the least 40 + 400 / 200
+    + 100 / 150 = 42.667, by hand, once the building rules out a mezzanine and occupied outdoor areas."""
+    parts = _applied(_restaurant(s={"function": "business"}), {"occupant_load_increased": False, "mezzanines": False,
+                                                                "occupied_outdoor_areas": False})
     d = _space(parts, "d")
-    assert d["measures"]["space_occupant_load"] == 40.0
+    low, high = [r["value"] for r in d["readings"]["space_occupant_load"]]
+    assert low == pytest.approx(40 + 400 / 200 + 100 / 150) and high >= low
     assert occupant_load.OWN_LOAD not in d["more"]
 
 
@@ -1874,3 +1981,253 @@ def test_a_story_of_two_gross_uses_at_different_factors_is_gordiums_reading_to_c
     parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("business", "business"))
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
     assert "story_occupant_load" not in (parts["story"][0].get("rests_on") or {})
+
+
+def test_a_room_others_pass_through_carries_their_loads_once_no_other_story_can_come(  # GOD-130
+        ):
+    """1004.2's cumulative load, summed (GOD-130): with the stairs, ramps and ladders listed as none (no other story's
+    occupants can arrive), the kitchen (100 sq ft, classroom, 20 net: 5) carries the closet served through it (12 sq
+    ft, exhibit gallery, 30 net: 0.4): 5.4, one value (both net factors, so its two bounds agree). With a stair that
+    may stand anywhere and another level listed, the same: another story's occupants are never added to a room's own
+    load (1004.2.3; the orchestrator, 2026-12-21, withdrawing review round 3's strict reading)."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    assert _space(parts, "k")["more"]["passed_by"] == {"may": ["cl"], "must": ["cl"], "outside": []}
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})     # another level a stair may come from
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
+
+
+def test_a_room_others_pass_through_waits_on_the_mezzanine_fact_as_a_door_does():
+    """The sum is a door's (occupant_load._door_bounds): a mezzanine not ruled out may add its occupants (1004.2.2),
+    so it isn't worked out, the reason in the room's words."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    got = _space(parts, "k")["not_measured"]["space_occupant_load"]
+    assert got.startswith("other rooms' egress passes through it (1004.2") and "the room's occupant load isn't" in got
+    assert "door" not in got.split("(1004.2.2)")[0].replace("mezzanine", "")
+
+
+def test_a_room_others_walk_through_unmarked_carries_their_loads_too():
+    """Review round 1, finding 6 (on main before GOD-130, confirmed by two skeptics): a kitchen not marked Pass through,
+    with a closet of its own load opening only into it, gave its own load alone (5), below 1004.2's cumulative load:
+    now it carries the closet's too (5 + 12 / 30 = 5.4), as a marked one does."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    k = next(r for r in desc["rooms"] if r["id"] == "k")
+    k["pass_through"] = False
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
+
+
+def test_a_room_passed_through_by_one_with_no_function_asks_that_function_once():
+    """Review round 1, finding 5: the sum waits on a room's function: the reason asks for that function, once, at
+    its end, never also for the load by hand."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    cl = next(r for r in desc["rooms"] if r["id"] == "cl")
+    cl.update(use="other", function=None)
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    got = _space(parts, "k")["not_measured"]["space_occupant_load"]
+    assert got.endswith(occupant_load.STORY_FUNCTION) and occupant_load.LOAD_STATED not in got
+
+
+def test_another_storys_people_are_never_added_to_a_rooms_own_load():
+    """1004.2.3: "Other than for the egress components designed for convergence in accordance with Section 1005.6, the
+    occupant load from separate stories shall not be added" (1005.6 sizes the converging components' capacity, the
+    doors' loads, never a room's own occupant load). The kitchen, not marked Pass through, its closet's egress through
+    it, on a story of two levels where a stair may stand anywhere: 5 + 0.4 = 5.4, this story's rooms alone (review
+    round 3's strict reading withdrawn by the orchestrator, 2026-12-21)."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    k = next(r for r in desc["rooms"] if r["id"] == "k")
+    k["pass_through"] = False
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
+
+
+def test_who_passes_not_known_holds_a_room_others_may_pass_never_one_of_one_door():
+    """Review round 4 (to be confirmed by two skeptics): where the routes can't say who passes through a room (a door
+    marked an exit enclosure whose exit names neither room it joins), a room with more than one door may be passed
+    through, so its own load alone isn't given, saying why; a room of one door is passed through by no one, its own
+    load stands."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    kc = next(d for d in desc["doors"] if d["id"] == "kc")
+    kc.update(exit_kind="exit_enclosure", exit_id="stair9")
+    parts = measure(desc)["parts"]
+    k, cl = _space(parts, "k"), _space(parts, "cl")
+    assert "passed_by_why" in k["more"] and cl["more"]["passed_by"] == {"may": [], "must": [], "outside": []}
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    k, cl = _space(parts, "k"), _space(parts, "cl")
+    assert "space_occupant_load" not in k["measures"] and not (k.get("readings") or {}).get("space_occupant_load")
+    assert k["not_measured"]["space_occupant_load"]          # said why (the routes' own words, or the sum's)
+
+def test_a_one_level_model_says_no_other_story():
+    """Review round 2, wording (confirmed by two skeptics): one level listed, no stairs list: no other story can send
+    anyone, so no "another story's occupants" words, as the doors read it; the kitchen's load is summed."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    k = next(r for r in desc["rooms"] if r["id"] == "k")
+    k["pass_through"] = False
+    parts = measure(desc)["parts"]
+    assert _space(parts, "k")["more"]["passed_by"] == {"may": ["cl"], "must": ["cl"], "outside": []}
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
+
+
+def test_a_rooms_own_figure_is_dropped_where_who_passes_isnt_known():
+    """Review round 4: _passed_loads itself: a room with its own load given, whose routes can't say who passes through
+    it (`passed_by_why`, more than one way through), gives it no more: not worked out, saying why."""
+    p = {"id": "k", "name": "k", "measures": {"space_occupant_load": 5.0}, "not_measured": {},
+         "more": {"passed_by_why": "the room c is beside the exit door kc, whose exit ('stair9') is neither room"}}
+    occupant_load._passed_loads([p], {"k": (5.0, 5.0)}, {"k": "k"}, "no share", {}, {}, {})
+    assert "space_occupant_load" not in p["measures"]
+    assert p["not_measured"]["space_occupant_load"] == occupant_load.PASSED_OPEN.format(
+        why=p["more"]["passed_by_why"]) + ": " + occupant_load.LOAD_STATED
+
+
+def test_a_room_marked_pass_through_on_a_story_not_all_read_is_never_its_own_load_alone():
+    """Review round 5 (confirmed by two skeptics): k marked Pass through, one door read; b opens only into k by a
+    passage drawn off the rooms' outlines (not read: the story's routes aren't measured). The unread passage may be
+    the way others pass: k's own load (5) alone was given; now it isn't worked out."""
+    desc = description([CORRIDOR, room("k", rect(10, 6.5, 20, 16.5), use="other", lockable=False, pass_through=True,
+                                       function="classroom"),
+                        room("b", rect(10, 17, 20, 27), use="other", lockable=False, function="classroom")],
+                       [EXIT, door("kc", (15, 6.25), (1, 0), ("k", "c"))],
+                       passages=[(("k", "b"), [(30, 40), (31, 40)])])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert "space_occupant_load" not in k["measures"] and not (k.get("readings") or {}).get("space_occupant_load")
+    assert k["not_measured"]["space_occupant_load"]
+
+
+def test_a_room_an_outdoor_areas_people_may_come_in_through_is_held_as_its_door_is():
+    """Review round 6 (two skeptics): a classroom with a patio door of its own (not an exit) and only the corridor
+    beyond: an occupied outdoor area's people may come in through it (1004.7), so where the building doesn't rule
+    them out its own load alone isn't given (the doors on the route are held the same way); ruled out, it is."""
+    desc = description([CORRIDOR, room("k", rect(10, 6.5, 20, 16.5), use="other", lockable=False,
+                                       function="classroom")],
+                       [EXIT, door("kc", (15, 6.25), (1, 0), ("k", "c")),
+                        door("pat", (20.25, 11), (0, 1), ("k", "outside"))])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    assert "k" in _space(parts, "k")["more"]["passed_by"]["outside"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False})
+    k = _space(parts, "k")
+    assert "space_occupant_load" not in k["measures"] and not (k.get("readings") or {}).get("space_occupant_load")
+    assert "1004.7" in k["not_measured"]["space_occupant_load"]
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5)
+
+
+def test_a_summed_figure_is_never_given_where_the_storys_routes_arent_measured():
+    """Round 6 (a backstop pinned on its own): an empty passer list on a story whose routes aren't measured gives no
+    summed figure; the room's words and the routes' reason stand, said once."""
+    from model_measurement.routes import ROUTES_NOT_MEASURED
+    why = "the story's routes aren't measured: x"
+    p = {"id": "k", "name": "k", "measures": {}, "not_measured": {"space_occupant_load": "its own load: " + why},
+         "more": {"passed_by": {"may": [], "must": [], "outside": []}, ROUTES_NOT_MEASURED: why}}
+    occupant_load._passed_loads([p], {"k": (5.0, 5.0)}, {"k": "k"}, "no share", {}, {}, {})
+    assert "space_occupant_load" not in p["measures"]
+    assert p["not_measured"]["space_occupant_load"] == "its own load: " + why
+
+
+def test_a_lone_room_with_a_patio_door_says_the_outdoor_area_never_others_passing():
+    """Review round 7: one classroom, its exit door and a patio door, nobody passing through: held for the outdoor
+    area's people (1004.7) in the door's own words, never "other rooms' egress passes through it"; outdoor areas
+    stated unoccupied, it is no room others pass through and its own load stands as before."""
+    desc = description([room("k", rect(0, 0, 20, 10), use="other", lockable=False, function="classroom",
+                             name="Classroom 101")],
+                       [door("x", (-0.25, 5), (0, 1), ("k", "outside"), exit_id="A"),
+                        door("pat", (20.25, 5), (0, 1), ("k", "outside"))])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False})
+    said = _space(parts, "k")["not_measured"]["space_occupant_load"]
+    assert "1004.7" in said and "other rooms' egress passes through it" not in said
+    assert "Classroom 101" in said                                    # (a room's name keeps its capital letter)
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(200 / 20)
+
+
+def test_who_passes_differs_only_by_rooms_that_bring_someone_exit_rooms_left_out():
+    """Review rounds 3 and 4 of #598: the room's own load beside 1004.2's sum says whether those who may pass differ
+    from those who must (the sheets then say the two readings are who passes, not 1004.5.1's increase). A stair S
+    discharging through the room (in the routes' `may`, never their `must`; an exit, so never in the sum) and a closet
+    of no load that may pass are no difference; a loaded room that may but needn't pass is."""
+    from design_checker.occupant_load import MEZZANINES, OUTDOOR, PASSED_OWN, _passed_loads
+
+    def who(may, must, own):
+        p = {"id": "k", "measures": {}, "not_measured": {}, "more": {"passed_by": {"may": may, "must": must}}}
+        _passed_loads([p], {"k": (5.0, 14.3), **own}, {}, "no share", {MEZZANINES: False, OUTDOOR: False}, {}, None,
+                      exit_ids=frozenset({"S"}))
+        return p["more"][PASSED_OWN]["who"]
+    d = {"d": (5.0, 14.3)}
+    assert who(["S", "d"], ["d"], d) is False                       # the stair: an exit room, not who differs
+    assert who(["cl", "d"], ["d"], {**d, "cl": (0.0, 0.0)}) is False   # the closet adds no one
+    assert who(["d", "m"], ["d"], {**d, "m": (2.0, 3.0)}) is True    # m may pass, bringing 2 to 3: who differs
+
+
+def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ruled_out():
+    """Review round 5 of #598: a classroom marked passed through (200 sq ft, 20 net: 10), nobody else passing, and
+    1004.5.1's increased load not ruled out: the higher reading, 200 / 7 = 28.6, is the increase, and the room has no
+    gross factor. Its reason says so, never only "the story's area outside every room its gross factor counts"."""
+    desc = description([room("k", rect(0, 0, 20, 10), use="other", lockable=False, function="classroom",
+                             name="Classroom 101", pass_through=True)],
+                       [door("x", (-0.25, 5), (0, 1), ("k", "outside"), exit_id="A")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert _values(k, "space_occupant_load") == pytest.approx([10, 200 / 7])
+    said = k["not_measured"]["space_occupant_load"]
+    assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: at one occupant per "
+                           "7 sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, "
+                           "the story's area outside every room)"), said    # both causes, never one "or" the other
+
+
+@pytest.mark.parametrize("words", [occupant_load.NO_LOAD.format(use="toilet"), occupant_load.VESTIBULE_LOAD],
+                         ids=["toilet", "vestibule"])
+def test_a_room_of_no_load_on_a_story_whose_routes_arent_measured_says_who_passes_isnt_known_once_and_plainly(words):
+    """Round 3 review of #598 (two skeptics): a toilet with no function (none of its own) on a story whose routes aren't
+    measured. Others may pass through it (1004.2), and who isn't known: its words say so plainly, never "(the sum: "
+    with the routes' whole reason, which the story's line already gives; said once. The permit sheet then prints its
+    own load only, 0, NEEDS REVIEW (never a plain 0 while the check says the sum isn't worked out). Round 4: a
+    vestibule (none of its own, its own words) the same."""
+    from model_measurement.routes import ROUTES_NOT_MEASURED
+    from permit_sheets import building
+    why = "the story's routes aren't measured: the room Commercial Kitchen (7) isn't read, (a long list)"
+    p = {"id": "t", "name": "Men", "measures": {}, "not_measured": {"space_occupant_load": words},
+         "more": {"passed_by_why": why, ROUTES_NOT_MEASURED: why}}
+    for _ in range(2):                                     # twice: said once
+        occupant_load._passed_loads([p], {"t": (0.0, 0.0)}, {"t": "Men"}, "no share", {}, {}, {})
+    said = p["not_measured"]["space_occupant_load"]
+    assert said == words + " (" + occupant_load.PASSED_UNKNOWN + "the story's routes aren't measured)", said
+    assert "(the sum: " not in said and "Commercial Kitchen" not in said
+    row = building.room_load(p)
+    assert (row["load"], row["status"], row["note"]) == (0, building.NR, building.OWN_ONLY)
+    assert building.load_words(row) == "0 own: NEEDS REVIEW"
