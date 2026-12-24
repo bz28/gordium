@@ -2102,9 +2102,11 @@ _repo_file_names: set[str] | None = None
 # Names that are no file of the repo's own: made by tools as they run (Python's caches, pip's egg-info, the add-in's
 # build and test folders, hidden files such as a publish's lock), and what `python -m rule_format publish` writes (the
 # 7_published_rulebooks folders while rules are draft, their certificates). The walk below skips them, and so do the
-# the names every walk of the repo leaves out (GENERATED_NAMES, PUBLISHED_SUFFIX, GENERATED_SUFFIXES, generated_name)
+# folder listings a published law's certificate keeps (rule_format/published.py). The names every walk of the repo leaves out (GENERATED_NAMES, PUBLISHED_SUFFIX, GENERATED_SUFFIXES, generated_name, and
+# what an editor or Office writes beside a file it has open: OFFICE_SUFFIXES, open_beside, GOD-191)
 # live in watched.py, which imports nothing of Gordium's: the worker looks at its files before it loads any of them
-from .watched import GENERATED_NAMES, GENERATED_SUFFIXES, PUBLISHED_SUFFIX, generated_name  # noqa: E402,F401
+from .watched import (GENERATED_NAMES, GENERATED_SUFFIXES, OFFICE_SUFFIXES, PUBLISHED_SUFFIX,  # noqa: E402,F401
+                      generated_name, open_beside)
 
 
 # What a publish's fresh compile records (rule_format/published.py): every name _in_repo was asked, with its answer.
