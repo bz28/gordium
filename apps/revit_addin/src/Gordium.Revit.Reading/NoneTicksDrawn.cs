@@ -20,6 +20,11 @@ public static class NoneTicksDrawn
     /// beside "These are all the guards and handrails", never counted as a guard on no stair.</summary>
     public const string StairRailing = "stair_railing";
 
+    /// <summary>An element in Railings that isn't a Revit Railing (in-place or a family, GOD-82): the checker's reader
+    /// takes it as a stair candidate, never a guard (RevitInterior's StairsOf), so it is listed apart, said not measured,
+    /// and never counted as a guard (review round 2 of #659: it was headed as a guard).</summary>
+    public const string UnreadRailing = "railing_unread";
+
     /// <summary>The ticks this applies to: the description's own lists (stairs, doors, guards).</summary>
     public static IReadOnlyList<MarkDefinition> Ticks { get; } = [Marks.NoStairs, Marks.NoDoors, Marks.NoGuards];
 

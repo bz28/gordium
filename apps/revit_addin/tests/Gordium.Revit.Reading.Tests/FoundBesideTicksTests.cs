@@ -36,7 +36,7 @@ public sealed class FoundBesideTicksTests
         Railing(NoneTicksDrawn.Guard, "g1", "Level 3", 20),
         Railing(NoneTicksDrawn.StairRailing, "h1", "Level 1", 0),
         Railing(NoneTicksDrawn.StairRailing, "h2", "Level 2", 10),
-        Railing(NoneTicksDrawn.Guard, "inplace", "Level 2", 10) with { NotRevit = true },
+        Railing(NoneTicksDrawn.UnreadRailing, "inplace", "Level 2", 10) with { NotRevit = true },
     ];
 
     private static MoreFact Fact(RevitModel model, MarkDefinition tick, SetupDraft? draft = null)
@@ -80,13 +80,14 @@ public sealed class FoundBesideTicksTests
         var found = Fact(Model(Drawn), Marks.AllGuards).Found;
         Assert.NotNull(found);
         // named by where they are, as the checker reads them: a railing on a stair may be its handrail or a guard along it
-        Assert.Equal([FoundBesideTicks.OnStairHeading, FoundBesideTicks.OtherHeading], found!.Groups.Select(g => g.Heading));
+        Assert.Equal([FoundBesideTicks.OnStairHeading, FoundBesideTicks.OtherHeading, FoundBesideTicks.UnreadHeading], found!.Groups.Select(g => g.Heading));
         Assert.Equal(["Level 1", "Level 2"], found.Groups[0].Levels.Select(l => l.Level));
-        Assert.Equal(["inplace", "g1"], found.Groups[1].Levels.SelectMany(l => l.Elements).Select(e => e.UniqueId));
-        Assert.Equal("Gordium found 2 railings on a stair and 2 other railings.", FoundBesideTicks.Words(found));
-        // an in-place or family railing is listed, said not measured, and never counted as a guard
-        var inplace = found.Groups[1].Levels[0];
-        Assert.Equal("Guard 42\" (not a Revit railing: not measured)", FoundBesideTicks.Line(inplace.Elements.Single(), inplace, stair: false));
+        Assert.Equal(["g1"], found.Groups[1].Levels.SelectMany(l => l.Elements).Select(e => e.UniqueId));
+        Assert.Equal("Gordium found 2 railings on a stair and 1 other railing, and 1 railing it doesn't measure.", FoundBesideTicks.Words(found));
+        // an in-place or family railing is listed apart (never headed as a guard: review round 2), said not measured,
+        // and never counted as a guard
+        var inplace = found.Groups[2].Levels[0];
+        Assert.Equal("Handrail - Pipe (not a Revit railing: not measured)", FoundBesideTicks.Line(inplace.Elements.Single(), inplace, stair: false));
         Assert.Equal(1, NoneTicksDrawn.Of(Model(Drawn))[Marks.NoGuards.Guid]);
         // a railing on a stair is never counted as a guard on no stair: with only those drawn, "no guards" is still asked
         var handrailsOnly = Model([Stair("s1", "Level 1", 0), Railing(NoneTicksDrawn.StairRailing, "h1", "Level 1", 0)]);
@@ -144,15 +145,21 @@ public sealed class FoundBesideTicksTests
         Assert.Contains("Level = level?.Name, LevelElevation = level?.Elevation", marks, StringComparison.Ordinal);
         // on a stair as the stair read takes it (StairReader.OnStair): a stair's own railings, or hosted by any stair,
         // sketched ones too (orchestrator review of #659: only a Revit Stairs host was read as a stair)
-        Assert.Contains("ownRailings.Contains(r.Id) || r.HasHost && doc.GetElement(r.HostId)?.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs", marks, StringComparison.Ordinal);
+        Assert.Contains("ownRailings.TryGetValue(r.Id, out var own) ? own", marks, StringComparison.Ordinal);
+        Assert.Contains("r.HasHost && doc.GetElement(r.HostId) is { Category.BuiltInCategory: BuiltInCategory.OST_Stairs } host ? host : null;", marks, StringComparison.Ordinal);
         Assert.Contains("Feature(OnStair(r) ? NoneTicksDrawn.StairRailing : NoneTicksDrawn.Guard, r, notRevit: false)", marks, StringComparison.Ordinal);
-        Assert.Contains(": Feature(NoneTicksDrawn.Guard, e, notRevit: true));", marks, StringComparison.Ordinal);
+        Assert.Contains(": Feature(NoneTicksDrawn.UnreadRailing, e, notRevit: true));", marks, StringComparison.Ordinal);
+        // a railing on a multistory stair repeats with it (review round 2)
+        Assert.Contains("kind == NoneTicksDrawn.StairRailing && e is Railing on && StairOf(on) is { } stair ? Repeats(stair)", marks, StringComparison.Ordinal);
         // a stair sketched the old way is measured (RevitInterior.LegacySketched), so never said "not measured"
         Assert.Contains("notRevit: e is not Stairs && !RevitInterior.LegacySketched(doc, e)", marks, StringComparison.Ordinal);
         Assert.Contains("BuiltInParameter.STAIRS_BASE_LEVEL_PARAM", marks, StringComparison.Ordinal);
         // each named as Setup names an element, by its Mark, else its type and id: never four stairs all "Stair" (live check)
         Assert.Contains("FoundName(e), e.Category?.Name", marks, StringComparison.Ordinal);
         Assert.Contains("? ElementNames.Of(e.Category?.Name, e.Name, null, mark, e.Id.Value)", marks, StringComparison.Ordinal);
+        // no Mark: its type and Revit's id, so two of one type are told apart (review round 2: the branch was unpinned)
+        Assert.Contains(": $\"{ElementNames.Of(e.Category?.Name, e.Name, null, null, e.Id.Value)}, id {e.Id.Value.ToString(CultureInfo.InvariantCulture)}\";", marks, StringComparison.Ordinal);
+        Assert.Equal("Stair: Stair", ElementNames.Of("Stairs", "Stair", null, null, 341207));
         Assert.Equal("Stair S1-1", ElementNames.Of("Stairs", "Stair", null, "S1-1", 341207));
         // a multistory stair's reach as the stair read finds it (review round 3): never a one-storey stair's own top
         Assert.Contains("BuiltInParameter.STAIRS_MULTISTORY_TOP_LEVEL_PARAM", marks, StringComparison.Ordinal);

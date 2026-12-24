@@ -553,7 +553,7 @@ internal sealed class MoreFactsStep : ISetupStep
     internal static string FoundShutKey(MarkDefinition tick) => "facts.found.shut:" + tick.Guid.ToString("N");
 
     /// <summary>The list beside a "These are all …" tick (GOD-82): "Gordium found 3 stairs: 2 on Level 1, 1 on Level 2"
-    /// (folds the list), then each kind (stairs; guards, then handrails) by level, bottom up, each element with Show (it
+    /// (folds the list), then each kind (stairs; railings on a stair, other railings, then those not measured) by level, bottom up, each element with Show (it
     /// is selected and zoomed to in Revit), each level with Show all; then that the answer is the architect's.</summary>
     private W.UIElement FoundPanel(FoundList found)
     {

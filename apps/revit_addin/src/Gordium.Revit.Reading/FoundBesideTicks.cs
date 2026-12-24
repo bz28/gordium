@@ -48,6 +48,7 @@ public static class FoundBesideTicks
     public const string StairsHeading = "Stairs";
     public const string OnStairHeading = "Railings on a stair (handrails, or guards along it)";
     public const string OtherHeading = "Other railings (guards)";
+    public const string UnreadHeading = "Railings Gordium doesn't measure (in-place or families)";
 
     /// <summary>Said beside a stair or railing Gordium's read doesn't measure.</summary>
     public const string NotReadStairWords = "not a Revit stair: not measured";
@@ -90,7 +91,8 @@ public static class FoundBesideTicks
         return new Dictionary<Guid, FoundList>
         {
             [Marks.AllStairs.Guid] = List(Marks.AllStairs, Group(NoneTicksDrawn.Stair, StairsHeading)),
-            [Marks.AllGuards.Guid] = List(Marks.AllGuards, Group(NoneTicksDrawn.StairRailing, OnStairHeading), Group(NoneTicksDrawn.Guard, OtherHeading)),
+            [Marks.AllGuards.Guid] = List(Marks.AllGuards, Group(NoneTicksDrawn.StairRailing, OnStairHeading), Group(NoneTicksDrawn.Guard, OtherHeading),
+                                          Group(NoneTicksDrawn.UnreadRailing, UnreadHeading)),
         };
     }
 
@@ -138,9 +140,11 @@ public static class FoundBesideTicks
         }
         var onStair = list.Groups.FirstOrDefault(g => g.Heading == OnStairHeading)?.Count ?? 0;
         var other = list.Groups.FirstOrDefault(g => g.Heading == OtherHeading)?.Count ?? 0;
-        if (onStair == 0 && other == 0)
+        var unread = list.Groups.FirstOrDefault(g => g.Heading == UnreadHeading)?.Count ?? 0;
+        if (onStair == 0 && other == 0 && unread == 0)
             return "Gordium found no railing drawn in the model.";
-        return $"Gordium found {Many(onStair, "railing", "railings")} on a stair and {Many(other, "other railing", "other railings")}.";
+        var said = $"Gordium found {Many(onStair, "railing", "railings")} on a stair and {Many(other, "other railing", "other railings")}";
+        return unread == 0 ? said + "." : $"{said}, and {Many(unread, "railing", "railings")} it doesn't measure.";
     }
 
     private static string Many(int n, string one, string many) =>

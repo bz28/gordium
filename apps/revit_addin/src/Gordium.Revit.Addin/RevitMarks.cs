@@ -120,9 +120,15 @@ internal static class RevitMarks
             var stairs = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Stairs).WhereElementIsNotElementType()
                 .Where(e => !e.ViewSpecific).ToList();
             // a stair's own railings (Revit's associated railings), as the stair read lists them (StairReader.OnStair)
-            var ownRailings = stairs.OfType<Stairs>().SelectMany(s => s.GetAssociatedRailings()).ToHashSet();
-            bool OnStair(Railing r) =>
-                ownRailings.Contains(r.Id) || r.HasHost && doc.GetElement(r.HostId)?.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs;
+            var ownRailings = new Dictionary<ElementId, Element>();
+            foreach (var s in stairs.OfType<Stairs>())
+                foreach (var id in s.GetAssociatedRailings())
+                    ownRailings.TryAdd(id, s);
+            // the stair a railing is on: one of a stair's own railings, or hosted by any stair (sketched ones too)
+            Element? StairOf(Railing r) =>
+                ownRailings.TryGetValue(r.Id, out var own) ? own
+                : r.HasHost && doc.GetElement(r.HostId) is { Category.BuiltInCategory: BuiltInCategory.OST_Stairs } host ? host : null;
+            bool OnStair(Railing r) => StairOf(r) is not null;
             Level? LevelOf(BuiltInParameter p, Element e) =>
                 e.get_Parameter(p)?.AsElementId() is { } id && Set(id) ? doc.GetElement(id) as Level : null;
             // a multistory stair, as the stair read finds one (its copies aren't read yet: StairReader's blockers), and the
@@ -152,7 +158,9 @@ internal static class RevitMarks
             DrawnFeature Feature(string kind, Element e, bool notRevit)
             {
                 var level = doc.GetElement(LevelId(e)) as Level;
-                var (multistory, reaches) = kind == NoneTicksDrawn.Stair ? Repeats(e) : (false, null);
+                // a railing on a multistory stair repeats with it (review round 2 of #659): its stair's reach
+                var (multistory, reaches) = kind == NoneTicksDrawn.Stair ? Repeats(e)
+                    : kind == NoneTicksDrawn.StairRailing && e is Railing on && StairOf(on) is { } stair ? Repeats(stair) : (false, null);
                 return new(kind, e.UniqueId, FoundName(e), e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
                 {
                     Level = level?.Name, LevelElevation = level?.Elevation,
@@ -166,7 +174,7 @@ internal static class RevitMarks
             foreach (var e in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_StairsRailing).WhereElementIsNotElementType()
                          .Where(e => !e.ViewSpecific))
                 list.Add(e is Railing r ? Feature(OnStair(r) ? NoneTicksDrawn.StairRailing : NoneTicksDrawn.Guard, r, notRevit: false)
-                                        : Feature(NoneTicksDrawn.Guard, e, notRevit: true));
+                                        : Feature(NoneTicksDrawn.UnreadRailing, e, notRevit: true));
             return list;
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
