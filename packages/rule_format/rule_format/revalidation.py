@@ -70,11 +70,14 @@ def start(since_ns: int | None = None) -> None:
     """Turn re-validation on for this process, note the files it starts with, and publish whatever is missing or stale
     now (the worker, as it starts: in the background, never before it answers `hello`). `since_ns`: when the process
     began (time.time_ns(), before it imported any of Gordium): a file written since, read at import before this
-    snapshot, may differ from what the process holds, so it is said changed. Never raises: files that can't be read
-    are said changed (every law then says to restart)."""
+    snapshot, may differ from what the process holds, so it is said changed; one whose time is later than the snapshot
+    itself is not one written in that window (a zip's or a fast clock's time ahead), so it isn't (else every restart
+    would say restart again). Never raises: files that can't be read are said changed (every law then says to
+    restart)."""
     try:
         files = _files_now()
-        later = sorted(f for f, (mtime, _, _) in files.items() if since_ns is not None and mtime > since_ns)
+        taken = time.time_ns()
+        later = sorted(f for f, (mtime, _, _) in files.items() if since_ns is not None and since_ns < mtime <= taken)
         changed = later or None
     except Exception as e:
         files, changed = {}, [f"{UNREADABLE} ({type(e).__name__}: {e})"]
@@ -167,7 +170,13 @@ def _run() -> None:
     with _lock:
         failed = dict(_state["failed"])
     try:
-        if changed_since_start() or _rewritten():
+        try:
+            moved = changed_since_start() or _rewritten()
+        except Exception as e:          # can't be read: said so (status: every law), never a publish tried again
+            with _lock:
+                _state["changed"] = [f"{UNREADABLE} ({type(e).__name__}: {e})"]
+            return
+        if moved:
             return                      # never a certificate of files this process doesn't hold (status says why)
         memo, before = {}, []
         for folder, book in published.published_folders():

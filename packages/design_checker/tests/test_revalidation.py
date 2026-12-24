@@ -374,37 +374,43 @@ def test_a_zoning_certificate_out_of_date_refuses_the_check_saying_it_is_being_r
     assert _mine(check_site(_site(), dict(FACTS), interior=house))
 
 
-_OPENED: list | None = None
+
+_AUDIT = r"""
+import json, os, sys
+opened = set()
+def note(event, args):
+    if event == "open" and isinstance(args[0], (str, os.PathLike)):
+        opened.add(os.path.abspath(os.fsdecode(args[0])))
+sys.addaudithook(note)                  # before any of Gordium is imported: its import-time reads are seen too
+from design_checker.__main__ import answer
+for path in sys.argv[1:]:
+    with open(path, encoding="utf-8") as f:
+        assert answer(json.load(f))["ok"], path
+assert answer({"id": 2, "cmd": "options", "jurisdiction": "regulations/jurisdictions/new_york/ithaca_city",
+               "codes": True, "check_sets": True})["ok"]
+print(json.dumps(sorted(opened)))
+"""
 
 
-def _note_open(event, args):
-    if _OPENED is not None and event == "open" and isinstance(args[0], (str, os.PathLike)):
-        _OPENED.append(os.path.abspath(os.fsdecode(args[0])))
-
-
-def test_every_file_a_check_reads_is_one_the_worker_watches(house):
+def test_every_file_a_check_reads_is_one_the_worker_watches(tmp_path):
     """The restart rule is only as safe as what it watches: a file a check reads that isn't watched could change under
-    a running worker unseen (the false pass of review round 3). A check of the ranch house, both apartments' Revit
-    requests (zoning, the Building Code, the Existing Building Code) and the Setup form's options with its codes and
-    topics: every repo file opened is watched, but the request's own files, compiled code, the certificates (checked
-    against their files every time) and the parse cache (kept by the sha256 of the text it read)."""
-    global _OPENED
-    from design_checker.__main__ import answer
-    sys.addaudithook(_note_open)          # a hook stays for the process; it notes only while _OPENED is a list
-    _OPENED = []
-    try:
-        check_site(_site(), dict(FACTS), interior=house)
-        requests = [REPO / f"test_data/test_sites/new_york/ithaca_city/{b}/revit_check_site_request.json"
-                    for b in ("four_unit_apartment", "twelve_unit_apartment")]
-        for path in requests:
-            assert answer(json.loads(path.read_text(encoding="utf-8")))["ok"]
-        assert answer({"id": 2, "cmd": "options", "jurisdiction": ITHACA, "codes": True, "check_sets": True})["ok"]
-        opened = sorted(set(_OPENED))
-    finally:
-        _OPENED = None
+    a running worker unseen (the false pass of review round 3). In a fresh Python (so its imports' reads, and every
+    lru_cache's first read, are seen), both apartments' Revit requests (zoning, the Building Code, the Existing Building
+    Code) and the Setup form's options with its codes and topics: every repo file opened is watched, but the requests
+    themselves, compiled code, the certificates (checked against their files every time) and the parse cache (kept by
+    the sha256 of the text it read)."""
+    import subprocess
+    requests = [REPO / f"test_data/test_sites/new_york/ithaca_city/{b}/revit_check_site_request.json"
+                for b in ("four_unit_apartment", "twelve_unit_apartment")]
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(str(p) for p in sorted((REPO / "packages").glob("*"))
+                                                      if (p / p.name).is_dir()))
+    done = subprocess.run([sys.executable, "-c", _AUDIT, *map(str, requests)], capture_output=True, cwd=str(REPO),
+                          env=env, timeout=1200)
+    assert done.returncode == 0, done.stderr.decode("utf-8", "replace")[-3000:]
+    opened = json.loads(done.stdout.decode("utf-8").strip().splitlines()[-1])
     root = REPO.resolve()
     watched = {(REPO / p).resolve() for p in revalidation._files_now()}
-    asked = {HOUSE.resolve(), *(p.resolve() for p in requests)}
+    asked = {p.resolve() for p in requests}
     unseen = []
     for name in opened:
         f = Path(name).resolve()
@@ -415,3 +421,37 @@ def test_every_file_a_check_reads_is_one_the_worker_watches(house):
             continue
         unseen.append(rel.as_posix())
     assert unseen == [] and len(watched) > 300, unseen
+
+
+def test_files_that_cant_be_read_before_a_publish_say_so_and_never_start_one_again(monkeypatch, tmp_path, worker):
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    real = revalidation._files_now
+
+    def files_now(kept=None):
+        if kept is None:                 # the full read before a publish
+            raise PermissionError("locked by a scan")
+        return real(kept)
+    monkeypatch.setattr(revalidation, "_files_now", files_now)
+    assert revalidation.status(disk.folder, disk.book, ["stale"])["state"] == revalidation.RUNNING
+    assert revalidation.wait(30) and disk.calls == []
+    got = revalidation.status(disk.folder, disk.book, ["stale"])
+    assert got["state"] == revalidation.CHANGED and revalidation.restart_words(got["why"]) == revalidation.UNREADABLE_WORDS
+    assert revalidation.wait(0)
+    disk.go.set()
+
+
+def test_a_file_whose_time_is_ahead_of_the_clock_is_not_said_written_since_the_start(monkeypatch, tmp_path, worker):
+    """A zip's or a fast clock's time ahead of now: not a write after the process began (else reopening Revit would
+    never help)."""
+    import time
+    disk = _Disk(monkeypatch, tmp_path)
+    root, code, law = _watching(monkeypatch, tmp_path)
+    os.utime(law, ns=(time.time_ns() + 10**13, time.time_ns() + 10**13))       # hours ahead
+    with revalidation._lock:
+        revalidation._state.update(files=None, changed=None)
+    time.sleep(0.05)
+    revalidation.start(time.time_ns())                          # the process began after the others were written
+    assert revalidation.changed_since_start() == []
+    disk.go.set()
+    assert revalidation.wait(30)
