@@ -105,8 +105,10 @@ STATED_FIELDS = {**{m: ("doors[].hardware", "a door's hardware mark")
 
 # a story with no outline whose 1004.5.1 increase isn't ruled out (GOD-197): the fact that settles it, asked
 INCREASE_WHY = ("not worked out: the story's outline isn't drawn or isn't read, so its whole floor at 1004.5.1's "
-                "increase isn't known; say whether the design takes the increase (Gordium: Occupant load increased), "
-                "or draw the story's outline so it can be read")   # (review round 3: one drawn may not be read)
+                "increase isn't known; if the design doesn't take the increase, say so (Gordium: Occupant load "
+                "increased); otherwise draw the story's outline so it can be read")
+# (review round 3: one drawn may not be read; round 5: only "doesn't take it" settles it, "takes it" still needs the
+# outline)
 
 
 def _no_floor_at_seven() -> str:   # (occupant_load's reason, read late: it imports nothing of this module)
