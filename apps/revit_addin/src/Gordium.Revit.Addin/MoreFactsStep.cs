@@ -120,18 +120,17 @@ internal sealed class MoreFactsStep : ISetupStep
             {
                 if (checklist.Count == 0)
                     continue;
-                var answered = checklist.Count(i => FactTopics.Answered(i.Field, _draft));
-                var (fold, inside) = Topic(name, answered, checklist.Count, first);
-                Checklist(inside, fold, checklist);
+                var (fold, inside, recount) = Topic(name, () => checklist.Count(i => FactTopics.Answered(i.Field, _draft)), checklist.Count, first);
+                Checklist(inside, fold, checklist, recount);
                 first = false;
                 continue;
             }
             if (!groups.TryGetValue(name, out var g))
                 continue;
-            var (topic, body) = Topic(name, g.Facts.Count(f => FactTopics.Answered(f.Field, _draft)), g.Facts.Count, first);
+            var (topic, body, count) = Topic(name, () => g.Facts.Count(f => FactTopics.Answered(f.Field, _draft)), g.Facts.Count, first);
             foreach (var f in g.Facts)
             {
-                var row = (W.FrameworkElement)FactRow(f);
+                var row = (W.FrameworkElement)FactRow(f, count);
                 body.Children.Add(row);
                 _rows.Add((row, f.Title, topic));
             }
@@ -143,11 +142,15 @@ internal sealed class MoreFactsStep : ISetupStep
         Children.Add(info);
     }
 
-    /// <summary>A topic's fold: its name and "N answered" (or how many facts it holds), the facts inside.</summary>
-    private (C.Expander Fold, C.StackPanel Inside) Topic(string name, int answered, int facts, bool first)
+    /// <summary>A topic's fold: its name and "N answered" (or how many facts it holds), the facts inside; and what counts
+    /// them again in place after a Yes / No tap inside it (GOD-52: the count changes with the switch, before the form is
+    /// drawn again, by recounting this topic's facts only).</summary>
+    private (C.Expander Fold, C.StackPanel Inside, Action Recount) Topic(string name, Func<int> answeredNow, int facts, bool first)
     {
+        var answered = answeredNow();
         var head = new C.DockPanel { LastChildFill = true };
         var count = Muted(FactTopics.CountWords(answered, facts));
+        count.Tag = TopicCountTag;
         count.VerticalAlignment = W.VerticalAlignment.Center;
         C.DockPanel.SetDock(count, C.Dock.Right);
         head.Children.Add(count);
@@ -159,7 +162,8 @@ internal sealed class MoreFactsStep : ISetupStep
             Header = head, Content = inside, IsExpanded = open, Margin = new W.Thickness(0, 10, 0, 0), Tag = TopicTag,
             HorizontalContentAlignment = W.HorizontalAlignment.Stretch,
         };
-        W.Automation.AutomationProperties.SetName(fold, $"{name}, {FactTopics.CountWords(answered, facts)}{(answered > 0 ? "" : " facts")}");
+        static string Named(string name, int answered, int facts) => $"{name}, {FactTopics.CountWords(answered, facts)}{(answered > 0 ? "" : " facts")}";
+        W.Automation.AutomationProperties.SetName(fold, Named(name, answered, facts));
         fold.Expanded += (_, _) =>
         {
             if (_filtering)
@@ -176,8 +180,17 @@ internal sealed class MoreFactsStep : ISetupStep
         };
         _topics.Add((fold, name, first));
         Children.Add(Card(fold, top: 10));
-        return (fold, inside);
+        void Recount()
+        {
+            var now = answeredNow();
+            count.Text = FactTopics.CountWords(now, facts);
+            W.Automation.AutomationProperties.SetName(fold, Named(name, now, facts));
+        }
+        return (fold, inside, Recount);
     }
+
+    /// <summary>A topic's "N answered" (the renders find it).</summary>
+    internal const string TopicCountTag = "setup.facts.topic_count";
 
     /// <summary>The search over every fact's question: typed, the topics with a match open and the rest hide, the form
     /// not drawn again (the keyboard stays in the box).</summary>
@@ -250,7 +263,7 @@ internal sealed class MoreFactsStep : ISetupStep
     /// <summary>The building checklist's card (BuildingChecklist): each "does the building have it?" line with its
     /// answers, the first few shown and the rest folded, then "None of the others", the architect's own statement for
     /// the lines left blank. Nothing is answered for them: a blank line stays blank.</summary>
-    private void Checklist(C.StackPanel inside, C.Expander topic, IReadOnlyList<ChecklistItem> items)
+    private void Checklist(C.StackPanel inside, C.Expander topic, IReadOnlyList<ChecklistItem> items, Action recount)
     {
         // its topic's fold is its heading ("What's in the building": design pass section 5)
         var card = new C.StackPanel { Tag = ChecklistTag };
@@ -289,7 +302,7 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         foreach (var i in items.Take(BuildingChecklist.Shown))
         {
-            var row = (W.FrameworkElement)ChecklistRow(i);
+            var row = (W.FrameworkElement)ChecklistRow(i, recount);
             card.Children.Add(row);
             _rows.Add((row, i.Title, topic));
         }
@@ -298,7 +311,7 @@ internal sealed class MoreFactsStep : ISetupStep
             var rest = new C.StackPanel();
             foreach (var i in items.Skip(BuildingChecklist.Shown))
             {
-                var row = (W.FrameworkElement)ChecklistRow(i);
+                var row = (W.FrameworkElement)ChecklistRow(i, recount);
                 rest.Children.Add(row);
                 _rows.Add((row, i.Title, topic));
             }
@@ -401,9 +414,9 @@ internal sealed class MoreFactsStep : ISetupStep
     internal const string NoneCoversTag = "setup.checklist.none_covers";
 
     /// <summary>A checklist line: its title (the law on hover) and its answers; none chosen is blank.</summary>
-    private W.UIElement ChecklistRow(ChecklistItem i)
+    private W.UIElement ChecklistRow(ChecklistItem i, Action recount)
     {
-        var line = ChecklistLine(i);
+        var line = ChecklistLine(i, recount);
         if (HintRow(i) is not { } hint)
             return line;
         var box = new C.StackPanel();
@@ -412,10 +425,10 @@ internal sealed class MoreFactsStep : ISetupStep
         return box;
     }
 
-    private W.UIElement ChecklistLine(ChecklistItem i)
+    private W.UIElement ChecklistLine(ChecklistItem i, Action recount)
     {
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ChecklistRowTag };
-        var control = (W.FrameworkElement)_c.Answer(i.Field, i.Choices, i.Title);
+        var control = (W.FrameworkElement)_c.Answer(i.Field, i.Choices, i.Title, recount);
         // 8 px seen before the answer; a switch's undo arrow brings its own blank padding (the title keeps its width, 03f)
         control.Margin = new W.Thickness(YesNoSwitch.GapBefore(control, 8), 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
@@ -476,7 +489,7 @@ internal sealed class MoreFactsStep : ISetupStep
 
     /// <summary>One fact: its question (the law on hover) over what it settles and where its answer came from; its answer
     /// on the right (a Yes / No switch, a number box), or under it where it needs the width (a list, a text).</summary>
-    private W.UIElement FactRow(MoreFact i)
+    private W.UIElement FactRow(MoreFact i, Action recount)
     {
         var f = i.Field;
         var chosen = _draft.Chosen(f.Mark);
@@ -523,7 +536,7 @@ internal sealed class MoreFactsStep : ISetupStep
         var inline = picked || f.Kind is FieldKind.Number or FieldKind.Feet;
         if (inline)
         {
-            var control = (W.FrameworkElement)(picked ? _c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title) : _c.Control(f, shown, chosen));
+            var control = (W.FrameworkElement)(picked ? _c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title, recount) : _c.Control(f, shown, chosen));
             if (control is C.TextBox box)
                 box.Width = 64;
             control.Margin = new W.Thickness(YesNoSwitch.GapBefore(control, 8), 0, 0, 0);
