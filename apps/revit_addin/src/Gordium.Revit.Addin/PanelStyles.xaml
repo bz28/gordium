@@ -570,6 +570,10 @@
             <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="Row" Property="Background" Value="{DynamicResource bg.selected}" />
             </Trigger>
+            <!-- a row that can't be chosen ("Clear answer" with nothing to clear) reads greyed (review round 1 of PR 3) -->
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Foreground" Value="{DynamicResource text.muted}" />
+            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

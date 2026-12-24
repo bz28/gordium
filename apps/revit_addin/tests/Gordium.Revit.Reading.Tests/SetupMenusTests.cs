@@ -47,12 +47,17 @@ public sealed class SetupMenusTests
     {
         var controls = Src("SetupControls.cs");
         Assert.Contains("box.SetResourceReference(W.FrameworkElement.StyleProperty, MenuBoxStyle);", controls, StringComparison.Ordinal);
-        Assert.Contains("box.Focus();                       // the keyboard back on the field", controls, StringComparison.Ordinal);
+        // the keyboard on the box before the list closes (its Closed draws the form again, and the new box takes it)
+        Assert.Contains("                box.Focus();\n                popup.IsOpen = false;", controls, StringComparison.Ordinal);
         Assert.Contains("Child = new C.ScrollViewer { Content = list", controls, StringComparison.Ordinal);
         var styles = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "PanelStyles.xaml"));
         Assert.Contains("<Style x:Key=\"menu.box\" TargetType=\"ToggleButton\">", styles, StringComparison.Ordinal);
         // the same chevron as the ComboBox's
         Assert.Equal(2, styles.Split("Data=\"M 0 0 L 4 4 L 8 0\"").Length - 1);
+        // a dropdown row that can't be chosen reads greyed ("Clear answer" with nothing to clear)
+        var item = styles[styles.IndexOf("<Style TargetType=\"ComboBoxItem\">", StringComparison.Ordinal)..];
+        Assert.Contains("<Trigger Property=\"IsEnabled\" Value=\"False\">\n              <Setter Property=\"Foreground\" Value=\"{DynamicResource text.muted}\" />",
+                        item.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     [Fact]

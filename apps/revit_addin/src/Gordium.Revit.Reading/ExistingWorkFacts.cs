@@ -187,8 +187,12 @@ public static class ExistingWorkFacts
             how.Add($"choose Not stated for {stated}");
         if (Labels(f => f.Kind == FieldKind.YesNo) is { Length: > 0 } yesNo)
             how.Add($"choose No for {yesNo}");
-        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups) is { Length: > 0 } typed)
-            how.Add($"untick every group in {typed}");              // its menu's ticks, all unticked, clear it (GOD-80)
+        // the groups before a change: unticked, they clear (GOD-80); words Revit holds that aren't groups are never erased
+        // by a tick, so those are cleared in Revit (review round 1 of PR 3)
+        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups && f.Problem is null) is { Length: > 0 } ticked)
+            how.Add($"untick every group in {ticked}");
+        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups && f.Problem is not null) is { Length: > 0 } typed)
+            how.Add($"clear {typed} in Revit's Project Information (what it holds isn't the Building Code's groups)");
         return $"New building or existing work says New building, but {names} {(held.Count == 1 ? "holds an answer" : "hold answers")} " +
                $"only existing building work has: the check reads that as a contradiction (whether the work is new isn't read) " +
                $"until you {PaneWords.And(how)}, or choose Existing building work.";

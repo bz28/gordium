@@ -247,6 +247,11 @@ public sealed class ExistingWorkFactsTests
         untick.Choose(Marks.PreviousOccupancyGroups, "");
         Assert.Contains(ExistingWorkFacts.HeldBesideNew(Screen(typed, untick), untick), f => f.Mark == Marks.PreviousOccupancyGroups);
         Assert.DoesNotContain(SetupFacts.SaveWrites(typed, untick, Screen(typed, untick)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups);
+        // and the warning says the way that works for it: cleared in Revit, never "untick", which does nothing there
+        var typedWarning = ExistingWorkFacts.SaveWarning(Screen(typed, untick), untick)!;
+        var typedLabel = Screen(typed, untick).Fields.Single(f => f.Mark == Marks.PreviousOccupancyGroups).Label;
+        Assert.Contains($"clear {typedLabel} in Revit's Project Information", typedWarning, StringComparison.Ordinal);
+        Assert.DoesNotContain($"untick every group in {typedLabel}", typedWarning, StringComparison.Ordinal);
     }
 
     /// <summary>Review of GOD-81: only "Not stated" clears the level on Save; a blank choice writes nothing, so the level is

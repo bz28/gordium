@@ -351,8 +351,10 @@ internal sealed class SetupControls
         {
             if (e.Key is System.Windows.Input.Key.Escape or System.Windows.Input.Key.Enter)
             {
+                // the keyboard back on the field first, as a dropdown's Escape leaves it (GOD-55): the box then holds it as
+                // the list's Closed draws the form again, so the new box takes it (review round 1 of PR 3)
+                box.Focus();
                 popup.IsOpen = false;
-                box.Focus();                       // the keyboard back on the field, as a dropdown's Escape leaves it (GOD-55)
                 e.Handled = true;
             }
         };
