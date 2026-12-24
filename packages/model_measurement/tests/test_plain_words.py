@@ -509,7 +509,9 @@ def test_every_wrong_value_in_every_slot_is_said_plainly_and_truly():
     found = [f for f in found if f[4] is not None]
     for slot, reader, value, naming, r in found:
         problems = []
-        if slot == "room name" and not re.search(r"(?:^| )room [br](?: |$)", r):
+        # a room whose name isn't text is said by its id: "the room r ...", or a door's side "is 'r', which is a room"
+        # (GOD-188: a door's side names its room, by its name where it has one, so a name gone shows there too)
+        if slot == "room name" and not re.search(r"(?:^| )room [br](?: |$)|is '[br]', which is a room", r):
             problems.append("the room not named by its id")
         if re.search(r"gives \d+, not", r) and not isinstance(value, list):
             problems.append("a number given read as a count")
