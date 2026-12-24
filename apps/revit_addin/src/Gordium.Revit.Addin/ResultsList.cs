@@ -863,7 +863,7 @@ public sealed class EntryView : C.Border
     private static W.UIElement SetToggleView(SetToggleItem item)
     {
         var c = item.Entry.Count;
-        var box = new C.CheckBox { IsChecked = c.On, Margin = new W.Thickness(28, 3, 0, 3), VerticalContentAlignment = W.VerticalAlignment.Top };
+        var box = new ClickTick { IsChecked = c.On, Margin = new W.Thickness(28, 3, 0, 3), VerticalContentAlignment = W.VerticalAlignment.Top };
         var words = new C.StackPanel();
         words.Children.Add(Typed(new C.TextBlock { Text = c.Set.Name, TextWrapping = W.TextWrapping.Wrap }, Body));
         words.Children.Add(Muted(c.Words));
@@ -1232,7 +1232,7 @@ public sealed class EntryView : C.Border
                 face.Padding = new W.Thickness(6, 0, 6, 0);
                 face.SetResourceReference(C.Border.BorderBrushProperty, fill);      // the fill to its edge, unfocused
             }
-            var chip = new C.Primitives.ToggleButton
+            var chip = new ClickToggle
             {
                 Content = face, IsChecked = chosen, Padding = new W.Thickness(1), Margin = new W.Thickness(0, 2, 6, 2),
                 Tag = FilterChipTag + f.ToString().ToLowerInvariant(), Cursor = I.Cursors.Hand,
@@ -1305,7 +1305,7 @@ public sealed class EntryView : C.Border
     /// (never the row's: a click on the row opens it).</summary>
     private static C.CheckBox DoneTick(ListItem item, ResultRow row, bool done, bool stale)
     {
-        var box = new C.CheckBox
+        var box = new ClickTick
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = done, IsEnabled = !stale,
             Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
@@ -1331,7 +1331,7 @@ public sealed class EntryView : C.Border
     private static W.UIElement HandSectionTickView(HandSectionTickItem item)
     {
         var e = item.Entry;
-        var tick = new C.CheckBox
+        var tick = new ClickTick
         {
             Content = Typed(new C.TextBlock { Text = HandSections.Words(e.Section) }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
             Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
