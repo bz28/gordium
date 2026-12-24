@@ -101,6 +101,16 @@ public sealed class SetupMenusTests
     }
 
     [Fact]
+    public void A_dropdown_on_a_results_page_keeps_its_own_keys()
+    {
+        // orchestrator review of #666: the question's menu is a ComboBox now, and its open list's Escape tunnelled through
+        // the pane's keys, which took it as Back (the result's page left); Alt+Up / Alt+Down and Space are its own too
+        var view = Src("ResultsView.cs");
+        Assert.Contains("ReferenceEquals(_bodyHost.Child, _detail) && !MenuOpen(_detail) && !MenusOwnKey(e) && DetailKey(e))", view, StringComparison.Ordinal);
+        Assert.Contains("if (Within<C.ComboBox>(e.OriginalSource) is null)", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_fold_acts_only_on_its_own_event_never_one_passed_up_from_a_fold_inside_it()
     {
         // GOD-49: Expanded and Collapsed bubble; every Setup fold's handler goes through OwnFold, which checks the source
