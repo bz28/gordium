@@ -236,6 +236,7 @@ pieces:
     heading: Stairways › Headroom
     rules:
     - general.r318_7_2_stair_headroom
+    - general.r318_7_2_landing_headroom
     - general.r318_7_2_stair_floor_opening_headroom
   R318.7.3:
     label: rule

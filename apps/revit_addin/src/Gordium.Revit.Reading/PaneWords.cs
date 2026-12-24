@@ -191,10 +191,19 @@ public static class PaneWords
     /// <summary>The welcome's one sentence on what Gordium does: true at every place, since it shows before a project
     /// is read (the demo filming, 2026-12-08: "against Ithaca zoning" on a Buffalo house); the Code books step names the
     /// place's own books (GOD-21: the Code books step, step 2 of Setup).</summary>
-    public const string WelcomeIntro =
+    public static string WelcomeIntro => ZoningSwitch.On ? WelcomeIntroZoning : WelcomeIntroNoZoning;
+
+    /// <summary>The welcome's sentence with zoning on.</summary>
+    public const string WelcomeIntroZoning =
         "Gordium measures your model and checks it, rule by rule, against parts of the codes at the project's address: " +
         "egress in New York State's building codes (outside New York City), and zoning where Gordium has that city's or town's " +
         "rulebook (so far, the City of Ithaca). Project details' Code books step lists what it checks and what it doesn't.";
+
+    /// <summary>The welcome's sentence with zoning off (GOD-109, <see cref="ZoningSwitch"/>): the building codes only.</summary>
+    public const string WelcomeIntroNoZoning =
+        "Gordium measures your model and checks it, rule by rule, against parts of the building codes at the project's " +
+        "state and ZIP code: egress in New York State's building codes (outside New York City). Zoning isn't checked for now. " +
+        "Project details' Code books step lists what it checks and what it doesn't.";
 
     /// <summary>The welcome's three lines, each with its icon (<see cref="PaneIcon"/>): the code's own words, never a
     /// false pass, nothing written without a click.</summary>
@@ -221,8 +230,9 @@ public static class PaneWords
     public const string WelcomeAlso = "Also on the ribbon: Gordium › Check";
 
     /// <summary>Check on a project never set up (Ben, 2026-12-19): one short screen before Project details.</summary>
-    public const string FirstTimeWords =
-        "Before the first check, Gordium needs this project's details: address, codes, rooms, a few facts. About 2 minutes.";
+    public static string FirstTimeWords => ZoningSwitch.On
+        ? "Before the first check, Gordium needs this project's details: address, codes, rooms, a few facts. About 2 minutes."
+        : "Before the first check, Gordium needs this project's details: state and ZIP code, codes, rooms, a few facts. About 2 minutes.";
 
     /// <summary>The first-time screen's one button: Project details at step 1.</summary>
     public const string FirstTimeButton = "Fill in project details";
@@ -291,7 +301,10 @@ public static class PaneWords
 
     /// <summary>The footer while the address is missing: the line under the address box says why it is needed, the
     /// footer says it once, short (Ben's walkthrough, 2026-12-19).</summary>
-    public const string NoAddress = "Add the address to continue.";
+    public static string NoAddress => ZoningSwitch.On ? "Add the address to continue." : NoStateZip;
+
+    /// <summary>The footer while the state and ZIP code is missing, with zoning off (GOD-109).</summary>
+    public const string NoStateZip = "Add the state and ZIP code to continue.";
 
     /// <summary>What the footer says while the street edge kept is no longer an edge of the lot.</summary>
     public const string NoStreet = "Pick the street edge again: nothing can be checked until then.";
@@ -314,6 +327,19 @@ public static class PaneWords
     /// count above says them; review round 1 of the eval fixes: "facts left to check" read as Gordium's), or the edition to choose.</summary>
     public static string StartWaits(int left, bool editionBlocked) =>
         editionBlocked ? "Choose the edition in force" : left == 1 ? "1 step left to set" : $"{left} steps left to set";
+
+    /// <summary>Start's words while it waits, from the steps as typed: <see cref="ConfirmGroupsStart"/> when all that waits
+    /// is the occupancy groups shown and waiting to be confirmed (GOD-64: never "1 step left to set" over groups shown),
+    /// else <see cref="StartWaits(int, bool)"/>.</summary>
+    public static string StartWaits(IReadOnlyList<SetupTask> live, bool editionBlocked)
+    {
+        ArgumentNullException.ThrowIfNull(live);
+        var open = live.Where(s => !s.Done).ToList();
+        return !editionBlocked && open.Count > 0 && open.All(s => s.ToConfirm) ? ConfirmGroupsStart : StartWaits(open.Count, editionBlocked);
+    }
+
+    /// <summary>Start's words while only the occupancy groups wait to be confirmed for the use (GOD-64).</summary>
+    public const string ConfirmGroupsStart = "Confirm the occupancy groups";
 
     /// <summary>Start's words while a fact deciding the code books changed and they aren't confirmed again (GOD-21:
     /// Continue on the code books step confirms them; <see cref="SetupSummary.BooksNeedConfirm"/>).</summary>
@@ -412,7 +438,14 @@ public static class PaneWords
         sets is { IsAll: false }
             ? "Verdict, the topics on and every fail, with the code's words. Stamped “Partial check”. Not a permit or an approval."
             : "Verdict, every result and the code's words. Not a permit or an approval.";
-    public const string ExcelCaption = "The zoning worksheet where zoning is checked, one tab per code chapter, one row per result.";
+    public static string ExcelCaption => ZoningSwitch.On
+        ? "The zoning worksheet where zoning is checked, one tab per code chapter, one row per result."
+        : "One tab per code chapter, one row per result.";       // zoning off (GOD-109): no zoning worksheet
+
+    /// <summary>The Excel item's tooltip.</summary>
+    public static string ExcelTip => ZoningSwitch.On
+        ? "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result"
+        : "The check's workbook: one tab per code chapter, every result";
     public const string PermitSheetsItem = "Permit sheets", Later = "later";
 
     /// <summary>The foot's hint, where a second button was (one primary a screen: the header's): "Fixed something? Run the
@@ -468,14 +501,20 @@ public static class PaneWords
             return save + string.Join(" ", blocking.Select(b => b.Words));
         // the facts left and the facts to correct counted apart, as the count above says them ("5 facts and 1 to correct":
         // review round 1 of the honest counts, "Answer the 4 facts left" stood under 3 facts and 1 to correct)
-        var facts = open.Where(SetupSteps.IsFact).Select(s => s.Title.ToLowerInvariant()).ToList();
+        // a value shown and waiting to be confirmed (the groups set for another use) is no fact to answer: said apart (review
+        // round 1 of the GOD-64 wording fix: "Answer occupancy groups" over groups shown)
+        var facts = open.Where(s => SetupSteps.IsFact(s) && !s.ToConfirm).Select(s => s.Title.ToLowerInvariant()).ToList();
         var fix = open.Where(s => !SetupSteps.IsFact(s)).Select(s => s.Title.ToLowerInvariant()).ToList();
         var answer = facts.Count == 0 ? "" : facts.Count <= 2 && open.Count <= 2 ? $"answer {And(facts)}"
                      : facts.Count == 1 ? "answer the 1 fact left" : $"answer the {facts.Count} facts left";
+        var confirm = open.Any(s => s.ToConfirm) ? ConfirmGroupsWords : "";
         var correct = fix.Count == 0 ? "" : fix.Count <= 2 ? $"correct {And(fix)}" : $"correct the {fix.Count} holding a problem";   // never "facts" (review round 3)
-        return save + Capital(And([.. new[] { answer, correct }.Where(w => w.Length > 0)])) + " to start the check" +
+        return save + Capital(And([.. new[] { answer, confirm, correct }.Where(w => w.Length > 0)])) + " to start the check" +
                (SetupSteps.ZoningOnly(screen, draft) ? ", or check zoning only." : ".");
     }
+
+    /// <summary>The footer's words for occupancy groups shown and waiting to be confirmed for the use (GOD-64).</summary>
+    public const string ConfirmGroupsWords = "confirm the occupancy groups for the use";
 
     /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its
     /// status word, never "Complies" (Gordium didn't verify it); its row's reason quotes the statement.</summary>

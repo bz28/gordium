@@ -110,7 +110,7 @@ lost once: add it again.
 | 10 | Timing runs: the edit loop on every model in hand (Snowdon Towers too), five repeats each. Re-run `python -m design_checker.conformance` on the Mac with the final recordings | Section 5 complete |
 | 11 to 12 | Spare. Re-record anything that failed; chase the worst timing; test the other Revit version if only one was used | |
 | 13 | Write the go / no-go: answer Q1 to Q5 in section 1 with the numbers, list what surprised us, and what the add-in MVP plan must change | The section 5 tables filled in and signed off by Ben |
-| 14 | Commit the recordings and results in a PR (never push to main; Ben merges) and shut the cloud machine down if the section 6 switch was used | PR open |
+| 14 | Commit the recordings and results in a PR (never push to main; who merges: CLAUDE.md, Git workflow) and shut the cloud machine down if the section 6 switch was used | PR open |
 
 ## 4. Recording the scenes from Revit
 
