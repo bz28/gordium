@@ -110,6 +110,20 @@ public sealed class SetupMenusTests
         Assert.Contains("if (Within<C.ComboBox>(e.OriginalSource) is null)", view, StringComparison.Ordinal);
         // and Space opens the menu's list itself (a WPF ComboBox doesn't): the render 16c checks it on a real page
         Assert.Contains("combo.IsDropDownOpen = true;", Src("AnswerSwitch.cs"), StringComparison.Ordinal);
+        // Alt+Up / Alt+Down left to the dropdown, never a step to another result (orchestrator review round 2: unpinned)
+        Assert.Contains("return key is I.Key.Up or I.Key.Down && I.Keyboard.Modifiers == I.ModifierKeys.Alt", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_closed_dropdown_never_changes_its_answer_on_a_key()
+    {
+        // orchestrator review round 2 of #666: Down, End or a typed letter on a closed ComboBox moved its selection, taken
+        // as the architect's pick; a Save then wrote it. Those keys open the list; text search is off
+        var menu = Src("AnswerSwitch.cs");
+        Assert.Contains("IsEditable = false, IsTextSearchEnabled = false,", menu, StringComparison.Ordinal);
+        Assert.Contains("if (!combo.IsDropDownOpen && W.Input.Keyboard.Modifiers == W.Input.ModifierKeys.None && OpensList(e.Key))", menu, StringComparison.Ordinal);
+        foreach (var key in new[] { "Space", "Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown" })
+            Assert.Contains("W.Input.Key." + key, menu[menu.IndexOf("internal static bool OpensList(", StringComparison.Ordinal)..], StringComparison.Ordinal);
     }
 
     [Fact]

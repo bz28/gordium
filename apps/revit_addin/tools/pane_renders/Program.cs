@@ -2769,6 +2769,22 @@ internal static class Program
                                 Check(menu.IsDropDownOpen && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
                                       "16c: Space on the question's menu opens its list, the result's page kept");
                                 menu.IsDropDownOpen = false;
+                                Settle(p.View);
+                                // a key on the closed menu never answers (orchestrator review round 2 of #666): Down and End
+                                // open the list, the answer and the Save count as they were
+                                string? SaveSaid() => FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.SaveFootTag))?.Content as string;
+                                var before = (menu.SelectedIndex, SaveSaid());
+                                foreach (var key in new[] { Key.Down, Key.End })
+                                {
+                                    menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                    menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+                                    Settle(p.View);
+                                    var now = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                    Check(now is not null && ReferenceEquals(now, menu) && menu.IsDropDownOpen && (menu.SelectedIndex, SaveSaid()) == before,
+                                          $"16c: {key} on the closed menu opens its list and answers nothing (selected {menu.SelectedIndex}, was {before.SelectedIndex}; Save “{SaveSaid()}”)");
+                                    menu.IsDropDownOpen = false;
+                                    Settle(p.View);
+                                }
                             }
                             var still = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
                             Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),
