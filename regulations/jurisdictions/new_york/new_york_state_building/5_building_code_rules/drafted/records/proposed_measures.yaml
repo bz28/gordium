@@ -1084,7 +1084,8 @@ special_height_area_provisions:
     507''s unlimited area buildings, or one of Section 510''s special
     provisions (510.2 to 510.9: buildings above a horizontal assembly over a Type IA building, parking beneath or above,
     Group R-1 and R-2 increases), as the architect states it: their conditions aren''t in the model. Yes or not stated: a story count, height or area over Chapter 5''s tables needs review; No lets it
-    fail (Chapters 5 and 6''s B3)'
+    fail (Chapters 5 and 6''s B3); with fire_walls stated No too, it rules out a building of more than one type, so a
+    rule reading a construction type left blank may pass under every type (GOD-92, parts.TRIED_WHEN_BLANK)'
   unit: yes_no
   stated: true
   fact: classification
@@ -1193,7 +1194,9 @@ construction_type:
     IA, IB, IIA, IIB, IIIA, IIIB, IV-A, IV-B, IV-C, IV-HT, VA, VB), as the architect states it on the drawings, never
     worked out from the model; mixed where the architect states more than one type (503.1''s portions separated by fire
     walls, 706.1; 510.2), and then every rule that reads it is a person''s check, never one type''s limits for the whole
-    building; left out where none is stated, and then every rule that reads it needs review (Chapters 5 and 6,
+    building; left out where none is stated, and then a rule that reads it passes only where it passes under every
+    type (and where "mixed" is ruled out by fire_walls and special_height_area_provisions stated No, GOD-92), else
+    needs review (Chapters 5 and 6,
     docs/decisions/2026-12-15_ny_building_chapters_5_6.md: B3 and B4 add the rules that read it)'
   unit: text
   stated: true
@@ -2689,7 +2692,9 @@ fire_walls:
     separate buildings), as the architect states it: construction the model doesn''t show, asked only where it would change
     a row. A No, with other_fire_separations No, lets a door joining a rated corridor to a dwelling unit''s room alone be held
     to the corridor row''s 20 minutes (Table 716.1(2); GOD-95). A No isn''t read beside a construction type stated as
-    more than one or that can''t be read (503.1''s portions separated by fire walls)'
+    more than one or that can''t be read (503.1''s portions separated by fire walls). With special_height_area_provisions
+    stated No too, it rules out a building of more than one type, so a rule reading a construction type left blank may
+    pass under every type (GOD-92, parts.TRIED_WHEN_BLANK)'
   unit: yes_no
   stated: true
   fact: provided

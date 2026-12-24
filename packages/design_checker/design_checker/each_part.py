@@ -291,16 +291,35 @@ def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
     statement: one that can't be quoted stays as it was, so nothing moves between needs review and settled."""
     if row["outcome"] != "pass" or rule.get("kind") != "rule" or not isinstance(rule.get("check"), str):
         return
+    building = parts.building_values(values or {})
+    tries = parts.tried_settings(rule, building, allowed or {})
+    if tries is None:
+        said = _met_said(rule, row, building, allowed)
+    else:
+        # a pass proved under every construction type (GOD-92): met as stated wherever it would be under any one type
+        # tried, so a type left blank is never kinder than one stated (2026-11-30_met_as_stated.md point 2), quoting
+        # too the statements that ruled a type out (review round 5 of GOD-92)
+        each = [_met_said(rule, row, {**building, **s}, allowed) for s in tries[0]]
+        said = list(dict.fromkeys([w for got in each if got for w in got]
+                                  + code_scope.stated_words(tries[2], building))) if any(each) else []
+    if said:
+        row["outcome"] = MET
+        row["reason"] = present.MET_WHY.format(stated="; ".join(said))
+        if tries is not None:   # the proof stays in its words: tried under every type, none given (review round 6)
+            row["reason"] += f" It holds{tries[1].removeprefix('complies')}."
+
+
+def _met_said(rule: dict, row: dict, building: dict, allowed: dict) -> list[str]:
+    """_met's test on one set of building values: the statements quoted where the pass is met as stated, else []."""
     from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
     from rule_format.rulebook import _kinds
-    building = parts.building_values(values or {})
     stated = {k: v for k, v in building.items() if k in code_scope.STATED}
     try:
         alone = evaluate(rule["check"], stated, _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each"))))
     except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
-        return
+        return []
     if alone is not True:
-        return
+        return []
     # a pass that holds without what the architect says is provided (the part's measured values, the facts not
     # stated, and what kind of building it is: its groups) is Gordium's own, "complies": the model proves it (review
     # round 2), or a classification settles it, which decides whether a rule reaches the building and never meets it
@@ -308,13 +327,10 @@ def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
     measured = {**{k: v for k, v in building.items() if k not in code_scope.PROVIDED}, **(row.get("values") or {})}
     try:
         if evaluate(rule["check"], measured, _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each")))) is True:
-            return
+            return []
     except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
         pass
-    said =code_scope.stated_words(formula_names(rule["check"]) & code_scope.STATED, building)
-    if said:
-        row["outcome"] = MET
-        row["reason"] = present.MET_WHY.format(stated="; ".join(said))
+    return code_scope.stated_words(formula_names(rule["check"]) & code_scope.STATED, building)
 
 
 NOT_WORKED = (frozenset(), (), None)     # panel_data.NOT_WORKED: nothing worked out, every fact asked

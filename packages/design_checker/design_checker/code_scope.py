@@ -190,9 +190,10 @@ FACTS = {
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
 }
-# the statements a door's pass rests on (GOD-95): read only as building_measures works them out, never straight from
-# a check's values (egress._law_values)
-STATEMENTS_A_PASS_RESTS_ON = ("fire_walls", "other_fire_separations")
+# the statements a pass rests on: a door's (GOD-95), and a pass proved under every construction type, whose Nos rule
+# out a building of more than one type (GOD-92, review round 5): read only as building_measures works them out, never
+# straight from a check's values (egress._law_values)
+STATEMENTS_A_PASS_RESTS_ON = ("fire_walls", "other_fire_separations", "special_height_area_provisions")
 GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1",
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
@@ -373,6 +374,9 @@ STATED_WORDS = {
     "sprinklered_903_3_1_3": {True: "NFPA 13D"},
     "standpipe_class_i": {True: "Class I"},                      # Revit's StandpipeWords
     "standpipe_class_iii": {True: "Class III"},
+    # the Nos that rule out a building of more than one type, quoted beside a pass proved under every type (GOD-92)
+    "fire_walls": {False: "No"},
+    "special_height_area_provisions": {False: "No"},
 }
 
 
