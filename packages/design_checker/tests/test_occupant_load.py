@@ -682,6 +682,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "FLOOR_AVERAGED",                        # the same, a door's averaging bound (#677 round 1)
                  "FLOOR_AVERAGED_TAKEN",                  # the same, the increase stated taken (#677 round 2)
                  "AREAS_OVER_NET",                        # AREAS_OVER on a net-only story (#677 round 2)
+                 "FLOOR_AVERAGED_QUESTION",               # the averaged words' question (the sheets read it)
+                 "DOOR_FLOOR_PHRASE",                     # a clause of DOOR_FLOOR_UNKNOWN's (round 3)
                  "FLOOR_NOT_MEASURED",                    # a clause of DOOR_FLOOR_UNKNOWN's (#677 round 1)
                  "ROOMS_ON_NO_STORY", "NO_STORY_OVERLAP", "NO_STORY_WHAT",   # a `more` key; a clause of the overlap's words (round 5)
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
@@ -3172,3 +3174,28 @@ def test_a_net_only_storys_reasons_never_name_the_gross_function_rooms_share():
     """Review round 2 of #677 (P3): rooms adding up to more than the floor on a story of net rooms only."""
     said = occupant_load._net_only_why(occupant_load.AREAS_OVER)
     assert "gross-function" not in said and said.startswith("the story's rooms add up to more"), said
+
+
+
+def test_review_round_3_of_677_a_rooms_bound_where_its_routes_or_floor_arent_known():
+    """Review round 3 of #677 (one skeptic each): (1) a room whose story's routes aren't measured keeps its own record
+    at the averaging bound (940.3), never its own area at 7 alone (426.4); (2) with no outline its least is kept for
+    the sheets' "at least" (59.7); (4) a room others pass through, its most waiting on that floor, asks nothing by hand
+    (the building's fact or the outline settles it); (5) a story of net rooms whose rooms add to more than its floor:
+    the door's reason never names the gross-function rooms' share."""
+    from model_measurement.routes import ROUTES_NOT_MEASURED
+    parts = measure(_library_floor(True))["parts"]
+    for p in parts["space"]:
+        p.setdefault("more", {})[ROUTES_NOT_MEASURED] = "the routes aren't measured"
+    occupant_load.apply(parts, _library_floor(True), FACTORS, INCREASE_OPEN)
+    rec = (_space(parts, "A").get("more") or {})[occupant_load.OWN_LOAD]
+    assert rec["upper"] == pytest.approx(1000 - 2985 / 50), rec
+    open_ = _overlap_loads(_library_floor(False), INCREASE_OPEN)
+    assert (_space(open_, "A").get("more") or {}).get(occupant_load.LEAST) == pytest.approx(59.7)
+    b_why = _space(open_, "B")["not_measured"]["space_occupant_load"]
+    assert occupant_load.DOOR_FLOOR_PHRASE in b_why and "by hand" not in b_why, b_why
+    over = measure(_library_floor(True))["parts"]
+    over["story"][0]["measures"]["story_gross_floor_area"] = 5000.0      # under the rooms' 5,970: AREAS_OVER
+    occupant_load.apply(over, _library_floor(True), FACTORS, INCREASE_OPEN)
+    y_why = _door(over, "y")["not_measured"]["moe_door_occupant_load"]
+    assert occupant_load.DOOR_FLOOR_PHRASE in y_why and "gross-function" not in y_why, y_why

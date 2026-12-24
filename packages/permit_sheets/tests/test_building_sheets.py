@@ -202,9 +202,11 @@ def test_every_load_printed_is_the_checks_own_figure_rounded_up():
 
 def test_europas_loads_are_the_rooms_own():
     rows = {r["name"]: r for s in building.occupant_loads(got(EUROPA)) for r in s["rows"]}
-    assert rows["Bar (18)"]["load"] == 91 and rows["Bar (18)"]["factor"] == "5 net"
-    assert rows["Bar (18)"]["status"] == present.REVIEW                 # its own load only: the routes aren't measured
-    assert rows["Dining (19)"]["load"] == 49 and rows["Dining (19)"]["footnote"]
+    # its own load only (the routes aren't measured), and its most at 1004.5.1's increase, averaged over the story,
+    # waits on the story's floor, not measured (review round 3 of #677): at least its own count, never a figure
+    assert rows["Bar (18)"]["load"] is None and rows["Bar (18)"]["at_least"] == 91
+    assert rows["Bar (18)"]["factor"] == "5 net" and rows["Bar (18)"]["status"] == present.REVIEW
+    assert rows["Dining (19)"]["load"] is None and rows["Dining (19)"]["at_least"] == 23
     assert rows["Commercial Kitchen (7)"]["load"] is None and rows["Commercial Kitchen (7)"]["at_least"] == 3
 
 
@@ -1158,3 +1160,16 @@ def test_a_room_on_no_story_leaves_the_storys_at_least_unsaid(width):
     assert story["total_words"] == "NEEDS REVIEW", story["total_words"]
     for r in story["rows"]:
         assert r.get("at_least") is None and "at least" not in (r.get("note") or ""), r
+
+
+
+def test_an_averaged_rooms_footnote_never_asks_the_increase_where_the_building_states_it_takes_it():
+    """Review round 3 of #677 (P3): the building states it takes 1004.5.1's increase; the averaged reading's footnote
+    says so, never "mark Gordium: Occupant load increased: No"."""
+    from rule_format import parts as part_rules
+    p = {"rests_on": {"space_occupant_load": part_rules.question_words([occupant_load.FLOOR_AVERAGED_TAKEN])}}
+    two = building._two(3.45, 253.7, 690, 200, "gross", **building._averaged(p))
+    assert "states it takes" in two["footnote"] and "mark Gordium" not in two["footnote"], two["footnote"]
+    p["rests_on"]["space_occupant_load"] = part_rules.question_words([occupant_load.FLOOR_AVERAGED])
+    two = building._two(3.45, 253.7, 690, 200, "gross", **building._averaged(p))
+    assert "mark Gordium: Occupant load increased: No" in two["footnote"], two["footnote"]

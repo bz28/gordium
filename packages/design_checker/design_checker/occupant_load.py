@@ -183,8 +183,9 @@ FLOOR_AVERAGED_TAKEN = "occupant_load_increase_averaged_taken"   # (the building
 # the averaged words' question, as said beside a row (both forms): how the permit sheets know the reading
 FLOOR_AVERAGED_QUESTION = "whether 1004.5.1's limit of one occupant per 7 sq ft may be averaged over the story"
 DOOR_FLOOR_UNKNOWN = ("its most at 1004.5.1's increase, which the building doesn't rule out, takes the story's floor "
-                      "at one occupant per 7 sq ft (less the rooms it doesn't serve), and that floor isn't known "
-                      "({why})")   # (a door's, a passed room's, and a room's own: review round 2 of #677)
+                      "at one occupant per 7 sq ft (less the rooms it doesn't serve; a room's own: the other rooms), "
+                      "and that floor isn't known ({why})")
+DOOR_FLOOR_PHRASE = "and that floor isn't known ("   # (in both forms: _room_words asks nothing by hand of it, r3)   # (a door's, a passed room's, and a room's own: review round 2 of #677)
 DOOR_FLOOR_UNKNOWN_TAKEN = DOOR_FLOOR_UNKNOWN.replace("which the building doesn't rule out", "which the building "
                                                       "states it takes")   # (its card isn't asked again)
 NO_FLOOR_AT_SEVEN_TAKEN = NO_FLOOR_AT_SEVEN.replace("doesn't state it doesn't take", "states it takes")  # (review 1)
@@ -722,28 +723,35 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 loads.append((least, high))
                 continue
             loads.append((least, high))
+            # its most at 7 averaged over the story (review rounds 2, 3 of #677): its own record too, where the
+            # routes aren't measured; where the floor isn't known, not worked out, its least kept for the sheets
+            (p.get("rests_on") or {}).pop("space_occupant_load", None)
+            floor_open = None
+            if high is not None and not increase_ruled_out:
+                if floor_all is None:             # its most at 7 averaged over the story isn't known
+                    said = DOOR_FLOOR_UNKNOWN_TAKEN if (building or {}).get("occupant_load_increased") is True \
+                        else DOOR_FLOOR_UNKNOWN
+                    floor_open = said.format(why=_first(floor_why or FLOOR_NOT_MEASURED))
+                else:
+                    averaged = floor_all / cap - sum(t for r, t in tables.items() if r != p["id"])
+                    if averaged > high + 1e-9:
+                        high, by_increase = averaged, True
+                        _floor_reading(p, "space_occupant_load", _averaged_tag(building))
             routes_open = (p.get("more") or {}).get(ROUTES_NOT_MEASURED)
             if routes_open and unread_lap and e["area"] == "gross":   # no least known (review round 5)
                 p["not_measured"]["space_occupant_load"] = f"{no_share}: {routes_open}"
                 continue
             if routes_open:                           # its own load, counted in its story's; never the space's
-                _own_only(p, max(a - shared.get(p["id"], 0.0), 0.0) if e["area"] == "gross" else a, e, low, high,
-                          no_share, routes_open,       # (a gross room's least: its area less what it shares)
-                          shares=e["area"] == "gross" and bool(shared.get(p["id"])))
+                _own_only(p, max(a - shared.get(p["id"], 0.0), 0.0) if e["area"] == "gross" else a, e, low,
+                          None if floor_open else high, floor_open or no_share, routes_open,
+                          shares=e["area"] == "gross" and bool(shared.get(p["id"])))   # (a gross room's least: its
+                continue                                                                 # area less what it shares)
+            if floor_open:
+                p["not_measured"]["space_occupant_load"] = (
+                    floor_open + f"; at its least {_tenth(low, 'down')}, its own area by Table 1004.5")
+                if not (e["area"] == "gross" and (nowhere or unread_lap)):   # (a gross room's least: known only
+                    p.setdefault("more", {}).setdefault(LEAST, low)          # where no unread room may take its floor)
                 continue
-            (p.get("rests_on") or {}).pop("space_occupant_load", None)
-            if high is not None and not increase_ruled_out:
-                if floor_all is None:             # its most at 7 averaged over the story isn't known
-                    said = DOOR_FLOOR_UNKNOWN_TAKEN if (building or {}).get("occupant_load_increased") is True \
-                        else DOOR_FLOOR_UNKNOWN
-                    p["not_measured"]["space_occupant_load"] = (
-                        said.format(why=_first(floor_why or FLOOR_NOT_MEASURED))
-                        + f"; at its least {_tenth(low, 'down')}, its own area by Table 1004.5")
-                    continue
-                averaged = floor_all / cap - sum(t for r, t in tables.items() if r != p["id"])
-                if averaged > high + 1e-9:
-                    high, by_increase = averaged, True
-                    _floor_reading(p, "space_occupant_load", _averaged_tag(building))
             if by_increase and e["area"] == "gross" and gross_up - low > 1e-9:
                 # two questions (review round 3 of #602): Gordium's reading of the room's own area (class B, to
                 # confirm) and the increase, every answer pair one value
@@ -967,6 +975,8 @@ def _room_words(said: str) -> tuple:
     """A door's reason (_door_bounds) said of the room others pass through: (its words, the one ask that ends it:
     the room's function where that settles it, else its load by hand)."""
     said = said.replace("the door's", "the room's").replace("through the door", "through the room")
+    if DOOR_FLOOR_PHRASE in said:              # the building's fact or the outline settles it: nothing by hand (r3)
+        return said, ""
     for tail in (STORY_FUNCTION, ": " + LOAD_STATED, ", or " + STOPS["stated_not_given"].format(
             what="the room's occupant load, worked out by hand")):
         if said.endswith(tail):                # the one ask, said once, at the end (review round 1, finding 5)
