@@ -235,7 +235,7 @@ internal sealed class MoreFactsStep : ISetupStep
         grid.Children.Add(hint);
         // "Unanswered only" beside the search (GOD-60, Ben's review of Dec 21: a filter, not bookmarks): the facts not
         // answered yet, the topics' counts following what is shown; nothing drawn again
-        var only = new C.CheckBox
+        var only = new ClickTick
         {
             Content = FactTopics.UnansweredOnlyWords, IsChecked = UnansweredOnly, Margin = new W.Thickness(0, 6, 0, 0), Tag = UnansweredTag,
             HorizontalAlignment = W.HorizontalAlignment.Left,
