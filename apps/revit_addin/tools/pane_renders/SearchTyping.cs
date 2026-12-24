@@ -17,14 +17,17 @@ namespace Gordium.Revit.PaneRenders;
 /// GOD-53 (Iwo: "When I type 'alteration' in More facts, the search box lags behind my typing. Keep the text and caret
 /// responsive and show results for the latest query, including when I paste or clear it"): the search never filters in a
 /// keystroke. Each keystroke keeps the box's text and caret at once, and the search is applied once typing pauses
-/// (<see cref="MoreFactsStep.SearchPause"/>, Ben's 120 ms), on the latest text; Enter, or the keyboard leaving the box,
-/// applies it at once. Pinned on the four-unit and twelve-unit answers' forms, one topic open and every topic open:
+/// (<see cref="MoreFactsStep.SearchPause"/>, Ben's 120 ms), on the latest text; Enter, Tab, a click in the step, or the
+/// keyboard leaving the box, applies it at once. Pinned on the four-unit and twelve-unit answers' forms, one topic open and every topic open:
 /// <list type="number">
 /// <item>typing "alteration" a letter at a time: no search applied in any keystroke (no row, no topic changed), the box
 /// holding every letter with its caret at the end and the keyboard; after the pause, one search applied, on
 /// "alteration";</item>
-/// <item>each way of ending (the pause after typing, a paste, the box emptied, Enter, Tab, a click elsewhere within the
-/// pause) ends on the form the latest text gives when applied at once (a form drawn with that search kept).</item>
+/// <item>each way of ending (the pause after typing, a paste, the box emptied, Enter, Tab, a click in the step, the
+/// keyboard taken elsewhere, within the pause) ends on the form the latest text gives when applied at once (a form drawn
+/// with that search kept); Tab never leaves the keyboard on a line the search hides, with a match after the box or none
+/// (review round 2); a click in the step within the pause is spent on the search, never opening or shutting the fold it
+/// landed on (review round 2).</item>
 /// </list>
 /// The keystroke's time and the search's are printed, never checked (a machine's speed is no pass or fail).
 /// </summary>
@@ -198,8 +201,12 @@ internal static class SearchTyping
         f.Window.Close();
     }
 
-    /// <summary>The ways a search ends: after the pause, a paste, the box emptied, Enter, Tab, a click elsewhere.</summary>
-    private enum End { Pause, Paste, Cleared, Enter, Tab, ClickElsewhere }
+    /// <summary>The ways a search ends: after the pause, a paste, the box emptied, Enter, Tab (on a word with a match, and
+    /// on one with none: every fold hides), a click on a fold's header in the step, the keyboard taken elsewhere.</summary>
+    private enum End { Pause, Paste, Cleared, Enter, Tab, TabNoMatch, ClickFold, ClickElsewhere }
+
+    /// <summary>A word no fact's question holds.</summary>
+    private const string NoMatch = "zzqx";
 
     /// <summary>Pin 2: each way of ending gives the form its latest text gives at once; Enter, Tab and a click elsewhere
     /// without waiting for the pause.</summary>
@@ -214,7 +221,7 @@ internal static class SearchTyping
             Type(box, "stair");
             f.Wait(PastThePause);
         }
-        var latest = end switch { End.Paste => Word, End.Cleared => "", _ => "alt" };
+        var latest = end switch { End.Paste => Word, End.Cleared => "", End.TabNoMatch => NoMatch, _ => "alt" };
         if (end == End.Paste)
             Type(box, Word);                                         // the whole word at once
         else if (end == End.Cleared)
@@ -223,14 +230,38 @@ internal static class SearchTyping
             foreach (var i in Enumerable.Range(1, latest.Length))
                 Type(box, latest[..i]);
         var passes = MoreFactsStep.FilterPasses;
-        var atOnce = end is End.Enter or End.Tab or End.ClickElsewhere;
+        var atOnce = end is End.Enter or End.Tab or End.TabNoMatch or End.ClickFold or End.ClickElsewhere;
+        var landed = "";                                             // where the keyboard or click ended, if wrong
         switch (end)
         {
             case End.Enter:
                 box.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
                 break;
-            case End.Tab:
-                box.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            case End.Tab or End.TabNoMatch:
+                // as WPF does: the key previewed on the box, then the keyboard moved to the next stop
+                var tab = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Tab) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                box.RaiseEvent(tab);
+                if (!tab.Handled)
+                    box.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                f.View.UpdateLayout();
+                if (Keyboard.FocusedElement is UIElement { IsVisible: false } hidden)
+                    landed = $", the keyboard on a hidden {hidden.GetType().Name}";
+                break;
+            case End.ClickFold:
+                // the mouse pressed on the first shown fold's header: tunnelled down to it as WPF does, then the header
+                // takes the keyboard and its press only if the press wasn't spent
+                var fold = Program.FindAll<Expander>(f.Setup).First(x => x.IsVisible && Equals(x.Tag, MoreFactsStep.TopicTag));
+                var header = Program.FindAll<ToggleButton>(fold).First(t => t.IsVisible && !Equals(t.Tag, YesNoSwitch.SideTag));
+                var wasOpen = fold.IsExpanded;
+                var press = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent };
+                header.RaiseEvent(press);
+                if (!press.Handled)
+                {
+                    Keyboard.Focus(header);
+                    header.IsChecked = !header.IsChecked;                // the release: the fold opened or shut
+                }
+                if (!press.Handled)
+                    landed = $", the press not spent (the fold {(wasOpen ? "open" : "shut")} toggled to {(fold.IsExpanded ? "open" : "shut")})";
                 break;
             case End.ClickElsewhere:
                 // a click on a switch's side elsewhere in the form takes the keyboard (Switches.Click focuses it first)
@@ -243,9 +274,9 @@ internal static class SearchTyping
         f.Wait(PastThePause);
         var rows = f.Rows();
         var reference = Reference(build, filled, allOpen, latest);
-        var ok = rows == reference && box.Text == latest && (!atOnce || applied == 1 && now == reference);
+        var ok = rows == reference && box.Text == latest && (!atOnce || applied == 1 && now == reference) && landed.Length == 0;
         Program.Check(ok, $"{what}: {end}: ends on the latest text “{latest}”, the form it gives at once ({(rows == reference ? "the same" : Differ(rows, reference))})" +
-                          (atOnce ? $", applied at once without the pause ({applied}{(now == reference ? "" : ", not yet the form it gives")})" : ""));
+                          (atOnce ? $", applied at once without the pause ({applied}{(now == reference ? "" : ", not yet the form it gives")})" : "") + landed);
         f.Window.Close();
     }
 
