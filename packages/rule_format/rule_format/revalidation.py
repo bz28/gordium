@@ -23,7 +23,8 @@ behind its back.
   worker holding another version of the code or of the law. The look is every watched file's size and time (its
   bytes read only where one differs), at most once every LOOKED_S, and once a change is found it stands; before any
   publish every file is read again whatever its time (a copy that kept the old time and size), and while one runs
-  every law is held back until they are read again after it; the worker takes its snapshot before it imports any of
+  every law it may rewrite (every book of each folder with a stale one: GOD-212) is held back until they are read
+  again after it; the worker takes its snapshot before it imports any of
   Gordium (`start(first=...)`: watched.py, loaded by its path), and a file written after the process began counts as
   changed; a current certificate is used only if every file it is of (frozen()'s `hashes`) has the bytes the worker
   started with, whoever published it. What an editor or Office writes beside an open file (Excel's "~$name.xlsx")
@@ -67,8 +68,9 @@ _state = {"on": False, "thread": None, "failed": {}, "files": None, "changed": N
 # held: what a certificate's files are held against where it isn't the start's snapshot (`files`; a test's own)
 # asked: {_key: the problems a check saw} of each law a check found not current and was told RUNNING: one the next run
 # finds current all the same (a rulebook named another way: its case, a "..") is failed with why, never RUNNING forever
-# pending: the _key of every law while a re-validation runs (ensure() rewrites every book of a folder it publishes, and
-# looks again under the lock, so any may get a new certificate): RUNNING even once its new certificate is in place
+# pending: the _key of every law a re-validation may rewrite while it runs, every book of each folder with a stale one
+# (ensure() rewrites every book of a folder it publishes; a law of another folder gets a new certificate only if a file
+# changed since start(), which status() says CHANGED: GOD-212): RUNNING even once its new certificate is in place
 # (each is put in place as it finishes), until every watched file has been read again after the publish
 JUST_PUBLISHED = "Gordium is publishing rules now, and checks its files again before these are used"
 # failed: {_key of a law's rulebook: (why, when it may be tried again: inf for its rules refused, how many tries)};

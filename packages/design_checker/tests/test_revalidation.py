@@ -516,6 +516,7 @@ def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again
         seen.update(rules=law["rules"], state=law["revalidation"], items=egress._law_items(
             {**law, "short": "Egress"}, None, {}, {}, [], {}))
         seen["zoning"] = [revalidation.status(f, b, []) for f, b in zoning]
+        seen["report"] = check_site(_site(), dict(FACTS), interior=house)["view"]["items"]    # zoning not refused
         return notes
     monkeypatch.setattr(published, "ensure", ensure_then_check)
     disk.go.set()
@@ -525,6 +526,7 @@ def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again
     assert [i["name"] for i in seen["items"]] == ["Egress rules: being re-validated"]
     assert "missing or out of date" not in seen["items"][0]["reason"] and "new frozen copy" not in seen["items"][0]["reason"]
     assert seen["zoning"] == [None] * len(zoning)                             # current, of another folder: used
+    assert seen["report"]
     assert revalidation.status(disk.folder, disk.book, []) is None             # after: used
     assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
 
