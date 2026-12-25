@@ -286,7 +286,9 @@ def _sections(folder: Path):
     spans = {}
     for top, short in [(folder, "")] + [(c, None) for _, c in cited_folders(folder)]:
         # each book of the folder's own sources.yaml, by its own sections file, as rulebook._load_documents reads it:
-        # never a stray copy of another law's (review round 3), never a hidden name the certificate leaves out
+        # never a stray copy of another law's (review round 3), never a name the certificate leaves out (a hidden
+        # ".x.sections.jsonl" it counts: the compile of the law whose folder holds it refuses that law,
+        # rulebook.hidden_file_problems, a cited law's included)
         for name in _documents(top):
             path = top / "2_extracted_text" / f"{Path(name).stem}.sections.jsonl"
             if name in spans or generated_name(path.name) or not path.is_file():

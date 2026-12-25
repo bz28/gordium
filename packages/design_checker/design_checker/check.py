@@ -1442,10 +1442,10 @@ def _with_stories_bound(values: dict, measured: dict, facts: dict | None = None,
 def _envelope_facts(site: dict, facts: dict) -> dict:
     """The facts the envelope is drawn from. Spot grades (or terrain sampled at the walls) that the measuring
     accepts give the grade plane, so the height plane is drawn from it; existing ground never sets it (it isn't
-    the grade the code measures from), so then only the buildable area is drawn; nor does flat ground assumed on a
+    the grade the code measures from), nor do spot grades not stated finished (measure.ground_not_finished), so then only the buildable area is drawn; nor does flat ground assumed on a
     lot that may slope (measure.flat_assumption_unsafe: its height and stories need review, so no height plane)."""
-    from model_measurement.plugin_measuring import flat_assumption_unsafe
-    if facts.get("grade_is") == "existing" or flat_assumption_unsafe(facts):
+    from model_measurement.plugin_measuring import flat_assumption_unsafe, ground_not_finished
+    if ground_not_finished(facts) or flat_assumption_unsafe(facts):
         return {**facts, "ground_is_flat": None}
     if facts.get("grade_points"):
         from model_measurement.plugin_measuring import envelope_grade   # the measuring's own refusals, the same function
@@ -2249,6 +2249,10 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
         drawing = {**{k: v for k, v in drawing.items() if k not in ("grade_points", "grade_from")},
                    "ground_is_flat": True, "grade_elevation": lot_z}
     existing = drawing.get("grade_is") == "existing"
+    # spot grades or terrain not stated finished (Revit's plain "Spot grades"): drawn on their plane, as existing
+    # ground is; the check still says height and stories wait (measure.ground_not_finished, GOD-206)
+    unstated = not existing and bool(getattr(measuring(facts["jurisdiction"]), "ground_not_finished",
+                                             lambda f: None)(facts))
     if existing:                        # drawn standing on the ground shown; the check still says it is existing
         drawing = {**drawing, "grade_is": "finished"}
     say(STEPS["largest"])
@@ -2267,6 +2271,12 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
     if existing and out.get("floors"):
         out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
                             "No regrading near the house (or set the finished ground)")
+    if unstated and out.get("floors"):              # the words follow where the ground came from, as the stop's
+        out["notes"].append("drawn on ground not stated as finished: Gordium can't tell these spot grades are the "
+                            "finished ground, and the add-in can't place finished spot grades yet, so building height "
+                            "and stories need review" if facts.get("grade_from") == "spot" else
+                            "drawn on ground not stated as finished: Gordium can't tell this ground is the finished "
+                            "ground, so building height and stories need review")
     out["preview"] = _start_preview(out, measured)
     if unsafe_flat and out.get("floors"):
         out["notes"].append("drawn as if the ground were flat, at the lot's level: building height and stories need "
