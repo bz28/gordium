@@ -640,7 +640,7 @@ public sealed class InteriorTests
     /// something else (a room separation line on the face, a finish wall joined to it), its outline read or not,
     /// leaves the window no room: its face piece, straight, near the window counts, whatever bounds it there (unread
     /// by a second loop outside its outline, every piece straight, so only the face piece can count). One 3 ft off
-    /// the wall's outer face, far past its inner one, or past the window's end along it, changes nothing (round 3: the box was unpinned).</summary>
+    /// the wall's outer face, far past its inner one, or past either of the window's ends along it, changes nothing (round 3: the box was unpinned).</summary>
     [Theory]
     [InlineData("separation-0-porch", false, 0.0, 0.0)]
     [InlineData("separation-0-porch", true, 0.0, 0.0)]
@@ -648,6 +648,7 @@ public sealed class InteriorTests
     [InlineData("wall-0-ymin", true, 0.0, 0.0)]
     [InlineData("separation-0-porch", true, -3.0, 0.0)]
     [InlineData("separation-0-porch", true, 0.0, 5.0)]
+    [InlineData("separation-0-porch", true, 0.0, -5.0)]
     [InlineData("separation-0-porch", true, 80.0, 0.0)]
     public void A_room_across_the_wall_leaves_the_window_no_room(string faceBy, bool unread, double dy, double dx)
     {
