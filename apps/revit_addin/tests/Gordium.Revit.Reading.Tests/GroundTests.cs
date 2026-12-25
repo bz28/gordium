@@ -579,6 +579,27 @@ public sealed class GroundTests
         Assert.Equal(-0.05 * 2.8541666666666665 / 2 + GroundReader.Adjoin * GroundReader.LandingSlope, low!.Value, 6);
     }
 
+    /// <summary>Review round 4: a jittered sloped mesh (the smallest of the reviewer's brute-forced sites refused, six
+    /// triangles, in the landing's own frame: 3 ft wide) whose triangles reach past the door's ends and under the house.
+    /// Its highest over the landing is the face's (-0.019632), never a triangle's corner past the door's end nor its
+    /// plane past its edges (that read 0.00025, a rise of 0.24 in, and refused it); its lowest -0.192633, as brute force.</summary>
+    [Fact]
+    public void A_sloped_mesh_reaching_past_the_landing_is_read_only_over_it()
+    {
+        static Xyz P(double u, double v, double z) => new(u, v, z);
+        GroundTriangle T(Xyz a, Xyz b, Xyz c) => new(a, b, c);
+        Xyz a = P(3.2324, -2.1614, -0.17848), b = P(4.597, 0.5475, -0.27667), c = P(1.2328, 3.2906, -0.11568),
+            d = P(-0.605, 0.1963, 0.01278), e = P(-0.4773, 4.4502, -0.11414), f = P(6.3034, 2.7125, -0.50075),
+            g = P(3.1938, 5.5154, -0.34573);
+        List<GroundTriangle> mesh = [T(a, b, c), T(a, c, d), T(d, c, e), T(b, f, c), T(f, g, c), T(c, g, e)];
+        var set = new GroundReader.Grounds { By = "stated" };
+        set.Each.Add((new GroundRecord("topo-1", "Toposolid", "Finished grade", mesh), mesh.Select(t => (t.A, t.B, t.C)).ToList()));
+        var low = GroundReader.LandingLow(set, new P2(0, 0), new P2(1, 0), new P2(0, 1), 3.0, out var why, out var high);
+        Assert.Null(why);
+        Assert.Equal(-0.192633, low!.Value, 5);
+        Assert.Equal(-0.019632, high, 5);
+    }
+
     /// <summary>Review round 2: ground sloping sideways along the wall (1 in 100) is a landing at grade, the rise over it
     /// never more than at its face; a Toposolid drawn so finely over the landing (a 0.03 ft mesh, some 23,000 triangles
     /// there) that reading it exactly would take too long leaves it unread, and says so.</summary>
