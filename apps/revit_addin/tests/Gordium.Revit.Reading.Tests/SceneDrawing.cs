@@ -167,7 +167,7 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
         }
         var n = 0;
         var grounds = new List<GroundRecord>();   // the ground under each marker, which its height is read from (GOD-218)
-        foreach (var p in Data["spots"]!.AsArray())
+        foreach (var p in Data["spots"]!.AsArray().Concat(Data["finished"]!.AsArray()))
             grounds.Add(f.Pad($"ground_{grounds.Count + 1}", p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>()));
         foreach (var p in Data["spots"]!.AsArray())
             elements.Add(new RevitElement

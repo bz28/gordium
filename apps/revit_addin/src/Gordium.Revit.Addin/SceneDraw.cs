@@ -174,6 +174,21 @@ internal static class SceneDraw
         foreach (var p in scene["finished"]?.AsArray() ?? [])   // scene 27: "Place finished spot grades"'s markers
             GradeMarkers.Place(doc, new XYZ(p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y,
                                             p[2]!.GetValue<double>() - offset.Z), Gordium.Revit.Reading.SpotKind.Finished);
+        // the ground under each marker, a flat Toposolid pad 2 ft across at its height: each check takes a marker's
+        // height from the ground under it, never its own (SiteReader.MarkerHeights, GOD-218), as the C# scene drawing's
+        // pads (SceneDrawing.cs). Each pad is a Toposolid the reader also sees (left out, ground-like): see PR 3's note
+        var spots = (scene["spots"]!.AsArray()).Concat(scene["finished"]?.AsArray() ?? []).ToList();
+        if (spots.Count > 0)
+        {
+            var topoType = new FilteredElementCollector(doc).OfClass(typeof(ToposolidType)).FirstElementId();
+            var level = new FilteredElementCollector(doc).OfClass(typeof(Level)).FirstElementId();
+            foreach (var p in spots)
+            {
+                var (x, y, z) = (p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y, p[2]!.GetValue<double>() - offset.Z);
+                Toposolid.Create(doc, [new XYZ(x - 1, y - 1, z), new XYZ(x + 1, y - 1, z), new XYZ(x + 1, y + 1, z), new XYZ(x - 1, y + 1, z)],
+                                 topoType, level);
+            }
+        }
         if (t.Commit() != TransactionStatus.Committed)
             throw new InvalidOperationException("Revit didn't commit the scene's drawing");
         return new Drawn(ids, facts, buildings);
