@@ -44,7 +44,7 @@ from fractions import Fraction
 from rule_format import formula, parts
 from rule_format.rulebook import _kinds
 
-from model_measurement.interior import STAIRS_LEFT_OUT, TICK_ASKED
+from model_measurement.interior import OPENINGS_LEFT_OUT, OPENINGS_LEFT_OUT_WHY, STAIRS_LEFT_OUT, TICK_ASKED
 from model_measurement.interior.openings import WELL_FIELDS
 from model_measurement.interior.stops import STOPS as INTERIOR_STOPS
 from model_measurement.routes import discharge_level, room_use
@@ -1265,7 +1265,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     own = set(parts.measure_kinds(kind))
     kinds = _kinds(allowed, parts.measure_kinds(kind))
     known = {**parts.building_values(building), **(row.get("values") or {})}
-    from design_checker.each_part import NOT_SENT, NOT_TAKEN, _usable, _words
+    from design_checker.each_part import NOT_SENT, NOT_TAKEN, NOT_USED_SAID, _usable, _words
     from design_checker.occupant_load import BOUND_FACT_ONCE, BOUND_FACT_WHY
     for fact in row.get("bound_facts") or []:   # stated, these would settle it on the floor area alone: asked first
         if isinstance(fact, str) and fact in BOUND_FACT_ONCE:
@@ -1328,6 +1328,16 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                 add({"kind": MARK, "key": "drawing:stairs_found", "words": why, "elements": [], "field": "stairs"})
             else:
                 add({"kind": FIX_MODEL, "key": "drawing:stairs_found", "words": why, "elements": []})
+        elif (part or {}).get("id") == OPENINGS_LEFT_OUT and why == OPENINGS_LEFT_OUT_WHY:
+            # the escape openings the model may leave out (GOD-214): one card, never a card per measure naming a part
+            # that is no element (as the stairs' above); nothing the model sends yet says its openings are all of
+            # them, so it is a person's review
+            add({"kind": DECIDE, "key": "drawing:openings_left_out", "words": why, "elements": []})
+        elif str((part or {}).get("id") or "").startswith(f"{OPENINGS_LEFT_OUT} (") \
+                and why == (part or {}).get(parts.LEFT_OUT):
+            # those within one room sent none, under the house code (GOD-217): one card per room, in its words
+            add({"kind": DECIDE, "key": f"drawing:openings_left_out:{part.get('within') or part.get('id')}", "words": why,
+                 "elements": []})
         elif m == "sprinklered_903_3_1_2" and known.get("nfpa_13r_stated") is True:
             from design_checker import code_scope    # a stated 13R system whose count waits on 903.3.1.2's limits
             field = code_scope.field_of(m, known)
@@ -1442,8 +1452,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             not (always and parts.is_reading_words(row["reason"])):
         # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)
         add({"kind": DECIDE, "key": f"reason:{row['reason']}", "words": row["reason"], "elements": own_id})
-    if flag:
-        add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS, "elements": own_id})
+    if flag:                                          # (a stand-in for parts left out is no element: GOD-217 round 2)
+        add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS,
+             "elements": [] if isinstance((part or {}).get(parts.LEFT_OUT), str) else own_id})
     else:
         # a review condition that holds on what is known: the law's own reason, a person's check whatever the facts
         # still missing turn out to be, so it is shown beside their asks, never only once they are answered (one that
@@ -1476,7 +1487,8 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         said = row.get("reason")
         if (isinstance(said, str) and said.strip() and not row.get("has_none") and not row.get("none")
                 and o.get("gordium") not in ("not_read", "not_measured")
-                and not (said.endswith("aren't read yet") and any(c["key"].startswith("drawing:") for c in out))
+                and not ((said.endswith("aren't read yet") or NOT_USED_SAID in said)    # (GOD-223: its card says it)
+                         and any(c["key"].startswith("drawing:") for c in out))
                 and not any(norm(said) in norm(c.get("words")) for c in out)
                 and not parts.is_reading_words(said) and not all(already(p) for p in norm(said).split("; "))):
             add({"kind": DECIDE, "key": f"reason:{said}", "words": said, "elements": own_id})

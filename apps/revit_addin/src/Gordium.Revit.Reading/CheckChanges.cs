@@ -30,6 +30,26 @@ public sealed record CheckChange(string Words, IReadOnlyList<RowChange> Rows, in
 {
     /// <summary>When the check before was made (what "Since 14:32" says), or null when not known.</summary>
     public DateTime? Since { get; init; }
+
+    /// <summary>The laws whose rules didn't run on the newer check (its rules being re-validated, refused, or waiting
+    /// on the rooms), each with why: their results aren't compared, so none is said to have left the check (GOD-222: a
+    /// law held for a few minutes while it was re-validated read "907 rules left the check").</summary>
+    public IReadOnlyList<LawNotRun> NotRun { get; init; } = [];
+
+    /// <summary>The laws that ran on the newer check but not on the check before, each with how many of its rules are in
+    /// the newer one: their results aren't compared either, so none is said to have changed (GOD-222: the check after
+    /// the re-validation read "907 rules changed").</summary>
+    public IReadOnlyList<LawRanAgain> RanAgain { get; init; } = [];
+}
+
+/// <summary>A law that ran on a check but not on the check before (<see cref="CheckChange.RanAgain"/>).</summary>
+/// <param name="Name">Its name ("Egress (NY State Building Code 2025)").</param>
+/// <param name="Rules">How many of its rules are in the newer check.</param>
+public sealed record LawRanAgain(string Name, int Rules)
+{
+    /// <summary>Its other results new in the newer check, of no rule (its sections not checked yet, the interior
+    /// drawing's problems): not compared either, so counted in its words (#699 round 2).</summary>
+    public int Others { get; init; }
 }
 
 /// <summary>
@@ -55,8 +75,35 @@ public static class CheckChanges
         if (after.Stale is not null)
             return new CheckChange($"Not compared with the check at {at}: the model changed while this one ran, so its rows may not be the model's.",
                                    [], 0, Compared: false) { Since = beforeAt };
+        // a law that didn't run in either check is said apart (GOD-222): its own line saying it didn't run is never new or
+        // gone; its results gone when it stopped running (its rules' rows, the lines it sends only when it runs) aren't
+        // said gone, nor those new when it ran again (counted in its words); a line of it in both checks, or new or gone
+        // while it didn't run in either (the "which code governs" line, the alteration level: sent while it is held,
+        // round 4), is compared as ever. A law that didn't run on the check before nor runs now (left out in Setup, no
+        // longer applies) is compared as before: never "ran"
         var old = Rows(before);
         var now = Rows(after);
+        var notRun = after.LawsNotRun;
+        var ranAgain = new List<LawRanAgain>();
+        var downNow = notRun.Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
+        // the laws that ran on the check before: rows of their rules in it (never "not down": a law left out in Setup
+        // didn't run either, its left-out line said gone when it is held next, round 5)
+        var ranBefore = old.Values.Where(r => r.Rule is not null && r.Law is not null).Select(r => r.Law!).ToHashSet(StringComparer.Ordinal);
+        var back = new HashSet<string>(StringComparer.Ordinal);       // the laws that ran this time but not last time
+        foreach (var l in before.LawsNotRun.Where(l => !downNow.Contains(l.Key)))
+            if (now.Values.Where(r => r.Law == l.Key && r.Rule is not null).Select(r => r.RuleKey).Distinct(StringComparer.Ordinal).Count() is > 0 and var rules)
+            {
+                ranAgain.Add(new LawRanAgain(l.Name, rules)
+                {
+                    Others = now.Values.Count(r => r.Law == l.Key && r.Rule is null && !old.ContainsKey(Key(r))),
+                });
+                back.Add(l.Key);
+            }
+        bool Of(ResultRow r, HashSet<string> laws) => r.Law is { } law && laws.Contains(law);
+        // new in the newer check and not said: a law's down line, or a result of a law that ran again (counted in its words)
+        bool NewHeld(ResultRow r) => r.LawDownLine && Of(r, downNow) || Of(r, back);
+        // gone from it and not said: a held law's down line, or any result of a law that stopped running (it ran last time)
+        bool GoneHeld(ResultRow r) => r.LawDownLine && (Of(r, downNow) || Of(r, back)) || Of(r, downNow) && Of(r, ranBefore);
         var changes = new List<(RowChange Change, int Rank, int Order)>();
         var said = 0;
         var n = 0;
@@ -64,9 +111,12 @@ public static class CheckChanges
         {
             n++;
             if (!old.TryGetValue(id, out var o))
-                changes.Add((new RowChange(id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}") { Rule = r.RuleKey }, Rank(r.Verdict), n));
+            {
+                if (!NewHeld(r))
+                    changes.Add((new RowChange(r.Id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}") { Rule = r.RuleKey }, Rank(r.Verdict), n));
+            }
             else if (o.Verdict != r.Verdict || o.VerdictWords != r.VerdictWords)
-                changes.Add((new RowChange(id, r.Name, o.Verdict, r.Verdict,
+                changes.Add((new RowChange(r.Id, r.Name, o.Verdict, r.Verdict,
                                            r.Verdict == Verdict.Complies && Known(r) ? $"{r.Name} now complies" : $"{r.Name}: {Word(o)} → {Word(r)}") { Rule = r.RuleKey },
                              Rank(r.Verdict), n));
             else if (o.Reason != r.Reason || o.Figures != r.Figures || o.HowFar != r.HowFar)
@@ -75,29 +125,42 @@ public static class CheckChanges
         // the rules the newer check still has a place of: a row gone from one of them is a place gone, not its rule
         var rulesNow = now.Values.Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
         foreach (var (id, o) in old)
-            if (!now.ContainsKey(id))
-                changes.Add((new RowChange(id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})")
+            if (!now.ContainsKey(id) && !GoneHeld(o))
+                changes.Add((new RowChange(o.Id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})")
                              { Rule = o.RuleKey, RuleStays = rulesNow.Contains(o.RuleKey) }, 5, ++n));
         var rows = changes.OrderBy(c => c.Rank).ThenBy(c => c.Order).Select(c => c.Change).ToList();
+        var laws = PaneWords.LawsWords(notRun, ranAgain);
+        var lead = laws.Length == 0 ? "" : laws + ". ";
         if (rows.Count == 0 && said == 0)
-            return new CheckChange($"Nothing changed since the check at {at}.", rows, 0, Compared: true) { Since = beforeAt };
-        var words = rows.Count == 0
-            ? $"No verdict changed since the check at {at}"
+            // "No other result changed" after a law's words, never "nothing else": beside "You changed: …" the facts the
+            // architect changed are no result (#699 round 2, as ChangeWords' "No result changed")
+            return new CheckChange(laws.Length == 0 ? $"Nothing changed since the check at {at}." : $"{lead}No other result changed since the check at {at}.",
+                                   rows, 0, Compared: true)
+                   { Since = beforeAt, NotRun = notRun, RanAgain = ranAgain };
+        var words = lead + (rows.Count == 0
+            ? $"No {(laws.Length == 0 ? "" : "other ")}verdict changed since the check at {at}"
             : $"{rows.Count} row{(rows.Count == 1 ? "" : "s")} changed since {at}: " + string.Join("; ", rows.Take(Named).Select(c => c.Words))
-              + (rows.Count > Named ? $"; and {rows.Count - Named} more" : "");
+              + (rows.Count > Named ? $"; and {rows.Count - Named} more" : ""));
         if (said > 0)
             words += rows.Count == 0
                 ? $": {said} row{(said == 1 ? "" : "s")} say{(said == 1 ? "s" : "")} something new (figures or reason)"
                 : $". {said} more say{(said == 1 ? "s" : "")} something new with the same verdict";
-        return new CheckChange(words + ".", rows, said, Compared: true) { Since = beforeAt };
+        return new CheckChange(words + ".", rows, said, Compared: true) { Since = beforeAt, NotRun = notRun, RanAgain = ranAgain };
     }
 
-    /// <summary>Every row of a check by id, in the worker's order (an id given twice keeps its first).</summary>
+    /// <summary>A row's id across two checks: its law's (<see cref="ResultRow.Law"/>) and its id without the "#&lt;law&gt;"
+    /// the checker adds where two laws give one id ("egress.interior#1": each NY law's short name is "Egress",
+    /// design_checker/egress.py "one id per item"), so a row is matched only with its own law's: with the Building Code
+    /// held, the Existing Building Code's line takes the plain id the Building Code's had (#699 round 3).</summary>
+    private static string Key(ResultRow r) =>
+        r.Law is { } law ? law + "\u0001" + (r.Id.EndsWith("#" + law, StringComparison.Ordinal) ? r.Id[..^(law.Length + 1)] : r.Id) : r.Id;
+
+    /// <summary>Every row of a check by its <see cref="Key"/>, in the worker's order (one given twice keeps its first).</summary>
     private static Dictionary<string, ResultRow> Rows(ResultModel m)
     {
         var rows = new Dictionary<string, ResultRow>(StringComparer.Ordinal);
         foreach (var r in m.Groups.SelectMany(g => g.AllRows))
-            rows.TryAdd(r.Id, r);
+            rows.TryAdd(Key(r), r);
         return rows;
     }
 
