@@ -280,9 +280,10 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
     "not read", never none; `[]` is none) or one goes below the lowest level or above the highest (a floor with no
     level of its own), or the check gives the building more stories than the model has levels (`stated`: (count,
     words), routes._stories_of: a model holding only some floors). And none where no finished ground is stated (flat
-    ground or spot grades: routes.story_place.ground_of's; the story places need it too), nor where spot grades
-    don't stand all round the building (_spots_cover: a spot outside every wall, as the places need; GOD-245), so a model of some upper
-    floors, or of a basement alone, is never taken for the whole building; nor where a way to another floor may be
+    ground or spot grades: routes.story_place.ground_of's; the story places need it too), so a model of some upper
+    floors, or of a basement alone, is never taken for the whole building; nor where spot grades don't stand all round
+    the building (_spots_round: a spot outside every wall of its footprint; GOD-245), since spots on one side only
+    may miss a walkout's or an undercroft's low ground on another; nor where a way to another floor may be
     anywhere (`ways_unread`, the routes' own _stair_points: the stairs not read, "no stairs" beside two or more
     levels, or a ramp, alternating tread device or ship's ladder not said none: 1023.8 names stairways and ramps)."""
     out = {"measures": {}, "not_measured": {}, "more": {}}
@@ -317,9 +318,9 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
         return none(ground.get("none") if isinstance(ground, dict) and isinstance(ground.get("none"), str)
                     else Stop("no_ground").reason)
     if "flat" not in ground:                             # spot grades: their lowest and highest are the ground's
-        _, why = _spots_cover(ground, stories)           # only where they stand all round (a spot outside every wall,
-        if why:                                          # as the places need: GOD-245); on one side only, the low
-            return none(why)                             # ground on another (a walkout, an undercroft) may be missed
+        why = _spots_round(ground, stories)              # only where they stand all round the building (GOD-245); on
+        if why:                                          # one side only, the low ground on another (a walkout, an
+            return none(why)                             # undercroft) may be missed
     block = description.get("building") if isinstance(description.get("building"), dict) else {}
     told = block.get("stories_above_grade_plane")
     if (told is not None and not _number(told)) or \
@@ -624,39 +625,35 @@ def _floors(description, reader, stories) -> tuple:
     return floors, None
 
 
-def _spots_cover(ground, stories) -> tuple:
-    """((each spot as (Point, height), in inches; each story's outline), None) where the spot grades stand all round
-    the building: every spot read, every story with rooms outlined, one footprint, and every wall of each story's
-    outline (WALL_LEAST or longer, a courtyard's too) with a spot within SPOT_REACH outside that story, else (None,
-    why). The places' grade plane (_plane) and the building's level facts (building, GOD-245: spots on one side
-    only may miss the low ground on another) both rest on it."""
+def _spots_round(ground, stories) -> str | None:
+    """None where the spot grades stand all round the building, else why not: every spot read, at least one story with
+    rooms and every such story outlined, the stories' outlines one footprint (two buildings, or two wings joined only
+    by an open breezeway, are refused), and every wall of that footprint (its outer ring and any courtyard's,
+    WALL_LEAST or longer) with a spot within SPOT_REACH outside it. The building's level facts (building, GOD-245)
+    read only the lowest and highest ground around the building, so its footprint's walls are the ones held: an upper
+    story's wall over a lower roof (a garage wing, a setback) has no ground beside it to need a spot. The story places
+    hold each story's own walls (_plane)."""
     spots = [p for p in ground.get("spots") or []
              if isinstance(p, (list, tuple)) and len(p) == 3 and all(_number(v) for v in p)]
     if not spots or len(spots) != len(ground.get("spots") or []):
-        return None, Stop("ground_spots_not_read").reason
+        return Stop("ground_spots_not_read").reason
     if any(s.outer is None for s in stories.values() if s.rooms) or not any(s.rooms for s in stories.values()):
-        return None, Stop("ground_no_outline").reason    # (no story with rooms: no wall to find a spot beside)
-    # the outlines are read in inches (the interior reader), the spots are in feet: both in inches here
-    outlines = [s.outer.buffer(0) for s in stories.values() if s.rooms]
-    footprint = unary_union(outlines)
+        return Stop("ground_no_outline").reason
+    footprint = unary_union([s.outer.buffer(0) for s in stories.values() if s.rooms])
     parts = list(getattr(footprint, "geoms", [footprint]))
     if len(parts) != 1:
-        return None, Stop("ground_buildings_apart", count=len(parts)).reason
-    at = [(Point(x * FT, y * FT), z * FT) for x, y, z in spots]
-    # each story's own walls (a courtyard's too), each with a spot within reach outside that story: the ground floor's
-    # walls under an upper story's overhang keep their spots (inside the overhang's outline, outside their own)
-    used, bare = [], 0
-    for outline in outlines:
-        rings = [outline.exterior, *outline.interiors]
-        walls = [LineString([a, b]) for r in rings for a, b in zip(r.coords, r.coords[1:]) if math.dist(a, b) >= WALL_LEAST]
-        inside = outline.buffer(-SAME)
-        near = [z for p, z in at if not inside.contains(p) and any(w.distance(p) <= SPOT_REACH for w in walls)]
-        bare += sum(1 for w in walls if not any(w.distance(p) <= SPOT_REACH and not inside.contains(p) for p, _ in at))
-        bare += 0 if walls else 1
-        used += near
-    if bare or not used:
-        return None, Stop("ground_wall_bare", count=bare or 1).reason
-    return (at, outlines), None
+        return Stop("ground_buildings_apart", count=len(parts)).reason
+    at = [Point(x * FT, y * FT) for x, y, _ in spots]          # the outlines in inches, the spots in feet
+    # one wall where the outlines meet in line (a wing flush with the house: its face and the house's one wall, as
+    # the ground beside it is one), never two that each need their own spot
+    whole = footprint.simplify(0)
+    rings = [whole.exterior, *whole.interiors]
+    walls = [LineString([a, b]) for r in rings for a, b in zip(r.coords, r.coords[1:]) if math.dist(a, b) >= WALL_LEAST]
+    inside = footprint.buffer(-SAME)
+    bare = sum(1 for w in walls if not any(w.distance(p) <= SPOT_REACH and not inside.contains(p) for p in at))
+    if bare or not walls:
+        return Stop("levels_ground_bare", count=bare or 1).reason
+    return None
 
 
 def _plane(ground, stories, description=None, reader=None) -> tuple:
@@ -677,10 +674,32 @@ def _plane(ground, stories, description=None, reader=None) -> tuple:
         # the grade plane at most the flat ground (an areaway, a well, a walk-out door may be lower: never a basement
         # proven); the flat ground itself a known point of finished ground (item 2)
         return {"high": z, "point": z, "lowest": min([z] + given)}, None     # lower ground stated at an opening too
-    covered, why = _spots_cover(ground, stories)
-    if why:
-        return None, why
-    at, outlines = covered
+    spots = [p for p in ground.get("spots") or []
+             if isinstance(p, (list, tuple)) and len(p) == 3 and all(_number(v) for v in p)]
+    if not spots or len(spots) != len(ground.get("spots") or []):
+        return None, Stop("ground_spots_not_read").reason
+    if any(s.outer is None for s in stories.values() if s.rooms):
+        return None, Stop("ground_no_outline").reason
+    # the outlines are read in inches (the interior reader), the spots are in feet: both in inches here
+    outlines = [s.outer.buffer(0) for s in stories.values() if s.rooms]
+    footprint = unary_union(outlines)
+    parts = list(getattr(footprint, "geoms", [footprint]))
+    if len(parts) != 1:
+        return None, Stop("ground_buildings_apart", count=len(parts)).reason
+    at = [(Point(x * FT, y * FT), z * FT) for x, y, z in spots]
+    # each story's own walls (a courtyard's too), each with a spot within reach outside that story: the ground floor's
+    # walls under an upper story's overhang keep their spots (inside the overhang's outline, outside their own)
+    used, bare = [], 0
+    for outline in outlines:
+        rings = [outline.exterior, *outline.interiors]
+        walls = [LineString([a, b]) for r in rings for a, b in zip(r.coords, r.coords[1:]) if math.dist(a, b) >= WALL_LEAST]
+        inside = outline.buffer(-SAME)
+        near = [z for p, z in at if not inside.contains(p) and any(w.distance(p) <= SPOT_REACH for w in walls)]
+        bare += sum(1 for w in walls if not any(w.distance(p) <= SPOT_REACH and not inside.contains(p) for p, _ in at))
+        bare += 0 if walls else 1
+        used += near
+    if bare or not used:
+        return None, Stop("ground_wall_bare", count=bare or 1).reason
     # every spot outside the building counts toward the top end: under the reading, ground between a wall's spot and
     # a higher one farther out may rise toward it
     high = max(z for _, z in at)                         # every spot, under the building too: only ever higher
