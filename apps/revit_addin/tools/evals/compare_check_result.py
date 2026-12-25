@@ -66,6 +66,22 @@ class BadResult(ValueError):
     """The file given holds no check result this tool can read."""
 
 
+def logged_answer(entry: dict):
+    """The worker's whole answer a check_project line names: the answer file the add-in kept for it (`answer_file`:
+    the full answer is kept for the last 5 checks only, beside their workbooks; GOD-187) or, in a line logged before
+    that or when the file couldn't be written, the answer in the line itself (`answer`). None when it has neither."""
+    if entry.get("answer_file"):
+        path = Path(entry["answer_file"])
+        if not path.is_file():
+            raise BadResult(f"{path}: this check's answer file is gone (the full answer is kept for the last 5 checks "
+                            "only): check the model again, then read the log")
+        return json.loads(path.read_text(encoding="utf-8"))
+    sent = entry.get("answer")
+    if not sent:
+        return None
+    return json.loads(sent) if isinstance(sent, str) else sent
+
+
 def word(v) -> str | None:
     if v is None:
         return None
@@ -77,7 +93,8 @@ def word(v) -> str | None:
 
 def result_of(path: Path, model: str | None = None) -> dict:
     """The worker's check result: from the trial log's last check_project line with an answer (for `model` when
-    given: its file or document ends with that name), or from a JSON file of the answer or the result."""
+    given: its file or document ends with that name; the answer in the file the line names, or in the line itself:
+    logged_answer), or from a JSON file of the answer or the result."""
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".jsonl":
         found = None
@@ -85,7 +102,7 @@ def result_of(path: Path, model: str | None = None) -> dict:
             if not line.strip():
                 continue
             entry = json.loads(line)
-            if entry.get("what") != "check_project" or not entry.get("answer"):
+            if entry.get("what") != "check_project" or not (entry.get("answer") or entry.get("answer_file")):
                 continue
             where = f"{entry.get('file') or ''} {entry.get('document') or ''}"
             if model is None or any(p.strip().lower().endswith(Path(model).name.lower()) or
@@ -94,7 +111,7 @@ def result_of(path: Path, model: str | None = None) -> dict:
         if found is None:
             raise BadResult(f"{path}: no check_project line with an answer" + (f" for {model}" if model else ""))
         n, entry = found
-        answer = json.loads(entry["answer"]) if isinstance(entry["answer"], str) else entry["answer"]
+        answer = logged_answer(entry)
         model_file = entry.get("file") or entry.get("document")
         # names only, never a local absolute path: the comparison is committed beside the answer key
         source = {"log": path.name, "line": n, "at": entry.get("at"),

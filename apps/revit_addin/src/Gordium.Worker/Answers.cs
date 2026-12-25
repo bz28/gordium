@@ -190,6 +190,24 @@ public sealed class CheckResult
     /// <summary>The <c>about</c> of the answer: which code and rules gave it.</summary>
     public WorkerAbout About { get; }
 
+    /// <summary>Whether a law of this check was dropped because Gordium's files changed on disk since the worker
+    /// started (a <c>dropped_laws</c> entry whose <c>revalidation</c> is <see cref="Protocol.FilesChanged"/>): a worker
+    /// started afresh would read them (GOD-189). Read loosely: anything else is false, and the answer is shown as it is
+    /// (its laws already need review, never a pass).</summary>
+    public bool FilesChanged =>
+        Raw.ValueKind == JsonValueKind.Object && Raw.TryGetProperty("dropped_laws", out var dropped) &&
+        dropped.ValueKind == JsonValueKind.Array &&
+        dropped.EnumerateArray().Any(d => d.ValueKind == JsonValueKind.Object && d.TryGetProperty("revalidation", out var r) &&
+                                          r.ValueKind == JsonValueKind.String && r.GetString() == Protocol.FilesChanged);
+
+    /// <summary>Whether this answer came from a worker started afresh for this check because the first one's answer
+    /// said Gordium's files changed on disk (GOD-189): "How it was checked" says so.</summary>
+    public bool AfterRestart { get; private init; }
+
+    /// <summary>This answer, said to come from a worker restarted for the check (<see cref="AfterRestart"/>).</summary>
+    public CheckResult FromRestartedWorker() =>
+        new(Items, Groups, Summary, State, ReportError, Raw, About) { AfterRestart = true };
+
     private CheckResult(IReadOnlyList<CheckItem> items, IReadOnlyList<CheckGroup> groups, string summary,
                         Verdict state, string? reportError, JsonElement raw, WorkerAbout about)
     {
