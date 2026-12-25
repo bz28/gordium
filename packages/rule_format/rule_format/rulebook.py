@@ -2157,51 +2157,12 @@ _repo_file_names: set[str] | None = None
 # Names that are no file of the repo's own: made by tools as they run (Python's caches, pip's egg-info, the add-in's
 # build and test folders, hidden files such as a publish's lock), and what `python -m rule_format publish` writes (the
 # 7_published_rulebooks folders while rules are draft, their certificates). The walk below skips them, and so do the
-# folder listings a published law's certificate keeps (rule_format/published.py): one rule for both, so a certificate
-# never leaves out a name this walk could see, and publishing never changes what it sees.
-# Every name the repo's .gitignore files ignore is one (test_published pins it): Rhino's lock and backup files beside
-# an open model (review round 2) are no more the repo's than a Python cache. Except a name Python can import: a
-# compiled module (.pyd, .pyc) beside a validator's .py is imported in its place, so it must change the listing
-# (review round 3); Python's own caches are in __pycache__, left out whole.
-# The Revit pane's apartment answers are made before the C# tests and the pane renders (apps/revit_addin/tools/evals/
-# make_apartment_answer.py, gitignored) in a folder Maine's compile walks: made after a publish, either would otherwise
-# make that certificate stale.
-GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rulebooks", "venv", "dist", "build",
-                   "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json",
-                   # and the twelve-unit with nothing stated (make_apartment_answer.py, the pane renders' "unstated" answer)
-                   "twelve_unit_apartment_unstated_check_answer.json",
-                   # and the four-unit stated as a house of Group A-1 (make_apartment_answer.py four_unit_use_conflict)
-                   "four_unit_use_conflict_check_answer.json",
-                   # and its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
-                   "four_unit_use_read_check_answer.json",
-                   # and the pane renders' made-up near-limit readings (make_near_limit_answer.py)
-                   "near_limit_check_answer.json")
-PUBLISHED_SUFFIX = ".published.json"
-# "_five_facts_check_answer.json": the pane's tests' answers with the five facts stated, made by
-# apps/revit_addin/tools/evals/make_five_facts_answers.py and gitignored, as the apartment answers above are
-GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak", "_five_facts_check_answer.json")
-
-
-# the documents Office writes an owner file "~$name" beside while open (it keeps the document's own suffix)
-OFFICE_SUFFIXES = (".xlsx", ".xlsm", ".xls", ".docx", ".docm", ".doc", ".pptx", ".ppt")
-
-
-def open_beside(name: str) -> bool:
-    """Whether a name is what an editor or Office writes beside a file it has open, never read by a check (GOD-191):
-    Excel's and Word's owner file "~$name" of an Office document (written while regulations/.../ithaca_city_rules.xlsx
-    is open, and often left after), an editor's backup "name~" and an autosave "#name#". The one list of them:
-    published.place_files and shared_files, the folder listings (published._listing) and the repo walk
-    (repo_file_names, through generated_name) all leave them out, so opening a spreadsheet never makes a certificate
-    stale. Never a name the compile can read: it finds rule, label and text files by their suffix (.yaml, .jsonl), so
-    a "~$" name with any other suffix than an Office document's still counts (review round 1: "~$x.yaml" in a rule
-    files folder is read by rule_files_problems, so it must make the certificate stale), and "name~" and "#name#" end
-    in no suffix any reader looks for."""
-    return (name.startswith("~$") and name.lower().endswith(OFFICE_SUFFIXES)) or name.endswith("~") \
-        or (len(name) > 1 and name.startswith("#") and name.endswith("#"))
-
-
-def generated_name(name: str) -> bool:
-    return name.startswith(".") or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES) or open_beside(name)
+# folder listings a published law's certificate keeps (rule_format/published.py). The names every walk of the repo
+# leaves out (GENERATED_NAMES, PUBLISHED_SUFFIX, GENERATED_SUFFIXES, generated_name, and what an editor or Office
+# writes beside a file it has open: OFFICE_SUFFIXES, open_beside, GOD-191)
+# live in watched.py, which imports nothing of Gordium's: the worker looks at its files before it loads any of them
+from .watched import (GENERATED_NAMES, GENERATED_SUFFIXES, OFFICE_SUFFIXES, PUBLISHED_SUFFIX,  # noqa: E402,F401
+                      generated_name, open_beside)
 
 
 # What a publish's fresh compile records (rule_format/published.py): every name _in_repo was asked, with its answer.

@@ -18,6 +18,11 @@ public static class Protocol
     /// <summary>The major version this client understands; a worker reporting any other is refused.</summary>
     public const int Major = 1;
 
+    /// <summary>What the worker says when Gordium's files changed on disk since it started (rule_format/revalidation.py
+    /// CHANGED, GOD-185 part 3): a refusal's <c>"restart"</c> (zoning's), and a dropped law's <c>"revalidation"</c> in
+    /// a check's <c>dropped_laws</c>. A worker started afresh reads the files as they are now (GOD-189).</summary>
+    public const string FilesChanged = "changed_since_start";
+
     /// <summary>The site description version (<c>gordium.site/1</c>) the worker must read.</summary>
     public const string SiteSchema = "gordium.site/1";
 
