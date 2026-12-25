@@ -3,8 +3,8 @@
 <rect x="0" y="0" width="1224" height="792" fill="#ffffff"/>
 <text x="68" y="47.6" font-size="14" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">ESCAPE-WINDOW SCHEDULE</text>
 <text x="68" y="63.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">Egress result: DOES NOT COMPLY</text>
-<text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Residential Code 2025): 2 do not comply · 8 to review · 10 parts not read yet · 109 sections not checked yet (the check's own count)</text>
-<text x="68" y="83.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 109 code sections, review them (code_analysis.csv line 110)</text>
+<text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Residential Code 2025): 2 do not comply · 9 to review · 10 parts not read yet · 109 sections not checked yet (the check's own count)</text>
+<text x="68" y="83.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 109 code sections, review them (code_analysis.csv line 129)</text>
 <polygon points="68,99.6 994,99.6 994,123.6 68,123.6" fill="#e6e6e6" stroke="#1a1a1a" stroke-width="0.6"/>
 <text x="71" y="109.6" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Mark</text>
 <text x="104.55" y="109.6" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Opening</text>
@@ -20,77 +20,83 @@
 <text x="698.4" y="109.6" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Result (all its rules)</text>
 <text x="782.28" y="109.6" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Code sections</text>
 <text x="862.8" y="109.6" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Why</text>
-<text x="71" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">WA</text>
-<text x="104.55" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Window A</text>
-<text x="208.56" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Bedroom</text>
-<text x="285.72" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Awning</text>
-<text x="349.47" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="349.47" y="141.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">1'-8&quot; min · NEEDS REVIEW</text>
-<text x="426.64" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="426.64" y="141.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">2'-0&quot; min · NEEDS REVIEW</text>
-<text x="503.8" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="503.8" y="141.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">min 5.0 if at grade else 5.7</text>
-<text x="503.8" y="148.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">sq ft · NEEDS REVIEW</text>
-<text x="580.97" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="580.97" y="141.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">3'-8&quot; max · NEEDS REVIEW</text>
-<text x="658.14" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not</text>
-<text x="658.14" y="141.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured</text>
-<polygon points="695.4,123.6 779.28,123.6 779.28,154.6 695.4,154.6" fill="#fff1d6"/>
-<text x="698.4" y="132.6" font-size="7" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="782.28" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R319.2.1, R319.2.2,</text>
-<text x="782.28" y="141.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R319.2.3</text>
-<text x="862.8" y="132.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">20 rules need review: code analysis lines</text>
-<text x="862.8" y="141.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5, 6, 7, 8, 9, 10, 11, 12, 28, 29, 30, 31,</text>
-<text x="862.8" y="150.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">46, 51, 91, 92, 93, 94, 95, 96</text>
-<line x1="68" y1="154.6" x2="994" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="101.55" y1="123.6" x2="101.55" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.56" y1="123.6" x2="205.56" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="282.72" y1="123.6" x2="282.72" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="346.47" y1="123.6" x2="346.47" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="423.64" y1="123.6" x2="423.64" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="500.8" y1="123.6" x2="500.8" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="577.97" y1="123.6" x2="577.97" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="655.14" y1="123.6" x2="655.14" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="695.4" y1="123.6" x2="695.4" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="779.28" y1="123.6" x2="779.28" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="859.8" y1="123.6" x2="859.8" y2="154.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="123.6" x2="68" y2="154.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="123.6" x2="994" y2="154.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">-</text>
-<text x="104.55" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">none marked</text>
-<text x="208.56" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Sleeping loft</text>
-<text x="285.72" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<text x="349.47" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">None</text>
-<text x="349.47" y="172.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW</text>
-<text x="426.64" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">None</text>
-<text x="426.64" y="172.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW</text>
-<text x="503.8" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">None</text>
-<text x="503.8" y="172.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW</text>
-<text x="580.97" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">None</text>
-<text x="580.97" y="172.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW</text>
-<text x="658.14" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="695.4,154.6 779.28,154.6 779.28,176.6 695.4,176.6" fill="#fbe3e1"/>
-<text x="698.4" y="163.6" font-size="7" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">DOES NOT COMPLY</text>
-<text x="782.28" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R319.1, R319.6</text>
-<text x="862.8" y="163.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Sleeping loft: no emergency escape</text>
-<text x="862.8" y="172.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">opening</text>
-<line x1="68" y1="176.6" x2="994" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="101.55" y1="154.6" x2="101.55" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.56" y1="154.6" x2="205.56" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="282.72" y1="154.6" x2="282.72" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="346.47" y1="154.6" x2="346.47" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="423.64" y1="154.6" x2="423.64" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="500.8" y1="154.6" x2="500.8" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="577.97" y1="154.6" x2="577.97" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="655.14" y1="154.6" x2="655.14" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="695.4" y1="154.6" x2="695.4" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="779.28" y1="154.6" x2="779.28" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="859.8" y1="154.6" x2="859.8" y2="176.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="154.6" x2="68" y2="176.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="154.6" x2="994" y2="176.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="68" y1="176.6" x2="994" y2="176.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="68" y="190.6" font-size="6" text-anchor="start" fill="#5a5a5a" xml:space="preserve">Each measured cell shows the opening's value, the code's limit and that rule's result; the opening's Result is the most cautious of every rule Gordium checked for it (see the code analysis for each). An opening the check gave no row for, or marked but not checked, is NEEDS REVIEW, never complies. Net clear sizes are with the sash fully open by</text>
-<text x="68" y="198.6" font-size="6" text-anchor="start" fill="#5a5a5a" xml:space="preserve">its normal operation; values never rounded toward compliance.</text>
+<polygon points="68,123.6 994,123.6 994,174.6 68,174.6" fill="#fff1d6" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="531" y="141.6" font-size="10" font-weight="bold" text-anchor="middle" fill="#8a5300" xml:space="preserve">NEEDS REVIEW: The model sends no escape window or door for Sleeping loft and doesn't say its openings are every window and door of the house (one on a closed workset or in an</text>
+<text x="531" y="154.6" font-size="10" font-weight="bold" text-anchor="middle" fill="#8a5300" xml:space="preserve">unloaded link isn't sent), so its required escape opening may be one it leaves out, unchecked: review that it is in the model sent (Gordium's reading, to confirm: only a room's required escape</text>
+<text x="531" y="167.6" font-size="10" font-weight="bold" text-anchor="middle" fill="#8a5300" xml:space="preserve">opening must meet the size, sill and area-well rules, so a room with one sent needs no more; decision of 2026-12-24 on extra escape openings)</text>
+<text x="71" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">WA</text>
+<text x="104.55" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Window A</text>
+<text x="208.56" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Bedroom</text>
+<text x="285.72" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Awning</text>
+<text x="349.47" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="349.47" y="192.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">1'-8&quot; min · NEEDS REVIEW</text>
+<text x="426.64" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="426.64" y="192.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">2'-0&quot; min · NEEDS REVIEW</text>
+<text x="503.8" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="503.8" y="192.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">min 5.0 if at grade else 5.7</text>
+<text x="503.8" y="199.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">sq ft · NEEDS REVIEW</text>
+<text x="580.97" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="580.97" y="192.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">3'-8&quot; max · NEEDS REVIEW</text>
+<text x="658.14" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not</text>
+<text x="658.14" y="192.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured</text>
+<polygon points="695.4,174.6 779.28,174.6 779.28,205.6 695.4,205.6" fill="#fff1d6"/>
+<text x="698.4" y="183.6" font-size="7" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="782.28" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R319.2.1, R319.2.2,</text>
+<text x="782.28" y="192.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R319.2.3</text>
+<text x="862.8" y="183.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">20 rules need review: code analysis lines</text>
+<text x="862.8" y="192.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5, 7, 9, 11, 13, 16, 18, 20, 37, 39, 41, 43,</text>
+<text x="862.8" y="201.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">59, 64, 105, 107, 109, 111, 113, 115</text>
+<line x1="68" y1="205.6" x2="994" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="101.55" y1="174.6" x2="101.55" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.56" y1="174.6" x2="205.56" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="282.72" y1="174.6" x2="282.72" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="346.47" y1="174.6" x2="346.47" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="423.64" y1="174.6" x2="423.64" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="500.8" y1="174.6" x2="500.8" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="577.97" y1="174.6" x2="577.97" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="655.14" y1="174.6" x2="655.14" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="695.4" y1="174.6" x2="695.4" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="779.28" y1="174.6" x2="779.28" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="859.8" y1="174.6" x2="859.8" y2="205.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="174.6" x2="68" y2="205.6" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="174.6" x2="994" y2="205.6" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">-</text>
+<text x="104.55" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">none marked</text>
+<text x="208.56" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Sleeping loft</text>
+<text x="285.72" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<text x="349.47" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">None</text>
+<text x="349.47" y="223.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW</text>
+<text x="426.64" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">None</text>
+<text x="426.64" y="223.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW</text>
+<text x="503.8" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">None</text>
+<text x="503.8" y="223.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW</text>
+<text x="580.97" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">None</text>
+<text x="580.97" y="223.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW</text>
+<text x="658.14" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="695.4,205.6 779.28,205.6 779.28,245.6 695.4,245.6" fill="#fbe3e1"/>
+<text x="698.4" y="214.6" font-size="7" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">DOES NOT COMPLY</text>
+<text x="782.28" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R319.1, R319.6</text>
+<text x="862.8" y="214.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Sleeping loft: no emergency escape</text>
+<text x="862.8" y="223.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">opening in the model sent (one on a</text>
+<text x="862.8" y="232.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">closed workset or in an unloaded link</text>
+<text x="862.8" y="241.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">isn't sent)</text>
+<line x1="68" y1="245.6" x2="994" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="101.55" y1="205.6" x2="101.55" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.56" y1="205.6" x2="205.56" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="282.72" y1="205.6" x2="282.72" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="346.47" y1="205.6" x2="346.47" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="423.64" y1="205.6" x2="423.64" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="500.8" y1="205.6" x2="500.8" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="577.97" y1="205.6" x2="577.97" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="655.14" y1="205.6" x2="655.14" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="695.4" y1="205.6" x2="695.4" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="779.28" y1="205.6" x2="779.28" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="859.8" y1="205.6" x2="859.8" y2="245.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="205.6" x2="68" y2="245.6" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="205.6" x2="994" y2="245.6" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="68" y1="245.6" x2="994" y2="245.6" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="68" y="259.6" font-size="6" text-anchor="start" fill="#5a5a5a" xml:space="preserve">Each measured cell shows the opening's value, the code's limit and that rule's result; the opening's Result is the most cautious of every rule Gordium checked for it (see the code analysis for each). An opening the check gave no row for, or marked but not checked, is NEEDS REVIEW, never complies. Net clear sizes are with the sash fully open by</text>
+<text x="68" y="267.6" font-size="6" text-anchor="start" fill="#5a5a5a" xml:space="preserve">its normal operation; values never rounded toward compliance.</text>
 <polygon points="54,21.6 1202.4,21.6 1202.4,770.4 54,770.4" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>
 <line x1="1008" y1="21.6" x2="1008" y2="770.4" stroke="#1a1a1a" stroke-width="1.2"/>
 <polygon points="1016,29.6 1194.4,29.6 1194.4,63.6 1016,63.6" fill="#fbe3e1" stroke="#b3261e" stroke-width="1"/>
@@ -119,12 +125,12 @@
 <line x1="1008" y1="265.6" x2="1202.4" y2="265.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="273.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
 <text x="1016" y="282.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="290.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">c213dc17a3781139b0e03e5620a6fa3d49efd23c263bece7c211f4bc8dc0</text>
-<text x="1016" y="298.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1cf9</text>
+<text x="1016" y="290.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">25570a6e126e206edebec26c70ba252e9955b5c77b0294f13358cc1a57c</text>
+<text x="1016" y="298.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">2f691</text>
 <line x1="1008" y1="308.6" x2="1202.4" y2="308.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="316.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="325.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9aade6f417e93c91e7b0c214bdadf81e9fd1e481384bc585d1357c94ed28</text>
-<text x="1016" y="333.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">37c2</text>
+<text x="1016" y="325.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">6509f4dac5489807d2831359c09729e41a011fb23b1703cc320f83db8b08</text>
+<text x="1016" y="333.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">595b</text>
 <line x1="1008" y1="343.6" x2="1202.4" y2="343.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="351.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="360.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

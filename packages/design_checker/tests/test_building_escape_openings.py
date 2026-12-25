@@ -432,8 +432,9 @@ def _ny_rules():
 
 def test_a_rule_that_doesnt_apply_where_1031_2_does_leaves_compliance_unknown():
     """Review round 2 of 8d: a limit is held to every opening only because its rule applies wherever 1031.2 does. A
-    rule applying more narrowly (another occupancy list, or one reading the opening) would hold an opening to a
-    requirement the law doesn't place on it: no opening counts, never a wrong fail."""
+    rule applying more narrowly (another occupancy list) would hold an opening to a requirement the law doesn't place
+    on it: no opening counts, never a wrong fail. (One also asking only some openings in conditions of their own, as
+    1031.4 asks only a door, is held as "not (<those>) or (<limit>)": GOD-214, test_a_rule_asking_only_doors_...)"""
     rules = _ny_rules()
     narrow = [dict(r, applies_when='occupancy_group in ["R-2"]') if r["id"].endswith("min_height") else r for r in rules]
     assert escape_openings.limits(rules) and escape_openings.limits(narrow) == []
@@ -756,10 +757,13 @@ def test_an_r2_room_reaching_two_exits_asks_no_opening_and_never_passes_on_a_rea
     it changes nothing)."""
     assert _reach_check([])[0] == "pass"
     where, rows, count = _reach_check([{"id": "w", "measures": dict(SMALL)}])
-    assert where == "pass" and rows == {"w": {"pass"}} and count == 0
+    # (1031.4 asks no window, "Where a door is provided": not applicable, GOD-214)
+    assert where == "pass" and rows == {"w": {"pass", "not_applicable"}} and count == 0
     for openings in ([], [{"id": "w", "measures": dict(SMALL)}], [{"id": "w", "measures": dict(GOOD)}]):
         where, rows, _ = _reach_check(openings, reading="Gordium's reading: Bedroom through Closet")
-        assert where == "needs_review" and all(o == {"needs_review"} for o in rows.values()), (openings, rows)
+        # (a window's 1031.4 row is not applicable whatever the reach: it asks only a door, GOD-214)
+        assert where == "needs_review" and all("needs_review" in o and o <= {"needs_review", "not_applicable"}
+                                               for o in rows.values()), (openings, rows)
 
 
 def test_an_opening_arriving_with_a_confirm_that_isnt_a_mapping_never_counts_compliant():

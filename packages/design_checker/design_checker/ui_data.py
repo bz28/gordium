@@ -66,7 +66,7 @@ import re
 
 from rule_format import check_sets, formula
 
-from design_checker import blockers, code_scope, occupant_load, panel_data, present
+from design_checker import blockers, code_scope, existing_work, occupant_load, panel_data, present
 
 MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM = ("mark", "fix_model", "survey", "decide",
                                                                   "measure", "open_question", "confirm")
@@ -339,8 +339,10 @@ def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> d
                 else None
             field = given or code_scope.field_of(measure) or c.get("field")     # the cause's own: on its values
             name = _measure_name(measure, rule_kind)
+            # a fact only existing work has, beside a building stated new: its card says how to settle it (GOD-232)
+            sign = c.get(existing_work.SIGN_HEADLINE)
             return {**base, "kind": MARK, "key": f"field:{field}", "field": field,
-                    "headline": FIELD_HEADLINES.get(field) or f"Set the {name}"}
+                    "headline": sign if isinstance(sign, str) else FIELD_HEADLINES.get(field) or f"Set the {name}"}
         stated = STOPS["stated_not_given"].split("{what}")[0]
         if key.startswith("mark:") and isinstance(measure, str) and (f := panel_data.field_of_why(measure, words)):
             # a measure a host's mark states (a door type's leaves; a door's hardware, an escape opening's area well
@@ -643,7 +645,10 @@ def _method_first(asks: list[dict]) -> list[dict]:
     the row's status is unchanged."""
     if not any(a.get("field") == METHOD_FIELD for a in asks):
         return asks
-    return [a for a in asks if a.get("field") != LEVEL_FIELD]
+    # a level given beside a building stated new is part of the contradiction: asked with the method, both settled at
+    # once (GOD-232), never one check after the other
+    return [a for a in asks if a.get("field") != LEVEL_FIELD
+            or str(a.get("why") or "").startswith(existing_work.SIGN_START)]
 
 
 def _owned(ask: dict, rule_kind: str | None) -> dict:

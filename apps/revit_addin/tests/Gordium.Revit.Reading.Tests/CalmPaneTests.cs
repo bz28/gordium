@@ -128,7 +128,7 @@ public sealed class CalmPaneTests
             Assert.Equal(CalmPane.DoesNotComply, v.Title);
             Assert.Equal(PanelStatus.Fails, v.Status);
             // over every rule, whatever the ticks: 1 fail, 1 waits on you, 40 to check by hand (20 of them in zoning)
-            Assert.Equal("1 fail · 1 rule waits on you · 40 to review", v.Line);
+            Assert.Equal("1 rule fails · 1 needs input · 40 for architect review", v.Line);
             var entries = Layout(m);
             // the first entry is the filter buttons, counting what the verdict line counts; the fail's book opens down
             // to it at first, and every filter shows it
@@ -161,7 +161,7 @@ public sealed class CalmPaneTests
             In("escape_windows", UxAnswers.Item("h3", "needs_review"), "confirm", rule: "H"),
             In("escape_windows", UxAnswers.Item("n1", "not_checked")));
         var m = Model(r, DesignDevelopment);
-        Assert.Equal("1 fail · 1 rule waits on you · 1 to review · 1 not checked yet", CalmPane.Verdict(m, At).Line);
+        Assert.Equal("1 rule fails · 1 needs input · 1 for architect review · 1 not checked yet", CalmPane.Verdict(m, At).Line);
         Assert.Equal(2, m.Views!.Work.FailPlaces);
         // the failing rule's two places, each its row, never folded; the rule counted once on the Fail button
         Assert.Equal(["f1", "f2"], Shown(Layout(m), RowStatus.Fail).Order(StringComparer.Ordinal));
@@ -216,7 +216,7 @@ public sealed class CalmPaneTests
             var m = Model(r, choice);
             var v = CalmPane.Verdict(m, At);
             Assert.Equal(CalmPane.NeedsReview, v.Title);
-            Assert.Equal("2 rules to review", v.Line);
+            Assert.Equal("2 rules for architect review", v.Line);
             Assert.Empty(Shown(Layout(m), RowStatus.Fail));
             NoPassWordAnywhere(m);
         }
@@ -244,7 +244,7 @@ public sealed class CalmPaneTests
         var only = Model(whole, CheckSetChoice.All.Only(FiveFacts.ZoningSet, all.Views!.Sets!.Catalog));
         var (vAll, vOnly) = (CalmPane.Verdict(all, At), CalmPane.Verdict(only, At));
         Assert.Equal(vAll.Line, vOnly.Line);
-        Assert.Equal("2 rules to review", vOnly.Line);
+        Assert.Equal("2 rules for architect review", vOnly.Line);
         Assert.Null(CalmPane.Showing(all, vAll));
         Assert.Equal(CalmPane.ShowingZoningOnly, CalmPane.Showing(only, vOnly));
         // nothing open: the verdict's own line already says how to finish, never said twice
@@ -322,6 +322,47 @@ public sealed class CalmPaneTests
         Assert.Equal("1 law didn't run", downV.Line);
     }
 
+    /// <summary>GOD-121 review round 3: the sentence's "for architect review" is the button's count, a law that didn't run
+    /// said apart (it counted among those to confirm: "2 rules are for architect review" beside the button's 1); and
+    /// Details' first count names rules where the verdict's line names none (a book not checked, a law that didn't run).</summary>
+    [Fact]
+    public void The_sentence_says_the_buttons_numbers_and_details_names_rules_once()
+    {
+        var waiting = UxAnswers.Item("egress.waiting", "needs_review");
+        waiting["law_key"] = "egress";
+        var r = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("q1", "needs_review"), "mark"),
+                       In("zoning", UxAnswers.Item("h1", "needs_review"), "confirm"), waiting);
+        var m = Model(r, CheckSetChoice.All);
+        Assert.Equal("1 rule needs input · 1 for architect review · 1 law didn't run", CalmPane.Verdict(m, At).Line);
+        var sentence = CalmPane.DetailsSentence(m, null, null, At);
+        Assert.Contains("1 rule needs input, 1 rule is for architect review and 1 rule is of a law that didn't run", sentence, StringComparison.Ordinal);
+        // the Summary says the same, its counts line Details' own
+        var html = ComplianceSummary.Html(m, "House", At, At);
+        Assert.Contains(System.Net.WebUtility.HtmlEncode("1 rule is for architect review and 1 rule is of a law that didn't run"), html, StringComparison.Ordinal);
+        Assert.Contains("<p id=\"counts\" class=\"muted\">" + System.Net.WebUtility.HtmlEncode(CalmPane.Calmed(CalmPane.DetailsLine(m), false)) + "</p>", html, StringComparison.Ordinal);
+        // review round 4: nothing asked of the architect, a law down among the rules in review; none for architect review
+        var byHand = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("h1", "needs_review"), "confirm"), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
+        Assert.Equal("1 rule for architect review · 1 law didn't run", CalmPane.Verdict(byHand, At).Line);
+        Assert.Contains("2 rules need review: 1 rule is for architect review and 1 rule is of a law that didn't run", CalmPane.DetailsSentence(byHand, null, null, At), StringComparison.Ordinal);
+        // (its rule at two places: the places said in brackets, the split still said: focused review of round 4)
+        var twoPlaces = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("h1", "needs_review", "H"), "confirm", rule: "H"),
+                                     In("zoning", UxAnswers.Item("h2", "needs_review", "H"), "confirm", rule: "H"), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
+        Assert.Contains("2 rules (3 places) need review: 1 rule is for architect review and 1 rule is of a law that didn't run", CalmPane.DetailsSentence(twoPlaces, null, null, At), StringComparison.Ordinal);
+        var onlyDown = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
+        Assert.DoesNotContain("for architect review", CalmPane.DetailsSentence(onlyDown, null, null, At), StringComparison.Ordinal);
+        var noReview = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("q1", "needs_review"), "mark"), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
+        var said = CalmPane.DetailsSentence(noReview, null, null, At);
+        Assert.Contains("1 rule needs input and 1 rule is of a law that didn't run", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("0 rules", said, StringComparison.Ordinal);
+        // a book not checked alone before the settled rules: those name rules
+        var zoning = In("zoning", UxAnswers.Item("zoning.not_checked", "not_checked", name: "Local zoning: not checked"));
+        zoning["code_not_checked"] = true;
+        zoning["reason"] = "no zoning rulebook here";
+        zoning["rule"] = "—";
+        var calm = Model(Answer("needs_review", zoning, In("escape_windows", UxAnswers.Item("c1", "complies")), In("escape_windows", UxAnswers.Item("c2", "complies"))), CheckSetChoice.All);
+        Assert.Equal("Local zoning: not checked · 2 rules comply", CalmPane.DetailsLine(calm));
+    }
+
     // ---- stale -----------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -337,9 +378,9 @@ public sealed class CalmPaneTests
         var failing = ResultRows.Stale(Model(Mixed(), DesignDevelopment), At);
         var fv = CalmPane.Verdict(failing, At);
         Assert.StartsWith(CalmPane.DoesNotComply, fv.Title, StringComparison.Ordinal);
-        Assert.Contains("40 to review", fv.Line, StringComparison.Ordinal);
+        Assert.Contains("40 for architect review", fv.Line, StringComparison.Ordinal);
         // the last check's counts, said so (review round 1: never read as current under the stamped title)
-        Assert.StartsWith("Before the model changed: 1 fail", fv.Line, StringComparison.Ordinal);
+        Assert.StartsWith("Before the model changed: 1 rule fails", fv.Line, StringComparison.Ordinal);
         var entries = Layout(failing);
         Assert.Equal(["z1"], Shown(entries, RowStatus.Fail));
         Assert.All(entries.OfType<ListRowEntry>(), e => Assert.Equal(PanelStatus.Stale, e.Row.Status));     // never green once stale
@@ -491,7 +532,7 @@ public sealed class CalmPaneTests
         var r = Answer("needs_review", zoning, In("escape_windows", UxAnswers.Item("q1", "needs_review"), "mark"),
                        In("escape_windows", UxAnswers.Item("n1", "not_checked")));
         var m = Model(r, CheckSetChoice.All);
-        Assert.Equal("1 rule waits on you · 1 not checked yet · Local zoning: not checked", CalmPane.Verdict(m, At).Line);
+        Assert.Equal("1 rule needs input · 1 not checked yet · Local zoning: not checked", CalmPane.Verdict(m, At).Line);
         Assert.Equal(["Local zoning: not checked"], m.Views!.Work.NotCheckedBooks);
         // still open, so never a pass (principle 4), and the badge counts it as one open thing
         Assert.Equal(3, RibbonBadge.Of(m, At).Review);
@@ -573,7 +614,7 @@ public sealed class CalmPaneTests
         Assert.Equal("Ithaca City Code Chapter 325", bookOf["gap.height_exceptions"]);
         Assert.Equal("Ithaca City Code Chapter 325", bookOf["release.overlays"]);
         // counted in the verdict (safety rule 1), each book one line, folded
-        Assert.Equal("1 fail · 2 rules not checked yet", CalmPane.Verdict(m, At).Line);
+        Assert.Equal("1 rule fails · 2 not checked yet", CalmPane.Verdict(m, At).Line);
         var layout = Layout(m, new HashSet<string>());
         Assert.Equal(books, layout.OfType<CodeNodeEntry>().Select(e => e.Node.Title));
         Assert.All(layout.OfType<CodeNodeEntry>(), e => Assert.Equal(0, e.Depth));
@@ -627,7 +668,7 @@ public sealed class CalmPaneTests
         Assert.Equal(1, m.Views!.Work.Review);
         var badge = RibbonBadge.Of(m, At);
         Assert.Equal((0, 1), (badge.Fails, badge.Review));
-        Assert.Equal("1 rule to review", CalmPane.Verdict(m, At).Line);
+        Assert.Equal("1 rule for architect review", CalmPane.Verdict(m, At).Line);
     }
 
     /// <summary>The client-model eval of 2026-12-07: with Zoning off, zoning's own "not checked yet" lines stood under a
@@ -711,7 +752,7 @@ public sealed class CalmPaneTests
         // counted in the verdict (safety rule 1), and the fail first (safety rule 3)
         Assert.Equal(2, m.Views!.Work.NotChecked.Count);
         var v = CalmPane.Verdict(m, At);
-        Assert.Equal((CalmPane.DoesNotComply, "1 fail · 2 rules not checked yet"), (v.Title, v.Line));
+        Assert.Equal((CalmPane.DoesNotComply, "1 rule fails · 2 not checked yet"), (v.Title, v.Line));
         Assert.Single(Shown(Layout(m), RowStatus.Fail));
     }
 
@@ -787,7 +828,8 @@ public sealed class CalmPaneTests
     public void An_older_checker_with_no_asks_says_need_review_never_wait_on_you()
     {
         var r = Answer("needs_review", In("zoning", UxAnswers.Item("x1", "needs_review")), In("zoning", UxAnswers.Item("x2", "needs_review")));
-        Assert.Equal("2 rules need review", CalmPane.Verdict(Model(r, CheckSetChoice.All), At).Line);
+        // (GOD-121: its rules are Architect review's, as its button says)
+        Assert.Equal("2 rules for architect review", CalmPane.Verdict(Model(r, CheckSetChoice.All), At).Line);
     }
 
     // ---- safety rule 4 and the real answer ---------------------------------------------------------------------------
@@ -819,7 +861,7 @@ public sealed class CalmPaneTests
             var v = CalmPane.Verdict(m, At);
             Assert.Equal(fails > 0 ? CalmPane.DoesNotComply : CalmPane.NeedsReview, v.Title);
             if (work.ByHand.Count > 0)
-                Assert.Contains($"{work.ByHand.Count} to review", v.Line, StringComparison.Ordinal);
+                Assert.Contains($"{work.ByHand.Count} for architect review", v.Line, StringComparison.Ordinal);
             NoPassWordAnywhere(m);
         }
         // the badge counts the same without the views' choice (the ribbon's model)
