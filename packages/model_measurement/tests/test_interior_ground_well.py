@@ -273,10 +273,11 @@ def test_a_deep_well_with_no_ladder_fails_and_with_one_complies_only_once_the_re
     rows = _rows(ground(80, {"ladder": "none"}))
     ladder = rows["general.bc_1031_5_2_area_well_ladder_over_44"]
     assert ladder["outcome"] == "fail" and ladder.get("confirm")
+    # a ladder stated: 1031.5.2 complies whatever the well's depth, so its pass doesn't stand on the depth reading
+    # (GOD-215: rule_format.parts.rows says a pass that holds whatever a reading's measure is as a plain pass)
     rows = _rows(ground(80, {"ladder": "ladder", "full_height": True}))
     ladder = rows["general.bc_1031_5_2_area_well_ladder_over_44"]
-    assert ladder["outcome"] == "needs_review"
-    assert ladder["reason"].startswith("complies only if this reading is confirmed: Gordium's reading")
+    assert (ladder["outcome"], ladder["reason"]) == ("pass", None) and not ladder.get("confirm")
 
 
 def test_an_opening_the_ground_shows_above_grade_needs_no_well():
@@ -314,3 +315,94 @@ def test_every_rule_reads_the_depth_only_past_44_in():
                     seen += 1
                     assert re.match(r"\s+>\s+44(?![\d.])", hit.group(1)), (path.name, rule.get("id"), text)
     assert seen > 20
+
+
+# ---- no clear bottom known: the room's floor (GOD-215) -------------------------------------------------------------
+
+def _no_bottom(at, floor=0, **kw):
+    d = ground(at, frame=None, **kw)
+    d["rooms"][0]["floor_elevation"] = floor
+    return d
+
+
+@pytest.mark.parametrize("at, floor", [(-6, 0), (-0.1, 0), (100, 120), ([-30, -1], 0)])
+def test_with_no_clear_bottom_a_floor_above_every_ground_reads_not_below_grade_to_confirm(at, floor):
+    # the twelve-unit's casements: no maker's clear opening confirmed, the floor 6 in above the finished ground
+    p = part(_no_bottom(at, floor))
+    assert p["measures"]["opening_below_grade"] is False
+    assert p["confirm"]["opening_below_grade"].startswith("Gordium's reading: an opening's clear opening doesn't reach")
+    assert "opening_below_grade" not in p["not_measured"]
+
+
+@pytest.mark.parametrize("at, floor", [(0, 0), (1 / 32, 0), (-1 / 32, 0), (30, 0), ([-6, 1], 0), (119, 118)])
+def test_with_no_clear_bottom_a_ground_at_or_over_the_floor_settles_nothing(at, floor):
+    # within 1/16 in, or over the floor anywhere along the opening: the bottom may be under the ground
+    p = part(_no_bottom(at, floor))
+    assert "opening_below_grade" not in p["measures"] and "confirm" not in p
+    assert "clear opening's bottom isn't known" in p["not_measured"]["opening_below_grade"]
+
+
+@pytest.mark.parametrize("room", [None, "nowhere", 5])
+def test_with_no_clear_bottom_and_no_room_floor_known_nothing_is_read(room):
+    d = _no_bottom(-6)
+    d["openings"][0]["room"] = room
+    p = measure(d)["parts"]["emergency_escape_opening"]
+    for q in p:
+        assert "opening_below_grade" not in q.get("measures", {}), q
+        assert "opening_below_grade" not in (q.get("confirm") or {}), q
+
+
+def test_with_no_clear_bottom_two_rooms_of_one_id_read_no_floor():
+    d = _no_bottom(-6)
+    d["rooms"].append(dict(d["rooms"][0], floor_elevation=-50))
+    p = part(d)
+    assert "opening_below_grade" not in p["measures"] and "opening_below_grade" not in (p.get("confirm") or {})
+
+
+def test_with_no_clear_bottom_the_architects_statement_wins_over_the_floor_reading():
+    p = part(_no_bottom(-6, well={"below_grade": True}))
+    assert p["measures"]["opening_below_grade"] is True and "opening_below_grade" not in (p.get("confirm") or {})
+    p = part(_no_bottom(-6, well={"below_grade": False}))
+    assert p["measures"]["opening_below_grade"] is False and "opening_below_grade" not in (p.get("confirm") or {})
+    # stated not below where the ground stands over the floor: the model may show it below, so no value (as before)
+    p = part(_no_bottom(30, well={"below_grade": False}))
+    assert "opening_below_grade" not in p["measures"]
+
+
+def test_a_clear_bottom_known_is_compared_never_the_floor():
+    # the floor reading is only for an opening whose bottom isn't known: a known bottom under the ground stays below
+    d = ground(21)
+    p = part(d)
+    assert p["measures"]["opening_below_grade"] is True and "opening_below_grade" not in (p.get("confirm") or {})
+
+
+def test_with_no_clear_bottom_the_floor_reading_holds_every_well_rule_in_review_never_a_pass():
+    # BCNYS 1031.5's rules comply when the opening isn't below grade: on the floor reading, each needs review naming it
+    from rule_format.parts import ON_A_READING
+    from model_measurement.interior.openings import FLOOR_READING
+    rows = _rows(_no_bottom(-6))
+    assert {r["outcome"] for r in rows.values()} == {"needs_review"}
+    lead = ON_A_READING + FLOOR_READING.split("{")[0]
+    assert all(r["reason"].startswith(lead) for r in rows.values()), rows
+
+
+def test_with_no_clear_bottom_the_floor_reading_sets_the_house_well_rules_aside_only_if_confirmed():
+    # RCNYS R319.4's rules apply only below grade: on the floor reading, needs review "not applicable if confirmed"
+    from rule_format import parts
+    from rule_format.rulebook import Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state"
+    rules = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]}
+    allowed = Context.for_jurisdiction(ny).allowed()
+    p = part(_no_bottom(-6))
+    one = {"id": "o", "within": "r", "measures": p["measures"], "confirm": p["confirm"]}
+    for rid in ("general.r319_4_area_well_required", "general.r319_4_2_area_well_ladder_over_44"):
+        [row] = parts.rows(rules[rid], {"emergency_escape_opening": [one], "sleeping_room": [{"id": "r"}]}, {}, allowed)
+        assert row["outcome"] == "needs_review", (rid, row)
+        assert row["reason"].startswith(parts.NA_ON_A_READING + "Gordium's reading: an opening's clear"), (rid, row)
+        assert parts.rule_result([row]) == "needs_review"
+    # stated not below grade by the architect: set aside, plainly
+    p = part(_no_bottom(-6, well={"below_grade": False}))
+    one = {"id": "o", "within": "r", "measures": p["measures"]}
+    [row] = parts.rows(rules["general.r319_4_area_well_required"],
+                       {"emergency_escape_opening": [one], "sleeping_room": [{"id": "r"}]}, {}, allowed)
+    assert row["outcome"] == "not_applicable"
