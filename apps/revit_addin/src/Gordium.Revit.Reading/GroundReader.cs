@@ -18,7 +18,7 @@ namespace Gordium.Revit.Reading;
 /// Never a guess: nothing is sent unless every one of these holds, and why not is said for an escape opening.
 /// <list type="bullet">
 /// <item>The architect states the ground drawn is the finished one, or the phases show it (<see cref="PhasesShow"/>: the
-/// existing ground drawn in an earlier phase and demolished, in the design option checked and under every place read,
+/// existing ground drawn in an earlier phase and demolished in the last, in the design option checked and under every place read,
 /// every ground of the design checked made in the last); a
 /// statement wins, and one the phases contradict leaves it unread (a survey's existing ground is never read as it).</item>
 /// <item>Which side of its wall is outside is known: its one room on one side only, no room or enclosed space drawn on
@@ -66,7 +66,7 @@ public static class GroundReader
         /// <summary>What says the grounds are the finished ones: the architect's mark ("stated") or the phases ("phases").</summary>
         public string? By { get; internal set; }
 
-        /// <summary>With the phases: the existing grounds they read (made in an earlier phase, demolished since, in the
+        /// <summary>With the phases: the existing grounds they read (made in an earlier phase, demolished in the last, in the
         /// design option checked), shared: the finished ground is read only where one of them is drawn under it too.</summary>
         internal List<(Xyz A, Xyz B, Xyz C)> Existing { get; } = [];
     }
@@ -88,14 +88,14 @@ public static class GroundReader
             // the phases' evidence is the design's (review round 2: at a window they speak only over the existing ground)
             set.Why = $"{Marks.ToposolidFinished.Name} is No on Project Information, yet the phases point to the ground drawn ({names}) " +
                       "being the finished ground (every Toposolid of the design created in the last phase anything is built in, and an existing ground " +
-                      "drawn in an earlier one and demolished): which is right isn't clear, so it isn't read";
+                      "drawn in an earlier one and demolished in it): which is right isn't clear, so it isn't read";
             return set;
         }
         if (stated is not true && !shown)
         {
             set.Why = $"{Marks.ToposolidFinished.Name} isn't Yes on Project Information, so the ground drawn ({names}) isn't read: " +
                       "it may be the existing ground of a survey, not the finished ground (nor do the phases show it: a ground " +
-                      "created in the last phase anything is built in, the existing ground drawn in an earlier one and demolished)";
+                      "created in the last phase anything is built in, the existing ground drawn in an earlier one and demolished in it)";
             return set;
         }
         set.By = stated is true ? "stated" : "phases";
@@ -119,7 +119,7 @@ public static class GroundReader
 
     /// <summary>Whether the phases show the grounds of the design checked (<paramref name="drawn"/>) to be the finished
     /// ground (Ben, 2026-11-26): the project draws its existing ground in an earlier phase (a ground created before the
-    /// last phase anything is built in and demolished since, which is never read: SiteReader.InDesignChecked), and every
+    /// last phase anything is built in and demolished in it, which is never read: SiteReader.InDesignChecked), and every
     /// ground of the design checked was created in that phase (PhaseChecked.BuiltLastOf: the phase checked, or the one
     /// before an empty phase checked holding the Rooms; nothing is built after it), the regraded ground. A project's phases alone say nothing (every template
     /// has two, and a survey's ground is often made in the last one); a ground of the design checked made earlier and
@@ -133,14 +133,21 @@ public static class GroundReader
     }
 
     /// <summary>The existing grounds: made in a phase before the last one anything is built in (PhaseChecked.BuiltLastOf),
-    /// demolished in a listed phase, in the main model or
-    /// the design option checked (review round 1: never a ground in another option), with triangles read.</summary>
+    /// demolished in that last phase, the one the regraded ground is made in (GOD-224: a ground demolished in an earlier
+    /// phase was gone before the design's was made, so it says nothing of it; a survey drawn in the last phase over an
+    /// old pad demolished earlier is never read as the finished ground). Revit's own regrade does exactly this: "Revit
+    /// marks the original surface as demolished and makes a copy with a matching boundary. ... Revit marks the copy as
+    /// new in the current phase", the original's Phase Demolished "the value of the current phase" (Autodesk, Revit
+    /// 2026 Help, Create a Graded Region,
+    /// https://help.autodesk.com/cloudhelp/2026/ENU/Revit-Model/files/GUID-31E2EF0E-875C-4A68-958E-A06E5F2C0838.htm,
+    /// read 2026-12-24). In the main model or the design option checked (review round 1: never a ground in another
+    /// option), with triangles read.</summary>
     private static IEnumerable<GroundRecord> ExistingGrounds(RevitModel model)
     {
         var last = PhaseChecked.BuiltLastOf(model);
         var earlier = model.Phases.TakeWhile(p => p != last).ToHashSet(StringComparer.Ordinal);
         return (model.Interior?.Grounds ?? []).Where(g => g.PhaseCreated is { } made && earlier.Contains(made)
-                                                         && g.PhaseDemolished is { } gone && model.Phases.Contains(gone)
+                                                         && g.PhaseDemolished is { } gone && gone == last
                                                          && SiteReader.InDesignChecked(model, null, g.DesignOption)
                                                          && g.Triangles is { Count: > 0 });
     }

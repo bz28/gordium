@@ -12,6 +12,8 @@ import pytest
 import yaml
 
 from design_checker import code_scope, egress, escape_openings
+from rule_format import parts
+from rule_format.rulebook import REPO, Context, load
 
 REPO = Path(__file__).resolve().parents[3]
 HOUSE = REPO / "test_data/interior_houses/2_two_story_small_window/house.yaml"
@@ -845,3 +847,30 @@ def test_the_third_counts_only_where_the_building_may_count_its_13r_system():
     assert eo._apart(check, 0.6, {"sprinkler_system": "nfpa_13"}, _kinds()) is True
     assert eo._apart(check, 0.4, {"sprinkler_system": "nfpa_13r"}, _kinds()) is None
     assert eo._apart(check, 0.6, {"occupancy_groups": ["R-2"]}, None) is None       # no kinds: never a guess
+
+
+@pytest.mark.parametrize("by, reading", [("phases", True), ("mark", False), (None, False)])
+def test_the_building_escape_openings_keep_what_makes_the_ground_finished(by, reading):
+    """GOD-224 review: the building's escape openings are measured from a description rebuilt from chosen keys; one that
+    dropped `ground_finished_by` gave BCNYS 1031.5's rows a pass on a ground only the phases call finished, unsaid. Kept,
+    every 1031.5 row on that ground needs review and names the reading; the architect's mark, or a host that doesn't
+    say, carries none."""
+    from test_interior_ground_well import ground
+    from model_measurement.interior.openings import GROUND_PHASES_READING
+    d = ground(19)
+    if by:
+        d["ground_finished_by"] = by
+    [o] = egress._escape_openings(d)["parts"]["emergency_escape_opening"]
+    assert (GROUND_PHASES_READING in str((o.get("confirm") or {}).get("opening_below_grade"))) is reading, o
+    house = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    rules = {r["id"]: r for f in (house / "5_building_code_rules/drafted/general").glob("*.yaml") for r in load(f)["rules"]}
+    facts = {"opening_room_door_to_outside": False, "opening_room_fourth_or_higher": False,
+             "opening_room_one_exit": True, "opening_room_other_compliant": False}
+    one = {"id": o["id"], "within": o["within"], "measures": {**o["measures"], **facts}, "confirm": o.get("confirm") or {}}
+    ids = sorted(r for r in rules if r.startswith("general.bc_1031_5") and "for_each" in rules[r])
+    assert ids
+    for rid in ids:
+        [row] = parts.rows(rules[rid], {"emergency_escape_opening": [one], "sleeping_room": [{"id": o["within"]}]},
+                           {"occupancy_group": "R-2"}, Context.for_jurisdiction(house).allowed())
+        if reading:
+            assert row["outcome"] == "needs_review" and GROUND_PHASES_READING in row["reason"], (rid, row)

@@ -60,6 +60,42 @@ FLOOR_READING = ("Gordium's reading: this opening isn't below grade (BCNYS 1031.
 # the ground beside a floor over it)
 FLOOR_ONLY_BESIDE = frozenset({"id", "name", "room", "escape", "operation", "hinged", "stated_well", "ground_outside",
                                "replacement", "fall_prevention"})
+
+# the ground given outside the openings, finished only by the model's phases (the description's `ground_finished_by`,
+# GOD-224: in Revit, Gordium: Toposolid is finished ground left blank, the phases showing a regrade): every measure
+# resting on it stands on this reading (rule_format.parts.rows: a row that would comply, or not apply, on it needs
+# review until it is confirmed), said once for the building however many openings carry it
+GROUND_PHASES_READING = ("Gordium's reading: the ground outside is the finished ground, read from the model's phases "
+                         "(an existing ground drawn in an earlier phase and demolished in the last, the design's made "
+                         "in it), not stated; tick Gordium: Toposolid is finished ground (Yes, on Project Information) "
+                         "to confirm")
+
+
+def ground_only_by_phases(description) -> bool:
+    """Whether the description's ground is finished only by Gordium's reading of the phases: `ground_finished_by` given
+    and not "mark" (the architect's statement); absent, as before (a host that doesn't say)."""
+    by = description.get("ground_finished_by") if isinstance(description, dict) else None
+    return by is not None and by != "mark"
+
+
+def resting_on_ground(o: dict, measure) -> dict:
+    """{measure: GROUND_PHASES_READING} for each measure `measure(o)` gives that it doesn't give, or gives otherwise,
+    with no ground given outside the opening (`ground_outside` left out): the measures that rest on the ground.
+    `measure(opening)`: its measures ({name: value})."""
+    if o.get("ground_outside") is None:
+        return {}
+    got, bare = measure(o), measure({k: v for k, v in o.items() if k != "ground_outside"})
+    return {m: GROUND_PHASES_READING for m, v in got.items() if m not in bare or bare[m] != v}
+
+
+def join_confirm(confirm: dict, more: dict) -> dict:
+    """`confirm` with `more`'s words beside each measure's own ("; ", as parts.said_once takes them apart)."""
+    out = dict(confirm)
+    for m, words in more.items():
+        out[m] = f"{out[m]}; {words}" if m in out and words not in str(out[m]) else out.get(m, words)
+    return out
+
+
 # whether an opening is a door, read from its operation: these name a door or a window; fixed glass, pivot and
 # tilt-turn units and `other` are made as doors and as windows, so they don't say
 IS_DOOR = {"side_hinged_door": True, "sliding_door": True, "casement": False, "double_hung": False,

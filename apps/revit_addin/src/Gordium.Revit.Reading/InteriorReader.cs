@@ -231,6 +231,10 @@ public static class InteriorReader
             var marked = MarkReading.InDesign(model).ToDictionary(e => e.UniqueId, StringComparer.Ordinal);
             // the ground outside each window, only where a ground is drawn in the design checked (GroundReader)
             var ground = GroundReader.Of(model) is { } grounds ? (grounds, UnknownSpaceList(model)) : ((GroundReader.Grounds, List<(EnclosedArea, string, List<P2>?)>)?)null;
+            // what says the ground read is the finished one, for the measuring (GOD-224): the phases alone are Gordium's
+            // reading, said beside every measure resting on the ground until Gordium: Toposolid is finished ground is Yes
+            if (ground is { } read && read.Item1.Why is null && read.Item1.By is { } by)
+                interior["ground_finished_by"] = by == "stated" ? "mark" : by;
             foreach (var o in MarkReading.Openings(model))
                 openings.Add(ReadOpening(model, records, marked[o.Id], o, notes, evidence, plans, ground));
         }

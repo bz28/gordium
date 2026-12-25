@@ -159,3 +159,15 @@ def test_no_basement_needs_the_levels_read_and_every_rooms_floor_placed():
     assert "basement" not in readings(no_levels)
     unplaced = model(rooms=model()["rooms"] + [{"id": "r3", "name": "Store", "level": "LB"}])
     assert "basement" not in readings(unplaced)
+
+
+def test_no_basement_offered_over_a_ground_only_the_phases_call_finished_says_so():
+    # GOD-224: the offer rests on the ground read outside; finished only by the model's phases, it says that too
+    plain = readings(model())["basement"]
+    assert "phases" not in plain
+    phased = model()
+    phased["ground_finished_by"] = "phases"
+    assert readings(phased)["basement"] == plain + "; the ground is read as finished from the model's phases, not stated"
+    marked = model()
+    marked["ground_finished_by"] = "mark"
+    assert readings(marked)["basement"] == plain
