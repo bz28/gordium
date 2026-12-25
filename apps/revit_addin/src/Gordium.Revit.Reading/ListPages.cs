@@ -236,6 +236,10 @@ public static class ListPages
         // the rooms Gordium can't read: each one to review until fixed in Revit, none answered here (GOD-221)
         if (list == RoomsNotRead.Key)
             return (screen.RoomsNotRead.Count, screen.RoomsNotRead.Count);
+        // no room to tick (none drawn, or none Gordium can read): never "All answered" and Done, nothing here can be
+        // answered until the model has its rooms (GOD-221, round 2)
+        if (list == RoomsMarks.SleepingKey && screen.Rooms.Count == 0)
+            return (1, 1);
         if (list == RoomsMarks.SleepingKey)
         {
             var rooms = TickBoxes.Sleeping(screen.Rooms, draft);

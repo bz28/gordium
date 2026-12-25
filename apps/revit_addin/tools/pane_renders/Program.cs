@@ -1700,6 +1700,22 @@ internal static class Program
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.NotReadNoteTag) && TextOf(t) == RoomsNotRead.SleepingNote(2)),
                                   "05w: the Sleeping rooms page says 2 rooms aren't listed, and why");
                         });
+                        // every room one Gordium can't read: the Sleeping rooms page says so, never "No rooms are drawn yet"
+                        var allOpen = open with { Marked = [.. open.Marked.Select(e => e with { Placement = RoomPlacement.NotEnclosed })] };
+                        var noneSeen = new SetupDraft();
+                        var noneRead = SetupScreen.Build(allOpen, [], real, noneSeen);
+                        Step(make(theme, []), "05x_setup_sleeping_rooms_none_read_house", 700, dark, p =>
+                        {
+                            p.Setup(title, noneRead, noneSeen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.NotReadNoteTag)
+                                                                     && TextOf(t) == RoomsNotRead.SleepingNote(noneRead.RoomsNotRead.Count))
+                                  && !said.Any(t => t.StartsWith("No rooms are drawn yet", StringComparison.Ordinal) || t == "All answered")
+                                  && said.Contains(RoomsNotRead.NothingToAnswer)
+                                  && !FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string) == "Done"),
+                                  $"05x: every room unreadable: the note, never \"No rooms are drawn yet\", \"All answered\" or Done ({string.Join(" | ", said)})");
+                        });
                     }
                     // the code books (GOD-21): each book Gordium checks ticked from the facts with its reason, the books in force
                     // it doesn't check yet listed apart in grey (Ben, 2026-12-19, replacing GOD-7's "only those it checks")

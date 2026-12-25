@@ -62,7 +62,7 @@ public static class RoomsNotRead
         RoomPlacement.Redundant => "In the same area as another room: delete one.",
         // marking it Sleeping room No settles it too (MarkReading.UnplacedMaybeSleeping), as step 1's banner says
         RoomPlacement.Unplaced => "Not placed (only in a schedule): place it in its area, mark it Sleeping room No, or delete it.",
-        _ => "Its placement couldn't be read.",
+        _ => "Its placement couldn't be read: check it is placed in an enclosed area, or delete it.",
     };
 
     /// <summary>What a room not read leaves in the results until it is fixed.</summary>
@@ -88,8 +88,8 @@ public static class RoomsNotRead
 
     /// <summary>The page's line under its list for the other rooms only in schedules, or null for none.</summary>
     public static string? OthersLine(int n) => n <= 0 ? null
-        : n == 1 ? "1 other room is only in a schedule (not placed, and not a sleeping room by its mark or name): it isn't read."
-        : $"{n} other rooms are only in schedules (not placed, and not sleeping rooms by their marks or names): they aren't read.";
+        : n == 1 ? "1 other room is only in a schedule (not placed, and not a sleeping room by its mark, name, Occupancy or Department): it isn't read."
+        : $"{n} other rooms are only in schedules (not placed, and not sleeping rooms by their marks, names, Occupancy or Department): they aren't read.";
 
     /// <summary>The Sleeping rooms page's line when rooms aren't on its list because Gordium can't read them, or null.</summary>
     public static string? SleepingNote(int n) => n <= 0 ? null
@@ -110,6 +110,10 @@ public static class RoomsNotRead
 
     /// <summary>The Sleeping rooms card's line when every room is one Gordium can't read (never "no rooms drawn yet").</summary>
     public const string NoneReadable = "no room Gordium can read yet";
+
+    /// <summary>The Sleeping rooms page's count line with no room to tick (none drawn, or none Gordium can read): never
+    /// "All answered"; the page under it says why.</summary>
+    public const string NothingToAnswer = "Nothing to answer here yet";
 
     /// <summary>"1 room", "3 rooms".</summary>
     private static string Rooms(int n) => n == 1 ? "1 room" : $"{n} rooms";

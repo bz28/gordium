@@ -475,7 +475,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                 RoomPlacement.Unplaced => "isn't placed, but is marked, named or (its Occupancy or Department) said a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
                 RoomPlacement.NotEnclosed => "isn't enclosed: check its walls are Room Bounding, or close the gap with a room separation line.",
                 RoomPlacement.Redundant => "is in the same area as another room: delete one.",
-                _ => "can't be read where it is placed.",
+                _ => "can't be read where it is placed: check it is placed in an enclosed area, or delete it.",
             }) + (e.Placement is RoomPlacement.Unplaced ? " Until then, its sleeping-room rules need review."
                   : " Until then, its own rules and its story's escape routes need review.")).ToList();
         var needed = SetupGate.Needed(model, fields, lines);

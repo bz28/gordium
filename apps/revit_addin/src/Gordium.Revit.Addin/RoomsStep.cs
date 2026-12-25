@@ -388,6 +388,7 @@ internal sealed class RoomsStep : ISetupStep
         // the Escape openings page counts what is not answered, as the design's "14 of 36 not answered" (Ben, 2026-12-21),
         // its bedrooms' line in the page under the pre-tick line
         var progress = Muted(i.Key == RoomsNotRead.Key ? RoomsNotRead.CardLine(_screen.RoomsNotRead)
+                             : i.Key == RoomsMarks.SleepingKey && _screen.Rooms.Count == 0 ? RoomsNotRead.NothingToAnswer // the page says why
                              : chips is not null ? RoomChips.CountWords(chips)
                              : i.Line is { } fl && FlatTicks.Applies(fl) && !FlatTicks.Split(fl) && FlatTicks.Header(fl, _draft) is { } counted ? counted
                              : ListPages.Progress(need, total), top: 0, wrap: true);
