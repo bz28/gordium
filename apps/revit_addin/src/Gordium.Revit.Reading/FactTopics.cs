@@ -107,8 +107,9 @@ public static class FactTopics
 
     /// <summary>Whether a field holds an answer, chosen here or saved (a blank is not answered). A field with choices
     /// holds one only as one of its choices (<see cref="ChooseMenu.Held"/>, what its switch or menu shows: review round
-    /// 1, words Revit holds that match no choice counted as answered beside a blank toggle); a typed
-    /// field (a number, a length, words) holds what it says.</summary>
+    /// 1, words Revit holds that match no choice counted as answered beside a blank toggle); a many-answer field (the
+    /// occupancy groups, and those before a change) holds one when its text reads as groups, every one a choice
+    /// (<see cref="SetupFacts.Reads"/>: "B, R-3"); a typed field (a number, a length, words) holds what it says.</summary>
     public static bool Answered(SetupField field, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(field);
