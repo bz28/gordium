@@ -343,7 +343,7 @@ def test_a_height_read_two_ways_on_a_slope_is_measured_not_unreadable():
     site = {"units": "ft", "lot": lot(RECTANGLE), "buildings": [], "problems": []}
     spots = [[36.5, 19, 0], [56, 35, 0], [17, 35, 0], [36.5, 51, 4]]      # the rear wall's ground 4 ft up
     facts = {**FACTS, "street_line": [[[0, 0], [73, 0]]], "ground_is_flat": None, "grade_elevation": None,
-             "grade_points": spots}
+             "grade_points": spots, "grade_is": "finished"}   # stated finished (GOD-206)
     floors = [{"outline": [[18, 20], [55, 20], [55, 50], [18, 50]], "base": 0, "top": 10}]
     height = measure({**site, "buildings": s.floor_solids(floors)}, facts)["building_height"]
     assert height["value"] is None and len(height["readings"]) == 2, height
