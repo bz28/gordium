@@ -26,6 +26,11 @@ public enum BlockerOwner
 public sealed record Blocker(string Key, Job Job, FixCard Card, BlockerOwner? Owner, IReadOnlyList<ResultRow> Waiting, int Settles,
                              IReadOnlyList<string> Elements)
 {
+    /// <summary>The filter that lists its results (GOD-121: a filter lists its own rules', <see cref="PaneTree.FilterRules"/>):
+    /// the one whose rules hold most of them, Needs input on a tie; its job's (<see cref="PaneTree.FilterOf(Job)"/>) where
+    /// none is in either (they fail).</summary>
+    public PaneFilter Filter { get; init; } = PaneTree.FilterOf(Job);
+
     /// <summary>"12 rooms", "57 doors": the elements it names, counted by its results' part; null where it names none.</summary>
     public string? ElementWords => Elements.Count == 0 ? null : IssueGroups.Count(Elements.Count, Waiting.Select(r => r.Part).FirstOrDefault(p => p is not null));
 }
@@ -34,7 +39,7 @@ public sealed record Blocker(string Key, Job Job, FixCard Card, BlockerOwner? Ow
 public sealed record BlockerEntry(Blocker Blocker, bool Stale) : ListEntry
 {
     /// <summary>Its key: the filter it opens (a key toggles it, as a filter button does).</summary>
-    public string Key => PaneTree.FilterKey(Blockers.FilterOf(Blocker.Job));
+    public string Key => PaneTree.FilterKey(Blocker.Filter);
 }
 
 /// <summary>The head over the blockers: "What holds most results back".</summary>
@@ -120,7 +125,7 @@ public static class Blockers
             TimeSpan.FromSeconds(1));
 
     /// <summary>"Open in Needs input".</summary>
-    public static string OpenWords(Blocker b) => "Open in " + PaneTree.FilterWord(FilterOf((b ?? throw new ArgumentNullException(nameof(b))).Job));
+    public static string OpenWords(Blocker b) => "Open in " + PaneTree.FilterWord((b ?? throw new ArgumentNullException(nameof(b))).Filter);
 
     /// <summary>A blocker as a screen reader says it.</summary>
     public static string Spoken(BlockerEntry e)
@@ -178,7 +183,11 @@ public static class Blockers
             BlockerOwner? owner = owners.All(o => o == BlockerOwner.Gordium) ? BlockerOwner.Gordium
                                 : owners.Any(o => o is not null) ? BlockerOwner.You : null;
             var settles = waiting.Count(r => asked.TryGetValue(r.Id, out var mine) && mine.Count == 1);
-            list.Add(new Blocker(key, job, cs[0], owner, waiting, settles, [.. cs.SelectMany(c => c.Elements).Distinct(StringComparer.Ordinal)]));
+            int input = waiting.Count(r => work.FromYou.Contains(r.RuleKey)), review = waiting.Count(r => work.ByHand.Contains(r.RuleKey));
+            list.Add(new Blocker(key, job, cs[0], owner, waiting, settles, [.. cs.SelectMany(c => c.Elements).Distinct(StringComparer.Ordinal)])
+            {
+                Filter = input == 0 && review == 0 ? PaneTree.FilterOf(job) : input >= review ? PaneFilter.NeedsInput : PaneFilter.Review,
+            });
         }
         return [.. list.OrderByDescending(b => b.Waiting.Count)];          // stable: ties keep the answer's order
     }
