@@ -44,11 +44,11 @@ public static class ExistingWorkFacts
 
     /// <summary>Said under a fact only existing building work has, held beside New building (GOD-232).
     /// <c>{0}</c>: how it is settled for a new building (<see cref="SettleWords"/>). The work's row as the form names it
-    /// (<see cref="SetupSteps.ProjectWorkLabel"/>, its buttons New and Existing: review round 4, "New building" and
-    /// "Existing building work" are no words the form shows).</summary>
+    /// (<see cref="SetupSteps.ProjectWorkLabel"/> on step 1, its buttons New and Existing: review round 4, "New building"
+    /// is no word the form shows; round 5, the row is on step 1, not beside this line).</summary>
     public static readonly string BesideNewWords =
-        $"Only existing building work has this, but {SetupSteps.ProjectWorkLabel} says New, so the check can't tell whether " +
-        $"the work is new: {{0}} if the building is new, or choose Existing under {SetupSteps.ProjectWorkLabel}.";
+        $"Only existing building work has this, but {SetupSteps.ProjectWorkLabel} on step 1 says New, so the check can't tell " +
+        $"whether the work is new: {{0}} if the building is new, or choose Existing under {SetupSteps.ProjectWorkLabel} on step 1.";
 
     /// <summary>How a fact of <see cref="Signs"/> is settled for a new building: as Save's warning says it
     /// (<see cref="SaveWarning"/>) for a saved value; groups typed here and not yet saved, cleared here (the warning still
