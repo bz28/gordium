@@ -49,11 +49,11 @@ DEPTH_READING = ("Gordium's reading: an area well's floor is at or below the bot
 # given is the finished ground adjoining the opening's own wall (the format's `ground_outside`; in Revit, GroundReader:
 # finished by the architect's statement or the phases, read 1 in beyond the wall's face at each end of the opening, its
 # middle and its highest point, plain out to 6 ft, past BCNYS 1031.5.1's and RCNYS R319.4.1's 36 in projection)
-FLOOR_READING = ("Gordium's reading: an opening's clear opening doesn't reach below its room's floor (a bottom below "
-                 "it is refused as a wrong floor), and the floor here stands {gap} in above the highest finished "
-                 "ground the model gives outside it ({ground} in), so its clear opening's bottom is above the adjacent "
-                 "grade: the opening isn't below grade (BCNYS 1031.5, RCNYS R319.4), though its clear opening isn't "
-                 "known")
+FLOOR_READING = ("Gordium's reading: this opening isn't below grade. Neither its frame nor its clear opening is "
+                 "given, but its opening can't start below its room's floor, and that floor is {gap} in above the "
+                 "highest finished ground outside it ({ground} in) (BCNYS 1031.5, RCNYS R319.4). To settle it, set its "
+                 "below-grade mark (in Revit, Gordium: Below grade): No confirms this; Yes brings the area well rules "
+                 "back")
 # whether an opening is a door, read from its operation: these name a door or a window; fixed glass, pivot and
 # tilt-turn units and `other` are made as doors and as windows, so they don't say
 IS_DOOR = {"side_hinged_door": True, "sliding_door": True, "casement": False, "double_hung": False,
@@ -238,10 +238,16 @@ def measure_opening(o: dict, reader, floor_of) -> tuple[dict, dict, dict, dict]:
         except Stop as s:
             stop_all(("area_well_area", "area_well_width", "area_well_projection", "area_well_depth"), s.reason)
     if "stated_well" in o:
-        try:                                        # the room's floor: the lowest its clear opening's bottom can be
-            floor = floor_of(o.get("room")) if isinstance(o.get("room"), str) else None
-        except Stop:
-            floor = None
+        # the room's floor: the lowest its clear opening's bottom can be, read only where nothing of the opening is
+        # given to bound it (no frame, no maker's clear opening): a frame or clear opening given that can't be worked
+        # out may stand below the floor, which only a worked-out bottom is checked against (sill_below_floor; GOD-215
+        # review: an awning's frame drawn under the ground beside a floor over it)
+        floor = None
+        if o.get("frame") is None and o.get("stated_clear") is None and isinstance(o.get("room"), str):
+            try:
+                floor = floor_of(o["room"])
+            except Stop:
+                floor = None
         given, why, reading = stated_well(o, reader, more, bottoms if clear not in (None, NONE) else [], floor)
         measures.update(given)
         stopped.update(why)
