@@ -29,6 +29,8 @@ MARKS_CS = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_t
 OPERATIONS = dict(re.findall(r'\("([^"]+)", "(\w+)", (?:"\w+"|null)\)', MARKS_CS))
 NONE_TICKS = {f"Gordium: This house has no {name}": kind
               for name, kind in re.findall(r'NoneTick\(\s*"([^"]+)", "[0-9a-f-]+",\s*"has_none: (\w+)"', MARKS_CS)}
+# Ground from's words and the grade_from each sends (Marks.GroundWords), read from Marks.cs too
+GROUND_WORDS = re.findall(r'\("([^"]+)", "(spot|finished_spots)"\)', MARKS_CS)
 PROJECT_MARKS = set(re.findall(r'"(Gordium: [^"]+)", new\("[0-9a-f-]+"\)', MARKS_CS)) | set(NONE_TICKS)
 
 
@@ -102,7 +104,8 @@ def test_the_106_check_request_states_the_repositorys_own_lot_facts():
     assert (check["Gordium: Lot surveyed"], check["Gordium: Corner lot"]) == (facts["lot_surveyed"], facts["corner_lot"])
     assert street(check["Gordium: Street edge"]) == tuple(tuple(p) for p in facts["street_line"][0])
     assert street(check["Gordium: Street edge"]) in lot_edges(data)
-    assert check["Gordium: Ground from"] == "Spot grades"
+    assert check["Gordium: Ground from"] == "Finished spot grades"        # GOD-218: the build's finished markers
+    assert data["spot_grades"] and all(s["finished"] is True for s in data["spot_grades"])
     # the architect's count, standing in: the spreadsheet's Inputs!B13, the same design's Rhino facts' own count
     assert check["Gordium: Stories"] == facts["stories"] == 3 and type(check["Gordium: Stories"]) is int
     assert marks_tool.request(marks, "built.rvt", "marked.rvt")["marks"] == []       # nothing but Project Information
@@ -355,48 +358,48 @@ def test_the_106_design_checked_by_the_real_worker_differs_from_the_architects_o
     site = site_json.read_model(SITE / "spreadsheet_design_model.3dm", full, True)
     if reading == "the Revit parts":
         site = as_revit_parts(site)
-    site["grade"] = {"source": "spot", "points": [s["at"] for s in build(SITE)["spot_grades"]]}
+    # the build's finished spot grades (GOD-218: drawn as finished markers, read with Ground from: Finished spot grades)
+    site["grade"] = {"source": "finished_spots", "points": [s["at"] for s in build(SITE)["spot_grades"] if s["finished"]]}
     marks = marks_tool.check_request(load(SITE, "eval_marks.yaml"), "m")["marks"]
+    grade_from = dict(GROUND_WORDS)[marks["Gordium: Ground from"]]
+    assert grade_from == "finished_spots"
     facts = {"jurisdiction": "regulations/jurisdictions/new_york/ithaca_city", "zone": marks["Gordium: Zone"],
              "use": marks["Gordium: Use"], "lot_surveyed": marks["Gordium: Lot surveyed"],
-             "corner_lot": marks["Gordium: Corner lot"], "grade_from": "spot",
+             "corner_lot": marks["Gordium: Corner lot"], "grade_from": grade_from,
              "street_line": [list(map(list, street(marks["Gordium: Street edge"])))],
              "stories": marks["Gordium: Stories"]}        # as ProjectFacts.Read sends the Stories mark
-    got = _answer(site, facts)
-    (tmp_path / "a.json").write_text(json.dumps(got), encoding="utf-8")
-    made = compare.compare_106(compare.result_of(tmp_path / "a.json"))
-    assert made["ok"], made["summary"]
-    assert made["summary"]["same"] == 8
-    # GOD-206: the build's plain spot grades aren't stated finished, and Revit can't yet say so (GOD-218): height and
-    # stories need review, never a pass
-    assert sorted(made["summary"]["expected_differences"]) == ["Maximum height", "Maximum stories", "Minimum parking"]
-    status = {r["row"]: r["gordium"] for r in made["rows"]}
-    assert status["Maximum height"] == status["Maximum stories"] == "needs_review"
-    stories = next(i for i in got["result"]["view"]["items"] if i["id"] == "R-1b.stories")
-    assert "measured from ground not stated as finished" in stories["reason"]
-    # the same spots read as Finished spot grades (the eval once GOD-218 lets the build place them): the stated 3
-    # stands within the 1 to 5 the walls allow, as the architect's statement, and height and stories comply
-    as_finished = {**site, "grade": {**site["grade"], "source": "finished_spots"}}
-    done = _answer(as_finished, {**facts, "grade_from": "finished_spots"})
+    done = _answer(site, facts)
     (tmp_path / "f.json").write_text(json.dumps(done), encoding="utf-8")
     finished = compare.compare_106(compare.result_of(tmp_path / "f.json"))
+    assert finished["ok"], finished["summary"]
+    # the stated 3 stands within the 1 to 5 the walls allow, as the architect's statement, and height and stories
+    # comply: only parking differs, as expected
     assert finished["summary"]["same"] == 10, finished["summary"]
+    assert sorted(finished["summary"]["expected_differences"]) == ["Minimum parking"]
     rows = {r["row"]: r["gordium"] for r in finished["rows"]}
     assert rows["Maximum height"] == rows["Maximum stories"] == "complies"
+    # GOD-206 kept: the same markers read as plain Spot grades (the ground as it is, not stated finished) never pass
+    plain = _answer({**site, "grade": {**site["grade"], "source": "spot"}}, {**facts, "grade_from": "spot"})
+    (tmp_path / "a.json").write_text(json.dumps(plain), encoding="utf-8")
+    made = compare.compare_106(compare.result_of(tmp_path / "a.json"))
+    status = {r["row"]: r["gordium"] for r in made["rows"]}
+    assert status["Maximum height"] == status["Maximum stories"] == "needs_review"
+    stories = next(i for i in plain["result"]["view"]["items"] if i["id"] == "R-1b.stories")
+    assert "measured from ground not stated as finished" in stories["reason"]
     # the architect's statement, as the worker records it (the Revit panel shows "3 stated by the architect": its
     # CheckItem.Stated reads this record)
     assert done["result"]["measurements"]["stories"]["how"].startswith("stated by the architect for the whole building")
     assert done["result"]["measurements"]["stories"]["value"] == 3
     # never kinder without it: no count stated, the row needs review ("draw its floors or enter the count"), never a
     # pass on the count the spreadsheet types
-    bare = _answer(as_finished, {k: v for k, v in {**facts, "grade_from": "finished_spots"}.items() if k != "stories"})
+    bare = _answer(site, {k: v for k, v in facts.items() if k != "stories"})
     (tmp_path / "b.json").write_text(json.dumps(bare), encoding="utf-8")
     rows = {r["row"]: r for r in compare.compare_106(compare.result_of(tmp_path / "b.json"))["rows"]}
     assert rows["Maximum stories"]["gordium"] == "needs_review"
     stories = next(i for i in bare["result"]["view"]["items"] if i["id"] == "R-1b.stories")
     assert "enter the count" in json.dumps(stories)
     # the design read back off the model: the drawn lot's 6,570 sf, the house's 1,855
-    rows = {r["row"]: r for r in made["rows"]}
+    rows = {r["row"]: r for r in finished["rows"]}
     assert rows["Minimum lot size"]["gordium_measured"] == 6570.0
     assert rows["Percent of lot area"]["gordium_measured"] == 1855.0
 

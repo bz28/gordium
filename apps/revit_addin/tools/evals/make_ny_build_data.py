@@ -277,8 +277,10 @@ def ithaca_rd() -> dict:
                           f"{cell['lot_depth']} (Inputs!B3 says 'rectangular'); its edge y = 0 is the street "
                           f"({_rel(facts_file)} street_line {facts['street_line']}). Its area is 6,570 sf, not the "
                           f"spreadsheet's typed {m['lot_area']} ({cell['lot_area']}): docs/discrepancies_with_architects.md 2.5"},
-        "spot_grades": [{"at": [_r(x), _r(y), facts["grade_elevation"]],
-                         "source": f"the flat ground at {facts['grade_elevation']} ({_rel(facts_file)} lot_facts."
+        # finished spot grades (GOD-218): the spreadsheet's ground is the finished ground the house is measured from,
+        # read when Ground from says Finished spot grades (plain ones are the ground as it is, never finished)
+        "spot_grades": [{"at": [_r(x), _r(y), facts["grade_elevation"]], "finished": True,
+                         "source": f"the flat finished ground at {facts['grade_elevation']} ({_rel(facts_file)} lot_facts."
                                    "ground_is_flat, grade_elevation), marked 1 ft outside the middle of each wall "
                                    "(the reader takes a wall's spot grade within 2 ft of it)"} for x, y in spots],
         "plan": "x east along the street from the lot's left (west) corner, y north from the street, feet",
@@ -298,7 +300,7 @@ def ithaca_rd() -> dict:
             {"what": "The roof a 12 in flat slab (a Revit floor) whose top is the 35 ft height",
              "why": "the spreadsheet's house is a box; a roof's thickness isn't given",
              "effect": "none: the height is measured to the top"},
-            {"what": "The flat ground drawn as four spot grades at 0, 1 ft outside each wall",
+            {"what": "The flat ground drawn as four finished spot grades at 0, 1 ft outside each wall",
              "why": "the Revit reader reads the ground only from spot-grade markers (Gordium: Ground from); "
                     "spreadsheet_design_model_facts.yaml states the ground flat at 0",
              "effect": "none: every marker is at 0"}],
