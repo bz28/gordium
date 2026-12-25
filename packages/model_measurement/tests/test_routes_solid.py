@@ -85,10 +85,12 @@ def test_one_unread_room_off_a_corridor_leaves_the_other_rooms_their_verdicts():
         assert spaces[rid]["measures"]["space_exit_count"] == spaces0[rid]["measures"]["space_exit_count"], rid
         assert _sampled(spaces[rid]) == _sampled(spaces0[rid]), rid           # the same figure, the same bound
         assert spaces[rid]["bounds"] == spaces0[rid]["bounds"], rid            # (at most its travel: GOD-152)
-    # as sound as with u read: a pass at every value up to the bound; under it, not proved either way (GOD-152)
+    # as sound as with u read: a pass at every value up to the bound (GOD-152); under the greatest point measured, a
+    # fail on Gordium's reading, to confirm (GOD-159: u's door is closed, so a's figures are exact)
     most = spaces["a"]["bounds"]["space_common_path"]["at_most"]
     assert _outcome(_rule(f"space_common_path <= {most + 1}"), spaces["a"]) == "pass"
-    assert _outcome(_rule(f"space_common_path <= {_sampled(spaces['a']) - 1}"), spaces["a"]) == "needs_review"
+    assert _outcome(_rule(f"space_common_path <= {_sampled(spaces['a']) - 1}"), spaces["a"]) == "fail"
+    assert spaces["a"]["bounds"]["space_common_path"]["at_least"] > _sampled(spaces["a"]) - 1
     # the corridor's dead ends too (u has no other door: the dead ends' second reading can't change)
     assert corridors["c"]["measures"] == corridors0["c"]["measures"]
     # the story says how it was measured, and u's own part needs review, naming why

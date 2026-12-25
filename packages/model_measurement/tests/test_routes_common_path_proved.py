@@ -10,6 +10,7 @@ floor. So with two exits or more the rules read space_common_path as "at most th
 said in the words. With one exit the common path is the travel distance itself, proved, and read as before. Each test
 fails on main."""
 
+import math
 import sys
 from pathlib import Path
 
@@ -76,14 +77,22 @@ def test_the_rules_never_read_a_common_path_under_a_point_of_the_floor():
 def test_a_limit_between_the_sampled_figure_and_the_true_one_is_never_a_pass():
     """A limit of 5.045 ft lies between the sampled 5.036 ft and the 5.056 ft measured at BEATEN_AT: main passed it
     (a false pass); now it needs review. A limit over the space's travel figure passes (proved at every value up to
-    it). A limit under the sampled figure needs review too: the sampled figure isn't proved either way, only that
-    the common path is no longer than the travel figure."""
+    it). A limit under the greatest point measured fails on Gordium's reading (GOD-159: that point's common path, on
+    decision 5's cautious reading, is over it), said as a reading to confirm, never as a proof."""
     space = _space(obstructed_room())
     most = space["bounds"]["space_common_path"]["at_most"]
     assert _row(5.045, space)["outcome"] == "needs_review"
     assert _row(round(most + 0.5, 2), space)["outcome"] == "pass"
     assert "at any value up to the most it can be" in _row(round(most + 0.5, 2), space)["reason"]
-    assert _row(1.0, space)["outcome"] == "needs_review"
+    least = space["bounds"]["space_common_path"]["at_least"]
+    assert least == space["more"]["space_common_path"]["greatest_sample"] and least <= most
+    for limit in (1.0, round(least - 0.01, 2)):              # a fail on Gordium's reading, said as one, to confirm
+        got = _row(limit, space)
+        assert got["outcome"] == "fail" and got["reason"].startswith("fails on Gordium's reading, to confirm, as ")
+        assert "can be longer than the law's own figure" in got["reason"] and "at any value" not in got["reason"]
+        assert any("pair that shares the most walk" in c for c in got["confirm"])
+        assert f"at least {math.floor(least * 100) / 100:.2f} ft" in got["reason"] and " ft)" in got["reason"]
+        assert ": " not in got["reason"] and "; " not in got["reason"]     # one sentence: a printed line keeps it whole
 
 
 def test_one_exit_its_common_path_is_its_travel_distance_and_read_as_ever():
@@ -169,6 +178,22 @@ def test_a_travel_figure_that_isnt_finite_sends_no_ceiling():
     assert "bounds" not in p and "isn't a finite number" in p["not_measured"]["space_common_path"]
 
 
+def test_on_a_sloped_floor_there_is_no_least():
+    """The figures lengthened for a sloped floor (a plan walk times the steepest slope's factor) may be more than a
+    point's own walk: no least is sent there, a limit under the greatest sample needs review, never a fail on it."""
+    space = {p["id"]: p for p in measure(sloped_room(1 / 20))["parts"]["space"]}["r"]
+    assert "at_least" not in space["bounds"]["space_common_path"]
+    flat = {p["id"]: p for p in measure(sloped_room(None))["parts"]["space"]}["r"]
+    assert "at_least" in flat["bounds"]["space_common_path"]
+
+
+def test_the_storys_common_path_has_its_least_too():
+    story = measure(obstructed_room())["parts"]["story"][0]
+    b = story["bounds"]["common_path_of_travel"]
+    assert b["at_least"] == story["more"]["common_path_of_travel"]["greatest_sample"] <= b["at_most"]
+    assert "pair that shares the most walk" in b["least_reading"]
+
+
 def two_rooms():
     """Review of #606 (at 9b1f165ed and 96b72cc03): rooms r1 and r2 side by side, joined by a passage along x = 20 ft,
     each with a door to a corridor c along their north side; exit A at the corridor's east end, exit B r1's own door
@@ -250,3 +275,27 @@ def test_the_nfpa_twins_words_name_the_travel_distance_over_the_occupied_rooms()
     why = story["bounds"][OCCUPIED["common_path_of_travel"]]["why"]
     assert "no longer than the travel distance over the story's occupied rooms, " in why
     assert "no longer than the story's travel distance, " in story["bounds"]["common_path_of_travel"]["why"]
+
+
+def test_a_spaces_least_is_its_own_rooms_walk_never_the_next_rooms():
+    """#628's review (confirmed by two skeptics): a point on the line between rooms takes the greatest of each room's
+    own common path (#606), so r1's greatest sample at (20, 0.866) ft was r2's walk, 25.36 ft, and as r1's least it
+    failed `space_common_path <= 20` though r1 has its own exit B. The least is r1's own room's walk at that point: never
+    over r1's own interior points' greatest, and the row isn't a fail. The ceiling keeps the greatest across rooms."""
+    r = routes(two_rooms())
+    space = {p["id"]: p for p in measure(two_rooms())["parts"]["space"]}["r1"]
+    shown, bound = space["more"]["space_common_path"], space["bounds"]["space_common_path"]
+    own = []
+    xs = [x / 4 for x in range(1, 80)] + [19.99, 19.999]           # r1's own floor, every quarter foot inside it,
+    for x in xs:                                                    # and a hair off the line with r2
+        for y in [y / 4 for y in range(1, 40)] + [0.866]:
+            try:
+                own.append(_at_point(r, at(x, y), drawn=False).length / FT)
+            except Stop:                                            # (within 12 in of a corner: no route defined)
+                continue
+    own = max(own)
+    # (r1's own walk at the sample's point, 0.07 ft, a point near the corner the grid can't start from: within 0.1 ft)
+    assert bound.get("at_least", 0.0) <= own + 0.1, (bound.get("at_least"), own)
+    assert shown["greatest_sample"] > own + 1                       # the greatest sample is still the next room's
+    assert bound["at_most"] == shown[PROVED]["at_most"]             # and the ceiling as before
+    assert _row(20, space)["outcome"] != "fail"

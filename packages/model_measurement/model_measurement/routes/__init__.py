@@ -60,7 +60,7 @@ from model_measurement.interior.read import Reader, name_of, tidy
 from model_measurement.interior.rooms import floor_elevation, least_ceiling
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, intervening, spaces, story_place, straight
-from model_measurement.routes.common_path import UNREACHED, _TravelOnly, at_point, corridors_of, story_figure
+from model_measurement.routes.common_path import UNREACHED, _TravelOnly, _at_point_in, at_point, corridors_of, story_figure
 from model_measurement import fire_rating
 from model_measurement.routes import discharge_level, outdoor, room_use, stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
@@ -1165,7 +1165,7 @@ def _lengthen(parts, k) -> None:
                 p["more"].setdefault("lengthened_for_slope", {})[m] = words
             shown = p["more"].get(m)                     # the figures shown beside it too (review round 1 of #418)
             if isinstance(shown, dict):
-                for f in ("figure", "greatest_sample"):
+                for f in ("figure", "greatest_sample", OWN_SAMPLE):
                     if isinstance(shown.get(f), (int, float)):
                         shown[f] *= k
                         p["more"].setdefault("lengthened_for_slope", {})[m] = words
@@ -3559,6 +3559,7 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
     if common is not None:
         p["measures"]["space_common_path"] = _feet(common.figure)
         p["more"]["space_common_path"] = _figure(common)
+        p["more"]["space_common_path"][OWN_SAMPLE] = _own_sample(routes, rid, common)
         if len(routes.exits) >= 2:                # sampled, never proved: what is (_common_path_ceilings, GOD-152)
             p["more"]["space_common_path"][PROVED] = _proved_at_most(routes, rid)
     return p
@@ -3566,7 +3567,32 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
 
 SPACE_TRAVEL = "this space's travel distance"   # what bounds a space's common path, in the words (stops.py's
                                                 # common_path_at_most_travel: "no longer than {whose}, {most} ft")
+# GOD-159: the least a common path can be, as the rules read it, is Gordium's own measure at a point it sampled, on
+# decision 5's cautious reading, never a proof (Ben, 2026-12-22: option A; option B, no least, can replace it)
+COMMON_LEAST_READING = ("its common path at a point is the walk two routes share, where two routes tying take the "
+                        "pair that shares the most walk and a dead end is walked on to the farther point where the "
+                        "routes leave it")
 PROVED = "proved"     # a space's common path's `more`: {"at_most": its travel figure, ft} or {"not_proved": why}
+# a space's common path's `more`: its own room's common path at the greatest sample's point (ft), or None. A point on
+# the line between rooms takes the greatest of each room's own (common_path._at_point), so the greatest sample may be
+# the next room's walk; the space's least is its own room's only (#628's review: r1 of two rooms given r2's 25.36 ft)
+OWN_SAMPLE = "own_room_sample"
+
+
+def _own_sample(routes, rid, common) -> float | None:
+    """The space's own room's common path at its greatest sample's point, ft: the sample itself where the point is in
+    this room alone; on a line between rooms, worked from a start in this room only (`_at_point_in`); None where that
+    stops (no least is sent: a limit under the greatest sample needs review, never a fail on another room's walk)."""
+    try:
+        rooms = routes.rooms_at(common.at)
+        if len(rooms) < 2:
+            return _feet(common.greatest)
+        own = [r for r in rooms if r.id == rid]
+        if not own:                                     # the point isn't in this room at all: nothing of its own
+            return None
+        return _feet(_at_point_in(routes, (float(common.at[0]), float(common.at[1])), False, own[0]).length)
+    except Stop:
+        return None
 
 
 def _proved_at_most(routes, rid) -> dict:
@@ -3623,14 +3649,24 @@ def _ceiling_of(p, m, whose) -> None:
     del p["measures"][m]
     sampled = f"{value:.2f}"
     stated = any(m in (p.get(k) or {}) for k in ("confirm", "rests_on", "architect_stated"))
-    least = (p["more"].get(m) or {}).get("greatest_sample")     # a real point's: never over what is proved
-    under = isinstance(least, (int, float)) and isinstance(proved.get("at_most"), (int, float)) and \
-        proved["at_most"] < least
+    shown = p["more"].get(m) or {}
+    greatest = shown.get("greatest_sample")                     # a real point's: never over what is proved
+    under = isinstance(greatest, (int, float)) and isinstance(proved.get("at_most"), (int, float)) and \
+        proved["at_most"] < greatest
+    # the least: the part's own room's walk at that point (a space: OWN_SAMPLE; a story's rooms are all its own)
+    least = shown.get(OWN_SAMPLE) if OWN_SAMPLE in shown else greatest
     if isinstance(proved.get("at_most"), float) and math.isfinite(proved["at_most"]) and not stated and not under:
         why = Stop("common_path_at_most_travel", sampled=sampled, most=f"{proved['at_most']:.2f}",
                    whose=whose).reason
         p["not_measured"][m] = why
         p.setdefault("bounds", {})[m] = {"at_most": proved["at_most"], "why": why}
+        # and the least it can be (GOD-159): the common path at a point measured, a real point's (so a fail stays a
+        # fail). Not where the figures were lengthened for a sloped floor: a plan walk times the steepest slope's
+        # factor may be more than that point's own walk, so it bounds nothing from below
+        sloped = m in ((p["more"].get("lengthened_for_slope") or {}) if isinstance(p["more"], dict) else {})
+        if isinstance(least, float) and math.isfinite(least) and 0 <= least <= proved["at_most"] and not sloped:
+            p["bounds"][m]["at_least"] = least
+            p["bounds"][m]["least_reading"] = COMMON_LEAST_READING
     else:
         words = proved.get("not_proved") or (
             "its travel distance, which would bound it, is under a point measured on its floor" if under else
