@@ -135,21 +135,31 @@ public sealed class SpotGradesTests
             new(new Xyz(50, -50, 98), new Xyz(50, 50, 98), T(50, 50)),                                  // a side: no plan area
         };
         var ground = new GroundRecord("topo", "Toposolid", "Grassland - 16\"", tri);
-        Assert.Equal(105.0, SpotGrades.TopAt(ground, 0, 0)!.Value, 6);       // the top, whatever the click's Z
-        Assert.Equal(109.0, SpotGrades.TopAt(ground, 40, -10)!.Value, 6);
-        Assert.Null(SpotGrades.TopAt(ground, 60, 0));                         // past its edge
-        Assert.Null(SpotGrades.TopAt(ground with { Triangles = null }, 0, 0)); // triangles not read
-        Assert.Null(SpotGrades.TopAt(null, 0, 0));                            // the clicked element not among the grounds
+        var model = new RevitModel { Document = "h", Phases = ["existing", "new"] };
+        double? At(IReadOnlyList<GroundRecord>? g, double x, double y) => SpotGrades.GroundAt(model, g, x, y, out _);
+        Assert.Equal(105.0, At([ground], 0, 0)!.Value, 6);                   // the top, whatever the click's Z
+        Assert.Equal(109.0, At([ground], 40, -10)!.Value, 6);
+        Assert.Null(At([ground], 60, 0));                                     // past its edge
+        Assert.Contains("past the Toposolid's edge", Said([ground], 60, 0), StringComparison.Ordinal);
+        Assert.Null(At([ground with { Triangles = null }], 0, 0));           // its shape not read
+        Assert.Contains("couldn't be read", Said([ground with { Triangles = null }], 0, 0), StringComparison.Ordinal);
+        Assert.Null(At(null, 0, 0));                                          // the grounds not listed
+        // skeptic after the live check: a click on the host under a pad subdivided on it (6 in higher) is placed at
+        // the pad's top, the ground the reader reads there, never the host's own lower top
+        static Xyz P(double x, double y) => new(x, y, 105.5);
+        var pad = new GroundRecord("pad", "Toposolid", "pad", [new GroundTriangle(P(-10, -10), P(10, -10), P(0, 10))], Host: "topo");
+        Assert.Equal(105.5, At([ground, pad], 0, 0)!.Value, 6);
+        string Said(IReadOnlyList<GroundRecord>? g, double x, double y) { SpotGrades.GroundAt(model, g, x, y, out var why); return why!; }
     }
 
-    /// <summary>The pick's wiring (needs Revit, so pinned on its source): the marker is placed at TopAt, never at the
+    /// <summary>The pick's wiring (needs Revit, so pinned on its source): the marker is placed at GroundAt, never at the
     /// click's own point, and no face is looked up from Revit's reference.</summary>
     [Fact]
     public void The_pick_places_at_the_grounds_top_not_the_click()
     {
         var marks = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "GradeMarkers.cs"));
         var pick = marks[marks.IndexOf("PlaceByPicks(", StringComparison.Ordinal)..marks.IndexOf("class GroundOnly", StringComparison.Ordinal)];
-        Assert.Contains("SpotGrades.TopAt(record, at.X, at.Y)", pick, StringComparison.Ordinal);
+        Assert.Contains("SpotGrades.GroundAt(checkedModel, grounds, at.X, at.Y", pick, StringComparison.Ordinal);
         Assert.Contains("Place(doc, spot, kind)", pick, StringComparison.Ordinal);
         Assert.DoesNotContain("Place(doc, at, kind)", pick, StringComparison.Ordinal);
         Assert.DoesNotContain("GetGeometryObjectFromReference", marks, StringComparison.Ordinal);
@@ -202,28 +212,31 @@ public sealed class SpotGradesTests
     [Fact]
     public void A_click_where_two_grounds_lie_is_refused()
     {
+        // refused (the words why) or placed (null): the two-grounds rule, as the pick applies it
+        static string? Two(RevitModel m, IReadOnlyList<GroundRecord>? g, double x, double y) =>
+            SpotGrades.GroundAt(m, g, x, y, out var why) is null ? why : null;
         static GroundRecord Flat(string id, double z, string? demolished = null, string? host = null) =>
             new(id, "Toposolid", id, [new GroundTriangle(new Xyz(-100, -100, z), new Xyz(100, -100, z), new Xyz(0, 100, z))],
                 PhaseDemolished: demolished, Host: host);
         var model = new RevitModel { Document = "h", Phases = ["existing", "new"] };
         var survey = Flat("survey", 104);
         var regrade = Flat("regrade", 100);
-        Assert.Null(SpotGrades.TwoGrounds(model, [regrade], 0, 0));                                 // one ground
-        var two = SpotGrades.TwoGrounds(model, [survey, regrade], 0, 0);
+        Assert.Null(Two(model, [regrade], 0, 0));                                 // one ground
+        var two = Two(model, [survey, regrade], 0, 0);
         Assert.NotNull(two);
         Assert.Contains("two grounds are drawn where you clicked", two, StringComparison.Ordinal);
-        Assert.Null(SpotGrades.TwoGrounds(model, [Flat("survey", 104, demolished: "new"), regrade], 0, 0)); // demolished
-        Assert.Null(SpotGrades.TwoGrounds(model, [survey, regrade], 500, 500));                    // neither lies there
-        Assert.Null(SpotGrades.TwoGrounds(model, [Flat("host", 100), Flat("pad", 101, host: "host")], 0, 0)); // a subdivision
-        Assert.NotNull(SpotGrades.TwoGrounds(model, [regrade, new GroundRecord("x", "Toposolid", "x", null)], 0, 0)); // unread
-        Assert.NotNull(SpotGrades.TwoGrounds(model, null, 0, 0));
+        Assert.Null(Two(model, [Flat("survey", 104, demolished: "new"), regrade], 0, 0)); // demolished
+        Assert.Contains("no ground is drawn where you clicked", Two(model, [survey, regrade], 500, 500), StringComparison.Ordinal); // neither lies there
+        Assert.Null(Two(model, [Flat("host", 100), Flat("pad", 101, host: "host")], 0, 0)); // a subdivision
+        Assert.NotNull(Two(model, [regrade, new GroundRecord("x", "Toposolid", "x", null)], 0, 0)); // unread
+        Assert.NotNull(Two(model, null, 0, 0));
         // round 6: a pad laid level on the terrain, not a subdivision, is refused too (which is finished isn't known), and
         // the words then say how to make it one; a subdivision lying lower than its host is refused
-        Assert.Contains("subdivision", SpotGrades.TwoGrounds(model, [Flat("terrain", 100), Flat("drive", 100)], 0, 0), StringComparison.Ordinal);
-        Assert.NotNull(SpotGrades.TwoGrounds(model, [Flat("host", 100), Flat("pad", 99, host: "host")], 0, 0));
+        Assert.Contains("subdivision", Two(model, [Flat("terrain", 100), Flat("drive", 100)], 0, 0), StringComparison.Ordinal);
+        Assert.NotNull(Two(model, [Flat("host", 100), Flat("pad", 99, host: "host")], 0, 0));
         var options = model with { OptionSets = [new OptionSet("s", "Site", [new DesignOptionRecord("a", "Cut", true), new DesignOptionRecord("b", "Fill", false)])] };
-        Assert.Null(SpotGrades.TwoGrounds(options, [regrade, survey with { DesignOption = "b" }], 0, 0)); // an option left out
-        Assert.NotNull(SpotGrades.TwoGrounds(options, [regrade, survey with { DesignOption = "a" }], 0, 0));
+        Assert.Null(Two(options, [regrade, survey with { DesignOption = "b" }], 0, 0)); // an option left out
+        Assert.NotNull(Two(options, [regrade, survey with { DesignOption = "a" }], 0, 0));
     }
 
     /// <summary>Review round 5: the Revit layer's wiring (needs Revit, so pinned on its source): the pick's filter and the
@@ -238,8 +251,7 @@ public sealed class SpotGradesTests
         Assert.Contains("SpotGrades.Clickable(checkedModel", filter, StringComparison.Ordinal);
         var pick = marks[marks.IndexOf("PlaceByPicks(", StringComparison.Ordinal)..marks.IndexOf("class GroundOnly", StringComparison.Ordinal)];
         Assert.Contains("SpotGrades.NotChecked", pick, StringComparison.Ordinal);
-        Assert.Contains("SpotGrades.TwoGrounds(", pick, StringComparison.Ordinal);
-        Assert.True(pick.IndexOf("SpotGrades.TwoGrounds(", StringComparison.Ordinal) < pick.IndexOf("Place(doc, spot, kind)", StringComparison.Ordinal));
+        Assert.True(pick.IndexOf("SpotGrades.GroundAt(", StringComparison.Ordinal) < pick.IndexOf("Place(doc, spot, kind)", StringComparison.Ordinal));
         Assert.Contains("SpotGrades.InOption", File.ReadAllText(Path.Combine(addin, "SetupFlow.cs")), StringComparison.Ordinal);
         Assert.Contains("!GradeMarkers.Is(e)", File.ReadAllText(Path.Combine(addin, "RevitPhases.cs")), StringComparison.Ordinal);
     }

@@ -206,31 +206,19 @@ public static class SpotGrades
         return SiteReader.InDesignChecked(model, phaseDemolished, designOption);
     }
 
-    /// <summary>Why a click at (<paramref name="x"/>, <paramref name="y"/>) (internal coordinates) is refused because two
-    /// grounds of the design lie there (GroundReader.TwoAt), or null.</summary>
-    public static string? TwoGrounds(RevitModel model, IReadOnlyList<GroundRecord>? grounds, double x, double y) =>
-        GroundReader.TwoAt(model, grounds, new P2(x, y)) is { } why
-            ? $"Not placed: {why}. Demolish the ground that isn't finished, or make a pad on the terrain a subdivision of it (Toposolid, Subdivide), then click again."
-            : null;
-
-    /// <summary>A click on a ground whose surface Gordium couldn't read there (its triangles not read, or none under
-    /// the point clicked).</summary>
-    public const string NoTop = "Gordium couldn't read that ground's surface there: click inside the Toposolid's edge, or check the Revit log (clicks_refused).";
-
-    /// <summary>The elevation of <paramref name="ground"/>'s top over (<paramref name="x"/>, <paramref name="y"/>)
-    /// (internal coordinates, feet): the highest of its triangles there, as the reader reads the ground
-    /// (GroundReader.Height); null where it has no triangles read, or none lies over the point. Never the click's own Z,
-    /// which in a plan view may be the view's cut height, and on a side or underside face lies below the top (live check
-    /// 2026-12-25; review round 1).</summary>
-    public static double? TopAt(GroundRecord? ground, double x, double y)
+    /// <summary>The elevation a spot grade clicked at (<paramref name="x"/>, <paramref name="y"/>) (internal coordinates)
+    /// is placed at: the ground there as the reader reads it (GroundReader.SpotAt: the highest ground of the design
+    /// checked, a subdivision's top over its host), read from the grounds' own triangles; never the click's own Z, which
+    /// in a plan view may be the view's cut height, and on a side or underside lies below the top (live check
+    /// 2026-12-25; review round 1). Null with the words why where it isn't placed.</summary>
+    public static double? GroundAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, double x, double y, out string? refused)
     {
-        if (ground?.Triangles is not { Count: > 0 } triangles)
-            return null;
-        double? top = null;
-        foreach (var t in triangles)
-            if (GroundReader.Height(t.A, t.B, t.C, new P2(x, y)) is { } z && (top is null || z > top))
-                top = z;
-        return top;
+        var z = GroundReader.SpotAt(model, grounds, new P2(x, y), out var why);
+        refused = z is not null ? null
+            : why is not null && why.StartsWith("two grounds", StringComparison.Ordinal)
+                ? $"Not placed: {why}. Demolish the ground that isn't finished, or make a pad on the terrain a subdivision of it (Toposolid, Subdivide), then click again."
+                : $"Not placed: {why ?? "the ground there isn't known"}.";
+        return z;
     }
 
     /// <summary>Nothing to click: a project with no Toposolid or topography surface.</summary>
