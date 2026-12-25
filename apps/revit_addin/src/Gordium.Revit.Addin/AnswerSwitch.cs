@@ -119,6 +119,17 @@ internal static class AnswerSwitch
                 combo.IsDropDownOpen = true;
                 e.Handled = true;
             }
+            else if (combo.IsDropDownOpen && key == W.Input.Key.Tab)
+            {
+                // Tab in the open list leaves it: closed with the answer as it was (no pick), the keyboard on to the
+                // next field, or the one before with Shift (live eval of #666, 2026-12-25: WPF keeps the list open and
+                // moves through its lines)
+                var back = (W.Input.Keyboard.Modifiers & W.Input.ModifierKeys.Shift) != 0;
+                combo.IsDropDownOpen = false;
+                combo.Focus();
+                combo.MoveFocus(new W.Input.TraversalRequest(back ? W.Input.FocusNavigationDirection.Previous : W.Input.FocusNavigationDirection.Next));
+                e.Handled = true;
+            }
             else if (combo.IsDropDownOpen && (key is W.Input.Key.Enter or W.Input.Key.F4 || alt && key is W.Input.Key.Up or W.Input.Key.Down))
             {
                 // WPF closes the list, then selects the highlighted line: that selection is the pick
@@ -126,6 +137,26 @@ internal static class AnswerSwitch
                 combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Loaded);
             }
         };
+        // the list no taller than the pane gives it, toward the side with room, so a long one scrolls inside on a short
+        // pane (live eval of #666): every dropdown sharing this rule
+        combo.DropDownOpened += (_, _) => FitList(combo, combo.Items.Count);
+    }
+
+    /// <summary>A dropdown's list held to the room the pane gives it (<see cref="SetupFacts.DropDownIn"/>): down while the
+    /// lines fit below or below has the more room, else up, no taller than that side's room inside the pane's own window
+    /// (a dockable pane's window is the pane), so a long list scrolls inside rather than running past the pane.</summary>
+    internal static void FitList(C.ComboBox combo, int lines)
+    {
+        ArgumentNullException.ThrowIfNull(combo);
+        if (W.PresentationSource.FromVisual(combo)?.RootVisual is not W.FrameworkElement root || !root.IsAncestorOf(combo))
+            return;
+        var top = combo.TransformToAncestor(root).Transform(new W.Point(0, 0)).Y;
+        var below = root.ActualHeight - (top + combo.ActualHeight);
+        var (height, up) = SetupFacts.DropDownIn(lines, below, top);
+        combo.MaxDropDownHeight = height;
+        // the list opens toward the side it was held to, never down past a short pane (WPF flips it only at the monitor)
+        if (combo.Template?.FindName("PART_Popup", combo) is C.Primitives.Popup popup)
+            popup.Placement = up ? C.Primitives.PlacementMode.Top : C.Primitives.PlacementMode.Bottom;
     }
 
     /// <summary>The keys that open a closed <see cref="Menu"/>'s list, never moving its answer.</summary>

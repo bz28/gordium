@@ -146,6 +146,34 @@ public sealed class SetupMenusTests
     }
 
     [Fact]
+    public void Tab_leaves_an_open_list_and_a_long_list_scrolls_inside_a_short_pane()
+    {
+        // live eval of #666 (2026-12-25), check 8: Tab in an open list moved through its lines and kept it open; now it
+        // closes the list with the answer as it was and moves the keyboard on
+        var menu = Src("AnswerSwitch.cs");
+        Assert.Contains("else if (combo.IsDropDownOpen && key == W.Input.Key.Tab)", menu, StringComparison.Ordinal);
+        var tab = menu[menu.IndexOf("else if (combo.IsDropDownOpen && key == W.Input.Key.Tab)", StringComparison.Ordinal)..];
+        tab = tab[..tab.IndexOf("e.Handled = true;", StringComparison.Ordinal)];
+        Assert.Contains("combo.IsDropDownOpen = false;", tab, StringComparison.Ordinal);
+        Assert.Contains("combo.MoveFocus(", tab, StringComparison.Ordinal);
+        Assert.DoesNotContain("committing = true", tab, StringComparison.Ordinal);    // never a pick
+        // check 1's caveat: the list held to the room the pane gives it (above or below), never past it
+        Assert.Contains("combo.DropDownOpened += (_, _) => FitList(combo, combo.Items.Count);", menu, StringComparison.Ordinal);
+        Assert.Equal(SetupFacts.DropDownHeight(15), SetupFacts.DropDownHeightIn(15, 900, 100));          // room enough: every line
+        Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 300, 120));                                    // the larger room, less 8
+        Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 120, 300));                                    // above, when that is larger (and opens up)
+        Assert.Equal(SetupFacts.DropDownLeast, SetupFacts.DropDownHeightIn(15, 40, 30));                 // never under the least
+        Assert.True(SetupFacts.DropDownHeightIn(15, 300, 120) < SetupFacts.DropDownHeight(15));
+        // and it opens toward that side (review of the fix: WPF opened it down past a short pane whatever the cap)
+        Assert.False(SetupFacts.DropDownIn(15, 900, 100).Up);           // every line fits below
+        Assert.False(SetupFacts.DropDownIn(15, 300, 120).Up);           // more room below
+        Assert.False(SetupFacts.DropDownIn(3, 200, 400).Up);            // a short list fits below: down, though above is larger
+        Assert.False(SetupFacts.DropDownIn(15, 500, 900).Up);           // 15 lines (398 px) fit in 492 below
+        Assert.Equal((292.0, true), SetupFacts.DropDownIn(15, 60, 300)); // little below, more above: up, held to above
+        Assert.Contains("popup.Placement = up ? C.Primitives.PlacementMode.Top : C.Primitives.PlacementMode.Bottom;", menu, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_fold_acts_only_on_its_own_event_never_one_passed_up_from_a_fold_inside_it()
     {
         // GOD-49: Expanded and Collapsed bubble; every Setup fold's handler goes through OwnFold, which checks the source
