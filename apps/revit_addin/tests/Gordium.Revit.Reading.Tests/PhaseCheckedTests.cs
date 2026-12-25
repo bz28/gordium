@@ -173,7 +173,15 @@ public class PhaseCheckedTests
     [Fact]
     public void The_ground_read_from_a_toposolid_is_said_under_the_phase_read()
     {
-        var ground = ResultText.GroundWords(true, "Finished grade");
+        // the words, exact: by type and Revit's id; a topography surface by its id alone; three outcomes said
+        Assert.Equal("The Toposolid (type Finished grade, id 341207) covers the lot, so it isn't counted as a possible " +
+                     "building. Gordium's reading, to confirm: a podium or plinth shaped into it is neither measured nor held " +
+                     "for review. Model such a part with walls, or with floors under the house's walls or roof, so it is " +
+                     "measured with the building; drawn on its own and not marked (a mass, or a floor beside the house), it " +
+                     "isn't measured, and the rules it could change need review.", ResultText.GroundWords(true, "Finished grade", 341207));
+        Assert.StartsWith("The topography surface (id 9) covers the lot,", ResultText.GroundWords(false, null, 9), StringComparison.Ordinal);
+        Assert.StartsWith("The Toposolid covers the lot,", ResultText.GroundWords(true, null, null), StringComparison.Ordinal);
+        var ground = ResultText.GroundWords(true, "Finished grade", 341207);
         var plain = ResultText.CheckedWords("New Construction", [], null);
         Assert.Equal(plain + "\n" + ground, ResultText.CheckedWords("New Construction", [], null, ground: ground));
         var about = new WorkerAbout("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
@@ -186,7 +194,7 @@ public class PhaseCheckedTests
         Assert.DoesNotContain("Ground:", ResultRows.Build(r, "New Construction", [], null).Checked, StringComparison.Ordinal);
         // the exported summary keeps it on its own line (review round 1: a paragraph ran the two together)
         var at = new DateTime(2026, 12, 25, 9, 0, 0);
-        Assert.Contains("(no design options).<br>Ground: the Toposolid",
+        Assert.Contains("(no design options).<br>The Toposolid (type",
                         ComplianceSummary.Html(ResultRows.Build(r, "New Construction", [], null, ground: ground), "House", at, at),
                         StringComparison.Ordinal);
     }

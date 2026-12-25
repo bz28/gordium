@@ -4037,7 +4037,7 @@ internal static class Program
                         // said under the phase read as Gordium's reading to confirm (the four-unit only: one pair)
                         if (tag == "apartment")
                             foreach (var (shot, ground) in new[] { ("40i_how_checked_no_ground", (string?)null),
-                                                                   ("40i_how_checked_ground_read", ResultText.GroundWords(true, "Finished grade")) })
+                                                                   ("40i_how_checked_ground_read", ResultText.GroundWords(true, "Finished grade", 341207)) })
                                 Step(make(theme, []), $"{shot}_{tag}", 900, dark, p =>
                                 {
                                     var said = ResultRows.Build(answer, "New Construction", [], null, ground: ground) with { Views = rows.Views };
@@ -4050,7 +4050,7 @@ internal static class Program
                                     ScrollToItem(p.View, i => i is FoldItem f && f.Title == DetailsEntry.HowCheckedWords);
                                     var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(t => t.Text).ToList();
                                     Check(how is not null, $"40i {tag}: the How it was checked fold is there");
-                                    Check(shown.Any(t => t.Contains("Ground: the Toposolid", StringComparison.Ordinal)) == (ground is not null),
+                                    Check(shown.Any(t => t.Contains("The Toposolid (type Finished grade", StringComparison.Ordinal)) == (ground is not null),
                                           $"40i {tag}: the ground read is said exactly when one was ({ground is not null})");
                                 });
                         Step(make(theme, []), $"40c_details_open_{tag}", 900, dark, p =>

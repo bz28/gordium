@@ -588,17 +588,13 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         // of it counted; a topography surface is said as one; none read as the ground (a pad, two grounds over each
         // other, one marked context), no words
         var named = Topo("topo", Rect(-5, -5, 65, 125)) with { Name = "Finished grade" };
-        Assert.Equal("Ground: the Toposolid (type Finished grade) covers the lot, so it isn't counted as a possible " +
-                     "building. Gordium's reading, to confirm: if part of it is really a building, such as a podium or plinth " +
-                     "shaped into it, model that part with walls and floors that meet the house, so it is measured with the " +
-                     "building. Drawn on its own (a mass, or a floor apart from the house), it isn't measured, and the rules " +
-                     "it could change need review.", (await ReadAsync(House(named))).GroundRead);
-        var surface = FakeRevit.Part("old", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Name = "" };
-        Assert.StartsWith("Ground: the topography surface covers the lot, so it isn't counted", (await ReadAsync(House(surface))).GroundRead);
-        Assert.Null((await ReadAsync(House(Topo("pad", Rect(10, 25, 50, 85))))).GroundRead);
-        Assert.Null((await ReadAsync(House(Topo("a", Rect(-5, -5, 65, 125)), Topo("b", Rect(-5, -5, 65, 125), z0: -6, z1: -3)))).GroundRead);
+        Assert.Equal(new GroundRead("topo", true, "Finished grade"), (await ReadAsync(House(named))).Ground);
+        var surface = FakeRevit.Part("old", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Name = "Surface" };
+        Assert.Equal(new GroundRead("old", false, null), (await ReadAsync(House(surface))).Ground);   // no types: never "type"
+        Assert.Null((await ReadAsync(House(Topo("pad", Rect(10, 25, 50, 85))))).Ground);
+        Assert.Null((await ReadAsync(House(Topo("a", Rect(-5, -5, 65, 125)), Topo("b", Rect(-5, -5, 65, 125), z0: -6, z1: -3)))).Ground);
         var context = FakeRevit.Part("ctx", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Mark = GordiumMark.Context };
-        Assert.Null((await ReadAsync(House(context))).GroundRead);
+        Assert.Null((await ReadAsync(House(context))).Ground);
     }
 
     [Theory]

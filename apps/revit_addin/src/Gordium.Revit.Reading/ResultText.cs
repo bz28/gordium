@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Gordium.Worker;
@@ -68,7 +69,7 @@ public static class ResultText
     /// <param name="street">The street line the check was sent with, in words (ProjectPrepared.Street): named in
     /// <see cref="ResultWords.Checked"/>, so a wrong edge picked is seen.</param>
     /// <param name="phaseWhy">Why the phase checked is the one it is (ProjectPrepared.PhaseWhy), or null.</param>
-    /// <param name="ground">The ground read from a Toposolid, in words (ProjectPrepared.GroundRead), or null.</param>
+    /// <param name="ground">The ground read from a Toposolid, in words (ResultText.GroundWords, from ProjectPrepared.Ground), or null.</param>
     public static ResultWords Format(CheckResult result, string? phase, IReadOnlyList<string> options, InteriorReadResult? inside,
                                      Func<string, string?>? element = null, int maxOtherRows = 30, string? street = null,
                                      string? phaseWhy = null, string? ground = null)
@@ -125,19 +126,29 @@ public static class ResultText
     }
 
     /// <summary>Details' line for a Toposolid (or older topography surface) read as the lot's ground and so not counted
-    /// as a possible building (<see cref="ReadResult.GroundRead"/>; GOD-244), as Gordium's reading for the architect to
-    /// confirm, with how to have a part measured, and only that: walls, and floors whose box meets a wall's or a roof's,
+    /// as a possible building (<see cref="ReadResult.Ground"/>; GOD-244), as Gordium's reading for the architect to
+    /// confirm, with how to have a part measured, and only that: walls, and floors under a wall or a roof (their boxes
+    /// overlapping; a floor only against the house's face is a site slab, SiteSlabs: review round 2),
     /// are building parts (SiteReader.IsBuildingPart, SiteSlabs); a mass, or a floor apart from the house, is left out,
     /// never measured, and only holds the rules it could change for review (review round 1: "a floor or a mass" promised
     /// a measurement Gordium never makes). Said as what was done, "not counted as a possible building", never "taken as
     /// the ground": zoning's grade still comes from the spot grades or the flat ground stated, never from the Toposolid.
-    /// <paramref name="type"/>: its type's name, Revit giving a Toposolid none of its own (review round 1).</summary>
-    public static string GroundWords(bool toposolid, string? type) =>
-        $"Ground: the {(toposolid ? "Toposolid" : "topography surface")}{(type is { Length: > 0 } ? $" (type {type})" : "")} covers the lot, " +
-        "so it isn't counted as a possible building. Gordium's reading, to confirm: if part of it is really a " +
-        "building, such as a podium or plinth shaped into it, model that part with walls and floors that meet the house, " +
-        "so it is measured with the building. Drawn on its own (a mass, or a floor apart from the house), it isn't " +
-        "measured, and the rules it could change need review.";
+    /// Named by its type (Revit giving a Toposolid no name of its own) and Revit's id, which Select by ID finds (review
+    /// round 2: a type alone names no one element); no "Ground:" label, which read as the grade's source (review round 2).
+    /// The three outcomes said: a part shaped into it is neither measured nor held; walls or floors under the house's
+    /// are measured; drawn on its own and not marked, held for review (a mass or a slab marked a shed, a porch... is
+    /// measured, one marked a patio holds less: "not marked", review round 2).</summary>
+    public static string GroundWords(bool toposolid, string? type, long? id)
+    {
+        var said = string.Join(", ", new[] { type is { Length: > 0 } t ? $"type {t}" : null,
+                                             id is { } n ? $"id {n.ToString(CultureInfo.InvariantCulture)}" : null }
+                                         .Where(x => x is not null));
+        return $"The {(toposolid ? "Toposolid" : "topography surface")}{(said.Length > 0 ? $" ({said})" : "")} covers the " +
+               "lot, so it isn't counted as a possible building. Gordium's reading, to confirm: a podium or plinth shaped " +
+               "into it is neither measured nor held for review. Model such a part with walls, or with floors under the " +
+               "house's walls or roof, so it is measured with the building; drawn on its own and not marked (a mass, or a " +
+               "floor beside the house), it isn't measured, and the rules it could change need review.";
+    }
 
     private static string CheckedLine(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy, bool restarted)
     {

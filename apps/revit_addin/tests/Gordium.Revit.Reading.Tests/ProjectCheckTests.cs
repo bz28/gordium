@@ -83,7 +83,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var (house, outside) = Project("1_ranch_compliant");
         var client = await worker.RunningAsync();
         var plain = await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client), place: Here);
-        Assert.Null(plain.GroundRead);
+        Assert.Null(plain.Ground);
         var f = new FakeRevit(outside.InternalToShared);
         var topo = new RevitElement
         {
@@ -94,7 +94,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var read = await ProjectCheck.PrepareAsync(outside with { Elements = [.. outside.Elements, topo] }, house.Model(),
                                                    new WorkerLeftOut(client), place: Here);
         Assert.Empty(read.Missing);
-        Assert.Equal(ResultText.GroundWords(true, "Finished grade"), read.GroundRead);
+        Assert.Equal(new GroundRead("uid-topo", true, "Finished grade"), read.Ground);
     }
 
     /// <summary>GOD-12 item 4: a house use with Group A-1 (the two disagree, so no book is decided) is asked again on
