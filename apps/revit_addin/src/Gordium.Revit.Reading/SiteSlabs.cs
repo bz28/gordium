@@ -75,7 +75,7 @@ public static class SiteSlabs
     }
 
     /// <summary>Whether a floor with plan box <paramref name="floor"/> is outside the house: its box overlaps no wall's and
-    /// no roof's (<paramref name="house"/>). The one rule the reader and the spot-grade pick share (SpotGrades.FloorIsGround).</summary>
+    /// no roof's (<paramref name="house"/>). The one rule the reader and the spot-grade pick share (SpotGrades.FloorsOver: the building's own floors).</summary>
     public static bool OutsideTheHouse(Box3 floor, IEnumerable<Box3> house, double tolerance) =>
         !house.Any(h => Overlaps(floor, h, tolerance));
 

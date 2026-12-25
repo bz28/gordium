@@ -73,6 +73,7 @@ public sealed class SpotGradesTests
         Assert.Contains("Undo", card.Esc, StringComparison.Ordinal);
         Assert.Equal("Cancel", PaneWords.StreetPick.Stop);
         Assert.DoesNotContain("section", card.Words, StringComparison.Ordinal);
+        Assert.DoesNotContain("patio or walk floor", SpotGrades.Prompt(SpotKind.Plain), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -104,19 +105,20 @@ public sealed class SpotGradesTests
     private static Box3 Box(double x0, double y0, double x1, double y1, double z0 = 0, double z1 = 1) =>
         new(new Xyz(x0, y0, z0), new Xyz(x1, y1, z1));
 
-    /// <summary>Review round 1 (could be a false pass): a click on the building's own floor beside a wall put the
-    /// ground at the floor's height, the building measured low. A floor is ground only as a site slab, by the outside
-    /// reader's own rule (SiteSlabs): its plan box overlaps no wall's or roof's.</summary>
+    /// <summary>Review rounds 1 and 2 (could be a false pass): a click on a floor beside a wall put the ground at the
+    /// floor's height, the building measured low: the Level 1 slab, a deck against the wall's face, even a patio. Only
+    /// the ground itself is clicked. And a click on the ground under the building (up to 2 ft inside a wall, read as that
+    /// wall's ground) is refused: the building's own floors (by SiteSlabs' rule) are the ones a click is tested under.</summary>
     [Fact]
-    public void A_floor_is_ground_only_outside_the_building()
+    public void A_click_under_the_building_is_never_the_ground()
     {
         var house = new[] { Box(0, 0, 40, 0.7), Box(0, 0, 0.7, 30), Box(-2, -2, 42, 32, 9, 20) };   // two walls, a roof over them
-        Assert.False(SpotGrades.FloorIsGround(Box(0, 0, 40, 30), house, 0.003));          // the Level 1 slab
-        Assert.False(SpotGrades.FloorIsGround(Box(0, 0, 40, 30, 10, 11), house, 0.003));  // an upper floor
-        Assert.False(SpotGrades.FloorIsGround(Box(40, 5, 50, 15), house, 0.003));          // a deck under the eaves (the roof's box)
-        Assert.False(SpotGrades.FloorIsGround(null, house, 0.003));                          // no box: part of the building
-        Assert.True(SpotGrades.FloorIsGround(Box(43, 5, 53, 15), house, 0.003));            // a patio past the eaves
-        Assert.True(SpotGrades.FloorIsGround(Box(42, 5, 50, 15), house, 0.003));            // touching the roof's edge only
+        var floors = new[] { Box(0, 0, 40, 30), Box(43, 5, 53, 15), Box(40, 5, 42, 15, 3, 3.5) };  // Level 1; a patio past the eaves; a deck under them
+        Assert.Equal([0], SpotGrades.FloorsOver(new Xyz(1.5, 10, 0), floors, house, 0.003));       // 1.5 ft inside the wall
+        Assert.Equal([0], SpotGrades.FloorsOver(new Xyz(39.5, 10, 0), floors, house, 0.003));      // half a foot in from its east edge
+        Assert.Empty(SpotGrades.FloorsOver(new Xyz(-1, 10, 0), floors, house, 0.003));              // 1 ft outside the wall
+        Assert.Empty(SpotGrades.FloorsOver(new Xyz(45, 10, 0), floors, house, 0.003));              // under the patio: not the building's
+        Assert.Equal([2], SpotGrades.FloorsOver(new Xyz(41, 10, 0), floors, house, 0.003));        // under the deck under the eaves
     }
 
     /// <summary>Review round 1: Revit's point is on the face clicked; a side, a section's cut face or an underside is
@@ -155,7 +157,8 @@ public sealed class SpotGradesTests
     [Fact]
     public void A_click_lands_only_on_the_ground()
     {
-        Assert.Equal(["OST_Floors", "OST_Topography", "OST_Toposolid"], SpotGrades.Ground.Order(StringComparer.Ordinal));
+        Assert.Equal(["OST_Topography", "OST_Toposolid"], SpotGrades.Ground.Order(StringComparer.Ordinal));
+        Assert.DoesNotContain("OST_Floors", SpotGrades.Ground);          // review rounds 1 and 2: never a floor, a deck, a patio
         Assert.DoesNotContain("OST_Walls", SpotGrades.Ground);
         Assert.DoesNotContain("OST_Roofs", SpotGrades.Ground);
         Assert.DoesNotContain(Marks.GenericModels, SpotGrades.Ground);   // never on another marker or a generic model

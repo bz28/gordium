@@ -36,15 +36,10 @@ internal static class GradeMarkers
     internal static bool Is(Element e) =>
         e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark };
 
-    /// <summary>Whether the project has anything a marker may be placed on (SpotGrades.Ground; a floor only outside the
-    /// building: SpotGrades.FloorIsGround).</summary>
-    internal static bool AnyGround(Document doc)
-    {
-        var ground = new GroundOnly(doc);
-        return SpotGrades.Ground.Any(name => Enum.TryParse<BuiltInCategory>(name, out var c)
-                                             && new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType()
-                                                 .Any(e => !e.ViewSpecific && ground.AllowElement(e)));
-    }
+    /// <summary>Whether the project has anything a marker may be placed on (SpotGrades.Ground).</summary>
+    internal static bool AnyGround(Document doc) =>
+        SpotGrades.Ground.Any(name => Enum.TryParse<BuiltInCategory>(name, out var c)
+                                      && new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Any(e => !e.ViewSpecific));
 
     /// <summary>Revit's pick of the ground until Esc, each click a marker of <paramref name="kind"/> at the point Revit
     /// gives on what was clicked (its elevation the ground's), drawn at once in its own transaction inside one group,
@@ -54,7 +49,8 @@ internal static class GradeMarkers
     {
         var doc = ui.Document;
         var placed = new List<string>();
-        var filter = new GroundOnly(doc);
+        var filter = new GroundOnly();
+        var building = new BuildingFloors(doc);
         using var group = new TransactionGroup(doc, SpotGrades.UndoName(kind, 1));
         group.Start();
         ResultsPane.Picking(true, SpotGrades.PickCard(kind));
@@ -78,9 +74,20 @@ internal static class GradeMarkers
                 }
                 // the point is on the face clicked: a side, a section's cut face or an underside gives one below the
                 // ground's top, so only the top is taken (review round 1); a face Revit can't say is refused too
-                if (UpOf(doc, picked, at) is not { } up || !SpotGrades.IsTop(up))
+                if (UpOf(doc, picked, at) is not { } up)
+                {
+                    ResultsPane.Say(SpotGrades.NoPoint);
+                    continue;
+                }
+                if (!SpotGrades.IsTop(up))
                 {
                     ResultsPane.Say(SpotGrades.NotTheTop);
+                    continue;
+                }
+                // never the ground under the building: up to 2 ft inside a wall it would be read as that wall's (round 2)
+                if (building.Over(at))
+                {
+                    ResultsPane.Say(SpotGrades.UnderTheBuilding);
                     continue;
                 }
                 using var t = new Transaction(doc, SpotGrades.UndoName(kind, 1));
@@ -106,40 +113,74 @@ internal static class GradeMarkers
     }
 
     /// <summary>The Z of the clicked face's normal at <paramref name="at"/> (1: level ground, facing up), or null where
-    /// the reference holds no face.</summary>
+    /// the reference holds no face. An older topography surface is a mesh, one sheet with no sides or underside: its
+    /// point is on its top, taken as level (review round 2: refused, it could never be clicked).</summary>
     private static double? UpOf(Document doc, Reference picked, XYZ at)
     {
-        if (doc.GetElement(picked)?.GetGeometryObjectFromReference(picked) is not Face face || face.Project(at) is not { } on)
+        var geometry = doc.GetElement(picked)?.GetGeometryObjectFromReference(picked);
+        if (geometry is Mesh)
+            return 1.0;
+        if (geometry is not Face face || face.Project(at) is not { } on)
             return null;
         return face.ComputeNormal(on.UVPoint).Normalize().Z;   // Toposolids, topography and floors: faces in the model's own coordinates
     }
 
-    /// <summary>Lets a pick land only on the ground (SpotGrades.Ground's categories), a floor only outside the building
-    /// (SpotGrades.FloorIsGround, against the walls' and roofs' plan boxes, read once).</summary>
+    /// <summary>Lets a pick land only on the ground (SpotGrades.Ground's categories).</summary>
     private sealed class GroundOnly : ISelectionFilter
     {
+        public bool AllowElement(Element elem) =>
+            elem.Category is { } c && SpotGrades.Ground.Contains(c.BuiltInCategory.ToString());
+
+        public bool AllowReference(Reference reference, XYZ position) => true;
+    }
+
+    /// <summary>The building's own floors (SpotGrades.FloorsOver: overlapping a wall's or roof's plan box), read once per
+    /// placing session, and whether a click is under one: its plan point inside a floor's box and on that floor's top
+    /// face seen from above (the face's nearest point to the click straight above or below it), so the ground in an
+    /// L-shaped slab's notch is still taken. A floor whose top faces can't be read refuses the whole of its box.</summary>
+    private sealed class BuildingFloors
+    {
+        private readonly List<Floor> _floors;
+        private readonly List<Box3> _boxes;
         private readonly List<Box3> _house;
         private readonly double _tolerance;
 
-        internal GroundOnly(Document doc)
+        internal BuildingFloors(Document doc)
         {
             _tolerance = doc.Application.VertexTolerance;
             _house = [.. new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter([BuiltInCategory.OST_Walls, BuiltInCategory.OST_Roofs]))
-                         .WhereElementIsNotElementType().Select(e => BoxOf(e)).OfType<Box3>()];
+                         .WhereElementIsNotElementType().Select(BoxOf).OfType<Box3>()];
+            _floors = [];
+            _boxes = [];
+            foreach (var f in new FilteredElementCollector(doc).OfClass(typeof(Floor)).Cast<Floor>())
+                if (BoxOf(f) is { } box)
+                {
+                    _floors.Add(f);
+                    _boxes.Add(box);
+                }
         }
 
-        public bool AllowElement(Element elem)
+        internal bool Over(XYZ at)
         {
-            if (elem.Category is not { } c || !SpotGrades.Ground.Contains(c.BuiltInCategory.ToString()))
-                return false;
-            return c.BuiltInCategory.ToString() != SpotGrades.Floors || SpotGrades.FloorIsGround(BoxOf(elem), _house, _tolerance);
+            foreach (var i in SpotGrades.FloorsOver(new Xyz(at.X, at.Y, at.Z), _boxes, _house, _tolerance))
+            {
+                var tops = HostObjectUtils.GetTopFaces(_floors[i]);
+                if (tops.Count == 0)
+                    return true;
+                foreach (var r in tops)
+                    if (_floors[i].GetGeometryObjectFromReference(r) is Face face && face.Project(at) is { } on
+                        && Math.Abs(on.XYZPoint.X - at.X) < SameSpot && Math.Abs(on.XYZPoint.Y - at.Y) < SameSpot)
+                        return true;
+            }
+            return false;
         }
 
-        public bool AllowReference(Reference reference, XYZ position) => true;
-
-        private static Box3? BoxOf(Element e) =>
-            e.get_BoundingBox(null) is { } b ? new Box3(new Xyz(b.Min.X, b.Min.Y, b.Min.Z), new Xyz(b.Max.X, b.Max.Y, b.Max.Z)) : null;
+        // how near in plan the top face's nearest point must be to the click to stand over it, ft (a hundredth of a foot)
+        private const double SameSpot = 0.01;
     }
+
+    private static Box3? BoxOf(Element e) =>
+        e.get_BoundingBox(null) is { } b ? new Box3(new Xyz(b.Min.X, b.Min.Y, b.Min.Z), new Xyz(b.Max.X, b.Max.Y, b.Max.Z)) : null;
 
     /// <summary>How many markers of each set the project holds that the check reads (its own elements: a linked model's
     /// are read with the link): never one demolished, nor one in a design option the check doesn't look at
