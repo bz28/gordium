@@ -147,9 +147,14 @@ public sealed class SetupMenusTests
         Assert.Contains("combo.DropDownOpened += (_, _) => FitList(combo, choices.Count + 1);", menu, StringComparison.Ordinal);
         Assert.Equal(SetupFacts.DropDownHeight(15), SetupFacts.DropDownHeightIn(15, 900, 100));          // room enough: every line
         Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 300, 120));                                    // the larger room, less 8
-        Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 120, 300));                                    // above, when that is larger
+        Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 120, 300));                                    // above, when that is larger (and opens up)
         Assert.Equal(SetupFacts.DropDownLeast, SetupFacts.DropDownHeightIn(15, 40, 30));                 // never under the least
         Assert.True(SetupFacts.DropDownHeightIn(15, 300, 120) < SetupFacts.DropDownHeight(15));
+        // and it opens toward that side (review of the fix: WPF opened it down past a short pane whatever the cap)
+        Assert.False(SetupFacts.DropDownIn(15, 900, 100).Up);           // every line fits below
+        Assert.False(SetupFacts.DropDownIn(15, 300, 120).Up);           // more room below
+        Assert.Equal((292.0, true), SetupFacts.DropDownIn(15, 60, 300)); // little below, more above: up, held to above
+        Assert.Contains("popup.Placement = up ? C.Primitives.PlacementMode.Top : C.Primitives.PlacementMode.Bottom;", menu, StringComparison.Ordinal);
     }
 
     [Fact]

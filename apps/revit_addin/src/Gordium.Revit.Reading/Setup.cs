@@ -899,8 +899,17 @@ public static class SetupFacts
     /// at 640 px tall, a 15-line list ran past the pane and the window and never scrolled): <see cref="DropDownHeight"/>,
     /// but no taller than the larger of the room below and above the dropdown, inside the pane (less a margin), so a
     /// long list scrolls inside itself; never under <see cref="DropDownLeast"/>.</summary>
-    public static double DropDownHeightIn(int choices, double below, double above) =>
-        Math.Min(DropDownHeight(choices), Math.Max(DropDownLeast, Math.Max(below, above) - 8));
+    public static double DropDownHeightIn(int choices, double below, double above) => DropDownIn(choices, below, above).Height;
+
+    /// <summary>Which way a choice's list opens, and how tall, in the room the pane gives it: down when every line fits
+    /// below or there is at least as much room below as above, else up (review of the live fix: WPF opens a list down
+    /// whenever the monitor has room, past a short pane, so the direction is chosen here, with the cap of that side).</summary>
+    public static (double Height, bool Up) DropDownIn(int choices, double below, double above)
+    {
+        var all = DropDownHeight(choices);
+        var up = !(all <= below - 8 || below >= above);
+        return (Math.Min(all, Math.Max(DropDownLeast, (up ? above : below) - 8)), up);
+    }
 
     /// <summary>What a project mark holds, or null.</summary>
     public static MarkValue? Value(RevitModel model, MarkDefinition m)

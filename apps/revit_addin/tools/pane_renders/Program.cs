@@ -2774,8 +2774,16 @@ internal static class Program
                                 // answer as it was
                                 menu.IsDropDownOpen = true;
                                 Settle(p.View);
-                                var room = Window.GetWindow(menu)?.ActualHeight ?? double.MaxValue;
-                                Check(menu.MaxDropDownHeight <= room, $"16c: the open list is no taller than the pane ({menu.MaxDropDownHeight:0} ≤ {room:0} px)");
+                                // toward the side with room, no taller than that side's room inside the pane (live check 1)
+                                var paneRoot = (FrameworkElement)PresentationSource.FromVisual(menu)!.RootVisual;
+                                var menuTop = menu.TransformToAncestor(paneRoot).Transform(new Point(0, 0)).Y;
+                                var roomBelow = paneRoot.ActualHeight - (menuTop + menu.ActualHeight);
+                                var placed = menu.Template.FindName("PART_Popup", menu) as System.Windows.Controls.Primitives.Popup;
+                                var opensUp = placed?.Placement == System.Windows.Controls.Primitives.PlacementMode.Top;
+                                var side = opensUp ? menuTop : roomBelow;
+                                Check(placed is not null && (menu.MaxDropDownHeight <= side - 8 || menu.MaxDropDownHeight <= SetupFacts.DropDownLeast)
+                                      && opensUp == SetupFacts.DropDownIn(menu.Items.Count - 1, roomBelow, menuTop).Up,
+                                      $"16c: the open list opens {(opensUp ? "up" : "down")}, held to that side's room ({menu.MaxDropDownHeight:0} of {side:0} px)");
                                 var tabWas = menu.SelectedIndex;
                                 menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, Key.Tab) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                                 Settle(p.View);

@@ -128,9 +128,9 @@ internal static class AnswerSwitch
         return grid;
     }
 
-    /// <summary>A dropdown's list held to the room the pane gives it (<see cref="SetupFacts.DropDownHeightIn"/>): the
-    /// larger of the room below and above the dropdown, inside the pane's own window (a dockable pane's window is the
-    /// pane), so a long list scrolls inside rather than running past the pane.</summary>
+    /// <summary>A dropdown's list held to the room the pane gives it (<see cref="SetupFacts.DropDownIn"/>): down while the
+    /// lines fit below or below has the more room, else up, no taller than that side's room inside the pane's own window
+    /// (a dockable pane's window is the pane), so a long list scrolls inside rather than running past the pane.</summary>
     internal static void FitList(C.ComboBox combo, int lines)
     {
         ArgumentNullException.ThrowIfNull(combo);
@@ -138,7 +138,11 @@ internal static class AnswerSwitch
             return;
         var top = combo.TransformToAncestor(root).Transform(new W.Point(0, 0)).Y;
         var below = root.ActualHeight - (top + combo.ActualHeight);
-        combo.MaxDropDownHeight = SetupFacts.DropDownHeightIn(lines, below, top);
+        var (height, up) = SetupFacts.DropDownIn(lines, below, top);
+        combo.MaxDropDownHeight = height;
+        // the list opens toward the side it was held to, never down past a short pane (WPF flips it only at the monitor)
+        if (combo.Template?.FindName("PART_Popup", combo) is C.Primitives.Popup popup)
+            popup.Placement = up ? C.Primitives.PlacementMode.Top : C.Primitives.PlacementMode.Bottom;
     }
 
     /// <summary>The keys that open a closed <see cref="Menu"/>'s list, never moving its answer.</summary>
