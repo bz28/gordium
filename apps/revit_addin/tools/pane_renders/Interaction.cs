@@ -515,11 +515,14 @@ internal static class Interaction
         Program.Settle(view);
         var low = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
         var root = (FrameworkElement)PresentationSource.FromVisual(low)!.RootVisual;
-        // the window cut to end 48 px under the box: little room below, the rest above
-        window.Height = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y + low.ActualHeight + 48;
+        // the box scrolled to about 220 px from the pane's top, then the window cut to end 48 px under it: little room
+        // below, and less above than the list's default height (CI at 60a39ce: at 366 px above it was held to its default)
+        var natural = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
+        window.Height = 220 + low.ActualHeight + 48;
         Program.Settle(view);
-        scroll.ScrollToVerticalOffset(0);
+        scroll.ScrollToVerticalOffset(Math.Max(0, natural - 220));
         Program.Settle(view);
+        low = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
         var lowTop = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
         var lowBelow = root.ActualHeight - (lowTop + low.ActualHeight);
         var want = SetupFacts.DropDownIn((OccupancyGroupWords.Words.Count + 3) / 4, lowBelow, lowTop);
