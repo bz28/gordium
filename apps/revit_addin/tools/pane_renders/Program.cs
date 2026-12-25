@@ -4991,7 +4991,7 @@ internal static class Program
         }
         view["items"]!.AsArray().Add(new System.Text.Json.Nodes.JsonObject
         {
-            ["id"] = "code_books.zoning", ["rule"] = null, ["name"] = ZoningSwitch.NotChecked, ["group"] = "not_checked",
+            ["id"] = "code_books.zoning", ["rule"] = null, ["name"] = ZoningSwitch.NotChecked, ["group"] = "code_books",   // the checker's own (code_books._item), listed under not_checked
             ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
             ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["code_not_checked"] = true,
             // the checker's own words (code_books.ZONING_OFF_WHY): what a real zoning-off check says
