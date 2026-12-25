@@ -894,9 +894,9 @@ def test_an_opening_whose_room_isnt_known_leaves_1031_2_at_needs_review_naming_b
     assert mine and all(r["outcome"] == "needs_review" and _UNSURE in r["reason"] for r in mine)
 
 
-@pytest.mark.parametrize("extra", [{"between_rooms": ["bed", "clo"]}, {"room_unsure": _UNSURE}])
+@pytest.mark.parametrize("extra", [{"between_rooms": ["bed", "clo"]}, {"room_unsure": _UNSURE}, {"room_candidates": ["bed", "clo"]}])
 def test_an_opening_naming_its_room_and_saying_its_room_isnt_known_is_refused(extra):
-    """`room` beside `between_rooms` (or `room_unsure`) was counted as the room's escape opening (a hand-written
+    """`room` beside `between_rooms` (or `room_unsure`, or `room_candidates`: GOD-220 cold review) was counted as the room's escape opening (a hand-written
     description; the reader never sends both): the list is refused, every escape-opening rule at needs review."""
     got = egress._escape_openings(_bedroom_and_closet(room="bed", **extra))
     assert got["parts"]["emergency_escape_opening"] is None

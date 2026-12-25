@@ -605,7 +605,7 @@ public sealed class FlatTicksTests
         var said = FlatTicks.Confirm(line, ticked, Seen(line, ticked)).Text;
         // it ticked none of its own: never told it ticked the window (cold review of #709)
         Assert.Contains("1 bedroom has no escape opening of its own ticked, but a ticked window or door whose room isn't known may be its", said, StringComparison.Ordinal);
-        Assert.Contains("needs review until its room is known", said, StringComparison.Ordinal);
+        Assert.Contains("needs review until it is known which room each such window or door is in", said, StringComparison.Ordinal);
         Assert.DoesNotContain("has ticked", said, StringComparison.Ordinal);
         Assert.Contains("needs review", said, StringComparison.Ordinal);
         Assert.DoesNotContain("fails", said, StringComparison.Ordinal);

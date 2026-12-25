@@ -302,7 +302,7 @@ public static class FlatTicks
             said.Add($"{maybe.Count} {Needer(line.Key, maybe.Count)} {(maybe.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} of " +
                      $"{(maybe.Count == 1 ? "its" : "their")} own ticked, but a ticked window or door whose room isn't known may be " +
                      $"{(maybe.Count == 1 ? "its" : "theirs")} ({string.Join("; ", maybe.Select(g => g.Name))}): " +
-                     $"{(maybe.Count == 1 ? "it needs" : "they need")} review until its room is known.");
+                     $"{(maybe.Count == 1 ? "it needs" : "they need")} review until it is known which room each such window or door is in.");
         return string.Join(" ", said);
     }
 
