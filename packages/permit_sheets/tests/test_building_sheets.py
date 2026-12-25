@@ -888,7 +888,7 @@ def test_a_passed_rooms_two_readings_from_1004_5_1_say_so_never_who_passes():
     k = rows["k"]
     assert k["low"] < k["load"]
     assert k["footnote"].startswith(f"{k['low']} to {k['load']} with the rooms whose egress passes through it")
-    assert "1004.5.1" in k["footnote"] and k["footnote"].endswith("its own: 5 to 15")
+    assert "1004.5.1" in k["footnote"] and k["footnote"].endswith("its own: 5 to 15" + building.PASSED_AVERAGED)
     assert "way out may" not in k["footnote"]
 
 

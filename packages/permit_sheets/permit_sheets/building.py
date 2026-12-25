@@ -374,8 +374,11 @@ PASSED_READ = ("{low} to {high} with the rooms whose egress passes through it (1
                "the higher at one occupant per 7 sq ft where 1004.5.1's increase isn't ruled out, or grossed up by the "
                "story's corridors, stairs and walls; its own: {own}")
 # the higher where it is 1004.5.1's increase averaged over the story (GOD-201, review of #677's merge with GOD-190)
-PASSED_AVERAGED = ("; the higher up to the story's whole floor at one occupant per 7 sq ft less the rooms it doesn't "
-                   "serve at their Table 1004.5 loads, were 1004.5.1's increase averaged over the story (still open)")
+# (said as the larger of the two: where the rooms and the floor outside them at 7 give more, that is the higher,
+# skeptic B of the merge's review)
+PASSED_AVERAGED = ("; whether 1004.5.1's increase may be averaged over the story is still open, so the higher is at "
+                   "least the story's whole floor at one occupant per 7 sq ft less the rooms it doesn't serve at their "
+                   "Table 1004.5 loads")
 
 
 def _passed_own(r: dict, more: dict, averaged: bool = False) -> None:

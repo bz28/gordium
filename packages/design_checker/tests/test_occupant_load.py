@@ -3263,6 +3263,18 @@ def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_pass
     from permit_sheets import building as sheets                      # the sheet's footnote says it too
     row = sheets.room_load(k, "classroom", FACTORS["functions"]["classroom"])
     assert row["load"] == 115 and row["footnote"].endswith(sheets.PASSED_AVERAGED), row
+    # a standing-space room beside it (100 sq ft at 5 net: 20) the kitchen doesn't serve: its higher reading is its
+    # rooms and the floor outside every room at 7, (800 - 100) / 7 = 100, over 800 / 7 - 20 = 94.3; the footnote
+    # says the higher is at least the averaged figure, true either way (skeptic B of the merge's review)
+    desc["rooms"].append(room("o", rect(25, 6.5, 35, 16.5), use="kitchen", lockable=False,
+                              function="assembly_standing"))
+    desc["doors"].append(door("oc", (30, 6.25), (1, 0), ("o", "c")))
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert max(_values(k, "space_occupant_load")) == pytest.approx(700 / 7) and 700 / 7 >= 800 / 7 - 20
+    row = sheets.room_load(k, "classroom", FACTORS["functions"]["classroom"])
+    assert row["load"] == 100 and "the higher is at least the story's whole floor" in row["footnote"], row
     assert "every room whose way out may" not in said
     asked = part_rules.question_words([PASSED_SAME_QUESTION])
     assert "the same rooms passing through it" in asked and "may pass" not in asked
