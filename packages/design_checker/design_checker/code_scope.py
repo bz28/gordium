@@ -601,10 +601,18 @@ WHERE_PROVIDED = {
 # rules (1012): its measure, the field that answers it, and the tick's own name
 RAMPS = "building_has_ramps"
 RAMPS_FIELD = "has_none: ramp"
-RAMPS_TICK = "Gordium: This house has no ramps"
-# the tick as words name it: in quotes, Revit's own name (the architect finds it in Properties), never "house" said of
-# the building checked (GOD-164; model_measurement/building_words.py)
-RAMPS_TICK_SAID = f'"{RAMPS_TICK}"'
+# Revit's "has none" ticks on Project Information, each named this + what it has none of (Marks.cs NoneTickPrefix)
+NONE_TICK_PREFIX = "Gordium: This house has no "
+RAMPS_TICK = NONE_TICK_PREFIX + "ramps"
+
+
+def none_tick_said(name: str) -> str:
+    """A "has none" tick as words name it: in quotes, Revit's own name, exactly as Properties shows it (the architect
+    finds it there), never "house" said of the building checked (GOD-164; model_measurement/building_words.py)."""
+    return f'"{NONE_TICK_PREFIX}{name}"'
+
+
+RAMPS_TICK_SAID = none_tick_said("ramps")
 RAMPS_NONE = "no ramp"
 # building_measures' {fact: what the model shows} for each where-provided fact stated No that the model contradicts:
 # the No isn't read, and the rows it would set aside need review naming it (egress._flag_item)

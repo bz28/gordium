@@ -75,9 +75,10 @@ KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
 FIELD_HEADLINES = {
-    "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
-    "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",
-    "has_none: ramp": "Tick “This building has no ramps” if it has none, inside or out (a walk steeper than 1 in 20 is one, a garage drive people walk out on too)",
+    # a "has none" tick is named exactly as Properties shows it, in quotes (GOD-164's live check 4)
+    "has_none: basement": f"Tick {code_scope.none_tick_said('basements')} if it has none (a cellar counts as one)",
+    "has_none: habitable_attic": f"Tick {code_scope.none_tick_said('habitable attics')} if it has none",
+    code_scope.RAMPS_FIELD: f"Tick {code_scope.RAMPS_TICK_SAID} if it has none, inside or out (a walk steeper than 1 in 20 is one, a garage drive people walk out on too)",
     # the where-provided features (code_scope.WHERE_PROVIDED)
     "building.fire_rated_glazing": "Say whether the building has a fire window, or any glass (rated or not) in a fire door, its sidelights or transom (716)",
     "building.special_fire_protectives": "Say whether the building has a fire shutter, a fire protective curtain, a rolling or sliding fire door, or an oversized fire door (716)",

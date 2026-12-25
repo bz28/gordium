@@ -70,3 +70,21 @@ def test_no_building_code_rule_s_words_shown_call_the_building_a_house():
                 if HOUSE.search(outside_quotes(words)):
                     said.append((rule["id"], words[:120]))
     assert not said, said
+
+
+def test_a_has_none_card_names_its_tick_exactly_as_properties_shows_it():
+    """GOD-164's live check 4 (2026-12-24): the ramp card read 'Tick "This building has no ramps"' while Properties
+    shows "Gordium: This house has no ramps". Each "has none" field's card headline names, in double quotes, the very
+    tick Revit binds for that field (Marks.cs NoneTick: its name and the field it feeds), and no other name."""
+    from design_checker import ui_data
+    from rule_format.rulebook import REPO
+    cs = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")
+    prefix = re.search(r'NoneTickPrefix = "([^"]+)"', cs).group(1)
+    ticks = {field: prefix + name for name, field in
+             re.findall(r'NoneTick\(\s*"([^"]+)",\s*"[^"]+",\s*"([^"]+)"', cs)}
+    fields = [f for f in ui_data.FIELD_HEADLINES if f.startswith("has_none: ")]
+    assert {"has_none: basement", "has_none: habitable_attic", "has_none: ramp"} <= set(fields), fields
+    for field in fields:
+        headline = ui_data.FIELD_HEADLINES[field]
+        assert re.findall(r'"([^"]+)"', headline) == [ticks[field]], (field, headline)
+        assert not re.search(r"[“”]|This building has no", headline), (field, headline)
