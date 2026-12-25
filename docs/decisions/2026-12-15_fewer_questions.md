@@ -81,7 +81,7 @@ and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit
 
 ## A4: count tasks, not rules
 
-**Superseded in part (GOD-20, 2026-12-18):** the buttons are now ✕ Fail · Needs input · "Architect review" · ✓ Pass · All
+**Superseded (GOD-121, 2026-12-21):** every filter counts rules now, the same on the button, the tree, the list, the verdict line, the Summary and Excel: [2026-12-21_one_count_per_filter.md](2026-12-21_one_count_per_filter.md). **Superseded in part (GOD-20, 2026-12-18):** the buttons are now ✕ Fail · Needs input · "Architect review" · ✓ Pass · All
 (Checklist, Questions and Fixes are Needs input; Your call is "Architect review"): [2026-12-18_filter_names.md](2026-12-18_filter_names.md).
 
 1. **One row of buttons, as before, relabeled to jobs.** ✕ Fail · Checklist · Questions · Fixes · Your call · ✎ Check by
