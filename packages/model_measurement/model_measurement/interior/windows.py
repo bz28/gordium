@@ -20,7 +20,7 @@ high above the ground:
     nothing opens, where a sliding window's opening (the frame less its sashes, exactly as drawn) is under 4 in either
     way, or where the frame itself is; otherwise not known (a hinged or maker-stated opening is seen straight on, and a
     sphere may pass at a slant past an open sash).
-Unless the description states `openings_complete: true` (every window of the building is in its openings), one more
+Unless the description states `openings_complete: true` (every window and door of the building is in its openings), one more
 part stands for the windows it may leave out, nothing measured, so 1015.8 never passes the building on the windows
 sent alone (review round 2: the Revit reader sends openings with a closed workset's or an unloaded link's left out).
 Whether a window's room is in a basement isn't worked out yet (item 1.1's proviso: 1031.2 asks basements an escape

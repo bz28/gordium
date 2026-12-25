@@ -9,6 +9,9 @@ buildings:
   - {id: house, outline: [[15, 30], [45, 30], [45, 70], [15, 70]], base: 2, floors: [10, 10, 10]}
 grade:
   spots: [[30, 29, 1.0], [30, 71, 3.0], [14, 50, 2.0], [46, 50, 2.0]]
+# the spot grades are the finished ground (in Rhino, "No regrading near the house"): the code measures height from the
+# finished ground level (§325-3B GRADE PLANE); spots not stated finished wait (measure.ground_not_finished, GOD-206)
+facts: {grade_is: finished}
 expected:
   R-1b.lot_area_one_family_detached: complies
   R-1b.lot_width_one_family_detached: complies
@@ -20,6 +23,17 @@ expected:
   R-1b.height: complies                          # 32 − 2 = 30 ≤ 35
   R-1b.stories: complies                         # 3 ≤ 3
   R-1b.lot_coverage: complies                    # 30 × 40 = 1,200 ≤ 1,800 sf
+# Revit can't say its plain Spot grades are finished (it sends no grade_is: conformance.UNSENDABLE); it would place
+# Gordium's finished spot grade markers (no add-in command places them yet): a scene of its own. Read from these, the
+# height and stories wait, and so what follows from them, as after the edit below
+by_host:
+  revit:
+    R-1b.height: needs_review                    # ground not stated as finished (§325-3B GRADE PLANE)
+    R-1b.stories: needs_review
+    R-1b.yard_projections: needs_review          # the reach depends on the height (§325-16C)
+    egress.code_scope: needs_review              # the stories unknown (RCNYS R101.2)
+    egress.code_scope#new_york/new_york_state_building: needs_review
+    egress.waiting#new_york/new_york_state_building: not_checked
 then:
   what: The house moved 10 ft back (y 40 to 80); the spot grades stay where they were.
   move: [0, 10]
