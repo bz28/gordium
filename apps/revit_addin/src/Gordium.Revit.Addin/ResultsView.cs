@@ -810,14 +810,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>While Revit waits for the street edge's click (UI polish change 9): the body is a card saying what to
     /// click, Esc and Cancel; the form (or whatever was shown) comes back as it was when the pick ends.</summary>
-    internal void Picking(bool on, Action cancel)
+    internal void Picking(bool on, Action cancel, PickCardWords? words = null)
     {
         if (on)
         {
             if (_beforePick is not null)
                 return;
             _beforePick = _bodyHost.Child ?? new C.Border();
-            ShowBody(PickCard(cancel));
+            ShowBody(PickCard(cancel, words ?? PaneWords.StreetPick));
             return;
         }
         if (_beforePick is null)
@@ -832,12 +832,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The picking card's tag (the renders find it by it).</summary>
     internal const string PickTag = "pane.picking";
 
-    private W.UIElement PickCard(Action cancel)
+    private W.UIElement PickCard(Action cancel, PickCardWords said)
     {
         var words = new C.StackPanel();
-        words.Children.Add(Typed(new C.TextBlock { Text = PaneWords.PickTitle, TextWrapping = W.TextWrapping.Wrap }, "type.title"));
-        words.Children.Add(Small(PaneWords.PickWords, top: 4));
-        words.Children.Add(Small(PaneWords.PickEsc, top: 6));
+        words.Children.Add(Typed(new C.TextBlock { Text = said.Title, TextWrapping = W.TextWrapping.Wrap }, "type.title"));
+        words.Children.Add(Small(said.Words, top: 4));
+        words.Children.Add(Small(said.Esc, top: 6));
         var stop = CauseCardsView.Link("Cancel", cancel);
         stop.HorizontalAlignment = W.HorizontalAlignment.Left;
         stop.Margin = new W.Thickness(0, 8, 0, 0);

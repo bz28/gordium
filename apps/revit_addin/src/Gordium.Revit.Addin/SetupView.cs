@@ -22,6 +22,10 @@ internal sealed record SetupHandlers(
     Action ProjectInformation,
     Action Redraw)
 {
+    /// <summary>The Ground row's Place button (GOD-218): Revit's picks of the ground, each placing a spot-grade marker of
+    /// the set Ground from names, at once, the session one undo step (SetupRun.PlaceSpots).</summary>
+    public Action<SpotKind> PlaceSpots { get; init; } = _ => { };
+
     /// <summary>A tab chosen: "" for Project, <see cref="SetupView.RoomsTab"/> or <see cref="SetupView.CodesTab"/>.</summary>
     public Action<string> Tab { get; init; } = _ => { };
 
