@@ -1069,12 +1069,21 @@ internal static class SetupRun
             return;
         }
         var log = new Dictionary<string, object?> { ["document"] = doc.Title, ["kind"] = kind.ToString() };
-        var placed = GradeMarkers.PlaceByPicks(uidoc, kind, log);
-        log["placed"] = placed;
-        Trial.Log("setup", log);
-        if (_doc is { IsValidObject: true } still)
-            _spots = GradeMarkers.Count(still);
-        Redraw();
+        var placed = 0;
+        try
+        {
+            placed = GradeMarkers.PlaceByPicks(uidoc, kind, log);
+        }
+        finally
+        {
+            // recounted however placing ended: a failure keeps the markers already placed (review round 1), and the
+            // form, hidden under the picking card while they were placed, never heard of them
+            log["placed"] = placed;
+            Trial.Log("setup", log);
+            if (_doc is { IsValidObject: true } still)
+                _spots = GradeMarkers.Count(still);
+            Redraw();
+        }
         ResultsPane.Say(SpotGrades.Done(kind, placed));
     });
 

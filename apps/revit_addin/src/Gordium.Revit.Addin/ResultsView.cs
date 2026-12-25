@@ -838,7 +838,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         words.Children.Add(Typed(new C.TextBlock { Text = said.Title, TextWrapping = W.TextWrapping.Wrap }, "type.title"));
         words.Children.Add(Small(said.Words, top: 4));
         words.Children.Add(Small(said.Esc, top: 6));
-        var stop = CauseCardsView.Link("Cancel", cancel);
+        var stop = CauseCardsView.Link(said.Stop, cancel);
         stop.HorizontalAlignment = W.HorizontalAlignment.Left;
         stop.Margin = new W.Thickness(0, 8, 0, 0);
         words.Children.Add(stop);

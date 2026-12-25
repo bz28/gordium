@@ -708,12 +708,16 @@ internal static class Program
                     Step(make(theme, []), "04e_picking_spot_grades_apartment", 520, dark, p =>
                     {
                         p.Setup(title, groundScreen, groundDraft, [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Lot)]);
-                        p.Picking(true, new PickCardWords(SpotGrades.PickTitle(SpotKind.Finished), SpotGrades.PickWords, SpotGrades.PickEsc));
+                        p.Picking(true, SpotGrades.PickCard(SpotKind.Finished));
                         Settle(p.View);
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == SpotGrades.PickTitle(SpotKind.Finished)),
                               "04e: the card says Revit waits for the finished ground's clicks");
                         Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.PickTitle),
                               "04e: never the street edge's words");
+                        // review round 1: the link ends placing and keeps what was placed, so it never says Cancel
+                        var links = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(links.Contains(SpotGrades.PickStop) && !links.Contains("Cancel") && links.Contains(SpotGrades.PickEsc),
+                              $"04e: the card's link says {SpotGrades.PickStop}, and that the markers placed stay ({string.Join(" | ", links)})");
                     });
                 }
                 // GOD-6's Setup: the address first, looked up (the real lookup of 106 Ithaca Rd, recorded, and of an

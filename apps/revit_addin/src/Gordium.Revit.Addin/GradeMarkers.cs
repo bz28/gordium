@@ -36,10 +36,15 @@ internal static class GradeMarkers
     internal static bool Is(Element e) =>
         e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark };
 
-    /// <summary>Whether the project has anything a marker may be placed on (SpotGrades.Ground).</summary>
-    internal static bool AnyGround(Document doc) =>
-        SpotGrades.Ground.Any(name => Enum.TryParse<BuiltInCategory>(name, out var c)
-                                      && new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Any(e => !e.ViewSpecific));
+    /// <summary>Whether the project has anything a marker may be placed on (SpotGrades.Ground; a floor only outside the
+    /// building: SpotGrades.FloorIsGround).</summary>
+    internal static bool AnyGround(Document doc)
+    {
+        var ground = new GroundOnly(doc);
+        return SpotGrades.Ground.Any(name => Enum.TryParse<BuiltInCategory>(name, out var c)
+                                             && new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType()
+                                                 .Any(e => !e.ViewSpecific && ground.AllowElement(e)));
+    }
 
     /// <summary>Revit's pick of the ground until Esc, each click a marker of <paramref name="kind"/> at the point Revit
     /// gives on what was clicked (its elevation the ground's), drawn at once in its own transaction inside one group,
@@ -49,9 +54,10 @@ internal static class GradeMarkers
     {
         var doc = ui.Document;
         var placed = new List<string>();
+        var filter = new GroundOnly(doc);
         using var group = new TransactionGroup(doc, SpotGrades.UndoName(kind, 1));
         group.Start();
-        ResultsPane.Picking(true, new PickCardWords(SpotGrades.PickTitle(kind), SpotGrades.PickWords, SpotGrades.PickEsc));
+        ResultsPane.Picking(true, SpotGrades.PickCard(kind));
         try
         {
             while (true)
@@ -59,7 +65,7 @@ internal static class GradeMarkers
                 Reference picked;
                 try
                 {
-                    picked = ui.Selection.PickObject(ObjectType.PointOnElement, new GroundOnly(), SpotGrades.Prompt(kind));
+                    picked = ui.Selection.PickObject(ObjectType.PointOnElement, filter, SpotGrades.Prompt(kind));
                 }
                 catch (Autodesk.Revit.Exceptions.OperationCanceledException)
                 {
@@ -70,11 +76,18 @@ internal static class GradeMarkers
                     ResultsPane.Say(SpotGrades.NoPoint);
                     continue;
                 }
+                // the point is on the face clicked: a side, a section's cut face or an underside gives one below the
+                // ground's top, so only the top is taken (review round 1); a face Revit can't say is refused too
+                if (UpOf(doc, picked, at) is not { } up || !SpotGrades.IsTop(up))
+                {
+                    ResultsPane.Say(SpotGrades.NotTheTop);
+                    continue;
+                }
                 using var t = new Transaction(doc, SpotGrades.UndoName(kind, 1));
                 t.Start();
                 var ds = Place(doc, at, kind);
                 if (t.Commit() == TransactionStatus.Committed)
-                    placed.Add(FormattableString.Invariant($"{ds.UniqueId} at ({at.X:0.###}, {at.Y:0.###}, {at.Z:0.###}) on {doc.GetElement(picked)?.Category?.BuiltInCategory}"));
+                    placed.Add(FormattableString.Invariant($"{ds.UniqueId} at ({at.X:0.###}, {at.Y:0.###}, {at.Z:0.###}) on {doc.GetElement(picked)?.Category?.BuiltInCategory}, face up {up:0.###}"));
             }
         }
         finally
@@ -92,28 +105,64 @@ internal static class GradeMarkers
         return placed.Count;
     }
 
-    /// <summary>Lets a pick land only on the ground (SpotGrades.Ground's categories).</summary>
-    private sealed class GroundOnly : ISelectionFilter
+    /// <summary>The Z of the clicked face's normal at <paramref name="at"/> (1: level ground, facing up), or null where
+    /// the reference holds no face.</summary>
+    private static double? UpOf(Document doc, Reference picked, XYZ at)
     {
-        public bool AllowElement(Element elem) =>
-            elem.Category is { } c && SpotGrades.Ground.Contains(c.BuiltInCategory.ToString());
-
-        public bool AllowReference(Reference reference, XYZ position) => true;
+        if (doc.GetElement(picked)?.GetGeometryObjectFromReference(picked) is not Face face || face.Project(at) is not { } on)
+            return null;
+        return face.ComputeNormal(on.UVPoint).Normalize().Z;   // Toposolids, topography and floors: faces in the model's own coordinates
     }
 
-    /// <summary>How many markers of each set the project holds (its own elements: a linked model's are read with the link).</summary>
+    /// <summary>Lets a pick land only on the ground (SpotGrades.Ground's categories), a floor only outside the building
+    /// (SpotGrades.FloorIsGround, against the walls' and roofs' plan boxes, read once).</summary>
+    private sealed class GroundOnly : ISelectionFilter
+    {
+        private readonly List<Box3> _house;
+        private readonly double _tolerance;
+
+        internal GroundOnly(Document doc)
+        {
+            _tolerance = doc.Application.VertexTolerance;
+            _house = [.. new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter([BuiltInCategory.OST_Walls, BuiltInCategory.OST_Roofs]))
+                         .WhereElementIsNotElementType().Select(e => BoxOf(e)).OfType<Box3>()];
+        }
+
+        public bool AllowElement(Element elem)
+        {
+            if (elem.Category is not { } c || !SpotGrades.Ground.Contains(c.BuiltInCategory.ToString()))
+                return false;
+            return c.BuiltInCategory.ToString() != SpotGrades.Floors || SpotGrades.FloorIsGround(BoxOf(elem), _house, _tolerance);
+        }
+
+        public bool AllowReference(Reference reference, XYZ position) => true;
+
+        private static Box3? BoxOf(Element e) =>
+            e.get_BoundingBox(null) is { } b ? new Box3(new Xyz(b.Min.X, b.Min.Y, b.Min.Z), new Xyz(b.Max.X, b.Max.Y, b.Max.Z)) : null;
+    }
+
+    /// <summary>How many markers of each set the project holds that the check reads (its own elements: a linked model's
+    /// are read with the link): never one demolished, nor one in a design option the check doesn't look at
+    /// (SpotGrades.Count, by the reader's own rule).</summary>
     internal static SpotCounts Count(Document doc)
     {
-        int plain = 0, finished = 0;
+        var markers = new List<(SpotKind, string?, string?)>();
         foreach (var ds in new FilteredElementCollector(doc).OfClass(typeof(DirectShape)).Cast<DirectShape>())
         {
             if (ds.ApplicationId != RevitRead.MarkApplication)
                 continue;
-            if (ds.ApplicationDataId == RevitRead.SpotMark)
-                plain++;
-            else if (ds.ApplicationDataId == RevitRead.FinishedMark)
-                finished++;
+            SpotKind? kind = ds.ApplicationDataId == RevitRead.SpotMark ? SpotKind.Plain
+                : ds.ApplicationDataId == RevitRead.FinishedMark ? SpotKind.Finished : null;
+            if (kind is { } k)
+                markers.Add((k, RevitRead.Id(ds.DemolishedPhaseId), RevitRead.Id(ds.DesignOption?.Id)));
         }
-        return new SpotCounts(plain, finished);
+        var model = new RevitModel
+        {
+            Document = doc.Title,
+            Phases = doc.Phases.Cast<Phase>().Select(p => RevitRead.Id(p.Id)!).ToList(),
+            OptionSets = RevitRead.OptionSets(doc),
+            ActiveOption = RevitRead.Id(DesignOption.GetActiveDesignOptionId(doc)),
+        };
+        return SpotGrades.Count(model, markers);
     }
 }

@@ -129,7 +129,7 @@ internal static class RevitRead
             "base point don't agree with either way of the project location's transform): no description is sent");
     }
 
-    private static IReadOnlyList<OptionSet> OptionSets(Document doc)
+    internal static IReadOnlyList<OptionSet> OptionSets(Document doc)
     {
         var options = new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Cast<DesignOption>().ToList();
         return options
@@ -402,6 +402,6 @@ internal static class RevitRead
 
     private static Reading.Transform3 T(Transform t) => new(P(t.Origin), P(t.BasisX), P(t.BasisY), P(t.BasisZ));
 
-    private static string? Id(ElementId? id) =>
+    internal static string? Id(ElementId? id) =>
         id is null || id == ElementId.InvalidElementId ? null : id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }

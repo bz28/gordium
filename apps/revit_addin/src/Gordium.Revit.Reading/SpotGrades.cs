@@ -76,11 +76,38 @@ public static class SpotGrades
         ArgumentNullException.ThrowIfNull(counts);
         var n = counts.Of(kind);
         var other = kind == SpotKind.Plain ? SpotKind.Finished : SpotKind.Plain;
-        var said = n == 0 ? "None placed yet: height and stories need review until there is one at each wall"
-                          : $"{N(n)} placed";
+        // plain spot grades are the ground as it is: height and stories need review however many are placed (GOD-206,
+        // measure.ground_not_finished), so their row never says a count settles it (review round 1)
+        var said = kind == SpotKind.Plain
+            ? (n == 0 ? "None placed yet" : $"{N(n)} placed") + PlainNote
+            : n == 0 ? "None placed yet: height and stories need review until there is one at each wall"
+                     : $"{N(n)} placed";
         var m = counts.Of(other);
         return m == 0 ? said : $"{said}. {N(m)} {Noun(other, m)} also placed, not read with {GroundWord(kind)}";
     }
+
+    /// <summary>The markers of each set the check reads, of those given (each its set, the phase it is demolished in, its
+    /// design option): the reader's own rule (SiteReader.InDesignChecked), so the row never counts a marker the check
+    /// leaves out (review round 1: one placed while editing a secondary option).</summary>
+    public static SpotCounts Count(RevitModel model, IEnumerable<(SpotKind Kind, string? PhaseDemolished, string? DesignOption)> markers)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(markers);
+        int plain = 0, finished = 0;
+        foreach (var (kind, gone, option) in markers)
+            if (SiteReader.InDesignChecked(model, gone, option))
+            {
+                if (kind == SpotKind.Plain)
+                    plain++;
+                else
+                    finished++;
+            }
+        return new SpotCounts(plain, finished);
+    }
+
+    /// <summary>What the plain set's row adds: what spot grades are, and that height and stories stay to review.</summary>
+    public const string PlainNote = ": the ground as it is, so height and stories need review; where the ground will be " +
+                                    "graded, choose Finished spot grades and place those";
 
     private static string GroundWord(SpotKind kind) => kind == SpotKind.Plain ? "Spot grades" : "Finished spot grades";
 
@@ -91,19 +118,26 @@ public static class SpotGrades
     /// <summary>The status bar's words while Revit waits for a click.</summary>
     public static string Prompt(SpotKind kind) =>
         kind == SpotKind.Plain
-            ? "Click the ground at a wall of the building to place a spot grade (a Toposolid or floor). Esc when done."
-            : "Click the finished ground at a wall of the building to place a finished spot grade (a Toposolid or floor). Esc when done.";
+            ? "Click the ground beside a wall of the building to place a spot grade (a Toposolid, or a patio or walk floor). Esc when done."
+            : "Click the finished ground beside a wall of the building to place a finished spot grade (a Toposolid, or a patio or walk floor). Esc when done.";
 
     /// <summary>The picking card's title.</summary>
     public static string PickTitle(SpotKind kind) =>
         kind == SpotKind.Plain ? "Click the ground at each wall" : "Click the finished ground at each wall";
 
     /// <summary>The picking card's words under its title.</summary>
-    public const string PickWords = "On a Toposolid or a floor, in a plan, section or 3D view: each click places a marker at the ground's " +
-                                    "elevation, within 2 ft of a wall. Place at least one beside every wall.";
+    public const string PickWords = "On the top of a Toposolid, or of a patio or walk floor outside the building, in a plan or 3D view: " +
+                                    "each click places a marker at the ground's elevation, within 2 ft of a wall. Place at least one " +
+                                    "beside every wall. The building's own floors can't be clicked.";
 
     /// <summary>The picking card's last line.</summary>
-    public const string PickEsc = "Esc ends placing.";
+    public const string PickEsc = "Esc or Done ends placing. The spot grades placed stay: one Undo in Revit removes them.";
+
+    /// <summary>The picking card's link: it ends placing and keeps the markers placed, so never "Cancel".</summary>
+    public const string PickStop = "Done";
+
+    /// <summary>The picking card while spot grades are placed.</summary>
+    public static PickCardWords PickCard(SpotKind kind) => new(PickTitle(kind), PickWords, PickEsc, PickStop);
 
     /// <summary>The undo step one placing session makes (Ben's call, default chosen: placed at once, each session one undo
     /// step, a proposed exception to the Setup flow's decision 2, docs/decisions/2026-12-25_placing_spot_grades.md).</summary>
@@ -116,21 +150,45 @@ public static class SpotGrades
 
     /// <summary>A click on something that isn't ground (the pick's filter lets only these through, so this is said only
     /// where Revit gave no point).</summary>
-    public const string NoPoint = "Revit gave no point there: click the top of a Toposolid or a floor.";
+    public const string NoPoint = "Revit gave no point there: click the top of a Toposolid, or of a patio or walk floor.";
+
+    /// <summary>A click on a side, cut or underside face (its point below the ground's top): refused, never placed low.</summary>
+    public const string NotTheTop = "That click was on a side or cut face, below the ground's top: click the top surface, in a plan or 3D view.";
+
+    /// <summary>The least upward part of a clicked face's normal (its Z, of 1) taken as the ground's top: 0.1 is a slope
+    /// up to about 84 degrees from level, so any graded ground is taken and a vertical side (0), a section's cut face or
+    /// an underside (below 0) never is.</summary>
+    public const double TopFaceLeastUp = 0.1;
+
+    /// <summary>Whether a clicked face whose normal there has this Z is the ground's top (<see cref="TopFaceLeastUp"/>).</summary>
+    public static bool IsTop(double normalZ) => normalZ >= TopFaceLeastUp;
 
     /// <summary>Nothing to click: a project with no Toposolid, topography or floor.</summary>
-    public const string NoSurface = "Draw the ground first (a Toposolid or a floor), then place the spot grades on it: Gordium reads each one's elevation from what you click.";
+    public const string NoSurface = "Draw the ground first (a Toposolid, or a patio or walk floor outside the building), then place the spot grades on it: Gordium reads each one's elevation from what you click.";
 
     /// <summary>The project isn't the active one.</summary>
     public const string SwitchToIt = "This project isn't the active one: switch to it in Revit, then press Place again.";
 
-    /// <summary>The categories a click may land on: the ground (a Toposolid, an older topography surface) and floors (a
-    /// site slab, a patio, a building pad's floor), by Revit's built-in name. Never a wall, a roof or a family: a marker
-    /// stands on the ground only.</summary>
+    /// <summary>The categories a click may land on: the ground (a Toposolid, an older topography surface) and floors, by
+    /// Revit's built-in name; a floor only where it is a site slab (<see cref="FloorIsGround"/>: a patio, a walk, a
+    /// drive), never the building's own floors (a click on the Level 1 slab beside a wall would put the ground at the
+    /// floor's height and measure the building low: review round 1). Never a wall, a roof or a family.</summary>
     public static readonly IReadOnlySet<string> Ground = new HashSet<string>(StringComparer.Ordinal)
     {
         "OST_Toposolid", "OST_Topography", "OST_Floors",
     };
+
+    /// <summary>The floor category's built-in name, the one <see cref="Ground"/> category taken only outside the building.</summary>
+    public const string Floors = "OST_Floors";
+
+    /// <summary>Whether a floor with this plan box may be clicked as the ground: only a site slab, by the outside reader's
+    /// own rule (<see cref="SiteSlabs"/>: its box overlaps no wall's and no roof's), so a floor the reader takes as part
+    /// of the building is never the ground. A floor with no box isn't (as SiteSlabs reads it: part of the building).</summary>
+    public static bool FloorIsGround(Box3? floor, IEnumerable<Box3> house, double tolerance)
+    {
+        ArgumentNullException.ThrowIfNull(house);
+        return floor is { } box && SiteSlabs.OutsideTheHouse(box, house, tolerance);
+    }
 
     // ---- the marker's drawing -------------------------------------------------------------------------------------
 

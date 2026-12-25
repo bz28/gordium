@@ -40,11 +40,39 @@ public sealed class SpotGradesTests
         Assert.Equal("Place finished spot grades", SpotGrades.Button(SpotKind.Finished, new SpotCounts(4, 0)));
         Assert.Equal("Place more", SpotGrades.Button(SpotKind.Finished, new SpotCounts(0, 3)));
         Assert.StartsWith("None placed yet: height and stories need review", SpotGrades.State(SpotKind.Finished, SpotCounts.None));
-        Assert.Equal("4 placed", SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0)));
+        Assert.Equal("4 placed", SpotGrades.State(SpotKind.Finished, new SpotCounts(0, 4)));
         // the plain markers placed under Finished spot grades are said, and said not read (never mixed: SiteReader.Grade)
         Assert.Equal("None placed yet: height and stories need review until there is one at each wall. 4 spot grades also placed, not read with Finished spot grades",
                      SpotGrades.State(SpotKind.Finished, new SpotCounts(4, 0)));
-        Assert.Equal("3 placed. 1 finished spot grade also placed, not read with Spot grades", SpotGrades.State(SpotKind.Plain, new SpotCounts(3, 1)));
+        Assert.Equal("3 placed" + SpotGrades.PlainNote + ". 1 finished spot grade also placed, not read with Spot grades",
+                     SpotGrades.State(SpotKind.Plain, new SpotCounts(3, 1)));
+    }
+
+    /// <summary>Review round 1: plain spot grades are the ground as it is, so height and stories need review however
+    /// many are placed (measure.ground_not_finished's spots_not_finished): the row never says a count settles it.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    [InlineData(12)]
+    public void Plain_spot_grades_never_say_placing_them_settles_height(int n)
+    {
+        var said = SpotGrades.State(SpotKind.Plain, new SpotCounts(n, 0));
+        Assert.Contains("height and stories need review", said, StringComparison.Ordinal);
+        Assert.Contains("Finished spot grades", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("until there is one at each wall", said, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 1: the picking card's link ends placing and keeps the markers placed, so it says Done,
+    /// and the card says they stay; the street pick's still says Cancel (nothing is kept there).</summary>
+    [Fact]
+    public void The_picking_card_never_says_cancel_for_markers_it_keeps()
+    {
+        var card = SpotGrades.PickCard(SpotKind.Finished);
+        Assert.Equal("Done", card.Stop);
+        Assert.Contains("stay", card.Esc, StringComparison.Ordinal);
+        Assert.Contains("Undo", card.Esc, StringComparison.Ordinal);
+        Assert.Equal("Cancel", PaneWords.StreetPick.Stop);
+        Assert.DoesNotContain("section", card.Words, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -71,6 +99,57 @@ public sealed class SpotGradesTests
             Assert.True(Math.Abs(l.A.X - l.B.X) + Math.Abs(l.A.Y - l.B.Y) > 0.1);
         });
         Assert.NotEqual(SpotGrades.MarkerName(SpotKind.Plain), SpotGrades.MarkerName(SpotKind.Finished));
+    }
+
+    private static Box3 Box(double x0, double y0, double x1, double y1, double z0 = 0, double z1 = 1) =>
+        new(new Xyz(x0, y0, z0), new Xyz(x1, y1, z1));
+
+    /// <summary>Review round 1 (could be a false pass): a click on the building's own floor beside a wall put the
+    /// ground at the floor's height, the building measured low. A floor is ground only as a site slab, by the outside
+    /// reader's own rule (SiteSlabs): its plan box overlaps no wall's or roof's.</summary>
+    [Fact]
+    public void A_floor_is_ground_only_outside_the_building()
+    {
+        var house = new[] { Box(0, 0, 40, 0.7), Box(0, 0, 0.7, 30), Box(-2, -2, 42, 32, 9, 20) };   // two walls, a roof over them
+        Assert.False(SpotGrades.FloorIsGround(Box(0, 0, 40, 30), house, 0.003));          // the Level 1 slab
+        Assert.False(SpotGrades.FloorIsGround(Box(0, 0, 40, 30, 10, 11), house, 0.003));  // an upper floor
+        Assert.False(SpotGrades.FloorIsGround(Box(40, 5, 50, 15), house, 0.003));          // a deck under the eaves (the roof's box)
+        Assert.False(SpotGrades.FloorIsGround(null, house, 0.003));                          // no box: part of the building
+        Assert.True(SpotGrades.FloorIsGround(Box(43, 5, 53, 15), house, 0.003));            // a patio past the eaves
+        Assert.True(SpotGrades.FloorIsGround(Box(42, 5, 50, 15), house, 0.003));            // touching the roof's edge only
+    }
+
+    /// <summary>Review round 1: Revit's point is on the face clicked; a side, a section's cut face or an underside is
+    /// below the ground's top, and is refused. Graded ground, however steep, is taken.</summary>
+    [Theory]
+    [InlineData(1.0, true)]          // level
+    [InlineData(0.707, true)]        // a 1:1 slope
+    [InlineData(0.1, true)]          // about 84 degrees: the steepest taken
+    [InlineData(0.05, false)]
+    [InlineData(0.0, false)]         // a vertical side, a section's cut face
+    [InlineData(-1.0, false)]        // an underside
+    public void Only_the_grounds_top_face_is_taken(double normalZ, bool taken) =>
+        Assert.Equal(taken, SpotGrades.IsTop(normalZ));
+
+    /// <summary>Review round 1: the row counts only the markers the check reads (SiteReader.InDesignChecked): never
+    /// one demolished, nor one in a design option the check doesn't look at.</summary>
+    [Fact]
+    public void The_row_counts_only_the_markers_the_check_reads()
+    {
+        var model = new RevitModel
+        {
+            Document = "h",
+            Phases = ["p1", "p2"],
+            OptionSets = [new OptionSet("s", "Porch", [new DesignOptionRecord("a", "Main", true), new DesignOptionRecord("b", "Wide", false)])],
+        };
+        var markers = new (SpotKind, string?, string?)[]
+        {
+            (SpotKind.Finished, null, null), (SpotKind.Finished, null, "a"), (SpotKind.Finished, null, "b"),
+            (SpotKind.Finished, "p2", null), (SpotKind.Plain, null, null), (SpotKind.Plain, null, "b"),
+        };
+        Assert.Equal(new SpotCounts(1, 2), SpotGrades.Count(model, markers));
+        // editing option b: it is read instead of the primary
+        Assert.Equal(new SpotCounts(2, 2), SpotGrades.Count(model with { ActiveOption = "b" }, markers));
     }
 
     [Fact]
