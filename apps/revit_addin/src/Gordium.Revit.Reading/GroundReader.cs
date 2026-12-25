@@ -396,7 +396,7 @@ public static class GroundReader
     /// <paramref name="origin"/> (the face, at one end of the door), from <see cref="Adjoin"/> to <see cref="Landing"/>
     /// out. Simple and safe (review round 4: three rounds found flaws in reading it exactly, piece by piece):
     /// <list type="bullet">
-    /// <item>the grounds: each triangle near it that is the ground (<see cref="Top"/>) at its own middle or at a place
+    /// <item>the grounds: each triangle near it that is the ground (<see cref="Top"/>) at the middle of its part of it or at a place
     /// of a <see cref="Grid"/> over it; more triangles only lower it;</item>
     /// <item>for each, its plane plus the fall, linear, at the corners of its part of the rectangle (the triangle cut to
     /// it): exact over that part, and so never above the lowest there;</item>
@@ -405,7 +405,7 @@ public static class GroundReader
     /// unknown width or more than <see cref="MaxNear"/> triangles near it.</item>
     /// </list>
     /// What it can't see: a hole or a separate ground that fits between the grid's places (up to about 2.8 in across),
-    /// or a small triangle of ground that does and misses its own middle. Too low, never too high: a triangle's part
+    /// or a small triangle of ground that does and is not the ground at the middle of its part. Too low, never too high: a triangle's part
     /// under a subdivision on it is taken too (a raised patio drawn on the lawn reads as the lawn under it).
     /// <paramref name="high"/>: its highest ground, with no fall (the same corners).</summary>
     internal static double? LandingLow(Grounds set, P2 origin, P2 along, P2 outward, double width, out string? why,
@@ -462,11 +462,16 @@ public static class GroundReader
                 }
                 grounds.Add(top.Triangle);
             }
-        // and each triangle that is the ground at its own middle (a small one between the grid's places)
+        // and each triangle that is the ground at the middle of its own part of the landing (a small one between the
+        // grid's places): there, every triangle over it is near (review round 4: at the whole triangle's middle, far
+        // off, a solid's big bottom triangle found nothing over it and was taken, the landing read 5 ft low)
         foreach (var (_, triangles) in near.Each)
             foreach (var tr in triangles)
             {
-                var mid = new P2((tr.A.X + tr.B.X + tr.C.X) / 3, (tr.A.Y + tr.B.Y + tr.C.Y) / 3);
+                var part = ToLanding(tr);
+                if (part.Count < 3 || Math.Abs(PlanGeometry.SignedArea(part)) < 1e-12)
+                    continue;
+                var mid = Plan(new P2(part.Average(q => q.X), part.Average(q => q.Y)));
                 if (Top(near, mid, there, out _, out _) is { } top && top.Triangle == tr)
                     grounds.Add(tr);
             }

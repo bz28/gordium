@@ -525,6 +525,19 @@ public sealed class GroundTests
                 new GroundTriangle(t.A with { Z = t.A.Z - 10 }, t.C with { Z = t.C.Z - 10 }, t.B with { Z = t.B.Z - 10 }))],
         }]);
         Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(solid)!.Value, 9);
+        // review round 4: the usual bottom, two big triangles 5 ft down, under a top in 2 ft triangles; each bottom
+        // triangle's own middle is far off, with nothing over it near the landing: never taken (it read 5 ft low)
+        var fine = Enumerable.Range(0, 15).Select(i => i * 2.0).ToArray();
+        var slab = DoorOn((_, _) => 0, xs: fine, ys: fine.Select(y => y + 20).ToArray(), also: h =>
+        {
+            Xyz P(double x, double y) => h.Fake.Place(x, y, -5);
+            h.Grounds = [h.Grounds![0] with
+            {
+                Triangles = [.. h.Grounds[0].Triangles!, new GroundTriangle(P(-100, -100), P(100, 100), P(100, -100)),
+                             new GroundTriangle(P(-100, -100), P(-100, 100), P(100, 100))],
+            }];
+        });
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(slab)!.Value, 9);
         var phased = DoorOn((_, _) => 0, xs: xs, ys: ys, also: h =>
         {
             var old = h.Toposolid((_, _) => 0.3, "topo-old", "Existing grade", xs: xs, ys: ys);
