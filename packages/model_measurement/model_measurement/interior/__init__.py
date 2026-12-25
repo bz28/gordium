@@ -311,6 +311,9 @@ def _unknown_spaces(description: dict, problems: list):
     return got
 
 
+UNREAD_STORY = " (no rooms)"      # the id's end of a story listed with nothing on it read (_unread_stories)
+
+
 def _unread_stories(description: dict, what: str = "a sleeping room") -> list[dict]:
     """A sleeping room that may be on each story listed (`levels`) with nothing on it read: no room drawn (indoors or
     out) and no enclosed space with no room. Unread (rule_format.parts `unread`): every rule over sleeping rooms, and
@@ -333,7 +336,7 @@ def _unread_stories(description: dict, what: str = "a sleeping room") -> list[di
         lid = _level_id(lv.get("id")) if isinstance(lv, dict) else None      # text, or a whole number (review 3)
         if lid is not None and lid not in taken:
             name = name_of(lv)
-            out.append({"id": f"{lid} (no rooms)", "name": name, "measures": {}, "not_measured": {}, "more": {},
+            out.append({"id": f"{lid}{UNREAD_STORY}", "name": name, "measures": {}, "not_measured": {}, "more": {},
                         UNREAD: Stop("unread_story", name=name, what=what).reason})
     return out
 
@@ -621,7 +624,7 @@ def openings_left_out(description) -> dict | None:
 # name once (review round 3) and, for a space that may not be a sleeping room at all (`maybe`), "if it is one" (its: ITS
 # or ITS_MAYBE); resting on Gordium's reading that only a room's required opening must meet R319.2 to R319.4
 # (docs/decisions/2026-12-24_extra_escape_openings_r319.md), so it is said as a reading to confirm
-ITS, ITS_MAYBE = "its", "if it is a sleeping room, its"
+ITS, ITS_MAYBE, ITS_UNREAD = "its", "if it is a sleeping room, its", "if a sleeping room is on it, its"
 OPENINGS_LEFT_OUT_ROOM_WHY = (
     "the model sends no escape window or door for {room} and doesn't say its openings are every window and door of "
     "the house (one on a closed workset or in an unloaded link isn't sent), so {its} required escape opening may "
@@ -639,10 +642,29 @@ def openings_left_out_in(description, rooms, openings, claims=None) -> list[dict
     house's has-none claims taken (measure's `has_none`), whose opening measures speak of every escape opening of the
     house, one left out too (no patio cover, no deck over one: review round 1 of GOD-217), so each stand-in takes them
     as _claimed gives them to the openings sent."""
-    from rule_format.parts import LEFT_OUT, measure_kinds
+    from rule_format.parts import LEFT_OUT, UNREAD, measure_kinds
     if openings_left_out(description) is None or not isinstance(openings, list):
         return []
-    sent = {o.get("within") for o in openings if isinstance(o, dict)}
+    withins = [o.get("within") for o in openings if isinstance(o, dict)]
+    sent = {w for w in withins if isinstance(w, str)}
+    ids = [r.get("id") if isinstance(r, dict) else None for r in rooms or []]
+    # every room and enclosed space of the description, by id: an id in two (a closet sharing a bedroom's) lets a
+    # window sent in one count for the other (review round 5)
+    given = [p.get("id") for key in ("rooms", "unknown_spaces") for p in (description.get(key) if isinstance(
+        description.get(key), list) else []) if isinstance(p, dict)]
+    areas = lambda r: (r.get("more") or {}).get("enclosed_areas") if isinstance(r.get("more"), dict) else None
+    # where the rooms can't all be told apart, one stand-in within no room, in GOD-214's words, beside any room's
+    # (review round 5: each slipped by, R319.2 passing on the windows sent): the room list not read (None), a room
+    # that isn't a mapping or whose id isn't text, two rooms sharing an id (a window sent in one counts for both), or
+    # enclosed areas counted together with a window sent in one (each of the others may be a bedroom sent none)
+    # (also an opening whose room isn't text, and the rooms not read at all: an unread part that is no level's)
+    doubt = rooms is None or any(not isinstance(i, str) for i in ids) or len(set(ids)) != len(ids) \
+        or any(w is not None and not isinstance(w, str) for w in withins) \
+        or any(isinstance(i, str) and given.count(i) > 1 for i in sent) \
+        or any(isinstance(r, dict) and r.get("id") in sent and (not isinstance(areas(r), list) or len(areas(r)) > 1)
+               and areas(r) is not None for r in rooms) \
+        or any(isinstance(r, dict) and isinstance(r.get(UNREAD), str)
+               and not str(r.get("id")).endswith(UNREAD_STORY) for r in rooms)
     out, seen = [], set()
     for room in rooms or []:
         rid = room.get("id") if isinstance(room, dict) else None
@@ -650,11 +672,22 @@ def openings_left_out_in(description, rooms, openings, claims=None) -> list[dict
             continue
         seen.add(rid)
         name = room.get("name") or rid
-        why = OPENINGS_LEFT_OUT_ROOM_WHY.format(room=name, its=ITS_MAYBE if room.get("maybe") else ITS)
+        # a part standing for what wasn't read (a level with no room read, the rooms not read: UNREAD) is no room
+        # read: the stand-in sits within none (one row of each rule in its words, as GOD-214's), never "within" a
+        # part its rules don't take as a room (review round 4: a garbled row, and a level called a room)
+        unread = isinstance(room.get(UNREAD), str)
+        if unread and not rid.endswith(UNREAD_STORY):
+            continue                             # the rooms not read: the one within no room (doubt) stands for it
+        why = OPENINGS_LEFT_OUT_ROOM_WHY.format(
+            room=name, its=ITS_UNREAD if unread else ITS_MAYBE if room.get("maybe") else ITS)
         # its name without the room's: every place it is shown puts the room it sits in first (review round 1)
-        out.append({"id": f"{OPENINGS_LEFT_OUT} ({rid})", "name": "Escape openings the model may leave out",
-                    "within": rid, "measures": {}, "more": {}, LEFT_OUT: why,
+        out.append({"id": f"{OPENINGS_LEFT_OUT} ({rid})",
+                    "name": f"Escape openings the model may leave out ({name})" if unread else
+                    "Escape openings the model may leave out", **({} if unread else {"within": rid}),
+                    "measures": {}, "more": {}, LEFT_OUT: why,
                     "not_measured": {m: why for m in measure_kinds("emergency_escape_opening")}})
+    if doubt:
+        out.append(openings_left_out(description))
     if isinstance(claims, dict) and out:
         _claimed({"emergency_escape_opening": out}, {k: {**c, "parts": [], "stairs": {}} for k, c in claims.items()
                                                      if isinstance(c, dict) and isinstance(c.get("openings"), dict)})

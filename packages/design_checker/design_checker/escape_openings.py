@@ -114,9 +114,9 @@ def _left_out(o) -> bool:
     """The part standing for the escape openings the model may leave out (rule_format.parts.LEFT_OUT, GOD-214): within
     no room, its own rows say it in its words. It is never one room's opening, so no room's count or other opening's
     compliance reads it (a room's escape openings counted are the ones sent: a pass of 1031.2 stands on one of them
-    known to comply, which no opening left out can undo)."""
-    return isinstance(o, dict) and bool(part_rules._left_out_words(o)) and o.get("within") is None \
-        and isinstance(o.get("id"), str)
+    known to comply, which no opening left out can undo). One within a room (the house's, GOD-217) is no opening of it
+    either: never counted, never compliant (round 5 of GOD-217)."""
+    return isinstance(o, dict) and bool(part_rules._left_out_words(o)) and isinstance(o.get("id"), str)
 
 
 def _count(v) -> bool:

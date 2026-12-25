@@ -167,3 +167,67 @@ def test_the_houses_claims_of_none_speak_of_the_openings_left_out_too():
                     "general.r319_2_4_under_projection_openable_path"):
             assert res[rid] == ("not_applicable" if stated else "needs_review"), (rid, stated)
         assert res[SILL] == "needs_review"
+
+
+def test_a_level_with_no_room_read_gets_a_stand_in_within_no_room_in_its_own_words():
+    """Review round 4: a level listed with nothing on it read (an unread part, "Level 9 (no rooms)") may hold a bedroom
+    sent no opening: its stand-in stays (R319.2.3 never passes on the windows sent: without it, it passed), but within
+    no room (one row of each rule in its words, never "isn't within any sleeping room that was read"), its words
+    saying "if a sleeping room is on it"."""
+    house = _house(False)
+    for r in house["rooms"]:
+        r["level"] = "L1"
+    house["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L9", "name": "Level 9", "elevation": 200}]
+    got = check_site(t.SITE, dict(t.FACTS), interior=house)
+    assert got["egress"]["results"][SILL] == "needs_review"
+    rows = _stand_ins(got, SILL)
+    assert [i["status"] for i in rows] == [present.REVIEW]
+    assert "if a sleeping room is on it, its required escape opening" in rows[0]["reason"]
+    flag = [i for i in t.rows_of(got, "general.bf103_2_escape_opening_into_patio_cover_unenclosed")
+            if "isn't within any" in (i.get("reason") or "")]
+    assert flag == []
+
+
+def _whole_stand_in(got, rule_id):
+    return [i for i in t.rows_of(got, rule_id) if (i.get("part") or {}).get("id") == OPENINGS_LEFT_OUT]
+
+
+@pytest.mark.parametrize("case", ["shared_id", "id_not_text", "rooms_unread", "areas_together", "closet_shares_id",
+                                  "opening_room_not_text", "rooms_not_read"])
+def test_where_the_rooms_cant_all_be_told_apart_one_stand_in_within_no_room(case):
+    """Review round 5: in each of these the room-by-room stand-ins slipped by and R319.2 passed on the windows sent
+    alone; now one stand-in within no room (GOD-214's words) keeps every rule held by each opening from passing."""
+    house = _house(False)
+    if case == "shared_id":                  # a window sent in one bed2 counts for the other
+        house["rooms"].append(dict(next(r for r in house["rooms"] if r["id"] == "bed2"), name="Bedroom 3"))
+    elif case == "id_not_text":
+        house["rooms"].append({**next(r for r in house["rooms"] if r["id"] == "bed2"), "id": 7, "name": "Bedroom 7"})
+    elif case == "rooms_unread":             # a room with no sleeping flag: the sleeping rooms aren't read
+        extra = dict(next(r for r in house["rooms"] if r["id"] == "bed2"), id="den", name="Den")
+        extra.pop("sleeping", None)
+        house["rooms"].append(extra)
+    elif case == "closet_shares_id":         # a closet with bed2's id, a window sent in it: bed2 sent none
+        house["openings"] = [o for o in house["openings"] if o["room"] != "bed2"]
+        house["rooms"].append({**next(r for r in house["rooms"] if r["id"] == "bed2"), "name": "Closet",
+                               "sleeping": False})
+        house["openings"].append(dict(next(o for o in house["openings"] if o["room"] == "bed1"), id="wc", room="bed2"))
+    elif case == "opening_room_not_text":    # never a crash: a review
+        house["openings"].append(dict(house["openings"][0], id="wx", room=["bed2"]))
+    elif case == "rooms_not_read":           # the host says the rooms weren't read: the one stand-in, its words
+        house.pop("rooms")
+        house["rooms_not_read"] = ["The Rooms are in phase Existing"]
+    else:                                    # three enclosed areas counted together, a window sent in one
+        for r in house["rooms"]:
+            r["level"] = "L1"
+        house["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0},
+                           {"id": "L2", "name": "Level 2", "elevation": 120}]
+        house["unknown_spaces"] = [{"id": f"u{i}", "name": f"Area {i}", "level": "L2"} for i in range(3)]
+        w = dict(next(o for o in house["openings"] if o["room"] == "bed2"), id="wu", room="u0")
+        house["openings"].append(w)
+    got = check_site(t.SITE, dict(t.FACTS), interior=house)
+    for rid in (SILL, "general.r319_2_1_escape_opening_min_net_clear_area"):
+        assert got["egress"]["results"][rid] != "pass", (case, rid)
+        assert [i["status"] for i in _whole_stand_in(got, rid)] == [present.REVIEW], (case, rid)
+    assert "for Rooms" not in repr(t.rows_of(got, SILL))       # the rooms not read are no room sent none
+    stated = dict(house, openings_complete=True)              # stated complete: none of it
+    assert _whole_stand_in(check_site(t.SITE, dict(t.FACTS), interior=stated), SILL) == []

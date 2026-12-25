@@ -17,8 +17,9 @@ while the Building Code's 1031 rules give an extra opening "needs review" where 
   authority found).**
   - R319.1 asks each room for a count: "every sleeping room shall have not less than one operable emergency escape
     and rescue opening" (PDF p.102).
-  - R319.2 and R319.4 say only "Emergency escape and rescue openings shall …", with no "required" and no "where
-    provided" (PDF p.102 to 103).
+  - R319.2 says only "Emergency escape and rescue openings shall have minimum dimensions …" and R319.4 "An
+    emergency escape and rescue opening where the bottom of the clear opening is below the adjacent grade shall be
+    provided with an area well", with no "required" and no "where provided" (PDF p.102 to 103).
   - R202 defines such an opening by what it does: one "that provides for a means of escape and access for rescue in
     the event of an emergency" (PDF p.40).
   - The 2012 IRC said "**All** emergency escape and rescue openings shall have a minimum net clear opening of 5.7

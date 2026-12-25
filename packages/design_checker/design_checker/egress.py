@@ -839,7 +839,10 @@ def _house_openings_left_out(rules, interior, parts: dict, claims=None):
     kinds = dict.fromkeys(r["within"] for r in rules or [] if isinstance(r, dict)
                           and r.get("for_each") == "emergency_escape_opening" and isinstance(r.get("within"), str)
                           and r.get("when_none") in ("fail", "needs_review"))
-    rooms = [p for k in kinds if isinstance(parts.get(k), list) for p in parts[k]]
+    # a kind given but not read (a room that can't be read leaves the sleeping rooms unread): no room list to trust,
+    # so one stand-in within no room (openings_left_out_in: round 5 of GOD-217)
+    rooms = None if any(k in parts and not isinstance(parts[k], list) for k in kinds) else \
+        [p for k in kinds if isinstance(parts.get(k), list) for p in parts[k]]
     return found + openings_left_out_in(interior, rooms, found, claims)
 
 
