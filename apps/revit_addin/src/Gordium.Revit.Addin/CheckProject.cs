@@ -785,8 +785,9 @@ public sealed class CheckProjectCommand : IExternalCommand
                          // a check gone stale still keeps a floor below the way in (it only ever withholds the statement)
                          run.Model?.BasementShown, answered: run.Model is not null,
                          rules: run.Model is not null && !stale ? run.Model.SetupFactRules : null,
-                         // a reading of none only from a check that isn't stale (it may suggest a statement)
-                         readings: run.Model is not null && !stale ? run.Model.NoneReadings : null,
+                         // a reading of none only from a check that isn't stale (it may suggest a statement), and
+                         // only one whose tick the add-in would take (NoneReadings.Takeable)
+                         readings: run.Model is not null && !stale ? NoneReadings.Takeable(run.Model.NoneReadings, run.Prepared.Inside?.Ticks) : null,
                          // offered only while the model's state no event marks is the one read (the read's own
                          // KeptContext still the same now; never for a workshared project or one with links)
                          readingsContext: KeptContext(doc) is { } readNow && readNow == readContext ? ReadingsContext(doc) : null);

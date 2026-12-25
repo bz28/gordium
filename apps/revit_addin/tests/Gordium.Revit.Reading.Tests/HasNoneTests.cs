@@ -210,6 +210,18 @@ public sealed class HasNoneTests
         Assert.Equal(["GenericModel \"Ramp Box\" is marked \"Gordium: Not a stair\" Yes, which says it isn't a stair, not that " +
                       "it isn't a ship's ladder, so Gordium can't tell there's no ship's ladder"], Tick(read, Claim("ships_ladder")).Blockers);
 
+        // and the Setup form never offers "the model shows none" for a tick it would then hold back (skeptics of GOD-231:
+        // every stair is sent beside a cleared element, so the worker reads no ramps): a reading is offered only where
+        // its tick has no conflict or blocker, here the stairs' (ticks not read: none offered)
+        var offered = new Dictionary<Guid, string>
+        {
+            [Marks.NoRamps.Guid] = "r", [Marks.NoAlternatingTreadDevices.Guid] = "a", [Marks.NoShipLadders.Guid] = "s", [Marks.NoStairs.Guid] = "x",
+        };
+        Assert.Equal([Marks.NoStairs.Guid], NoneReadings.Takeable(offered, read.Ticks).Keys);
+        Assert.Empty(NoneReadings.Takeable(offered, null));
+        var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
+        Assert.Contains("NoneReadings.Takeable(run.Model.NoneReadings, run.Prepared.Inside?.Ticks)", check, StringComparison.Ordinal);
+
         // several alike: one line, counted
         house.StairCandidates.Add(new("gm-2", "OST_GenericModel", "Ramp Box", "an in-place family", InstanceMarks: notAStair));
         Assert.Equal(["GenericModel \"Ramp Box\" x 2 are marked \"Gordium: Not a stair\" Yes, which says they aren't stairs, not " +
@@ -222,6 +234,7 @@ public sealed class HasNoneTests
         var small = InteriorReader.Read(house.Model());
         Assert.Equal(["ramp", "alternating_tread_device", "ships_ladder"],
                      small.Interior["has_none"]!.AsArray().Select(e => e!["kind"]!.GetValue<string>()));
+        Assert.Equal(offered.Keys.Order(), NoneReadings.Takeable(offered, small.Ticks).Keys.Order());
 
         // blank or No on the mark: a blocker of the stairs' own, as before (never cleared)
         house.StairCandidates[0] = new("gm-1", "OST_GenericModel", "Ramp Box", "an in-place family");
