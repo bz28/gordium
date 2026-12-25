@@ -1370,7 +1370,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     }, stale ? "type.title" : "type.verdict"), StatusLook.Colour(state)), size: stale ? 16 : 18));   // stale: smaller, its "(at 14:32)" on one line
                     // the counts in the past tense (change 39): what the check said then, never what holds now
                     if (stale && model.Views is not null)
-                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
+                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows), model.Views?.Work.NotCheckedBooks ?? []), top: 2, bottom: 2));
                     break;
                 case PanelPart.Counts:
                     // the compact count bar (CountBar): one line per law, its short name and its most important
@@ -1491,7 +1491,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             top.Children.Add(counted);
         }
         else
-            top.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
+            top.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows), model.Views?.Work.NotCheckedBooks ?? []), top: 2, bottom: 2));
         // each code book's words the tree's one lines leave out: which code governs, what its rules came to, what isn't
         // checked yet (the compact lines, 2026-12-14), stale or not
         if (Calm)

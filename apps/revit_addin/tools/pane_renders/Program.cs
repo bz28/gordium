@@ -3108,6 +3108,25 @@ internal static class Program
                               && staleTip?.Contains("Details", StringComparison.Ordinal) != true,
                               $"27: the stale verdict line's hover says the counts only where it has them, never Details ({staleTip ?? "none"})");
                     });
+                    // the live eval of #592 (2026-12-25): out of date with zoning not checked, Details' count line named it
+                    // "1 wasn't checked yet" beside the verdict line's "Zoning: not checked": now both say it by name
+                    {
+                        var zoningOff = ResultRows.Build(LoadZoningOff(Path.Combine(answers, "four_unit_apartment_check_answer.json")),
+                                                        "New Construction", [], null);
+                        Step(make(theme, []), "27z_stale_zoning_not_checked_apartment", 740, dark, p =>
+                        {
+                            p.Show(title, when, zoningOff, Labels(apartment), questions);
+                            p.Stale();
+                            Settle(p.View);
+                            p.Toggle(CalmPane.DetailsKey);                   // Details opened: its count line
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var past = said.Where(t => t.Contains("needed review", StringComparison.Ordinal)).ToList();
+                            Check(past.Count > 0 && past.All(t => t.Contains(ZoningSwitch.NotChecked, StringComparison.Ordinal)
+                                                                  && !t.Contains("wasn't checked yet", StringComparison.Ordinal)),
+                                  $"27z: out of date, the past counts name zoning not checked, never \"1 wasn't checked yet\" ({string.Join(" | ", past)})");
+                        });
+                    }
                     // GOD-12 item 5: scrolled to the list's end, the strip pinned under the header still says the model changed
                     Step(make(theme, []), "27b_stale_scrolled_apartment", 430, dark, p =>
                     {
@@ -4938,6 +4957,29 @@ internal static class Program
     // building. field; review after #202: a door's field-less mark, or rooms[].function, is a per-element mark)
     private static bool Asked(System.Text.Json.Nodes.JsonNode? ask) =>
         ResultViews.KindOf((string?)ask!["kind"], (string?)ask["field"]) == FixKind.Answer;
+
+    /// <summary>The answer with its place's zoning not checked (the host turned it off, as the checker's code_books item
+    /// says it: code_not_checked, its own line "Zoning: not checked"), for the counts that name a book not checked.</summary>
+    internal static CheckResult LoadZoningOff(string path)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!;
+        var view = node["result"]!["view"]!;
+        view["items"]!.AsArray().Add(new System.Text.Json.Nodes.JsonObject
+        {
+            ["id"] = "code_books.zoning", ["rule"] = null, ["name"] = ZoningSwitch.NotChecked, ["group"] = "not_checked",
+            ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
+            ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["code_not_checked"] = true,
+            ["reason"] = "Zoning is turned off for this project, so its rules weren't checked. This is not a pass",
+            ["detail"] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["line"] = "", ["quotes"] = new System.Text.Json.Nodes.JsonArray(), ["citation"] = "",
+                ["links"] = new System.Text.Json.Nodes.JsonArray(),
+            },
+        });
+        view["groups"]!.AsArray().First(g => g!["key"]!.GetValue<string>() == "not_checked")!["items"]!.AsArray().Add("code_books.zoning");
+        return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [new WorkerAnswer(JsonDocument.Parse(node["result"]!.ToJsonString()).RootElement, About)])!;
+    }
 
     internal static CheckResult LoadSaying(string path)
     {

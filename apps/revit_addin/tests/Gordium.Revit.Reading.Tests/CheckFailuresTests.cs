@@ -183,6 +183,24 @@ public sealed class CheckFailuresTests
         Assert.Equal("Does not comply (at 14:32)", PaneWords.StaleState("Does not comply", new DateTime(2026, 11, 22, 14, 32, 0)));
     }
 
+    /// <summary>Live eval of #592 (2026-12-25): out of date with zoning not checked, Details' past counts said "1 wasn't
+    /// checked yet" where the verdict line says "Zoning: not checked". A whole book not checked is named by its own line,
+    /// as the verdict line (CalmPane.CountLine) names it; other rules not checked are still counted. Fails without the fix
+    /// (the book counted as a rule).</summary>
+    [Fact]
+    public void Stale_counts_name_a_book_not_checked_as_the_verdict_line_does()
+    {
+        string[] books = [ZoningSwitch.NotChecked];
+        Assert.Equal("1 rule failed · 2 needed review · Zoning: not checked",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.DoesNotComply, Verdict.NeedsReview, Verdict.NeedsReview, Verdict.NotChecked]), books));
+        Assert.Equal("1 rule failed · 1 wasn't checked yet · Zoning: not checked",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.DoesNotComply, Verdict.NotChecked, Verdict.NotChecked]), books));
+        Assert.Equal("Zoning: not checked", ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked]), books));
+        // no book not checked: as before
+        Assert.Equal("1 rule wasn't checked yet · 2 didn't apply",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked, Verdict.NotApplicable, Verdict.NotApplicable]), []));
+    }
+
     /// <summary>The redesign's "Errors and empty states" (Ben approved 2026-12-19): a check that stopped has its own grey
     /// stopped icon, never the "?" of needs review (an error is not a result); the card says the safety line first, then
     /// the cause, then one primary button, Copy details a link.</summary>
