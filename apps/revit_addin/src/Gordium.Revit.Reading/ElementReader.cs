@@ -48,8 +48,11 @@ internal sealed class Read(RevitModel model)
     public readonly List<Box3> BuildingBoxes = [];
     public readonly List<Candidate> Candidates = [];
     public readonly JsonObject Definitions = new();
-    public readonly List<Xyz> SpotGrades = [];
-    public readonly List<Xyz> FinishedGrades = [];
+    /// <summary>The markers placed with "Place spot grades" and "Place finished spot grades": each one's UniqueId and
+    /// where it stands (internal coordinates). Only its plan place is ever used: its height is re-taken from the ground
+    /// at read time (<see cref="SiteReader"/>'s Grade), never the height it was placed or moved at.</summary>
+    public readonly List<(string Id, Xyz At)> SpotGrades = [];
+    public readonly List<(string Id, Xyz At)> FinishedGrades = [];
 
     /// <summary>The floors outside the house (<see cref="SiteSlabs"/>), by UniqueId, with what each is marked.</summary>
     private readonly IReadOnlyDictionary<string, SiteSlab> _slabs = SiteSlabs.Find(model);
@@ -67,9 +70,9 @@ internal sealed class Read(RevitModel model)
         switch (e)
         {
             case { Mark: GordiumMark.SpotGrade or GordiumMark.FinishedGrade }:
-                var at = e.Location is { IsFinite: true } p ? ToShared.Apply(p)
+                var at = e.Location is { IsFinite: true } p ? p
                     : throw new ReadRefusedException($"the grade marker {e.UniqueId} has no place to read: move it or delete it");
-                (e.Mark == GordiumMark.SpotGrade ? SpotGrades : FinishedGrades).Add(at);
+                (e.Mark == GordiumMark.SpotGrade ? SpotGrades : FinishedGrades).Add((e.UniqueId, at));
                 break;
             case { Kind: ElementKind.LinkInstance }:
                 Link(e);

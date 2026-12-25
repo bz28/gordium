@@ -144,7 +144,7 @@ public static class SiteReader
             ["buildings"] = new JsonArray(read.Buildings.Select(b => (JsonNode)b).ToArray()),
             ["unsent"] = new JsonArray(read.Unsent.Select(u => (JsonNode)u).ToArray()),
             ["left_out"] = leftOut,
-            ["grade"] = Grade(read, facts),
+            ["grade"] = Grade(model, read, facts),
             ["inventory_complete"] = read.InventoryComplete,
             ["problems"] = new JsonArray(problems.Select(p => (JsonNode)p).ToArray()),
         }, PhaseChecked.Of(model), OptionsChecked(model)) { PhaseWhy = PhaseChecked.WhyOf(model) };
@@ -367,11 +367,14 @@ public static class SiteReader
     // ---- the ground ------------------------------------------------------------------------------------------
 
     /// <summary>The grade: the source the facts name (<c>grade_from</c>), never whichever markers happen to exist;
-    /// no points read means none sent (as <c>gordium_rhino.check_facts</c>). Terrain isn't read yet.</summary>
-    private static JsonObject Grade(Read read, JsonObject facts)
+    /// no points read means none sent (as <c>gordium_rhino.check_facts</c>). Terrain isn't read yet. Each marker's
+    /// height is the ground's at its plan place, by the pick's own rule (<see cref="MarkerHeights"/>), never the height
+    /// it stands at: a marker copied, mirrored, arrayed or moved keeps the height it was placed at, and a marker sent
+    /// too high raises the grade and lowers the height measured (live, 2026-12-25: a copy 3.6 ft above the ground).</summary>
+    private static JsonObject Grade(RevitModel model, Read read, JsonObject facts)
     {
         var from = facts["grade_from"]?.GetValue<string>();
-        List<Xyz>? points = from switch
+        List<(string Id, Xyz At)>? markers = from switch
         {
             null => null,
             "spot" => read.SpotGrades,
@@ -380,13 +383,48 @@ public static class SiteReader
                 "the ground is set to come from a Toposolid, which the Revit reader doesn't sample yet: set spot grades or a flat ground"),
             _ => throw new ReadRefusedException($"grade_from is {from}: one of spot, finished_spots or terrain"),
         };
-        if (points is null || points.Count == 0)
+        if (markers is null || markers.Count == 0)
             return new JsonObject { ["source"] = "none", ["points"] = new JsonArray() };
+        var points = MarkerHeights(model, markers).Select(read.ToShared.Apply).ToList();
         return new JsonObject
         {
             ["source"] = from,
             ["points"] = new JsonArray(points.Select(p => (JsonNode)new JsonArray(p.X, p.Y, p.Z)).ToArray()),
         };
+    }
+
+    /// <summary>Each marker where it stands in plan, at the ground's height there (internal coordinates): the ground of
+    /// the design checked, by the rule the pick places by (<see cref="GroundReader.SpotAt"/>, which <see cref="SpotGrades.GroundAt"/>
+    /// places by). A marker where that height isn't known (no ground drawn there, two grounds, a ground not read, a linked
+    /// or coordination model reaching there, the grounds not read at all) refuses the read, naming it: never its own
+    /// height in the ground's place, and never left out alone, since leaving out the lowest marker would raise the grade
+    /// as surely as a marker set too high.</summary>
+    internal static List<Xyz> MarkerHeights(RevitModel model, IReadOnlyList<(string Id, Xyz At)> markers)
+    {
+        var interior = model.Interior;
+        var refused = new List<string>();
+        var points = new List<Xyz>();
+        foreach (var (id, at) in markers)
+        {
+            if (GroundReader.SpotAt(model, interior?.Grounds, new P2(at.X, at.Y), out var why, out var two, interior?.Links,
+                                    interior?.CoordinationModels ?? 0, "where the marker stands") is { } z)
+            {
+                points.Add(new Xyz(at.X, at.Y, z));
+                continue;
+            }
+            var shared = model.InternalToShared.Apply(at);
+            // advice only where moving the marker helps: off the ground, or where two grounds lie; else the reason alone
+            var advice = two ? ": demolish the ground that isn't finished, or make the pad a subdivision of the terrain (Toposolid, Subdivide)"
+                : why is not null && why.StartsWith("no ground is drawn", StringComparison.Ordinal)
+                    ? ": move it onto the Toposolid, or delete it" : "";
+            refused.Add(string.Create(CultureInfo.InvariantCulture,
+                $"the grade marker at ({shared.X:0.##}, {shared.Y:0.##}) [{id}]: {why ?? "the ground there isn't known"}{advice}"));
+        }
+        if (refused.Count > 0)
+            throw new ReadRefusedException(
+                "a grade marker's height is always the ground's under it, never the marker's own (a marker copied or moved " +
+                "keeps the height it was placed at), and here the ground isn't known: " + string.Join("; ", refused));
+        return points;
     }
 
     /// <summary><c>rhino_logic.looks_like_ground</c>, copied: an open mesh or surface (never a closed solid, a family,

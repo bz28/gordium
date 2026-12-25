@@ -166,6 +166,9 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
                     o["layer"]!.GetValue<string>().StartsWith("Gordium::Context", StringComparison.Ordinal) ? GordiumMark.Context : GordiumMark.None));
         }
         var n = 0;
+        var grounds = new List<GroundRecord>();   // the ground under each marker, which its height is read from (GOD-218)
+        foreach (var p in Data["spots"]!.AsArray())
+            grounds.Add(f.Pad($"ground_{grounds.Count + 1}", p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>()));
         foreach (var p in Data["spots"]!.AsArray())
             elements.Add(new RevitElement
             {
@@ -185,10 +188,11 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
         var open = Data["open_lots"]!.AsArray().Select(k => k!.GetValue<int>()).ToHashSet();
         var lots = Data["lots"]!.AsArray().Select((ring, k) => f.PropertyLine(
             "pl-" + Data["lot_ids"]![k]!.GetValue<string>(), Outline(ring!), k == 0 ? arcs : null, open.Contains(k))).ToList();
-        return new RevitModel
+        var model = new RevitModel
         {
             Document = Name + ".rvt", Version = "fake", DisplayUnits = Data["units"]!.GetValue<string>(),
             InternalToShared = shared, Elements = elements, LotLines = lots,
         };
+        return grounds.Count > 0 ? FakeRevit.WithGrounds(model, grounds) : model;
     }
 }
