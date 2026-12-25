@@ -1,0 +1,112 @@
+"""GOD-243: a stair's door out derived from the finished ground the model gives just outside the door
+(`openings[].ground_outside`: in Revit, GroundReader's, from a Toposolid stated or shown to be the finished ground),
+not only from stated flat ground. The same tests as the flat ground's (routes._discharging): the lowest level, the
+stair room's own floor, an unmarked door straight outside past the outline, never onto a porch room; and the floor at
+the ground at the door: not below its highest, nor more than AT_GRADE (1/2 in) over its lowest along its width."""
+
+import copy
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+
+import make_ny_build_data as build  # noqa: E402
+
+from model_measurement.routes import _discharging, measure, work_area  # noqa: E402
+from model_measurement.routes.floor import read  # noqa: E402
+
+WEST, EAST = ("L1", "L1SW"), ("L1", "L1SE")
+
+
+def _four_unit(ground=None, **more):
+    """The four-unit eval (apartment.yaml) with its stairs' doors out unmarked; `ground`: each door's ground_outside
+    (ft), the same for both unless `more` names one."""
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    given = {"L1WO": ground, "L1EO": ground, **more}
+    d["openings"] = [{"id": i, "ground_outside": g} for i, g in given.items() if g is not None]
+    return d
+
+
+def _traced(d, ground=None):
+    return _discharging(read(d).stories, d, ground)
+
+
+def test_a_door_whose_ground_is_at_its_floor_is_the_stairs_door_out():
+    got = _traced(_four_unit([0, 0, 0]))
+    assert got[("L2", "L2SW")] == {WEST} and got[("L2", "L2SE")] == {EAST}
+    assert got.ground == work_area.DOOR_GROUND
+    assert got.derived_doors == {"L1WO", "L1EO"}
+    assert WEST in _traced(_four_unit(0))            # one value, not a list
+    assert WEST in _traced(_four_unit([-0.04]))      # the floor 1/2 in over the ground (AT_GRADE)
+
+
+def test_without_any_ground_nothing_is_derived():
+    assert WEST not in _traced(_four_unit())
+    # ground on another door only (a window's, an apartment door's): neither stair's
+    assert WEST not in _traced(_four_unit(L1DS=[0]))
+
+
+@pytest.mark.parametrize("ground, why", [
+    ([-7 / 12] * 3, "a raised stoop: the floor 7 in over the ground, a step the model doesn't show"),
+    ([-5.0], "the door far above the ground (a deck)"),
+    ([0, 0, -0.5], "the ground falling away at one end of the door (a step there)"),
+    ([0, -3.0, 0], "a sunken areaway or well at the door's middle, the threshold's ground at its ends"),
+    ([0.5], "the ground over the floor (a door down into a sunk court)"),
+    ([0, 0.2, 0], "the ground rising over the floor at the middle"),
+])
+def test_a_door_not_at_the_ground_along_its_whole_width_is_never_derived(ground, why):
+    assert WEST not in _traced(_four_unit(ground)), why
+
+
+def test_a_ground_not_read_derives_nothing():
+    for bad in (["x"], [True], [], [None]):
+        assert WEST not in _traced(_four_unit(bad)), bad
+
+
+def test_with_flat_ground_stated_too_both_must_hold():
+    # agreeing: derived, and the words say both
+    got = _traced(_four_unit([0, 0, 0]), {"flat": 0})
+    assert WEST in got and got.ground == f"the ground stated, flat at 0 ft, and {work_area.DOOR_GROUND}"
+    # the door's ground a step down while the flat ground is at the floor: never derived on the flat ground alone
+    assert WEST not in _traced(_four_unit([-1.0]), {"flat": 0})
+    # the flat ground 5 ft below while the door's ground is at the floor: not derived
+    assert WEST not in _traced(_four_unit([0]), {"flat": -5})
+    # flat ground alone, as before: derived, said as before
+    got = _traced(_four_unit(), {"flat": 0})
+    assert WEST in got and got.ground == "the ground stated, flat at 0 ft"
+
+
+def test_every_other_test_still_holds_with_the_doors_ground():
+    base = _four_unit([0])
+    sunk = copy.deepcopy(base)                       # the stair room sunk below the ground
+    for r in sunk["rooms"]:
+        if r["id"] == "L1SW":
+            r["floor_elevation"] = -1
+    assert WEST not in _traced(sunk)
+    no_floor = copy.deepcopy(base)                   # no floor of its own
+    for r in no_floor["rooms"]:
+        r.pop("floor_elevation", None)
+    assert WEST not in _traced(no_floor)
+    marked = copy.deepcopy(base)                     # a door marked otherwise is the architect's
+    for x in marked["doors"]:
+        if x["id"] == "L1WO":
+            x["exit_kind"] = "exit_enclosure"
+            x["exit_id"] = "L1SW"
+    assert "L1WO" not in _traced(marked).derived_doors
+    under = copy.deepcopy(base)                      # the outline running on past the door (an open undercroft)
+    for o in under.get("story_outlines") or []:
+        o["outer"] = [[x - 20 if x <= 0 else x, y] for x, y in o["outer"]]
+    assert WEST not in _traced(under)
+
+
+def test_a_derived_door_out_says_the_ground_it_was_derived_at():
+    out = measure(_four_unit([0, 0, 0]))
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    said = l1["rests_on"]["story_exit_count"]
+    assert "worked out from the model" in said and work_area.DOOR_GROUND in said, said
+    assert [s["measures"].get("story_exit_count") for s in out["parts"]["story"]] == [2, 2]
