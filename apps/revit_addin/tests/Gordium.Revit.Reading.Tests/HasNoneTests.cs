@@ -277,7 +277,7 @@ public sealed class HasNoneTests
         house.StairCandidates.Add(new("gm-1", "OST_GenericModel", "Ramp Box", "an in-place family", InstanceMarks: notAStair));
         var rampLine = Assert.Single(MarkingList.Build(house.Model()).HasNoneLines, l => l.StartsWith(Marks.NoRamps.Name, StringComparison.Ordinal));
         Assert.DoesNotContain("tick Yes", rampLine, StringComparison.Ordinal);
-        Assert.Contains("Gordium found no Ramp elements in the model, but doesn't propose it while 1 thing could hide one: GenericModel " +
+        Assert.Contains("Gordium found no Ramp elements in the model, but doesn't suggest ticking Yes while 1 thing could hide one: GenericModel " +
                         "\"Ramp Box\" is marked \"Gordium: Not a stair\" Yes", rampLine, StringComparison.Ordinal);
         house.StairCandidates.Clear();
         Assert.Contains("tick Yes if the house has none", Assert.Single(MarkingList.Build(house.Model()).HasNoneLines,
