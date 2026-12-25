@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from model_measurement.interior import OPENINGS_LEFT_OUT
 from design_checker import each_part, egress, present
 import sys as _sys  # noqa: E402
 _sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))   # egress_house beside this file
@@ -224,8 +225,13 @@ def test_a_space_whose_use_isnt_known_keeps_every_bedroom_rule_from_passing_and_
     [row] = [i for i in rows_of(got, EVERY_BEDROOM) if i["part"]["within"] and i["part"]["within"]["id"] == "area-1"]
     assert row["status"] == present.REVIEW and "its use isn't known, so it may be a sleeping room" in row["reason"]
     assert got["egress"]["results"][EVERY_BEDROOM] != "pass"
-    # the drawn bedrooms' windows are checked as before: the sill rule, which a room with no opening doesn't reach
-    assert [i["status"] for i in rows_of(got, SILL)] == [present.COMPLIES, present.COMPLIES]
+    # the drawn bedrooms' windows are checked as before: the sill rule, which a room with no opening doesn't reach;
+    # beside them, the space sent no opening, the escape openings the model may leave out within it, a review
+    # (GOD-217: if it is a bedroom, its required opening may be one the model leaves out)
+    assert [i["status"] for i in rows_of(got, SILL) if not i["part"]["id"].startswith(OPENINGS_LEFT_OUT)] == \
+        [present.COMPLIES, present.COMPLIES]
+    assert [(i["part"]["id"], i["status"]) for i in rows_of(got, SILL) if i["part"]["id"].startswith(
+        OPENINGS_LEFT_OUT)] == [(f"{OPENINGS_LEFT_OUT} (area-1)", present.REVIEW)]
     bad = sill_too_high() | {"unknown_spaces": space}
     assert check_site(SITE, dict(FACTS), interior=bad)["egress"]["results"][SILL] == "fail"
     # a house with no bedroom drawn: "every bedroom" is not applicable, but not beside a space that may be one

@@ -607,7 +607,7 @@ def openings_left_out(description) -> dict | None:
     none, and openings not given (or not a list) leave every escape-opening rule unread already. Nothing of it is
     measured and it is within no room (it may be any sleeping room's): rule_format.parts gives each rule one row of it
     in its words (LEFT_OUT), a review unless the rule doesn't apply to it wherever it sits. The Building Code's check
-    adds it (design_checker.egress._escape_openings); the house measuring doesn't yet."""
+    adds it (design_checker.egress._escape_openings); the house check adds openings_left_out_in's instead."""
     from rule_format.parts import LEFT_OUT, measure_kinds
     if not isinstance(description, dict) or not isinstance(description.get("openings"), list) \
             or not description["openings"] or description.get("openings_complete") is True:
@@ -615,6 +615,41 @@ def openings_left_out(description) -> dict | None:
     return {"id": OPENINGS_LEFT_OUT, "name": "Escape openings the model may leave out", "measures": {}, "more": {},
             LEFT_OUT: OPENINGS_LEFT_OUT_WHY,
             "not_measured": {m: OPENINGS_LEFT_OUT_WHY for m in measure_kinds("emergency_escape_opening")}}
+
+
+# a room the house code asks for one escape opening, given none by the model sent (GOD-217): its words, with the room's
+# name; resting on Gordium's reading that only a room's required opening must meet R319.2 to R319.4
+# (docs/decisions/2026-12-24_extra_escape_openings_r319.md), so it is said as a reading to confirm
+OPENINGS_LEFT_OUT_ROOM_WHY = (
+    "the model sends no escape window or door for {room} and doesn't say its openings are every window and door of "
+    "the house (one on a closed workset or in an unloaded link isn't sent), so {room}'s required escape opening may "
+    "be one it leaves out, unchecked: review that it is in the model sent (Gordium's reading, to confirm: only a "
+    "room's required escape opening must meet the size, sill and area-well rules, so a room with one sent needs no "
+    "more; decision of 2026-12-24 on extra escape openings)")
+
+
+def openings_left_out_in(description, rooms, openings) -> list[dict]:
+    """Under the house code (GOD-217): one part for the escape openings the model may leave out in each room given no
+    escape opening at all (`within` it), where the description doesn't state `openings_complete: true` (as
+    openings_left_out). A room with one sent needs none: only its required opening must meet R319.2 to R319.4
+    (Gordium's reading, to confirm), so an opening left out of it is an extra. rooms: the room parts asked for one
+    (the rules' own shape decides which: design_checker.egress); openings: the escape openings measured."""
+    from rule_format.parts import LEFT_OUT, measure_kinds
+    if openings_left_out(description) is None or not isinstance(openings, list):
+        return []
+    sent = {o.get("within") for o in openings if isinstance(o, dict)}
+    out, seen = [], set()
+    for room in rooms or []:
+        rid = room.get("id") if isinstance(room, dict) else None
+        if not isinstance(rid, str) or rid in sent or rid in seen:
+            continue
+        seen.add(rid)
+        name = room.get("name") or rid
+        why = OPENINGS_LEFT_OUT_ROOM_WHY.format(room=name)
+        out.append({"id": f"{OPENINGS_LEFT_OUT} ({rid})", "name": f"Escape openings the model may leave out ({name})",
+                    "within": rid, "measures": {}, "more": {}, LEFT_OUT: why,
+                    "not_measured": {m: why for m in measure_kinds("emergency_escape_opening")}})
+    return out
 
 
 def _claimed(parts: dict, claims: dict) -> None:
@@ -653,4 +688,5 @@ def measure_file(path) -> dict:
         return measure(yaml.safe_load(f))
 
 
-__all__ = ["measure", "measure_file", "MEASURED_FORMAT", "KINDS", "OPENINGS_LEFT_OUT", "openings_left_out"]
+__all__ = ["measure", "measure_file", "MEASURED_FORMAT", "KINDS", "OPENINGS_LEFT_OUT", "openings_left_out",
+           "openings_left_out_in", "OPENINGS_LEFT_OUT_ROOM_WHY"]

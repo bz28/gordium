@@ -48,7 +48,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none, moot, none_readings, openings_left_out
+from model_measurement.interior import has_none, moot, none_readings, openings_left_out, openings_left_out_in
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -826,6 +826,23 @@ _ROUTES_LOCK = threading.Lock()                  # the Rhino command may check f
 _ROUTES_MOST = 4                                 # models kept (a few MB each): the ones an architect is editing
 
 
+def _house_openings_left_out(rules, interior, parts: dict):
+    """The house's escape openings, and one standing for those the model may leave out within each room a rule asks
+    for one (`for_each` escape opening, `within` the room's kind, `when_none` fail or needs review: R319.1's
+    "every sleeping room shall have not less than one operable emergency escape and rescue opening"; chosen by the
+    rule's shape, never its id) that is sent none, where the model doesn't say its openings are complete
+    (model_measurement.interior.openings_left_out_in). A room with one sent needs none: only its required opening must
+    meet R319.2 to R319.4, Gordium's reading to confirm (docs/decisions/2026-12-24_extra_escape_openings_r319.md)."""
+    found = parts.get("emergency_escape_opening")
+    if not isinstance(found, list):
+        return found
+    kinds = dict.fromkeys(r["within"] for r in rules or [] if isinstance(r, dict)
+                          and r.get("for_each") == "emergency_escape_opening" and isinstance(r.get("within"), str)
+                          and r.get("when_none") in ("fail", "needs_review"))
+    rooms = [p for k in kinds if isinstance(parts.get(k), list) for p in parts[k]]
+    return found + openings_left_out_in(interior, rooms, found)
+
+
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None,
               routes_memo: dict | None = None) -> dict:
     """The parts a law's rules read, measured once per kind of reading: the house code's from the interior measuring
@@ -899,6 +916,10 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
             readings[kind] = measure_interior(interior, stated_stories=_stated_stories(interior, values))
+            # and the escape openings the model may leave out (GOD-217, as the Building Code's: GOD-214), where it
+            # doesn't say its openings are every window and door: one within each room asked for one and sent none
+            readings[kind]["parts"]["emergency_escape_opening"] = _house_openings_left_out(
+                law.get("rules"), interior, readings[kind]["parts"])
             # the house law's rooms in the work area of work on an existing house (R313.1.2, BO105.9: the finished
             # basement bedroom), read here, never by the interior measuring every host's conformance compares
             readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)

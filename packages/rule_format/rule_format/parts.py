@@ -328,6 +328,8 @@ UNREAD = "unread"
 # doesn't apply to it wherever it is (so no rule passes on the parts sent alone). The parts it may be within are as
 # they are: its one row already keeps the rule from passing, and a room's own row says what is sent of it
 LEFT_OUT = "left_out"
+# where the model may leave some out (LEFT_OUT), what a part's "none" of them says (GOD-217)
+NONE_SENT = "in the model sent (one on a closed workset or in an unloaded link isn't sent)"
 
 
 def _left_out_words(part) -> str | None:
@@ -554,6 +556,15 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
     everywhere = _ids(parts)
     children, problems, doubtful = _read(parts, kind, everywhere)
     parents, parent_problems, _ = _read(parts, parent, everywhere) if parent else ([], [], set())
+    # a rule that asks each part it sits in for one (its when_none isn't "not applicable": R319.1's "every sleeping
+    # room shall have not less than one operable emergency escape and rescue opening"): a part the model may leave out
+    # can only add one to a room, never take its pass away, so it gives no row; a room with none says the model sent
+    # it none in the model sent (GOD-217: the count of zero, Ben's flat-ticks decision of 2026-12-20 kept: it fails):
+    # the parts it sits in that one stands within (one within none: every one)
+    hidden = set()
+    if parent and rule.get("when_none") in ("fail", "needs_review") and isinstance(children, list):
+        hidden = {c.get("within") for c in children if isinstance(c, dict) and _left_out_words(c)}
+        children = [c for c in children if not (isinstance(c, dict) and _left_out_words(c))]
     unread = [k for k, got in ((kind, children), (parent, parents)) if k and got is None]
     if unread:
         return [_row(rule, "needs_review", reason=f"the {' and the '.join(_plural(k) for k in unread)} aren't read yet")]
@@ -642,7 +653,8 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         elif not mine and _maybe(p) and none != "not_applicable":   # what "none" means hangs on what it is
             out.append(_row(rule, "needs_review", within=within, reason=_maybe(p)))
         elif not mine:
-            out.append(_row(rule, none, within=within, reason=f"no {_words(kind)}", none=True))
+            out.append(_row(rule, none, within=within, none=True,
+                            reason=f"no {_words(kind)}" + (f" {NONE_SENT}" if {p["id"], None} & hidden else "")))
     if not parents and not parent_problems:
         out.append(_row(rule, "not_applicable", reason=f"no {_plural(parent)}"))
     return out
