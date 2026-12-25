@@ -611,21 +611,55 @@ public sealed class InteriorTests
         Assert.Contains("Bedroom 2", said);
     }
 
-    /// <summary>A room whose outline isn't read leaves no room only to the windows its boundary may reach along their
-    /// wall: one far along the same wall (Bedroom 1's window, Bedroom 2 curved past x 12) keeps its room (review: one
-    /// round bay made every window on its facade unsure).</summary>
+    /// <summary>Review round 2: a room across the window's wall (a sunroom) whose piece along its face is bounded by
+    /// something else (a room separation line on the face, a finish wall joined to it), its outline read or not,
+    /// leaves the window no room: any piece of its boundary near the window counts, whatever bounds it there.</summary>
+    [Theory]
+    [InlineData("separation-0-porch", false)]
+    [InlineData("separation-0-porch", true)]
+    [InlineData("finish-wall-1", true)]
+    [InlineData("wall-0-ymin", true)]
+    public void A_room_across_the_wall_leaves_the_window_no_room(string faceBy, bool unread)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var f = house.Fake;
+        BoundarySegmentRecord Seg(double ax, double ay, double bx, double by, string el, bool line = true) =>
+            new(f.Place(ax, ay, 0), f.Place(bx, by, 0), line, el);
+        var uid = FakeHouse.Uid("porch");
+        house.Marked.Add(new MarkedElement
+        {
+            UniqueId = uid, BuiltInCategory = Marks.Rooms, Name = "Sunroom", Number = "9",
+            PhaseCreated = FakeHouse.LastPhase, Placement = RoomPlacement.Placed,
+        });
+        house.Rooms.Add(new RoomRecord
+        {
+            UniqueId = uid, Level = "Level 0", LevelElevation = f.Place(0, 0, 0).Z, BaseOffset = 0,
+            Boundary = [[Seg(3, -6, 9, -6, "porch-wall-s", !unread), Seg(9, -6, 9, -0.5, "porch-wall-e"),
+                         Seg(9, -0.5, 3, -0.5, faceBy), Seg(3, -0.5, 3, -6, "porch-wall-w")]],
+            Inside = [], Under = [], Over = [],
+        });
+        var w1 = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        Assert.Null(w1["room"]);
+        Assert.Contains("Sunroom", w1["room_unsure"]!.GetValue<string>());
+    }
+
+    /// <summary>A room whose outline isn't read leaves no room only to the windows its boundary may reach: one far along
+    /// the same wall keeps its room (review: one room made every window on its facade unsure). Bedroom 2 unread by a
+    /// second loop lying outside its outline (two pieces: RouteReader.HolesProblem), every piece straight, none near
+    /// Window 1; a curved piece, whose bulge isn't read, may reach anywhere.</summary>
     [Fact]
     public void A_room_whose_outline_isnt_read_far_along_the_wall_changes_nothing()
     {
         var house = FakeHouse.Draw("1_ranch_compliant");
-        var host = house.Openings[house.OpeningIndex("w1")].Host;
+        var f = house.Fake;
         var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid("bed2"));
-        // the curve put on a piece of Bedroom 2's boundary not along w1's wall, its pieces along it kept straight
-        var loop = house.Rooms[i].Boundary![0];
-        var k = loop.ToList().FindIndex(x => x.Element != host);
-        house.Rooms[i] = house.Rooms[i] with { Boundary = [loop.Select((x, n) => n == k ? x with { IsLine = false } : x).ToList()] };
+        BoundarySegmentRecord Seg(double ax, double ay, double bx, double by) => new(f.Place(ax, ay, 0), f.Place(bx, by, 0), true, "far-wall");
+        List<BoundarySegmentRecord> far = [Seg(60, 60, 62, 60), Seg(62, 60, 62, 62), Seg(62, 62, 60, 62), Seg(60, 62, 60, 60)];
+        house.Rooms[i] = house.Rooms[i] with { Boundary = [house.Rooms[i].Boundary![0], far] };
         var read = InteriorReader.Read(house.Model());
         Assert.Equal(FakeHouse.Uid("bed1"), Opening(read, "w1")!["room"]?.GetValue<string>());
+        // its own window, in its stretch of the wall, has no room (its outline unread)
+        Assert.Null(Opening(read, "w2")!["room"]);
     }
 
     /// <summary>Review round 1: where a window stands in its wall is read without its type's width or its placement

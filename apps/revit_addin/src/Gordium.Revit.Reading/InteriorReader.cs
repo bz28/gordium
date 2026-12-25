@@ -1954,13 +1954,13 @@ public static class InteriorReader
         // a room on the plan whose outline isn't read (a curved or tangled boundary, nothing read of it), on its level,
         // that may be beside it: bounded by its wall, or its wall bounding no room read (it may not bound rooms)
         var hostBounds = rec.Host is { } host && plans.Values.Any(r => r.Record.Boundary?.Any(l => l.Any(x => x.Element == host)) == true);
-        // near: whether a piece of its boundary bounded by its wall may be beside it (GOD-202 review: never every window
-        // in a long wall for one room along it); a room with no boundary read may be anywhere
+        // near: whether a piece of its boundary may be beside it (GOD-202 review: never every window in a long wall for
+        // one room along it); a room with no boundary read may be anywhere
         string? MaybeBeside(Func<BoundarySegmentRecord, bool> near)
         {
             var maybe = outlines.Unread.Where(r => (level is null || Level(r) is not { } theirs || theirs == level)
                                                    && (!hostBounds || r.Boundary is null
-                                                       || r.Boundary.Any(l => l.Any(x => x.Element == rec.Host && near(x)))))
+                                                       || r.Boundary.Any(l => l.Any(near))))
                                        .Select(r => r.UniqueId).ToList();
             return maybe.Count == 0 ? null
                 : $"Revit puts it in {named}, but {string.Join(" and ", maybe.Select(roomName))} may stand beside it too, " +
@@ -1998,12 +1998,17 @@ public static class InteriorReader
         var (lo, hi) = (p.Lo, p.Hi);
         var inset = Math.Min(BesideInset, (hi - lo) / 4);
         var reach = p.Thickness / 2 + GroundReader.Adjoin;
-        // a piece along its wall reaching within an inch of its ends (its ends read along the wall); a curved one, or
+        // a piece of its boundary, whatever bounds it there (its wall, a room separation line, a finish wall joined to
+        // it, a link), in the box from the wall's middle to an inch past either face and within an inch of its ends
+        // along it (round 2: a sunroom bounded by a separation line on the wall's face was missed); a curved one, or
         // one whose ends aren't known, may be
         double AlongOf(Xyz q) { var w = model.InternalToShared.Apply(q); return w.X * p.Along.X + w.Y * p.Along.Y; }
+        double Across(Xyz q) { var w = model.InternalToShared.Apply(q); return (w.X - p.Centre.X) * p.Normal.X + (w.Y - p.Centre.Y) * p.Normal.Y; }
         if ((unsure = MaybeBeside(x => !x.IsLine || !double.IsFinite(lo) || !double.IsFinite(hi)
                              || (Math.Max(AlongOf(x.Start), AlongOf(x.End)) >= lo - GroundReader.Adjoin
-                                 && Math.Min(AlongOf(x.Start), AlongOf(x.End)) <= hi + GroundReader.Adjoin))) is not null)
+                                 && Math.Min(AlongOf(x.Start), AlongOf(x.End)) <= hi + GroundReader.Adjoin
+                                 && Math.Max(Across(x.Start), Across(x.End)) >= -reach
+                                 && Math.Min(Across(x.Start), Across(x.End)) <= reach))) is not null)
             return false;
         int? side = null;
         var beside = new List<string>();
