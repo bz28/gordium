@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using Gordium.Worker;
 
 namespace Gordium.Revit.Reading;
@@ -233,9 +234,12 @@ public sealed class CheckFlow
     /// worker being started waited for, then the check_site, both under the check's token (Cancel stops the worker:
     /// WorkerClient stops it on a cancel); the outcome (the answer, or the fault or cancel) and the seconds waited are
     /// given to <paramref name="arrived"/> on a pool thread, whatever happens. The task ends after it. With
-    /// <paramref name="report"/>, the checker also writes the check's workbook there (<see cref="ExcelExport"/>).</summary>
+    /// <paramref name="report"/>, the checker also writes the check's workbook there (<see cref="ExcelExport"/>). With
+    /// <paramref name="restart"/>, an answer that says Gordium's files changed on disk since the worker started is
+    /// asked again, once, of a worker started afresh (<see cref="CheckerRestart"/>, GOD-189).</summary>
     public Task Send(long ticket, Task<WorkerClient> worker, ProjectRequest request, Action<Task<CheckResult>, double> arrived,
-                     TimeSpan? silence = null, IProgress<string>? step = null, string? report = null)
+                     TimeSpan? silence = null, IProgress<string>? step = null, string? report = null,
+                     CheckerRestart? restart = null)
     {
         ArgumentNullException.ThrowIfNull(worker);
         ArgumentNullException.ThrowIfNull(request);
@@ -245,7 +249,9 @@ public sealed class CheckFlow
         return Task.Run(async () =>
             {
                 var client = await worker.WaitAsync(cancel).ConfigureAwait(false);
-                return await ProjectCheck.SendAsync(client, request, cancel, silence, step, report).ConfigureAwait(false);
+                Task<CheckResult> Ask(WorkerClient w, ProjectRequest r) => ProjectCheck.SendAsync(w, r, cancel, silence, step, report);
+                return restart is null ? await Ask(client, request).ConfigureAwait(false)
+                                       : await restart.AskAsync(client, request, Ask, step, cancel).ConfigureAwait(false);
             }, cancel)
             .ContinueWith(sent => arrived(sent, Stopwatch.GetElapsedTime(started).TotalSeconds),
                           CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
@@ -282,6 +288,215 @@ public sealed class CheckFlow
         cancel?.Cancel();                                 // outside the lock: its callbacks stop the worker
         return had;
     }
+}
+
+/// <summary>
+/// One check's restart of its worker (GOD-189). The worker holds the code and law files it read when it started, so
+/// once any of Gordium's files changes on disk (a pull or merge while Revit is open) it uses none of the law's rules
+/// and says so (GOD-185 part 3: a refusal's or a dropped law's <see cref="Protocol.FilesChanged"/>). Then the check
+/// asks its <c>fresh</c> for a worker launched since the old one was replaced (the old one stopped between requests), and
+/// asks it the same check, once, its request made again from the same read of the model with the fresh worker
+/// answering the request's own questions (which objects are left out: the old worker's code answered them), Setup's
+/// place and code books as they were at the read (the architect's choices, carried over): the architect gets the rows of the files as they are now, with no restart of Revit.
+/// Never a loop: at most one restart per check, and a fresh worker that still says its files changed (they changed
+/// again) is shown as it says, with #653's own words and no restart line. Nothing is ever kinder for it: every law the old answer
+/// dropped needs review, and the new answer is the checker's own.
+/// </summary>
+/// <param name="fresh">A worker launched since the old one (given) was replaced, the old one stopped: the
+/// add-in's Trial.RestartAsync. Its task may end on any thread.</param>
+/// <param name="remake">The check's request made again from the same read of the model, the given worker answering its
+/// questions (CheckProjectCommand.Prepare); null when the read no longer gives one (then the old answer is shown).</param>
+public sealed class CheckerRestart(Func<WorkerClient, CancellationToken, Task<WorkerClient>> fresh,
+                                   Func<WorkerClient, CancellationToken, Task<ProjectRequest?>> remake)
+{
+    /// <summary>The check's step while the worker restarts (the panel's usual busy state, this its step line).</summary>
+    public const string Step = "Restarting the checker to read Gordium's files as they are now…";
+
+    /// <summary>"How it was checked"'s line for an answer from a restarted worker (<see cref="CheckResult.AfterRestart"/>).</summary>
+    public const string Done = "Gordium restarted its checker to read its files as they are on disk now.";
+
+    /// <summary>What a restart does with the session's worker (Trial.RestartAsync, under its lock): a start under way
+    /// (<paramref name="starting"/>) or a running worker that isn't <paramref name="old"/> is taken as it is (only a
+    /// restart, this check's or another's, or a failure replaces the old one, and a restart comes only once a worker
+    /// said its files changed, so it reads them as they were since); never a start superseded or another check's worker stopped. Else a new worker is launched.</summary>
+    public static RestartUse Choose(WorkerClient? current, bool starting, WorkerClient old) =>
+        starting ? RestartUse.Starting
+        : current is { IsStopped: false } && !ReferenceEquals(current, old) ? RestartUse.Running
+        : RestartUse.Launch;
+
+    /// <summary>Why the worker was restarted, for the log (<c>worker_restarted</c>).</summary>
+    public const string Why = "Gordium's files changed, or couldn't be read, since the checker started";
+
+    /// <summary>The log's <c>failed</c> when the fresh worker's answer still says its files changed.</summary>
+    public const string StillChanged = "the fresh checker says Gordium's files changed too";
+
+    /// <summary>The log's <c>failed</c> when the fresh worker was stopped (another check's restart) before it answered.</summary>
+    public const string StoppedToo = "the fresh checker was stopped too";
+
+    private int _tried;
+
+    /// <summary>The request made again and sent to the fresh worker, or null: logged in place of the first (the
+    /// answer shown is its answer), the first kept beside it (CheckRun.Restarted).</summary>
+    public ProjectRequest? Remade { get; private set; }
+
+    /// <summary>A request as the check's log keeps it (CheckProjectCommand.Logged's <c>request</c>).</summary>
+    public static string RequestJson(ProjectRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new JsonObject
+        {
+            ["site"] = request.Site.DeepClone(), ["facts"] = request.Facts.DeepClone(), ["interior"] = request.Interior.DeepClone(),
+        }.ToJsonString();
+    }
+
+    /// <summary>Whether the restart was tried for this check (at most once).</summary>
+    public bool Tried => Volatile.Read(ref _tried) == 1;
+
+    /// <summary>The old worker's process id, once the restart was tried.</summary>
+    public int? Old { get; private set; }
+
+    /// <summary>The fresh worker's process id, once it started.</summary>
+    public int? New { get; private set; }
+
+    /// <summary>Why no fresh worker could be had (its start failed) or the request couldn't be made again, or null: the
+    /// old answer is then shown as it was.</summary>
+    public string? Failed { get; private set; }
+
+    /// <summary>The log line's fields (<c>worker_restarted</c>), or null when no restart was tried. Read after the
+    /// check's outcome (its task's end orders the writes before).</summary>
+    public Dictionary<string, object?>? LogFields() => Tried
+        ? new() { ["why"] = Why, ["old_worker"] = Old, ["new_worker"] = New, ["failed"] = Failed }
+        : null;
+
+    /// <summary><paramref name="request"/> <paramref name="ask"/>ed of <paramref name="client"/>; when its answer says
+    /// Gordium's files changed on disk since the worker started (a refusal's or a dropped law's
+    /// <see cref="Protocol.FilesChanged"/>), or the worker was stopped for that before it took the request (another
+    /// check's restart: <see cref="Why"/>), asked again of a fresh worker (<see cref="AgainAsync"/>). Any other answer
+    /// or failure is as it came.</summary>
+    public async Task<CheckResult> AskAsync(WorkerClient client, ProjectRequest request,
+                                            Func<WorkerClient, ProjectRequest, Task<CheckResult>> ask,
+                                            IProgress<string>? step = null, CancellationToken cancel = default)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(ask);
+        CheckResult first;
+        try
+        {
+            first = await ask(client, request).ConfigureAwait(false);
+        }
+        catch (WorkerRefusedException e) when (e.FilesChanged)  // zoning's refusal: the files changed
+        {
+            return await AgainAsync(client, () => throw e, ask, step, cancel).ConfigureAwait(false);
+        }
+        catch (WorkerStoppedException e) when (client.StopAskedFor(Why))      // stopped by another check's restart
+        {
+            return await AgainAsync(client, () => throw e, ask, step, cancel).ConfigureAwait(false);
+        }
+        return first.FilesChanged ? await AgainAsync(client, () => first, ask, step, cancel).ConfigureAwait(false) : first;
+    }
+
+    /// <summary>The check asked again of a fresh worker: once only (a second call gives <paramref name="asWas"/>), not
+    /// after a cancel; <paramref name="asWas"/> (the old answer, or its refusal thrown) when no fresh worker can be
+    /// had; else the fresh worker's own answer (marked <see cref="CheckResult.AfterRestart"/>, unless it too says the files
+    /// changed: then shown as it says) or its own failure.</summary>
+    internal async Task<CheckResult> AgainAsync(WorkerClient old, Func<CheckResult> asWas,
+                                                Func<WorkerClient, ProjectRequest, Task<CheckResult>> ask,
+                                                IProgress<string>? step, CancellationToken cancel)
+    {
+        cancel.ThrowIfCancellationRequested();              // a cancelled check never restarts, nor logs one
+        if (Interlocked.Exchange(ref _tried, 1) == 1)
+            return asWas();
+        var oldId = old.ProcessId;                          // read now: the old worker is stopped and disposed next
+        Old = oldId;
+        step?.Report(Step);
+        WorkerClient client;
+        try
+        {
+            client = await fresh(old, cancel).WaitAsync(cancel).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            Failed = "cancelled";
+            throw;
+        }
+        catch (Exception e)
+        {
+            Failed = $"{e.GetType().Name}: {e.Message}";
+            return asWas();                                  // the old answer: every law it dropped needs review
+        }
+        if (ReferenceEquals(client, old))                    // never by pid: Windows gives a dead process's id again
+        {
+            Failed = "no fresh checker was started";
+            return asWas();
+        }
+        New = client.ProcessId;
+        // the request made again with the fresh worker: never one the old worker's code helped make
+        ProjectRequest? request;
+        try
+        {
+            request = await remake(client, cancel).WaitAsync(cancel).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            Failed = "cancelled";
+            throw;
+        }
+        catch (Exception e)
+        {
+            Failed = $"the check's request couldn't be made again: {e.GetType().Name}: {e.Message}";
+            return asWas();
+        }
+        if (request is null)
+        {
+            Failed = "the check's request couldn't be made again";
+            return asWas();
+        }
+        Remade = request;
+        CheckResult again;
+        try
+        {
+            again = await ask(client, request).ConfigureAwait(false);
+        }
+        catch (WorkerRefusedException e) when (e.FilesChanged)
+        {
+            Failed = StillChanged;                           // its refusal shown as it says
+            throw;
+        }
+        catch (WorkerStoppedException)
+        {
+            // another check's restart stopped it too (never a second one), or it stopped for its own reason
+            Failed = client.StopAskedFor(Why) ? StoppedToo : $"the fresh checker was stopped ({client.StoppedBecause})";
+            return asWas();                                  // the old answer: every law it dropped needs review
+        }
+        catch (OperationCanceledException)
+        {
+            Failed = "cancelled";
+            throw;
+        }
+        catch (Exception e)                                  // its own failure (a time-out, a crash, an answer not
+        {                                                    // trusted): shown as that, and logged, never as a restart
+            Failed = $"the fresh checker failed: {e.GetType().Name}: {e.Message}";      // that worked (round 5)
+            throw;
+        }
+        if (!again.FilesChanged)
+            return again.FromRestartedWorker();
+        Failed = StillChanged;                               // changed again: shown as it says, never "as they are now"
+        return again;
+    }
+}
+
+/// <summary>What <see cref="CheckerRestart.Choose"/> says a restart does with the session's worker.</summary>
+public enum RestartUse
+{
+    /// <summary>The worker being started: taken when it has started.</summary>
+    Starting,
+
+    /// <summary>The session's running worker, another than the old one: taken as it is.</summary>
+    Running,
+
+    /// <summary>A new worker launched, the old one stopped between requests.</summary>
+    Launch,
 }
 
 /// <summary>The panel's words for each stage of a check (<see cref="CheckFlow"/>), kept here so they are tested.</summary>

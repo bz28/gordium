@@ -756,6 +756,38 @@ Revit's thread waiting for the architect's street pick (Revit answers then: neve
 showing were blocked; now only `blocked_s` is. A check asked for by file logs no `ui_thread` (it waits on Revit's
 thread, as before). How we know: `CheckFlowTests`.
 
+**When Gordium's files changed while Revit was open: `worker_restarted`** (GOD-189). The worker holds the code and law
+files it read when it started, so after a pull or merge with Revit open its answer uses none of a law's rules and says
+so (`rule_format/revalidation.py`, GOD-185 part 3): a dropped law's `"revalidation": "changed_since_start"`, or
+zoning's refusal with `"restart": "changed_since_start"` (the same when its files couldn't be read, or its check of
+them after a publish didn't finish). The check then asks a worker started afresh the same check, once
+(`CheckerRestart`, `Gordium.Revit.Reading`; `Trial.RestartAsync`): a worker launched since the old one was replaced (by
+this check's restart or another check's, or after a failure: so after the files it said changed had changed), the old one stopped between requests, once the request it is
+answering has its answer (every other request, waiting already or asked later, is refused). Its request is made again from the same read of the model, the fresh worker answering the
+read's questions (which objects are left out), and with Setup's place and code books as they were at that read (the
+architect's choices, carried over: Setup asks the place's options again only when the address changes). The check by
+file reads and sends on one worker. A check whose request, or whose read's question, was waiting on the old worker
+when another check's restart stopped it is asked again of the fresh worker. The fresh worker is launched before the
+old one is stopped, so a clone or a Python that can't be found leaves the old one serving (a fresh worker that then fails to start leaves
+the old answer as it was). A fresh worker that
+another check's restart stopped too before it answered leaves the old answer as it was, logged `failed`: "the fresh
+checker was stopped too", never restarted a second time. The pane stays "Checking…", its step
+line "Restarting the checker to read Gordium's files as they are now…", and "How it was checked" ends "Gordium
+restarted its checker to read its files as they are on disk now." Never a loop: a fresh worker that still says its
+files changed is shown as it says (#653's words), with no restart line, logged `failed`: "the fresh checker says
+Gordium's files changed too". A cancelled check never restarts; cancelled during the restart, it is logged `failed`:
+"cancelled" (the check ends at once; a left-out question the fresh worker is answering runs on to its end, so the
+fresh worker isn't stopped by the cancel). Once a request is made again, the log's `request` is the one sent to the
+fresh worker, whose answer is shown, the first beside it as `request_before_restart`. When the pull changed what a law's certificate was made from, the
+fresh worker validates the law again first (minutes): meanwhile that law is "being re-validated", needs review, and
+for zoning the whole check is refused saying so; the next check once that finishes has the full rows. A pull that
+changed only other code gives the full rows at once. Behind Windows' venv launcher, a law's compile under way when
+the old worker is stopped can't be reached and runs on to its end, writing nothing (the worker writes the
+certificate, and the publishing lock it held is taken at once, its owner gone). Both the pane's check and the check by
+file log it: `worker_restarted` in the `check_project` line, and a line of its own (`why`, `old_worker` and
+`new_worker`, the process ids, `failed`: why no fresh worker or request could be had, the old answer then shown as it
+was). How we know: `CheckerRestartTests`, `FakeWorkerTests`.
+
 **Where the show's time goes: `show_answer_s`, `show_marks`** (the pane's draw, 2026-12-14). A shown answer's line
 splits `show`: `show_answer_s` is the answer made into rows and words (`CheckProject.Answer`, each element's label
 read from Revit as it goes), and `show_marks` (Europa's: `{"reads": 1, "seconds": 0.91}`) the project's marks read

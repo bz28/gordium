@@ -197,8 +197,10 @@ def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_s
         disk.stale = stale
         found = egress.laws(ITHACA)["laws"]
         assert all(x["rules"] == [] and x["revalidation"]["state"] == revalidation.CHANGED for x in found)
-        with pytest.raises(ValueError, match=r"^Gordium's files changed after it started: close and reopen Revit "
-                                             r"\(or Rhino\) to check with them\. The zoning rules .*can_tighten"):
+        # FilesChanged: the worker's answer says "restart" beside the words (GOD-189: Revit restarts its worker)
+        with pytest.raises(revalidation.FilesChanged, match=r"^Gordium's files changed after it started: close and "
+                                                            r"reopen Revit \(or Rhino\) to check with them\. The zoning "
+                                                            r"rules .*can_tighten"):
             check_site(_site(), dict(FACTS), interior=house)
         assert revalidation.wait(0) and disk.calls == [1]          # never published from files it doesn't hold
     mine = egress._law_items({**found[0], "short": "Egress"}, None, {}, {}, [], {})
@@ -207,6 +209,21 @@ def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_s
                                         "check with them. ")
     assert "can_tighten" in mine[0]["reason"]
     assert mine[0]["down"] == "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them"
+
+
+def test_a_refusal_because_the_files_changed_says_restart_in_the_answer_and_no_other_does(monkeypatch):
+    """GOD-189: the Revit add-in restarts its worker on the answer's "restart" field, never on its words: the worker
+    says it for FilesChanged (zoning's refusal once Gordium's files changed) and for no other refusal, the words as
+    they were."""
+    from design_checker import __main__ as worker_main
+    request = {"id": 4, "cmd": "check_site", "protocol": "1.4"}
+    for raised, restart in ((revalidation.FilesChanged(revalidation.RESTART_WORDS + ". The zoning rules weren't used"),
+                             {"restart": revalidation.CHANGED}),
+                            (ValueError("facts: zone is missing"), {})):
+        def refuse(request, step, raised=raised):
+            raise raised
+        monkeypatch.setitem(worker_main.NEW, "check_site", refuse)
+        assert worker_main.answer(request) == {"id": 4, "ok": False, "error": str(raised), **restart}
 
 
 @pytest.mark.parametrize("edit", ["code", "research"])
@@ -283,7 +300,7 @@ def test_a_copy_that_kept_a_files_old_time_and_size_is_caught_before_any_publish
     assert revalidation.wait(30) and disk.calls == []          # but the full read first says changed: none
     found = egress.laws(ITHACA)["laws"]
     assert all(x["rules"] == [] and x["revalidation"]["state"] == revalidation.CHANGED for x in found)
-    with pytest.raises(ValueError, match=r"^Gordium's files changed after it started.*can_tighten"):
+    with pytest.raises(revalidation.FilesChanged, match=r"^Gordium's files changed after it started.*can_tighten"):
         check_site(_site(), dict(FACTS), interior=house)
 
 
@@ -812,6 +829,14 @@ def test_the_revit_tests_and_renders_feed_the_pane_the_words_egress_says():
                  "apps/revit_addin/tools/pane_renders/Program.cs"):
         text = (REPO / path).read_text(encoding="utf-8")
         assert all(f'"{w}"' in text for w in words), path
+
+
+def test_the_fake_worker_the_revit_tests_run_says_the_workers_own_restart_words():
+    """The C# tests' fake worker (Gordium.Worker.Tests/fake_worker.py) refuses with revalidation.RESTART_WORDS typed by
+    hand: a later change of them fails this, so those tests never quietly check other words (GOD-189 round 5)."""
+    import re
+    text = (REPO / "apps/revit_addin/tests/Gordium.Worker.Tests/fake_worker.py").read_text(encoding="utf-8")
+    assert re.search(r'^CHANGED_WORDS = "([^"]+)"', text, re.M)[1] == revalidation.RESTART_WORDS
 
 
 def test_a_law_being_re_validated_keeps_its_books_own_title_never_its_file_name(monkeypatch, tmp_path, house, worker):
