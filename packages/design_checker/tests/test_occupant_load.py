@@ -2640,10 +2640,11 @@ def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ru
     k = _space(parts, "k")
     assert _values(k, "space_occupant_load") == pytest.approx([10, 200 / 7])
     said = k["not_measured"]["space_occupant_load"]
-    assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: at one occupant per "
-                           "7 sq ft where 1004.5.1's increase isn't ruled out, up to the story's whole floor less the "
-                           "other rooms at their own loads, and, where its gross factor counts it, "
-                           "the story's area outside every room)"), said    # both causes, never one "or" the other
+    assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: where 1004.5.1's "
+                           "increase isn't ruled out, at one occupant per 7 sq ft with the story's area outside every "
+                           "room at 7, or, where higher, the story's whole floor at 7 less the other rooms at their "
+                           "Table 1004.5 loads; where it is ruled out, at its own factor with, where its gross factor "
+                           "counts it, the story's area outside every room)"), said   # every cause, never "up to"
 
 
 @pytest.mark.parametrize("words", [occupant_load.NO_LOAD.format(use="toilet"), occupant_load.VESTIBULE_LOAD],
@@ -3255,11 +3256,12 @@ def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_pass
     assert _values(k, "space_occupant_load") == pytest.approx([5.4, 800 / 7], abs=0.05)
     said = k["not_measured"]["space_occupant_load"]
     assert said.startswith("given as two readings (5.4, its own with the rooms whose way out passes through it (cl), "
-                           "at their least; 114.3, the same rooms at their most: at one occupant per 7 sq ft"), said
-    assert "the story's whole floor less the rooms they don't include at their own loads" in said, said
+                           "at their least; 114.3, the same rooms at their most: where 1004.5.1's increase isn't ruled "
+                           "out, at one occupant per 7 sq ft"), said
+    assert "the story's whole floor at 7 less the rooms they don't include at their Table 1004.5 loads" in said, said
     assert "GOD-" not in said, said                                     # (never an issue number in the words)
     most_words = part_rules.READING_QUESTIONS[PASSED_SAME_QUESTION]["answers"][PASSED_MOST]
-    assert "the story's whole floor less the rooms they don't include at their own loads" in most_words
+    assert "the story's whole floor at 7 less the rooms they don't include at their Table 1004.5 loads" in most_words
     from permit_sheets import building as sheets                      # the sheet's footnote says it too
     row = sheets.room_load(k, "classroom", FACTORS["functions"]["classroom"])
     assert row["load"] == 115 and row["footnote"].endswith(sheets.PASSED_AVERAGED), row
@@ -3275,6 +3277,13 @@ def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_pass
     assert max(_values(k, "space_occupant_load")) == pytest.approx(700 / 7) and 700 / 7 >= 800 / 7 - 20
     row = sheets.room_load(k, "classroom", FACTORS["functions"]["classroom"])
     assert row["load"] == 100 and "the higher is at least the story's whole floor" in row["footnote"], row
+    # its words here too (they were the first layout's): 100 is its rooms and the floor outside them at 7, over the
+    # averaged 94.3, so they never say the most is "up to" the averaged figure, and they name that floor at 7 (cold
+    # review of #677's merge fixes)
+    said = k["not_measured"]["space_occupant_load"]
+    assert "100.0, the same rooms at their most: where 1004.5.1's increase isn't ruled out" in said, said
+    assert ("the story's area outside every room at 7 as theirs, or, where higher, the story's whole floor at 7" in said
+            and "up to" not in said), said
     assert "every room whose way out may" not in said
     asked = part_rules.question_words([PASSED_SAME_QUESTION])
     assert "the same rooms passing through it" in asked and "may pass" not in asked

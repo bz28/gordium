@@ -95,27 +95,30 @@ THROUGH = ("other rooms' egress passes through it (1004.2: their occupant loads 
            "yet: ") + LOAD_STATED
 SERVED = ("{names} egress{es} through it (1004.2: {their} occupant load adds to its own), which isn't summed yet: "
           + LOAD_STATED)
-# a room others pass through, its load summed with theirs (GOD-130, _passed_loads)
+# a room others pass through, its load summed with theirs (GOD-130, _passed_loads); its most as _door_bounds works it
+# out: the larger of its rooms at 7 with the floor outside them at 7 and the story's floor averaged at 7, never "up to"
+# the averaged figure (it may be more), and the net rooms' floor outside said too (cold review of #677's merge fixes)
+MOST_AT_7 = ("where 1004.5.1's increase isn't ruled out, at one occupant per 7 sq ft with the story's area outside every "
+             "room at 7 as theirs, or, where higher, the story's whole floor at 7 less the rooms they don't include at "
+             "their Table 1004.5 loads; where it is ruled out, at their own factors with, where a gross factor counts "
+             "it, the story's area outside every room as theirs")
 PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose every way out passes through it ({must}), "
-                   "at their least; {high}, with every room whose way out may ({names}), at their most: where "
-                   "1004.5.1's increase isn't ruled out, at one occupant per 7 sq ft up to the story's whole floor "
-                   "less the rooms they don't include at their own loads, and where a gross factor counts it, the "
-                   "story's area outside every room as theirs): 1004.2's cumulative "
+                   "at their least; {high}, with every room whose way out may ({names}), at their most: " + MOST_AT_7
+                   + "): 1004.2's cumulative "
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
 # the same where the same rooms pass at either end (`who` False: none who may pass and needn't brings anyone) and one
 # of them brings someone (with none loaded, PASSED_OWN_READINGS): the two figures differ only by 1004.5.1's increase
 # not ruled out or a gross factor's share of the story, so the readings say that, never who passes (GOD-190)
 PASSED_SAME_READINGS = ("given as two readings ({low}, its own with the rooms whose way out passes through it ({must}), "
-                        "at their least; {high}, the same rooms at their most: at one occupant per 7 sq ft where "
-                        "1004.5.1's increase isn't ruled out, up to the story's whole floor less the rooms they don't "
-                        "include at their own loads, and where a gross factor counts it, the story's area "
-                        "outside every room as theirs): 1004.2's cumulative occupant load: a rule reading it complies "
+                        "at their least; {high}, the same rooms at their most: " + MOST_AT_7
+                        + "): 1004.2's cumulative occupant load: a rule reading it complies "
                         "only if it complies at the most, fails only if it fails at the least")
-PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: at one occupant per 7 "
-                       "sq ft where 1004.5.1's increase isn't ruled out, up to the story's whole floor less the other "
-                       "rooms at their own loads, and, where its gross factor counts it, the "
-                       "story's area outside every room): a rule reading it complies only if it complies at the most, "
+PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: where 1004.5.1's "
+                       "increase isn't ruled out, at one occupant per 7 sq ft with the story's area outside every room "
+                       "at 7, or, where higher, the story's whole floor at 7 less the other rooms at their Table "
+                       "1004.5 loads; where it is ruled out, at its own factor with, where its gross factor counts it, "
+                       "the story's area outside every room): a rule reading it complies only if it complies at the most, "
                        "fails only if it fails at the least")   # (review round 5 of #598: the most's cause, said)
 # a room with a load of its own, marked or served through, where who passes through it isn't known: an aside to its
 # own words (_passed_loads), so its sum isn't worked out (permit_sheets/building.py: its own load only, NEEDS REVIEW)
