@@ -236,7 +236,7 @@ public sealed class LotFactFieldsTests(RealWorker worker) : IClassFixture<RealWo
         foreach (var (m, v) in new (MarkDefinition, MarkValue)[]
                  {
                      (Marks.Zone, new(true, Text: "R-1b")), (Marks.Use, new(true, Text: "one_family_detached")),
-                     (Marks.LotSurveyed, new(true, 1)), (Marks.CornerLot, new(true, 0)), (Marks.GroundFrom, new(true, Text: "Spot grades")),
+                     (Marks.LotSurveyed, new(true, 1)), (Marks.CornerLot, new(true, 0)), (Marks.GroundFrom, new(true, Text: ProjectCheckTests.Finished)),
                      (Marks.StreetEdge, new(true, Text: ProjectCheckTests.SouthEdge(outside))), (Marks.HomeOccupation, new(true, 1)),
                  })
             house.ProjectMarks[m.Guid] = v;
