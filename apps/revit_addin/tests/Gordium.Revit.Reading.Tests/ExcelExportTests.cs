@@ -100,7 +100,7 @@ public sealed class ExcelExportTests
         const string Folder = "ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))";
         var run = Addin("CheckRun.cs");
         Assert.Contains($"var report = ExcelExport.Prepare({Folder}, ReadAt);", run, StringComparison.Ordinal);
-        Assert.Contains("ResultsPane.Step(step))),\n            report);", run, StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.Step(step))),\n            report, restart);", run, StringComparison.Ordinal);
         Assert.Contains("ExcelExport.KeepError(report, why);", run, StringComparison.Ordinal);
         var extras = Addin("PaneExtras.cs");
         Assert.Contains($"var folder = {Folder};", extras, StringComparison.Ordinal);

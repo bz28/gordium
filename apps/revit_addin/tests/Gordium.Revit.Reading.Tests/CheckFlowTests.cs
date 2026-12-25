@@ -493,8 +493,8 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.DoesNotContain("Worker = null", app, StringComparison.Ordinal);
         Assert.Contains("var worker = Trial.StopWorker();", app, StringComparison.Ordinal);
         var trial = File.ReadAllText(Path.Combine(dir, "Trial.cs"));
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(trial, @"App\.Worker\s*=(?!=)").Count);
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(trial, @"lock \(WorkerLock\)").Count);
+        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(trial, @"App\.Worker\s*=(?!=)").Count);   // GOD-189: RestartAsync, Launch
+        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(trial, @"lock \(WorkerLock\)").Count);
     }
 
     // ---- the words, the button, the stale notice ----------------------------------------------------------------
@@ -837,7 +837,8 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // the flow's send: the worker and the check_site under the check's token, on a pool thread
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "CheckFlow.cs"));
         Assert.Contains("var client = await worker.WaitAsync(cancel).ConfigureAwait(false);", flow, StringComparison.Ordinal);
-        Assert.Contains("return await ProjectCheck.SendAsync(client, request, cancel, silence, step, report).ConfigureAwait(false);", flow, StringComparison.Ordinal);
+        Assert.Contains("Task<CheckResult> Ask(WorkerClient w, ProjectRequest r) => ProjectCheck.SendAsync(w, r, cancel, silence, step, report);", flow, StringComparison.Ordinal);
+        Assert.Contains("return restart is null ? await Ask(client, request).ConfigureAwait(false)", flow, StringComparison.Ordinal);   // GOD-189
         // and the command no longer waits for the worker on Revit's thread
         var check = Addin("CheckProject.cs");
         var readAndSend = Between(check, "    internal static void ReadAndSend(", "\n    }\n");

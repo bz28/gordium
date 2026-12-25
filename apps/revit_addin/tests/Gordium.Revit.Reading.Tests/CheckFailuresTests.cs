@@ -58,6 +58,25 @@ public sealed class CheckFailuresTests
         Assert.Equal("Nothing was checked, so nothing here passes or fails. Your model wasn't changed.", timeout.Safety);
         Assert.Equal("Try again with more time", timeout.ActionWords);
         Assert.Equal("The checker couldn't use what was sent", CheckFailures.Of(all[6].E, Details).Title);
+        // PR #653: zoning's rules not used until a restart, or while re-validated: what to do, never "fix what it says"
+        foreach (var start in CheckFailures.RestartWords)
+        {
+            var restart = CheckFailures.Of(new WorkerRefusedException("check_site", start + ": close and reopen Revit (or Rhino) to check "
+                                                                      + "with them. The zoning rules (R-1b.yaml) weren't used (a.yaml)", null), Details);
+            Assert.Equal("Gordium's rules need a restart", restart.Title);
+            Assert.Equal("Close and reopen Revit, then run the check again.", restart.Next);
+            Assert.Equal(FailureAction.None, restart.Action);
+            Assert.Equal(start + ", so it didn't use the zoning rules.", restart.Words);       // never cut mid-word
+            Assert.Equal(CheckFailures.NothingChecked, restart.Safety);           // a refusal: no claim about the model
+        }
+        var again = CheckFailures.Of(new WorkerRefusedException("check_site", "Rules being re-validated: the zoning rules (R-1b.yaml) are "
+                                                                + "validated before they are used, and Gordium is validating them again now. "
+                                                                + "Run the check again in a few minutes: no certificate at x", null), Details);
+        Assert.Equal("Gordium is re-validating its rules", again.Title);
+        Assert.Equal("In a few minutes, run the check again.", again.Next);
+        Assert.Equal("The zoning rules are being validated again before Gordium uses them.", again.Words);   // never cut mid-word
+        Assert.Equal(FailureAction.TryAgain, again.Action);
+        Assert.DoesNotContain("Fix what it says", again.Next, StringComparison.Ordinal);
         Assert.Equal("Facts: zone is missing.", CheckFailures.Of(all[6].E, Details).Words);
         // the checker refused what the read sent: the read may have written, so no claim about the model
         Assert.Equal(CheckFailures.NothingChecked, CheckFailures.Of(all[6].E, Details).Safety);
