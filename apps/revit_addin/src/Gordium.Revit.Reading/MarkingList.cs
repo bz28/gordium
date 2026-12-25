@@ -343,7 +343,9 @@ public static class MarkingList
                    "read for egress until one or the other is changed.";
         if (t.Ticked is true)
             return $"{name}: Yes, but not read as none while {Count(t.Blockers.Count)} could hide one: " + string.Join("; ", t.Blockers) + ".";
-        var proposal = t.Found is not null && t.Conflicts.Count == 0
+        // proposed only where a tick would be taken (the Setup form's rule, NoneReadings.Takeable; round 3 of #703: an
+        // element cleared only as no stair holds the ramp tick back, so ticking it there settles nothing)
+        var proposal = t.Found is not null && t.Conflicts.Count == 0 && t.Blockers.Count == 0
             ? $" Gordium found {t.Found}: tick Yes if the house has none (Gordium never ticks it for you)." : "";
         return t.Ticked is false
             ? $"{name}: No (on Project Information): not stated as none, so " +

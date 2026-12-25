@@ -168,15 +168,13 @@ public static class StairReader
             var cat = g.Key.BuiltInCategory.Replace("OST_", "");
             var list = g.ToList();
             if (list.Count == 1)
-                why.Add($"{cat} \"{list[0].Name ?? list[0].UniqueId}\" is {list[0].Kind}: a stair or its railing " +
-                        "drawn this way isn't read, so Gordium can't tell every stair is read");
+                why.Add($"{cat} \"{list[0].Name ?? list[0].UniqueId}\" is {list[0].Kind}: {DrawnThisWay}");
             else
             {
                 var names = list.GroupBy(c => c.Name ?? "(no name)").OrderByDescending(n => n.Count()).ThenBy(n => n.Key, StringComparer.Ordinal)
                     .Select(n => $"{n.Key} x{n.Count()}").ToList();
                 why.Add($"{list.Count} {cat} elements are each {g.Key.Kind} ({names.Count} " + (names.Count == 1 ? "type" : "types") + ": " +
-                        string.Join(", ", names) + "; each listed by id in the log): a stair or its railing drawn this way isn't read, " +
-                        "so Gordium can't tell every stair is read");
+                        string.Join(", ", names) + "; each listed by id in the log): " + DrawnThisWay);
             }
         }
         // what its name (or OmniClass) suggests is no stair: still a blocker (ST-16, Ben 2026-12-17: a name never takes
@@ -259,16 +257,23 @@ public static class StairReader
 
     /// <summary>The stairs' blockers (<see cref="Blockers"/>) as a ramp or ladder tick says them (GOD-231, cold review of
     /// #703): a line whose name suggests no stair asks to confirm it isn't one, which clears the stairs only, so for this
-    /// tick it says that instead of sending the architect to a confirm that can't settle it.</summary>
+    /// tick it says that instead of sending the architect to a confirm that can't settle it; a generic or in-place
+    /// family's line says what it could hide is that kind (round 3: not "every stair").</summary>
     public static List<string> BlockersFor(RevitModel model, string what) =>
-        [.. Blockers(model).Select(l => l.EndsWith(SuggestionAsk, StringComparison.Ordinal) ? l[..^SuggestionAsk.Length] + NotForThis(what)
-            : l.EndsWith(SuggestionAskMany, StringComparison.Ordinal) ? l[..^SuggestionAskMany.Length] + NotForThis(what)
+        [.. Blockers(model).Select(l => l.EndsWith(SuggestionAsk, StringComparison.Ordinal) ? l[..^SuggestionAsk.Length] + NotForThis(what, false)
+            : l.EndsWith(SuggestionAskMany, StringComparison.Ordinal) ? l[..^SuggestionAskMany.Length] + NotForThis(what, true)
+            : l.EndsWith(DrawnThisWay, StringComparison.Ordinal) ? l[..^DrawnThisWay.Length] + $"{Article(what)} {what} drawn this way isn't read, so Gordium can't tell there's no {what}"
             : l)];
 
-    /// <summary>What a name-suggested line says on a ramp or ladder tick (<see cref="BlockersFor"/>).</summary>
-    public static string NotForThis(string what) =>
-        $"confirming it isn't a stair (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the stairs, not " +
-        $"this: it says it isn't a stair, not that it isn't {Article(what)} {what}";
+    /// <summary>How a generic or in-place family's line ends (<see cref="Blockers"/>).</summary>
+    private const string DrawnThisWay = "a stair or its railing drawn this way isn't read, so Gordium can't tell every stair is read";
+
+    /// <summary>What a name-suggested line says on a ramp or ladder tick (<see cref="BlockersFor"/>), of one or of several.</summary>
+    public static string NotForThis(string what, bool many) => many
+        ? $"confirming they aren't stairs (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the stairs, " +
+          $"not this tick: that says they aren't stairs, not that they aren't {what}s"
+        : $"confirming it isn't a stair (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the stairs, " +
+          $"not this tick: that says it isn't a stair, not that it isn't {Article(what)} {what}";
 
     private static string Article(string what) => "aeiou".Contains(what[0], StringComparison.Ordinal) ? "an" : "a";
 
