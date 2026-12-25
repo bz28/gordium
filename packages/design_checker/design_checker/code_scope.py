@@ -837,6 +837,15 @@ def _ramps(interior, shown: dict) -> tuple:
     return None, None
 
 
+def _ramp_refused(interior: dict) -> str | None:
+    """Why the measuring refuses the "no ramps" claim (has_none.not_taken), or None. Words only."""
+    from model_measurement.interior.has_none import not_taken, short
+    try:
+        return short(not_taken(interior).get("ramp"))
+    except (TypeError, AttributeError, KeyError, ValueError):
+        return None
+
+
 def building_measures(building: dict | None, interior=None) -> dict:
     """The BCNYS rulebook's building measures (its drafted/records/proposed_measures.yaml) the `building` block
     states: occupancy_group_i4, other_occupancy_present, occupancy_group (the one group, or "mixed") and whether a
@@ -937,9 +946,15 @@ def building_measures(building: dict | None, interior=None) -> dict:
         unread[RAMPS] = shown[RAMPS][1]
     elif ramps is None and isinstance(interior, dict) and isinstance(interior.get("has_none"), list) and any(
             isinstance(e, dict) and e.get("kind") == "ramp" for e in interior["has_none"]):
-        # ticked, but the tick isn't taken (given twice, without a source, resting on a reading): said, never "not stated"
-        unread[RAMPS] = (f"{RAMPS_TICK_SAID} is ticked, but the tick can't be read (given twice, without a source, or resting "
+        # ticked, but the tick isn't taken (given twice, without a source, resting on a reading): said, never "not stated",
+        # with the measuring's own why where it gives one (has_none.not_taken, GOD-223)
+        why = _ramp_refused(interior)
+        # (the words keep UNREADABLE: the card is the model's to fix, as before)
+        unread[RAMPS] = (f'{RAMPS_TICK_SAID} is ticked, but the tick {UNREADABLE} ({why})' if why else
+                         f'{RAMPS_TICK_SAID} is ticked, but the tick {UNREADABLE} (given twice, without a source, or resting '
                          "on a reading)")
+    # a tick the host held back (has_none_held) is words only: never here, where it would change what is asked
+    # (egress._law_items adds its why to the rows' reasons, GOD-223)
     if clashes:
         out[FEATURE_CLASHES] = clashes
     if unread:

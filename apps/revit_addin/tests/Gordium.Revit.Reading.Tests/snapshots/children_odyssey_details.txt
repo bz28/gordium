@@ -1111,634 +1111,584 @@ ELEMENTS:
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 40 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 40
+  not in this model now (not in this model now)
 
 [91 of 190] needs review · Level 1 › CORRIDOR (26) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 40 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 40
+  not in this model now (not in this model now)
 
 [92 of 190] needs review · Level 1 › CORRIDOR (26) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = with_door or door_ends_dead_end = without_door; complies if none
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 40 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 40
+  not in this model now (not in this model now)
 
 [93 of 190] needs review · Level 1 › CORRIDOR (26) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = without_door; complies if door_ends_dead_end = with_door
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 40 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 HOW FAR: up to 19.79 ft over under some reading; see why
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 40
+  not in this model now (not in this model now)
 
 [94 of 190] needs review · Level 1 › CORRIDOR (26) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 40 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 40
+  not in this model now (not in this model now)
 
 [95 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 2) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 41 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 41
+  not in this model now (not in this model now)
 
 [96 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 2) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 41 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 41
+  not in this model now (not in this model now)
 
 [97 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 2) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = with_door or door_ends_dead_end = without_door; complies if none
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 41 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 41
+  not in this model now (not in this model now)
 
 [98 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 2) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = without_door; complies if door_ends_dead_end = with_door
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 41 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 HOW FAR: up to 17.13 ft over under some reading; see why
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 41
+  not in this model now (not in this model now)
 
 [99 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 2) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 41 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 41
+  not in this model now (not in this model now)
 
 [100 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 3) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 42 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 42
+  not in this model now (not in this model now)
 
 [101 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 3) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 42 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 42
+  not in this model now (not in this model now)
 
 [102 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 3) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = with_door or door_ends_dead_end = without_door; complies if none
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 42 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 42
+  not in this model now (not in this model now)
 
 [103 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 3) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = without_door; complies if door_ends_dead_end = with_door
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 42 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 HOW FAR: up to 8.11 ft over under some reading; see why
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 42
+  not in this model now (not in this model now)
 
 [104 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 3) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 42 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 42
+  not in this model now (not in this model now)
 
 [105 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 4) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 43 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 43
+  not in this model now (not in this model now)
 
 [106 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 4) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 43 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 43
+  not in this model now (not in this model now)
 
 [107 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 4) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = with_door or door_ends_dead_end = without_door; complies if none
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 43 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 43
+  not in this model now (not in this model now)
 
 [108 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 4) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = without_door; complies if door_ends_dead_end = with_door
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 43 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 HOW FAR: up to 5.16 ft over under some reading; see why
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 43
+  not in this model now (not in this model now)
 
 [109 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 4) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 43 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 43
+  not in this model now (not in this model now)
 
 [110 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 5) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 44 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 44
+  not in this model now (not in this model now)
 
 [111 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 5) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 44 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 44
+  not in this model now (not in this model now)
 
 [112 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 5) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 44 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 44
+  not in this model now (not in this model now)
 
 [113 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 5) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 44 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 HOW FAR: 17.98 ft to spare if confirmed
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 44
+  not in this model now (not in this model now)
 
 [114 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 5) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 44 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 44
+  not in this model now (not in this model now)
 
 [115 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 6) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 45 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 45
+  not in this model now (not in this model now)
 
 [116 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 6) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 45 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 45
+  not in this model now (not in this model now)
 
 [117 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 6) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = with_door or door_ends_dead_end = without_door; complies if none
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 45 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 45
+  not in this model now (not in this model now)
 
 [118 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 6) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: does not comply (or can't be told) if the open question is answered door_ends_dead_end = without_door; complies if door_ends_dead_end = with_door
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 45 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 HOW FAR: at least 19.91 ft to spare if confirmed
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 45
+  not in this model now (not in this model now)
 
 [119 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 6) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 45 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 45
+  not in this model now (not in this model now)
 
 [120 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 7) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 46 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 46
+  not in this model now (not in this model now)
 
 [121 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 7) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 46 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 46
+  not in this model now (not in this model now)
 
 [122 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 7) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 46 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 46
+  not in this model now (not in this model now)
 
 [123 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 7) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 46 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 46
+  not in this model now (not in this model now)
 
 [124 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 8) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 47 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 47
+  not in this model now (not in this model now)
 
 [125 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 8) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 47 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 47
+  not in this model now (not in this model now)
 
 [126 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 8) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 47 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 47
+  not in this model now (not in this model now)
 
 [127 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 8) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 47 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 47
+  not in this model now (not in this model now)
 
 [128 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 9) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 48 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 48
+  not in this model now (not in this model now)
 
 [129 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 9) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 48 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 48
+  not in this model now (not in this model now)
 
 [130 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 9) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 48 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 48
+  not in this model now (not in this model now)
 
 [131 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 9) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 48 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 48
+  not in this model now (not in this model now)
 
 [132 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 10) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 49 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 49
+  not in this model now (not in this model now)
 
 [133 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 10) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 49 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 49
+  not in this model now (not in this model now)
 
 [134 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 10) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 49 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 49
+  not in this model now (not in this model now)
 
 [135 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 10) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 49 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 49
+  not in this model now (not in this model now)
 
 [136 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 11) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 50 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "Corridors shall be fire-resistance rated in accordance with Table 1018.1." (1018.1, 2009 International Building Code (IBC), PDF p.268)
   "1-2 ,1-4 All" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "Not Permitted 0" (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
   "c. Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2 where allowed." (Table 1018.1, 2009 International Building Code (IBC), PDF p.268)
 ELEMENTS:
-  Element 50
+  not in this model now (not in this model now)
 
 [137 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 11) · Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2) · 1018.2
 WHY: corridor occupant load not measured: stated by the architect (the occupant load the corridor serves), and Gordium has no mark for it in the model yet; corridor width not measured: the corridor's walls step, widen or jog: which of its stretches give its width, rather than its alcoves', isn't worked out (decision 6, amended 2026-11-22)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 50 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "The minimum corridorwidth shall be as determined in Section 1005.1, but not less than 44 inches (1118 mm)." (1018.2, 2009 International Building Code (IBC), PDF p.269)
   "2. Thirty-six inches (914 mm)-With a required occu pant capacity of less than 50." (1018.2, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 50
+  not in this model now (not in this model now)
 
 [138 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 11) · Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4) · 1018.4
 WHY: Dead end at most 20 ft, or under 2.5 x its width (IBC 1018.4): needs review
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 50 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "the exit access shall be arranged such that there are no dead ends in corridors more than 20 feet (6096 mm) in length." (1018.4, 2009 International Building Code (IBC), PDF p.269)
   "3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5 times the least width of the dead-end corridor." (1018.4, 2009 International Building Code (IBC), PDF p.269)
 ELEMENTS:
-  Element 50
+  not in this model now (not in this model now)
 
 [139 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 11) · Corridor walls 1 h, or smoke partitions sprinklered (NFPA 16.3.6) · 16.3.6
 WHY: client spaces open outside not measured (or not usable); corridor fire rating hours not measured: stated by the architect (the corridor walls' fire-resistance rating), and Gordium has no mark for it in the model yet; corridor walls smoke partitions not measured: stated by the architect (whether the corridor's walls are smoke partitions), and Gordium has no mark for it in the model yet; existing change of use not measured (or not usable)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 50 in the model. [ShowElements]
-  3. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+  2. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
 THE LAW'S WORDS:
   "16.3.6 Corridors. Every interior corridor shall be constructed of walls having not less than a 1-hour fire resistance rating in accordance with Section 8.3, unless otherwise permitted by any of the following:" (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "Corridor protection shall not be required where all spaces normally subject to client occupancy have not less than one door opening directly to the outside or to an exterior exit access balcony or corridor in accordance with 7.5.3." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
   "In buildings protected throughout by an approved, super- vised automatic sprinkler system in accordance with Sec- tion 9.7, corridor walls shall not be required to be rated, provided that such walls form smoke partitions in accor- dance with Section 8.4." (16.3.6, NFPA 101, Life Safety Code, 2012 Edition, PDF p.176)
 ELEMENTS:
-  Element 50
+  not in this model now (not in this model now)
 
 [140 of 190] needs review · Level 1 › CORRIDOR (26) (dead end 12) · Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1) · 1018.1
 WHY: Corridor rating per Table 1018.1: I-4 0 h sprinklered (IBC 1018.1): needs review
@@ -2121,7 +2071,7 @@ HOW FAR: 37.53 ft to spare
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 46
+  not in this model now (not in this model now)
 
 [185 of 190] complies · Level 1 › CORRIDOR (26) (dead end 8) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2): complies
@@ -2129,7 +2079,7 @@ HOW FAR: 41.74 ft to spare
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 47
+  not in this model now (not in this model now)
 
 [186 of 190] complies · Level 1 › CORRIDOR (26) (dead end 9) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2): complies
@@ -2137,7 +2087,7 @@ HOW FAR: 41.74 ft to spare
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 48
+  not in this model now (not in this model now)
 
 [187 of 190] complies · Level 1 › CORRIDOR (26) (dead end 10) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2): complies
@@ -2145,7 +2095,7 @@ HOW FAR: 42.41 ft to spare
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 49
+  not in this model now (not in this model now)
 
 [188 of 190] complies · Level 1 › CORRIDOR (26) (dead end 11) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2): complies
@@ -2153,7 +2103,7 @@ HOW FAR: 42.41 ft to spare
 THE LAW'S WORDS:
   "16.2.5.2 No dead-end corridor shall exceed 20 ft (6100 mm), other than in buildings protected throughout by an approved, supervised automatic sprinkler system in accordance with Sec- tion 9.7, in which case dead-end corridors shall not exceed 50 ft (15 m)." (16.2.5.2, NFPA 101, Life Safety Code, 2012 Edition, PDF p.174)
 ELEMENTS:
-  Element 50
+  not in this model now (not in this model now)
 
 [189 of 190] complies · Level 1 › CORRIDOR (26) (dead end 12) · Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2) · 16.2.5.2
 WHY: Dead-end corridor 20 ft, 50 ft sprinklered (NFPA 16.2.5.2): complies

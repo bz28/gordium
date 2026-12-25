@@ -419,4 +419,3 @@ def test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50(
     rows = [r for r in got["egress"]["rows"] if r["rule"] == "general.bc_1010_1_2_1_direction_of_swing"
             and any(r["name"].endswith(f"({d['name'].split('(')[-1]}") for d in doors)]
     assert rows and not [r for r in rows if r["outcome"] == "fail"]
-

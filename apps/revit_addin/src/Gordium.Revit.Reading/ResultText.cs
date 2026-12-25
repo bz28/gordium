@@ -165,7 +165,11 @@ public static class ResultText
     }
 
     /// <summary>The Revit elements a row is about: a zoning row's <c>objects</c> (the lot and the buildings), an
-    /// egress row's <c>part.id</c>.</summary>
+    /// egress row's <c>part.id</c> as the element's own UniqueId (<see cref="ElementFacts.UidOf"/>: the checker names a
+    /// window's part "&lt;uid&gt; (window)", an escape opening's "&lt;uid&gt; (escape opening)", a sleeping room's
+    /// "&lt;uid&gt; (sleeping room)", a corridor's further dead end "&lt;uid&gt; (dead end 2)", a sketched stair's run
+    /// "&lt;uid&gt;:run2"; GOD-230: none of those is a UniqueId, so
+    /// Show, Select and the selection strip found nothing for them).</summary>
     public static IReadOnlyList<string> Elements(JsonElement raw)
     {
         var ids = new List<string>();
@@ -176,8 +180,8 @@ public static class ResultText
         if (raw.TryGetProperty("part", out var p) && p.ValueKind == JsonValueKind.Object
             && !(p.TryGetProperty("no_element", out var none) && none.ValueKind == JsonValueKind.True)
             && p.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
-            && StairReader.ElementOf(id.GetString()!) is var element && !ids.Contains(element))
-            ids.Add(element);           // a sketched stair's run: the stair element it is one run of
+            && ElementFacts.UidOf(id.GetString()!) is var element && !ids.Contains(element))
+            ids.Add(element);           // a window, escape opening, sleeping room or stair run: its own element
         return ids;
     }
 
@@ -201,6 +205,14 @@ public static class ResultText
                   "known to be every stair (each stair rule needs review for the rest):\n"
                 : $"{what} not read from the model:\n");
             foreach (var w in why)
+                s.Append($"  - {w}\n");
+        }
+        // each "has none" tick set Yes but not used (has_none_held, GOD-223; Revit eval of #695): the lists' say theirs
+        // above, in their own lines; a claim's is here, every reason in full
+        foreach (var t in inside.Ticks.Where(t => !t.Kind.IsList && HasNone.HeldWhy(t) is not null))
+        {
+            s.Append($"\"{t.Kind.Mark.Name}\" is Yes, but isn't used:\n");
+            foreach (var w in t.Conflicts.Concat(t.Blockers))
                 s.Append($"  - {w}\n");
         }
         if (inside.Notes.Count > 0)

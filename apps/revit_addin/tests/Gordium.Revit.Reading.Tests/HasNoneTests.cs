@@ -136,6 +136,58 @@ public sealed class HasNoneTests
             Assert.Contains(MarkingList.Build(model).HasNoneLines, l => l.StartsWith("\"Gordium: This house has no stairs\": Yes, but not read as none while", StringComparison.Ordinal));
     }
 
+    /// <summary>Revit eval of #695: a ramp tick held back by what may be a stair says it of a ramp ("…so Gordium can't
+    /// tell there's no ramp"), never the stairs' "…every stair is read"; the ladders likewise; and the pane's "What wasn't
+    /// read from the model" lists the tick, every reason in full.</summary>
+    [Theory]
+    [InlineData("generic model")]
+    [InlineData("closed workset")]
+    [InlineData("multistory stair")]
+    [InlineData("linked stairs")]
+    public void A_ramp_or_ladder_tick_held_back_says_why_in_its_own_words_and_is_listed_as_not_read(string what)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        house.ProjectMarks[Marks.NoRamps.Guid] = Yes;
+        house.ProjectMarks[Marks.NoShipLadders.Guid] = Yes;
+        house.ProjectMarks[Marks.NoAlternatingTreadDevices.Guid] = Yes;
+        switch (what)
+        {
+            case "generic model": house.StairCandidates.Add(new("gm", "OST_GenericModel", "Ramp Box", "an in-place family")); break;
+            case "multistory stair": house.StairCandidates.Add(new("ms", "OST_MultistoryStairs", "Core", "a multistory stair")); break;
+            case "linked stairs": house.Links.Add(new InteriorLink("l", "Core.rvt", true, null, 0, 0, false, Stairs: 2)); break;
+            default: house.Worksets.Add(new WorksetRecord("w9", "Site", false)); break;
+        }
+        var read = InteriorReader.Read(house.Model());
+        var ramp = Tick(read, HasNone.All.First(k => k.Kind == "ramp"));
+        var ladder = Tick(read, HasNone.All.First(k => k.Kind == "ships_ladder"));
+        Assert.False(ramp.Sent);
+        Assert.NotEmpty(ramp.Blockers);
+        var device = Tick(read, HasNone.All.First(k => k.Kind == "alternating_tread_device"));
+        // every line ends in its own kind's words: what Gordium can't tell, or where one could be
+        foreach (var (t, w) in new[] { (ramp, "ramp"), (ladder, "ship's ladder"), (device, "alternating tread device") })
+        {
+            Assert.NotEmpty(t.Blockers);
+            Assert.All(t.Blockers, b => Assert.True(b.EndsWith($"so Gordium can't tell there's no {w}", StringComparison.Ordinal)
+                                                    || b.Contains($" {w} could be", StringComparison.Ordinal), b));
+        }
+        Assert.All(device.Blockers, b => Assert.DoesNotContain("a alternating", b));
+        Assert.All(ramp.Blockers.Concat(ladder.Blockers), b => Assert.DoesNotContain("stair could be", b));
+        Assert.All(ramp.Blockers.Concat(ladder.Blockers), b => Assert.DoesNotContain(StairReader.EveryStairUnknown, b));
+        if (what == "generic model")
+        {
+            Assert.Contains(ramp.Blockers, b => b.EndsWith("so Gordium can't tell there's no ramp", StringComparison.Ordinal));
+            Assert.Contains(ladder.Blockers, b => b.EndsWith("so Gordium can't tell there's no ship's ladder", StringComparison.Ordinal));
+        }
+        else if (what == "closed workset")
+            Assert.Contains(ramp.Blockers, b => b.Contains("a ramp could be in it", StringComparison.Ordinal));
+        // the stairs' own tick keeps the stairs' words
+        if (what == "generic model")
+            Assert.Contains(StairReader.Blockers(house.Model()), b => b.EndsWith(StairReader.EveryStairUnknown, StringComparison.Ordinal));
+        var inside = ResultText.InsideWords(read);
+        Assert.Contains($"\"{Marks.NoRamps.Name}\" is Yes, but isn't used:\n  - {ramp.Blockers[0]}", inside, StringComparison.Ordinal);
+        Assert.Contains($"\"{Marks.NoShipLadders.Name}\" is Yes, but isn't used:", inside, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void No_guards_needs_every_railing_on_a_stair_read_as_a_handrail()
     {
@@ -203,6 +255,42 @@ public sealed class HasNoneTests
         house.Ramps = [];
         house.Links.Add(new InteriorLink("l", "Site.rvt", true, null, 0, 0, false, Ramps: 1));
         Assert.Contains("holds 1 ramp(s)", Assert.Single(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers));
+    }
+
+    /// <summary>GOD-223: a tick set Yes and held back is sent as <c>has_none_held</c>, its kind and why (the plainest
+    /// reason first, as the pane says it beside the tick), never as a claim; a tick sent, No or not set, isn't; and the
+    /// measuring code reads it as that kind's statement not used, its kind still not read.</summary>
+    [Fact]
+    public void A_tick_held_back_is_sent_with_why_and_never_as_a_claim()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        house.ProjectMarks[Marks.NoRamps.Guid] = Yes;
+        house.ProjectMarks[Marks.NoPatioCovers.Guid] = Yes;               // sent: never held
+        house.ProjectMarks[Marks.NoShipLadders.Guid] = No;                // No: neither
+        Assert.Null(InteriorReader.Read(house.Model()).Interior["has_none_held"]);
+        house.Ramps!.Add(new RampRecord("ramp-1", "Ramp 1:12"));
+        var read = InteriorReader.Read(house.Model());
+        var held = Assert.Single(read.Interior["has_none_held"]!.AsArray())!.AsObject();
+        Assert.Equal("ramp", held["kind"]!.GetValue<string>());
+        Assert.Equal("ramp \"Ramp 1:12\" is drawn", held["why"]!.GetValue<string>());
+        Assert.Equal(HasNone.NotUsed(read.Ticks, null)[Marks.NoRamps.Guid], held["why"]!.GetValue<string>());
+        Assert.DoesNotContain(read.Interior["has_none"]!.AsArray(), e => e!["kind"]!.GetValue<string>() == "ramp");
+        Assert.Equal(["kind", "why"], held.Select(p => p.Key));
+
+        var path = Path.Combine(Path.GetTempPath(), $"gordium_has_none_held_{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, read.Interior.ToJsonString());
+        try
+        {
+            var got = JsonNode.Parse(Env.RunCode(
+                "import json, sys; from model_measurement.interior import measure; m = measure(json.load(open(sys.argv[1]))); " +
+                "print(json.dumps({'unused': m.get('has_none_unused'), 'problems': [p for p in m['problems'] if 'held back' in p]}))", path))!;
+            Assert.Equal("ramp \"Ramp 1:12\" is drawn", got["unused"]!["ramp"]!.GetValue<string>());
+            Assert.Empty(got["problems"]!.AsArray());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     /// <summary>Revit eval 2026-12-15 (U2): a room on a floor more than 4 ft below the door out (Europa's Basement Floor,
