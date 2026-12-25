@@ -71,7 +71,9 @@ internal sealed class Read(RevitModel model)
         {
             case { Mark: GordiumMark.SpotGrade or GordiumMark.FinishedGrade }:
                 var at = e.Location is { IsFinite: true } p ? p
-                    : throw new ReadRefusedException($"the grade marker {e.UniqueId} has no place to read: move it or delete it");
+                    : throw new ReadRefusedException(
+                        $"the grade marker {(NotAStairReadings.RevitId(e.UniqueId) is { } n ? $"with element id {n}" : e.UniqueId)} has no " +
+                        "location Gordium can read: delete it and place it again");
                 (e.Mark == GordiumMark.SpotGrade ? SpotGrades : FinishedGrades).Add((e.UniqueId, at));
                 break;
             case { Kind: ElementKind.LinkInstance }:
