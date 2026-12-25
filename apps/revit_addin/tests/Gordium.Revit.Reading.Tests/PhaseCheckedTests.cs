@@ -173,12 +173,11 @@ public class PhaseCheckedTests
     [Fact]
     public void The_ground_read_from_a_toposolid_is_said_under_the_phase_read()
     {
-        // the words, exact: by type and Revit's id; a topography surface by its id alone; three outcomes said
-        Assert.Equal("The Toposolid (type Finished grade, id 341207) covers the lot, so it isn't counted as a possible " +
-                     "building. Gordium's reading, to confirm: a podium or plinth shaped into it is neither measured nor held " +
-                     "for review. Model such a part with walls, or with floors under the house's walls or roof, so it is " +
-                     "measured with the building; drawn on its own and not marked (a mass, or a floor beside the house), it " +
-                     "isn't measured, and the rules it could change need review.", ResultText.GroundWords(true, "Finished grade", 341207));
+        // the words, exact: by type and Revit's id; a topography surface by its id alone
+        Assert.Equal("The Toposolid (type Finished grade, id 341207) covers the lot, so Gordium doesn't count it as a building. " +
+                     "To confirm: anything shaped into it, such as a podium or plinth, isn't measured for zoning. Model that " +
+                     "with walls, or with floors under the house's walls or roof, so it's measured with the building.",
+                     ResultText.GroundWords(true, "Finished grade", 341207));
         Assert.StartsWith("The topography surface (id 9) covers the lot,", ResultText.GroundWords(false, null, 9), StringComparison.Ordinal);
         Assert.StartsWith("The Toposolid covers the lot,", ResultText.GroundWords(true, null, null), StringComparison.Ordinal);
         var ground = ResultText.GroundWords(true, "Finished grade", 341207);

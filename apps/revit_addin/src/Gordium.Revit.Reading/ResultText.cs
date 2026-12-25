@@ -135,19 +135,19 @@ public static class ResultText
     /// the ground": zoning's grade still comes from the spot grades or the flat ground stated, never from the Toposolid.
     /// Named by its type (Revit giving a Toposolid no name of its own) and Revit's id, which Select by ID finds (review
     /// round 2: a type alone names no one element); no "Ground:" label, which read as the grade's source (review round 2).
-    /// The three outcomes said: a part shaped into it is neither measured nor held; walls or floors under the house's
-    /// are measured; drawn on its own and not marked, held for review (a mass or a slab marked a shed, a porch... is
-    /// measured, one marked a patio holds less: "not marked", review round 2).</summary>
+    /// Short, to be taken in at a glance (the orchestrator, 2026-12-25): what shaped into it isn't checked, and the one
+    /// way to have it measured; what drawn on its own is left out, the pane already says elsewhere. "For zoning": egress
+    /// still reads the Toposolid as the finished ground near windows and doors (GroundReader), so what is shaped into it
+    /// is seen there, as ground (the wording skeptic, 2026-12-25).</summary>
     public static string GroundWords(bool toposolid, string? type, long? id)
     {
         var said = string.Join(", ", new[] { type is { Length: > 0 } t ? $"type {t}" : null,
                                              id is { } n ? $"id {n.ToString(CultureInfo.InvariantCulture)}" : null }
                                          .Where(x => x is not null));
         return $"The {(toposolid ? "Toposolid" : "topography surface")}{(said.Length > 0 ? $" ({said})" : "")} covers the " +
-               "lot, so it isn't counted as a possible building. Gordium's reading, to confirm: a podium or plinth shaped " +
-               "into it is neither measured nor held for review. Model such a part with walls, or with floors under the " +
-               "house's walls or roof, so it is measured with the building; drawn on its own and not marked (a mass, or a " +
-               "floor beside the house), it isn't measured, and the rules it could change need review.";
+               "lot, so Gordium doesn't count it as a building. To confirm: anything shaped into it, such as a podium or " +
+               "plinth, isn't measured for zoning. Model that with walls, or with floors under the house's walls or roof, so " +
+               "it's measured with the building.";
     }
 
     private static string CheckedLine(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy, bool restarted)
