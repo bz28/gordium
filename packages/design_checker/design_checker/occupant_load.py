@@ -97,9 +97,10 @@ SERVED = ("{names} egress{es} through it (1004.2: {their} occupant load adds to 
           + LOAD_STATED)
 # a room others pass through, its load summed with theirs (GOD-130, _passed_loads); its most as _door_bounds works it
 # out: the larger of its rooms at 7 with the floor outside them at 7 and the story's floor averaged at 7, never "up to"
-# the averaged figure (it may be more), and the net rooms' floor outside said too (cold review of #677's merge fixes)
-MOST_AT_7 = ("where 1004.5.1's increase isn't ruled out, at one occupant per 7 sq ft with the story's area outside every "
-             "room at 7 as theirs, or, where higher, the story's whole floor at 7 less the rooms they don't include at "
+# the averaged figure (it may be more), and the net rooms' floor outside said too (cold review of #677's merge fixes);
+# a room whose own factor is denser than 7 (standing space, 5 net) at its own (_door_bounds; its skeptic)
+MOST_AT_7 = ("where 1004.5.1's increase isn't ruled out, at one occupant per 7 sq ft (or a room's own factor where "
+             "denser) with the story's area outside every room at 7 as theirs, or, where higher, the story's whole floor at 7 less the rooms they don't include at "
              "their Table 1004.5 loads; where it is ruled out, at their own factors with, where a gross factor counts "
              "it, the story's area outside every room as theirs")
 PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose every way out passes through it ({must}), "
@@ -115,8 +116,8 @@ PASSED_SAME_READINGS = ("given as two readings ({low}, its own with the rooms wh
                         + "): 1004.2's cumulative occupant load: a rule reading it complies "
                         "only if it complies at the most, fails only if it fails at the least")
 PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: where 1004.5.1's "
-                       "increase isn't ruled out, at one occupant per 7 sq ft with the story's area outside every room "
-                       "at 7, or, where higher, the story's whole floor at 7 less the other rooms at their Table "
+                       "increase isn't ruled out, at one occupant per 7 sq ft (or its own factor where denser) with "
+                       "the story's area outside every room at 7, or, where higher, the story's whole floor at 7 less the other rooms at their Table "
                        "1004.5 loads; where it is ruled out, at its own factor with, where its gross factor counts it, "
                        "the story's area outside every room): a rule reading it complies only if it complies at the most, "
                        "fails only if it fails at the least")   # (review round 5 of #598: the most's cause, said)

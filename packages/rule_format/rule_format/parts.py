@@ -809,7 +809,8 @@ READING_QUESTIONS = {
         "answers": {"at_their_least": "itself and the rooms passing through it, each at its function's factor, at "
                                       "their least",
                     "at_their_most": "the same rooms at their most: where 1004.5.1's increase isn't ruled out, at one "
-                                     "occupant per 7 sq ft with the story's area outside every room at 7, or, where "
+                                     "occupant per 7 sq ft (or a room's own factor where denser) with the story's "
+                                     "area outside every room at 7, or, where "
                                      "higher, the story's whole floor at 7 less the rooms they don't include at their "
                                      "Table 1004.5 loads; where it is ruled out, at their own factors with the story's "
                                      "area outside every room where a gross factor counts it"}},

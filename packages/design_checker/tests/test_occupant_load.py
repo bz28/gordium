@@ -2641,8 +2641,8 @@ def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ru
     assert _values(k, "space_occupant_load") == pytest.approx([10, 200 / 7])
     said = k["not_measured"]["space_occupant_load"]
     assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: where 1004.5.1's "
-                           "increase isn't ruled out, at one occupant per 7 sq ft with the story's area outside every "
-                           "room at 7, or, where higher, the story's whole floor at 7 less the other rooms at their "
+                           "increase isn't ruled out, at one occupant per 7 sq ft (or its own factor where denser) "
+                           "with the story's area outside every room at 7, or, where higher, the story's whole floor at 7 less the other rooms at their "
                            "Table 1004.5 loads; where it is ruled out, at its own factor with, where its gross factor "
                            "counts it, the story's area outside every room)"), said   # every cause, never "up to"
 
@@ -3283,7 +3283,7 @@ def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_pass
     said = k["not_measured"]["space_occupant_load"]
     assert "100.0, the same rooms at their most: where 1004.5.1's increase isn't ruled out" in said, said
     assert ("the story's area outside every room at 7 as theirs, or, where higher, the story's whole floor at 7" in said
-            and "up to" not in said), said
+            and "up to" not in said and "(or a room's own factor where denser)" in said), said   # (o: 5 net, its own)
     assert "every room whose way out may" not in said
     asked = part_rules.question_words([PASSED_SAME_QUESTION])
     assert "the same rooms passing through it" in asked and "may pass" not in asked
