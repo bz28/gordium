@@ -907,7 +907,8 @@ def test_the_reference_adapter_places_a_block_whose_box_covers_no_ground_by_its_
 # ---- the scenes from the Revit reading note (18 on: its section 7, the cases Rhino can draw) ---------------------
 
 NOTE = c.REPO / "docs" / "revit" / "revit_reading_design.md"
-FROM_THE_NOTE = sorted(n for n in SCENES if 18 <= int(n.split("_")[0]) <= 26)   # 27 on: later work (GOD-218)
+LATER = {"27_finished_and_plain_spot_grades"}   # not from the note: GOD-218's spot grades
+FROM_THE_NOTE = sorted(n for n in SCENES if int(n.split("_")[0]) >= 18 and n not in LATER)
 
 
 def _lot_edges(ring, closed=True):
