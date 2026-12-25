@@ -30,7 +30,22 @@ public sealed record CheckChange(string Words, IReadOnlyList<RowChange> Rows, in
 {
     /// <summary>When the check before was made (what "Since 14:32" says), or null when not known.</summary>
     public DateTime? Since { get; init; }
+
+    /// <summary>The laws whose rules didn't run on the newer check (its rules being re-validated, refused, or waiting
+    /// on the rooms), each with why: their results aren't compared, so none is said to have left the check (GOD-222: a
+    /// law held for a few minutes while it was re-validated read "907 rules left the check").</summary>
+    public IReadOnlyList<LawNotRun> NotRun { get; init; } = [];
+
+    /// <summary>The laws that ran on the newer check but not on the check before, each with how many of its rules are in
+    /// the newer one: their results aren't compared either, so none is said to have changed (GOD-222: the check after
+    /// the re-validation read "907 rules changed").</summary>
+    public IReadOnlyList<LawRanAgain> RanAgain { get; init; } = [];
 }
+
+/// <summary>A law that ran on a check but not on the check before (<see cref="CheckChange.RanAgain"/>).</summary>
+/// <param name="Name">Its name ("Egress (NY State Building Code 2025)").</param>
+/// <param name="Rules">How many of its rules are in the newer check.</param>
+public sealed record LawRanAgain(string Name, int Rules);
 
 /// <summary>
 /// Check again with what changed (docs/revit/ui_design_pass.md section 2.4, PR 6): the newer check's rows set
@@ -55,8 +70,17 @@ public static class CheckChanges
         if (after.Stale is not null)
             return new CheckChange($"Not compared with the check at {at}: the model changed while this one ran, so its rows may not be the model's.",
                                    [], 0, Compared: false) { Since = beforeAt };
-        var old = Rows(before);
-        var now = Rows(after);
+        // a law that didn't run in either check: its results aren't compared, it is said apart (GOD-222); its own line
+        // saying it didn't run is one of them (gone once it runs again, never "1 rule left the check")
+        var notRun = after.LawsNotRun;
+        var held = before.LawsNotRun.Select(l => l.Key).Concat(notRun.Select(l => l.Key)).ToHashSet(StringComparer.Ordinal);
+        bool Compared(ResultRow r) => r.Law is not { } law || !held.Contains(law);
+        var old = Rows(before).Where(r => Compared(r.Value)).ToDictionary(r => r.Key, r => r.Value, StringComparer.Ordinal);
+        var allNow = Rows(after);
+        var now = allNow.Where(r => Compared(r.Value)).ToDictionary(r => r.Key, r => r.Value, StringComparer.Ordinal);
+        var ranAgain = before.LawsNotRun.Where(l => notRun.All(n => n.Key != l.Key))
+                             .Select(l => new LawRanAgain(l.Name, allNow.Values.Where(r => r.Law == l.Key).Select(r => r.RuleKey)
+                                                                         .Distinct(StringComparer.Ordinal).Count())).ToList();
         var changes = new List<(RowChange Change, int Rank, int Order)>();
         var said = 0;
         var n = 0;
@@ -79,17 +103,20 @@ public static class CheckChanges
                 changes.Add((new RowChange(id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})")
                              { Rule = o.RuleKey, RuleStays = rulesNow.Contains(o.RuleKey) }, 5, ++n));
         var rows = changes.OrderBy(c => c.Rank).ThenBy(c => c.Order).Select(c => c.Change).ToList();
+        var laws = PaneWords.LawsWords(notRun, ranAgain);
+        var lead = laws.Length == 0 ? "" : laws + ". ";
         if (rows.Count == 0 && said == 0)
-            return new CheckChange($"Nothing changed since the check at {at}.", rows, 0, Compared: true) { Since = beforeAt };
-        var words = rows.Count == 0
+            return new CheckChange($"{lead}Nothing {(laws.Length == 0 ? "" : "else ")}changed since the check at {at}.", rows, 0, Compared: true)
+                   { Since = beforeAt, NotRun = notRun, RanAgain = ranAgain };
+        var words = lead + (rows.Count == 0
             ? $"No verdict changed since the check at {at}"
             : $"{rows.Count} row{(rows.Count == 1 ? "" : "s")} changed since {at}: " + string.Join("; ", rows.Take(Named).Select(c => c.Words))
-              + (rows.Count > Named ? $"; and {rows.Count - Named} more" : "");
+              + (rows.Count > Named ? $"; and {rows.Count - Named} more" : ""));
         if (said > 0)
             words += rows.Count == 0
                 ? $": {said} row{(said == 1 ? "" : "s")} say{(said == 1 ? "s" : "")} something new (figures or reason)"
                 : $". {said} more say{(said == 1 ? "s" : "")} something new with the same verdict";
-        return new CheckChange(words + ".", rows, said, Compared: true) { Since = beforeAt };
+        return new CheckChange(words + ".", rows, said, Compared: true) { Since = beforeAt, NotRun = notRun, RanAgain = ranAgain };
     }
 
     /// <summary>Every row of a check by id, in the worker's order (an id given twice keeps its first).</summary>

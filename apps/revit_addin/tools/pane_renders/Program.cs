@@ -2265,6 +2265,39 @@ internal static class Program
                                   $"{scene}: the line under the verdict says what to do ({said})");
                         });
                     }
+                    // GOD-222: Check again while the Building Code's rules are re-validated, then once they ran again: the line
+                    // under the header (and What changed) names the law and why, never "907 rules left the check" nor, the
+                    // check after, "907 rules changed" (no rule changed: the law was held for a few minutes)
+                    {
+                        var heldAnswer = LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), [BuildingCode],
+                                                     "its rules are being re-validated, run the check again in a few minutes");
+                        var held = ResultRows.Build(heldAnswer, "New Construction", [], null);
+                        var ran = ResultRows.Build(apartment, "New Construction", [], null);
+                        foreach (var (scene, before, beforeLabels, after, afterLabels, says) in new[]
+                                 {
+                                     ("46f_law_not_run_status_apartment", ran, Labels(apartment), held, Labels(heldAnswer),
+                                      "Egress (NY State Building Code 2025) didn't run this time: its rules are being re-validated, run the check again in a few minutes"),
+                                     ("46g_law_ran_again_status_apartment", held, Labels(heldAnswer), ran, Labels(apartment),
+                                      "Egress (NY State Building Code 2025) ran again: it didn't run last time, so its "),
+                                 })
+                            Step(make(theme, []), scene, 900, dark, p =>
+                            {
+                                p.Show(title, when, before, beforeLabels, key: "doc-a");
+                                p.Click();
+                                p.Progress(CheckStage.Reading, when.AddMinutes(9), "doc-a");
+                                p.Progress(CheckStage.Checking, when.AddMinutes(9));
+                                p.Show(title, when.AddMinutes(9), after, afterLabels, key: "doc-a");
+                                Settle(p.View);
+                                var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                var line = shown.Where(t => t.StartsWith("Check done", StringComparison.Ordinal)).ToList();
+                                Console.WriteLine($"{scene}: {string.Join(" | ", line)}");
+                                Check(line.Count == 1 && line[0].Contains(says, StringComparison.Ordinal)
+                                      && !Regex.IsMatch(line[0], @"\d+ rules? (left the check|changed)"),
+                                      $"{scene}: the line under the header says the law didn't run, or ran again, by name ({string.Join(" | ", line)})");
+                                Check(!shown.Any(t => Regex.IsMatch(t, @"\d{3,} (rules?|rows?) (left the check|changed)")),
+                                      $"{scene}: no count of the held law's rules said left or changed anywhere");
+                            });
+                    }
                     // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
                     // review, and the pane asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared
                     // without the architect's click (the check's own read, as InteriorReader gives it)

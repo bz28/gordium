@@ -369,6 +369,51 @@ public sealed class CauseCardsTests
         Assert.Equal("Since 14:32 · 1 rule changed (2 places)", PaneWords.ChangeHeading(CheckChanges.Between(before, At, Answer(Of("d1", "door"), Of("a1", "adu")))!));
     }
 
+    /// <summary>GOD-222: a law that didn't run this time (its rules being re-validated) is said by name with why, its
+    /// results never counted as having left the check; the check after, once it ran again, is said so, its results never
+    /// counted as changed; a zoning line (no law) beside it is compared as ever. Live check of #687: the Building Code
+    /// held for a few minutes read "907 rules left the check", then "907 rules changed".</summary>
+    [Fact]
+    public void A_law_that_didnt_run_is_said_by_name_never_as_its_rules_leaving_or_changing()
+    {
+        const string law = "new_york/new_york_state_building", name = "Egress (NY State Building Code 2025)",
+                     why = "its rules are being re-validated, run the check again in a few minutes";
+        JsonObject Of(string id, string rule, string status = "needs_review") { var i = Item(id, status); i["rule"] = rule; i["law_key"] = law; i["law"] = name; return i; }
+        JsonObject Down() { var i = Item("egress.rules"); i["rule"] = "—"; i["law_key"] = law; i["law"] = name; i["down"] = why; return i; }
+        ResultModel Answer(params JsonObject[] items) =>
+            Model(Parse(Result(new JsonArray(items.Select(i => (JsonNode)i).ToArray()), Group("law:review", items.Select(i => (string)i["id"]!).ToArray()))));
+        var ran = Answer(Item("z", "complies"), Of("e1", "stair"), Of("e2", "door"), Of("e3", "window", "complies"));
+        var held = Answer(Item("z", "complies"), Down());
+        Assert.Equal([new LawNotRun(law, name, why)], held.LawsNotRun);
+        Assert.Empty(ran.LawsNotRun);
+
+        var notRun = CheckChanges.Between(ran, At, held)!;
+        Assert.Empty(notRun.Rows);
+        Assert.Equal($"{name} didn't run this time: {why}. Nothing else changed since the check at 14:32.", notRun.Words);
+        Assert.Equal($"Check done · {name} didn't run this time: {why}", CheckWords.Checked(notRun));
+        Assert.Equal($"Since 14:32 · {name} didn't run this time: {why}", PaneWords.ChangeHeading(notRun));
+        Assert.Equal(notRun.Words, PaneWords.ChangeWords(notRun, factsChanged: true));   // never "No result changed"
+
+        var back = CheckChanges.Between(held, At, ran)!;
+        Assert.Empty(back.Rows);
+        Assert.Equal($"Check done · {name} ran again: it didn't run last time, so its 3 rules aren't compared", CheckWords.Checked(back));
+        Assert.StartsWith($"{name} ran again: it didn't run last time, so its 3 rules aren't compared. Nothing else changed", back.Words);
+
+        // a zoning change beside it is still said, the law apart
+        var zoningToo = CheckChanges.Between(ran, At, Answer(Item("z", "does_not_comply"), Down()))!;
+        Assert.Equal(["z"], zoningToo.Rows.Select(r => r.Id));
+        Assert.Equal($"Check done · 1 rule changed · {name} didn't run this time: {why}", CheckWords.Checked(zoningToo));
+        Assert.StartsWith($"{name} didn't run this time: {why}. 1 row changed since 14:32: z: complies → does not comply", zoningToo.Words);
+        // held on both checks: nothing of it compared, said again as not run
+        Assert.Equal($"Check done · {name} didn't run this time: {why}", CheckWords.Checked(CheckChanges.Between(held, At, held)));
+        // one rule back: said in the singular
+        Assert.Equal($"{name} ran again: it didn't run last time, so its 1 rule isn't compared",
+                     PaneWords.LawsWords([], [new LawRanAgain(name, 1)]));
+        // a law whose rules both checks ran is compared as ever
+        Assert.Equal("Check done · 1 rule changed", CheckWords.Checked(CheckChanges.Between(ran, At,
+            Answer(Item("z", "complies"), Of("e1", "stair", "complies"), Of("e2", "door"), Of("e3", "window", "complies")))));
+    }
+
     /// <summary>Never a change the worker didn't send: a stale before (only its colours grey) is the same verdicts;
     /// an answer stale when it arrives isn't compared; new and gone rows are said as such; a status word the add-in
     /// doesn't know is said in the row's own words, never "now complies"; past three, "and N more".</summary>
