@@ -4033,6 +4033,26 @@ internal static class Program
                                   $"40e {tag}: every filter button inside the pane ({chips.Count})");
                             CalmChecks(p, rows, $"40e {tag}", rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply));
                         }, width: 240);
+                        // GOD-244: "How it was checked" open, without and with the Toposolid read as the lot's ground,
+                        // said under the phase read as Gordium's reading to confirm (the four-unit only: one pair)
+                        if (tag == "apartment")
+                            foreach (var (shot, ground) in new[] { ("40h_how_checked_no_ground", (string?)null),
+                                                                   ("40h_how_checked_ground_read", ResultText.GroundWords(true, "Finished grade")) })
+                                Step(make(theme, []), $"{shot}_{tag}", 900, dark, p =>
+                                {
+                                    var said = ResultRows.Build(answer, "New Construction", [], null, ground: ground) with { Views = rows.Views };
+                                    p.Show(title, when, said, labels);
+                                    p.Toggle(CalmPane.DetailsKey);
+                                    ScrollToItem(p.View, i => i is DetailsTopItem);
+                                    var how = FindAll<Expander>(p.View).FirstOrDefault(x => Equals(x.Header, DetailsEntry.HowCheckedWords));
+                                    if (how is not null)
+                                        how.IsExpanded = true;
+                                    ScrollToItem(p.View, i => i is FoldItem f && f.Title == DetailsEntry.HowCheckedWords);
+                                    var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(t => t.Text).ToList();
+                                    Check(how is not null, $"40h {tag}: the How it was checked fold is there");
+                                    Check(shown.Any(t => t.Contains("Ground: the Toposolid", StringComparison.Ordinal)) == (ground is not null),
+                                          $"40h {tag}: the ground read is said exactly when one was ({ground is not null})");
+                                });
                         Step(make(theme, []), $"40c_details_open_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);

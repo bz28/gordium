@@ -293,7 +293,7 @@ public static class ResultRows
 {
     /// <summary>The whole panel: the worker's state and counts, and its groups with every row (none ever cut).</summary>
     public static ResultModel Build(CheckResult result, string? phase, IReadOnlyList<string> options, InteriorReadResult? inside,
-                                    string? street = null, string? phaseWhy = null)
+                                    string? street = null, string? phaseWhy = null, string? ground = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(options);
@@ -303,7 +303,7 @@ public static class ResultRows
             g.Lines.Count == 0 ? g.Items.Select(id => rows[id]).ToList() : [],
             g.Lines.Select(l => new ResultLine(l.Title, ToneOf(l.Status, l.StatusWord), l.Folded,
                                                l.Items.Select(id => rows[id]).ToList())).ToList())).ToList();
-        return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street, phaseWhy, result.AfterRestart),
+        return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street, phaseWhy, result.AfterRestart, ground),
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
             PhaseRead = phase,

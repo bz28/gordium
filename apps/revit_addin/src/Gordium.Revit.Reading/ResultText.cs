@@ -68,14 +68,15 @@ public static class ResultText
     /// <param name="street">The street line the check was sent with, in words (ProjectPrepared.Street): named in
     /// <see cref="ResultWords.Checked"/>, so a wrong edge picked is seen.</param>
     /// <param name="phaseWhy">Why the phase checked is the one it is (ProjectPrepared.PhaseWhy), or null.</param>
+    /// <param name="ground">The ground read from a Toposolid, in words (ProjectPrepared.GroundRead), or null.</param>
     public static ResultWords Format(CheckResult result, string? phase, IReadOnlyList<string> options, InteriorReadResult? inside,
                                      Func<string, string?>? element = null, int maxOtherRows = 30, string? street = null,
-                                     string? phaseWhy = null)
+                                     string? phaseWhy = null, string? ground = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(options);
         var headline = Headline(result);
-        var checkedWords = CheckedWords(phase, options, street, phaseWhy, result.AfterRestart);
+        var checkedWords = CheckedWords(phase, options, street, phaseWhy, result.AfterRestart, ground);
         var rows = result.Items.ToDictionary(i => i.Id, StringComparer.Ordinal);
         var budget = maxOtherRows;
         var main = new StringBuilder();
@@ -117,9 +118,24 @@ public static class ResultText
     /// line; and, for an answer from a checker restarted for this check (<paramref name="restarted"/>: Gordium's files
     /// changed on disk, GOD-189), <see cref="CheckerRestart.Done"/>.</summary>
     public static string CheckedWords(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy = null,
-                                      bool restarted = false)
+                                      bool restarted = false, string? ground = null)
     {
         ArgumentNullException.ThrowIfNull(options);
+        return CheckedLine(phase, options, street, phaseWhy, restarted) + (ground is null ? "" : "\n" + ground);
+    }
+
+    /// <summary>Details' line for a Toposolid (or older topography surface) read as the lot's ground and so not counted
+    /// as a possible building (<see cref="ReadResult.GroundRead"/>; GOD-244), as Gordium's reading for the architect to
+    /// confirm, with how to have a part counted: a Floor is a building category (read with the building, or left out as
+    /// a site slab) and a Mass a family (left out as an object that could be a building), so each is read as one
+    /// (ElementReader).</summary>
+    public static string GroundWords(bool toposolid, string? name) =>
+        $"Ground: the {(toposolid ? "Toposolid" : "topography surface")}{(name is { Length: > 0 } ? $" \"{name}\"" : "")} was read as the lot's " +
+        "ground, not as a possible building. Gordium's reading, to confirm: if part of it is a building, such as a podium " +
+        "or a plinth, model that part as a floor or a mass.";
+
+    private static string CheckedLine(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy, bool restarted)
+    {
         return "Checked: " + (phase is null ? "the model (it has no phases)"
                               : PhaseWords(phase) + (phaseWhy is null ? "" : $" ({phaseWhy})")) + "; design options: " +
                (options.Count == 0 ? "the main model (no design options)" : "the main model and " + string.Join(", ", options)) +

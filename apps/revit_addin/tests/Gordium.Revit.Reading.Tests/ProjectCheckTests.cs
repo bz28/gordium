@@ -75,6 +75,28 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         return (prepared, await ProjectCheck.SendAsync(client, prepared.Request!));
     }
 
+    /// <summary>GOD-244: a Toposolid covering the lot, read as its ground, is carried from the reader to the check
+    /// prepared, so Details says it; none without one.</summary>
+    [Fact]
+    public async Task The_ground_read_from_a_toposolid_is_carried_to_the_check()
+    {
+        var (house, outside) = Project("1_ranch_compliant");
+        var client = await worker.RunningAsync();
+        var plain = await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client), place: Here);
+        Assert.Null(plain.GroundRead);
+        var f = new FakeRevit(outside.InternalToShared);
+        var topo = new RevitElement
+        {
+            UniqueId = "uid-topo", BuiltInCategory = "OST_Toposolid", Category = "Toposolid", Kind = ElementKind.Toposolid,
+            Name = "Finished grade", Geometry = [f.Prism([(-5, -5), (65, -5), (65, 125), (-5, 125)], -3, 0)],
+        };
+        topo = topo with { BoundingBox = FakeRevit.BoxOf(topo.Geometry!) };
+        var read = await ProjectCheck.PrepareAsync(outside with { Elements = [.. outside.Elements, topo] }, house.Model(),
+                                                   new WorkerLeftOut(client), place: Here);
+        Assert.Empty(read.Missing);
+        Assert.Equal(ResultText.GroundWords(true, "Finished grade"), read.GroundRead);
+    }
+
     /// <summary>GOD-12 item 4: a house use with Group A-1 (the two disagree, so no book is decided) is asked again on
     /// every check; the checker's headline says to correct one ("Correct the use or the occupancy group: they disagree"),
     /// and with the field already set the question shows the checker's reason under it. Asking again is right: it is

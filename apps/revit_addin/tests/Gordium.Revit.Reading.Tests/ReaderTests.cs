@@ -581,6 +581,24 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Empty(Ids(site, "unsent"));
     }
 
+    [Fact]
+    public async Task The_ground_read_from_a_toposolid_is_said_as_a_reading_to_confirm()
+    {
+        // GOD-244: the architect is told what wasn't counted as a possible building, by its name, and how to have a part
+        // of it counted; a topography surface is said as one; none read as the ground (a pad, two grounds over each
+        // other, one marked context), no words
+        var named = Topo("topo", Rect(-5, -5, 65, 125)) with { Name = "Finished grade" };
+        Assert.Equal("Ground: the Toposolid \"Finished grade\" was read as the lot's ground, not as a possible building. " +
+                     "Gordium's reading, to confirm: if part of it is a building, such as a podium or a plinth, model that " +
+                     "part as a floor or a mass.", (await ReadAsync(House(named))).GroundRead);
+        var surface = FakeRevit.Part("old", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Name = "" };
+        Assert.StartsWith("Ground: the topography surface was read as the lot's ground", (await ReadAsync(House(surface))).GroundRead);
+        Assert.Null((await ReadAsync(House(Topo("pad", Rect(10, 25, 50, 85))))).GroundRead);
+        Assert.Null((await ReadAsync(House(Topo("a", Rect(-5, -5, 65, 125)), Topo("b", Rect(-5, -5, 65, 125), z0: -6, z1: -3)))).GroundRead);
+        var context = FakeRevit.Part("ctx", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Mark = GordiumMark.Context };
+        Assert.Null((await ReadAsync(House(context))).GroundRead);
+    }
+
     [Theory]
     // a long diagonal berm, an L-shaped planter and a path round the lot: each box spans the lot, but each covers little of it
     [InlineData("berm", new double[] { -5, -5, 15, -5, 65, 125, 45, 125 })]
