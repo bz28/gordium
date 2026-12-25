@@ -1554,8 +1554,8 @@ def ground_not_finished(facts: dict) -> str | None:
     ground after completion of any change in contour": ground as it is now is finished only where nothing will change
     it, which only the architect knows. So existing ground (grade_is existing) never decides, and spot grades or
     terrain decide only where stated finished: grade_is finished (Rhino's "No regrading near the house", a regrade),
-    or Revit's "Finished spot grades" (grade_from finished_spots). Revit's plain "Spot grades" send no grade_is: they
-    are the ground as it is (docs/decisions/2026-11-25_story_facts_from_the_model.md; routes.story_place reads them
+    or Revit's "Finished spot grades" (grade_from finished_spots). Revit's plain "Spot grades" send grade_is only where
+    "Gordium: Spot grades are finished ground" is answered (GOD-218; blank: none): unanswered they are the ground as it is (docs/decisions/2026-11-25_story_facts_from_the_model.md; routes.story_place reads them
     so), and wait for the architect's word (GOD-206: a 30 ft box on them passed). Flat ground stated with its
     elevation (grade_elevation, "the ground level heights are measured from", README) is the architect's own grade
     plane: it decides."""

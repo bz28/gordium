@@ -46,7 +46,7 @@ def test_the_words_for_ground_not_from_spot_grades_name_no_spot_grades_or_add_in
     assert "terrain" not in spots                      # reached only from spot grades (round 5)
     assert "Gordium can't tell these spot grades are the finished ground, so height and stories need review. In " \
            "Project details, answer \"Spot grades are the finished ground (no regrading near the house)\" Yes (the " \
-           "mark \"Gordium: Spot grades are finished ground\"), or choose Finished spot grades and place them" in spots
+           "mark \"Gordium: Spot grades are finished ground\"), or choose \"Finished spot grades\" and place them" in spots
 
 
 @pytest.mark.parametrize("finished", [{"grade_from": "finished_spots"}, {"grade_from": "spot", "grade_is": "finished"},
@@ -64,7 +64,13 @@ def test_existing_ground_keeps_its_own_reason():
     assert ground_not_finished(f) == stop("existing_spots")
     m = measure(site(), f)
     assert m["building_height"]["reason"] == stop("existing_spots")
-    assert "No regrading near the house\"" not in stop("existing_spots")
+    # round 2: Rhino's unticked spot ground sends these same facts (host_core.facts.ground_facts), so the words name
+    # each host's own control, each quoted whole, never one host's alone
+    assert 'in Rhino, tick "No regrading near the house"' in stop("existing_spots")
+    assert 'in Revit, answer "Spot grades are the finished ground (no regrading near the house)" Yes' in stop("existing_spots")
+    from design_checker.host_core.facts import ground_facts
+    rhino_spots = ground_facts({"ground": {"kind": "spots"}, "no_regrading": False}, 0.0, flat=False)
+    assert ground_not_finished({**FACTS, **SPOT_GROUND, **rhino_spots}) == stop("existing_spots")
     rhino = {**FACTS, **SPOT_GROUND, "grade_from": "terrain", "grade_is": "existing"}
     assert ground_not_finished(rhino) == stop("existing_grade")
 

@@ -390,9 +390,9 @@ public static class Marks
         "Gordium: Ground from", new("aa4ea7e3-5a41-48da-b6a8-979f3dfb3e5c"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.grade_from",
         "Which of Gordium's spot-grade markers give the ground: " + string.Join(" or ", GroundWords.Select(w => w.Word)) +
-        ". Place them from Gordium's Project details (More facts, Lot and site: Place spot grades), clicking the Toposolid " +
-        "just outside each wall. Spot grades are the ground as it is; say whether they are the finished ground with " +
-        "Gordium: Spot grades are finished ground. Blank: no ground is sent, so building height and stories need review " +
+        ". Place them from Gordium's Project details (More facts, Lot and site: \"Place spot grades\"), clicking the Toposolid " +
+        "around the building. Spot grades are the ground as it is; say whether they are the finished ground with " +
+        "\"Gordium: Spot grades are finished ground\". Blank: no ground is sent, so building height and stories need review " +
         "(a Toposolid isn't read for zoning yet).");
 
     /// <summary>Whether the plain spot grades (Ground from: Spot grades) are the finished ground, nothing near the house

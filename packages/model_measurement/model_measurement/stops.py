@@ -95,17 +95,20 @@ STOPS = {
     # each tick or question named whole, in quotes, as the host shows it (#661, GOD-164): Rhino's tick
     "existing_grade":"measured from existing grade; the code's grade plane is finished ground level (§325-3): tick "
                       "\"No regrading near the house\", or set the finished ground",
-    # Revit's plain spot grades stated not finished (GOD-218): its own question and mark, never Rhino's tick
+    # spot grades stated not finished: Rhino's unticked spot ground and Revit's No send the same facts (grade_from spot,
+    # grade_is existing; review round 2), so the words name each host's own control, quoted whole
     "existing_spots": "measured from existing grade (spot grades stated not the finished ground); the code's grade "
-                      "plane is finished ground level (§325-3), so height and stories need review. In Project "
-                      "details, answer \"Spot grades are the finished ground (no regrading near the house)\" Yes (the mark \"Gordium: Spot grades are "
-                      "finished ground\"), or choose Finished spot grades and place them (Place finished spot grades)",
+                      "plane is finished ground level (§325-3), so height and stories need review. Where nothing will "
+                      "be regraded near the house, say so: in Rhino, tick \"No regrading near the house\"; in Revit, "
+                      "answer \"Spot grades are the finished ground (no regrading near the house)\" Yes in Project "
+                      "details (the mark \"Gordium: Spot grades are finished ground\"). Else set the finished ground "
+                      "(in Revit, choose \"Finished spot grades\" and place them: \"Place finished spot grades\")",
     "spots_not_finished": "measured from ground not stated as finished (spot grades as they are); the "
                           "code's grade plane is finished ground level (§325-3): Gordium can't tell these spot grades "
                           "are the finished ground, so height and stories need review. In Project details, answer "
                           "\"Spot grades are the finished ground (no regrading near the house)\" Yes (the mark \"Gordium: "
-                          "Spot grades are finished ground\"), or choose Finished spot grades and place them (Place "
-                          "finished spot grades)",
+                          "Spot grades are finished ground\"), or choose \"Finished spot grades\" and place them "
+                          "(\"Place finished spot grades\")",
     # the same for terrain or ground whose source isn't said (facts files, the API): no add-in to name
     "ground_not_stated_finished": "measured from ground not stated as finished (terrain or ground as it is); the "
                                   "code's grade plane is finished ground level (§325-3): Gordium can't tell this "

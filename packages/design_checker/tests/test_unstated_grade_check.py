@@ -58,6 +58,12 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
     # round 2: Revit's finished spot grades are markers of their own, not a word on the existing ones
     assert any(MARKERS in n for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
     assert not any("place Gordium's" in n or "GOD-" in n for n in plain["notes"]), plain["notes"]
+    # round 2: stated existing (Rhino unticked, or Revit's No: the same facts), the note names both hosts' controls
+    existing = start(model, {**facts, "grade_from": "spot", "grade_is": "existing", "grade_points": spots})
+    said = [n for n in existing["notes"] if "drawn on the ground as it is" in n]
+    assert said and all('tick "No regrading near the house" (Rhino)' in n and
+                        'answer "Spot grades are the finished ground (no regrading near the house)" Yes' in n
+                        for n in said), existing["notes"]
     stated = start(model, {**facts, "grade_from": "spot", "grade_is": "finished", "grade_points": spots})
     assert stated["floors"] and not any("not stated as finished" in n for n in stated["notes"]), stated["notes"]
     # round 5: terrain through a facts file or the API: words of its own, naming no spot grades or add-in
@@ -69,7 +75,8 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
 
 MARKERS = "Gordium can't tell these spot grades are the finished ground"
 # GOD-218 PR 2: the two things the architect can now do in Revit, named by the words they see in Project details
-SAY = ('answer "Spot grades are the finished ground (no regrading near the house)" Yes', "place them (Place finished spot grades)")
+SAY = ('answer "Spot grades are the finished ground (no regrading near the house)" Yes',
+       'choose "Finished spot grades" and place them ("Place finished spot grades")')
 
 
 def test_the_advice_says_only_what_the_architect_can_do_today():
