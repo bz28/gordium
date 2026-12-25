@@ -41,8 +41,8 @@ internal static class GradeMarkers
         SpotGrades.Ground.Any(name => Enum.TryParse<BuiltInCategory>(name, out var c)
                                       && new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Any(e => !e.ViewSpecific));
 
-    /// <summary>Revit's pick of the ground until Esc, each click a marker of <paramref name="kind"/> at the point Revit
-    /// gives on what was clicked (its elevation the ground's), drawn at once in its own transaction inside one group,
+    /// <summary>Revit's pick of the ground until Esc, each click a marker of <paramref name="kind"/> at the plan point
+    /// clicked, at the top of the clicked ground there (its own triangles: SpotGrades.TopAt), drawn at once in its own transaction inside one group,
     /// assimilated at the end: one undo step for the session. How many were placed (0: the group rolled back, nothing
     /// changed). The pane's picking card says what Revit waits for.</summary>
     internal static int PlaceByPicks(UIDocument ui, SpotKind kind, Dictionary<string, object?> log)
@@ -52,6 +52,7 @@ internal static class GradeMarkers
         var checkedModel = PhasesAndOptions(doc);
         var filter = new GroundOnly(checkedModel);
         List<GroundRecord>? grounds = null;     // read at the first click, once a session
+        var refused = new List<string>();
         using var group = new TransactionGroup(doc, SpotGrades.UndoName(kind, 1));
         group.Start();
         ResultsPane.Picking(true, SpotGrades.PickCard(kind));
@@ -70,12 +71,14 @@ internal static class GradeMarkers
                 }
                 if (picked?.GlobalPoint is not { } at)
                 {
+                    refused.Add("no point from Revit");
                     ResultsPane.Say(SpotGrades.NoPoint);
                     continue;
                 }
+                var on = doc.GetElement(picked);
                 // never ground a regrading demolished, nor ground in an option the check doesn't read (review round 4: a
                 // view showing demolished elements lets a click land on the existing Toposolid)
-                if (doc.GetElement(picked) is { } on
+                if (on is not null
                     && !SpotGrades.Clickable(checkedModel, RevitRead.Id(on.DemolishedPhaseId), RevitRead.Id(on.DesignOption?.Id)))
                 {
                     ResultsPane.Say(SpotGrades.NotChecked);
@@ -88,23 +91,23 @@ internal static class GradeMarkers
                     ResultsPane.Say(two);
                     continue;
                 }
-                // the point is on the face clicked: a side, a section's cut face or an underside gives one below the
-                // ground's top, so only the top is taken (review round 1); a face Revit can't say is refused too
-                if (UpOf(doc, picked, at) is not { } up)
+                // the ground's elevation from its own triangles, the ones the check reads (live check, 2026-12-25: the
+                // clicked face wasn't found from the reference, so every click was refused; a plan click's Z may be the
+                // view's cut height, never the ground): the top of the clicked ground over the plan point clicked, so a
+                // side, cut face or underside click is placed at the top above it, never low
+                var record = grounds?.FirstOrDefault(g => g.UniqueId == on?.UniqueId);
+                if (SpotGrades.TopAt(record, at.X, at.Y) is not { } top)
                 {
-                    ResultsPane.Say(SpotGrades.NoPoint);
+                    refused.Add(FormattableString.Invariant($"({at.X:0.###}, {at.Y:0.###}, {at.Z:0.###}) on {on?.UniqueId}: {(record is null ? "ground not read" : record.Triangles is null ? "ground's triangles not read" : "no triangle there")}"));
+                    ResultsPane.Say(SpotGrades.NoTop);
                     continue;
                 }
-                if (!SpotGrades.IsTop(up))
-                {
-                    ResultsPane.Say(SpotGrades.NotTheTop);
-                    continue;
-                }
+                var spot = new XYZ(at.X, at.Y, top);
                 using var t = new Transaction(doc, SpotGrades.UndoName(kind, 1));
                 t.Start();
-                var ds = Place(doc, at, kind);
+                var ds = Place(doc, spot, kind);
                 if (t.Commit() == TransactionStatus.Committed)
-                    placed.Add(FormattableString.Invariant($"{ds.UniqueId} at ({at.X:0.###}, {at.Y:0.###}, {at.Z:0.###}) on {doc.GetElement(picked)?.Category?.BuiltInCategory}, face up {up:0.###}"));
+                    placed.Add(FormattableString.Invariant($"{ds.UniqueId} at ({spot.X:0.###}, {spot.Y:0.###}, {spot.Z:0.###}) on {on?.Category?.BuiltInCategory} {on?.UniqueId}, clicked at z {at.Z:0.###}"));
             }
         }
         finally
@@ -119,20 +122,8 @@ internal static class GradeMarkers
             }
         }
         log["spots_placed"] = placed;
+        log["clicks_refused"] = refused;
         return placed.Count;
-    }
-
-    /// <summary>The Z of the clicked face's normal at <paramref name="at"/> (1: level ground, facing up), or null where
-    /// the reference holds no face. An older topography surface is a mesh, one sheet with no sides or underside: its
-    /// point is on its top, taken as level (review round 2: refused, it could never be clicked).</summary>
-    private static double? UpOf(Document doc, Reference picked, XYZ at)
-    {
-        var geometry = doc.GetElement(picked)?.GetGeometryObjectFromReference(picked);
-        if (geometry is Mesh)
-            return 1.0;
-        if (geometry is not Face face || face.Project(at) is not { } on)
-            return null;
-        return face.ComputeNormal(on.UVPoint).Normalize().Z;   // Toposolids, topography and floors: faces in the model's own coordinates
     }
 
     /// <summary>Lets a pick land only on the ground the check reads (SpotGrades.Ground's categories, never demolished

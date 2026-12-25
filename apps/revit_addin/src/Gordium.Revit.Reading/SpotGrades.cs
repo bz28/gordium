@@ -178,16 +178,25 @@ public static class SpotGrades
             ? $"Not placed: {why}. Demolish the ground that isn't finished, or make a pad on the terrain a subdivision of it (Toposolid, Subdivide), then click again."
             : null;
 
-    /// <summary>A click on a side, cut or underside face (its point below the ground's top): refused, never placed low.</summary>
-    public const string NotTheTop = "That click was on a side or cut face, below the ground's top: click the top surface, in a plan or 3D view.";
+    /// <summary>A click on a ground whose surface Gordium couldn't read there (its triangles not read, or none under
+    /// the point clicked).</summary>
+    public const string NoTop = "Gordium couldn't read that ground's surface there: click inside the Toposolid's edge, or check the Revit log (clicks_refused).";
 
-    /// <summary>The least upward part of a clicked face's normal (its Z, of 1) taken as the ground's top: 0.1 is a slope
-    /// up to about 84 degrees from level, so any graded ground is taken and a vertical side (0), a section's cut face or
-    /// an underside (below 0) never is.</summary>
-    public const double TopFaceLeastUp = 0.1;
-
-    /// <summary>Whether a clicked face whose normal there has this Z is the ground's top (<see cref="TopFaceLeastUp"/>).</summary>
-    public static bool IsTop(double normalZ) => normalZ >= TopFaceLeastUp;
+    /// <summary>The elevation of <paramref name="ground"/>'s top over (<paramref name="x"/>, <paramref name="y"/>)
+    /// (internal coordinates, feet): the highest of its triangles there, as the reader reads the ground
+    /// (GroundReader.Height); null where it has no triangles read, or none lies over the point. Never the click's own Z,
+    /// which in a plan view may be the view's cut height, and on a side or underside face lies below the top (live check
+    /// 2026-12-25; review round 1).</summary>
+    public static double? TopAt(GroundRecord? ground, double x, double y)
+    {
+        if (ground?.Triangles is not { Count: > 0 } triangles)
+            return null;
+        double? top = null;
+        foreach (var t in triangles)
+            if (GroundReader.Height(t.A, t.B, t.C, new P2(x, y)) is { } z && (top is null || z > top))
+                top = z;
+        return top;
+    }
 
     /// <summary>Nothing to click: a project with no Toposolid or topography surface.</summary>
     public const string NoSurface = "Draw the ground first (a Toposolid), then place the spot grades on it: Gordium reads each one's elevation from what you click.";

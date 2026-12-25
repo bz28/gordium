@@ -118,17 +118,43 @@ public sealed class SpotGradesTests
         Assert.NotEqual(SpotGrades.MarkerName(SpotKind.Plain), SpotGrades.MarkerName(SpotKind.Finished));
     }
 
-    /// <summary>Review round 1: Revit's point is on the face clicked; a side, a section's cut face or an underside is
-    /// below the ground's top, and is refused. Graded ground, however steep, is taken.</summary>
-    [Theory]
-    [InlineData(1.0, true)]          // level
-    [InlineData(0.707, true)]        // a 1:1 slope
-    [InlineData(0.1, true)]          // about 84 degrees: the steepest taken
-    [InlineData(0.05, false)]
-    [InlineData(0.0, false)]         // a vertical side, a section's cut face
-    [InlineData(-1.0, false)]        // an underside
-    public void Only_the_grounds_top_face_is_taken(double normalZ, bool taken) =>
-        Assert.Equal(taken, SpotGrades.IsTop(normalZ));
+    /// <summary>Live check 2026-12-25 (every click on the twelve-unit's Toposolid was refused, the clicked face not
+    /// found from Revit's reference): the marker's elevation is the top of the clicked ground's own triangles over the
+    /// plan point clicked, never the click's Z (a plan view's cut height; a side, cut face or underside, below the
+    /// top: review round 1).</summary>
+    [Fact]
+    public void A_marker_sits_on_the_top_of_the_ground_clicked()
+    {
+        // a Toposolid 2 ft thick, top sloping from 100 at x = -50 to 110 at x = 50, its underside flat at 98
+        static Xyz T(double x, double y) => new(x, y, 105 + x / 10);
+        var tri = new List<GroundTriangle>
+        {
+            new(T(-50, -50), T(50, -50), T(50, 50)), new(T(-50, -50), T(50, 50), T(-50, 50)),           // top
+            new(new Xyz(-50, -50, 98), new Xyz(50, 50, 98), new Xyz(50, -50, 98)),                      // underside
+            new(new Xyz(-50, -50, 98), new Xyz(-50, 50, 98), new Xyz(50, 50, 98)),
+            new(new Xyz(50, -50, 98), new Xyz(50, 50, 98), T(50, 50)),                                  // a side: no plan area
+        };
+        var ground = new GroundRecord("topo", "Toposolid", "Grassland - 16\"", tri);
+        Assert.Equal(105.0, SpotGrades.TopAt(ground, 0, 0)!.Value, 6);       // the top, whatever the click's Z
+        Assert.Equal(109.0, SpotGrades.TopAt(ground, 40, -10)!.Value, 6);
+        Assert.Null(SpotGrades.TopAt(ground, 60, 0));                         // past its edge
+        Assert.Null(SpotGrades.TopAt(ground with { Triangles = null }, 0, 0)); // triangles not read
+        Assert.Null(SpotGrades.TopAt(null, 0, 0));                            // the clicked element not among the grounds
+    }
+
+    /// <summary>The pick's wiring (needs Revit, so pinned on its source): the marker is placed at TopAt, never at the
+    /// click's own point, and no face is looked up from Revit's reference.</summary>
+    [Fact]
+    public void The_pick_places_at_the_grounds_top_not_the_click()
+    {
+        var marks = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "GradeMarkers.cs"));
+        var pick = marks[marks.IndexOf("PlaceByPicks(", StringComparison.Ordinal)..marks.IndexOf("class GroundOnly", StringComparison.Ordinal)];
+        Assert.Contains("SpotGrades.TopAt(record, at.X, at.Y)", pick, StringComparison.Ordinal);
+        Assert.Contains("Place(doc, spot, kind)", pick, StringComparison.Ordinal);
+        Assert.DoesNotContain("Place(doc, at, kind)", pick, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetGeometryObjectFromReference", marks, StringComparison.Ordinal);
+        Assert.Contains("log[\"clicks_refused\"]", pick, StringComparison.Ordinal);
+    }
 
     /// <summary>Review round 1: the row counts only the markers the check reads (SiteReader.InDesignChecked): never
     /// one demolished, nor one in a design option the check doesn't look at.</summary>
@@ -213,7 +239,7 @@ public sealed class SpotGradesTests
         var pick = marks[marks.IndexOf("PlaceByPicks(", StringComparison.Ordinal)..marks.IndexOf("class GroundOnly", StringComparison.Ordinal)];
         Assert.Contains("SpotGrades.NotChecked", pick, StringComparison.Ordinal);
         Assert.Contains("SpotGrades.TwoGrounds(", pick, StringComparison.Ordinal);
-        Assert.True(pick.IndexOf("SpotGrades.TwoGrounds(", StringComparison.Ordinal) < pick.IndexOf("Place(doc, at, kind)", StringComparison.Ordinal));
+        Assert.True(pick.IndexOf("SpotGrades.TwoGrounds(", StringComparison.Ordinal) < pick.IndexOf("Place(doc, spot, kind)", StringComparison.Ordinal));
         Assert.Contains("SpotGrades.InOption", File.ReadAllText(Path.Combine(addin, "SetupFlow.cs")), StringComparison.Ordinal);
         Assert.Contains("!GradeMarkers.Is(e)", File.ReadAllText(Path.Combine(addin, "RevitPhases.cs")), StringComparison.Ordinal);
     }
