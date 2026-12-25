@@ -165,7 +165,14 @@ public static class SpotGrades
                                     "elevation. Place them around the building: one beyond each corner, at least 6 ft out both ways from its " +
                                     "outermost edge, roof overhangs and balconies included (the Building Code's height reads the " +
                                     "ground 6 ft out), and one within 2 ft of each wall " +
-                                    "(Ithaca zoning reads those). Floors, decks and patios aren't the ground; click outside the building.";
+                                    "(Ithaca zoning reads those). Floors, decks and patios aren't the ground; click outside the building. " +
+                                    MarkerHeight;
+
+    /// <summary>What a marker's own height counts for: nothing. Each check re-takes it from the ground under the
+    /// marker (SiteReader.MarkerHeights), so a marker copied, moved or dragged up keeps no height of its own
+    /// (live, 2026-12-25).</summary>
+    public const string MarkerHeight = "A marker's own height is never used: each check takes the ground's height under it, " +
+                                       "so a marker copied or moved is read at the ground where it now stands.";
 
     /// <summary>The picking card's last line.</summary>
     public const string PickEsc = "Esc or Done ends placing. The spot grades placed stay: one Undo in Revit removes them.";

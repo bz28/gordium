@@ -418,7 +418,8 @@ public static class GroundReader
     /// cut; a subdivision on its own host aside), so which is the finished ground isn't known (review round 5; the
     /// clicked ground's own top alone sat below a subdivision on it: skeptic, after the live check of 2026-12-25).</summary>
     internal static double? SpotAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, P2 at, out string? why,
-                                   out bool two, IReadOnlyList<InteriorLink>? links = null, int coordination = 0)
+                                   out bool two, IReadOnlyList<InteriorLink>? links = null, int coordination = 0,
+                                   string where = "where you clicked")
     {
         ArgumentNullException.ThrowIfNull(model);
         why = null;
@@ -440,7 +441,7 @@ public static class GroundReader
         {
             why = link.Box is null
                 ? $"the linked model \"{link.Name}\" has no box to place it by, and what is in a link isn't read, so whether the finished ground is in it isn't known"
-                : $"the linked model \"{link.Name}\" reaches over where you clicked, and what is in a link isn't read, so whether the finished ground there is in it isn't known";
+                : $"the linked model \"{link.Name}\" reaches over {where}, and what is in a link isn't read, so whether the finished ground there is in it isn't known";
             return null;
         }
         var drawn = Drawn(model, grounds);
@@ -454,11 +455,11 @@ public static class GroundReader
             set.Each.Add((g, g.Triangles!.Select(x => (x.A, x.B, x.C)).ToList()));
         if (!set.Each.Any(e => e.Triangles.Any(t => Height(t.A, t.B, t.C, at) is not null)))
         {
-            why = "no ground is drawn where you clicked (past the Toposolid's edge, or cut out of it)";
+            why = $"no ground is drawn {where} (past the Toposolid's edge, or cut out of it)";
             return null;
         }
         var hits = set.Each.Select(e => e.Triangles.Select(t => Height(t.A, t.B, t.C, at)).Max()).OfType<double>().ToList();
-        if (Top(set, at, "where you clicked", out _, out why) is not { } top)
+        if (Top(set, at, where, out _, out why) is not { } top)
         {
             two = hits.Count > 1;
             return null;

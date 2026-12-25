@@ -1675,6 +1675,15 @@ internal static class RevitInterior
         }
     }
 
+    /// <summary>The model with the grounds, the linked models and the coordination models read (no other inside
+    /// record), for a site read with no inside read beside it (Record scenes, a real site): each spot grade marker's height
+    /// is taken from the ground under it (SiteReader.MarkerHeights, GOD-218).</summary>
+    internal static RevitModel WithGround(Document doc, RevitModel model)
+    {
+        var said = new List<string>();
+        return model with { Interior = new InteriorRecords { Grounds = GroundsOf(doc, said), Links = Links(doc), CoordinationModels = CoordinationModels(doc, said) } };
+    }
+
     internal static List<InteriorLink> Links(Document doc)
     {
         var links = new List<InteriorLink>();
