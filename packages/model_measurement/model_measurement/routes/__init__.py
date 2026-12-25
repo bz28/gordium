@@ -808,6 +808,26 @@ def _no_basements(description) -> bool:
     return isinstance(got, dict) and got.get("reading") is False   # a reading to confirm: never settled (round 1)
 
 
+def _net_floor_area(sp, story, told, unknown, said, exits, unsure) -> None:
+    """202 FLOOR AREA, NET (GOD-129), for 508.2.3: two bounds (areas.net_floor_area), square feet, said in words as a
+    door's occupant load is (never an open question for the architects: none at the least, every area that may be
+    occupied at the most). A room whose being an exit can't be told (`unsure`) is kept in the most."""
+    got = _try(sp, "story_net_floor_area",
+               lambda: areas.net_floor_area(story, told, unknown, exits, unsure))
+    if got is None:
+        return
+    low, high = (x.value / SF for x in got)
+    if abs(high - low) < 1e-9:
+        sp["measures"]["story_net_floor_area"] = low
+        sp["not_measured"].pop("story_net_floor_area", None)
+    else:
+        sp.setdefault("readings", {})["story_net_floor_area"] = [{"value": x.value / SF, "named": {x.question: x.answer}}
+                                                                for x in got]
+        sp["not_measured"]["story_net_floor_area"] = Stop("net_area_bounds", high=f"{high:,.1f}").reason
+    if said:
+        sp.setdefault("confirm", {})["story_net_floor_area"] = said
+
+
 def _passed_through(parts, level, story, got: dict) -> None:
     """Each space's `more["passed_by"]` (GOD-130): whose egress on its own story passes through it
     (serves.room_passed), {"may": room ids, "must": room ids, "outside": room ids}, which
@@ -927,9 +947,14 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
             sp["confirm"] = {m: words for m in READ_THROUGH}
-    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items)
+    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items, building)
     try:
-        sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed)
+        said = {}
+        sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed, said)
+        if said.get("reading"):                          # a "no" on Gordium's reading of item 2: said beside the
+            sp.setdefault("rests_on", {})[OUTSIDE_FACT] = said["reading"]   # rows it moves (rests_on, as
+            # work_area.SHARED_HALLS: a "no" only ever lets a fail stand, never makes a pass, so a pass beside it
+            # mustn't become needs review as a `confirm` reading would make it: review round 3 of the #609 fixes)
     except Stop as s:
         sp["not_measured"][OUTSIDE_FACT] = s.reason
     try:
@@ -1880,7 +1905,7 @@ def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dic
     return out
 
 
-def _story_areas(sp, story, uses, unknown, items=None) -> None:
+def _story_areas(sp, story, uses, unknown, items=None, building=None) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
     else:
@@ -1901,7 +1926,23 @@ def _story_areas(sp, story, uses, unknown, items=None) -> None:
     read = {rid: u for rid, u in read.items() if u}
     told = {**uses, **read}
     said = room_use.readings([items[rid] for rid in sorted(read)]) if read else None
-    got = _try(sp, "story_accessory_area", lambda: areas.accessory_area(story, told, unknown))
+    exits, unsure = set(), set()                # the rooms that are themselves exits, and those that may be
+    for rid in story.rooms:
+        try:
+            if _is_exit(story, rid):
+                exits.add(rid)
+        except Stop:
+            unsure.add(rid)
+    groups = (building or {}).get("occupancy_groups") if isinstance(building, dict) else None
+    # Gordium: Covered areas without walls (a carport, open parking under the floor above): outside the outline
+    unwalled = building.get("unwalled_covered_areas") if isinstance(building, dict) else None
+
+    on_mark = []                                # the rooms the storage area takes as none on Not occupied alone
+
+    def accessory():                            # GOD-129: only where no room may be an accessory occupancy but storage
+        on_mark.extend(areas.only_storage_accessory(story, told, unknown, exits, unsure, groups, unwalled, read))
+        return areas.accessory_area(story, told, unknown)
+    got = _try(sp, "story_accessory_area", accessory)
     # a room read Accessory storage from Accessory storage or mechanical equipment room may be a mechanical room,
     # no storage (the cold review's finding 4, 2026-12-02: Europa's Furnace (30)): counted, the storage area could fail
     # on a reading; left out, it could pass on one. Neither: the storage area waits on its Gordium: Use
@@ -1917,6 +1958,18 @@ def _story_areas(sp, story, uses, unknown, items=None) -> None:
                   "; ".join(f"{x.value / SF:.1f} sf {_words(x.answer, 'their walls')}" for x in got))
         if said:
             sp.setdefault("confirm", {})["story_accessory_area"] = said
+    _net_floor_area(sp, story, told, unknown, said, exits, unsure)
+    # the rooms the architect marks not occupied that the two areas take as no occupancy (the storage area as no
+    # accessory occupancy, the net area's most as no occupied area): said beside every row reading them, as decision
+    # 1b's NFPA figures are (#596's review round 1: a 508.2.3 pass resting on the mark, never hidden)
+    left = areas.net_left_on_mark(story, told, exits, unsure)     # the very rooms the most leaves out on the mark
+    # each figure names only the rooms its own value rests on the mark for (#596's review round 5: a mechanical room
+    # stated Workroom is no storage whatever the mark, so the storage area doesn't rest on it)
+    for name, rooms in (("story_accessory_area", sorted(on_mark)), ("story_net_floor_area", left)):
+        if rooms and (name in sp["measures"] or name in (sp.get("readings") or {})):
+            names = [story.rooms[k].name for k in rooms]
+            sp.setdefault("architect_stated", {})[name] = LEFT_OUT_WORDS.format(
+                n=len(names), s="" if len(names) == 1 else "s", names=", ".join(names))
     got = _try(sp, "story_day_care_net_area", lambda: areas.day_care_net_area(story, told, unknown))
     if got is not None:
         sp["measures"]["story_day_care_net_area"] = got / SF
@@ -2942,7 +2995,8 @@ OUTSIDE_FACT = "story_rooms_exit_directly_outside"
 UNITS_FACT = "story_dwelling_units"
 
 
-def rooms_exit_outside(story, items: dict | None = None, building: dict | None = None, stairs=(), listed=()) -> bool:
+def rooms_exit_outside(story, items: dict | None = None, building: dict | None = None, stairs=(), listed=(),
+                       said: dict | None = None) -> bool:
     """Whether the story relies on BCNYS 1006.3.4 item 2 ("Rooms, areas and spaces complying with Section 1006.2.1 with
     exits that discharge directly to the exterior at the level of exit discharge, are permitted to have one exit or
     access to a single exit", p.317): every space on it has an exit of its own straight outside.
@@ -2958,9 +3012,12 @@ def rooms_exit_outside(story, items: dict | None = None, building: dict | None =
     space's one way out of itself (no other door, opening or stair within it), and the building states no corridor is
     within a dwelling unit (`corridors_within_dwelling_units` no, BCNYS 1020.2 exception 2's fact); a corridor
     otherwise may be a hallway within one dwelling or tenant space (a house's hall, a shop's back corridor to its
-    toilets). Every other case is not measured (Stop): a door to
+    toilets). False too where the story has no door or opening to the outside and no stair that may stand in a room of
+    it other than an exit (_any_way_straight_out): an upper floor whose ways off are its exit stairs. Every other case
+    is not measured (Stop): a door to
     the outside not marked so, or onto an exterior stair or ramp; a space whose way out is through such a corridor,
-    or only through an exit, or none. A story whose routes aren't read isn't measured either."""
+    or only through an exit, or none, on a story with a door or opening to the outside or a stair that may be a
+    space's own. A story whose routes aren't read isn't measured either."""
     if story.stops:
         raise Stop("story_not_measured", reasons="; ".join(story.stops))
     links_read_here(story, listed, "outside")
@@ -3017,8 +3074,54 @@ def rooms_exit_outside(story, items: dict | None = None, building: dict | None =
         else:
             unclear = unclear or Stop("outside_way_unclear", name=names)
     if unclear:
+        if not _any_way_straight_out(story, groups, halls, stairs):
+            if said is not None:
+                said["reading"] = NO_WAY_OUT_READING
+            return False
         raise unclear
     return True
+
+
+NO_WAY_OUT_READING = (
+    "Gordium's reading, to confirm: no room on this story exits directly outside (BCNYS 1006.3.4 item 2), since no "
+    "door or opening on it leads outside and its only ways off are exit stairs or passageways. Item 2 is read as "
+    "rooms at the level of exit discharge, each with its own door straight outside, as Indiana's State Building "
+    "Commissioner read the same words (CEB-2019-31-2014): a room whose own exit stair discharges outside on a lower "
+    "story is taken not to qualify. If one does, its story may have a single exit.")
+
+
+def _any_way_straight_out(story, groups, halls, stairs) -> bool:
+    """Whether any space on the story may have an exit straight outside from this story (BCNYS 1006.3.4 item 2, p.317:
+    "exits that discharge directly to the exterior at the level of exit discharge"): a door (or an opening that may be
+    one) of the story to the outside, or a stair that may stand in a room of it that isn't an exit (a space's own stair
+    down to its own door out: test_a_stair_within_a_space_on_the_shared_corridor_is_never_a_no). With neither, every
+    way off the story is through an exit entered as a room (an exit stair's enclosure, an exit passageway): "no" on
+    Gordium's reading of item 2, said beside it to confirm (NO_WAY_OUT_READING, as `rests_on`): rooms at the level of exit
+    discharge, each with its own door straight outside. The same words, in the 2014 IBC's 1021.2 exception 1, were so
+    read by Indiana's State Building Commissioner (written interpretation CEB-2019-31-2014 IBC-1021.2-Exc1, Indiana
+    Register 2020-01-22, https://secure.in.gov/dhs/files/CEB-2019-31-2014-IBC-1021.2-Exc-1-Register-Publication.pdf):
+    "Having to leave story "A" in order to exit outside on story "B" eliminates story "A" from qualification", and "a
+    full story of exterior stairs ... is considered an exit, and exit discharge does not occur until the stairs have
+    been fully traversed". Another state's reading, not New York's: item 5.2 uses the same words for an upper dwelling
+    unit's own exit, so a suite whose own exit stair discharges outside may be read otherwise: hence a reading to
+    confirm, not a fact (GOD-156, review rounds of
+    #609: an upper office floor read "not measured", so its long dead end could never fail). Every link the
+    description gives was read on the story (links_read_here) before this is asked."""
+    if any(OUTSIDE in d.sides for d in story.doors.values()):
+        return True
+    spaces_here = set().union(*groups, *[set(h) for h, _ in halls])
+    exits = {r for r in story.rooms if r not in spaces_here and story.rooms[r] is not None}
+    rooms = {r: room for r, room in story.rooms.items() if room is not None}
+    for st in stairs:
+        points = st.get("points") if isinstance(st, dict) else None
+        if not points:                                   # a stair that may be anywhere: may be a space's own
+            return True
+        for p in points:
+            pt = Point(p)
+            if any(rooms[r].outline.buffer(1).contains(pt) for r in spaces_here if r in rooms) or \
+                    not any(rooms[r].outline.contains(pt) for r in exits):
+                return True                              # in or by a space, or in no exit: may be a space's own
+    return False
 
 
 def _links_listed(description) -> list:
