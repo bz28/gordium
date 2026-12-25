@@ -120,7 +120,8 @@ public static class FlatTicks
     public static string NoName(YesNoElement e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return Where(e) is { Length: > 0 } w ? $"{Mark(e)} in {w}" : Mark(e);
+        return e.Place == SetupChecklist.UnsurePlace ? $"{Mark(e)} ({SetupChecklist.UnsurePlace})"
+            : Where(e) is { Length: > 0 } w ? $"{Mark(e)} in {w}" : Mark(e);
     }
 
     /// <summary>A row's state to a screen reader.</summary>

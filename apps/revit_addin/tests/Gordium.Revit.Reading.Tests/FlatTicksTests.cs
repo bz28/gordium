@@ -554,6 +554,35 @@ public sealed class FlatTicksTests
         Assert.Contains("(or the one noted EGRESS)", FlatTicks.PreTickLine(escape, new SetupDraft()), StringComparison.Ordinal);
     }
 
+    /// <summary>GOD-220: a window whose room Revit gives may not be its room (it stands beside two rooms in its wall:
+    /// <see cref="OpeningSides.RoomUnsure"/>) is listed under no room, never pre-ticked as that bedroom's escape window
+    /// nor counted as its tick, as the check counts it; the other window in the room still is.</summary>
+    [Fact]
+    public void A_window_whose_room_isnt_known_is_listed_under_no_room_never_as_that_bedrooms()
+    {
+        var model = new RevitModel
+        {
+            Document = "flat", ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            Marked = [Room("301-1", "Bedroom", "301-1", true), Window("big", 4, 6, "Casement"), Window("small", 2, 4, "Casement")],
+        };
+        OpeningSides Big(string? unsure) => new("big", "301-1", null, "l1", "Level 1", 0) { RoomUnsure = unsure };
+        ChecklistLine Escape(string? unsure) => SetupChecklist.Build(model, [Big(unsure), new("small", "301-1", null, "l1", "Level 1", 0)],
+                                                                     "building", routes: true).Single(l => l.Key == "escape_opening");
+        // known: the larger is the bedroom's, pre-ticked
+        var known = Escape(null);
+        Assert.Contains(known.Suggestions, x => x.Element == "big" && x.Value.Integer == 1);
+        Assert.NotEqual(SetupChecklist.UnsurePlace, known.YesNo.Single(e => e.Id == "big").Place);
+        // not known: under no room, never pre-ticked; the bedroom's own window is suggested instead
+        var unsure = Escape("it stands beside Bedroom and Closet in its wall (Revit puts it in Bedroom)");
+        var big = unsure.YesNo.Single(e => e.Id == "big");
+        Assert.Equal(SetupChecklist.UnsurePlace, big.Place);
+        Assert.Equal("", big.Room);
+        Assert.False(big.SleepingRoom);
+        Assert.DoesNotContain(unsure.Suggestions, x => x.Element == "big" && x.Value.Integer == 1);
+        Assert.Contains(unsure.Suggestions, x => x.Element == "small" && x.Value.Integer == 1);
+        Assert.EndsWith($"({SetupChecklist.UnsurePlace})", FlatTicks.NoName(big), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void An_apartment_with_a_door_into_a_corridor_needs_none_here_its_way_out_not_asked()
     {
