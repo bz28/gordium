@@ -607,7 +607,9 @@ is below it. With no ground read it still compares nothing.
 
 The marking list (built by Mark for egress from the model with its inside read, `RevitInterior.Model`, so its ticks
 are the reader's own) shows a line per tick: sent; not sent and why; or not set, with what the reader found as a proposal
-("Gordium found no Ramp elements in the model: tick Yes if the house has none"), never sent without the tick. Every
+("Gordium found no Ramp elements in the model: tick Yes if the house has none"), never sent without the tick. A tick
+something could be hidden from is not proposed: the line says what could hide one, as the Setup form offers no
+reading for it (`NoneReadings.Takeable`; GOD-231). Every
 tick's reading is kept in the evidence (`evidence.has_none`).
 
 ## 5. Sending it: the worker takes an `interior`
