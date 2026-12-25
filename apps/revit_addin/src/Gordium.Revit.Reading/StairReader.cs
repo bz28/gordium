@@ -257,6 +257,19 @@ public static class StairReader
                   $"aren't stairs, not that they aren't {whats}, so Gordium can't tell there's no {what}")
             .ToList();
 
+    /// <summary>The stairs' blockers (<see cref="Blockers"/>) as a ramp or ladder tick says them (GOD-231, cold review of
+    /// #703): a line whose name suggests no stair asks to confirm it isn't one, which clears the stairs only, so for this
+    /// tick it says that instead of sending the architect to a confirm that can't settle it.</summary>
+    public static List<string> BlockersFor(RevitModel model, string what) =>
+        [.. Blockers(model).Select(l => l.EndsWith(SuggestionAsk, StringComparison.Ordinal) ? l[..^SuggestionAsk.Length] + NotForThis(what)
+            : l.EndsWith(SuggestionAskMany, StringComparison.Ordinal) ? l[..^SuggestionAskMany.Length] + NotForThis(what)
+            : l)];
+
+    /// <summary>What a name-suggested line says on a ramp or ladder tick (<see cref="BlockersFor"/>).</summary>
+    public static string NotForThis(string what) =>
+        $"confirming it isn't a stair (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the stairs, not " +
+        $"this: it says it isn't a stair, not that it isn't {Article(what)} {what}";
+
     private static string Article(string what) => "aeiou".Contains(what[0], StringComparison.Ordinal) ? "an" : "a";
 
     // ---- what a generic family's own family says (the live eval on real permit models, 2026-12-08) ----------------
