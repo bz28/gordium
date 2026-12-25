@@ -206,10 +206,14 @@ public sealed class EuropaSetupTests
     public void Select_keeps_the_setup_form_in_view()
     {
         var flow = Read("SetupFlow.cs");
-        var select = Method(flow, "private static void Select(IReadOnlyList<string> uids)");
+        var select = Method(flow, "private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done)");
         // Properties shown, then the form brought back: one helper, used by Select and the rooms' Show (GOD-236)
         var properties = Method(flow, "private static bool PropertiesShown(UIApplication ui)");
         Assert.Contains("var opened = PropertiesShown(ui);", select, StringComparison.Ordinal);
+        // the rooms Gordium can't read: their own Show, wired, Properties shown with it (cold review 2 of #719)
+        Assert.Contains("ShowRoomsHere = ShowRooms,", flow, StringComparison.Ordinal);
+        Assert.Contains("var opened = PropertiesShown(ui);", Method(flow, "private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done)"),
+                        StringComparison.Ordinal);
         var shown = properties.IndexOf("if (!properties.IsShown())", StringComparison.Ordinal);
         var show = properties.IndexOf("properties.Show();", StringComparison.Ordinal);
         var back = properties.IndexOf("ResultsPane.BringToFront(ui);", StringComparison.Ordinal);

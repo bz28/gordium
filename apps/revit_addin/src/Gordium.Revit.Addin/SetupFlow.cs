@@ -1042,6 +1042,15 @@ internal static class SetupRun
         return opened;
     }
 
+    /// <summary>Whether a room is of the plan's phase: null when either phase can't be read (then taken as drawn: the
+    /// line never says a phase differs unless it is read to).</summary>
+    private static bool? SamePhase(Autodesk.Revit.DB.Architecture.Room room, ViewPlan plan)
+    {
+        var mine = room.get_Parameter(BuiltInParameter.ROOM_PHASE)?.AsElementId();
+        var its = plan.get_Parameter(BuiltInParameter.VIEW_PHASE)?.AsElementId();
+        return mine is null || its is null || mine == ElementId.InvalidElementId || its == ElementId.InvalidElementId ? null : mine == its;
+    }
+
     /// <summary>How far past the rooms (and their tags) the plan is zoomed to, each way (ft): a bedroom's width, about
     /// 10 ft, so the walls around it are in view, which is where an enclosure's gap is found (a wall off Room Bounding,
     /// a missing separation line) (GOD-236).</summary>
@@ -1063,12 +1072,15 @@ internal static class SetupRun
         if (rooms.Count == 0)
         {
             uidoc.Selection.SetElementIds(new List<ElementId>());
-            done(new RoomsShown(0, 0, 0, null, false, false));
+            done(new RoomsShown(0, 0, 0, null, false, false, false, true));
             return;
         }
         var level = ShowView.LevelOf(rooms.Select(r => r.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
         var here = rooms.Where(r => level is { } lv && r.LevelId?.Value == lv).ToList();
-        var plan = level is { } on && here.Count > 0 ? ResultsPane.OpenPlanOf(uidoc, doc, on, [.. here.Select(r => r.Id)]) : null;
+        // a plan draws a room when it is of the room's phase (a room shows only in views of its own phase); read from the
+        // phases, never from what the view's elements give back: a room with no outline may be in none (cold review of #719)
+        bool Draws(ViewPlan v) => here.Any(r => SamePhase(r, v) != false);
+        var plan = level is { } on && here.Count > 0 ? ResultsPane.OpenPlanOf(uidoc, doc, on, Draws) : null;
         var tags = new List<Autodesk.Revit.DB.Architecture.RoomTag>();
         if (plan is not null)
         {
@@ -1099,7 +1111,7 @@ internal static class SetupRun
         }
         var opened = PropertiesShown(ui);
         var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
-        var drawn = plan is not null && here.Any(r => ResultsPane.ShowsIn(doc, plan, r.Id));
+        var drawn = plan is not null && Draws(plan);
         done(new RoomsShown(rooms.Count, here.Count, here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id)), name, plan is not null, zoomed, opened, drawn));
     });
 

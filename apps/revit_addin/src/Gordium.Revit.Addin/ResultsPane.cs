@@ -754,9 +754,6 @@ internal sealed class ResultsPane : IDockablePaneProvider
     });
 
     /// <summary>Whether <paramref name="view"/> shows the element (a view of the model, the element drawn in it, not hidden).</summary>
-    /// <summary>Whether <paramref name="view"/> draws the element (GOD-236: a plan of another phase draws no room of this one).</summary>
-    internal static bool ShowsIn(Document doc, Autodesk.Revit.DB.View view, ElementId id) => Shows(doc, view, id);
-
     private static bool Shows(Document doc, Autodesk.Revit.DB.View? view, ElementId id) =>
         view is { IsTemplate: false } && doc.GetElement(id) is { } e && !e.IsHidden(view)
         && new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().WherePasses(new ElementIdSetFilter([id])).Any();
@@ -786,19 +783,17 @@ internal sealed class ResultsPane : IDockablePaneProvider
     }
 
     /// <summary>A floor plan of <paramref name="level"/> made the active view (GOD-236: the rooms Gordium can't read, zoomed
-    /// to there): one that shows one of <paramref name="ids"/> first (a plan of another phase draws none of them: the
-    /// skeptic of GOD-236), the active view kept when it is such a plan, else the first in ShowView.Order; failing that,
-    /// any floor plan of the level, the active one first. Null when none can be opened. Never changes the model.</summary>
-    internal static ViewPlan? OpenPlanOf(UIDocument uidoc, Document doc, long level, IReadOnlyList<ElementId> ids)
+    /// to there): one <paramref name="draws"/> says draws them first (a plan of another phase draws no room of this one),
+    /// the active view kept when it is such a plan, else the first in ShowView.Order; failing that, any floor plan of the
+    /// level, the active one first. Null when none can be opened. Never changes the model.</summary>
+    internal static ViewPlan? OpenPlanOf(UIDocument uidoc, Document doc, long level, Func<ViewPlan, bool> draws)
     {
         try
         {
             bool Of(Autodesk.Revit.DB.View? v) => v is ViewPlan { ViewType: ViewType.FloorPlan, IsTemplate: false } p && p.GenLevel?.Id.Value == level;
             var plans = ShowView.Order(Candidates(doc), level).Select(id => doc.GetElement(new ElementId(id))).OfType<ViewPlan>().Where(Of).ToList();
             var active = Of(uidoc.ActiveView) ? (ViewPlan)uidoc.ActiveView : null;
-            var pick = (active is not null && ids.Any(id => Shows(doc, active, id)) ? active : null)
-                       ?? plans.FirstOrDefault(p => ids.Any(id => Shows(doc, p, id)))
-                       ?? active ?? plans.FirstOrDefault();
+            var pick = (active is not null && draws(active) ? active : null) ?? plans.FirstOrDefault(draws) ?? active ?? plans.FirstOrDefault();
             if (pick is not null && pick.Id != uidoc.ActiveView?.Id)
                 uidoc.ActiveView = pick;
             return pick;

@@ -32,8 +32,8 @@ public sealed record RoomNotRead(string Id, string Name, string? Level, RoomPlac
 /// <param name="Zoomed">Whether Revit zoomed that plan to them.</param>
 /// <param name="PropertiesOpened">Whether Properties was opened to show them (it was closed).</param>
 /// <param name="Drawn">Whether the plan opened draws any of them (one of another phase draws none).</param>
-public sealed record RoomsShown(int Selected, int OnLevel, int Tagged, string? Level, bool Opened, bool Zoomed, bool PropertiesOpened = false,
-                                bool Drawn = true);
+public sealed record RoomsShown(int Selected, int OnLevel, int Tagged, string? Level, bool Opened, bool Zoomed, bool PropertiesOpened,
+                                bool Drawn);
 
 public static class RoomsNotRead
 {
@@ -119,7 +119,8 @@ public static class RoomsNotRead
     /// <summary>The page's line after Show in model (GOD-236): what was selected and zoomed to, and where to see each
     /// room. A room Gordium can't read may have no outline in Revit (one not enclosed has none; a redundant one has no
     /// area), so selecting it may highlight nothing; its tag, where it has one, is selected with it and shows where it
-    /// is, and the plan is centred on it either way. The rooms not placed are counted as before.</summary>
+    /// is, and the plan is centred on it either way. With tags selected too, Properties lists them apart from the rooms, so
+    /// "see the rest" says under Rooms. The rooms not placed are counted as before.</summary>
     public static string ShownLine(RoomsShown shown, int notPlaced)
     {
         ArgumentNullException.ThrowIfNull(shown);
@@ -141,7 +142,9 @@ public static class RoomsNotRead
             if (!shown.Zoomed)
                 // the plan is open and the tags selected: said so, never only Properties (cold review of #719)
                 said = $"Selected {Rooms(shown.Selected)} and opened the plan {where}{others}, but Revit couldn't zoom to {it}. " +
-                       (shown.Tagged > 0 ? $"{(shown.Tagged == 1 ? "A tag is" : "Their tags are")} selected with {it}; see the rest in Properties." : $"See {it} in Properties.");
+                       (shown.Tagged >= shown.OnLevel ? (one ? "Its tag is selected with it." : "Their tags are selected with them.")
+                        : shown.Tagged == 0 ? $"See {it} in Properties."
+                        : $"{shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}; see the rest in Properties, under Rooms.");
             else if (!shown.Drawn)
                 // no plan of the level draws them (another phase): zoomed to where they are placed, said so
                 said = $"Selected {Rooms(shown.Selected)} and zoomed to where {to} {(one ? "is" : "are")} placed {where}{others}, but no plan of that level draws {it} " +
@@ -150,7 +153,7 @@ public static class RoomsNotRead
             {
                 var see = shown.Tagged >= shown.OnLevel ? (one ? "its tag shows where it is." : "their tags show where they are.")
                     : shown.Tagged == 0 ? (one ? "see it in Properties." : "see them in Properties.")
-                    : $"{shown.Tagged} {(shown.Tagged == 1 ? "has a tag showing where it is" : "have tags showing where they are")}; see the rest in Properties.";
+                    : $"{shown.Tagged} {(shown.Tagged == 1 ? "has a tag showing where it is" : "have tags showing where they are")}; see the rest in Properties, under Rooms.";
                 said = $"Selected {Rooms(shown.Selected)} and zoomed to {to} {where}{others}. Revit may draw no outline for {it}, so {see}";
             }
         }
