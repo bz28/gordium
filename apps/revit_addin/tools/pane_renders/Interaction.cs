@@ -509,6 +509,36 @@ internal static class Interaction
         Program.Check(draft.Chosen(Marks.OccupancyGroups) == "" && said == SetupView.NoGroups && !SetupSteps.Done(field, draft)
                       && (field.Current is not null || draft.Writes([field]).Writes.Count == 0),
                       $"{how}: all unticked is not stated (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{said}”), never a default group");
+        // a short pane, the box near its foot (orchestrator review round 7 of #666, F11: at 740 px the list opened down at
+        // its default height, so a lost fit passed): it must open up, held under the default, or the check says so
+        scroll.ScrollToVerticalOffset(0);
+        Program.Settle(view);
+        var low = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        var root = (FrameworkElement)PresentationSource.FromVisual(low)!.RootVisual;
+        // the window cut to end 48 px under the box: little room below, the rest above
+        window.Height = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y + low.ActualHeight + 48;
+        Program.Settle(view);
+        scroll.ScrollToVerticalOffset(0);
+        Program.Settle(view);
+        var lowTop = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
+        var lowBelow = root.ActualHeight - (lowTop + low.ActualHeight);
+        var want = SetupFacts.DropDownIn((OccupancyGroupWords.Words.Count + 3) / 4, lowBelow, lowTop);
+        Program.Check(want.Up && want.Height < SetupFacts.DropDownHeight((OccupancyGroupWords.Words.Count + 3) / 4),
+                      $"{how}: the short-pane case puts the box low enough that its list must open up, held under the default (below {lowBelow:0}, above {lowTop:0} px)");
+        if (screenReader)
+            Toggles.Toggle(low);
+        else
+        {
+            low.IsChecked = true;
+            low.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, low));
+        }
+        Program.Settle(view);
+        var lowPopup = Program.FindAll<Popup>((SetupView)scroll.Content).Single(p => ReferenceEquals(p.PlacementTarget, low));
+        var lowHeight = ((Border)lowPopup.Child).MaxHeight;
+        Program.Check(lowPopup.IsOpen && lowPopup.Placement == PlacementMode.Top && Math.Abs(lowHeight - want.Height) < 0.5,
+                      $"{how}: on a short pane, the box low in it, its list opens up, held to {lowHeight:0} px (wanted {want.Height:0})");
+        lowPopup.IsOpen = false;
+        Program.Settle(view);
         window.Close();
     }
 
