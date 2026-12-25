@@ -2098,7 +2098,7 @@ public static class InteriorReader
 
     /// <summary>How much of an opening's width (ft) may have no room in the inch past its face, all told, and its rooms
     /// still be shown to be all of them: the minimum net clear width of an escape opening, 20 in (BCNYS 1031.3.2;
-    /// RCNYS R310.2.1). A space with less of the opening before it than that can't have it as its escape opening, so
+    /// RCNYS 2025 R319.2.2). A space with less of the opening before it than that can't have it as its escape opening, so
     /// it needs no doubt from it; a partition meeting the opening mid-width (its own footprint, a few inches, no
     /// room's: Revit bounds rooms at its finish faces) is such a gap (GOD-220 cold review: a 4.5 in partition left
     /// the doubt on every bedroom).</summary>
