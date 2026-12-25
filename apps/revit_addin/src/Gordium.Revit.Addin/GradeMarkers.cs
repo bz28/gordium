@@ -54,6 +54,8 @@ internal static class GradeMarkers
         List<GroundRecord>? grounds = null;     // read at the first click, once a session
         var refused = new List<string>();
         var groundsRead = new List<string>();   // how the grounds were read, for the log
+        List<InteriorLink>? links = null;       // linked models and coordination models: their ground isn't read
+        int? coordination = null;
         using var group = new TransactionGroup(doc, SpotGrades.UndoName(kind, 1));
         group.Start();
         ResultsPane.Picking(true, SpotGrades.PickCard(kind));
@@ -91,7 +93,9 @@ internal static class GradeMarkers
                 // click's Z may be the view's cut height); refused where two grounds lie there (review round 5: a survey
                 // kept under a regrade is higher where the site is cut), as the openings' reader refuses them
                 grounds ??= RevitInterior.GroundsOf(doc, groundsRead);
-                if (SpotGrades.GroundAt(checkedModel, grounds, at.X, at.Y, out var why) is not { } top)
+                links ??= RevitInterior.Links(doc);
+                coordination ??= RevitInterior.CoordinationModels(doc, groundsRead);
+                if (SpotGrades.GroundAt(checkedModel, grounds, at.X, at.Y, out var why, links, coordination.Value) is not { } top)
                 {
                     refused.Add(FormattableString.Invariant($"({at.X:0.###}, {at.Y:0.###}, {at.Z:0.###}) on {on?.UniqueId}: {why}"));
                     ResultsPane.Say(why!);

@@ -149,6 +149,18 @@ public sealed class SpotGradesTests
         static Xyz P(double x, double y) => new(x, y, 105.5);
         var pad = new GroundRecord("pad", "Toposolid", "pad", [new GroundTriangle(P(-10, -10), P(10, -10), P(0, 10))], Host: "topo");
         Assert.Equal(105.5, At([ground, pad], 0, 0)!.Value, 6);
+        // skeptics on bdbf10340: a subdivision drawn up to 1/16 in under its host (Top lets it through) is placed at the
+        // lower, never above any ground drawn there
+        static Xyz Q(double x, double y) => new(x, y, 105 - 1.0 / 32 / 12);
+        var under = new GroundRecord("under", "Toposolid", "under", [new GroundTriangle(Q(-10, -10), Q(10, -10), Q(0, 10))], Host: "topo");
+        Assert.Equal(105 - 1.0 / 32 / 12, At([ground, under], 0, 0)!.Value, 9);
+        // ground in a linked model isn't read: a link over the click (or with no box), or a coordination model, refuses
+        var site = new InteriorLink("l", "Civil site", true, new RevitBox(new Xyz(-20, -20, 90), new Xyz(20, 20, 120)), 0, 0, false);
+        Assert.Null(SpotGrades.GroundAt(model, [ground], 0, 0, out var linked, [site]));
+        Assert.Contains("the linked model \"Civil site\" reaches over where you clicked", linked, StringComparison.Ordinal);
+        Assert.Equal(109.0, SpotGrades.GroundAt(model, [ground], 40, -10, out _, [site])!.Value, 6);   // beyond the link
+        Assert.Null(SpotGrades.GroundAt(model, [ground], 40, -10, out _, [site with { Box = null }]));
+        Assert.Null(SpotGrades.GroundAt(model, [ground], 40, -10, out _, [], 1));
         string Said(IReadOnlyList<GroundRecord>? g, double x, double y) { SpotGrades.GroundAt(model, g, x, y, out var why); return why!; }
     }
 
@@ -159,7 +171,7 @@ public sealed class SpotGradesTests
     {
         var marks = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "GradeMarkers.cs"));
         var pick = marks[marks.IndexOf("PlaceByPicks(", StringComparison.Ordinal)..marks.IndexOf("class GroundOnly", StringComparison.Ordinal)];
-        Assert.Contains("SpotGrades.GroundAt(checkedModel, grounds, at.X, at.Y", pick, StringComparison.Ordinal);
+        Assert.Contains("SpotGrades.GroundAt(checkedModel, grounds, at.X, at.Y, out var why, links, coordination.Value)", pick, StringComparison.Ordinal);
         Assert.Contains("Place(doc, spot, kind)", pick, StringComparison.Ordinal);
         Assert.DoesNotContain("Place(doc, at, kind)", pick, StringComparison.Ordinal);
         Assert.DoesNotContain("GetGeometryObjectFromReference", marks, StringComparison.Ordinal);

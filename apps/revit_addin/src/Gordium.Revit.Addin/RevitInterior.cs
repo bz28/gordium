@@ -219,7 +219,7 @@ internal static class RevitInterior
 
     /// <summary>How many coordination models the project holds; one when they can't be listed (what can't be listed
     /// could hold a stair).</summary>
-    private static int CoordinationModels(Document doc, List<string> diagnostics)
+    internal static int CoordinationModels(Document doc, List<string> diagnostics)
     {
         try
         {
@@ -1675,7 +1675,7 @@ internal static class RevitInterior
         }
     }
 
-    private static List<InteriorLink> Links(Document doc)
+    internal static List<InteriorLink> Links(Document doc)
     {
         var links = new List<InteriorLink>();
         foreach (var li in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>().ToList())

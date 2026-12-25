@@ -175,12 +175,14 @@ public static class SpotGrades
     /// is placed at: the ground there as the reader reads it (GroundReader.SpotAt: the highest ground of the design
     /// checked, a subdivision's top over its host), read from the grounds' own triangles; never the click's own Z, which
     /// in a plan view may be the view's cut height, and on a side or underside lies below the top (live check
-    /// 2026-12-25; review round 1). Null with the words why where it isn't placed.</summary>
-    public static double? GroundAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, double x, double y, out string? refused)
+    /// 2026-12-25; review round 1). Null with the words why where it isn't placed, as where a linked model (or a
+    /// coordination model) may hold the ground there.</summary>
+    public static double? GroundAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, double x, double y, out string? refused,
+                                   IReadOnlyList<InteriorLink>? links = null, int coordination = 0)
     {
-        var z = GroundReader.SpotAt(model, grounds, new P2(x, y), out var why);
+        var z = GroundReader.SpotAt(model, grounds, new P2(x, y), out var why, out var two, links, coordination);
         refused = z is not null ? null
-            : why is not null && why.StartsWith("two grounds", StringComparison.Ordinal)
+            : two
                 ? $"Not placed: {why}. Demolish the ground that isn't finished, or make a pad on the terrain a subdivision of it (Toposolid, Subdivide), then click again."
                 : $"Not placed: {why ?? "the ground there isn't known"}.";
         return z;
