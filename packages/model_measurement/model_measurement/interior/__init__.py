@@ -618,11 +618,13 @@ def openings_left_out(description) -> dict | None:
 
 
 # a room the house code asks for one escape opening, given none by the model sent (GOD-217): its words, with the room's
-# name; resting on Gordium's reading that only a room's required opening must meet R319.2 to R319.4
+# name once (review round 3) and, for a space that may not be a sleeping room at all (`maybe`), "if it is one" (its: ITS
+# or ITS_MAYBE); resting on Gordium's reading that only a room's required opening must meet R319.2 to R319.4
 # (docs/decisions/2026-12-24_extra_escape_openings_r319.md), so it is said as a reading to confirm
+ITS, ITS_MAYBE = "its", "if it is a sleeping room, its"
 OPENINGS_LEFT_OUT_ROOM_WHY = (
     "the model sends no escape window or door for {room} and doesn't say its openings are every window and door of "
-    "the house (one on a closed workset or in an unloaded link isn't sent), so {room}'s required escape opening may "
+    "the house (one on a closed workset or in an unloaded link isn't sent), so {its} required escape opening may "
     "be one it leaves out, unchecked: review that it is in the model sent (Gordium's reading, to confirm: only a "
     "room's required escape opening must meet the size, sill and area-well rules, so a room with one sent needs no "
     "more; decision of 2026-12-24 on extra escape openings)")
@@ -648,7 +650,7 @@ def openings_left_out_in(description, rooms, openings, claims=None) -> list[dict
             continue
         seen.add(rid)
         name = room.get("name") or rid
-        why = OPENINGS_LEFT_OUT_ROOM_WHY.format(room=name)
+        why = OPENINGS_LEFT_OUT_ROOM_WHY.format(room=name, its=ITS_MAYBE if room.get("maybe") else ITS)
         # its name without the room's: every place it is shown puts the room it sits in first (review round 1)
         out.append({"id": f"{OPENINGS_LEFT_OUT} ({rid})", "name": "Escape openings the model may leave out",
                     "within": rid, "measures": {}, "more": {}, LEFT_OUT: why,

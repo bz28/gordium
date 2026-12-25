@@ -232,6 +232,10 @@ def test_a_space_whose_use_isnt_known_keeps_every_bedroom_rule_from_passing_and_
         [present.COMPLIES, present.COMPLIES]
     assert [(i["part"]["id"], i["status"]) for i in rows_of(got, SILL) if i["part"]["id"].startswith(
         OPENINGS_LEFT_OUT)] == [(f"{OPENINGS_LEFT_OUT} (area-1)", present.REVIEW)]
+    # its words say it may not be a sleeping room at all, naming it once (GOD-217 review round 3)
+    [left] = [i for i in rows_of(got, SILL) if i["part"]["id"].startswith(OPENINGS_LEFT_OUT)]
+    assert "so if it is a sleeping room, its required escape opening" in left["reason"]
+    assert left["reason"].count(space[0]["name"]) == 2, left["reason"]       # the row's own prefix, and once
     bad = sill_too_high() | {"unknown_spaces": space}
     assert check_site(SITE, dict(FACTS), interior=bad)["egress"]["results"][SILL] == "fail"
     # a house with no bedroom drawn: "every bedroom" is not applicable, but not beside a space that may be one

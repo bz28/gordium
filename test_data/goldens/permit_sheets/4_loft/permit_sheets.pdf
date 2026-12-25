@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 26050 >>
+<< /Length 26038 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -256,10 +256,10 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 277.9 Td (R319.4.2.1,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 268.9 Td (R319.4.2.2) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 358.9 Td (the model sends no escape window or door for Sleeping loft and doesn't say its) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 349.9 Td (openings are every window and door of the house \(one on a closed workset or) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 340.9 Td (in an unloaded link isn't sent\), so Sleeping loft's required escape opening may) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 331.9 Td (be one it leaves out, unchecked: review that it is in the model sent \(Gordium's) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 322.9 Td (reading, to confirm: only a room's required escape opening must meet the size,) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 313.9 Td (sill and area-well rules, so a room with one sent needs no more; decision of) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 340.9 Td (in an unloaded link isn't sent\), so its required escape opening may be one it) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 331.9 Td (leaves out, unchecked: review that it is in the model sent \(Gordium's reading,) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 322.9 Td (to confirm: only a room's required escape opening must meet the size, sill and) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 313.9 Td (area-well rules, so a room with one sent needs no more; decision of) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 304.9 Td (2026-12-24 on extra escape openings\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 264.9 m 994 264.9 l S
@@ -466,13 +466,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b402859a8ad5c46786df52b2dce6d1b20258e67c55e03c7c53511a2bbca) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (926bb) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (c5130e9928fb35eeb45e5f678d96f5f2edaa3357014fc4970b0edb7fffd1af0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (6) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (49bcc2f298ef1c0ed5eb9a7b95cc72d75bb7d7adbbb31580e3993d43b72) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (5ee5e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f3a7e82373f739f1aae112ece3a9d756e00b0ead827653b58fc77ca7d583) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (600c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -956,13 +956,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b402859a8ad5c46786df52b2dce6d1b20258e67c55e03c7c53511a2bbca) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (926bb) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (c5130e9928fb35eeb45e5f678d96f5f2edaa3357014fc4970b0edb7fffd1af0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (6) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (49bcc2f298ef1c0ed5eb9a7b95cc72d75bb7d7adbbb31580e3993d43b72) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (5ee5e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f3a7e82373f739f1aae112ece3a9d756e00b0ead827653b58fc77ca7d583) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (600c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1109,13 +1109,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b402859a8ad5c46786df52b2dce6d1b20258e67c55e03c7c53511a2bbca) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (926bb) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (c5130e9928fb35eeb45e5f678d96f5f2edaa3357014fc4970b0edb7fffd1af0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (6) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (49bcc2f298ef1c0ed5eb9a7b95cc72d75bb7d7adbbb31580e3993d43b72) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (5ee5e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f3a7e82373f739f1aae112ece3a9d756e00b0ead827653b58fc77ca7d583) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (600c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1262,13 +1262,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b402859a8ad5c46786df52b2dce6d1b20258e67c55e03c7c53511a2bbca) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (926bb) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (c5130e9928fb35eeb45e5f678d96f5f2edaa3357014fc4970b0edb7fffd1af0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (6) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (49bcc2f298ef1c0ed5eb9a7b95cc72d75bb7d7adbbb31580e3993d43b72) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (5ee5e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f3a7e82373f739f1aae112ece3a9d756e00b0ead827653b58fc77ca7d583) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (600c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1291,7 +1291,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
 endobj
 13 0 obj
-<< /Length 10778 >>
+<< /Length 10767 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (ESCAPE-WINDOW SCHEDULE) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1316,8 +1316,8 @@ BT /F2 7 Tf 0 0 0 rg 862.8 682.4 Td (Why) Tj ET
 0.6 w [] 0 d
 1 0.95 0.84 rg 0.1 0.1 0.1 RG 68 668.4 m 994 668.4 l 994 617.4 l 68 617.4 l h B
 BT /F2 10 Tf 0.54 0.33 0 rg 97.48 650.4 Td (NEEDS REVIEW: The model sends no escape window or door for Sleeping loft and doesn't say its openings are every window and door of the house \(one on a closed workset or in an) Tj ET
-BT /F2 10 Tf 0.54 0.33 0 rg 89.73 637.4 Td (unloaded link isn't sent\), so Sleeping loft's required escape opening may be one it leaves out, unchecked: review that it is in the model sent \(Gordium's reading, to confirm: only a room's) Tj ET
-BT /F2 10 Tf 0.54 0.33 0 rg 151.7 624.4 Td (required escape opening must meet the size, sill and area-well rules, so a room with one sent needs no more; decision of 2026-12-24 on extra escape openings\)) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 78.13 637.4 Td (unloaded link isn't sent\), so its required escape opening may be one it leaves out, unchecked: review that it is in the model sent \(Gordium's reading, to confirm: only a room's required escape) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 191.44 624.4 Td (opening must meet the size, sill and area-well rules, so a room with one sent needs no more; decision of 2026-12-24 on extra escape openings\)) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 71 608.4 Td (WA) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 104.55 608.4 Td (Window A) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 208.56 608.4 Td (Bedroom) Tj ET
@@ -1459,13 +1459,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b402859a8ad5c46786df52b2dce6d1b20258e67c55e03c7c53511a2bbca) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (926bb) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (c5130e9928fb35eeb45e5f678d96f5f2edaa3357014fc4970b0edb7fffd1af0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (6) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (49bcc2f298ef1c0ed5eb9a7b95cc72d75bb7d7adbbb31580e3993d43b72) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (5ee5e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f3a7e82373f739f1aae112ece3a9d756e00b0ead827653b58fc77ca7d583) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (600c) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1498,18 +1498,18 @@ xref
 0000000148 00000 n 
 0000000245 00000 n 
 0000000347 00000 n 
-0000026449 00000 n 
-0000026586 00000 n 
-0000050632 00000 n 
-0000050769 00000 n 
-0000058775 00000 n 
-0000058913 00000 n 
-0000066964 00000 n 
-0000067103 00000 n 
-0000077934 00000 n 
-0000078073 00000 n 
+0000026437 00000 n 
+0000026574 00000 n 
+0000050620 00000 n 
+0000050757 00000 n 
+0000058763 00000 n 
+0000058901 00000 n 
+0000066952 00000 n 
+0000067091 00000 n 
+0000077911 00000 n 
+0000078050 00000 n 
 trailer
 << /Size 16 /Root 1 0 R /Info 15 0 R >>
 startxref
-78191
+78168
 %%EOF

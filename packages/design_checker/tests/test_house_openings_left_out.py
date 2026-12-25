@@ -112,7 +112,7 @@ def _rule(**k):
 def test_a_rule_asking_each_room_for_one_gets_no_stand_in_row(when_none, stand_in_row, where):
     """where None: a stand-in within no room (the Building Code's shape): every room's none says the model sent it
     none (review round 1: that branch was never reached)."""
-    why = OPENINGS_LEFT_OUT_ROOM_WHY.format(room="Bedroom 2")
+    why = OPENINGS_LEFT_OUT_ROOM_WHY.format(room="Bedroom 2", its="its")
     stand_in = {"id": BED2, "measures": {}, part_rules.LEFT_OUT: why, **({"within": where} if where else {})}
     parts = {"sleeping_room": [{"id": "b1", "name": "Bedroom 1"}, {"id": "b2", "name": "Bedroom 2"}],
              "emergency_escape_opening": [{"id": "w", "within": "b1", "measures": {"opening_sill_height": 40}},
@@ -143,7 +143,7 @@ def test_the_pane_asks_one_review_per_room_naming_no_element(checked):
     rows = _stand_ins(checked[(False, False)], SILL)
     assert [(c["kind"], c["key"], c["elements"]) for c in rows[0]["causes"]] == \
         [(panel_data.DECIDE, "drawing:openings_left_out:bed2", [])]
-    assert rows[0]["causes"][0]["words"] == OPENINGS_LEFT_OUT_ROOM_WHY.format(room="Bedroom 2")
+    assert rows[0]["causes"][0]["words"] == OPENINGS_LEFT_OUT_ROOM_WHY.format(room="Bedroom 2", its="its")
     # no rule's card names it as an element (round 2: BF103.2, a flag, did)
     every = [i for i in checked[(False, False)]["view"]["items"] if OPENINGS_LEFT_OUT in str((i.get("part") or {}).get("id"))]
     assert {i["rule"] for i in every} >= {SILL, "general.bf103_2_escape_opening_into_patio_cover_unenclosed"}
