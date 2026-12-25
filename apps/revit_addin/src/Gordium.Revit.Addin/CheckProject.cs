@@ -21,7 +21,8 @@ namespace Gordium.Revit.Addin;
 /// (<see cref="ResultsPane"/>, rows from ResultRows): the worker's state and counts, the phase and design options
 /// checked, the groups in the worker's order with every row; every row also in check_project_result.txt (ResultText).
 /// Its first run adds the marks (as Mark for egress does); a street edge not set is asked for by a pick; any other
-/// fact missing and nothing is sent: the panel lists what to fill in. The request and the answer go to the log.
+/// fact missing and nothing is sent: the panel lists what to fill in. The request goes to the log, and the answer
+/// to a file beside the check's workbook that the log names (GOD-187).
 /// <para>A check that doesn't freeze Revit (design pass PR 8; <see cref="CheckFlow"/> decides each step, tested
 /// without Revit): the panel says "Reading the model..." first, then the model is read on Revit's thread (Revit's API is
 /// called only there) in short slices with Revit's own work between them (<see cref="CheckRead"/>: Revit stays free);
@@ -514,7 +515,7 @@ public sealed class CheckProjectCommand : IExternalCommand
     }
 
     internal sealed record Ran(ProjectPrepared Prepared, CheckResult? Result, ResultWords? Words, string? FullText,
-                               ResultModel? Model = null);
+                               ResultModel? Model = null, string? AnswerFile = null);
 
     /// <summary>Reads, sends and logs one check of the document, all on this thread (the check asked for by file:
     /// no panel, nothing to keep free); everything in the log, whatever happens.</summary>
@@ -653,7 +654,16 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// logged.</summary>
     private static Ran Answer(Document doc, ProjectPrepared prepared, CheckResult result, Dictionary<string, object?> log)
     {
-        log["answer"] = result.Raw.GetRawText();
+        // the whole answer (about 30 MB on a large model) kept beside the check's workbook, the newest checks' only, and
+        // named in the line; in the line itself only when that file can't be written (GOD-187: the log grew to 16 GB).
+        // Written here, before the check's line: the file is there when its line is
+        var raw = result.Raw.GetRawText();
+        var kept = TrialLog.KeepAnswer(raw, log.GetValueOrDefault("report") as string,
+                                       ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), DateTime.Now);
+        if (kept is not null)
+            log["answer_file"] = kept;
+        else
+            log["answer"] = raw;
         var model = ResultRows.Build(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside, prepared.Street,
                                      prepared.PhaseWhy);
         // the log says the counts as the pane does, with what each counts (Europa's recording, 2026-12-02)
@@ -668,7 +678,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         log["shown"] = words.ToString();
         log["notes"] = prepared.Inside?.Notes.Select(n => $"{n.Part} {n.Field}: {n.Why}").ToList();
         log["route_notes"] = prepared.Inside?.RouteNotes.Select(n => $"{n.Part} {n.Field}: {n.Why}").ToList();   // the escape routes, apart
-        return new Ran(prepared, result, words, full, model);
+        return new Ran(prepared, result, words, full, model, kept);
     }
 
     /// <summary>The run in the results panel (what to fill in first when nothing was sent), every row in the text
@@ -705,7 +715,10 @@ public sealed class CheckProjectCommand : IExternalCommand
             {
                 Trial.Log("results_panel", new Dictionary<string, object?> { ["element_facts"] = $"{x.GetType().Name}: {x.Message}" });
             }
-            files = $"Every row: {file}. The request and the answer: {Trial.LogPath()}";
+            // the answer's own file when it was kept in one (GOD-187), else the log holds it with the request
+            files = run.AnswerFile is { } answer
+                ? $"Every row: {file}. The answer: {answer}. The request: {Trial.LogPath()}"
+                : $"Every row: {file}. The request and the answer: {Trial.LogPath()}";
             if (stale)
                 model = ResultRows.Stale(model, when, CheckWords.ChangedWhileChecking(when));
         }
