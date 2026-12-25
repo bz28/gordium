@@ -402,7 +402,7 @@ public static class SiteReader
     internal static List<Xyz> MarkerHeights(RevitModel model, IReadOnlyList<(string Id, Xyz At)> markers)
     {
         var interior = model.Interior;
-        var refused = new List<string>();
+        var refused = new List<(string Why, string Where)>();
         var points = new List<Xyz>();
         foreach (var (id, at) in markers)
         {
@@ -417,13 +417,16 @@ public static class SiteReader
             var advice = two ? ": demolish the ground that isn't finished, or make the pad a subdivision of the terrain (Toposolid, Subdivide)"
                 : why is not null && why.StartsWith("no ground is drawn", StringComparison.Ordinal)
                     ? ": move it onto the Toposolid, or delete it" : "";
-            refused.Add(string.Create(CultureInfo.InvariantCulture,
-                $"the grade marker at ({shared.X:0.##}, {shared.Y:0.##}) [{id}]: {why ?? "the ground there isn't known"}{advice}"));
+            refused.Add(($"{why ?? "the ground there isn't known"}{advice}",
+                         string.Create(CultureInfo.InvariantCulture, $"({shared.X:0.##}, {shared.Y:0.##}) [{id}]")));
         }
-        if (refused.Count > 0)
+        if (refused.Count > 0)      // each reason once, with the markers it holds for (a reason of the whole model once)
             throw new ReadRefusedException(
                 "a grade marker's height is always the ground's under it, never the marker's own (a marker copied or moved " +
-                "keeps the height it was placed at), and here the ground isn't known: " + string.Join("; ", refused));
+                "keeps the height it was placed at), and here the ground isn't known: " +
+                string.Join("; ", refused.GroupBy(r => r.Why).Select(g =>
+                    $"{(g.Count() == 1 ? "the grade marker at " : $"the {g.Count()} grade markers at ")}{string.Join(", ", g.Select(r => r.Where))} " +
+                    $"(ft, shared coordinates): {g.Key}")));
         return points;
     }
 
