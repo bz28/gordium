@@ -203,8 +203,7 @@ SHARED_HALLS = ("Gordium's reading, to confirm: the rooms marked corridor with n
 # over its landing, read at places 2 in apart (GOD-246: GroundReader.Grid, so a narrower gap may be missed; said here so
 # the architect sees the limit, not only the format)
 GROUND_STATED = "the ground stated, stated"
-LANDING_READ = ("and over its 44 in landing, read at places 2 in apart, so a hole up to about 2.8 in across or a trench "
-                "up to 2 in wide may be missed")
+LANDING_READ = "and over its 44 in landing, checked every 2 in, so a hole or trench narrower than about 3 in may be missed"
 DOOR_GROUND = f"the finished ground the model gives just outside it {LANDING_READ}"
 DOOR_GROUND_WHERE = f"where the model gives one, the finished ground just outside it {LANDING_READ}"
 

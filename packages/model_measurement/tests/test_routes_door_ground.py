@@ -114,7 +114,7 @@ def test_a_derived_door_out_says_the_ground_it_was_derived_at():
     (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
     said = l1["rests_on"]["story_exit_count"]
     assert "worked out from the model" in said and work_area.DOOR_GROUND in said, said
-    assert "a trench up to 2 in wide may be missed" in said, said      # the landing's limit, shown to the architect (GOD-246)
+    assert "checked every 2 in, so a hole or trench narrower than about 3 in may be missed" in said, said      # the landing's limit, shown to the architect (GOD-246)
     assert [s["measures"].get("story_exit_count") for s in out["parts"]["story"]] == [2, 2]
 
 
