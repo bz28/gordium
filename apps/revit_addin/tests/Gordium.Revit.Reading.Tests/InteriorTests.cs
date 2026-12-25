@@ -972,19 +972,40 @@ public sealed class InteriorTests
             Assert.Null(w1["room_candidates"]);
     }
 
-    /// <summary>A room above or below in the same place on the plan is one it may be (a room two stories tall is never
-    /// left out), and the strip beside it is still roomed (rooms on its own level).</summary>
-    [Fact]
-    public void A_room_over_an_unsure_window_in_plan_is_one_it_may_be()
+    /// <summary>A room of another level in the same place on the plan is one it may be only where it reaches the window in
+    /// height (a room two stories tall is never left out); a bedroom on the story above or below never is (the live eval
+    /// of 2026-12-25: WN09 on Level 1 named 204-1 to 304-2), nor one whose height isn't read. The strip beside it is still
+    /// roomed by rooms on its own level.</summary>
+    [Theory]
+    [InlineData("above", false)]
+    [InlineData("below", false)]
+    [InlineData("tall from below", true)]
+    [InlineData("height not read", false)]
+    public void A_room_of_another_level_is_one_an_unsure_window_may_be_in_only_where_it_reaches_it(string how, bool named)
     {
         var house = PartitionMidWidth();
         var bed2 = house.Rooms.Single(r => r.UniqueId == FakeHouse.Uid("bed2"));
-        house.Rooms.Add(bed2 with { UniqueId = "uid-above", Level = "Level 10" });
+        var w1 = house.Openings.Single(o => o.UniqueId == FakeHouse.Uid("w1"));
+        var zs = (w1.WallOpening ?? w1.Placed!).Select(q => q.Z).ToList();
+        var floor = bed2.LevelElevation!.Value;
+        var story = 10.0;                                                    // a story's height, well over the window's
+        var other = how switch
+        {
+            "above" => bed2 with { LevelElevation = floor + story, BaseOffset = 0, UnboundedHeight = story },
+            "below" => bed2 with { LevelElevation = floor - story, BaseOffset = 0, UnboundedHeight = story - 0.5 },
+            "tall from below" => bed2 with { LevelElevation = floor - story, BaseOffset = 0, UnboundedHeight = story + zs.Max() - floor },
+            _ => bed2 with { LevelElevation = floor + story, UnboundedHeight = null },
+        };
+        Assert.True(zs.Max() < floor + story && zs.Min() > floor, "the window is within its own story");
+        house.Rooms.Add(other with { UniqueId = "uid-other", Level = "Level 10", LevelId = "level-10" });
         var mark = house.Marked.Single(m => m.UniqueId == FakeHouse.Uid("bed2"));
-        house.Marked.Add(mark with { UniqueId = "uid-above", Number = "99" });
+        house.Marked.Add(mark with { UniqueId = "uid-other", Number = "99" });
         var near = Opening(InteriorReader.Read(house.Model()), "w1")!["room_candidates"]!.AsArray()
             .Select(n => n!.GetValue<string>()).ToHashSet();
-        Assert.Equal(new HashSet<string> { FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2"), "uid-above" }, near);
+        var expected = new HashSet<string> { FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2") };
+        if (named)
+            expected.Add("uid-other");
+        Assert.Equal(expected, near);
     }
 
     /// <summary>The area a room's outline shares with a strip: a concave loop clipped edge by edge (an L round the

@@ -2104,6 +2104,10 @@ public static class InteriorReader
     /// the doubt on every bedroom).</summary>
     internal const double UnroomedFrontage = 20.0 / 12;
 
+    /// <summary>A room of another level reaches an opening in height only past this (ft, 1/8 in): one whose floor is the
+    /// opening's head, or whose top its sill, never does.</summary>
+    internal const double HeightOverlap = 1.0 / 96;
+
     /// <summary>Less than this (sq ft, about 1/7 sq in) shared with a strip beside an opening is no room met there.</summary>
     internal const double MetArea = 1e-3;
 
@@ -2114,8 +2118,9 @@ public static class InteriorReader
     /// (GOD-220), else null (then any sleeping room may be its, as before: never a narrowing on a guess). An opening
     /// opens from a room its wall bounds, so its room is one whose outline meets its wall beside it: every room whose
     /// outline shares area with the strip from the wall's middle out to 2 ft past either face (MayBeReach),
-    /// along its whole rough opening, on any level (a room above or below it in plan counts: a two-story room is never
-    /// left out). Shown only where nothing beside it can be a room left unread: the opening is in a wall, where it
+    /// along its whole rough opening, on its own level (Revit's room's), or on another whose room reaches it in height (a
+    /// two-story room is never left out; a bedroom on the story above never is one: the live eval of 2026-12-25, WN09
+    /// naming 204-1 to 304-2). Shown only where nothing beside it can be a room left unread: the opening is in a wall, where it
     /// stands in it is read, every room of the model is read on the plan (none unplaced, not enclosed, redundant or
     /// with nothing read), no model is linked in (its rooms aren't read), and on one side the inch past the face is
     /// rooms all along it (Revit's rooms on its level, which never overlap, sharing all of it): an unroomed area there
@@ -2140,12 +2145,25 @@ public static class InteriorReader
                                          p.Centre.Y + (a - uc) * p.Along.Y + n * p.Normal.Y);
         List<P2> Box(double n0, double n1) => [At(p.Lo, n0), At(p.Hi, n0), At(p.Hi, n1), At(p.Lo, n1)];
         var face = p.Thickness / 2;
+        // the opening's height (its wall opening, else its own geometry) and each room's (its floor up its unbounded
+        // height): a room of another level counts only where they overlap, read; on its own level always
+        var zs = (rec.WallOpening is { Count: > 0 } w ? w : rec.Placed ?? []).Select(q => q.Z).Where(double.IsFinite).ToList();
+        bool Reaches(Outline r)
+        {
+            if (LevelOf(r) == level)
+                return true;
+            var c = r.Record;
+            if (zs.Count == 0 || c.LevelElevation is not { } e || c.UnboundedHeight is not { } h || !double.IsFinite(e) || !(h > 0))
+                return false;
+            var floor = e + (c.BaseOffset ?? 0);
+            return floor < zs.Max() - HeightOverlap && floor + h > zs.Min() + HeightOverlap;
+        }
         var met = new List<string>();
         var covered = false;
         foreach (var s in new[] { 1, -1 })
         {
             var half = Box(0, s * (face + MayBeReach));
-            met.AddRange(plans.Where(kv => !met.Contains(kv.Key) && Shared(kv.Value.Outer, half) > MetArea).Select(kv => kv.Key));
+            met.AddRange(plans.Where(kv => !met.Contains(kv.Key) && Reaches(kv.Value) && Shared(kv.Value.Outer, half) > MetArea).Select(kv => kv.Key));
             var past = Box(s * face, s * (face + GroundReader.Adjoin));
             var roomed = plans.Values.Where(r => LevelOf(r) == level)
                               .Sum(r => Shared(r.Outer, past) - r.Holes.Sum(h => Shared(h, past)));
