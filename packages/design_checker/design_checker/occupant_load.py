@@ -51,15 +51,21 @@ otherwise.
 """
 
 import math
+import re
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from design_checker.outline_areas import MANY_OUTSIDE, ONE_OUTSIDE, named   # one naming of the rooms outside (GOD-173)
 from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_BEYOND, ROOMS_ON_NO_STORY, ROOMS_OUTSIDE, ROOMS_OVERLAP, \
-    ROUTES_NOT_MEASURED
+    ROUTES_NOT_MEASURED, STORIES_FLOOR_UNREAD, STORIES_PENTHOUSE, STORIES_SHORT, UNLISTED_LEVEL, WAY_IN_BELOW, \
+    WAY_IN_GROUND_REFUSED, WAY_IN_UNPROVEN
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
 from rule_format.rulebook import load
+
+# the routes' own words in a door's other levels (no level of the model's: none to mark Gordium: Not a story)
+ROUTES_NOTES = (UNLISTED_LEVEL, WAY_IN_UNPROVEN, WAY_IN_BELOW, WAY_IN_GROUND_REFUSED, STORIES_SHORT, STORIES_PENTHOUSE,
+                STORIES_FLOOR_UNREAD)
 
 SUPPORT_USES = ("corridor", "closet", "toilet")   # no load of their own unless a function says (202 NET FLOOR AREA)
 QUESTION = "occupant_load_area"
@@ -97,6 +103,15 @@ PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose e
                    "story's area outside every room as theirs): 1004.2's cumulative "
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
+# the same where the same rooms pass at either end (`who` False: none who may pass and needn't brings anyone) and one
+# of them brings someone (with none loaded, PASSED_OWN_READINGS): the two figures differ only by 1004.5.1's increase
+# not ruled out or a gross factor's share of the story, so the readings say that, never who passes (GOD-190)
+PASSED_SAME_READINGS = ("given as two readings ({low}, its own with the rooms whose way out passes through it ({must}), "
+                        "at their least; {high}, the same rooms at their most: at one occupant per 7 sq ft where "
+                        "1004.5.1's increase isn't ruled out, up to the story's whole floor less the rooms they don't "
+                        "include at their own loads, and where a gross factor counts it, the story's area "
+                        "outside every room as theirs): 1004.2's cumulative occupant load: a rule reading it complies "
+                        "only if it complies at the most, fails only if it fails at the least")
 PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most: at one occupant per 7 "
                        "sq ft where 1004.5.1's increase isn't ruled out, up to the story's whole floor less the other "
                        "rooms at their own loads, and, where its gross factor counts it, the "
@@ -109,6 +124,8 @@ PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant lo
                "worked out ({why})")
 # a room's cumulative load's two readings (_passed_loads): their own names, never the room's own area readings'
 PASSED_QUESTION, PASSED_MUST, PASSED_MAY = "room_occupants_passing", "rooms_that_must_pass", "rooms_that_may_pass"
+# and their names where the same rooms pass at either end (`who` False, GOD-190): what separates them is the factors
+PASSED_SAME_QUESTION, PASSED_LEAST, PASSED_MOST = "room_occupants_passing_same_rooms", "at_their_least", "at_their_most"
 # a room whose load is 1004.2's sum with others': its own load alone (`more`), which a story's sum of its rooms adds
 # (permit_sheets/building.py), never the sum, which already holds the rooms passing through it (review round 1, finding 1)
 PASSED_OWN = "own_occupant_load_before_1004_2"
@@ -260,9 +277,14 @@ DOOR_OTHER_OUTDOOR = ("; the building doesn't say none of its outdoor areas is o
                       "the building that its occupants use no outdoor areas (occupied_outdoor_areas; Revit: Gordium: "
                       "Occupied outdoor areas), or " +
                       STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
-DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out (a level with no rooms "
-                   "read among them: where it is no story at all, a roof, Gordium: Not a story says so), so the "
-                   "door's isn't either")
+DOOR_OTHER_ROOF = (" (a level with no rooms read among them: where it is no story at all, a roof, Gordium: Not a "
+                   "story says so)")
+DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out" + DOOR_OTHER_ROOF +
+                   ", so the door's isn't either")
+# an open level whose story's rooms are read, and lie partly outside its inner outline or can't be told to (GOD-172):
+# named with its story's own reason (whatever holds its load back: the outline, gross or net-only, or a room's
+# function), never "no rooms read" (chain D's review)
+DOOR_OTHER_OUTSIDE = " ({level}: {why})"
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
 DOOR_MEZZANINE = ("the building doesn't say it has no mezzanine, whose occupants add to the room below it (1004.2.2), so "
@@ -737,7 +759,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             # its most at 7 averaged over the story (review rounds 2, 3 of #677): its own record too, where the
             # routes aren't measured; where the floor isn't known, not worked out, its least kept for the sheets
             (p.get("rests_on") or {}).pop("space_occupant_load", None)
-            floor_open = None
+            floor_open, by_average = None, False
             if high is not None and not increase_ruled_out:
                 if floor_all is None:             # its most at 7 averaged over the story isn't known
                     said = DOOR_FLOOR_UNKNOWN_TAKEN if (building or {}).get("occupant_load_increased") is True \
@@ -746,7 +768,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 else:
                     averaged = floor_all / cap - sum(t for r, t in tables.items() if r != p["id"])
                     if averaged > high + 1e-9:
-                        high, by_increase = averaged, True
+                        high, by_increase, by_average = averaged, True, True
                         _floor_reading(p, "space_occupant_load", _averaged_tag(building))
             routes_open = (p.get("more") or {}).get(ROUTES_NOT_MEASURED)
             if routes_open and unread_lap and e["area"] == "gross":   # no least known (review round 5)
@@ -755,14 +777,14 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             if routes_open:                           # its own load, counted in its story's; never the space's
                 _own_only(p, max(a - shared.get(p["id"], 0.0), 0.0) if e["area"] == "gross" else a, e, low,
                           None if floor_open else high, floor_open or no_share, routes_open,
-                          shares=e["area"] == "gross" and bool(shared.get(p["id"])))   # (a gross room's least: its
-                continue                                                                 # area less what it shares)
+                          shares=e["area"] == "gross" and bool(shared.get(p["id"])),   # (a gross room's least: its
+                          averaged=by_average)                                           # area less what it shares)
+                continue
             if floor_open:
                 p["not_measured"]["space_occupant_load"] = (
                     floor_open + f"; at its least {_tenth(low, 'down')}, its own area by Table 1004.5")
-                if not (e["area"] == "gross" and (nowhere or unread_lap)):   # (a gross room's least: known only
-                    p.setdefault("more", {}).setdefault(LEAST, low)          # where no unread room may take its floor)
-                continue
+                p.setdefault("more", {}).setdefault(LEAST, low)   # (a net room's alone: a gross room with a most
+                continue                                          # has its share, so its floor, known; round 4)
             if by_increase and e["area"] == "gross" and gross_up - low > 1e-9:
                 # two questions (review round 3 of #602): Gordium's reading of the room's own area (class B, to
                 # confirm) and the increase, every answer pair one value
@@ -937,14 +959,15 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
                               why_of, gross_share)
         _drop(p, name)
         mine = own.get(p["id"])
+        # `who`: whether those who may pass differ from those who must, counting only rooms that bring someone
+        # (exit rooms left out, as in the sum: review round 3, finding 1; a room of no load, a closet, adds no
+        # one: round 4, finding 1); where they don't, the readings are named by what does separate them (GOD-190)
+        loaded = {r for r in may if tuple(own.get(r) or ()) != (0, 0)}
+        who = loaded != loaded & must
         if may and mine is not None:   # its own load beside the sum, so a story's sum of rooms never counts a passer twice
             # (review round 1, finding 1), and kept where the sum isn't worked out, so a story's "at least" still adds
             # the room's own (review round 2, finding 3)
-            # `who`: whether those who may pass differ from those who must, counting only rooms that bring someone
-            # (exit rooms left out, as in the sum: review round 3, finding 1; a room of no load, a closet, adds no
-            # one: round 4, finding 1)
-            loaded = {r for r in may if tuple(own.get(r) or ()) != (0, 0)}
-            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1], "who": loaded != loaded & must}
+            p.setdefault("more", {})[PASSED_OWN] = {"lower": mine[0], "upper": mine[1], "who": who}
         if bounds is None:
             said, ask = _room_words(scratch["not_measured"].get("moe_door_occupant_load") or "")
             # (round 7: with nobody else passing, the door's reason alone, never "other rooms' egress passes through it")
@@ -957,9 +980,16 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
         if abs(high - low) < 1e-9:
             p["measures"][name] = low
             continue
-        p.setdefault("readings", {})[name] = [{"value": low, "named": {PASSED_QUESTION: PASSED_MUST}},
-                                              {"value": high, "named": {PASSED_QUESTION: PASSED_MAY}}]
-        if may:
+        # named by what separates the two: who passes; else the factors, with the same rooms passing; else (no one
+        # passing brings anyone) the room's own readings' names, as _give names them (GOD-190)
+        q, lo, hi = ((PASSED_QUESTION, PASSED_MUST, PASSED_MAY) if who else
+                     (PASSED_SAME_QUESTION, PASSED_LEAST, PASSED_MOST) if loaded else (QUESTION, LOWER, UPPER))
+        p.setdefault("readings", {})[name] = [{"value": low, "named": {q: lo}}, {"value": high, "named": {q: hi}}]
+        if loaded and not who:
+            p["not_measured"][name] = PASSED_SAME_READINGS.format(
+                low=_tenth(low, "down"), high=_tenth(high, "up"),
+                must=", ".join(names.get(r, r) for r in sorted(must)))
+        elif who:
             p["not_measured"][name] = PASSED_READINGS.format(
                 low=_tenth(low, "down"), high=_tenth(high, "up"),
                 must=", ".join(names.get(r, r) for r in sorted(must)) or "none",
@@ -1159,7 +1189,16 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         open_ = [lv for lv, v in most.items() if v is None]
         said = d["not_measured"].get(name) or ""
         if open_:
-            d["not_measured"][name] = said + DOOR_OTHER_OPEN.format(
+            words = DOOR_OTHER_OPEN
+            outside = [lv for lv in open_ if isinstance(stories.get(lv), dict)
+                       and ((stories[lv].get("more") or {}).get(ROOMS_OUTSIDE))]
+            # the roof's note only for a level that may be no story: never the routes' own notes (a level not listed,
+            # a way in unproven: GOD-135), nor a story whose rooms lie outside its outline (its own reason, GOD-172)
+            roofs = [lv for lv in open_ if lv not in ROUTES_NOTES and lv not in outside]
+            mark = "".join(DOOR_OTHER_OUTSIDE.format(level=level_names.get(lv, lv), why=_story_why(stories[lv]))
+                           for lv in outside) + (DOOR_OTHER_ROOF if roofs else "")
+            words = words.replace(DOOR_OTHER_ROOF, mark.replace("{", "{{").replace("}", "}}"))
+            d["not_measured"][name] = said + words.format(
                 levels=", ".join(level_names.get(lv, lv) for lv in open_))
             continue
         if not out_ok:                  # another story's outdoor areas' occupants may come in on it too (1004.7)
@@ -1288,13 +1327,17 @@ def _tenth(x: float, direction: str, grouping: bool = False) -> str:
 
 
 def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None, no_share: str, why: str,
-              shares: bool = False) -> None:
+              shares: bool = False, averaged: bool = False) -> None:
     """A space whose story's routes aren't measured: its own load is said (OWN_ONLY) and kept in `more` (OWN_LOAD),
     never given as `space_occupant_load`, whose 1004.2 load adds the loads of the rooms whose egress passes through
     it, which only the routes tell. `shares`: `area` is the room's area less the floor its outline shares with
-    another room's (GOD-194 review round 3)."""
+    another room's (GOD-194 review round 3). `averaged`: `high` is 1004.5.1's increase averaged over the story, the
+    story's floor at 7 less the other rooms (review round 4 of #677), said so."""
     own = _tenth(low, "up") if high is not None and abs(high - low) < 1e-9 else \
-        f"{_tenth(low, 'down')} from its own area" + (" less the floor it shares with another room" if shares else "") + (f", up to {_tenth(high, 'up')} grossed up or at one occupant per 7 sq ft (1004.5.1)"
+        f"{_tenth(low, 'down')} from its own area" + (" less the floor it shares with another room" if shares else "") + (f", up to {_tenth(high, 'up')} at one occupant per 7 sq ft of the story's floor less the other rooms at "
+            "their Table 1004.5 loads (1004.5.1, were it averaged over the story)" if high is not None and averaged else
+            f", up to {_tenth(high, 'up')} " + ("grossed up or " if entry["area"] == "gross" else "")   # (a net room:
+            + "at one occupant per 7 sq ft (1004.5.1)"                                                # never, r5)
                                           if high is not None else f" (the lower reading: {no_share})")
     p["not_measured"]["space_occupant_load"] = OWN_ONLY.format(own=own, area=_tenth(area, "up", True), factor=entry["factor"],
                                                                basis=entry["area"], why=why)
@@ -1530,6 +1573,15 @@ def _beside_persons(v: float) -> str:
     with the same margin, so the words never read a tenth below the count (49.0000004 and 49.00000005 are 50
     persons: "49.1"; round 4)."""
     return f"{math.ceil(v * 10 - 1e-8) / 10:,.1f}"
+
+
+def _story_why(story: dict) -> str:
+    """Why the story's own load isn't worked out, in its own words (the lower reading's figure left out: the door's
+    words say only why), or that it isn't."""
+    why = (story.get("not_measured") or {}).get("story_occupant_load")
+    if not isinstance(why, str) or not why.strip():
+        return "its occupant load isn't worked out"
+    return re.sub(r" \([^()]*, the lower reading\)", "", why).rstrip(" ;,:")
 
 
 def _story_most(story: dict) -> tuple:

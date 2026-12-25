@@ -207,6 +207,8 @@ def test_europas_loads_are_the_rooms_own():
     assert rows["Bar (18)"]["load"] is None and rows["Bar (18)"]["at_least"] == 91
     assert rows["Bar (18)"]["factor"] == "5 net" and rows["Bar (18)"]["status"] == present.REVIEW
     assert rows["Dining (19)"]["load"] is None and rows["Dining (19)"]["at_least"] == 23
+    # a net room is never grossed up: its note says what its most waits on (review round 4 of #677)
+    assert rows["Bar (18)"]["note"] == building.FLOOR_LOWER.format(low=91, whose="its own area"), rows["Bar (18)"]
     assert rows["Commercial Kitchen (7)"]["load"] is None and rows["Commercial Kitchen (7)"]["at_least"] == 3
 
 
@@ -886,7 +888,7 @@ def test_a_passed_rooms_two_readings_from_1004_5_1_say_so_never_who_passes():
     k = rows["k"]
     assert k["low"] < k["load"]
     assert k["footnote"].startswith(f"{k['low']} to {k['load']} with the rooms whose egress passes through it")
-    assert "1004.5.1" in k["footnote"] and k["footnote"].endswith("its own: 5 to 15")
+    assert "1004.5.1" in k["footnote"] and k["footnote"].endswith("its own: 5 to 15" + building.PASSED_AVERAGED)
     assert "way out may" not in k["footnote"]
 
 
@@ -1173,3 +1175,39 @@ def test_an_averaged_rooms_footnote_never_asks_the_increase_where_the_building_s
     p["rests_on"]["space_occupant_load"] = part_rules.question_words([occupant_load.FLOOR_AVERAGED])
     two = building._two(3.45, 253.7, 690, 200, "gross", **building._averaged(p))
     assert "mark Gordium: Occupant load increased: No" in two["footnote"], two["footnote"]
+
+
+
+def test_a_net_rooms_notes_never_say_grossed_up():
+    """Review round 5 of #677 (one skeptic each): a net room is never grossed up. Overlapping another, with its most
+    at 1004.5.1's increase waiting on the story's floor, its sheet note says that, at the least it doesn't share
+    (50, never its whole outline's 70); and its own words, its most its own area at 7, say only that."""
+    import sys
+    from rule_format.rulebook import REPO
+    sys.path.insert(0, str(REPO / "packages/design_checker/tests"))
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    import test_occupant_load as t
+    from model_measurement.routes import ROUTES_NOT_MEASURED
+
+    def run(desc):
+        parts = t.measure(desc)["parts"]
+        for p in parts["space"]:
+            p.setdefault("more", {})[ROUTES_NOT_MEASURED] = "the routes aren't measured"
+        occupant_load.apply(parts, desc, t.FACTORS, t.INCREASE_OPEN)
+        return parts
+    fn = "library_reading_room"
+    row = building.room_load(t._space(run(t._overlap_layout(20.0, fn, fn)), "A"), fn, t.FACTORS["functions"][fn])
+    assert row["at_least"] == 50 and "grossed" not in row["note"], row
+    assert row["note"] == building.FLOOR_LOWER.format(low=50, whose="its area less the floor its outline shares "
+                                                      "with another room's"), row["note"]
+    desc = t.description([t.room("A", t.rect(0, 0, 49.75, 60), use="other", lockable=False, function=fn),
+                          t.room("B", t.rect(50.25, 0, 100, 60), use="other", lockable=False,
+                                 function="assembly_standing")],
+                         [t.door("ab", (50, 30), (0, 1), ("A", "B")),
+                          t.door("y", (100.25, 30), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    said = t._space(run(desc), "A")["not_measured"]["space_occupant_load"]
+    assert "up to 426.5 at one occupant per 7 sq ft (1004.5.1)" in said and "grossed" not in said, said

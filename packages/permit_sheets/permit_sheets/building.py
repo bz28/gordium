@@ -273,6 +273,10 @@ def _two(lo_value, hi_value, area, factor, basis, own: bool = False, averaged: b
 def words_area(area) -> str:
     return words.area(area, "up") if type(area) in (int, float) else "its area"
 LOWER_ONLY = "at least {low} from its own area; its grossed-up reading needs the story's gross area, not measured"
+# a room whose most at 1004.5.1's increase, averaged over the story, waits on a floor not known (review round 4 of #677)
+FLOOR_LOWER = ("at least {low} from {whose}; its most at 1004.5.1's increase, were it averaged over the story, "
+               "needs the story's floor, which isn't known")
+FLOOR_LOWER_HEAD = FLOOR_LOWER.split("{whose}")[1]   # (how the overlap's override tells it: review round 5 of #677)
 # a gross room overlapping another (GOD-194): its least is its area less the floor it shares, and no share is worked out
 OVERLAP_LOWER = "at least {low} from {whose}; its grossed-up reading isn't worked out: the story's rooms overlap"
 OWN_UNKNOWN = "its own load only: anyone whose way out passes through it would add (1004.2), and who isn't known"
@@ -288,7 +292,7 @@ def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
     (the lower reading), for a story's "at least". `function`: the room's stated Table 1004.5 function, if any."""
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
     r = _room_load(p, function, m, nm, more, entry or {})
-    _passed_own(r, more)
+    _passed_own(r, more, _averaged(p)["averaged"])
     least = more.get(occupant_load.LEAST)          # a room overlapping another: the floor it shares may be the other's
     if type(least) in (int, float):                # (GOD-194 review rounds 1, 2: never added twice, nor as a passer)
         for key in ("low", "sum_low"):
@@ -296,7 +300,13 @@ def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
                 r[key] = min(r[key], persons(least))
         if r.get("low") is None and r.get("load") is None:   # a gross room with no share: its least still counts
             r["low"] = persons(least)                        # toward the story's "at least" (review round 3)
-        if r.get("note", "").startswith("at least") and r.get("at_least") is not None:
+        if FLOOR_LOWER_HEAD in r.get("note", "") and r.get("at_least") is not None:
+            # a net room is never grossed up: its most still waits on the story's floor, its least is what it
+            # doesn't share (review round 5 of #677)
+            r["at_least"] = min(r["at_least"], persons(least))
+            r["note"] = FLOOR_LOWER.format(low=r["at_least"], whose="its area less the floor its outline shares "
+                                           "with another room's")
+        elif r.get("note", "").startswith("at least") and r.get("at_least") is not None:
             r["note"] = OVERLAP_LOWER.format(low=r["at_least"], whose="its area less the floor its outline shares "
                                              "with another room's")   # (round 3: the overlap, not the story's area)
     whole = _plain(nm.get("space_occupant_load") or "")
@@ -333,8 +343,9 @@ def _room_load(p, function, m, nm, more, entry) -> dict:
             two = _two(own["lower"], own["upper"], own.get("area_sf"), own.get("factor"), own.get("area_basis"),
                        own=True, **_averaged(p))
             return {**two, "at_least": None, "own": True, "note": OWN_ONLY, "status": NR}
-        return {"load": None, "low": lo, "at_least": lo, "footnote": None, "note": LOWER_ONLY.format(low=lo),
-                "status": NR}
+        return {"load": None, "low": lo, "at_least": lo, "footnote": None, "status": NR,
+                "note": FLOOR_LOWER.format(low=lo, whose="its own area") if occupant_load.DOOR_FLOOR_PHRASE in why
+                else LOWER_ONLY.format(low=lo)}
     if function is not None and any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
         return {"load": None, "low": None, "at_least": None, "footnote": None, "note": CLASH, "status": NR}
     none_own = VESTIBULE.match(why) or any(pat.match(why) for pat in NONE_IF_NO_FUNCTION)
@@ -362,9 +373,15 @@ PASSED_TWO = ("{low} with the rooms whose every way out passes through it, {high
 PASSED_READ = ("{low} to {high} with the rooms whose egress passes through it (1004.2, their loads added to its own), "
                "the higher at one occupant per 7 sq ft where 1004.5.1's increase isn't ruled out, or grossed up by the "
                "story's corridors, stairs and walls; its own: {own}")
+# the higher where it is 1004.5.1's increase averaged over the story (GOD-201, review of #677's merge with GOD-190)
+# (said as the larger of the two: where the rooms and the floor outside them at 7 give more, that is the higher,
+# skeptic B of the merge's review)
+PASSED_AVERAGED = ("; whether 1004.5.1's increase may be averaged over the story is still open, so the higher is at "
+                   "least the story's whole floor at one occupant per 7 sq ft less the rooms it doesn't serve at their "
+                   "Table 1004.5 loads")
 
 
-def _passed_own(r: dict, more: dict) -> None:
+def _passed_own(r: dict, more: dict, averaged: bool = False) -> None:
     """A room whose load is 1004.2's sum with the rooms passing through it (occupant_load.PASSED_OWN in `more`): the
     footnote says so and gives its own load (both its readings where they differ), and `sum_load` and `sum_low` are
     its own, which the story's total and its "at least" add (each passer is a row of its own). Where the sum isn't
@@ -384,6 +401,8 @@ def _passed_own(r: dict, more: dict) -> None:
     r["footnote"] = (PASSED.format(load=r["load"], own=own) if r["low"] == r["load"] else
                      PASSED_TWO.format(low=r["low"], high=r["load"], own=own) if who else
                      PASSED_READ.format(low=r["low"], high=r["load"], own=own))
+    if averaged and r["low"] != r["load"]:
+        r["footnote"] += PASSED_AVERAGED
     r["seven"] = False                   # (the load is a sum: 1004.5.1's marker is said in the words, never on the sum)
 
 
