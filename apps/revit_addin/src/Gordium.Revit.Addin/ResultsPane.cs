@@ -783,20 +783,22 @@ internal sealed class ResultsPane : IDockablePaneProvider
     }
 
     /// <summary>A floor plan of <paramref name="level"/> made the active view (GOD-236: the rooms Gordium can't read, zoomed
-    /// to there): the active view kept when it is one, else the first in ShowView.Order; null when none can be opened.
-    /// Never changes the model.</summary>
-    internal static ViewPlan? OpenPlanOf(UIDocument uidoc, Document doc, long level)
+    /// to there): one that shows one of <paramref name="ids"/> first (a plan of another phase draws none of them: the
+    /// skeptic of GOD-236), the active view kept when it is such a plan, else the first in ShowView.Order; failing that,
+    /// any floor plan of the level, the active one first. Null when none can be opened. Never changes the model.</summary>
+    internal static ViewPlan? OpenPlanOf(UIDocument uidoc, Document doc, long level, IReadOnlyList<ElementId> ids)
     {
         try
         {
-            if (uidoc.ActiveView is ViewPlan { ViewType: ViewType.FloorPlan, IsTemplate: false } active && active.GenLevel?.Id.Value == level)
-                return active;
-            foreach (var id in ShowView.Order(Candidates(doc), level))
-                if (doc.GetElement(new ElementId(id)) is ViewPlan { ViewType: ViewType.FloorPlan } plan && plan.GenLevel?.Id.Value == level)
-                {
-                    uidoc.ActiveView = plan;
-                    return plan;
-                }
+            bool Of(Autodesk.Revit.DB.View? v) => v is ViewPlan { ViewType: ViewType.FloorPlan, IsTemplate: false } p && p.GenLevel?.Id.Value == level;
+            var plans = ShowView.Order(Candidates(doc), level).Select(id => doc.GetElement(new ElementId(id))).OfType<ViewPlan>().Where(Of).ToList();
+            var active = Of(uidoc.ActiveView) ? (ViewPlan)uidoc.ActiveView : null;
+            var pick = (active is not null && ids.Any(id => Shows(doc, active, id)) ? active : null)
+                       ?? plans.FirstOrDefault(p => ids.Any(id => Shows(doc, p, id)))
+                       ?? active ?? plans.FirstOrDefault();
+            if (pick is not null && pick.Id != uidoc.ActiveView?.Id)
+                uidoc.ActiveView = pick;
+            return pick;
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {

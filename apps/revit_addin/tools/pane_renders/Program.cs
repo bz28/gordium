@@ -1693,11 +1693,11 @@ internal static class Program
                             Check(!said.Any(t => t.Contains("All answered", StringComparison.Ordinal) || t.Contains("check by hand", StringComparison.OrdinalIgnoreCase)),
                                   "05v: never \"All answered\", never \"check by hand\"");
                         });
-                        // GOD-236: Show in model on that page: the room selected with its tag and zoomed to on its plan, and the
-                        // line says where it shows (no outline: its tag, else Properties)
+                        // GOD-236: Show in model on that page, its line drawn as Revit's answer gives it (the selection, the tags
+                        // and the zoom are Revit's: a live check); here, the button's wiring and the line it says
                         Step(make(theme, []), "05y_setup_rooms_not_read_shown_house", 900, dark, p =>
                         {
-                            p.ShowsRooms = new RoomsShown(1, 1, 1, "Level 2", true);
+                            p.ShowsRooms = new RoomsShown(1, 1, 1, "Level 2", true, true);
                             p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsNotRead.Key)], null, live: true);
                             Settle(p.View);
                             var show = FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && (b.Content as string) == RoomsStep.ShowInModel);

@@ -1063,12 +1063,12 @@ internal static class SetupRun
         if (rooms.Count == 0)
         {
             uidoc.Selection.SetElementIds(new List<ElementId>());
-            done(new RoomsShown(0, 0, 0, null, false));
+            done(new RoomsShown(0, 0, 0, null, false, false));
             return;
         }
         var level = ShowView.LevelOf(rooms.Select(r => r.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
         var here = rooms.Where(r => level is { } lv && r.LevelId?.Value == lv).ToList();
-        var plan = level is { } on ? ResultsPane.OpenPlanOf(uidoc, doc, on) : null;
+        var plan = level is { } on && here.Count > 0 ? ResultsPane.OpenPlanOf(uidoc, doc, on, [.. here.Select(r => r.Id)]) : null;
         var tags = new List<Autodesk.Revit.DB.Architecture.RoomTag>();
         if (plan is not null)
         {
@@ -1094,12 +1094,12 @@ internal static class SetupRun
             }
             catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
             {
-                // Revit wouldn't zoom: the selection stands, and the line says to see them in Properties
+                // Revit wouldn't zoom: the selection stands, and the line says so (never that no plan opened)
             }
         }
-        PropertiesShown(ui);
+        var opened = PropertiesShown(ui);
         var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
-        done(new RoomsShown(rooms.Count, here.Count, here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id)), name, zoomed));
+        done(new RoomsShown(rooms.Count, here.Count, here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id)), name, plan is not null, zoomed, opened));
     });
 
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the

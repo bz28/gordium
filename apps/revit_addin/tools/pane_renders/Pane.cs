@@ -44,7 +44,7 @@ internal sealed class Pane
     public int Zooms { get; private set; }
 
     /// <summary>What Revit is taken to have done when the live form's rooms Gordium can't read are shown (GOD-236).</summary>
-    public RoomsShown ShowsRooms { get; set; } = new(0, 0, 0, null, false);
+    public RoomsShown ShowsRooms { get; set; } = new(0, 0, 0, null, false, false);
 
     public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null) =>
         Setup(title, screen, draft, open, key, live: false);

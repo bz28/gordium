@@ -28,8 +28,10 @@ public sealed record RoomNotRead(string Id, string Name, string? Level, RoomPlac
 /// <param name="OnLevel">How many of them are on the level whose plan was opened and zoomed to (the level most are on).</param>
 /// <param name="Tagged">How many of those have a room tag in that plan (selected with them).</param>
 /// <param name="Level">That level's name, or null where Revit gives none.</param>
-/// <param name="Zoomed">Whether a plan of it was opened and zoomed to.</param>
-public sealed record RoomsShown(int Selected, int OnLevel, int Tagged, string? Level, bool Zoomed);
+/// <param name="Opened">Whether a plan of that level was opened (or was the active view).</param>
+/// <param name="Zoomed">Whether Revit zoomed that plan to them.</param>
+/// <param name="PropertiesOpened">Whether Properties was opened to show them (it was closed).</param>
+public sealed record RoomsShown(int Selected, int OnLevel, int Tagged, string? Level, bool Opened, bool Zoomed, bool PropertiesOpened = false);
 
 public static class RoomsNotRead
 {
@@ -113,32 +115,39 @@ public static class RoomsNotRead
     }
 
     /// <summary>The page's line after Show in model (GOD-236): what was selected and zoomed to, and where to see each
-    /// room. A room Gordium can't read has no outline in Revit (not enclosed, or redundant: no area), so selecting it
-    /// highlights nothing; its tag, where it has one, is selected with it and shows where it is, and the plan is centred
-    /// on it either way. The rooms not placed are counted as before.</summary>
+    /// room. A room Gordium can't read may have no outline in Revit (one not enclosed has none; a redundant one has no
+    /// area), so selecting it may highlight nothing; its tag, where it has one, is selected with it and shows where it
+    /// is, and the plan is centred on it either way. The rooms not placed are counted as before.</summary>
     public static string ShownLine(RoomsShown shown, int notPlaced)
     {
         ArgumentNullException.ThrowIfNull(shown);
         if (shown.Selected == 0)
             return SelectedLine(0, notPlaced);
-        var one = shown.OnLevel == 1;
-        var where = shown.Level is { Length: > 0 } level ? $"on {level}" : one ? "on its plan" : "on their plan";
+        var all = shown.Selected == 1 ? "it" : "them";
         string said;
-        if (!shown.Zoomed || shown.OnLevel == 0)
-            said = $"Selected {Rooms(shown.Selected)}; no plan could be opened to zoom to. See {(shown.Selected == 1 ? "it" : "them")} in Properties.";
+        if (!shown.Opened || shown.OnLevel == 0)
+            said = $"Selected {Rooms(shown.Selected)}; no plan of {(shown.Selected == 1 ? "its" : "their")} level could be opened. See {all} in Properties.";
+        else if (!shown.Zoomed)
+            said = $"Selected {Rooms(shown.Selected)}; Revit couldn't zoom to {all}. See {all} in Properties.";
         else
         {
+            var one = shown.OnLevel == 1;
+            var where = shown.Level is { Length: > 0 } level ? $"on {level}" : one ? "on its plan" : "on their plan";
             var lead = shown.Selected == shown.OnLevel
                 ? $"Selected {Rooms(shown.Selected)} and zoomed to {(one ? "it" : "them")} {where}."
-                : $"Selected {Rooms(shown.Selected)} and zoomed to the {shown.OnLevel} {where}.";
+                : $"Selected {Rooms(shown.Selected)} and zoomed to the {(one ? "one" : shown.OnLevel.ToString(System.Globalization.CultureInfo.InvariantCulture))} {where}; the others are on other levels.";
             var see = shown.Tagged >= shown.OnLevel ? (one ? "its tag shows where it is." : "their tags show where they are.")
                 : shown.Tagged == 0 ? (one ? "see it in Properties." : "see them in Properties.")
-                : $"{shown.Tagged} {(shown.Tagged == 1 ? "has a tag" : "have tags")} to show where; see the rest in Properties.";
-            said = $"{lead} {(one ? "It has" : "They have")} no outline in Revit, so {see}";
+                : $"{shown.Tagged} {(shown.Tagged == 1 ? "has a tag showing where it is" : "have tags showing where they are")}; see the rest in Properties.";
+            said = $"{lead} Revit may draw no outline for {(one ? "it" : "them")}, so {see}";
         }
         return notPlaced <= 0 ? said
             : said + (notPlaced == 1 ? " 1 isn't placed, so Revit can't show it." : $" {notPlaced} aren't placed, so Revit can't show them.");
     }
+
+    /// <summary>The hover of that line: where Properties is (as SetupSteps.SelectedWords says for the marks).</summary>
+    public static string ShownTip(bool propertiesOpened) =>
+        (propertiesOpened ? "Properties was opened. " : "") + "Where Properties shares this form's dock, it is the tab beside it.";
 
     /// <summary>The page's line in place of Show in model when no room of it is on a plan: none can be selected.</summary>
     public static string NoneSelectable(int notPlaced) =>

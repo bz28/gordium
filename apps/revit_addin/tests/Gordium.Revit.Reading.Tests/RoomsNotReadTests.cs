@@ -52,19 +52,26 @@ public class RoomsNotReadTests
         Assert.Equal("1 room to review · 1 not enclosed", RoomsNotRead.CardLine([open]));
         Assert.Equal("Selected 3 rooms. 2 aren't placed, so Revit can't show them.", RoomsNotRead.SelectedLine(3, 2));
         Assert.Equal("Selected 1 room.", RoomsNotRead.SelectedLine(1, 0));
-        // Show in model (GOD-236): a room Gordium can't read has no outline, so the line says where to see it: its tag,
-        // where it has one in the plan zoomed to, else Properties; never "check by hand"
-        Assert.Equal("Selected 1 room and zoomed to it on Level 2. It has no outline in Revit, so its tag shows where it is.",
-                     RoomsNotRead.ShownLine(new RoomsShown(1, 1, 1, "Level 2", true), 0));
-        Assert.Equal("Selected 1 room and zoomed to it on Level 2. It has no outline in Revit, so see it in Properties.",
-                     RoomsNotRead.ShownLine(new RoomsShown(1, 1, 0, "Level 2", true), 0));
-        Assert.Equal("Selected 3 rooms and zoomed to the 2 on Level 1. They have no outline in Revit, so 1 has a tag to show where; see the rest in Properties. 1 isn't placed, so Revit can't show it.",
-                     RoomsNotRead.ShownLine(new RoomsShown(3, 2, 1, "Level 1", true), 1));
-        Assert.Equal("Selected 2 rooms and zoomed to them on their plan. They have no outline in Revit, so their tags show where they are.",
-                     RoomsNotRead.ShownLine(new RoomsShown(2, 2, 2, null, true), 0));
-        Assert.Equal("Selected 2 rooms; no plan could be opened to zoom to. See them in Properties.",
-                     RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", false), 0));
-        Assert.Equal(RoomsMarks.NoneFound + " 1 isn't placed, so Revit can't show it.", RoomsNotRead.ShownLine(new RoomsShown(0, 0, 0, null, false), 1));
+        // Show in model (GOD-236): a room Gordium can't read may have no outline, so the line says where to see it: its
+        // tag, where it has one in the plan zoomed to, else Properties; never "check by hand"
+        Assert.Equal("Selected 1 room and zoomed to it on Level 2. Revit may draw no outline for it, so its tag shows where it is.",
+                     RoomsNotRead.ShownLine(new RoomsShown(1, 1, 1, "Level 2", true, true), 0));
+        Assert.Equal("Selected 1 room and zoomed to it on Level 2. Revit may draw no outline for it, so see it in Properties.",
+                     RoomsNotRead.ShownLine(new RoomsShown(1, 1, 0, "Level 2", true, true), 0));
+        Assert.Equal("Selected 3 rooms and zoomed to the 2 on Level 1; the others are on other levels. Revit may draw no outline for them, so 1 has a tag showing where it is; see the rest in Properties. 1 isn't placed, so Revit can't show it.",
+                     RoomsNotRead.ShownLine(new RoomsShown(3, 2, 1, "Level 1", true, true), 1));
+        // one of several on the level zoomed to: "the one", never "the 1" (skeptic)
+        Assert.Equal("Selected 3 rooms and zoomed to the one on Level 1; the others are on other levels. Revit may draw no outline for it, so its tag shows where it is.",
+                     RoomsNotRead.ShownLine(new RoomsShown(3, 1, 1, "Level 1", true, true), 0));
+        Assert.Equal("Selected 2 rooms and zoomed to them on their plan. Revit may draw no outline for them, so their tags show where they are.",
+                     RoomsNotRead.ShownLine(new RoomsShown(2, 2, 2, null, true, true), 0));
+        // a plan opened that Revit wouldn't zoom: never "no plan could be opened" (skeptic)
+        Assert.Equal("Selected 2 rooms; Revit couldn't zoom to them. See them in Properties.",
+                     RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", true, false), 0));
+        Assert.Equal("Selected 2 rooms; no plan of their level could be opened. See them in Properties.",
+                     RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", false, false), 0));
+        Assert.Equal(RoomsMarks.NoneFound + " 1 isn't placed, so Revit can't show it.", RoomsNotRead.ShownLine(new RoomsShown(0, 0, 0, null, false, false), 1));
+        Assert.Equal("Properties was opened. Where Properties shares this form's dock, it is the tab beside it.", RoomsNotRead.ShownTip(true));
         // a room named a bedroom but marked No is among them: never "nothing says anyone sleeps there" (review round 1)
         Assert.Equal("1 other room is only in a schedule (not placed, and not a sleeping room by its mark, name, Occupancy or Department): it isn't read.", RoomsNotRead.OthersLine(1));
         Assert.Null(RoomsNotRead.OthersLine(0));

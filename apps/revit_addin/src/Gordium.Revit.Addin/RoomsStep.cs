@@ -733,7 +733,7 @@ internal sealed class RoomsStep : ISetupStep
         {
             // selected with their tags and zoomed to on their plan (GOD-236: a room with no outline highlights nothing)
             var sel = Button(ShowInModel, primary: false, $"Selects the {(ids.Count == 1 ? "room" : $"{ids.Count} rooms")} in Revit and zooms to {(ids.Count == 1 ? "it" : "them")}, to fix there");
-            sel.Click += (_, _) => _do.ShowRoomsHere(ids, shown => Said(inside, RoomsNotRead.ShownLine(shown, notPlaced)));
+            sel.Click += (_, _) => _do.ShowRoomsHere(ids, shown => Said(inside, RoomsNotRead.ShownLine(shown, notPlaced), RoomsNotRead.ShownTip(shown.PropertiesOpened)));
             _foot.Children.Add(sel);
         }
         else
