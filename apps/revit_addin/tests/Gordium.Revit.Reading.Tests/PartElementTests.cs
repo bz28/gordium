@@ -8,12 +8,12 @@ namespace Gordium.Revit.Reading.Tests;
 /// "&lt;uid&gt; (escape opening)" and a sleeping room's "&lt;uid&gt; (sleeping room)" (design_checker/egress.py: one part id
 /// per kind). None of those is a Revit UniqueId, so on the twelve-unit model "Select all" and "Show in model" said the
 /// windows weren't in the model and selecting a window said no result mentions it. A row, a cause card and an ask name
-/// the element itself; an id that is no element ("&lt;corridor&gt; (dead end 2)") stays as it is.</summary>
+/// the element itself; a corridor's second dead end ("&lt;uid&gt; (dead end 2)") is its corridor; an id that is no element ("&lt;level&gt; (no rooms)") stays as it is.</summary>
 public sealed class PartElementTests
 {
     private const string Uid = "ccd45226-f844-430b-ba26-e2353358b810-0005b88f";
 
-    public static TheoryData<string> Named => new() { $"{Uid} (window)", $"{Uid} (escape opening)", $"{Uid} (sleeping room)", $"{Uid}:run2", Uid };
+    public static TheoryData<string> Named => new() { $"{Uid} (window)", $"{Uid} (escape opening)", $"{Uid} (sleeping room)", $"{Uid} (dead end 2)", $"{Uid}:run2", Uid };
 
     [Theory]
     [MemberData(nameof(Named))]
@@ -26,8 +26,8 @@ public sealed class PartElementTests
     [Fact]
     public void An_id_that_is_no_element_stays_as_it_is()
     {
-        using var doc = JsonDocument.Parse("""{"part": {"id": "corr-1 (dead end 2)"}}""");
-        Assert.Equal(["corr-1 (dead end 2)"], ResultText.Elements(doc.RootElement));
+        using var doc = JsonDocument.Parse("""{"part": {"id": "lvl-1 (no rooms)"}}""");
+        Assert.Equal(["lvl-1 (no rooms)"], ResultText.Elements(doc.RootElement));
     }
 
     /// <summary>The pane's own pieces, over one answer: the window's two rows (its 1015.8 row and its escape-opening
