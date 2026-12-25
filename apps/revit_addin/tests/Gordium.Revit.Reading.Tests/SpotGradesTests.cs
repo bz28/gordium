@@ -172,7 +172,7 @@ public sealed class SpotGradesTests
 
     /// <summary>Review round 5 (could be a false pass): a survey Toposolid kept in the design under a regrade is higher
     /// where the site is cut, and a click on it would put the finished ground too high. Where two grounds of the design
-    /// lie at different heights the click is refused, by the openings' reader's own rule (GroundReader.Top).</summary>
+    /// lie (a subdivision on its own host aside) the click is refused, by the openings' reader's own rule (GroundReader.Top).</summary>
     [Fact]
     public void A_click_where_two_grounds_lie_is_refused()
     {
@@ -191,6 +191,13 @@ public sealed class SpotGradesTests
         Assert.Null(SpotGrades.TwoGrounds(model, [Flat("host", 100), Flat("pad", 101, host: "host")], 0, 0)); // a subdivision
         Assert.NotNull(SpotGrades.TwoGrounds(model, [regrade, new GroundRecord("x", "Toposolid", "x", null)], 0, 0)); // unread
         Assert.NotNull(SpotGrades.TwoGrounds(model, null, 0, 0));
+        // round 6: a pad laid level on the terrain, not a subdivision, is refused too (which is finished isn't known), and
+        // the words then say how to make it one; a subdivision lying lower than its host is refused
+        Assert.Contains("subdivision", SpotGrades.TwoGrounds(model, [Flat("terrain", 100), Flat("drive", 100)], 0, 0), StringComparison.Ordinal);
+        Assert.NotNull(SpotGrades.TwoGrounds(model, [Flat("host", 100), Flat("pad", 99, host: "host")], 0, 0));
+        var options = model with { OptionSets = [new OptionSet("s", "Site", [new DesignOptionRecord("a", "Cut", true), new DesignOptionRecord("b", "Fill", false)])] };
+        Assert.Null(SpotGrades.TwoGrounds(options, [regrade, survey with { DesignOption = "b" }], 0, 0)); // an option left out
+        Assert.NotNull(SpotGrades.TwoGrounds(options, [regrade, survey with { DesignOption = "a" }], 0, 0));
     }
 
     /// <summary>Review round 5: the Revit layer's wiring (needs Revit, so pinned on its source): the pick's filter and the

@@ -413,8 +413,8 @@ public static class GroundReader
     }
 
     /// <summary>Why a spot grade can't be placed at <paramref name="at"/> (internal coordinates), or null: two grounds of
-    /// the design checked lie there at different heights (a survey Toposolid kept under a regrade, higher where the site
-    /// is cut), so which is the finished ground isn't known, by <see cref="Top"/>'s own rule; or a ground of the design
+    /// the design checked lie there (a survey Toposolid kept under a regrade, higher where the site is cut; a subdivision
+    /// on its own host aside), so which is the finished ground isn't known, by <see cref="Top"/>'s own rule; or a ground of the design
     /// couldn't be read where there are more than one, so whether another lies there isn't known (review round 5).</summary>
     internal static string? TwoAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, P2 at)
     {
