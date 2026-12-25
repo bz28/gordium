@@ -101,7 +101,7 @@ public static class CauseCards
                     continue;
                 keys.Add(key);
                 int? rules = c.TryGetProperty("rules", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt32(out var n) && n > 0 ? n : null;
-                cards.Add(new CauseCard(key, KindOf(ResultRows.Text(c, "kind")), words, Strings(c, "elements"), items, rules, groupKey)
+                cards.Add(new CauseCard(key, KindOf(ResultRows.Text(c, "kind")), words, Uids(Strings(c, "elements")), items, rules, groupKey)
                 {
                     Rooms = RoomsOf(key, items.Select(id => rows[id].Raw)),
                     Fields = FieldsOf(c),
@@ -319,6 +319,11 @@ public static class CauseCards
         }
         return rooms;
     }
+
+    /// <summary>A card's elements as their own UniqueIds (<see cref="ElementFacts.UidOf"/>), each once: the checker names
+    /// a window, escape opening or sleeping room by its part id ("&lt;uid&gt; (window)"), which is no element, so the card's
+    /// Show found nothing to select (GOD-230). Any other id stays as it is (and is shown only when the check named it).</summary>
+    internal static List<string> Uids(IEnumerable<string> ids) => [.. ids.Select(ElementFacts.UidOf).Distinct(StringComparer.Ordinal)];
 
     private static List<string> Strings(JsonElement e, string name)
     {

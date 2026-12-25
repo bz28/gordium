@@ -1075,7 +1075,7 @@ public static class ResultViews
             if (a.ValueKind != JsonValueKind.Object || Str(a, "key") is not { Length: > 0 } key || Str(a, "headline") is not { Length: > 0 } headline)
                 continue;
             var elements = a.TryGetProperty("elements", out var es) && es.ValueKind == JsonValueKind.Array
-                ? es.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Distinct().ToList()
+                ? CauseCards.Uids(es.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!))
                 : [];
             list.Add(new Ask(Str(a, "kind") ?? "decide", key, headline, Str(a, "why"), Str(a, "field"), elements, DependsOnOf(a),
                              Str(a, "topic") is { Length: > 0 } topic ? topic : null, Blockers.OwnerOf(Str(a, "owner"))));
