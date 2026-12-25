@@ -283,8 +283,11 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         Assert.Contains("\"Gordium: Toposolid is finished ground\" is No", said.Message, StringComparison.Ordinal);
         // a lot not being regraded has its way on too: the survey's ground is the finished ground there (§325-3B;
         // GOD-241's wording skeptic: the Ground row now invites finished spot grades on the ground as it is)
-        Assert.Contains("set the mark Yes if the Toposolid is the finished ground (a survey's ground is, where nothing regrades it",
+        // only if no part of the lot is regraded: the mark Yes reads the whole Toposolid as finished, so a cut near the
+        // house left on the survey would read too high (the follow-up wording round, 2026-12-25)
+        Assert.Contains("set the mark Yes if the Toposolid is the finished ground (a survey's ground is only if no part of the lot is regraded",
                         said.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("where nothing regrades it", said.Message, StringComparison.Ordinal);
         await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o2 with { Interior = null }, bare.Model(), new WorkerLeftOut(client), place: Here));
     }
 
