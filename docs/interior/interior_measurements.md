@@ -90,6 +90,8 @@ Measured by `model_measurement/interior/work_area.py` for the Residential Code's
 
 **An opening in an area well, read two ways.** "The finished ground level adjacent to the opening" can be the well's own floor or the ground around the well. Both are measured; if one says grade-floor and the other doesn't, `opening_at_grade` has no value (open question for the architects, [questions_for_architects.md](../questions_for_architects.md) §4.6; until answered, a rule that turns on it needs review).
 
+**The escape openings the model may leave out (GOD-214), under the Building Code.** For the Building Code's check (BCNYS 1031), unless the description states `openings_complete: true` (every window and door of the building is in `openings`), one more escape opening part, `escape openings the model may leave out`, nothing measured and within no room, stands for the escape openings it may leave out (the Revit reader sends no window or door on a closed workset or in an unloaded link, and doesn't send the statement yet), as the windows' and the stairs' do. Each rule over escape openings gives it one row that needs review in its words ("the model doesn't say its openings are every window and door of the building ... review that every sleeping room's escape windows and doors are in the model sent"), unless the rule doesn't apply to it wherever it sits (its applies_when false, a Group B building's 1031 rules), so no rule passes on the openings sent alone. It is no room's opening: a room's count of escape openings, and whether another in its room complies, are the openings sent (a pass of BCNYS 1031.2 stands on one known to comply, which no opening left out can undo). `openings: []` is the description's own claim of none, so it adds no such part. The house measuring (the Residential Code's R319) doesn't add it yet: a follow-up.
+
 Not measured here (each a rule of its own, later): bars, grilles and screens over the opening (R319.4.4), window opening control devices (R319.1.1, R321.2.2), the 36 in path under a deck or porch (R319.2.4), whether the opening reaches a public way (R319.1).
 
 ## Stairs (`stair`)
@@ -142,7 +144,7 @@ Every opening the description gives whose operation isn't a door's (`side_hinged
 | `window_admits_4_in_sphere` (yes/no) | Yes where the clear opening is 4 in or more both ways; no where nothing opens, where a sliding window's opening (its frame less its sashes, exactly as drawn, no maker's opening given) is under 4 in either way, or where the frame itself is; otherwise no value (a hinged or maker's opening is seen straight on, and a sphere may pass at a slant) | 1015.8 items 1.1 and 2.2 "a 4-inch-diameter (102 mm) sphere" |
 | `window_fall_prevention_device_f2090`, `window_opening_control_device_f2090`, `window_fall_prevention_device_f2006` (yes/no) | The opening's `fall_prevention`, the architect's statement: the one it names is yes and the others no; `none`, all no; not given, or a word Gordium doesn't know: no value | 1015.8 items 1.2, 1.3, 2.1 and 2.3 |
 
-Unless the description states `openings_complete: true`, one more window part, nothing measured, stands for the windows the model may leave out, so 1015.8 never settles the building on the windows sent alone (review round 2).
+Unless the description states `openings_complete: true` (every window and door of the building is in `openings`), one more window part, nothing measured, stands for the windows the model may leave out, so 1015.8 never settles the building on the windows sent alone (review round 2).
 
 ## The exit door (`egress_door`)
 

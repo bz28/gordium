@@ -594,6 +594,29 @@ def _left_out_part(description: dict) -> dict:
             "more": {TICK_ASKED: asked}, "not_measured": {m: reason for m in measure_kinds("stair")}}
 
 
+OPENINGS_LEFT_OUT = "escape openings the model may leave out"
+OPENINGS_LEFT_OUT_WHY = ("the model doesn't say its openings are every window and door of the building (one on a "
+                         "closed workset or in an unloaded link isn't sent), so an escape window or door it leaves out "
+                         "isn't checked: review that every sleeping room's escape windows and doors are in the model sent")
+
+
+def openings_left_out(description) -> dict | None:
+    """The part standing for the escape openings the model may leave out (GOD-214, as the windows' COMPLETE_PART and
+    the stairs' STAIRS_LEFT_OUT), or None where the description states `openings_complete: true` (every window and door
+    of the building is in its openings) or gives no openings to add to: `openings: []` is the format's own claim of
+    none, and openings not given (or not a list) leave every escape-opening rule unread already. Nothing of it is
+    measured and it is within no room (it may be any sleeping room's): rule_format.parts gives each rule one row of it
+    in its words (LEFT_OUT), a review unless the rule doesn't apply to it wherever it sits. The Building Code's check
+    adds it (design_checker.egress._escape_openings); the house measuring doesn't yet."""
+    from rule_format.parts import LEFT_OUT, measure_kinds
+    if not isinstance(description, dict) or not isinstance(description.get("openings"), list) \
+            or not description["openings"] or description.get("openings_complete") is True:
+        return None
+    return {"id": OPENINGS_LEFT_OUT, "name": "Escape openings the model may leave out", "measures": {}, "more": {},
+            LEFT_OUT: OPENINGS_LEFT_OUT_WHY,
+            "not_measured": {m: OPENINGS_LEFT_OUT_WHY for m in measure_kinds("emergency_escape_opening")}}
+
+
 def _claimed(parts: dict, claims: dict) -> None:
     """Each claim taken: its part kinds an empty list, and its measures on every escape opening measured (each part
     says, in `stated`, which claim gave it which measure)."""
@@ -630,4 +653,4 @@ def measure_file(path) -> dict:
         return measure(yaml.safe_load(f))
 
 
-__all__ = ["measure", "measure_file", "MEASURED_FORMAT", "KINDS"]
+__all__ = ["measure", "measure_file", "MEASURED_FORMAT", "KINDS", "OPENINGS_LEFT_OUT", "openings_left_out"]
