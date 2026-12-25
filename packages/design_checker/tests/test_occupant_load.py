@@ -3395,6 +3395,23 @@ def test_a_corridor_and_an_other_storys_door_say_the_words_the_storys_load_rests
     occupant_load._carry_words(both, "moe_door_occupant_load", [{"rests_on": {"story_occupant_load": taken}},
                                                                  {"rests_on": {"story_occupant_load": words}}])
     assert both["rests_on"]["moe_door_occupant_load"] == taken + "; " + words, both
+    # two stories each with another reading joined to the same floor reading: that one said once (review round 2)
+    count, two = (part_rules.question_words([t]) for t in (occupant_load.STORY_COUNT, occupant_load.TWO_GROSS))
+    shared = {"id": "v"}
+    occupant_load._carry_words(shared, "moe_door_occupant_load", [
+        {"rests_on": {"story_occupant_load": count + "; " + words}},
+        {"rests_on": {"story_occupant_load": two + "; " + words}}])
+    assert shared["rests_on"]["moe_door_occupant_load"] == "; ".join([count, words, two]), shared
+    # below, by one way, and a level beside it (one story with the door's own): the largest group below and the
+    # level beside always (review round 2)
+    low_door = {"id": "u", "measures": {}, "not_measured": {},
+                "more": {"egress_through": {"other_levels": {"below": [["B1"], ["B2"]], "beside": ["S"],
+                                                             "one_way": True}}}}
+    split = {"measures": {}, "not_measured": {}, "rests_on": {"story_occupant_load": two},
+             "readings": {"story_occupant_load": [{"value": 1.0}, {"value": 2.0}]}}
+    occupant_load._other_stories([(low_door, 5.0, 8.0)], {"B1": big, "B2": story, "S": split}, {},
+                                 {occupant_load.OUTDOOR: False})
+    assert low_door["rests_on"]["moe_door_occupant_load"] == two, low_door["rests_on"]   # B1 (60) over B2 (40)
 
 
 def test_a_gross_rooms_own_words_never_say_at_7_where_the_increase_is_ruled_out():

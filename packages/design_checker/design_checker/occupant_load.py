@@ -1209,12 +1209,16 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         # the other stories' loads rest on their readings' words too (Gordium's, to confirm): said beside it, from the
         # stories its figure takes in alone (one way: the largest group above and below; review round 1 of GOD-203)
         took = list(beside)
-        for side, sum_ in zip((above, below), sums):
+        for groups, sum_ in zip((above, below), sums):
             if not one_way:
-                took += [x for g in side for x in g]
-            elif side and max(sum_) > 0:
-                took += side[sum_.index(max(sum_))]
+                took += [x for g in groups for x in g]
+            elif groups and max(sum_) > 0:
+                took += groups[sum_.index(max(sum_))]
         _carry_words(d, name, [stories[lv] for lv in dict.fromkeys(took) if isinstance(stories.get(lv), dict)])
+
+
+# the readings a story's load can rest on (its `rests_on` words: _give_story's, _floor_reading's), each alone
+STORY_READINGS = (STORY_COUNT, TWO_GROSS, FLOOR_AT_SEVEN, FLOOR_AVERAGED, FLOOR_AVERAGED_TAKEN)
 
 
 def _carry_words(part: dict, name: str, stories: list) -> None:
@@ -1225,8 +1229,11 @@ def _carry_words(part: dict, name: str, stories: list) -> None:
     if not said:
         return
     have = part.setdefault("rests_on", {})
-    # each reading once, never cut where its own words hold "; " (parts.said_once; review round 1 of GOD-203)
-    have[name] = "; ".join(part_rules.said_once(([have[name]] if have.get(name) else []) + said))
+    # each reading once, never cut where its own words hold "; ": taken apart into the stories' readings (every
+    # occupant-load reading a story's words can be, each alone), then said once (review rounds 1, 2 of GOD-203)
+    known = [part_rules.question_words([t]) for t in STORY_READINGS]
+    have[name] = "; ".join(dict.fromkeys(r for v in ([have[name]] if have.get(name) else []) + said
+                                         for r in part_rules.readings_in(v, known)))
 
 
 def _others_through(corridors: list, doors: list, spaces: list, passages: list, names: dict) -> dict:
