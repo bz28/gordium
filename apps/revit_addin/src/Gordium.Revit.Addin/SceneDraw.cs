@@ -174,9 +174,12 @@ internal static class SceneDraw
         foreach (var p in scene["finished"]?.AsArray() ?? [])   // scene 27: "Place finished spot grades"'s markers
             GradeMarkers.Place(doc, new XYZ(p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y,
                                             p[2]!.GetValue<double>() - offset.Z), Gordium.Revit.Reading.SpotKind.Finished);
-        // the ground under each marker, a flat Toposolid pad 2 ft across at its height: each check takes a marker's
-        // height from the ground under it, never its own (SiteReader.MarkerHeights, GOD-218), as the C# scene drawing's
-        // pads (SceneDrawing.cs). Each pad is a Toposolid the reader also sees (left out, ground-like): see PR 3's note
+        // the ground under each marker, a flat Toposolid pad 1 ft across at its height (half a foot clear of a wall a
+        // marker stands 1 ft out from): each check takes a marker's height from the ground under it, never its own
+        // (SiteReader.MarkerHeights, GOD-218), as the C# scene drawing's pads (SceneDrawing.cs). Each pad is a closed
+        // Toposolid the reader also lists as left out (ElementReader.Toposolid: never ground-like), so a recording of
+        // 07 or 27 doesn't pass yet. To do, once GOD-242 (#716) merges: one lot-covering Toposolid at the scene's ground
+        // (27: the cut finished ground, "Gordium: Toposolid is finished ground" Yes), which #716 drops from left_out
         var spots = (scene["spots"]!.AsArray()).Concat(scene["finished"]?.AsArray() ?? []).ToList();
         if (spots.Count > 0)
         {
@@ -185,7 +188,7 @@ internal static class SceneDraw
             foreach (var p in spots)
             {
                 var (x, y, z) = (p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y, p[2]!.GetValue<double>() - offset.Z);
-                Toposolid.Create(doc, [new XYZ(x - 1, y - 1, z), new XYZ(x + 1, y - 1, z), new XYZ(x + 1, y + 1, z), new XYZ(x - 1, y + 1, z)],
+                Toposolid.Create(doc, [new XYZ(x - 0.5, y - 0.5, z), new XYZ(x + 0.5, y - 0.5, z), new XYZ(x + 0.5, y + 0.5, z), new XYZ(x - 0.5, y + 0.5, z)],
                                  topoType, level);
             }
         }

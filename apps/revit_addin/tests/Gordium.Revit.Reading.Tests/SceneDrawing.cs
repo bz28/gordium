@@ -166,9 +166,13 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
                     o["layer"]!.GetValue<string>().StartsWith("Gordium::Context", StringComparison.Ordinal) ? GordiumMark.Context : GordiumMark.None));
         }
         var n = 0;
-        var grounds = new List<GroundRecord>();   // the ground under each marker, which its height is read from (GOD-218)
+        // the ground under each marker, which its height is read from (GOD-218). Only as ground records: live, each pad
+        // is also a Toposolid element the reader lists as left out (ElementReader.Toposolid), which no expected
+        // description holds, so live Record scenes 07 and 27 don't pass yet. To do, once GOD-242 (#716) merges: one
+        // lot-covering Toposolid at the scene's ground instead of the pads, live and here, added here as an element too
+        var grounds = new List<GroundRecord>();
         foreach (var p in Data["spots"]!.AsArray().Concat(Data["finished"]!.AsArray()))
-            grounds.Add(f.Pad($"ground_{grounds.Count + 1}", p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>()));
+            grounds.Add(f.Pad($"ground_{grounds.Count + 1}", p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>(), half: 0.5));   // as SceneDraw's live pads, 1 ft across
         foreach (var p in Data["spots"]!.AsArray())
             elements.Add(new RevitElement
             {

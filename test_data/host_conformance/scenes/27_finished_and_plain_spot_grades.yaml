@@ -10,7 +10,7 @@ what: >-
   ground as it is, or both sets, in place of the finished ground gives a false pass, and the suite catches it.
 guards: >-
   GOD-218: a host keeps the two sets of spot grades apart and sends only the set Ground from names (Rhino: the points
-  on Gordium::Grade::Finished only, gordium_rhino._spot_points; Revit: the markers placed as finished,
+  on Gordium::Grade::Finished only, gordium_rhino._grade_points; Revit: the markers placed as finished,
   ElementReader.FinishedGrades, SiteReader's finished_spots), never the ground as it is in the finished ground's place.
 buildings:
   - {id: house, outline: [[10, 25], [50, 25], [50, 65], [10, 65]], base: 0, floors: [12, 12, 12]}

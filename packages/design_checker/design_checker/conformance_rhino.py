@@ -393,7 +393,7 @@ def describe_file(path, facts: dict) -> dict:
     s = TO_FEET[model.Settings.ModelUnitSystem]
     names = [layer.FullPath for layer in model.Layers]
     placed = [o for o in model.Objects if not o.Attributes.IsInstanceDefinitionObject]
-    # the points on the one layer Ground from names, never a sublayer's (gordium_rhino._spot_points: finished on
+    # the points on the one layer Ground from names, never a sublayer's (gordium_rhino._grade_points: finished on
     # Gordium::Grade::Finished only, plain on Gordium::Grade only)
     source = facts.get("grade_from")
     layer = {"spot": GRADE_LAYER, "finished_spots": FINISHED_LAYER}.get(source)

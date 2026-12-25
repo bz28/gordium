@@ -30,8 +30,9 @@ section 7 that Rhino can draw (commit 09320095, hand-worked before running): a h
 a window, a curtain wall, a built-in, the roof a closed mesh); the house only inside a block on another layer (a
 linked model); a house of parts in a group, the group moved; the lot picked from two outlines; no lot outline; the
 picked lot deleted; an open property line, alone and picked; and blocks with nothing to measure in them. The note's
-other cases need Revit (or, for its terrain scene, a live Rhino recording) and wait for the Windows trial. Scene 27 (GOD-218) puts finished spot grades (at 0, on
-Gordium::Grade::Finished; in Revit, placed with "Place finished spot grades") beside plain ones (at 4, the ground as
+other cases need Revit (or, for its terrain scene, a live Rhino recording) and wait for the Windows trial.
+
+Scene 27 (GOD-218) puts finished spot grades (at 0, on Gordium::Grade::Finished; in Revit, placed with "Place finished spot grades") beside plain ones (at 4, the ground as
 it is, before it is cut down), with Ground from: Finished spot grades: measured from the finished ground the house is
 36 ft and does not comply, so a host that sent the plain ones (32 ft) or both mixed (34 ft) would give a false pass.
 
