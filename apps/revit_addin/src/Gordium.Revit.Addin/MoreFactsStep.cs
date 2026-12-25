@@ -62,7 +62,7 @@ internal sealed class MoreFactsStep : ISetupStep
     // ---- the topics and the search (design pass section 5, Ben 2026-12-20) ---------------------------------------
 
     /// <summary>The search typed, kept in the form's open set across redraws (an answer draws the form again).</summary>
-    private const string SearchKey = "facts.search:";
+    internal const string SearchKey = "facts.search:";
 
     /// <summary>A topic's open key; the first topic is open until closed (its own closed key).</summary>
     internal static string TopicKey(string topic) => "facts.topic:" + topic;
@@ -189,11 +189,32 @@ internal sealed class MoreFactsStep : ISetupStep
         return (fold, inside, Recount);
     }
 
+    /// <summary>How long typing pauses before the search is applied (GOD-53, Ben's review of 2026-12-21: "search about 120
+    /// ms after typing pauses, always on the latest text"): the first letter opened every topic with a match, laying their
+    /// rows out for the first time in the keystroke (57-84 ms measured with one topic open), so the box lagged the typing.</summary>
+    internal static readonly TimeSpan SearchPause = TimeSpan.FromMilliseconds(120);
+
+    /// <summary>How many times a search has been applied to a form (<see cref="Filter"/>), for the renders to count (GOD-53:
+    /// none in a keystroke, one after the pause).</summary>
+    internal static int FilterPasses { get; private set; }
+
+    /// <summary>Whether a part is the element or inside it (its own visual or logical parents).</summary>
+    private static bool Within(W.DependencyObject element, W.DependencyObject? part)
+    {
+        for (var at = part; at is not null; at = at is M.Visual or System.Windows.Media.Media3D.Visual3D ? M.VisualTreeHelper.GetParent(at) ?? W.LogicalTreeHelper.GetParent(at) : W.LogicalTreeHelper.GetParent(at))
+            if (ReferenceEquals(at, element))
+                return true;
+        return false;
+    }
+
     /// <summary>A topic's "N answered" (the renders find it).</summary>
     internal const string TopicCountTag = "setup.facts.topic_count";
 
     /// <summary>The search over every fact's question: typed, the topics with a match open and the rest hide, the form
-    /// not drawn again (the keyboard stays in the box).</summary>
+    /// not drawn again (the keyboard stays in the box). Each keystroke keeps the text (the box, its caret, the search kept
+    /// in the open set) at once and applies it once typing pauses (<see cref="SearchPause"/>), on the box's latest text,
+    /// pasted or cleared alike; Enter, Tab, a click in the step, or the keyboard leaving the box, applies it at once
+    /// (GOD-53).</summary>
     private W.UIElement SearchBox()
     {
         var box = new C.TextBox { Text = Search, Margin = new W.Thickness(0, 8, 0, 0), Tag = SearchTag };
@@ -202,13 +223,55 @@ internal sealed class MoreFactsStep : ISetupStep
         hint.IsHitTestVisible = false;
         hint.Margin = new W.Thickness(6, 11, 0, 0);
         hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        var pause = new System.Windows.Threading.DispatcherTimer { Interval = SearchPause };
+        void Apply()
+        {
+            pause.Stop();
+            Filter();
+        }
+        pause.Tick += (_, _) => Apply();
         box.TextChanged += (_, _) =>
         {
             _open.RemoveWhere(k => k.StartsWith(SearchKey, StringComparison.Ordinal));
             if (box.Text.Length > 0)
                 _open.Add(SearchKey + box.Text);
             hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
-            Filter();
+            pause.Stop();                                    // the pause counts from the latest keystroke
+            pause.Start();
+        };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter && pause.IsEnabled)
+                Apply();
+        };
+        // Tab: applied before the keyboard picks its next stop, so it never lands on a fold the search then hides
+        // (GOD-53 review round 2)
+        box.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Tab && pause.IsEnabled)
+                Apply();
+        };
+        // a click in the step mid-pause applies the search and is spent on it: the lines under the pointer are about to
+        // open, move or hide, so it never opens or shuts a fold, or answers a line, the click didn't aim at (GOD-53
+        // review round 2); a click in the box itself only places the caret
+        _body.PreviewMouseDown += (_, e) =>
+        {
+            if (!pause.IsEnabled || Within(box, e.OriginalSource as W.DependencyObject))
+                return;
+            Apply();
+            e.Handled = true;
+        };
+        // the keyboard gone from the box (Tab, a click elsewhere): never a search typed and not applied (a form drawn
+        // again applies the kept search itself: Body)
+        box.LostKeyboardFocus += (_, _) =>
+        {
+            if (pause.IsEnabled)
+                Apply();
+        };
+        box.Unloaded += (_, _) =>
+        {
+            if (pause.IsEnabled)
+                Apply();                                     // the form put away mid-pause (drawn again, another step): applied
         };
         var grid = new C.Grid();
         grid.Children.Add(box);
@@ -221,6 +284,7 @@ internal sealed class MoreFactsStep : ISetupStep
     /// and each topic opened or closed as the architect left it.</summary>
     private void Filter()
     {
+        FilterPasses++;
         var search = Search;
         var any = search.Trim().Length > 0;
         _filtering = true;
