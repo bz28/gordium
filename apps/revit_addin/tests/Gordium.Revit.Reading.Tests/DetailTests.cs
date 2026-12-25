@@ -80,6 +80,36 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Equal(File.ReadAllText(file, Encoding.UTF8).ReplaceLineEndings("\n"), text);
     }
 
+    /// <summary>GOD-230: a corridor's further dead ends ("&lt;corridor&gt; (dead end 2)") are its corridor, so with every
+    /// element the check named in the model each of those rows lists the corridor to Show (the snapshots leave their
+    /// last element out to show "not in this model now", which is the corridor there: this pins the dead ends apart).</summary>
+    [Fact]
+    public void A_corridors_further_dead_ends_show_the_corridor()
+    {
+        var result = Odyssey();
+        var model = ResultRows.Build(result, "New Construction", [], null);
+        var placed = ResultList.Place(model);
+        var labels = placed.SelectMany(p => p.Row.Elements).Distinct(StringComparer.Ordinal).ToDictionary(u => u, u => $"E {u}");
+        var entries = ResultList.Layout(placed, ListFilter.All, null, labels, false, new HashSet<ListSection>(Enum.GetValues<ListSection>()));
+        var (rows, _) = Details.Among(entries, "");
+        var raw = result.Items.ToDictionary(i => i.Id, i => i.Raw, StringComparer.Ordinal);
+        var deadEnds = rows.Select((r, i) => (r, i))
+            .Where(x => raw[x.r.Row.Id].TryGetProperty("part", out var p) && p.ValueKind == JsonValueKind.Object
+                        && p.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+                        && id.GetString()!.Contains(" (dead end ", StringComparison.Ordinal))
+            .ToList();
+        Assert.NotEmpty(deadEnds);
+        foreach (var (r, i) in deadEnds)
+        {
+            var corridor = raw[r.Row.Id].GetProperty("part").GetProperty("id").GetString()!.Split(" (dead end ")[0];
+            Assert.Equal([corridor], r.Row.Elements);
+            var d = Details.Of(r, i, rows.Count, labels, null);
+            Assert.True(Assert.Single(d.Elements).InModel);            // its Elements list's Show
+            if (r.Section != ListSection.Complies)                     // a settled row lists no steps
+                Assert.Contains(d.Steps, s => s.Action == DetailAction.ShowElements);
+        }
+    }
+
     [Fact]
     public void Every_row_of_the_odyssey_answer_has_its_detail_as_snapshotted() =>
         Snapshot("children_odyssey_details.txt", All(Odyssey()).Select(x => x.Detail));

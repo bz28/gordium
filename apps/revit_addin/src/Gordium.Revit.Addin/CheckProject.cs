@@ -962,8 +962,8 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// <summary>What Revit says of each element in <paramref name="uids"/> (GOD-17, <see cref="ElementFacts"/>): its type
     /// (a stair run's, its stair's: the riser and tread are the stair type's, and Edit type opens the stair), how many of
     /// that type the whole model holds (for a stair type, its stairs' runs, as results count them), and its level, into
-    /// <paramref name="facts"/> by the element's own UniqueId (<see cref="ElementFacts.UidOf"/>: a window's result names
-    /// it "&lt;uid&gt; (window)"). Each type counted once, over every element of the model.</summary>
+    /// <paramref name="facts"/> by the element's own UniqueId (rows' elements already are, ResultText.Elements; GOD-230:
+    /// <see cref="ElementFacts.UidOf"/> leaves one as it is). Each type counted once, over every element of the model.</summary>
     internal static void Facts(Document doc, IEnumerable<string> uids, Dictionary<string, ElementFacts> facts)
     {
         Dictionary<ElementId, int>? counts = null;
