@@ -29,7 +29,8 @@ from rule_export.workbook import FONT, INK, citer, page_link, title, write_block
 from . import plain
 from rule_format import figures, formula
 from rule_format.formula import EvaluationError, MissingMeasure
-from rule_format.published import frozen
+from rule_format.published import PUBLISH, frozen
+from rule_format import revalidation
 from rule_format.rulebook import MEASURE_KINDS, MEASURES_FILE, REPO, joined_rulebook, load, outcome, rulebook_for
 
 # The architects' tab names and headers, copied from their file, in their order.
@@ -366,8 +367,19 @@ def tables(project_path: Path) -> dict:
     if book_path is None:
         raise ValueError(f"{project['jurisdiction']}: no rulebook for zone {project['zone']!r}, so no report")
     got = frozen(j, book_path)
+    shown = book_path.relative_to(REPO) if book_path.is_relative_to(REPO) else book_path
+    # the worker publishing it again in the background (rule_format/revalidation.py, GOD-185 part 3): said plainly
+    again = revalidation.status(j, book_path, got["problems"], got.get("hashes")) or {}
+    if again.get("state") == revalidation.CHANGED:      # the same words as each law's (egress.RESTART_WORDS)
+        raise ValueError(f"{revalidation.restart_words(again['why'])}. "
+                         f"The zoning rules ({shown}) weren't used ({'; '.join(again['why'][:3])})")
+    if again.get("state") == revalidation.RUNNING:      # also just published, not yet checked against the files
+        raise ValueError(f"Rules being re-validated: the zoning rules ({shown}) are validated before they are used, "
+                         "and Gordium is validating them again now. Run the check again in a few minutes: "
+                         + "; ".join(w.removesuffix(f": run {PUBLISH}") for w in got["problems"] or again["why"]))
     if got["problems"]:
-        shown = book_path.relative_to(REPO) if book_path.is_relative_to(REPO) else book_path
+        if again.get("state") == revalidation.FAILED:
+            raise ValueError(f"The zoning rules ({shown}) couldn't be validated, so no report: " + "; ".join(again["why"]))
         raise ValueError(f"{shown} doesn't pass the rule checks (python -m rule_format) or its frozen copy can't be "
                          "used, so no report: " + "; ".join(got["problems"]))
     book = joined_rulebook(book_path, got["book"])    # the very bytes the certificate was checked against
