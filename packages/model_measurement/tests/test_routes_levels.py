@@ -642,6 +642,9 @@ def test_a_long_wall_needs_a_spot_near_each_end():
     assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
     got = measured(desc, stories, _ring_spots([(-1, 15), (20, -1), (41, 15), (20, 31)]))     # each wall's middle
     assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
+    # spots 1 ft inside each corner are under the building, not beside it (round 3)
+    got = measured(desc, stories, _ring_spots([(1, 1), (39, 1), (39, 29), (1, 29)]))
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
     assert measured(desc, stories, _ring_spots(CORNERS))["measures"][NONE_BELOW] is True
 
 
@@ -694,6 +697,11 @@ def test_a_curved_wall_drawn_in_short_pieces_still_needs_its_spots():
     got = measured(desc, stories, _ring_spots([(-1, -1), (31, -1), (31, 31), (-1, 31)]))
     said = got["not_measured"][NONE_BELOW]
     assert got["measures"] == {} and said.endswith(STOPS["levels_ground_bare"].split("{count}")[1]), said
+    # wherever the ring begins (mid-curve too), no stretch of the curve is left out (round 3)
+    from model_measurement.routes.story_place import _walls
+    for turn in (0, 1, 31, 63):
+        ring = curve[turn:] + [(30 * FT, 30 * FT), (0, 30 * FT)] + curve[:turn]
+        assert abs(sum(w.length for w in _walls(Polygon(ring))) - Polygon(ring).exterior.length) < 1e-6, turn
 
 
 def test_two_wings_joined_only_by_a_breezeway_state_none_of_the_building_facts():

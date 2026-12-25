@@ -674,8 +674,12 @@ def _walls(outline) -> list:
     whole = outline.simplify(0)
     out = []
     for ring in [whole.exterior, *whole.interiors]:
+        pts = list(ring.coords)[:-1]
+        # started at a long side, so a run of short ones is never cut where the ring happens to begin (round 3)
+        first = next((i for i, (a, b) in enumerate(zip(pts, pts[1:] + pts[:1])) if math.dist(a, b) >= WALL_LEAST), 0)
+        pts = pts[first:] + pts[:first]
         run, cut = [], False                            # the run being gathered; whether it has given a wall yet
-        for a, b in zip(ring.coords, ring.coords[1:]):
+        for a, b in zip(pts, pts[1:] + pts[:1]):
             if math.dist(a, b) >= WALL_LEAST:
                 if len(run) > 1 and cut:                # a run's last short bit: with the run's wall before it
                     out[-1] = LineString([*out[-1].coords, *run[1:]])
