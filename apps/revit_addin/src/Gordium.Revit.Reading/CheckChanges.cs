@@ -70,17 +70,22 @@ public static class CheckChanges
         if (after.Stale is not null)
             return new CheckChange($"Not compared with the check at {at}: the model changed while this one ran, so its rows may not be the model's.",
                                    [], 0, Compared: false) { Since = beforeAt };
-        // a law that didn't run in either check: its results aren't compared, it is said apart (GOD-222); its own line
-        // saying it didn't run is one of them (gone once it runs again, never "1 rule left the check")
+        // a law that didn't run in either check is said apart (GOD-222): its results in only one of the two checks (its
+        // rules' rows, its own line saying it didn't run) aren't counted as new or gone; a line of it in both (the "which
+        // code governs" line, the alteration level: sent while it is held) is compared as ever. A law that ran on the
+        // check before neither is it now (left out in Setup, no longer applies) is compared as before: never "ran"
+        var old = Rows(before);
+        var now = Rows(after);
         var notRun = after.LawsNotRun;
-        var held = before.LawsNotRun.Select(l => l.Key).Concat(notRun.Select(l => l.Key)).ToHashSet(StringComparer.Ordinal);
-        bool Compared(ResultRow r) => r.Law is not { } law || !held.Contains(law);
-        var old = Rows(before).Where(r => Compared(r.Value)).ToDictionary(r => r.Key, r => r.Value, StringComparer.Ordinal);
-        var allNow = Rows(after);
-        var now = allNow.Where(r => Compared(r.Value)).ToDictionary(r => r.Key, r => r.Value, StringComparer.Ordinal);
-        var ranAgain = before.LawsNotRun.Where(l => notRun.All(n => n.Key != l.Key))
-                             .Select(l => new LawRanAgain(l.Name, allNow.Values.Where(r => r.Law == l.Key).Select(r => r.RuleKey)
-                                                                         .Distinct(StringComparer.Ordinal).Count())).ToList();
+        var ranAgain = new List<LawRanAgain>();
+        var held = notRun.Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
+        foreach (var l in before.LawsNotRun.Where(l => !held.Contains(l.Key)))
+            if (now.Values.Where(r => r.Law == l.Key && r.Rule is not null).Select(r => r.RuleKey).Distinct(StringComparer.Ordinal).Count() is > 0 and var rules)
+            {
+                ranAgain.Add(new LawRanAgain(l.Name, rules));
+                held.Add(l.Key);
+            }
+        bool Held(ResultRow r) => r.Law is { } law && held.Contains(law);
         var changes = new List<(RowChange Change, int Rank, int Order)>();
         var said = 0;
         var n = 0;
@@ -88,7 +93,10 @@ public static class CheckChanges
         {
             n++;
             if (!old.TryGetValue(id, out var o))
-                changes.Add((new RowChange(id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}") { Rule = r.RuleKey }, Rank(r.Verdict), n));
+            {
+                if (!Held(r))
+                    changes.Add((new RowChange(id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}") { Rule = r.RuleKey }, Rank(r.Verdict), n));
+            }
             else if (o.Verdict != r.Verdict || o.VerdictWords != r.VerdictWords)
                 changes.Add((new RowChange(id, r.Name, o.Verdict, r.Verdict,
                                            r.Verdict == Verdict.Complies && Known(r) ? $"{r.Name} now complies" : $"{r.Name}: {Word(o)} → {Word(r)}") { Rule = r.RuleKey },
@@ -99,7 +107,7 @@ public static class CheckChanges
         // the rules the newer check still has a place of: a row gone from one of them is a place gone, not its rule
         var rulesNow = now.Values.Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
         foreach (var (id, o) in old)
-            if (!now.ContainsKey(id))
+            if (!now.ContainsKey(id) && !Held(o))
                 changes.Add((new RowChange(id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})")
                              { Rule = o.RuleKey, RuleStays = rulesNow.Contains(o.RuleKey) }, 5, ++n));
         var rows = changes.OrderBy(c => c.Rank).ThenBy(c => c.Order).Select(c => c.Change).ToList();

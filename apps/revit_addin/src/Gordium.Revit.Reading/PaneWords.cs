@@ -578,7 +578,7 @@ public static class PaneWords
     /// <summary>"3 rules changed (9 places) · 1 rule left the check": <see cref="ChangeHeading"/>'s count, without its
     /// time, said the same by the line under the header once a check ends (GOD-12 item 1, review round 1: the line
     /// counted places and rows that left the check as "196 results changed" over a card saying "35 changed · 161 left
-    /// the check"), then each law that didn't run this time or ran again (<see cref="LawsWords"/>). Empty when no result
+    /// the check"), then each law that didn't run, or ran this time but not last time (<see cref="LawsWords"/>). Empty when no result
     /// changed and every law ran on both checks.</summary>
     public static string ChangeTally(CheckChange change)
     {
@@ -594,28 +594,31 @@ public static class PaneWords
             parts.Add(changed);
         if (gone > 0)
             parts.Add(left);
-        // a law that didn't run this time, or ran again: said by name with why, its results never counted as gone or
+        // a law that didn't run, or ran this time but not last time: said by name with why, its results never counted as gone or
         // changed (GOD-222)
         if (LawsWords(change.NotRun, change.RanAgain) is { Length: > 0 } laws)
             parts.Add(laws);
         return string.Join(" · ", parts);
     }
 
-    /// <summary>"Egress (NY State Building Code 2025) didn't run this time: its rules are being re-validated, run the
-    /// check again in a few minutes" for each law that didn't run on the newer check, and "Egress (…) ran again: it didn't
-    /// run last time, so its 907 rules aren't compared" for each that ran on it but not on the check before, joined by
+    /// <summary>"Egress (NY State Building Code 2025) didn't run: its rules are being re-validated, run the check again
+    /// in a few minutes" for each law that didn't run on the newer check, and "Egress (…) ran this time but not last time,
+    /// so its 907 rules aren't compared with the last check" for each that ran on it but not on the check before, joined by
     /// " · "; "" when every law ran on both (GOD-222: a law held while it was re-validated read "907 rules left the
     /// check", then "907 rules changed", though no rule had changed).</summary>
     public static string LawsWords(IReadOnlyList<LawNotRun> notRun, IReadOnlyList<LawRanAgain> ranAgain)
     {
         ArgumentNullException.ThrowIfNull(notRun);
         ArgumentNullException.ThrowIfNull(ranAgain);
-        return string.Join(" · ", notRun.Select(l => $"{l.Name} didn't run this time: {l.Why}")
-                                        .Concat(ranAgain.Select(l => $"{l.Name} ran again: it didn't run last time" + l.Rules switch
+        // "didn't run", as the pane's other lines say it ("1 law didn't run", "(egress didn't run: …)"): never "this
+        // time", said again while a law waits on the rooms check after check; "ran this time but not last time", never
+        // "again": a law that waited on the rooms may run for the first time (wording skeptic, round 1)
+        return string.Join(" · ", notRun.Select(l => $"{l.Name} didn't run: {l.Why}")
+                                        .Concat(ranAgain.Select(l => $"{l.Name} ran this time but not last time" + l.Rules switch
                                         {
                                             0 => "",
-                                            1 => ", so its 1 rule isn't compared",
-                                            _ => $", so its {l.Rules} rules aren't compared",
+                                            1 => ", so its 1 rule isn't compared with the last check",
+                                            _ => $", so its {l.Rules} rules aren't compared with the last check",
                                         })));
     }
 

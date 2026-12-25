@@ -2276,9 +2276,13 @@ internal static class Program
                         foreach (var (scene, before, beforeLabels, after, afterLabels, says) in new[]
                                  {
                                      ("46f_law_not_run_status_apartment", ran, Labels(apartment), held, Labels(heldAnswer),
-                                      "Egress (NY State Building Code 2025) didn't run this time: its rules are being re-validated, run the check again in a few minutes"),
+                                      "Egress (NY State Building Code 2025) didn't run: its rules are being re-validated, run the check again in a few minutes"),
                                      ("46g_law_ran_again_status_apartment", held, Labels(heldAnswer), ran, Labels(apartment),
-                                      "Egress (NY State Building Code 2025) ran again: it didn't run last time, so its "),
+                                      // its every rule as the answer has them: the rows of the law with a rule, each rule once
+                                      "Egress (NY State Building Code 2025) ran this time but not last time, so its "
+                                      + ran.Groups.SelectMany(g => g.AllRows).Where(r => r.Law == BuildingCode && r.Rule is not null)
+                                           .Select(r => r.RuleKey).Distinct(StringComparer.Ordinal).Count()
+                                      + " rules aren't compared with the last check"),
                                  })
                             Step(make(theme, []), scene, 900, dark, p =>
                             {
@@ -4931,7 +4935,8 @@ internal static class Program
             var id = (down is null ? "egress.waiting" : "egress.rules") + (n == 0 ? "" : "#" + laws[n]);
             var line = new System.Text.Json.Nodes.JsonObject
             {
-                ["id"] = id, ["rule"] = "—", ["name"] = down is null ? "Egress: waiting, no rooms drawn yet" : "Egress rules: restart to use them",
+                ["id"] = id, ["rule"] = "—", ["name"] = down is null ? "Egress: waiting, no rooms drawn yet"
+                           : down.Contains("re-validated", StringComparison.Ordinal) ? "Egress rules: being re-validated" : "Egress rules: restart to use them",
                 ["group"] = "not_checked",
                 ["status"] = down is null ? "not_checked" : "needs_review", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
                 ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["law_key"] = laws[n],
