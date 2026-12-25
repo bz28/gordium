@@ -137,7 +137,8 @@ public static class RoomsNotRead
         var named = shown.Level is { Length: > 0 };
         var plan = named ? $"the plan on {shown.Level}" : rest <= 0 ? $"the plan of {(one ? "its" : "their")} level"
             : $"a plan of the level where {(one ? "one of them is" : $"{count} of them are")}";
-        var elsewhere = rest <= 0 ? "" : rest == 1 ? " The other is on another level." : $" The other {rest} are on other levels.";
+        // counted, never "the other": after a sentence about some of the plan's rooms, "the other" read as one of them
+        var elsewhere = rest <= 0 ? "" : rest == 1 ? " 1 room is on another level." : $" {rest} rooms are on other levels.";
         var others = rest <= 0 ? "" : rest == 1 ? "; the other is on another level" : $"; the other {rest} are on other levels";
         string said;
         if (!shown.Opened || shown.OnLevel == 0)
@@ -150,10 +151,14 @@ public static class RoomsNotRead
                 // the plan is open and the tags selected: said so, never only Properties (cold review of #719)
                 said = $"Selected {Rooms(shown.Selected)} and opened {plan}, but Revit couldn't zoom to " +
                        $"{(rest <= 0 ? it : named ? $"the {count} on {shown.Level}" : one ? "that one" : $"those {count}")}." +
+                       // the tags of the plan's rooms, then the rooms on other levels, then one place to see the rest
                        (shown.Tagged >= shown.OnLevel ? (one ? " Its tag is selected with it." : " Their tags are selected with them.")
-                        : shown.Tagged == 0 ? (rest <= 0 ? $" See {all} in Properties." : "")
-                        : $" {shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}; see the rest in Properties, under Rooms.") +
-                       (rest <= 0 ? "" : $"{elsewhere} See {(shown.Tagged == 0 ? "them all" : rest == 1 ? "it" : "them")} in Properties.");
+                        : shown.Tagged == 0 ? ""
+                        : $" {shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}.") +
+                       elsewhere +
+                       (shown.Tagged >= shown.OnLevel ? (rest <= 0 ? "" : $" See {(rest == 1 ? "it" : "them")} in Properties.")
+                        : shown.Tagged == 0 ? $" See {(rest <= 0 ? all : "them all")} in Properties."
+                        : " See the rest in Properties, under Rooms.");
             else if (!shown.Drawn)
                 // no plan of the level draws them (another phase): zoomed to where they are placed, said so
             {
