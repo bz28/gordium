@@ -504,6 +504,10 @@ public static class CalmPane
     /// checker's line counted are gone from it).</summary>
     public const string DetailsMean = "Rules, each counted once at its worst result: the same counts as the filter buttons and the verdict line.";
 
+    /// <summary>The verdict line's hover: what its counts are (rules, as the filter buttons count them; orchestrator round 3,
+    /// F5: it said the old parts and results).</summary>
+    public const string VerdictMean = "Rules, each counted once at its worst result: the same counts as the filter buttons and Details.";
+
     /// <summary>Details' count line of the topics shown (the pane's summary line), in the calm pane's words.</summary>
     public static string DetailsCounts(ResultModel model, string line, DateTime checkedAt)
     {

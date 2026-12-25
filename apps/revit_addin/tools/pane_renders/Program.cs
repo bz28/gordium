@@ -4513,6 +4513,9 @@ internal static class Program
               && (work.ForReview.Count == 0 || Regex.IsMatch(TextOf(drawnLine), $@"\b{work.ForReview.Count} (rules? )?for architect review"))
               && !TextOf(drawnLine).Contains(" to do", StringComparison.Ordinal),
               $"{tag}: the verdict's line says each filter's rules, the buttons' counts");
+        // its hover says the counts are rules, as the buttons count them, never the old parts and results (round 3, F5)
+        Check(drawnLine?.ToolTip as string == CalmPane.VerdictMean,
+              $"{tag}: the verdict line's hover says its counts are rules ({drawnLine?.ToolTip})");
         // a fail shown at first exactly when something fails: the numbered letter's items (the Fail filter's list)
         var shownList = FindAll<ListBox>(p.View).First(l => l.IsVisible);
         var failRows = Results(shownList).Count(r => r.Status == RowStatus.Fail) + shownList.Items.OfType<FailItemItem>().Count();

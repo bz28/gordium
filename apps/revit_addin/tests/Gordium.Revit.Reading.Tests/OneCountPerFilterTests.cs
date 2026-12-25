@@ -296,4 +296,21 @@ sys.stdout.write(present.export_line(view))
     }
 
     private static IEnumerable<ResultRow> Rows(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(Rows));
+
+    [Fact]
+    public void The_verdict_line_hover_says_its_counts_are_rules()
+    {
+        // orchestrator round 3, F5: the verdict line counts rules, so its hover says rules, never the old parts and results
+        var pane = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"))
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
+        var at = pane.IndexOf("W.UIElement CalmSummary(", StringComparison.Ordinal);
+        Assert.True(at >= 0);
+        var body = pane[at..];
+        body = body[..body.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Contains("words.ToolTip = CalmPane.VerdictMean;", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("PaneWords.CountsMean", body, StringComparison.Ordinal);
+        Assert.StartsWith("Rules, each counted once", CalmPane.VerdictMean, StringComparison.Ordinal);
+        foreach (var word in new[] { "part", "result is" })
+            Assert.DoesNotContain(word, CalmPane.VerdictMean, StringComparison.OrdinalIgnoreCase);
+    }
 }

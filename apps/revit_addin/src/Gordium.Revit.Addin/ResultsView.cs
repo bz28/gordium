@@ -1428,7 +1428,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             rest.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Text);
             words.Inlines.Add(rest);
         }
-        words.ToolTip = PaneWords.CountsMean;
+        words.ToolTip = CalmPane.VerdictMean;
         box.Children.Add(WithGlyph(verdict.Status, words, size: stale ? 16 : 18));
         // which codes were checked, and which in force Gordium doesn't check, under the line, always shown (review round 3:
         // folded under Details, a Complies named none of the codes in force it never checked, which the line's "N not
