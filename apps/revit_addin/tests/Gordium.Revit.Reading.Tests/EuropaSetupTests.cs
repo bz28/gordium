@@ -205,13 +205,17 @@ public sealed class EuropaSetupTests
     [Fact]
     public void Select_keeps_the_setup_form_in_view()
     {
-        var select = Method(Read("SetupFlow.cs"), "private static void Select(IReadOnlyList<string> uids)");
-        var shown = select.IndexOf("if (!properties.IsShown())", StringComparison.Ordinal);
-        var show = select.IndexOf("properties.Show();", StringComparison.Ordinal);
-        var back = select.IndexOf("ResultsPane.BringToFront(ui);", StringComparison.Ordinal);
+        var flow = Read("SetupFlow.cs");
+        var select = Method(flow, "private static void Select(IReadOnlyList<string> uids)");
+        // Properties shown, then the form brought back: one helper, used by Select and the rooms' Show (GOD-236)
+        var properties = Method(flow, "private static bool PropertiesShown(UIApplication ui)");
+        Assert.Contains("var opened = PropertiesShown(ui);", select, StringComparison.Ordinal);
+        var shown = properties.IndexOf("if (!properties.IsShown())", StringComparison.Ordinal);
+        var show = properties.IndexOf("properties.Show();", StringComparison.Ordinal);
+        var back = properties.IndexOf("ResultsPane.BringToFront(ui);", StringComparison.Ordinal);
         Assert.True(shown >= 0 && show > shown, "Properties is shown only when it isn't");
         Assert.True(back > show, "the Gordium pane is brought back after Properties");
-        Assert.Contains("if (opened)", select[show..back], StringComparison.Ordinal);
+        Assert.Contains("if (opened)", properties[show..back], StringComparison.Ordinal);
         // Europa's live check (2026-12-07): Properties in a tab of the form's own dock was reported not shown, Show put
         // it in front, and the pane's Show did nothing (Revit shows a pane only when it isn't visible or in a tab), so
         // the form stayed behind Properties. Hidden and shown again, the pane comes back in front.
