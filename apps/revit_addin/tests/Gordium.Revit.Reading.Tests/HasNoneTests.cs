@@ -322,6 +322,33 @@ public sealed class HasNoneTests
         Assert.Contains("holds 1 ramp(s)", Assert.Single(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers));
     }
 
+    /// <summary>GOD-233: a ramp family placed in Vertical Circulation ("Entrance Ramp", what the building checklist already
+    /// reads as a ramp drawn) is a ramp drawn for "no ramps" too, as an element in Ramps is: listed with the Ramps (and
+    /// counted in a link's), so the tick is never sent beside it, the Building Code's ramp rules never set aside, and no
+    /// reading of none offered (NoneReadings.Takeable). The Revit layer is pinned by its words: its reading of the ramp
+    /// family is the checklist's own (an elevator or lift named a ramp is neither).</summary>
+    [Fact]
+    public void A_ramp_family_in_vertical_circulation_is_a_ramp_drawn_for_no_ramps()
+    {
+        Assert.True(ChecklistFromModel.IsRampInstance(ChecklistFromModel.VerticalCirculation, "Entrance Ramp", "1:12"));
+        Assert.False(ChecklistFromModel.IsRampInstance(ChecklistFromModel.VerticalCirculation, "Ramp Lift", "Platform lift"));
+        Assert.False(ChecklistFromModel.IsRampInstance("OST_GenericModel", "Entrance Ramp", "1:12"));
+        var revit = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitInterior.cs"));
+        Assert.Contains("ChecklistFromModel.IsRampInstance(ChecklistFromModel.VerticalCirculation, fi.Symbol?.Family?.Name, fi.Symbol?.Name)", revit, StringComparison.Ordinal);
+        Assert.Contains("Models(doc, BuiltInCategory.OST_VerticalCirculation).OfType<FamilyInstance>()", revit, StringComparison.Ordinal);
+        Assert.Contains("return [.. ramps, .. families];", revit, StringComparison.Ordinal);
+        Assert.Contains("Count(BuiltInCategory.OST_Ramps) + (linked is null ? 0 : RampFamilies(linked).Count)", revit, StringComparison.Ordinal);
+
+        // read so, it is a conflict: never sent, the rules not set aside, no reading of none offered
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        house.ProjectMarks[Marks.NoRamps.Guid] = Yes;
+        house.Ramps!.Add(new RampRecord("vc-1", "Entrance Ramp : 1:12"));
+        var read = InteriorReader.Read(house.Model());
+        Assert.Null(read.Interior["has_none"]);
+        Assert.Equal(["ramp \"Entrance Ramp : 1:12\" is drawn"], Tick(read, Claim("ramp")).Conflicts);
+        Assert.Empty(NoneReadings.Takeable(new Dictionary<Guid, string> { [Marks.NoRamps.Guid] = "r" }, read.Ticks));
+    }
+
     /// <summary>Revit eval 2026-12-15 (U2): a room on a floor more than 4 ft below the door out (Europa's Basement Floor,
     /// 7'-4 1/2" down, no ground given) may stand below the ground: "no basements" isn't sent beside it, and the tick's
     /// why says so. The ranch as drawn (one floor) still sends it; a room only a step down does too.</summary>

@@ -941,16 +941,19 @@ internal static class RevitInterior
         return (stairs, candidates);
     }
 
-    /// <summary>Every model element in Ramps (step 6: a ramp drawn contradicts "this house has no ramps"); null when
-    /// they couldn't be listed.</summary>
+    /// <summary>Every model element in Ramps, and every ramp family placed in Vertical Circulation instead (named a ramp,
+    /// no elevator or lift: <see cref="ChecklistFromModel.IsRampInstance"/>, as the building checklist reads it; GOD-233),
+    /// step 6: a ramp drawn contradicts "this house has no ramps"; null when they couldn't be listed.</summary>
     private static List<RampRecord>? RampsOf(Document doc, List<string> diagnostics)
     {
         try
         {
             var ramps = Models(doc, BuiltInCategory.OST_Ramps)
                 .Select(e => new RampRecord(e.UniqueId, e.Name, Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))).ToList();
-            diagnostics.Add($"ramps: {ramps.Count} elements in Ramps");
-            return ramps;
+            var families = RampFamilies(doc)
+                .Select(e => new RampRecord(e.UniqueId, FamilyAndType(e), Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))).ToList();
+            diagnostics.Add($"ramps: {ramps.Count} elements in Ramps, {families.Count} ramp families in Vertical Circulation");
+            return [.. ramps, .. families];
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
                                        or Autodesk.Revit.Exceptions.ArgumentException)
@@ -959,6 +962,16 @@ internal static class RevitInterior
             return null;
         }
     }
+
+    /// <summary>The ramp families placed in Vertical Circulation (<see cref="ChecklistFromModel.IsRampInstance"/>).</summary>
+    private static List<FamilyInstance> RampFamilies(Document doc) =>
+        [.. Models(doc, BuiltInCategory.OST_VerticalCirculation).OfType<FamilyInstance>()
+                .Where(fi => ChecklistFromModel.IsRampInstance(ChecklistFromModel.VerticalCirculation, fi.Symbol?.Family?.Name, fi.Symbol?.Name))];
+
+    /// <summary>"Family : Type" as the building checklist names a family (RevitMarks), or whichever is given.</summary>
+    private static string FamilyAndType(FamilyInstance fi) =>
+        fi.Symbol?.Family?.Name is not { } family ? fi.Symbol?.Name ?? fi.Name
+        : fi.Symbol?.Name is not { } type ? family : $"{family} : {type}";
 
     private static IEnumerable<Element> Models(Document doc, BuiltInCategory c) =>
         new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Where(e => !e.ViewSpecific).ToList();
@@ -1691,7 +1704,7 @@ internal static class RevitInterior
                                        Count(BuiltInCategory.OST_Rooms), Count(BuiltInCategory.OST_Windows, BuiltInCategory.OST_Doors),
                                        linked is not null && new FilteredElementCollector(linked).OfClass(typeof(RevitLinkInstance)).GetElementCount() > 0,
                                        Count(BuiltInCategory.OST_Stairs, BuiltInCategory.OST_StairsRailing, BuiltInCategory.OST_GenericModel),
-                                       Count(BuiltInCategory.OST_Ramps)));
+                                       Count(BuiltInCategory.OST_Ramps) + (linked is null ? 0 : RampFamilies(linked).Count)));
         }
         return links;
     }

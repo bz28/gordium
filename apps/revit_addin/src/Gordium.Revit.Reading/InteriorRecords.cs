@@ -256,11 +256,13 @@ public sealed record EnclosedArea(string Level, double Area, bool HasRoom, Xyz? 
 /// <param name="WindowsAndDoors">Windows and doors in it.</param>
 /// <param name="HasLinks">The linked document holds links of its own (their contents aren't read).</param>
 /// <param name="Stairs">Elements in the linked document's Stairs, Railings and Generic Models categories.</param>
-/// <param name="Ramps">Elements in the linked document's Ramps category (step 6).</param>
+/// <param name="Ramps">Elements in the linked document's Ramps category, and its ramp families placed in Vertical
+/// Circulation (step 6; GOD-233).</param>
 public sealed record InteriorLink(string UniqueId, string Name, bool Loaded, RevitBox? Box, int Rooms, int WindowsAndDoors,
                                   bool HasLinks, int Stairs = 0, int Ramps = 0);
 
-/// <summary>An element in Ramps (step 6), for the words and the design checked.</summary>
+/// <summary>An element in Ramps, or a ramp family placed in Vertical Circulation (ChecklistFromModel.IsRampInstance;
+/// GOD-233), step 6, for the words and the design checked.</summary>
 public sealed record RampRecord(string UniqueId, string? Name, string? PhaseDemolished = null, string? DesignOption = null);
 
 /// <summary>A Room's own geometry and what stands in, under and over it.</summary>
