@@ -675,6 +675,14 @@ READING_QUESTIONS = {
                                        "their least, and no one from another story",
                     "with_other_stories_most": "every room of its story that may pass it uses it, at their most, with "
                                                "the people of the other stories that may come to it"}},
+    # a story's net floor area (model_measurement/routes/areas.py net_floor_area, GOD-129): no question for the
+    # architects, the least (none) and the most its rooms give, said in words
+    "net_area_rooms": {
+        "question": "which of the story's rooms are its net floor area (202 FLOOR AREA, NET: the actual occupied area)",
+        "shows": {"measure": "story_net_floor_area", "words": "{v} sf net", "down": ("none_proved",)},
+        "answers": {"none_proved": "none of the story's area is proved occupied (a room may hold a closet, a toilet or "
+                                   "a mechanical space), at the least",
+                    "every_area_that_may_be_occupied": "every area that may be occupied counts, at the most"}},
     # a room others pass through (design_checker/occupant_load.py _passed_loads, GOD-130): its cumulative load's two
     # ends, said in words, no question for the architects
     "room_occupants_passing": {

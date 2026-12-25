@@ -230,7 +230,7 @@ results:
   general.bc_table_1006_3_4_2__h_i_r: needs_review
   general.bc_table_1006_3_4_2__a_b_e_f_m_u: not_applicable
   general.bc_table_1006_3_4_2__s: not_applicable
-  general.bc_508_2_3_accessory_area: needs_review      # no accessory rooms (0 sf both readings); the story's gross floor area is measured (1,800 sq ft) but its net isn't, and open question 3 (storage-room area faces) stands
+  general.bc_508_2_3_accessory_area: needs_review      # GOD-129: no storage room and no room that may be another accessory occupancy (R-2 stated; apartments Residential, the corridor a corridor, the stairs exits), the rooms covering each story; but whether the building has covered areas with no walls (a carport, parking under the floor above, outside the story's outline) isn't stated (#596's review F2): stated No, 0 sf of accessory occupancies passes (test_four_unit_apartment_eval.py)
   # Group I-4 rules: applies_when occupancy_group_i4, stated no (Group R-2)
   general.bc_1006_2_1_two_exits: not_applicable
   general.bc_1016_2_intervening_spaces: not_applicable

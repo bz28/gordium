@@ -808,6 +808,26 @@ def _no_basements(description) -> bool:
     return isinstance(got, dict) and got.get("reading") is False   # a reading to confirm: never settled (round 1)
 
 
+def _net_floor_area(sp, story, told, unknown, said, exits, unsure) -> None:
+    """202 FLOOR AREA, NET (GOD-129), for 508.2.3: two bounds (areas.net_floor_area), square feet, said in words as a
+    door's occupant load is (never an open question for the architects: none at the least, every area that may be
+    occupied at the most). A room whose being an exit can't be told (`unsure`) is kept in the most."""
+    got = _try(sp, "story_net_floor_area",
+               lambda: areas.net_floor_area(story, told, unknown, exits, unsure))
+    if got is None:
+        return
+    low, high = (x.value / SF for x in got)
+    if abs(high - low) < 1e-9:
+        sp["measures"]["story_net_floor_area"] = low
+        sp["not_measured"].pop("story_net_floor_area", None)
+    else:
+        sp.setdefault("readings", {})["story_net_floor_area"] = [{"value": x.value / SF, "named": {x.question: x.answer}}
+                                                                for x in got]
+        sp["not_measured"]["story_net_floor_area"] = Stop("net_area_bounds", high=f"{high:,.1f}").reason
+    if said:
+        sp.setdefault("confirm", {})["story_net_floor_area"] = said
+
+
 def _passed_through(parts, level, story, got: dict) -> None:
     """Each space's `more["passed_by"]` (GOD-130): whose egress on its own story passes through it
     (serves.room_passed), {"may": room ids, "must": room ids, "outside": room ids}, which
@@ -927,7 +947,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
             sp["confirm"] = {m: words for m in READ_THROUGH}
-    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items)
+    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items, building)
     try:
         sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed)
     except Stop as s:
@@ -1880,7 +1900,7 @@ def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dic
     return out
 
 
-def _story_areas(sp, story, uses, unknown, items=None) -> None:
+def _story_areas(sp, story, uses, unknown, items=None, building=None) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
     else:
@@ -1901,7 +1921,23 @@ def _story_areas(sp, story, uses, unknown, items=None) -> None:
     read = {rid: u for rid, u in read.items() if u}
     told = {**uses, **read}
     said = room_use.readings([items[rid] for rid in sorted(read)]) if read else None
-    got = _try(sp, "story_accessory_area", lambda: areas.accessory_area(story, told, unknown))
+    exits, unsure = set(), set()                # the rooms that are themselves exits, and those that may be
+    for rid in story.rooms:
+        try:
+            if _is_exit(story, rid):
+                exits.add(rid)
+        except Stop:
+            unsure.add(rid)
+    groups = (building or {}).get("occupancy_groups") if isinstance(building, dict) else None
+    # Gordium: Covered areas without walls (a carport, open parking under the floor above): outside the outline
+    unwalled = building.get("unwalled_covered_areas") if isinstance(building, dict) else None
+
+    on_mark = []                                # the rooms the storage area takes as none on Not occupied alone
+
+    def accessory():                            # GOD-129: only where no room may be an accessory occupancy but storage
+        on_mark.extend(areas.only_storage_accessory(story, told, unknown, exits, unsure, groups, unwalled, read))
+        return areas.accessory_area(story, told, unknown)
+    got = _try(sp, "story_accessory_area", accessory)
     # a room read Accessory storage from Accessory storage or mechanical equipment room may be a mechanical room,
     # no storage (the cold review's finding 4, 2026-12-02: Europa's Furnace (30)): counted, the storage area could fail
     # on a reading; left out, it could pass on one. Neither: the storage area waits on its Gordium: Use
@@ -1917,6 +1953,18 @@ def _story_areas(sp, story, uses, unknown, items=None) -> None:
                   "; ".join(f"{x.value / SF:.1f} sf {_words(x.answer, 'their walls')}" for x in got))
         if said:
             sp.setdefault("confirm", {})["story_accessory_area"] = said
+    _net_floor_area(sp, story, told, unknown, said, exits, unsure)
+    # the rooms the architect marks not occupied that the two areas take as no occupancy (the storage area as no
+    # accessory occupancy, the net area's most as no occupied area): said beside every row reading them, as decision
+    # 1b's NFPA figures are (#596's review round 1: a 508.2.3 pass resting on the mark, never hidden)
+    left = areas.net_left_on_mark(story, told, exits, unsure)     # the very rooms the most leaves out on the mark
+    # each figure names only the rooms its own value rests on the mark for (#596's review round 5: a mechanical room
+    # stated Workroom is no storage whatever the mark, so the storage area doesn't rest on it)
+    for name, rooms in (("story_accessory_area", sorted(on_mark)), ("story_net_floor_area", left)):
+        if rooms and (name in sp["measures"] or name in (sp.get("readings") or {})):
+            names = [story.rooms[k].name for k in rooms]
+            sp.setdefault("architect_stated", {})[name] = LEFT_OUT_WORDS.format(
+                n=len(names), s="" if len(names) == 1 else "s", names=", ".join(names))
     got = _try(sp, "story_day_care_net_area", lambda: areas.day_care_net_area(story, told, unknown))
     if got is not None:
         sp["measures"]["story_day_care_net_area"] = got / SF
