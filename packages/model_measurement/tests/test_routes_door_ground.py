@@ -127,3 +127,18 @@ def test_an_opening_listed_twice_with_a_ground_is_never_at_grade():
     assert WEST not in _traced(d)
     d["openings"].reverse()
     assert WEST not in _traced(d)
+
+
+def test_a_stair_with_two_doors_out_one_with_its_ground_is_said_as_each_was():
+    # review round 2: two doors straight out of one stair, the flat ground stated and only one door's ground given:
+    # never "and the finished ground just outside it" for the other
+    d = _four_unit(None, L1WO=[0], L1EO=[0])          # the east stair by its own ground too
+    w = next(x for x in d["doors"] if x["id"] == "L1WO")
+    twin = copy.deepcopy(w)
+    twin["id"] = "L1WO2"
+    cx, _ = w["plan"]["centre"]                       # both on the stair room's west wall (y 12 to 18)
+    w["plan"]["centre"], twin["plan"]["centre"] = [cx, 16.4], [cx, 13.6]
+    d["doors"].append(twin)
+    got = _traced(d, {"flat": 0})
+    assert {"L1WO", "L1WO2"} <= got.derived_doors, got.derived_doors
+    assert got.ground == f"the ground stated, flat at 0 ft, and {work_area.DOOR_GROUND_WHERE}"

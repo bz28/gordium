@@ -2236,7 +2236,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                     and (sent_outside is None or d.id in sent_outside)   # (merge train 2: never onto a porch room)
                     and _at_door_ground(at_door, d.id, at, grade is not None)]
             if outs:
-                by_door.append(any(d.id in at_door for d in outs))   # each stair's: by its door's ground or not
+                by_door.extend(d.id in at_door for d in outs)   # each door's: by its own ground or not (round 2)
                 own.add((lowest, e))
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
                 derived.add((lowest, e))
