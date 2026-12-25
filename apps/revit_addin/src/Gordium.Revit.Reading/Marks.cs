@@ -1225,7 +1225,10 @@ public static class Marks
         "Gordium: Not a stair", new("6f527562-6b18-467b-9e86-5a2c5489dbc2"), MarkValueKind.YesNo, MarkBinding.Instance,
         [GenericModels, StairsCategory, Railings], "stairs and guards (a cleared element doesn't stop them being read)",
         "Yes for a generic model or family that is not a stair, a stair's part or a guard (a wall niche, a corbel, trim): " +
-        "it then doesn't stop the stairs being read, and is listed as cleared by you. Never clears a Revit Stair or Railing. " +
+        "it then doesn't stop the stairs being read, and is listed as cleared by you. It says only that the element isn't " +
+        "a stair, not that it isn't a ramp, an alternating tread device or a ship ladder, so it still holds back the " +
+        "Project Information ticks \"Gordium: This house has no ramps\", \"Gordium: This house has no alternating tread " +
+        "devices\" and \"Gordium: This house has no ship ladders\". Never clears a Revit Stair or Railing. " +
         "Blank or No: it could be a stair drawn another way, so no stair is read for egress.");
 
     /// <summary>What an object on the lot that isn't the building is (reading design note, section 1, "Objects standing

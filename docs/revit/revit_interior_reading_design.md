@@ -583,23 +583,22 @@ get no tick (`rooms: []` is a house not drawn; a missed escape opening or door c
   two disagree): a stair for "no stairs" (or `These are all the stairs` No, which says a stair isn't drawn as one); a
   door for "no doors"; a railing on no stair for "no guards" (or `These are all the guards and handrails` No); an
   element in Ramps, or a ramp family placed in Vertical Circulation (named a ramp, no elevator or lift: the building
-  checklist's own reading, `ChecklistFromModel.IsRampInstance`; GOD-233), for "no ramps". The other kinds have nothing
-  the reader can find (a basement, a patio cover): the
+  checklist's own reading, `ChecklistFromModel.IsRampInstance`; GOD-233), for "no ramps". The other kinds have nothing the reader can find (a basement, a patio cover): the
   checker's own refusals still apply (a room within another's height refuses "no sleeping lofts");
 - **nothing could hide one**, each kind's list's own blockers: for stairs, ramps, ship ladders and alternating tread
   devices the stairs' (a generic or in-place family, a stair neither made of components nor read as sketched, a multistory stair, a closed workset, an unloaded or
   nested link, a link holding stairs, railings or generic models, a coordination model), with a link holding ramps
-  (in Ramps, or ramp families in Vertical Circulation) and Ramps not read for ramps. For ramps, ship ladders and
-  alternating tread devices, an element cleared only by
-  `Gordium: Not a stair` Yes still holds the tick back: that mark says the element isn't a stair, never that it isn't
-  a ramp or a ladder (BCNYS 202 defines a ramp and an alternating tread device apart from a stair; ship's ladders have
-  their own section, 1011.15), and no mark says that yet (GOD-231). The Setup form then offers no reading of none for
-  those ticks either (`NoneReadings.Takeable`: never a reading the add-in would hold back). An element its own family's
-  geometry clears (nothing solid, too small to stand on), one nested in a window or door, and a grade marker still
-  clear every kind; for guards the guards' (every railing on a stair read as a handrail beside a wall,
+  (in Ramps, or ramp families in Vertical Circulation) and Ramps not read for ramps; for guards the guards' (every railing on a stair read as a handrail beside a wall,
   which needs the stairs read); for doors a link holding windows or doors; for basements, habitable attics and sleeping
   lofts the rooms' (every room read, so the checker can hold the claim against them); for every kind a closed workset,
-  an unloaded or nested link and a coordination model.
+  an unloaded or nested link and a coordination model;
+- **and, for ramps, ship ladders and alternating tread devices, no element cleared only as not a stair** (GOD-231): an
+  element cleared only by `Gordium: Not a stair` Yes still holds those ticks back. That mark says the element isn't a
+  stair, never that it isn't a ramp or a ladder (BCNYS 202 defines a ramp and an alternating tread device apart from a
+  stair; ship's ladders have their own section, 1011.15), and no mark says that yet. So the Setup form offers no
+  reading of none for those ticks either (`NoneReadings.Takeable`: never a reading the add-in would hold back). An
+  element its own family's geometry clears (nothing solid, too small to stand on), one nested in a window or door, and
+  a grade marker still clear every kind.
 
 **A later check (review round 1):** a "no basements" tick on a house that draws a level of rooms below the
 ground is caught only where the ground outside is read (`ground_outside`, from a Toposolid stated to be the finished
