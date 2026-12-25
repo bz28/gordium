@@ -57,6 +57,21 @@ public static class NoneReadings
         return new(kept, rested, context);
     }
 
+    /// <summary>The check's readings the add-in could take as a tick: one whose tick, as the check read it
+    /// (<paramref name="ticks"/>, InteriorReadResult.Ticks), something drawn contradicts or could hide (HasNone.Read's
+    /// conflicts or blockers) is never offered, since the click would write a tick Gordium then doesn't use (GOD-231: a
+    /// generic model marked Gordium: Not a stair leaves every stair sent, so the worker reads no ramps, while the add-in
+    /// holds "no ramps" back beside it). None without the ticks (the inside not read).</summary>
+    public static IReadOnlyDictionary<Guid, string> Takeable(IReadOnlyDictionary<Guid, string> readings, IReadOnlyList<NoneTick>? ticks)
+    {
+        ArgumentNullException.ThrowIfNull(readings);
+        if (ticks is null)
+            return new Dictionary<Guid, string>();
+        return readings.Where(r => ticks.FirstOrDefault(t => t.Kind.Mark.Guid == r.Key) is not { } t
+                                   || (t.Conflicts.Count == 0 && t.Blockers.Count == 0))
+                       .ToDictionary(r => r.Key, r => r.Value);
+    }
+
     /// <summary>The held readings still offered: each whose answers (<c>RestsOn</c>) are as they were at its check, in
     /// the model now and in the form (<paramref name="draft"/>: a choice not yet saved counts, blank too); a reading
     /// whose answer changed since is dropped (never offered on what no longer holds), as is one of a kind not known.

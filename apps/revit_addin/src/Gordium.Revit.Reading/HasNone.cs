@@ -123,11 +123,16 @@ public static class HasNone
                 foreach (var link in records.Links.Where(l => l.Loaded && l.Ramps > 0))
                     blockers.Add($"linked model \"{link.Name}\" holds {link.Ramps} ramp(s): a linked model's ramps aren't read");
                 // a ramp, a ladder or a device drawn as a generic model, an in-place family or in a link
-                blockers.AddRange(StairReader.Blockers(model));
+                blockers.AddRange(StairReader.BlockersFor(model, "ramp"));
+                // an element the architect cleared as no stair may still be a ramp (GOD-231)
+                blockers.AddRange(StairReader.ClearedAsNoStairOnly(model, "ramp", "ramps"));
                 found = "no Ramp elements in the model";
                 break;
             case "alternating_tread_device" or "ships_ladder":
-                blockers.AddRange(StairReader.Blockers(model));
+                blockers.AddRange(StairReader.BlockersFor(model, kind.Kind == "ships_ladder" ? "ship's ladder" : "alternating tread device"));
+                blockers.AddRange(kind.Kind == "ships_ladder"
+                    ? StairReader.ClearedAsNoStairOnly(model, "ship's ladder", "ship's ladders")
+                    : StairReader.ClearedAsNoStairOnly(model, "alternating tread device", "alternating tread devices"));
                 break;
             case "basement" or "habitable_attic" or "sleeping_loft":
                 // a floor of rooms below the way in may stand below the ground (Revit eval 2026-12-15, U2: Europa's

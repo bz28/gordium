@@ -168,15 +168,13 @@ public static class StairReader
             var cat = g.Key.BuiltInCategory.Replace("OST_", "");
             var list = g.ToList();
             if (list.Count == 1)
-                why.Add($"{cat} \"{list[0].Name ?? list[0].UniqueId}\" is {list[0].Kind}: a stair or its railing " +
-                        "drawn this way isn't read, so Gordium can't tell every stair is read");
+                why.Add($"{cat} \"{list[0].Name ?? list[0].UniqueId}\" is {list[0].Kind}: {DrawnThisWay}");
             else
             {
                 var names = list.GroupBy(c => c.Name ?? "(no name)").OrderByDescending(n => n.Count()).ThenBy(n => n.Key, StringComparer.Ordinal)
                     .Select(n => $"{n.Key} x{n.Count()}").ToList();
                 why.Add($"{list.Count} {cat} elements are each {g.Key.Kind} ({names.Count} " + (names.Count == 1 ? "type" : "types") + ": " +
-                        string.Join(", ", names) + "; each listed by id in the log): a stair or its railing drawn this way isn't read, " +
-                        "so Gordium can't tell every stair is read");
+                        string.Join(", ", names) + "; each listed by id in the log): " + DrawnThisWay);
             }
         }
         // what its name (or OmniClass) suggests is no stair: still a blocker (ST-16, Ben 2026-12-17: a name never takes
@@ -235,6 +233,49 @@ public static class StairReader
             .GroupBy(c => (Cat: c.BuiltInCategory.Replace("OST_", ""), Name: c.Name ?? "(no name)"))
             .OrderBy(g => g.Key.Cat, StringComparer.Ordinal).ThenBy(g => g.Key.Name, StringComparer.Ordinal)
             .Select(g => $"Not a stair (architect): {g.Key.Cat} \"{g.Key.Name}\" x {g.Count()}, ids in the log").ToList();
+
+    /// <summary>What still stops "no <paramref name="what"/>" being read as none (GOD-231): each element in the design
+    /// checked cleared only by the architect's <c>Gordium: Not a stair</c> Yes, one line per category and name. That mark
+    /// says the element is not a stair, a stair's part or a guard; it never says it is not a ramp, an alternating tread
+    /// device or a ship's ladder (the code defines a ramp and an alternating tread device apart from a stair, BCNYS 202, and
+    /// gives ship's ladders their own section, 1011.15), so it clears the stairs alone and
+    /// the ramp and ladder ticks stay held back. Clearing those needs a mark or word that says so; none exists yet.
+    /// Empty when nothing was cleared so.</summary>
+    public static List<string> ClearedAsNoStairOnly(RevitModel model, string what, string whats) =>
+        model.Interior is not { } records ? []
+        : records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
+                                             && !InsideWindowOrDoor(c) && !c.GradeMarker && ClearedByArchitect(c)
+                                             && NotAStairByItsFamily(c) is null)    // its geometry clears it for every kind
+            .GroupBy(c => (Cat: c.BuiltInCategory.Replace("OST_", ""), Name: c.Name ?? "(no name)"))
+            .OrderBy(g => g.Key.Cat, StringComparer.Ordinal).ThenBy(g => g.Key.Name, StringComparer.Ordinal)
+            .Select(g => g.Count() == 1
+                ? $"{g.Key.Cat} \"{g.Key.Name}\" is marked \"{Marks.NotAStair.Name}\" Yes, which says it isn't a stair, " +
+                  $"not that it isn't {Article(what)} {what}, so Gordium can't tell there's no {what}"
+                : $"{g.Key.Cat} \"{g.Key.Name}\" x {g.Count()} are marked \"{Marks.NotAStair.Name}\" Yes, which says they " +
+                  $"aren't stairs, not that they aren't {whats}, so Gordium can't tell there's no {what}")
+            .ToList();
+
+    /// <summary>The stairs' blockers (<see cref="Blockers"/>) as a ramp or ladder tick says them (GOD-231, cold review of
+    /// #703): a line whose name suggests no stair asks to confirm it isn't one, which clears the stairs only, so for this
+    /// tick it says that instead of sending the architect to a confirm that can't settle it; a generic or in-place
+    /// family's line says what it could hide is that kind (round 3: not "every stair").</summary>
+    public static List<string> BlockersFor(RevitModel model, string what) =>
+        [.. Blockers(model).Select(l => l.EndsWith(SuggestionAsk, StringComparison.Ordinal) ? l[..^SuggestionAsk.Length] + NotForThis(what, false)
+            : l.EndsWith(SuggestionAskMany, StringComparison.Ordinal) ? l[..^SuggestionAskMany.Length] + NotForThis(what, true)
+            : l.EndsWith(DrawnThisWay, StringComparison.Ordinal) ? l[..^DrawnThisWay.Length] + $"{Article(what)} {what} drawn this way isn't read, so Gordium can't tell there's no {what}"
+            : l)];
+
+    /// <summary>How a generic or in-place family's line ends (<see cref="Blockers"/>).</summary>
+    private const string DrawnThisWay = "a stair or its railing drawn this way isn't read, so Gordium can't tell every stair is read";
+
+    /// <summary>What a name-suggested line says on a ramp or ladder tick (<see cref="BlockersFor"/>), of one or of several.</summary>
+    public static string NotForThis(string what, bool many) => many
+        ? $"confirming they aren't stairs (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the stairs, " +
+          $"not this tick: that says they aren't stairs, not that they aren't {what}s, so Gordium can't tell there's no {what}"
+        : $"confirming it isn't a stair (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the stairs, " +
+          $"not this tick: that says it isn't a stair, not that it isn't {Article(what)} {what}, so Gordium can't tell there's no {what}";
+
+    private static string Article(string what) => "aeiou".Contains(what[0], StringComparison.Ordinal) ? "an" : "a";
 
     // ---- what a generic family's own family says (the live eval on real permit models, 2026-12-08) ----------------
 

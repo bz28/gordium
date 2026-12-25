@@ -1218,12 +1218,18 @@ public static class Marks
     /// longer stops the stairs (and guards) being read, and each one cleared is listed in the marking list and the Read
     /// inside log. Bound to every category whose other elements could be a stair (Generic Models, Stairs, Railings),
     /// but it never clears a Revit Stair, Railing or multistory stair: Yes on one is a conflict, listed first, and the
-    /// element is read as what it is. Blank or No: not stated, so it still stops the stairs being read.</summary>
+    /// element is read as what it is. Blank or No: not stated, so it still stops the stairs being read. It clears the
+    /// stairs and guards only: an element so cleared still holds back "no ramps", "no alternating tread devices" and
+    /// "no ship ladders" (GOD-231: not a stair never says not a ramp or a ladder; StairReader.ClearedAsNoStairOnly).</summary>
     public static readonly MarkDefinition NotAStair = new(
         "Gordium: Not a stair", new("6f527562-6b18-467b-9e86-5a2c5489dbc2"), MarkValueKind.YesNo, MarkBinding.Instance,
         [GenericModels, StairsCategory, Railings], "stairs and guards (a cleared element doesn't stop them being read)",
         "Yes for a generic model or family that is not a stair, a stair's part or a guard (a wall niche, a corbel, trim): " +
-        "it then doesn't stop the stairs being read, and is listed as cleared by you. Never clears a Revit Stair or Railing. " +
+        "it then doesn't stop the stairs being read, and is listed as cleared by you. It says only that the element isn't " +
+        "a stair, not that it isn't a ramp, an alternating tread device or a ship ladder, so it still holds back the " +
+        "Project Information ticks Gordium: This house has no ramps, Gordium: This house has no alternating tread devices " +
+        "and Gordium: This house has no ship ladders. Never clears a Revit " +
+        "Stair or Railing. " +
         "Blank or No: it could be a stair drawn another way, so no stair is read for egress.");
 
     /// <summary>What an object on the lot that isn't the building is (reading design note, section 1, "Objects standing

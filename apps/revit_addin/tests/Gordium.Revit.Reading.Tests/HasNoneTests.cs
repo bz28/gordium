@@ -184,6 +184,123 @@ public sealed class HasNoneTests
         }
     }
 
+    /// <summary>GOD-231: "Gordium: Not a stair" Yes says an element is no stair, never that it is no ramp or ladder, so it
+    /// clears the stairs tick alone. A generic model "Ramp Box" marked so used to clear "no ramps" too: the claim was sent and
+    /// the Building Code's ramp rules (1012) set aside as not applicable. Now the ramp, alternating tread device and ship's
+    /// ladder ticks are held back, each saying why; an element its own geometry clears (too small to stand on) still clears
+    /// every tick.</summary>
+    [Fact]
+    public void Not_a_stair_clears_the_stairs_tick_alone_never_the_ramp_or_ladder_ticks()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        house.ProjectMarks[Marks.NoRamps.Guid] = Yes;
+        house.ProjectMarks[Marks.NoAlternatingTreadDevices.Guid] = Yes;
+        house.ProjectMarks[Marks.NoShipLadders.Guid] = Yes;
+        var notAStair = new Dictionary<Guid, MarkValue> { [Marks.NotAStair.Guid] = Yes };
+        house.StairCandidates.Add(new("gm-1", "OST_GenericModel", "Ramp Box", "an in-place family", InstanceMarks: notAStair));
+        var read = InteriorReader.Read(house.Model());
+        Assert.NotNull(read.Interior["stairs"]);                         // the stairs: cleared, as the mark says
+        Assert.Empty(Tick(read, HasNone.Stairs).Blockers);
+        Assert.Null(read.Interior["has_none"]);                          // no claim sent: nothing set aside on it
+        Assert.Equal(["GenericModel \"Ramp Box\" is marked \"Gordium: Not a stair\" Yes, which says it isn't a stair, not that " +
+                      "it isn't a ramp, so Gordium can't tell there's no ramp"], Tick(read, Claim("ramp")).Blockers);
+        Assert.Equal(["GenericModel \"Ramp Box\" is marked \"Gordium: Not a stair\" Yes, which says it isn't a stair, not that " +
+                      "it isn't an alternating tread device, so Gordium can't tell there's no alternating tread device"],
+                     Tick(read, Claim("alternating_tread_device")).Blockers);
+        Assert.Equal(["GenericModel \"Ramp Box\" is marked \"Gordium: Not a stair\" Yes, which says it isn't a stair, not that " +
+                      "it isn't a ship's ladder, so Gordium can't tell there's no ship's ladder"], Tick(read, Claim("ships_ladder")).Blockers);
+
+        // and the Setup form never offers "the model shows none" for a tick it would then hold back (skeptics of GOD-231:
+        // every stair is sent beside a cleared element, so the worker reads no ramps): a reading is offered only where
+        // its tick has no conflict or blocker, here the stairs' (ticks not read: none offered)
+        var offered = new Dictionary<Guid, string>
+        {
+            [Marks.NoRamps.Guid] = "r", [Marks.NoAlternatingTreadDevices.Guid] = "a", [Marks.NoShipLadders.Guid] = "s", [Marks.NoStairs.Guid] = "x",
+        };
+        Assert.Equal([Marks.NoStairs.Guid], NoneReadings.Takeable(offered, read.Ticks).Keys);
+        Assert.Empty(NoneReadings.Takeable(offered, null));
+        var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
+        Assert.Contains("NoneReadings.Takeable(run.Model.NoneReadings, run.Prepared.Inside?.Ticks)", check, StringComparison.Ordinal);
+
+        // several alike: one line, counted
+        house.StairCandidates.Add(new("gm-2", "OST_GenericModel", "Ramp Box", "an in-place family", InstanceMarks: notAStair));
+        Assert.Equal(["GenericModel \"Ramp Box\" x 2 are marked \"Gordium: Not a stair\" Yes, which says they aren't stairs, not " +
+                      "that they aren't ramps, so Gordium can't tell there's no ramp"], Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers);
+
+        // too small to stand on, by its own family: no stair, ramp or ladder, so every tick is sent beside it
+        house.StairCandidates.Clear();
+        var bracket = new FamilyEvidence("Bracket", "OneLevelBased", null, null, null, new Xyz(0.3, 0.4, 0.2));
+        house.StairCandidates.Add(new("gm-3", "OST_GenericModel", "Bracket", "a loadable family", InstanceMarks: notAStair, Family: bracket));
+        var small = InteriorReader.Read(house.Model());
+        Assert.Equal(["ramp", "alternating_tread_device", "ships_ladder"],
+                     small.Interior["has_none"]!.AsArray().Select(e => e!["kind"]!.GetValue<string>()));
+        Assert.Equal(offered.Keys.Order(), NoneReadings.Takeable(offered, small.Ticks).Keys.Order());
+
+        // nested in a window, or a grade marker: no stair, ramp or ladder either, so the mark sets nothing apart
+        house.StairCandidates.Clear();
+        var window = new RevitBox(new(10, 0, 3), new(13, 0.5, 8));
+        house.StairCandidates.Add(new("muntin", "OST_GenericModel", "Muntin", "a loadable family", Box: new(new(11, 0.1, 4), new(12, 0.4, 7)),
+                                      NestedIn: [new("w-1", "OST_Windows", window)], InstanceMarks: notAStair));
+        house.StairCandidates.Add(new("spot", "OST_GenericModel", null, "a DirectShape", InstanceMarks: notAStair, GradeMarker: true));
+        Assert.Equal(["ramp", "alternating_tread_device", "ships_ladder"],
+                     InteriorReader.Read(house.Model()).Interior["has_none"]!.AsArray().Select(e => e!["kind"]!.GetValue<string>()));
+
+        // named as something no one walks up, unmarked: the stairs tick asks to confirm it isn't a stair; a ramp or ladder
+        // tick says that confirm settles the stairs, not it (cold review of #703: never a fix that can't work)
+        house.StairCandidates.Clear();
+        house.StairCandidates.Add(new("gm-d", "OST_GenericModel", "Smoke_Detector_2458", "a loadable family",
+                                      Family: new("Smoke_Detector_2458", "OneLevelBasedHosted", "OST_Walls", null, null, new Xyz(10.0 / 12, 10.0 / 12, 2.76 / 12))));
+        var named = InteriorReader.Read(house.Model());
+        Assert.EndsWith(StairReader.SuggestionAsk, Assert.Single(StairReader.Blockers(house.Model())), StringComparison.Ordinal);
+        foreach (var (kind, what) in new[] { ("ramp", "a ramp"), ("alternating_tread_device", "an alternating tread device"), ("ships_ladder", "a ship's ladder") })
+        {
+            var line = Assert.Single(Tick(named, Claim(kind)).Blockers);
+            Assert.StartsWith("GenericModel \"Smoke_Detector_2458\" is named a detector, so it may be no stair, but a name never clears one: ", line, StringComparison.Ordinal);
+            Assert.EndsWith("settles the stairs, not this tick: that says it isn't a stair, not that it isn't " + what +
+                            ", so Gordium can't tell there's no " + what[(what.IndexOf(' ') + 1)..], line, StringComparison.Ordinal);
+            Assert.DoesNotContain("until then", line, StringComparison.Ordinal);
+        }
+        house.StairCandidates.Add(new("gm-c", "OST_GenericModel", "Bosch_Cooktops_NGMP055UC", "a loadable family",
+                                      Family: new("Bosch Cooktops NGMP055UC", "OneLevelBasedHosted", "OST_Walls", null, null, new Xyz(31.02 / 12, 21.26 / 12, 4.17 / 12))));
+        var many = Assert.Single(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers);
+        Assert.StartsWith("2 GenericModel elements are named or classed", many, StringComparison.Ordinal);
+        Assert.EndsWith("confirming they aren't stairs (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the " +
+                        "stairs, not this tick: that says they aren't stairs, not that they aren't ramps, so Gordium can't tell there's no ramp",
+                        many, StringComparison.Ordinal);
+        Assert.EndsWith("not that they aren't ship's ladders, so Gordium can't tell there's no ship's ladder",
+                        Assert.Single(Tick(InteriorReader.Read(house.Model()), Claim("ships_ladder")).Blockers), StringComparison.Ordinal);
+
+        // the ramp tick unset: the marking list proposes it only where it would be taken (round 3 of #703: never beside
+        // a line that holds it back), as the Setup form does; the stairs tick, clear of them all, is still proposed
+        house.ProjectMarks.Remove(Marks.NoRamps.Guid);
+        house.StairCandidates.Clear();
+        house.StairCandidates.Add(new("gm-1", "OST_GenericModel", "Ramp Box", "an in-place family", InstanceMarks: notAStair));
+        var rampLine = Assert.Single(MarkingList.Build(house.Model()).HasNoneLines, l => l.StartsWith(Marks.NoRamps.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain("tick Yes", rampLine, StringComparison.Ordinal);
+        Assert.Contains("Gordium found no Ramp elements in the model, but doesn't suggest ticking Yes while 1 thing could hide one: GenericModel " +
+                        "\"Ramp Box\" is marked \"Gordium: Not a stair\" Yes", rampLine, StringComparison.Ordinal);
+        house.StairCandidates.Clear();
+        Assert.Contains("tick Yes if the house has none", Assert.Single(MarkingList.Build(house.Model()).HasNoneLines,
+                        l => l.StartsWith(Marks.NoRamps.Name, StringComparison.Ordinal)), StringComparison.Ordinal);
+
+        // an in-place family, unmarked: on the ramp tick it says a ramp drawn so isn't read (not "every stair")
+        house.StairCandidates.Add(new("gm-1", "OST_GenericModel", "Ramp Box", "an in-place family"));
+        Assert.Contains("GenericModel \"Ramp Box\" is an in-place family: a ramp drawn this way isn't read, so Gordium can't tell there's no ramp",
+                        Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers);
+        Assert.Contains("GenericModel \"Ramp Box\" is an in-place family: an alternating tread device drawn this way isn't read, so " +
+                        "Gordium can't tell there's no alternating tread device", Tick(InteriorReader.Read(house.Model()), Claim("alternating_tread_device")).Blockers);
+        Assert.Contains("GenericModel \"Ramp Box\" is an in-place family: a ship's ladder drawn this way isn't read, so Gordium can't tell " +
+                        "there's no ship's ladder", Tick(InteriorReader.Read(house.Model()), Claim("ships_ladder")).Blockers);
+        Assert.Contains(StairReader.Blockers(house.Model()), l => l.EndsWith("can't tell every stair is read", StringComparison.Ordinal));
+        house.ProjectMarks[Marks.NoRamps.Guid] = Yes;
+
+        // blank or No on the mark: a blocker of the stairs' own, as before (never cleared)
+        house.StairCandidates.Clear();
+        house.StairCandidates.Add(new("gm-1", "OST_GenericModel", "Ramp Box", "an in-place family"));
+        Assert.Null(InteriorReader.Read(house.Model()).Interior["has_none"]);
+        Assert.DoesNotContain(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers, b => b.Contains("Not a stair\" Yes", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_ramp_drawn_or_unread_holds_no_ramps_back()
     {
