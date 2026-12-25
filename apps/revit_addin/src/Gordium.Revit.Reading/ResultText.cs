@@ -126,13 +126,18 @@ public static class ResultText
 
     /// <summary>Details' line for a Toposolid (or older topography surface) read as the lot's ground and so not counted
     /// as a possible building (<see cref="ReadResult.GroundRead"/>; GOD-244), as Gordium's reading for the architect to
-    /// confirm, with how to have a part counted: a Floor is a building category (read with the building, or left out as
-    /// a site slab) and a Mass a family (left out as an object that could be a building), so each is read as one
-    /// (ElementReader).</summary>
-    public static string GroundWords(bool toposolid, string? name) =>
-        $"Ground: the {(toposolid ? "Toposolid" : "topography surface")}{(name is { Length: > 0 } ? $" \"{name}\"" : "")} was read as the lot's " +
-        "ground, not as a possible building. Gordium's reading, to confirm: if part of it is a building, such as a podium " +
-        "or a plinth, model that part as a floor or a mass.";
+    /// confirm, with how to have a part measured, and only that: walls, and floors whose box meets a wall's or a roof's,
+    /// are building parts (SiteReader.IsBuildingPart, SiteSlabs); a mass, or a floor apart from the house, is left out,
+    /// never measured, and only holds the rules it could change for review (review round 1: "a floor or a mass" promised
+    /// a measurement Gordium never makes). Said as what was done, "not counted as a possible building", never "taken as
+    /// the ground": zoning's grade still comes from the spot grades or the flat ground stated, never from the Toposolid.
+    /// <paramref name="type"/>: its type's name, Revit giving a Toposolid none of its own (review round 1).</summary>
+    public static string GroundWords(bool toposolid, string? type) =>
+        $"Ground: the {(toposolid ? "Toposolid" : "topography surface")}{(type is { Length: > 0 } ? $" (type {type})" : "")} covers the lot, " +
+        "so it isn't counted as a possible building. Gordium's reading, to confirm: if part of it is really a " +
+        "building, such as a podium or plinth shaped into it, model that part with walls and floors that meet the house, " +
+        "so it is measured with the building. Drawn on its own (a mass, or a floor apart from the house), it isn't " +
+        "measured, and the rules it could change need review.";
 
     private static string CheckedLine(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy, bool restarted)
     {
