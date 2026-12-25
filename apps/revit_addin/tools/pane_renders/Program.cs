@@ -2367,6 +2367,42 @@ internal static class Program
                                   $"{scene}: the line under the verdict says what to do ({said})");
                         });
                     }
+                    // GOD-222: Check again while the Building Code's rules are re-validated, then once they ran again: the line
+                    // under the header (and What changed) names the law and why, never "907 rules left the check" nor, the
+                    // check after, "907 rules changed" (no rule changed: the law was held for a few minutes)
+                    {
+                        var heldAnswer = LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), [BuildingCode],
+                                                     "its rules are being re-validated, run the check again in a few minutes");
+                        var held = ResultRows.Build(heldAnswer, "New Construction", [], null);
+                        var ran = ResultRows.Build(apartment, "New Construction", [], null);
+                        foreach (var (scene, before, beforeLabels, after, afterLabels, says) in new[]
+                                 {
+                                     ("46f_law_not_run_status_apartment", ran, Labels(apartment), held, Labels(heldAnswer),
+                                      "Egress (NY State Building Code 2025) didn't run: its rules are being re-validated, run the check again in a few minutes"),
+                                     ("46g_law_ran_again_status_apartment", held, Labels(heldAnswer), ran, Labels(apartment),
+                                      // counted from the answer's own items, apart from the pane's reading of them: its rules
+                                      // (each once) and its other results (no rule)
+                                      $"Egress (NY State Building Code 2025) ran this time but not last time, so its {LawCounts(apartment, heldAnswer).Rules} rules and "
+                                      + $"{LawCounts(apartment, heldAnswer).Others} other results aren't compared with the last check"),
+                                 })
+                            Step(make(theme, []), scene, 900, dark, p =>
+                            {
+                                p.Show(title, when, before, beforeLabels, key: "doc-a");
+                                p.Click();
+                                p.Progress(CheckStage.Reading, when.AddMinutes(9), "doc-a");
+                                p.Progress(CheckStage.Checking, when.AddMinutes(9));
+                                p.Show(title, when.AddMinutes(9), after, afterLabels, key: "doc-a");
+                                Settle(p.View);
+                                var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                var line = shown.Where(t => t.StartsWith("Check done", StringComparison.Ordinal)).ToList();
+                                Console.WriteLine($"{scene}: {string.Join(" | ", line)}");
+                                Check(line.Count == 1 && line[0].Contains(says, StringComparison.Ordinal)
+                                      && !Regex.IsMatch(line[0], @"\d+ rules? (left the check|changed)"),
+                                      $"{scene}: the line under the header says the law didn't run, or ran again, by name ({string.Join(" | ", line)})");
+                                Check(!shown.Any(t => Regex.IsMatch(t, @"\d{3,} (rules?|rows?) (left the check|changed)")),
+                                      $"{scene}: no count of the held law's rules said left or changed anywhere");
+                            });
+                    }
                     // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
                     // review, and the pane asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared
                     // without the architect's click (the check's own read, as InteriorReader gives it)
@@ -4996,6 +5032,18 @@ internal static class Program
     private const string BuildingCode = "new_york/new_york_state_building";
     private const string ResidentialCode = "new_york/new_york_state";
 
+    /// <summary>The Building Code's rules (each once) and its other results (no rule) in an answer that aren't in
+    /// <paramref name="held"/> (the check before, the law held), from its items' own <c>law_key</c> and <c>rule</c> (scene
+    /// 46g's count, apart from the pane's reading of them).</summary>
+    private static (int Rules, int Others) LawCounts(CheckResult answer, CheckResult held)
+    {
+        var heldIds = held.Items.Select(i => i.Id).ToHashSet(StringComparer.Ordinal);
+        var mine = answer.Items.Where(i => !heldIds.Contains(i.Id)).Where(i => i.Raw.TryGetProperty("law_key", out var k) && k.ValueKind == JsonValueKind.String && k.GetString() == BuildingCode)
+                         .Select(i => i.Raw.TryGetProperty("rule", out var r) && r.ValueKind == JsonValueKind.String && r.GetString() is { Length: > 0 } s && s != "—" ? s : null)
+                         .ToList();
+        return (mine.OfType<string>().Distinct(StringComparer.Ordinal).Count(), mine.Count(r => r is null));
+    }
+
     /// <summary>The answer at <paramref name="path"/> as if each law of <paramref name="laws"/> waited on the rooms (GOD-31's
     /// renders of the line under the verdict): its results taken out and a "waiting" line in their place with the fields
     /// that line reads as design_checker/egress.py's _waiting_item gives them (no rule: "—", which the pane reads as none; status
@@ -5003,18 +5051,25 @@ internal static class Program
     /// waiting "no rooms drawn yet"; a second law's id made its own by its key, "egress.waiting#&lt;key&gt;"), each book said
     /// ran. Not a whole waiting answer: the line sits in the not-checked group (the checker gives the law its own), its
     /// reason is short, and where both laws run (the governing code undecided) the checker's "which code governs" review
-    /// line is left out; the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
+    /// line is left out (a law whose rules weren't used, <paramref name="down"/> given, keeps its own in its group, as the
+    /// worker sends it); the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
     private static CheckResult LawsWaiting(string path, string[] laws, string? down = null)
     {
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!.AsObject();
         var view = root["result"]!["view"]!.AsObject();
         var items = view["items"]!.AsArray();
-        bool Gone(System.Text.Json.Nodes.JsonNode? i) => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k);
+        // a law whose rules weren't used keeps its "which code governs" line, as the worker sends it (egress.py: its scope
+        // items whatever its rules' problems; #699 round 3), in its own law's group as the worker puts it
+        bool Kept(System.Text.Json.Nodes.JsonNode? i) => down is not null && i?["id"]?.GetValue<string>() is { } id && id.StartsWith("egress.code_scope", StringComparison.Ordinal);
+        bool Gone(System.Text.Json.Nodes.JsonNode? i) => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k) && !Kept(i);
+        var kept = items.Where(Kept).Where(i => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k))
+                        .Select(i => i!["id"]!.GetValue<string>()).ToList();
         var gone = items.Where(Gone).Select(i => i!["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
         foreach (var i in items.Where(Gone).ToList())
             items.Remove(i);
         var groups = view["groups"]!.AsArray();
-        foreach (var g in groups.Where(g => laws.Contains(g!["key"]!.GetValue<string>().Split(':')[0])).ToList())
+        foreach (var g in groups.Where(g => laws.Contains(g!["key"]!.GetValue<string>().Split(':')[0])
+                                            && !g!["items"]!.AsArray().Any(x => kept.Contains(x!.GetValue<string>()))).ToList())
             groups.Remove(g);
         foreach (var g in groups)
         {
@@ -5028,7 +5083,8 @@ internal static class Program
             var id = (down is null ? "egress.waiting" : "egress.rules") + (n == 0 ? "" : "#" + laws[n]);
             var line = new System.Text.Json.Nodes.JsonObject
             {
-                ["id"] = id, ["rule"] = "—", ["name"] = down is null ? "Egress: waiting, no rooms drawn yet" : "Egress rules: restart to use them",
+                ["id"] = id, ["rule"] = "—", ["name"] = down is null ? "Egress: waiting, no rooms drawn yet"
+                           : down.Contains("re-validated", StringComparison.Ordinal) ? "Egress rules: being re-validated" : "Egress rules: restart to use them",
                 ["group"] = "not_checked",
                 ["status"] = down is null ? "not_checked" : "needs_review", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
                 ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["law_key"] = laws[n],
