@@ -314,8 +314,9 @@ STOPS = {
     "ground_spots_not_finished": "the spot grades aren't stated as the finished ground the grade plane is measured "
                                  "from: Gordium can't tell these spot grades are the finished ground, so which story "
                                  "is above or below the grade plane isn't known: in Project details, choose Finished "
-                                 "spot grades for Ground from and place those where the ground will be graded (Place "
-                                 "finished spot grades)",
+                                 "spot grades for Ground from, then Place finished spot grades on the finished ground "
+                                 "around the building, as it will be after any regrading, or as it is where nothing "
+                                 "changes",
     "ground_given_not_finished": "the ground given isn't stated as the finished ground the grade plane is measured "
                                  "from: Gordium can't tell this ground is the finished ground, so which story is above "
                                  "or below the grade plane isn't known",

@@ -2262,8 +2262,9 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
     if unstated and out.get("floors"):              # the words follow where the ground came from, as the stop's
         out["notes"].append("drawn on ground not stated as finished: Gordium can't tell these spot grades are the "
                             "finished ground, so building height and stories need review: in Project details, choose "
-                            "Finished spot grades for Ground from and place those where the ground will be graded "
-                            "(Place finished spot grades)" if facts.get("grade_from") == "spot" else
+                            "Finished spot grades for Ground from, then Place finished spot grades on the finished "
+                            "ground around the building, as it will be after any regrading, or as it is where nothing "
+                            "changes" if facts.get("grade_from") == "spot" else
                             "drawn on ground not stated as finished: Gordium can't tell this ground is the finished "
                             "ground, so building height and stories need review")
     out["preview"] = _start_preview(out, measured)

@@ -257,7 +257,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         {
             var row = result.Items.Single(i => i.Id == id);
             Assert.Equal(Verdict.NeedsReview, row.Status);
-            Assert.Contains("choose Finished spot grades for Ground from and place those", row.Reason, StringComparison.Ordinal);
+            Assert.Contains("choose Finished spot grades for Ground from, then Place finished spot grades on the finished ground", row.Reason, StringComparison.Ordinal);
         }
         var (fh, fo) = Project("1_ranch_compliant");
         var (_, finished) = await Check(fh, fo);
