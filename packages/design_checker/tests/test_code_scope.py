@@ -947,3 +947,81 @@ def test_a_floor_below_the_way_in_is_said_and_no_basements_is_refused_with_why()
     got = egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, ALLOWED)
     assert got["basement_shown"]["elevation"] == -8 and got["basement_shown"]["rooms"] == 1
     assert got["has_none_not_used"]["basement"].startswith("the model says the house has no basements, yet")
+
+
+@pytest.mark.parametrize("values, asked", [
+    ({}, ["state the stories above grade plane", "no basements", "no habitable attics"]),
+    ({"stories_above_grade_plane": 3, "stories_connected_ask": "has_none: basement"},
+     ["tick Gordium: This house has no basements Yes", "if it has no habitable attic, Gordium: This house has no habitable attics too"]),
+    ({"stories_above_grade_plane": 3, "stories_connected_ask": "has_none: habitable_attic"},
+     ["tick Gordium: This house has no habitable attics Yes"]),
+])
+def test_the_stair_story_count_names_what_it_still_waits_on_as_its_card_asks(values, asked):
+    """GOD-216 (live check of 2026-12-24: 1023.2's rows read "stories an exit stairway may connect ... not measured (or
+    not usable)" once no basements was ticked): a row's line names the fact or tick 1023.2's count waits on, the one
+    its card asks (code_scope.field_of), with every tick the stated count still needs (wording review: the basement's
+    alone read as enough); never the levels, which count one more story than they hold."""
+    from design_checker import each_part
+    told = each_part._told(values)
+    assert all(a in told["stories_connected_most"] for a in asked), told
+    # each tick asked under its condition, said before it (wording review round 2: the attics' had none)
+    said = told["stories_connected_most"]
+    assert said.index("if the building has no") < said.index("This house has no"), said
+    assert "Not a story" not in told["stories_connected_most"]
+    if values.get("stories_connected_ask") == "has_none: habitable_attic":
+        assert "basements" not in told["stories_connected_most"]          # ticked and taken: never asked again
+    assert code_scope.STORIES_CONNECTED_ASKS[code_scope.field_of("stories_connected_most", values)] in \
+        told["stories_connected_most"]
+    rule = {"for_each": "space", "check": "stories_connected_most < 4"}
+    words = each_part._missing_words(rule, ["stories_connected_most"], {}, told)
+    assert words == told["stories_connected_most"] and "not measured (or not usable)" not in words
+
+
+@pytest.mark.parametrize("values", [{"stories_above_grade_plane": 3, "stories_connected_most": 3},
+                                    {"stories_above_grade_plane": 3, "stories_connected_ask": code_scope.REFUSED},
+                                    # both ticks taken, the count held by the stories (0): no tick asked (review)
+                                    {"stories_above_grade_plane": 0},
+                                    {"stories_above_grade_plane": 3, "stories_connected_ask": ["not", "text"]}])
+def test_the_stair_story_count_says_no_tick_once_known_or_when_its_tick_was_refused(values):
+    """GOD-216, the other way: a count worked out waits on nothing; a tick stated but not taken asks no tick (its own
+    line says why the tick wasn't taken), so the row says the count as before, never asks a tick already ticked."""
+    from design_checker import each_part
+    assert "stories_connected_most" not in each_part._told(values)
+
+
+def test_the_stair_story_count_asks_the_basement_tick_where_no_tick_is_stated_and_none_once_both_are():
+    """GOD-216 review: building_measures says which tick is left (the basement's where none is stated), and nothing
+    once both are taken, so a row's line never asks a tick already ticked."""
+    from design_checker import each_part
+    none = {"levels": [], "rooms": []}
+    both = {**none, "has_none": [{"kind": "basement", "source": "Gordium: This house has no basements", "reading": False},
+                                 {"kind": "habitable_attic", "source": "Gordium: This house has no habitable attics",
+                                  "reading": False}]}
+    asked = code_scope.building_measures({"stories_above_grade_plane": 3}, none)
+    assert asked.get("stories_connected_ask") == "has_none: basement"
+    assert "no basements Yes" in each_part._told({"stories_above_grade_plane": 3, **asked})["stories_connected_most"]
+    taken = code_scope.building_measures({"stories_above_grade_plane": 0}, both)
+    assert "stories_connected_ask" not in taken
+    assert "stories_connected_most" not in each_part._told({"stories_above_grade_plane": 0, **taken})
+
+
+def test_the_stair_story_count_with_a_refused_tick_asks_only_the_stories():
+    """GOD-216 review round 3: the stories not stated beside a tick given but not taken asks the stories alone, never
+    "unless already ticked" over a tick that stays unused (its own line says why)."""
+    from design_checker import each_part
+    said = each_part._told({"stories_connected_ask": code_scope.REFUSED})["stories_connected_most"]
+    assert said == code_scope.STORIES_CONNECTED_WAITS.format(what=code_scope.STORIES_ONLY)
+
+
+@pytest.mark.parametrize("given", [5, "no basements", {"kind": "basement"}, True, [{"kind": ["basement"]}]])
+def test_a_malformed_has_none_states_no_tick_never_a_crash_or_a_count(given):
+    """GOD-216 review: a has_none that isn't a list (a host's mistake) states nothing: the count isn't worked out from
+    the stated stories (needs review, never a pass on a count that may leave a story out), the basement tick asked."""
+    from design_checker import each_part
+    interior = {"levels": [], "rooms": [], "has_none": given}
+    assert code_scope.stories_connected_ask(interior) == "has_none: basement"
+    assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) is None
+    got = code_scope.building_measures({"stories_above_grade_plane": 3}, interior)
+    assert "stories_connected_most" not in got and got["stories_connected_ask"] == "has_none: basement"
+    assert "no basements Yes" in each_part._told({"stories_above_grade_plane": 3, **got})["stories_connected_most"]
+

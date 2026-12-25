@@ -225,6 +225,12 @@ def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_m
     assert rated and {r["values"]["space_enclosure_rating_hours"] for r in rated} == {1.0}
     unknown = ["stories an exit stairway may connect" in r["line"] for r in rated]
     assert all(unknown) if stated == "as sent" else not any(unknown), stated
+    # as sent (no basement ticked, a habitable attic not ruled out), each says the tick it waits on, as its card asks
+    # it, never "not measured (or not usable)" (GOD-216)
+    for r in rated if stated == "as sent" else []:
+        assert "tick Gordium: This house has no habitable attics Yes" in r["line"], r["line"]
+        assert "stories an exit stairway may connect (basements, a cellar and a habitable attic counted) not measured" \
+            not in r["line"], r["line"]
 
 
 def _faces_split(request: dict) -> dict:

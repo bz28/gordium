@@ -936,8 +936,10 @@ def building_measures(building: dict | None, interior=None) -> dict:
     connected = stories_connected_most(facts, interior)
     if connected is not None:
         out["stories_connected_most"] = connected
-    elif isinstance(interior, dict) and interior.get("has_none") and (ask := stories_connected_ask(interior)):
-        out["stories_connected_ask"] = ask        # one tick stated, the other not: the panel asks the one left
+    elif isinstance(interior, dict) and (ask := stories_connected_ask(interior)):
+        # the tick left to ask (none stated: the basement's), or REFUSED; absent where both are taken, so a row's line
+        # never asks a tick already ticked (GOD-216's review: stories of 0 stated, both ticks taken)
+        out["stories_connected_ask"] = ask
     return out
 
 
@@ -1044,8 +1046,11 @@ def stories_connected_ask(interior) -> str | None:
         claims, _ = has_none(interior) if isinstance(interior, dict) else ({}, [])
     except (TypeError, AttributeError, KeyError, ValueError):
         claims = {}
-    stated = {e.get("kind") for e in (interior.get("has_none") or [] if isinstance(interior, dict) else [])
-              if isinstance(e, dict)}
+    # a has_none that isn't a list, or an entry whose kind isn't a word, states nothing here (no crash, no count:
+    # GOD-216's review)
+    given = interior.get("has_none") if isinstance(interior, dict) else None
+    stated = {e["kind"] for e in (given if isinstance(given, list) else [])
+              if isinstance(e, dict) and isinstance(e.get("kind"), str)}
     for kind in ("basement", "habitable_attic"):
         claim = claims.get(kind)
         if not claim or claim.get("reading") is not False:
@@ -1054,6 +1059,26 @@ def stories_connected_ask(interior) -> str | None:
 
 
 REFUSED = "refused"           # stories_connected_ask: a tick stated but not taken (has_none's reason): none to ask
+# 1023.2's count, as a row's line says what it still waits on (each_part._told, GOD-216: it read "not measured (or not
+# usable)" while its card asked a tick): by the field the card asks (field_of), every fact and tick the stated count
+# still needs (_stated_stories_connected: the stories and both ticks; stories_connected_ask asks the basement first,
+# whatever the attic's), each tick by its name in Revit (Marks.cs: "Gordium: This house has no " + what). The model's
+# levels aren't offered here: they count one more story than they hold (levels_with_rooms), and the card says them
+STORIES_CONNECTED_WAITS = "stories an exit stairway may connect not worked out yet: {what}"
+NO_BASEMENTS_TICK, NO_ATTICS_TICK = "Gordium: This house has no basements", "Gordium: This house has no habitable attics"
+STORIES_CONNECTED_ASKS = {      # each condition first, said of every tick it asks (a wrong "no attics" tick would leave
+    # a story out of the count: wording review round 2)
+    "building.stories_above_grade_plane": "state the stories above grade plane, and if the building has no basement (a "
+                                          f"cellar counts as one) and no habitable attic, tick {NO_BASEMENTS_TICK} and "
+                                          f"{NO_ATTICS_TICK} Yes on Project Information, unless already ticked",
+    "has_none: basement": "if the building has no basement (a cellar counts as one), tick "
+                          f"{NO_BASEMENTS_TICK} Yes on Project Information, and if it has no habitable attic, "
+                          f"{NO_ATTICS_TICK} too, unless already ticked",
+    "has_none: habitable_attic": f"if the building has no habitable attic, tick {NO_ATTICS_TICK} Yes on Project "
+                                 "Information",
+}
+# the stories not stated beside a tick given but not taken (REFUSED: its own line says why): the stories alone
+STORIES_ONLY = "state the stories above grade plane"
 
 
 # 903.3.1.2 item 1 (p.274 line 17): "Four stories or fewer above grade plane"
