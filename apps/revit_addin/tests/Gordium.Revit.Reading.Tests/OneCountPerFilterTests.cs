@@ -309,9 +309,9 @@ sys.stdout.write(present.export_line(view))
         body = body[..body.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.Contains("words.ToolTip = verdict.Mean;", body, StringComparison.Ordinal);
         Assert.DoesNotContain("PaneWords.CountsMean", body, StringComparison.Ordinal);
-        Assert.Contains("counted.ToolTip = CalmPane.DetailsMeanOf(model);", pane, StringComparison.Ordinal);
+        Assert.Contains("counted.ToolTip = CalmPane.DetailsMeanOf(model, _content.When);", pane, StringComparison.Ordinal);
         Assert.StartsWith("Rules, each counted once", CalmPane.VerdictMean, StringComparison.Ordinal);
-        foreach (var mean in new[] { CalmPane.VerdictMean, CalmPane.SettledMean, CalmPane.DetailsMean, CalmPane.PartDetailsMean })
+        foreach (var mean in new[] { CalmPane.VerdictMean, CalmPane.SettledMean, CalmPane.DetailsMean, CalmPane.PartDetailsMean, CalmPane.SettledDetailsMean })
             Assert.False(Regex.IsMatch(mean, @"\bparts?\b|\bresults\b|A result is"), mean);
         // round 4, F7: the verdict line's hover never says Details has its counts (they differ with sets off, or stale)
         Assert.DoesNotContain("Details", CalmPane.VerdictMean, StringComparison.Ordinal);
@@ -330,7 +330,10 @@ sys.stdout.write(present.export_line(view))
             var fresh = CalmPane.Verdict(m, at);
             Assert.True(m.Views!.Work.Open > 0 || m.Views.Work.Fails.Count > 0, name);
             Assert.Equal(CalmPane.VerdictMean, fresh.Mean);
-            Assert.Equal(CalmPane.DetailsMean, CalmPane.DetailsMeanOf(m));
+            Assert.Equal(CalmPane.DetailsMean, CalmPane.DetailsMeanOf(m, at));
+            // round 5, F8: "not checked yet" has no button, so where the line says it, the hover says it is said apart
+            if (fresh.Line.Contains("not checked yet", StringComparison.Ordinal))
+                Assert.Contains("rules not checked yet", fresh.Mean!, StringComparison.Ordinal);
             // stale: the count line in the past still counts the buttons' rules; Details (said in the past) has no hover
             var stale = CalmPane.Verdict(ResultRows.Stale(m, at), at);
             Assert.StartsWith("Before the model changed: ", stale.Line, StringComparison.Ordinal);
@@ -340,7 +343,7 @@ sys.stdout.write(present.export_line(view))
             if (only.Sets is { IsAll: false })
             {
                 var part = m with { Views = only };
-                Assert.Equal(CalmPane.PartDetailsMean, CalmPane.DetailsMeanOf(part));
+                Assert.Equal(CalmPane.PartDetailsMean, CalmPane.DetailsMeanOf(part, at));
                 var said = CalmPane.Verdict(part, at);
                 Assert.Equal(said.Line.Contains(" rule", StringComparison.Ordinal) ? CalmPane.VerdictMean : null, said.Mean);
             }
@@ -350,5 +353,34 @@ sys.stdout.write(present.export_line(view))
         var none = calm with { Views = calm.Views! with { Work = RuleWork.None } };
         Assert.Null(CalmPane.Verdict(ResultRows.Stale(none, at), at).Mean);
         Assert.Null(CalmPane.Verdict(none, at).Mean);
+        // round 5, F8: the words name what has no button: rules not checked yet, a law that didn't run, a book not checked
+        foreach (var mean in new[] { CalmPane.VerdictMean, CalmPane.DetailsMean })
+            Assert.Contains("rules not checked yet, a law that didn't run and a book not checked are said apart", mean, StringComparison.Ordinal);
+        Assert.DoesNotContain("the same counts as the filter buttons", CalmPane.VerdictMean, StringComparison.Ordinal);
+        // round 5, F10: each branch with its exact hover. Complies (nothing open, a rule complies): the rules settled, and
+        // Details beside it never says the verdict line's counts (F9)
+        var complies = calm with
+        {
+            State = Verdict.Complies,
+            Views = calm.Views with { Work = RuleWork.None with { Settled = [new RuleTally(Verdict.Complies, 3, 3)] } },
+        };
+        var comply = CalmPane.Verdict(complies, at);
+        Assert.Equal(CalmPane.ComplyTitle, comply.Title);
+        Assert.Equal(CalmPane.SettledMean, comply.Mean);
+        Assert.Equal(CalmPane.SettledDetailsMean, CalmPane.DetailsMeanOf(complies, at));
+        // the checker's does not comply with nothing open: a sentence, no hover; Details the settled one
+        var failsNone = calm with { State = Verdict.DoesNotComply, Views = calm.Views with { Work = RuleWork.None } };
+        var checkerFails = CalmPane.Verdict(failsNone, at);
+        Assert.Equal(CalmPane.CheckerFails, checkerFails.Line);
+        Assert.Null(checkerFails.Mean);
+        Assert.Equal(CalmPane.SettledDetailsMean, CalmPane.DetailsMeanOf(failsNone, at));
+        Assert.Equal(CalmPane.SettledDetailsMean, CalmPane.DetailsMeanOf(none, at));
+        // zoning only with nothing open: what part of the check shows, no hover
+        var zoning = ResultViews.Filtered(calm.Views, CheckSetChoice.All.Only(FiveFacts.ZoningSet, calm.Views.Sets!.Catalog));
+        Assert.False(CalmPane.Whole(zoning));
+        var partNone = calm with { Views = zoning with { Work = RuleWork.None } };
+        var partSaid = CalmPane.Verdict(partNone, at);
+        Assert.Equal(CalmPane.NeedsReview, partSaid.Title);
+        Assert.Null(partSaid.Mean);
     }
 }
