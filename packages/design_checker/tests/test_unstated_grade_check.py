@@ -67,18 +67,23 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
                         for n in said), terrain["notes"]
 
 
-MARKERS = "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot " \
-          "grades yet"
+MARKERS = "Gordium can't tell these spot grades are the finished ground"
+# GOD-218 PR 2: the two things the architect can now do in Revit, named by the words they see in Project details
+SAY = ("say Spot grades are the finished ground (no regrading near the house)", "place them (Place finished spot grades)")
 
 
 def test_the_advice_says_only_what_the_architect_can_do_today():
     """Round 2: "set Ground from to Finished spot grades" read as relabelling the spots already placed (Revit reads a
     set of finished-grade markers of their own, SiteReader: read.FinishedGrades). Round 4: and nothing in the add-in
     places those markers (only the eval tools make plain ones), so the words say only what is true: never an action
-    the architect can't take, never an issue number."""
+    the architect can't take, never an issue number. GOD-218: both are now in the add-in (the Ground row's Place
+    finished spot grades; "Spot grades are the finished ground"), so the words name them as the form says them."""
     from model_measurement.stops import stop
     words = stop("spots_not_finished")
     assert MARKERS in words
+    for said in SAY:
+        assert said in words, said
+    assert "can't place" not in words
     for never in ("place Gordium's", "set Gordium: Ground from", "Ground from to", "GOD-"):
         assert never not in words, never
 

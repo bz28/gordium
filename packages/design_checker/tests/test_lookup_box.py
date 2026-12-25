@@ -1447,3 +1447,16 @@ def test_the_place_is_passed_on_only_with_the_lot_found_at_a_sure_address_point(
     assert answer("found", "suggested")["place"] == city
     assert "place" not in answer("found", "needs_review")
     assert "place" not in answer("outside_city", "suggested")
+
+
+def test_spot_grades_are_labelled_finished_only_where_the_host_says_so():
+    """GOD-218 (F3): Revit's plain spot grades (no grade_is) were labelled "(finished)" while height and stories waited
+    on them as ground not stated as finished (measure.ground_not_finished). The label follows the measuring's own rule:
+    finished only for grade_is finished or Finished spot grades."""
+    points = [[0, 0, 1], [10, 0, 1], [10, 10, 1], [0, 10, 1]]
+    assert present.grade_label({"grade_points": points, "grade_from": "spot"}) == "4 spot grades (not stated as finished)"
+    assert present.grade_label({"grade_points": points, "grade_from": "spot", "grade_is": "finished"}) == "4 spot grades (finished)"
+    assert present.grade_label({"grade_points": points, "grade_from": "spot", "grade_is": "existing"}) == "4 spot grades (existing)"
+    assert present.grade_label({"grade_points": points, "grade_from": "finished_spots"}) == "4 spot grades (finished)"
+    assert present.grade_label({"grade_points": points, "grade_from": "terrain"}) == "terrain (not stated as finished)"
+    assert present.grade_label({"ground_is_flat": True, "grade_elevation": 0}) == "flat at elevation 0'-0\""

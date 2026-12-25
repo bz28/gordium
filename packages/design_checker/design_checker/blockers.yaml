@@ -16,7 +16,7 @@ kinds:
 # route reasons that are Gordium's limit: what Gordium doesn't work out, read or measure yet, its own readings, or a
 # case it can't settle however the model is drawn ("isn't worked out", "isn't read yet", "isn't asked", "too many")
 gordium:
-  - ground_spots_not_finished         # Revit's plain spot grades: the add-in can't place finished ones yet (GOD-206)
+  - ground_spots_not_finished         # Revit's plain spot grades not stated finished (GOD-206, GOD-218)
   - stair_room_exit_unknown
   - floor_slope_ramp
   - exit_stair_or_ramp

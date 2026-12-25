@@ -756,8 +756,8 @@ def test_an_area_well_whose_floor_cant_be_read_leaves_the_place_not_known(well):
 @pytest.mark.parametrize("source", [{"grade_from": "spot"}, {"grade_from": "terrain"}, {}])
 def test_ground_not_stated_finished_places_no_story_and_says_so_by_its_source(source):
     """GOD-206 round 5: spot grades or terrain not stated finished never place a story (no grade plane: "none"), and
-    the words follow the source, as the zoning reason's: Revit's plain spot grades say the add-in can't place finished
-    ones yet (never an action nobody can take, such as setting Ground from to markers nothing places); terrain or a
+    the words follow the source, as the zoning reason's: Revit's plain spot grades name the two ways to say the
+    ground is finished in Project details (GOD-218; never an action nobody can take); terrain or a
     source not said names no spot grades or add-in."""
     got = ground_of({"grade_points": [[x, y, 0] for x, y in WALL_SPOTS], **source})
     assert set(got) == {"none"}, got
@@ -766,8 +766,8 @@ def test_ground_not_stated_finished_places_no_story_and_says_so_by_its_source(so
         assert set(level["not_measured"].values()) == {got["none"]}
     words = got["none"]
     if source.get("grade_from") == "spot":
-        assert "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished " \
-               "spot grades yet" in words
+        assert "Gordium can't tell these spot grades are the finished ground, so which story is above or below the " \
+               "grade plane isn't known. In Project details, say Spot grades are the finished ground" in words
     else:
         assert "Gordium can't tell this ground is the finished ground" in words
         assert "spot grades" not in words and "add-in" not in words
