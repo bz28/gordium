@@ -1046,7 +1046,7 @@ internal static class SetupRun
     /// line never says a phase differs unless it is read to).</summary>
     private static bool? SamePhase(Autodesk.Revit.DB.Architecture.Room room, ViewPlan plan)
     {
-        var mine = room.get_Parameter(BuiltInParameter.ROOM_PHASE)?.AsElementId();
+        var mine = room.get_Parameter(BuiltInParameter.ROOM_PHASE_ID)?.AsElementId();
         var its = plan.get_Parameter(BuiltInParameter.VIEW_PHASE)?.AsElementId();
         return mine is null || its is null || mine == ElementId.InvalidElementId || its == ElementId.InvalidElementId ? null : mine == its;
     }
