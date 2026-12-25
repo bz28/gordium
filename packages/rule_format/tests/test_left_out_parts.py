@@ -71,7 +71,20 @@ def test_without_a_room_kind_it_is_checked_as_any_part_in_its_words():
     assert [r["outcome"] for r in rows] == ["not_applicable"]
 
 
-def test_a_part_said_within_a_room_is_that_rooms():
-    """Only a part within no room stands for those left out: one naming a room is checked there, in the usual way."""
+def test_a_part_said_within_a_room_is_that_rooms_and_never_passes_there():
+    """One naming a room sits in its row there, but it stands for parts nobody measured: a review in its words, even
+    with figures that would pass (as within none; the house's stand-ins sit in their room), and not applicable where
+    the rule isn't the building's."""
     rows = _rows(RULE, [_stand_in(within="b", measures={"opening_net_clear_area": 6})])
-    assert [r["outcome"] for r in rows] == ["pass"]
+    assert [(r["outcome"], r["reason"], r["within"]["id"]) for r in rows] == [("needs_review", WORDS, "b")]
+    assert [r["outcome"] for r in _rows(RULE, [_stand_in(within="b")], group="B")] == ["not_applicable"]
+
+
+def test_its_row_names_no_element():
+    """The live eval of GOD-214: "Show in model" on it said its elements aren't in the model. Its review rows say they
+    name none (NO_ELEMENT), wherever it sits; a real opening's row never does."""
+    good = {"id": "w", "within": "b", "measures": {"opening_net_clear_area": 6}}
+    for stand_in in (_stand_in(), _stand_in(within="b")):
+        rows = _rows(RULE, [good, stand_in])
+        assert [r.get(parts.NO_ELEMENT) for r in rows if r["id"] == "left out"] == [True]
+        assert [r.get(parts.NO_ELEMENT) for r in rows if r["id"] == "w"] == [None]

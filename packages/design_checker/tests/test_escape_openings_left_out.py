@@ -247,3 +247,7 @@ def test_the_pane_asks_one_review_for_it_never_a_card_per_measure(rid):
     assert [(c["kind"], c["words"], c["elements"]) for c in mine[0]["causes"]] == \
         [(panel_data.DECIDE, OPENINGS_LEFT_OUT_WHY, [])]
     assert OPENINGS_LEFT_OUT not in repr([c.get("elements") for i in got["items"] for c in i.get("causes") or []])
+    # its item says it names no element (the live eval: "Show in model" on it said its elements aren't in the model);
+    # a real opening's never does
+    assert mine[0]["part"].get("no_element") is True
+    assert all(not (i.get("part") or {}).get("no_element") for i in got["items"] if i not in mine)

@@ -328,6 +328,8 @@ UNREAD = "unread"
 # doesn't apply to it wherever it is (so no rule passes on the parts sent alone). The parts it may be within are as
 # they are: its one row already keeps the rule from passing, and a room's own row says what is sent of it
 LEFT_OUT = "left_out"
+# on a row (and its panel item's part) about such a part: it names no element of the model, so there is nothing to show
+NO_ELEMENT = "no_element"
 
 
 def _left_out_words(part) -> str | None:
@@ -608,7 +610,9 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         stands for parts nobody measured: never a pass or a fail on it, wherever its rule's parts sit)."""
         if row["outcome"] == "not_applicable":
             return row
-        return _row(rule, "needs_review", part, row.get("within"), reason=_left_out_words(part), values=row["values"])
+        got = _row(rule, "needs_review", part, row.get("within"), reason=_left_out_words(part), values=row["values"])
+        got[NO_ELEMENT] = True               # it names no element of the model: nothing to show or zoom to (live eval)
+        return got
 
     if not parent:
         out += [left_out(p, row) if _left_out_words(p) else row for p, row in ((p, checked(p)) for p in children)]
@@ -635,7 +639,9 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
     for p in parents:
         within = _ref(p, parent)
         mine = by_parent[p["id"]]
-        out += [checked(c, within, _maybe(p)) for c in mine]
+        # (a left-out part within it as anywhere: never a pass on it, whatever its claimed measures)
+        out += [left_out(c, checked(c, within, _maybe(p))) if _left_out_words(c) else checked(c, within, _maybe(p))
+                for c in mine]
         none = _none_outcome(rule, values, allowed) if not mine else None
         if not mine and (p["id"] in doubtful or ANYWHERE in doubtful):          # it has one we can't read: not "none"
             out.append(_row(rule, "needs_review", within=within, reason=f"an {_words(kind)} that may be in it can't be read"))
