@@ -303,7 +303,7 @@ public static class ResultRows
             g.Lines.Count == 0 ? g.Items.Select(id => rows[id]).ToList() : [],
             g.Lines.Select(l => new ResultLine(l.Title, ToneOf(l.Status, l.StatusWord), l.Folded,
                                                l.Items.Select(id => rows[id]).ToList())).ToList())).ToList();
-        return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street, phaseWhy),
+        return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street, phaseWhy, result.AfterRestart),
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
             PhaseRead = phase,
