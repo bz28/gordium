@@ -1046,8 +1046,11 @@ def stories_connected_ask(interior) -> str | None:
         claims, _ = has_none(interior) if isinstance(interior, dict) else ({}, [])
     except (TypeError, AttributeError, KeyError, ValueError):
         claims = {}
-    stated = {e.get("kind") for e in (interior.get("has_none") or [] if isinstance(interior, dict) else [])
-              if isinstance(e, dict)}
+    # a has_none that isn't a list, or an entry whose kind isn't a word, states nothing here (no crash, no count:
+    # GOD-216's review)
+    given = interior.get("has_none") if isinstance(interior, dict) else None
+    stated = {e["kind"] for e in (given if isinstance(given, list) else [])
+              if isinstance(e, dict) and isinstance(e.get("kind"), str)}
     for kind in ("basement", "habitable_attic"):
         claim = claims.get(kind)
         if not claim or claim.get("reading") is not False:

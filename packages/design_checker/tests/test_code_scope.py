@@ -1012,3 +1012,16 @@ def test_the_stair_story_count_with_a_refused_tick_asks_only_the_stories():
     said = each_part._told({"stories_connected_ask": code_scope.REFUSED})["stories_connected_most"]
     assert said == code_scope.STORIES_CONNECTED_WAITS.format(what=code_scope.STORIES_ONLY)
 
+
+@pytest.mark.parametrize("given", [5, "no basements", {"kind": "basement"}, True, [{"kind": ["basement"]}]])
+def test_a_malformed_has_none_states_no_tick_never_a_crash_or_a_count(given):
+    """GOD-216 review: a has_none that isn't a list (a host's mistake) states nothing: the count isn't worked out from
+    the stated stories (needs review, never a pass on a count that may leave a story out), the basement tick asked."""
+    from design_checker import each_part
+    interior = {"levels": [], "rooms": [], "has_none": given}
+    assert code_scope.stories_connected_ask(interior) == "has_none: basement"
+    assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) is None
+    got = code_scope.building_measures({"stories_above_grade_plane": 3}, interior)
+    assert "stories_connected_most" not in got and got["stories_connected_ask"] == "has_none: basement"
+    assert "no basements Yes" in each_part._told({"stories_above_grade_plane": 3, **got})["stories_connected_most"]
+
