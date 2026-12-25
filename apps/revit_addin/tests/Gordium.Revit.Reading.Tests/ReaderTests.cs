@@ -915,14 +915,26 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         var off = await Assert.ThrowsAsync<ReadRefusedException>(() => Site(FakeRevit.WithGrounds(
             House(Marker("f", GordiumMark.FinishedGrade, 3, x: 30), Marker("away", GordiumMark.FinishedGrade, 3, x: 500)), [Slope()]),
             GradeFacts("finished_spots")));
-        Assert.Contains("[away] (ft, shared coordinates): no ground is drawn where the marker stands", off.Message, StringComparison.Ordinal);
+        // what to do first, the marker's place and id, the why last (the pane's card shows it: skeptic on its words)
+        Assert.StartsWith("a grade marker stands where the ground's height isn't known: the one at (", off.Message, StringComparison.Ordinal);
+        Assert.Contains("; away) (ft, shared coordinates): no ground is drawn where the marker stands", off.Message, StringComparison.Ordinal);
         Assert.Contains("move it onto the Toposolid, or delete it", off.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("[f]", off.Message, StringComparison.Ordinal);
+        Assert.EndsWith("never its own (a marker copied or moved keeps the height it was placed at)", off.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("; f)", off.Message, StringComparison.Ordinal);
+        // a Revit UniqueId is said as the element id Revit's Select by ID takes (its last 8 hex digits)
+        const string uid = "462e4f8b-65b0-401f-9d57-049536f7f2dc-0005b7cc";
+        var byId = await Assert.ThrowsAsync<ReadRefusedException>(() => Site(FakeRevit.WithGrounds(
+            House(Marker(uid, GordiumMark.FinishedGrade, 3, x: 500), Marker("away2", GordiumMark.FinishedGrade, 3, x: 600)), [Slope()]),
+            GradeFacts("finished_spots")));
+        Assert.Contains("; element id 374732)", byId.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(uid, byId.Message, StringComparison.Ordinal);
+        Assert.StartsWith("2 grade markers stand where the ground's height isn't known: the 2 at (", byId.Message, StringComparison.Ordinal);
         var linked = FakeRevit.WithGrounds(House(Marker("f", GordiumMark.FinishedGrade, 3)), [Slope()]) is var lm
             ? lm with { Interior = lm.Interior! with { Links = [new InteriorLink("l", "Civil site", true, new RevitBox(new Xyz(0, 0, -10), new Xyz(60, 60, 10)), 0, 0, false)] } } : null!;
         var under = (await Assert.ThrowsAsync<ReadRefusedException>(() => Site(linked, GradeFacts("finished_spots")))).Message;
         Assert.Contains("the linked model \"Civil site\" reaches over where the marker stands", under, StringComparison.Ordinal);
-        Assert.DoesNotContain("move it", under, StringComparison.Ordinal);     // moving it can't help
+        Assert.DoesNotContain("move it onto", under, StringComparison.Ordinal);     // onto the Toposolid can't help
+        Assert.Contains("move the marker clear of the link, or unload the link (Manage Links), then check", under, StringComparison.Ordinal);
         await Assert.ThrowsAsync<ReadRefusedException>(() => Site(FakeRevit.WithGrounds(House(Marker("f", GordiumMark.FinishedGrade, 3)),
             [Slope("a"), Slope("b") with { Triangles = [.. Slope().Triangles!.Select(t => new GroundTriangle(t.A with { Z = t.A.Z - 2 }, t.B with { Z = t.B.Z - 2 }, t.C with { Z = t.C.Z - 2 }))] }]),
             GradeFacts("finished_spots")));

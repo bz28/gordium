@@ -55,8 +55,9 @@ public static class ProjectCheck
         ArgumentNullException.ThrowIfNull(inside);
         ArgumentNullException.ThrowIfNull(asker);
         if (SameDesign(outside, inside) is { } differs)
-            throw new ReadRefusedException("the outside and the inside weren't read in the same design (" + differs +
-                                           "): nothing is sent; " + CheckWords.RunAgain);
+            throw new ReadRefusedException("the model changed between Gordium's two reads of it (" + differs +
+                                           "), so nothing was sent")
+            { Next = $"{PaneWords.Capital(CheckWords.RunAgain)}{CheckWords.AtTop}." };
         var read = ProjectFacts.Read(inside, place);
         var building = BuildingFacts.Read(inside);
         IReadOnlyList<string> missing = [.. read.Missing, .. building.Missing];
