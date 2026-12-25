@@ -603,7 +603,10 @@ public sealed class FlatTicksTests
         var ticked = new SetupDraft();
         ticked.TickMark(Marks.EscapeOpening, "wn09", name, true);
         var said = FlatTicks.Confirm(line, ticked, Seen(line, ticked)).Text;
-        Assert.Contains("ticked only a window whose room isn't known", said, StringComparison.Ordinal);
+        // it ticked none of its own: never told it ticked the window (cold review of #709)
+        Assert.Contains("1 bedroom has no escape opening of its own ticked, but a ticked window or door whose room isn't known may be its", said, StringComparison.Ordinal);
+        Assert.Contains("needs review until its room is known", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("has ticked", said, StringComparison.Ordinal);
         Assert.Contains("needs review", said, StringComparison.Ordinal);
         Assert.DoesNotContain("fails", said, StringComparison.Ordinal);
         var unticked = new SetupDraft();

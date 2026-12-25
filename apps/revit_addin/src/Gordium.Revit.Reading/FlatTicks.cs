@@ -297,8 +297,12 @@ public static class FlatTicks
                     : $"{(without.Count == 1 ? "it" : "they")} can't pass, and {(without.Count == 1 ? "fails" : "fail")} wherever the code requires one " +
                       "once every room's sleeping room answer is saved."));
         if (maybe.Count > 0)
-            said.Add($"{maybe.Count} {Needer(line.Key, maybe.Count)} {(maybe.Count == 1 ? "has" : "have")} ticked only a window whose room isn't known " +
-                     $"({string.Join("; ", maybe.Select(g => g.Name))}): {(maybe.Count == 1 ? "it needs" : "they need")} review until it is.");
+            // the bedroom ticked none of its own: the window is listed under "room not known", and may be its (cold review
+            // of #709: where the rooms beside it can't be shown, it may be every bedroom's)
+            said.Add($"{maybe.Count} {Needer(line.Key, maybe.Count)} {(maybe.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} of " +
+                     $"{(maybe.Count == 1 ? "its" : "their")} own ticked, but a ticked window or door whose room isn't known may be " +
+                     $"{(maybe.Count == 1 ? "its" : "theirs")} ({string.Join("; ", maybe.Select(g => g.Name))}): " +
+                     $"{(maybe.Count == 1 ? "it needs" : "they need")} review until its room is known.");
         return string.Join(" ", said);
     }
 
