@@ -496,7 +496,7 @@ public sealed class SetupTests
         Assert.Contains("var anyway = step is SetupStep.SendAnyway or SetupStep.Send;", check, StringComparison.Ordinal);
         Assert.Contains("var ask = anyway ? StreetAsk.NotNeeded :", check, StringComparison.Ordinal);
         Assert.Contains("CheckRead.Begin(doc, check, new CheckRead.Before(added.Count, clear, view, ask, anyway, Again: false));", check, StringComparison.Ordinal);
-        Assert.Contains("CheckProjectCommand.Prepare(outside, inside, worker, anyway)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckRead.cs")), StringComparison.Ordinal);
+        Assert.Contains("CheckProjectCommand.Prepare(outside, inside, worker, anyway, place)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckRead.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>R1 #2: a city use the district's chart doesn't list (a day care in R-1b) is the architect's to state:
