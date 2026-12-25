@@ -69,7 +69,7 @@ public class RoomsNotReadTests
         Assert.Equal("Selected 2 rooms and opened the plan on Level 1, but Revit couldn't zoom to them. See them in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", true, false, false, true), 0));
         // the tags selected said too, and the rooms on other levels (cold review of #719)
-        Assert.Equal("Selected 3 rooms and opened the plan on Level 1, but Revit couldn't zoom to the 2 on it. Their tags are selected with them. The other is on another level. See it in Properties.",
+        Assert.Equal("Selected 3 rooms and opened the plan on Level 1, but Revit couldn't zoom to the 2 on Level 1. Their tags are selected with them. The other is on another level. See it in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 2, 2, "Level 1", true, false, false, true), 0));
         // some tagged, not zoomed: never "their tags" for all, the rest under Rooms in Properties (cold review 2 of #719)
         Assert.Equal("Selected 3 rooms and opened the plan on Level 1, but Revit couldn't zoom to them. 2 have their tags selected with them; see the rest in Properties, under Rooms.",

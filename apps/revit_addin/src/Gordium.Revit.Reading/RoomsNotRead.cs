@@ -149,7 +149,7 @@ public static class RoomsNotRead
             if (!shown.Zoomed)
                 // the plan is open and the tags selected: said so, never only Properties (cold review of #719)
                 said = $"Selected {Rooms(shown.Selected)} and opened {plan}, but Revit couldn't zoom to " +
-                       $"{(rest <= 0 ? it : named ? $"the {count} on it" : one ? "that one" : $"those {count}")}." +
+                       $"{(rest <= 0 ? it : named ? $"the {count} on {shown.Level}" : one ? "that one" : $"those {count}")}." +
                        (shown.Tagged >= shown.OnLevel ? (one ? " Its tag is selected with it." : " Their tags are selected with them.")
                         : shown.Tagged == 0 ? (rest <= 0 ? $" See {all} in Properties." : "")
                         : $" {shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}; see the rest in Properties, under Rooms.") +
