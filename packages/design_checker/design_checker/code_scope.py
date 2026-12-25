@@ -939,8 +939,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
         # with the measuring's own why where it gives one (has_none.not_taken, GOD-223)
         why = _ramp_refused(interior)
         # (the words keep UNREADABLE: the card is the model's to fix, as before)
-        unread[RAMPS] = (f'"{RAMPS_TICK}" is ticked, but the tick {UNREADABLE}: {why}' if why else
-                         f"{RAMPS_TICK} is ticked, but the tick {UNREADABLE} (given twice, without a source, or resting "
+        unread[RAMPS] = (f'"{RAMPS_TICK}" is ticked, but the tick {UNREADABLE} ({why})' if why else
+                         f'"{RAMPS_TICK}" is ticked, but the tick {UNREADABLE} (given twice, without a source, or resting '
                          "on a reading)")
     # a tick the host held back (has_none_held) is words only: never here, where it would change what is asked
     # (egress._law_items adds its why to the rows' reasons, GOD-223)
