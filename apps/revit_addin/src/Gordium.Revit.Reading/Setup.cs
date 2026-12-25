@@ -1565,8 +1565,14 @@ public sealed class SetupDraft
     public int NoneOfTheOthersCount =>
         _noneOfTheOthers.Count(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value);
 
+    /// <summary>Whether More facts drew the Existing building work topic first in this draft because a fact of it blocked
+    /// the check beside New building (<see cref="ExistingWorkFacts.TopicOrder"/>, GOD-232): it stays first while any of
+    /// its facts is still being chosen, so it never jumps away as it is settled. Taken back with every answer.</summary>
+    public bool ExistingTopicRaised { get; set; }
+
     public void Clear()
     {
+        ExistingTopicRaised = false;
         _chosen.Clear();
         _noneOfTheOthers.Clear();
         _sources.Clear();

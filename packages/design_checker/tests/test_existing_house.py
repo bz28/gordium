@@ -228,6 +228,43 @@ def test_the_signs_named_and_asked_are_the_same_facts():
     assert existing_work.sign_causes({"change_of_occupancy": False, "alteration_level": ""}, None) == []
 
 
+def test_the_pane_asks_every_fact_of_the_contradiction_at_once_each_saying_how_to_settle_it():
+    """GOD-232, review round 1: the pane's asks (ui_data.asks_of) of the guard's line, stated new beside every fact
+    only existing work has: Project work and each fact, by its own field, each card's headline how a new building
+    settles it (never the field's "Say which method the work follows"); the alteration level asked beside the method
+    (ui_data._method_first leaves a level out under an unsettled method, but this one is part of the contradiction: both
+    settled in one check). Fails on revert of either ui_data change, or of the asks."""
+    from design_checker import ui_data
+    given = {"existing_building_work": False, "existing_building_method": "prescriptive", "alteration_level": 2,
+             "change_of_occupancy": True, "bed_and_breakfast": True, "previous_occupancy_groups": ["R-3"]}
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    bc = {"scope": "building_code", "rules": [{"id": "general.bc_x", "kind": "rule", "title": "X"}]}
+    item = {"id": "x@1", "rule": "general.bc_x", "status": present.COMPLIES, "reason": "ok", "detail": {}}
+    out = existing_work.apply(bc, [item], [], {}, given, own)
+    asks = ui_data.asks_of({**out[0], "group": present.LAW_GROUP}, {"rule_kinds": {}})
+    by = {a["field"]: a for a in asks}
+    assert set(by) == {"building.existing_building_work", "building.existing_building_method",
+                       "building.alteration_level", "building.change_of_occupancy", "building.bed_and_breakfast",
+                       "building.previous_occupancy_groups"}, list(by)
+    assert by["building.existing_building_method"]["headline"] == \
+        "Choose Not stated for the existing building method, or say the work is on an existing building"
+    assert by["building.alteration_level"]["headline"].startswith("Choose Not stated for the alteration level")
+    assert by["building.change_of_occupancy"]["headline"].startswith("Answer No to the change of occupancy")
+    assert by["building.previous_occupancy_groups"]["headline"].startswith("Clear the occupancy groups before")
+    assert "in Revit's Project Information" in by["building.previous_occupancy_groups"]["why"]
+    bb = by["building.bed_and_breakfast"]["why"]
+    assert bb.count("which") == 1 and "the house" not in bb, bb
+    assert all(a["kind"] == "mark" for a in asks)
+    # the level's own rule stands where nothing contradicts: an unstated project asks the method first, never the level
+    rows = [{"kind": "mark", "key": "fact:existing_building_method", "words": "x", "elements": [],
+             "measure": "existing_building_method", "field": "building.existing_building_method"},
+            {"kind": "mark", "key": "fact:alteration_level", "words": "y", "elements": [],
+             "measure": "alteration_level", "field": "building.alteration_level"}]
+    plain = ui_data.asks_of({"status": present.REVIEW, "group": present.LAW_GROUP, "causes": rows}, {"rule_kinds": {}})
+    assert [a["field"] for a in plain] == ["building.existing_building_method"]
+    assert plain[0]["headline"] == ui_data.FIELD_HEADLINES["building.existing_building_method"]
+
+
 def test_the_walk_holds_the_skeptics_stricter_verdicts():
     """Skeptic 1: a bed and breakfast conversion's BO108.4 (an escape opening's sill within 14 ft of grade with a
     ladder, or a sprinkler system, or an exterior stair) is stricter than R319.1 and R319.2.3; an exterior door's

@@ -16,7 +16,7 @@ namespace Gordium.Revit.Reading;
 // GOD-232: such an answer blocks the check, so while one is held beside "New building" (chosen or saved) the topic is
 // drawn first, where it opens, each such fact saying why and how to settle it; never last, folded, where only search
 // reached it. It stays first until Save writes the fact cleared (a saved one being cleared in the form keeps it there),
-// so the topic doesn't jump while it is being settled.
+// so the topic doesn't jump while it is being settled, nor while a fact chosen in the form is taken back (Raised).
 
 /// <summary>How the form shows the alteration level (<see cref="Marks.AlterationLevel"/>).</summary>
 public enum LevelShow
@@ -116,6 +116,26 @@ public static class ExistingWorkFacts
         return field.Mark == Marks.AlterationLevel ? LevelWords(screen, draft) : null;
     }
 
+    /// <summary>Whether a new building's Existing building work topic is drawn first (GOD-232): a fact of it blocks the
+    /// check (<see cref="BlocksBesideNew"/>), or did in this draft and one of its facts is still chosen in the form
+    /// (<see cref="SetupDraft.ExistingTopicRaised"/>), so the topic never jumps away while being settled; once Save
+    /// writes the choices (or they are taken back), it goes back last.</summary>
+    private static bool Raised(SetupScreen screen, SetupDraft? draft)
+    {
+        if (BlocksBesideNew(screen, draft))
+        {
+            if (draft is not null)
+                draft.ExistingTopicRaised = true;
+            return true;
+        }
+        if (draft is null || !draft.ExistingTopicRaised)
+            return false;
+        if (Signs.Any(m => FactTopics.Of(m) == FactTopics.Existing && draft.Chosen(m) is not null))
+            return true;
+        draft.ExistingTopicRaised = false;
+        return false;
+    }
+
     /// <summary>Whether a fact of the Existing building work topic blocks the check beside New building (GOD-232): one
     /// held as Save would write it (<see cref="HeldBesideNew"/>), or one saved so that is being cleared in the form (the
     /// project's work as shown, every other choice left out), so the topic stays first until Save writes it cleared. (The
@@ -163,7 +183,7 @@ public static class ExistingWorkFacts
         return Work(screen, draft) switch
         {
             "existing" => [FactTopics.Existing, .. rest],
-            "new" when BlocksBesideNew(screen, draft) => [FactTopics.Existing, .. rest],
+            "new" when Raised(screen, draft) => [FactTopics.Existing, .. rest],
             "new" => [.. rest, FactTopics.Existing],
             _ => FactTopics.Order,
         };

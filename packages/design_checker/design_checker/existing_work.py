@@ -832,17 +832,25 @@ def sign_keys(building, values) -> list[str]:
 SIGN_ASK = ("Stated a new building, but {what}, which only work on an existing building has, so whether the work is new "
             "isn't read. If the building is new, {how}; if it is work on an existing building, choose Existing "
             "building work (Gordium: Project work)")
+# each fact: (what is given, how a new building settles it, the pane card's headline: the settling, never "say the method")
+SIGN_OR = ", or say the work is on an existing building"
 SIGN_ASK_PARTS = {"alteration_level": ("an alteration level is given (Gordium: Alteration level)",
-                                       "choose Not stated for it"),
+                                       "choose Not stated for it",
+                                       "Choose Not stated for the alteration level" + SIGN_OR),
                   METHOD: ("an existing building method is given (Gordium: Existing building method)",
-                           "choose Not stated for it"),
+                           "choose Not stated for it",
+                           "Choose Not stated for the existing building method" + SIGN_OR),
                   "change_of_occupancy": ("a change of occupancy is given (Gordium: Change of occupancy)",
-                                          "choose No for it"),
-                  "bed_and_breakfast": ("the house is stated a bed and breakfast dwelling (Gordium: Bed and "
-                                        "breakfast), which R202 makes only by converting an existing one-family "
-                                        "dwelling", "choose No for it"),
+                                          "choose No for it",
+                                          "Answer No to the change of occupancy" + SIGN_OR),
+                  "bed_and_breakfast": ("a bed and breakfast dwelling is stated (Gordium: Bed and breakfast), made only "
+                                        "by converting an existing one-family dwelling (R202)",
+                                        "choose No for it",
+                                        "Answer No to the bed and breakfast dwelling" + SIGN_OR),
+                  # typed words: blank words typed in the form aren't saved (the Setup form's ExistingWorkFacts says so)
                   "previous_occupancy_groups": ("occupancy groups before a change are given (Gordium: Previous "
-                                                "occupancy groups)", "clear them")}
+                                                "occupancy groups)", "clear them in Revit's Project Information",
+                                                "Clear the occupancy groups before a change" + SIGN_OR)}
 
 
 def sign_causes(building, values) -> list[dict]:
@@ -850,7 +858,14 @@ def sign_causes(building, values) -> list[dict]:
     so the pane answers it in place, and how to settle it either way. Asks only: no row's outcome changes."""
     return [{"kind": "mark", "key": f"fact:{k}", "words": SIGN_ASK.format(what=SIGN_ASK_PARTS[k][0],
                                                                           how=SIGN_ASK_PARTS[k][1]),
-             "elements": [], "measure": k, "field": f"building.{k}"} for k in sign_keys(building, values)]
+             "elements": [], "measure": k, "field": f"building.{k}", SIGN_HEADLINE: SIGN_ASK_PARTS[k][2]}
+            for k in sign_keys(building, values)]
+
+
+# a sign's own card headline (ui_data._from_cause reads it), and the start of its words (ui_data._method_first keeps a
+# sign's level ask beside the method's: both are the contradiction, cleared at once)
+SIGN_HEADLINE = "sign_headline"
+SIGN_START = SIGN_ASK.split("{what}")[0]
 
 
 def _with_signs(items: list[dict], signs: list[dict]) -> list[dict]:

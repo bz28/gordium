@@ -221,6 +221,21 @@ public sealed class ExistingWorkFactsTests
             [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0),
         });
         Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(settled, new SetupDraft()), new SetupDraft())[^1]);
+        // review round 1: a fact chosen in the form (nothing saved blocks) raises the topic, and taking it back to Not
+        // stated keeps it first while the choice stands (no jump back); once forgotten (Save wrote it, or taken back), last
+        var held = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0) });
+        var editing = new SetupDraft();
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[^1]);
+        editing.Choose(Marks.ExistingBuildingMethod, "Prescriptive");
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[0]);
+        editing.Choose(Marks.ExistingBuildingMethod, SetupFacts.LeaveBlank);
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[0]);
+        editing.Forget(Marks.ExistingBuildingMethod);
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[^1]);
+        // a No chosen with nothing blocking first: never raised
+        var harmless = new SetupDraft();
+        harmless.Choose(Marks.ChangeOfOccupancy, "No");
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, harmless), harmless)[^1]);
         // the groups before a change: settled in Revit's Project Information, as Save's warning says
         var groups = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.PreviousOccupancyGroups.Guid] = Text("R-3") });
         var groupsItem = Items(groups, new SetupDraft()).Single(i => i.Field.Mark == Marks.PreviousOccupancyGroups);
