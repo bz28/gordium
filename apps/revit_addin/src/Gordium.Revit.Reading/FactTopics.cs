@@ -113,7 +113,11 @@ public static class FactTopics
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(draft);
-        var held = field.Choices.Count > 0 ? ChooseMenu.Held(field) : field.Current;
+        // a many-answer field holds a list ("B, R-3"), which is no single choice: read as the groups it is (orchestrator
+        // review round 5 of #666: two saved groups counted as not answered); words that aren't groups still count as not
+        var held = field.Many
+            ? field.Current is { } c && SetupFacts.Reads(field.Mark, c, field.Choices) ? c : null
+            : field.Choices.Count > 0 ? ChooseMenu.Held(field) : field.Current;
         return (draft.Chosen(field.Mark) ?? held) is { Length: > 0 };
     }
 

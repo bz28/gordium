@@ -117,7 +117,8 @@ internal static class AnswerSwitch
             }
         };
         // the list no taller than the pane gives it, so a long one scrolls inside on a short pane (live eval of #666)
-        combo.DropDownOpened += (_, _) => FitList(combo, choices.Count + 1);
+        // (every row the list holds when it opens: the separator, and a held value that is none of the choices, included)
+        combo.DropDownOpened += (_, _) => FitList(combo, combo.Items.Count);
         var hint = new C.TextBlock { Text = ChooseMenu.Blank, IsHitTestVisible = false, Margin = new W.Thickness(9, 0, 24, 0), VerticalAlignment = W.VerticalAlignment.Center };
         EntryView.Typed(hint, "type.body");
         hint.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
@@ -143,6 +144,23 @@ internal static class AnswerSwitch
         // the list opens toward the side it was held to, never down past a short pane (WPF flips it only at the monitor)
         if (combo.Template?.FindName("PART_Popup", combo) is C.Primitives.Popup popup)
             popup.Placement = up ? C.Primitives.PlacementMode.Top : C.Primitives.PlacementMode.Bottom;
+    }
+
+    /// <summary>A popup of the form's own (the groups' ticks) fitted as a dropdown's list is (<see cref="FitList"/>):
+    /// toward the side of <paramref name="anchor"/> with room inside the pane, <paramref name="frame"/> no taller than that
+    /// side's room, so it scrolls inside rather than running past a short pane (orchestrator review round 5 of #666).</summary>
+    internal static void FitPopup(W.FrameworkElement anchor, C.Primitives.Popup popup, W.FrameworkElement frame, int lines)
+    {
+        ArgumentNullException.ThrowIfNull(anchor);
+        ArgumentNullException.ThrowIfNull(popup);
+        ArgumentNullException.ThrowIfNull(frame);
+        if (W.PresentationSource.FromVisual(anchor)?.RootVisual is not W.FrameworkElement root || !root.IsAncestorOf(anchor))
+            return;
+        var top = anchor.TransformToAncestor(root).Transform(new W.Point(0, 0)).Y;
+        var below = root.ActualHeight - (top + anchor.ActualHeight);
+        var (height, up) = SetupFacts.DropDownIn(lines, below, top);
+        frame.MaxHeight = height;
+        popup.Placement = up ? C.Primitives.PlacementMode.Top : C.Primitives.PlacementMode.Bottom;
     }
 
     /// <summary>The keys that open a closed <see cref="Menu"/>'s list, never moving its answer.</summary>

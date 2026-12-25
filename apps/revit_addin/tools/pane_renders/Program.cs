@@ -2821,14 +2821,16 @@ internal static class Program
                                 var opensUp = placed?.Placement == System.Windows.Controls.Primitives.PlacementMode.Top;
                                 var side = opensUp ? menuTop : roomBelow;
                                 Check(placed is not null && (menu.MaxDropDownHeight <= side - 8 || menu.MaxDropDownHeight <= SetupFacts.DropDownLeast)
-                                      && opensUp == SetupFacts.DropDownIn(menu.Items.Count - 1, roomBelow, menuTop).Up,
+                                      && opensUp == SetupFacts.DropDownIn(menu.Items.Count, roomBelow, menuTop).Up,
                                       $"16c: the open list opens {(opensUp ? "up" : "down")}, held to that side's room ({menu.MaxDropDownHeight:0} of {side:0} px)");
                                 var tabWas = menu.SelectedIndex;
                                 menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, Key.Tab) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                                 Settle(p.View);
+                                var landed = Keyboard.FocusedElement as DependencyObject;
                                 Check(!menu.IsDropDownOpen && menu.SelectedIndex == tabWas
-                                      && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
-                                      "16c: Tab in the open list closes it, the answer as it was, the page kept");
+                                      && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag))
+                                      && !ReferenceEquals(landed, menu) && landed is not ComboBoxItem,
+                                      $"16c: Tab in the open list closes it, the answer as it was, the keyboard on to the next field ({landed?.GetType().Name ?? "none"})");
                                 // Space on the closed menu opens its list, the page still shown (the button it replaced did)
                                 menu.IsDropDownOpen = false;
                                 Settle(p.View);
