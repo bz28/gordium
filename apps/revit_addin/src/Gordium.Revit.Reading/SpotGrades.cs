@@ -1,0 +1,152 @@
+using System.Globalization;
+
+namespace Gordium.Revit.Reading;
+
+/// <summary>Which of Gordium's two spot-grade marker sets (docs/revit/revit_reading_design.md section 5): the ground as it
+/// is (<c>grade_from: spot</c>) or the finished ground the architect will grade to (<c>finished_spots</c>). The two are
+/// never mixed: the check reads only the set <c>Gordium: Ground from</c> names (SiteReader.Grade).</summary>
+public enum SpotKind
+{
+    /// <summary>A spot grade of the ground as it is (Ground from: Spot grades).</summary>
+    Plain,
+
+    /// <summary>A finished spot grade: the ground after any regrading (Ground from: Finished spot grades).</summary>
+    Finished,
+}
+
+/// <summary>How many of each marker the project holds (its own elements, any phase or option: Gordium's DirectShapes
+/// whose ApplicationDataId is a spot or a finished grade).</summary>
+public sealed record SpotCounts(int Plain, int Finished)
+{
+    public static readonly SpotCounts None = new(0, 0);
+
+    public int Of(SpotKind kind) => kind == SpotKind.Plain ? Plain : Finished;
+}
+
+/// <summary>
+/// Placing Gordium's spot-grade markers from the Setup form's Ground row (GOD-218): which set the button places, its
+/// words, what the row says of the markers placed, the picking card's words, and the shape each marker is drawn with.
+/// Every decision here, tested without Revit; the Revit layer (Addin GradeMarkers, SetupRun.PlaceSpots) only picks,
+/// draws and counts. Each click lands on the ground (a Toposolid, a floor, a topography surface): Revit gives the point
+/// with its elevation, so nothing is typed (a typed elevation is easily given against the wrong base point; Ben's call,
+/// default chosen: none in v1).
+/// </summary>
+public static class SpotGrades
+{
+    /// <summary>The set the Ground row's button places: the one <paramref name="groundWord"/> (the architect's choice
+    /// not saved yet, else the mark's) names, in any case as ProjectFacts.Read reads it; null when it names none (blank,
+    /// or a word Gordium doesn't read): the row then asks for the choice first, never placing a set nothing reads.</summary>
+    public static SpotKind? KindFor(string? groundWord)
+    {
+        var from = Marks.GroundWords.FirstOrDefault(w => string.Equals(w.Word, groundWord?.Trim(), StringComparison.OrdinalIgnoreCase)).GradeFrom;
+        return from switch
+        {
+            "spot" => SpotKind.Plain,
+            "finished_spots" => SpotKind.Finished,
+            _ => null,
+        };
+    }
+
+    /// <summary>The marker's name in Revit (Properties, a tooltip, a schedule): which set it is, said where Revit shows it.</summary>
+    public static string MarkerName(SpotKind kind) => kind == SpotKind.Plain ? "Gordium spot grade" : "Gordium finished spot grade";
+
+    /// <summary>What the set is called in a sentence.</summary>
+    public static string Noun(SpotKind kind, int count) =>
+        (kind == SpotKind.Plain ? "spot grade" : "finished spot grade") + (count == 1 ? "" : "s");
+
+    /// <summary>The Ground row's button: "Place spot grades", "Place finished spot grades", or "Place more" once the
+    /// set has markers.</summary>
+    public static string Button(SpotKind kind, SpotCounts counts) =>
+        counts.Of(kind) > 0 ? "Place more" : kind == SpotKind.Plain ? "Place spot grades" : "Place finished spot grades";
+
+    /// <summary>The button's hover.</summary>
+    public static string ButtonTip(SpotKind kind) =>
+        kind == SpotKind.Plain
+            ? "Click the ground as it is, at each wall of the building: each click places a Gordium spot grade there, at the ground's elevation"
+            : "Click the finished ground you'll grade to, at each wall of the building: each click places a Gordium finished spot grade there, at the ground's elevation";
+
+    /// <summary>Asked where Ground from names no set: the choice comes first.</summary>
+    public const string ChooseFirst = "Choose Spot grades or Finished spot grades to place them.";
+
+    /// <summary>What the Ground row says of the markers placed: the set Ground from names ("4 placed", "None placed
+    /// yet: height and stories need review until there is one at each wall"), and the other set's markers where there
+    /// are any, which the check doesn't read (never mixed: an architect who placed the wrong set sees it).</summary>
+    public static string State(SpotKind kind, SpotCounts counts)
+    {
+        ArgumentNullException.ThrowIfNull(counts);
+        var n = counts.Of(kind);
+        var other = kind == SpotKind.Plain ? SpotKind.Finished : SpotKind.Plain;
+        var said = n == 0 ? "None placed yet: height and stories need review until there is one at each wall"
+                          : $"{N(n)} placed";
+        var m = counts.Of(other);
+        return m == 0 ? said : $"{said}. {N(m)} {Noun(other, m)} also placed, not read with {GroundWord(kind)}";
+    }
+
+    private static string GroundWord(SpotKind kind) => kind == SpotKind.Plain ? "Spot grades" : "Finished spot grades";
+
+    private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
+
+    // ---- placing (Revit's pick, on its thread) ----------------------------------------------------------------------
+
+    /// <summary>The status bar's words while Revit waits for a click.</summary>
+    public static string Prompt(SpotKind kind) =>
+        kind == SpotKind.Plain
+            ? "Click the ground at a wall of the building to place a spot grade (a Toposolid or floor). Esc when done."
+            : "Click the finished ground at a wall of the building to place a finished spot grade (a Toposolid or floor). Esc when done.";
+
+    /// <summary>The picking card's title.</summary>
+    public static string PickTitle(SpotKind kind) =>
+        kind == SpotKind.Plain ? "Click the ground at each wall" : "Click the finished ground at each wall";
+
+    /// <summary>The picking card's words under its title.</summary>
+    public const string PickWords = "On a Toposolid or a floor, in a plan, section or 3D view: each click places a marker at the ground's " +
+                                    "elevation, within 2 ft of a wall. Place at least one beside every wall.";
+
+    /// <summary>The picking card's last line.</summary>
+    public const string PickEsc = "Esc ends placing.";
+
+    /// <summary>The undo step one placing session makes (Ben's call, default chosen: placed at once, each session one undo
+    /// step, a proposed exception to the Setup flow's decision 2, docs/decisions/2026-12-25_placing_spot_grades.md).</summary>
+    public static string UndoName(SpotKind kind, int count) => $"Gordium: place {N(count)} {Noun(kind, count)}";
+
+    /// <summary>What the pane says once placing ends.</summary>
+    public static string Done(SpotKind kind, int count) =>
+        count == 0 ? "No spot grade placed."
+                   : $"Placed {N(count)} {Noun(kind, count)}. One Undo in Revit removes them.";
+
+    /// <summary>A click on something that isn't ground (the pick's filter lets only these through, so this is said only
+    /// where Revit gave no point).</summary>
+    public const string NoPoint = "Revit gave no point there: click the top of a Toposolid or a floor.";
+
+    /// <summary>Nothing to click: a project with no Toposolid, topography or floor.</summary>
+    public const string NoSurface = "Draw the ground first (a Toposolid or a floor), then place the spot grades on it: Gordium reads each one's elevation from what you click.";
+
+    /// <summary>The project isn't the active one.</summary>
+    public const string SwitchToIt = "This project isn't the active one: switch to it in Revit, then press Place again.";
+
+    /// <summary>The categories a click may land on: the ground (a Toposolid, an older topography surface) and floors (a
+    /// site slab, a patio, a building pad's floor), by Revit's built-in name. Never a wall, a roof or a family: a marker
+    /// stands on the ground only.</summary>
+    public static readonly IReadOnlySet<string> Ground = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "OST_Toposolid", "OST_Topography", "OST_Floors",
+    };
+
+    // ---- the marker's drawing -------------------------------------------------------------------------------------
+
+    /// <summary>How far each arm of a marker's cross reaches from its point, ft (2 ft across: seen in a site plan at
+    /// 1/16" = 1'-0", small beside a house).</summary>
+    public const double Arm = 1.0;
+
+    /// <summary>The lines a marker is drawn with, as offsets (ft) from its point, at its elevation: a cross for a spot
+    /// grade; a cross in a diamond for a finished one, so the two sets are told apart on the plan. Lines only, never a
+    /// solid: nothing a reader of what stands in a room could take for an obstacle. The point itself (one Point, which
+    /// the reader reads: RevitRead.MarkerPoint) is drawn with them.</summary>
+    public static IReadOnlyList<((double X, double Y) A, (double X, double Y) B)> Shape(SpotKind kind)
+    {
+        var cross = new List<((double, double), (double, double))> { ((-Arm, 0), (Arm, 0)), ((0, -Arm), (0, Arm)) };
+        if (kind == SpotKind.Finished)
+            cross.AddRange([((Arm, 0), (0, Arm)), ((0, Arm), (-Arm, 0)), ((-Arm, 0), (0, -Arm)), ((0, -Arm), (Arm, 0))]);
+        return cross;
+    }
+}

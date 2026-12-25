@@ -976,7 +976,7 @@ internal static class RevitInterior
         Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id), BoxOf(e), NestedIn(e), RevitMarks.Values(e),
         // Gordium's own spot and finished grade markers (RevitRead.Mark): points it placed, never a stair (the
         // twelve-unit test building, 2026-11-29: its four spot grades stopped every stair being read)
-        GradeMarker: e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark },
+        GradeMarker: GradeMarkers.Is(e),
         Family: e is FamilyInstance fi ? FamilyOf(fi) : null);
 
     /// <summary>What a family instance's family says of it (FamilyEvidence); a field Revit refuses is left null.</summary>
@@ -2104,11 +2104,13 @@ internal static class RevitInterior
                     return [];
                 var some = new FilteredElementCollector(doc, candidates.Select(k => new ElementId(k)).ToList()).WhereElementIsNotElementType()
                     .WherePasses(new BoundingBoxIntersectsFilter(box));
-                return index.InOrder(then is null ? some : some.WherePasses(then), e => e.Id.Value);
+                return index.InOrder(then is null ? some : some.WherePasses(then), e => e.Id.Value).Where(e => !GradeMarkers.Is(e)).ToList();
             }
         }
         var all = new FilteredElementCollector(doc).WhereElementIsNotElementType().WherePasses(new BoundingBoxIntersectsFilter(box));
-        return (then is null ? all : all.WherePasses(then)).ToList();
+        // Gordium's own grade markers are never something drawn near a room, a stair or an opening (GOD-218's audit:
+        // the architect places them a foot outside each wall, beside the windows): only the ground's points
+        return (then is null ? all : all.WherePasses(then)).Where(e => !GradeMarkers.Is(e)).ToList();
     }
 
     /// <summary>Every element Revit's box filter can pass (those it passes for a box round the whole of any model), in
@@ -2439,7 +2441,7 @@ internal static class RevitInterior
             foreach (var category in new[] { BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_Mass })
                 foreach (var e in new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType())
                 {
-                    if (e.get_BoundingBox(null) is not { } box || box.Max.Z - box.Min.Z < FireRatings.TallFeet)
+                    if (GradeMarkers.Is(e) || e.get_BoundingBox(null) is not { } box || box.Max.Z - box.Min.Z < FireRatings.TallFeet)
                         continue;
                     out_.Add(new OtherElement(e.UniqueId, doc.GetElement(e.LevelId)?.UniqueId, Id(e.DemolishedPhaseId),
                                               Id(e.DesignOption?.Id)));
