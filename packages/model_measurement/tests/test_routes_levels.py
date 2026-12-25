@@ -642,6 +642,13 @@ def test_a_long_wall_needs_a_spot_near_each_end():
     assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
     got = measured(desc, stories, _ring_spots([(-1, 15), (20, -1), (41, 15), (20, 31)]))     # each wall's middle
     assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
+    # a spot under a lower story stands in for no upper story's corner (round 4): Level 2 overhangs Level 1 by 3 ft
+    # on the north, half its width, so (20, 20) is an inside corner held by Level 2's wall alone
+    corners = [(-1, -1), (41, -1), (41, 21), (-1, 21), (-1, 24), (21, 24)]     # (-1, 21): where the grade steps
+    stories2 = _shaped(*two_story(), {"1": _box(0, 0, 40, 20), "2": _box(0, 0, 20, 23)})
+    got = measured(*stories2, _ring_spots(corners + [(21, 19)]))           # under Level 1's floor
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=1)
+    assert measured(*stories2, _ring_spots(corners + [(20.5, 20.5)]))["measures"][NONE_BELOW] is True
     # spots 1 ft inside each corner are under the building, not beside it (round 3)
     got = measured(desc, stories, _ring_spots([(1, 1), (39, 1), (39, 29), (1, 29)]))
     assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)

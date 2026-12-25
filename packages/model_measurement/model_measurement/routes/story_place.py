@@ -657,7 +657,10 @@ def _spots_round(ground, stories, floors) -> str | None:
         # a lower story's floor area, its walls' line too: an upper wall over its roof stands on no ground, one on its
         # wall's line has that wall's ground, which that wall holds itself
         roof = unary_union(under).buffer(SAME) if under else None
-        inside = outline.buffer(-SAME)
+        # a spot inside this story or one below it is under the building, never the ground beside this wall (round 4:
+        # a spot under a lower story's floor stood in for an upper story's corner); one under a higher story's overhang
+        # is the ground beside a lower wall
+        inside = unary_union([o for other, o in outlines.items() if low[other] <= low[lid] + SAME]).buffer(-SAME)
         for wall in _walls(outline):
             left = wall.difference(roof) if roof is not None else wall
             pieces = [g for g in getattr(left, "geoms", [left]) if not g.is_empty and g.length >= WALL_LEAST]
