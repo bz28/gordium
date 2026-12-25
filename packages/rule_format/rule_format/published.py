@@ -49,13 +49,14 @@ import time
 from pathlib import Path
 
 from .rulebook import (PARSE_ONLY, PUBLISHED_SUFFIX, REPO, STATE_SETTINGS, Context, building_code_rulebook,
-                       cited_folders, generated_name, open_beside,
+                       cited_folders, generated_name,
                        law_folders, load, read_rulebook, repo_file_names, rulebook_file_problems, rulebook_for, rulebook_paths,
                        rules_folder, term_file_problems)
 from .state_law import state_settings_problems
+from .watched import UNCERTIFIED_FOLDERS, uncertified_name   # what no certificate counts, nor the watch holds
 
 FORMAT = "gordium.published_law/2"   # /2: repo_names (PR 4); a /1 certificate is refused, by its format
-PUBLISHED = "7_published_rulebooks"
+PUBLISHED = UNCERTIFIED_FOLDERS[0]           # "7_published_rulebooks": the one folder of the law no certificate counts
 SUFFIX = PUBLISHED_SUFFIX
 SOURCES = "1_source_documents/sources.yaml"
 PUBLISH = "python -m rule_format publish"
@@ -119,8 +120,8 @@ def place_files(folder: Path) -> list[Path]:
     """Every file of a place's folder a check can read: its settings, rules, definitions, labels, extracted text,
     what isn't checked yet; of its source documents only sources.yaml (their fingerprints), not the PDFs; of the forms
     applicants fill in (forms/, which no check reads: the Excel export copies their layout) only forms.yaml."""
-    return [f for f in Path(folder).rglob("*") if f.is_file() and not f.name.startswith(".")
-            and not open_beside(f.name)                      # Excel's "~$name" and the like (GOD-191)
+    return [f for f in Path(folder).rglob("*") if f.is_file()
+            and not uncertified_name(f.name)                 # hidden, Excel's "~$name" and the like (GOD-191): watched.py
             and (f.parent.name != "1_source_documents" or f.name == "sources.yaml")
             and (f.parent.name != "forms" or f.name == "forms.yaml")]
 
@@ -131,9 +132,8 @@ def shared_files(repo: Path = REPO) -> list[Path]:
     docs/research/ that definitions and rules cite."""
     regulations = Path(repo) / "regulations"
     shared = [f for f in regulations.rglob("*") if f.is_file() and "jurisdictions" not in f.relative_to(regulations).parts
-              and not f.name.startswith(".") and not open_beside(f.name)]
-    return shared + [f for f in (Path(repo) / "docs/research").rglob("*") if f.is_file() and not f.name.startswith(".")
-                     and not open_beside(f.name)]
+              and not uncertified_name(f.name)]
+    return shared + [f for f in (Path(repo) / "docs/research").rglob("*") if f.is_file() and not uncertified_name(f.name)]
 
 
 def _folder_inputs(folder: Path, repo: Path, memo: dict | None = None) -> set[str]:
@@ -148,7 +148,7 @@ def _folder_inputs(folder: Path, repo: Path, memo: dict | None = None) -> set[st
         return memo[key] if key in memo else memo.setdefault(key, work())
     own = [f for top in [Path(folder)] + [c for _, c in cited_folders(folder)]
            for f in listed(("files", Path(top)), lambda top=top: place_files(top))
-           if PUBLISHED not in f.relative_to(top).parts]
+           if not any(part in UNCERTIFIED_FOLDERS for part in f.relative_to(top).parts)]     # the certificates
     return {_rel(f, repo) for f in own + listed(("shared", Path(repo)), lambda: shared_files(repo))}
 
 
@@ -450,7 +450,7 @@ def _shared(folder: Path, seen: list, modules: list[Path], when_read: dict | Non
                 listed.add(rel.as_posix())
         elif "__pycache__" in rel.parts or (p.suffix == ".py" and p.is_relative_to(packages)):
             continue                                   # code: counted below as the validator
-        elif PUBLISHED in rel.parts:
+        elif any(part in UNCERTIFIED_FOLDERS for part in rel.parts):
             continue                                   # what publish writes, never an input of its own
         else:
             inputs.add(rel.as_posix())
@@ -651,7 +651,17 @@ def frozen(folder: Path, book: Path, repo: Path = REPO, memo: dict | None = None
         why = [f"{_shown(certificate_path(folder, book))} can't be checked ({type(e).__name__}: {e}): run {PUBLISH}"]
     if why:
         return {"problems": why, "documents": {}, "kinds": {}, "book": None}
-    return {"problems": [], "documents": result["documents"], "kinds": result["kinds"], "book": book_files}
+    return {"problems": [], "documents": result["documents"], "kinds": result["kinds"], "book": book_files,
+            "hashes": _hashes(cert)}
+
+
+def _hashes(cert: dict) -> dict:
+    """{repo path: sha256 (None: absent)} of every file a certificate is of: its inputs, its validator's files, its
+    rulebook and rule files (the worker holds each against the files it started with: revalidation.status)."""
+    out = {**cert["inputs"], **cert["validator"], cert["book"]["path"]: cert["book"]["sha256"]}
+    for f in cert["book"].get("rule_files") or []:
+        out[f["path"]] = f["sha256"]
+    return out
 
 
 def _read(folder: Path, book: Path, repo: Path, memo: dict | None = None) -> tuple[list[str], dict | None, dict | None]:
