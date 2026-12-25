@@ -57,17 +57,23 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
     assert plain["floors"] and any("not stated as finished" in n for n in plain["notes"]), plain["notes"]
     # round 2: Revit's finished spot grades are markers of their own, not a word on the existing ones
     assert any(MARKERS in n for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
+    assert not any("place Gordium's" in n or "GOD-" in n for n in plain["notes"]), plain["notes"]
     stated = start(model, {**facts, "grade_from": "spot", "grade_is": "finished", "grade_points": spots})
     assert stated["floors"] and not any("not stated as finished" in n for n in stated["notes"]), stated["notes"]
 
 
-MARKERS = "place Gordium's finished spot grade markers where the finished ground will be, then set Gordium: Ground from"
+MARKERS = "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot " \
+          "grades yet"
 
 
-def test_the_advice_says_to_place_the_finished_markers_not_only_to_switch_ground_from():
-    """Round 2: the advice said only "set Ground from to Finished spot grades", as if that relabelled the spot grades
-    already placed; in Revit it reads the finished-grade markers (SiteReader: read.FinishedGrades), a set of their
-    own, so switching alone reads none (or other points) and the existing spots stay unused."""
+def test_the_advice_says_only_what_the_architect_can_do_today():
+    """Round 2: "set Ground from to Finished spot grades" read as relabelling the spots already placed (Revit reads a
+    set of finished-grade markers of their own, SiteReader: read.FinishedGrades). Round 4: and nothing in the add-in
+    places those markers (only the eval tools make plain ones), so the words say only what is true: never an action
+    the architect can't take, never an issue number."""
     from model_measurement.stops import stop
-    assert MARKERS in stop("spots_not_finished")
+    words = stop("spots_not_finished")
+    assert MARKERS in words
+    for never in ("place Gordium's", "set Gordium: Ground from", "Ground from to", "GOD-"):
+        assert never not in words, never
 

@@ -24,7 +24,7 @@ expected:
   R-1b.stories: complies                         # 3 ≤ 3
   R-1b.lot_coverage: complies                    # 30 × 40 = 1,200 ≤ 1,800 sf
 # Revit can't say its plain Spot grades are finished (it sends no grade_is: conformance.UNSENDABLE); it would place
-# Gordium's finished spot grade markers, then set Gordium: Ground from to Finished spot grades: a scene of its own. Read from these, the
+# Gordium's finished spot grade markers (no add-in command places them yet): a scene of its own. Read from these, the
 # height and stories wait, and so what follows from them, as after the edit below
 by_host:
   revit:
