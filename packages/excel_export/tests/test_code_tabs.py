@@ -284,3 +284,12 @@ def test_names_of_an_odd_shape_never_stop_the_report(view, item):
     assert sets == {} and books == {}
     assert topics.topic(item, {"x": "X"}, {"k": "K"}) is None
     assert topics.book(item["law_key"], {"k": "K"}, "Egress (law)") == "Egress (law)"
+
+
+def test_a_pass_under_every_reading_is_a_plain_pass_never_as_noted():
+    """GOD-134's round 1: a pass under every reading says its figures after "complies" ("complies under every reading:
+    4.0 to 9.8 occupants"); certain under every reading, it is a plain "No", never "as noted (confirm)"."""
+    from rule_format import parts
+    line = "Level 1 › D1: Door swings (BCNYS 1010.1.2.1): complies" + parts.UNDER_EVERY_READING + "4.0 to 9.8 occupants"
+    assert C.clause_row("1010.1.2.1 Direction of swing",
+                        [_line(1, "complies", "", "", "", line)])["non_conforming"] == "No"

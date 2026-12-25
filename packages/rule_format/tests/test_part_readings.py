@@ -546,3 +546,12 @@ def test_a_spans_figures_are_said_in_their_questions_words_the_least_down_the_mo
     assert parts.span_words(story, "story", lambda m: "building area") == "building area 4,205.0 to 4,336.5 sq ft"
     # never the words of a mixed result (is_reading_words): a pass is never read as one waiting on the question
     assert not parts.is_reading_words("Door 1: Doors: complies" + parts.UNDER_EVERY_READING + "4.0 to 9.8 occupants")
+
+
+def test_a_span_with_a_figure_that_cant_be_said_says_none():
+    """GOD-134's round 1: a reading that isn't a finite number (or is past any real figure) gives no span, never a
+    crash or a span that leaves it out."""
+    for bad in (float("nan"), float("inf"), 1e300):
+        assert parts.readings_span([({Q7: "with_door"}, {"corridor_dead_end_length": 5.0}),
+                                    ({Q7: "without_door"}, {"corridor_dead_end_length": bad})]) is None
+    assert parts.readings_span([]) is None

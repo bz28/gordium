@@ -869,6 +869,8 @@ def readings_span(combos: list) -> dict | None:
     span = {}
     for _, combo in combos or []:
         for m, v in combo.items():
+            if not (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and abs(v) < 1e12):
+                return None                      # a figure that can't be said: none said, never a wrong one
             lo, hi = span.get(m, (v, v))
             span[m] = [min(lo, v), max(hi, v)]
     if not span:
