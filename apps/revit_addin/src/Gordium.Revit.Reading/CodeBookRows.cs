@@ -280,10 +280,11 @@ public static class CodeBookRows
     /// place's codes list); null when the answer names no book (an older worker): never a book said checked that didn't run.
     /// A book whose law didn't run on this check (<paramref name="down"/>: its rules waiting on the rooms, or refused;
     /// <see cref="CodeBookRun.DownOf"/>) is said under Not checked with why, never under Checked (GOD-31: "Checked: NY
-    /// Building Code 2025 (egress)" while egress waited on the rooms).</summary>
+    /// Building Code 2025 (egress)" while egress waited on the rooms). With <paramref name="scope"/> (what of each book the
+    /// check covered, <see cref="CalmPane.ScopeLine"/>), it is said in place of "Checked: …" (GOD-121).</summary>
     public static string? CoverageLine(IReadOnlyList<(string Key, string Title)> ran, IReadOnlyList<CodeInForce>? codes,
                                        IReadOnlyList<(string Key, string Title)>? leftOut = null,
-                                       IReadOnlyDictionary<string, string>? down = null)
+                                       IReadOnlyDictionary<string, string>? down = null, string? scope = null)
     {
         ArgumentNullException.ThrowIfNull(ran);
         if (ran.Count == 0)
@@ -307,6 +308,10 @@ public static class CodeBookRows
                                                    .Select(d => d.Item1.Part is { } p ? $"{d.Item1.Name} ({p} didn't run: {d.Item2})"
                                                                                       : $"{d.Item1.Name} (didn't run: {d.Item2})"))
                                         .Concat((codes ?? []).Where(c => !c.Checks).Select(c => Name(c))).ToList();
+        // what the check covered, where the tree says it (CalmPane.ScopeLine, GOD-121): it names what of each book Gordium
+        // checks, so it stands for "Checked:"; the books not checked follow it
+        if (scope is { Length: > 0 })
+            return notChecked.Count > 0 ? $"{scope} Not checked: {string.Join(", ", notChecked)}." : scope;
         var parts = new List<string>();
         if (checkedNames.Count > 0)
             parts.Add("Checked: " + string.Join(", ", checkedNames));

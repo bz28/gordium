@@ -48,7 +48,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none, moot, none_readings
+from model_measurement.interior import has_none, moot, none_readings, openings_left_out, openings_left_out_in
 from model_measurement.building_words import noun as building_noun, of_building
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
@@ -91,16 +91,17 @@ RESTART = "{words}. None of the {title} rules was used in this check, so review 
 # why the law didn't run, in a few words, for the pane's line under the verdict ("Not checked: NY Building Code 2025
 # (egress didn't run: …)", Revit CodeBookRun.DownOf): what to do, where it isn't the rules that are wrong (live check
 # of #653: "its rules couldn't be used" read like a broken install, the restart hidden in the law's own row)
-REVALIDATING_DOWN = "its rules are being re-validated, run the check again in a few minutes"
+REVALIDATING_DOWN = "its rules are being re-validated; run the check again in a few minutes"
 
 
 def _down_of(restart: str) -> str:
     """The restart words as the pane's line under the verdict, inside its own brackets ("egress didn't run: ..."):
-    a comma for the colon and no brackets of their own. Raises if the words no longer read as expected."""
+    a semicolon for the colon (two clauses: never a comma splice, GOD-222) and no brackets of their own. Raises if the
+    words no longer read as expected."""
     lead, sep, rest = restart.partition(": close and reopen Revit (or Rhino)")
     if not sep:
         raise ValueError(f"restart words not as the pane line expects: {restart!r}")
-    return f"{lead}, close and reopen Revit or Rhino{rest}"
+    return f"{lead}; close and reopen Revit or Rhino{rest}"
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "
@@ -726,7 +727,8 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     "stairs: []" forced in: an empty list of stairs says the building has none, which the measuring checks against
     its floors (#279), a needs-review line about stairs this reading never gives. A sleeping room is only a room
     stated `sleeping: true` (or an enclosed space with no room drawn in it, a `maybe` whose every row needs review):
-    never a room said not to be one."""
+    never a room said not to be one. Unless the description says its openings are all of them, one more escape opening
+    stands for those it may leave out (model_measurement.interior.openings_left_out, GOD-214)."""
     left_out = ()
     whole = interior                                  # the windows read its stairs and openings_complete too
     if isinstance(interior, dict):
@@ -750,6 +752,10 @@ def _escape_openings(interior, stated_stories=None) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
+    # the escape openings the model may leave out, unless it states its openings are all (GOD-214, as the windows'
+    # below): one row of every 1031 rule over escape openings, so none passes on the openings sent alone
+    if isinstance(parts["emergency_escape_opening"], list) and (stand_in := openings_left_out(whole)) is not None:
+        parts["emergency_escape_opening"].append(stand_in)
     windows = measure_windows(whole, stated_stories)        # 1015.8: every window, its own kind (review round 4)
     for part in windows["parts"] or []:
         if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows
@@ -870,6 +876,26 @@ _ROUTES_LOCK = threading.Lock()                  # the Rhino command may check f
 _ROUTES_MOST = 4                                 # models kept (a few MB each): the ones an architect is editing
 
 
+def _house_openings_left_out(rules, interior, parts: dict, claims=None):
+    """The house's escape openings, and one standing for those the model may leave out within each room a rule asks
+    for one (`for_each` escape opening, `within` the room's kind, `when_none` fail or needs review: R319.1's
+    "every sleeping room shall have not less than one operable emergency escape and rescue opening"; chosen by the
+    rule's shape, never its id) that is sent none, where the model doesn't say its openings are complete
+    (model_measurement.interior.openings_left_out_in). A room with one sent needs none: only its required opening must
+    meet R319.2 to R319.4, Gordium's reading to confirm (docs/decisions/2026-12-24_extra_escape_openings_r319.md)."""
+    found = parts.get("emergency_escape_opening")
+    if not isinstance(found, list):
+        return found
+    kinds = dict.fromkeys(r["within"] for r in rules or [] if isinstance(r, dict)
+                          and r.get("for_each") == "emergency_escape_opening" and isinstance(r.get("within"), str)
+                          and r.get("when_none") in ("fail", "needs_review"))
+    # a kind given but not read (a room that can't be read leaves the sleeping rooms unread): no room list to trust,
+    # so one stand-in within no room (openings_left_out_in: round 5 of GOD-217)
+    rooms = None if any(k in parts and not isinstance(parts[k], list) for k in kinds) else \
+        [p for k in kinds if isinstance(parts.get(k), list) for p in parts[k]]
+    return found + openings_left_out_in(interior, rooms, found, claims)
+
+
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None,
               routes_memo: dict | None = None) -> dict:
     """The parts a law's rules read, measured once per kind of reading: the house code's from the interior measuring
@@ -943,6 +969,10 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
             readings[kind] = measure_interior(interior, stated_stories=_stated_stories(interior, values))
+            # and the escape openings the model may leave out (GOD-217, as the Building Code's: GOD-214), where it
+            # doesn't say its openings are every window and door: one within each room asked for one and sent none
+            readings[kind]["parts"]["emergency_escape_opening"] = _house_openings_left_out(
+                law.get("rules"), interior, readings[kind]["parts"], readings[kind].get("has_none"))
             # the house law's rooms in the work area of work on an existing house (R313.1.2, BO105.9: the finished
             # basement bedroom), read here, never by the interior measuring every host's conformance compares
             readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)

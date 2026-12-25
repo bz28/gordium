@@ -14,7 +14,7 @@ units: in
 building:
   existing_building_work: true
   bed_and_breakfast: false
-openings_complete: true          # every window of the house is in `openings`
+openings_complete: true          # every window of the house is in `openings`; its doors, in `doors`, open from no sleeping room
 has_none:                        # what the house has none of (model_measurement/interior/has_none.py)
   - kind: basement
     source: "none drawn: the house stands on a slab; the main floor is the lowest"

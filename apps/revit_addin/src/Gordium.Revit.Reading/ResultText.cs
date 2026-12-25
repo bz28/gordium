@@ -171,7 +171,10 @@ public static class ResultText
         var ids = new List<string>();
         if (raw.TryGetProperty("objects", out var o) && o.ValueKind == JsonValueKind.Array)
             ids.AddRange(o.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!));
+        // a part that names no element of the model (the escape openings the model may leave out: its "no_element"):
+        // nothing to show, so no "Show in model" on its row (live eval of GOD-214: it said its elements aren't there)
         if (raw.TryGetProperty("part", out var p) && p.ValueKind == JsonValueKind.Object
+            && !(p.TryGetProperty("no_element", out var none) && none.ValueKind == JsonValueKind.True)
             && p.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
             && StairReader.ElementOf(id.GetString()!) is var element && !ids.Contains(element))
             ids.Add(element);           // a sketched stair's run: the stair element it is one run of
