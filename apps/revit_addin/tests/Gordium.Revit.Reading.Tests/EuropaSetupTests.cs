@@ -228,7 +228,7 @@ public sealed class EuropaSetupTests
         Assert.Contains("ui.Idling += OnIdle;", zoom, StringComparison.Ordinal);
         Assert.Contains("if (pass < ZoomPasses)", zoom, StringComparison.Ordinal);
         Assert.Contains("zoomed = Holds();", zoom, StringComparison.Ordinal);
-        Assert.Contains("ShowView.ZoomHolds(lo.X, lo.Y, hi.X, hi.Y, c[0].X, c[0].Y, c[1].X, c[1].Y)", zoom, StringComparison.Ordinal);
+        Assert.Contains("ShowView.ZoomHolds(box.Min(R), box.Min(U), box.Max(R), box.Max(U), R(c[0]), U(c[0]), R(c[1]), U(c[1]))", zoom, StringComparison.Ordinal);
         Assert.Contains("zoomed = false;", zoom, StringComparison.Ordinal);
         Assert.Contains("catch (Exception)                 // the view or project closed", zoom, StringComparison.Ordinal);   // always taken off
         Assert.Contains("p.DotProduct(right)", zoom, StringComparison.Ordinal);       // in the plan's own axes
