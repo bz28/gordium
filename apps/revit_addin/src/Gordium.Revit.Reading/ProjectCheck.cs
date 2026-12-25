@@ -505,7 +505,14 @@ public static class ProjectFacts
                 missing.Add($"{Marks.GroundFrom.Name} is \"{ground}\": type one of " +
                             string.Join(" or ", Marks.GroundWords.Select(w => w.Word)) + $", or leave it blank{Where}.");
             else
+            {
                 facts["grade_from"] = word.GradeFrom;
+                // plain spot grades are finished only where the architect says so (GOD-218 PR 2): Yes finished, No
+                // existing, blank not sent (height and stories need review); never with Finished spot grades, which
+                // are finished already (a No there would make them existing ground)
+                if (word.GradeFrom == "spot" && Marks.YesNo(Get(Marks.SpotGradesFinished)) is { } finished)
+                    facts["grade_is"] = finished ? "finished" : "existing";
+            }
         }
         // the architect's count of stories (optional): sent as their statement, which the measuring keeps only within
         // what the drawing allows; a count under 1 is no count of stories, and is asked again, never sent

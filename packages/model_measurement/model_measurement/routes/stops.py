@@ -312,9 +312,10 @@ STOPS = {
     # the words follow where the ground came from, as the zoning stop's (model_measurement/stops.py,
     # spots_not_finished, ground_not_stated_finished): Revit's plain spot grades, or terrain / a source not said
     "ground_spots_not_finished": "the spot grades aren't stated as the finished ground the grade plane is measured "
-                                 "from: Gordium can't tell these spot grades are the finished ground, and the add-in "
-                                 "can't place finished spot grades yet, so which story is above or below the grade "
-                                 "plane isn't known",
+                                 "from: Gordium can't tell these spot grades are the finished ground, so which story "
+                                 "is above or below the grade plane isn't known. In Project details, say Spot grades "
+                                 "are the finished ground (no regrading near the house), or choose Finished spot "
+                                 "grades and place them",
     "ground_given_not_finished": "the ground given isn't stated as the finished ground the grade plane is measured "
                                  "from: Gordium can't tell this ground is the finished ground, so which story is above "
                                  "or below the grade plane isn't known",

@@ -459,6 +459,7 @@ public static class SetupSteps
             : f.Mark == Marks.AccessoryDwellingUnit ? "ADU on the lot?"
             : f.Mark == Marks.HomeOccupation ? "Home business planned?"
             : f.Mark == Marks.FollowsBuildingCode ? "Designed to the Building Code anyway?"
+            : f.Mark == Marks.SpotGradesFinished ? SpotGrades.FinishedQuestion
             : null;
     }
 

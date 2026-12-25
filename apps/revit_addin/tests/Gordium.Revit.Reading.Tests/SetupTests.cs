@@ -594,6 +594,37 @@ public sealed class SetupTests
         Assert.Equal([new MarkValue(true, 3)], draft.Writes(Screen(Model(), draft).Fields).Writes.Select(w => w.Value));
     }
 
+    /// <summary>GOD-218 PR 2: plain spot grades are finished only where the architect says so ("Spot grades are the
+    /// finished ground (no regrading near the house)": Yes finished, No existing, blank not sent, so height and stories
+    /// need review); never sent with Finished spot grades, which are finished already (a No there would make them
+    /// existing ground, measure.ground_not_finished), and said there as not read.</summary>
+    [Theory]
+    [InlineData("Spot grades", true, "finished")]
+    [InlineData("Spot grades", false, "existing")]
+    [InlineData("Spot grades", null, null)]
+    [InlineData("Finished spot grades", false, null)]
+    [InlineData("Finished spot grades", true, null)]
+    [InlineData(null, true, null)]
+    public void Plain_spot_grades_are_finished_only_where_the_architect_says_so(string? ground, bool? finished, string? sent)
+    {
+        var project = new Dictionary<Guid, MarkValue>(AllStated());
+        if (ground is not null)
+            project[Marks.GroundFrom.Guid] = new(true, Text: ground);
+        if (finished is { } yes)
+            project[Marks.SpotGradesFinished.Guid] = new(true, yes ? 1 : 0);
+        var model = Model(project);
+        Assert.Equal(sent, ProjectFacts.Read(model).Facts["grade_is"]?.GetValue<string>());
+        var screen = Screen(model);
+        Assert.Contains(screen.Fields, f => f.Mark == Marks.SpotGradesFinished);
+        Assert.Equal(ground == "Finished spot grades", SpotGrades.FinishedNotReadNow(screen, new SetupDraft()));
+        // a choice not saved yet decides it as the saved one would
+        var draft = new SetupDraft();
+        draft.Choose(Marks.GroundFrom, "Finished spot grades");
+        Assert.True(SpotGrades.FinishedNotReadNow(screen, draft));
+        Assert.Equal(SpotGrades.FinishedQuestion, SetupSteps.Question(screen.Fields.Single(f => f.Mark == Marks.SpotGradesFinished)));
+        Assert.Equal(FactTopics.Lot, FactTopics.Of(Marks.SpotGradesFinished));
+    }
+
     // ---- review round 2 -------------------------------------------------------------------------------------------
 
     /// <summary>R2 #1: the form calls a fact set exactly when the check reads it: the ground's words in any case (as

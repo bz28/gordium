@@ -390,7 +390,23 @@ public static class Marks
         "Gordium: Ground from", new("aa4ea7e3-5a41-48da-b6a8-979f3dfb3e5c"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.grade_from",
         "Which of Gordium's spot-grade markers give the ground: " + string.Join(" or ", GroundWords.Select(w => w.Word)) +
-        ". Blank: no ground is sent, so building height and stories need review (a Toposolid isn't read for zoning yet).");
+        ". Place them from Gordium's Project details (More facts, Lot and site: Place spot grades), clicking the Toposolid " +
+        "just outside each wall. Spot grades are the ground as it is; say whether they are the finished ground with " +
+        "Gordium: Spot grades are finished ground. Blank: no ground is sent, so building height and stories need review " +
+        "(a Toposolid isn't read for zoning yet).");
+
+    /// <summary>Whether the plain spot grades (Ground from: Spot grades) are the finished ground, nothing near the house
+    /// regraded (<c>grade_is</c>: Rhino's "No regrading near the house"; GOD-218 PR 2). Yes: finished; No: existing;
+    /// blank: not stated (height and stories need review). Not sent with Finished spot grades, which are finished
+    /// already (a No there would make them existing ground).</summary>
+    public static readonly MarkDefinition SpotGradesFinished = new(
+        "Gordium: Spot grades are finished ground", new("ebee472a-ad89-492b-9060-9b2e2d240fc7"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "facts.grade_is",
+        "Yes when Gordium's spot grades (Ground from: Spot grades) are the finished ground: nothing near the house will be " +
+        "regraded. §325-3B: the grade plane is \"the average of finished ground level on each side of the building at " +
+        "exterior walls\". Yes: height and stories are measured from them. No: they are the existing ground, and height " +
+        "and stories need review until the finished ground is given (Finished spot grades). Blank: not stated, and " +
+        "height and stories need review. Not read with Finished spot grades.");
 
     /// <summary>The number of stories the architect states for the whole building (<c>facts.stories</c>): optional,
     /// never required, a whole number 1 or more, sent as the architect's statement. The measuring keeps it only within
@@ -1293,7 +1309,7 @@ public static class Marks
     public static readonly IReadOnlyList<MarkDefinition> All =
     [
         SleepingRoom, EscapeOpening, ExitDoor, Operation, ClearWidth, ClearHeight, ClearOffset, ClearSource,
-        ClearConfirmed, TopRailIsHandrail, AllStairs, AllGuards, Zone, Use, LotSurveyed, CornerLot, StreetEdge, GroundFrom,
+        ClearConfirmed, TopRailIsHandrail, AllStairs, AllGuards, Zone, Use, LotSurveyed, CornerLot, StreetEdge, GroundFrom, SpotGradesFinished,
         NoStairs, NoDoors, NoGuards, NoBasements, NoHabitableAttics, NoSleepingLofts, NoRamps, NoAlternatingTreadDevices,
         NoShipLadders, NoPatioCovers, NoProjectionOverEscapeOpening, NoRoomsOnLevel, NotAStory, NotAStair, SiteSlab, SiteObject,
         CanBeLocked, PassThrough, Exit, Stories, NotOccupied, RoomFunction, RoomUnit,

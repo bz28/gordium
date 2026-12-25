@@ -65,6 +65,24 @@ public static class SpotGrades
             ? "Click the ground as it is, at each wall of the building: each click places a Gordium spot grade there, at the ground's elevation"
             : "Click the finished ground you'll grade to, at each wall of the building: each click places a Gordium finished spot grade there, at the ground's elevation";
 
+    /// <summary>The Lot and site question whether the plain spot grades are the finished ground (Marks.SpotGradesFinished;
+    /// Ben's call, default chosen: GOD-218 PR 2).</summary>
+    public const string FinishedQuestion = "Spot grades are the finished ground (no regrading near the house)";
+
+    /// <summary>Said on that question while Ground from says Finished spot grades: its answer isn't read.</summary>
+    public const string FinishedNotRead = "Not read: Ground from says Finished spot grades, which are the finished ground already.";
+
+    /// <summary>Whether the finished question isn't read now: Ground from (the choice not saved yet, else the one saved)
+    /// says Finished spot grades.</summary>
+    public static bool FinishedNotReadNow(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        var held = screen.Fields.FirstOrDefault(f => f.Mark == Marks.GroundFrom);
+        var word = draft.Chosen(Marks.GroundFrom) ?? held?.CurrentChoice?.Value ?? held?.Current;
+        return KindFor(word) == SpotKind.Finished;
+    }
+
     /// <summary>Asked where Ground from names no set: the choice comes first.</summary>
     public const string ChooseFirst = "Choose Spot grades or Finished spot grades to place them.";
 

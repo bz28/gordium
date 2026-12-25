@@ -41,6 +41,8 @@ public sealed class MarksTests
             ("Gordium: Corner lot", "b37e1302-284e-4440-bc43-a44309ea8991", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Street edge", "260b3e70-6b9b-45d2-8137-a5c18db9ccf5", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Ground from", "aa4ea7e3-5a41-48da-b6a8-979f3dfb3e5c", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // whether the plain spot grades are the finished ground (GOD-218 PR 2): sent as grade_is with Spot grades only
+            ("Gordium: Spot grades are finished ground", "ebee472a-ad89-492b-9060-9b2e2d240fc7", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // step 6: what the house has none of, one tick per kind
             ("Gordium: This house has no stairs", "a1f4e4bd-612e-4ac3-8f40-29734e304311", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: This house has no doors", "06f6906a-a8b1-4ca9-81bc-f073346c5bad", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
