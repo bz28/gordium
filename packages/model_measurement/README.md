@@ -214,13 +214,19 @@ Every reason the code gives today comes from the table:
   layer". A round or finely faceted outline: "the building's walls can't be told
   apart in plan (no wall longer than 1 ft, a round or finely faceted outline): set the grade as flat ground
   instead". Measured from existing ground instead of finished: "measured from existing
-  grade; the code's grade plane is finished ground level (§325-3): tick No regrading near the house, or set the
-  finished ground" (height and stories). Spot grades or terrain not stated as finished (Revit's plain "Spot grades",
+  grade; the code's grade plane is finished ground level (§325-3): tick "No regrading near the house", or set the
+  finished ground" (height and stories; each tick, question or mark named whole, in quotes, as the host shows it).
+  Revit's plain spot grades stated not finished ("Gordium: Spot grades are finished ground" No) in Revit's own words:
+  "measured from existing grade (spot grades stated not the finished ground); the code's grade plane is finished
+  ground level (§325-3), so height and stories need review. In Project details, answer "Spot grades are the finished
+  ground (no regrading near the house)" Yes (the mark "Gordium: Spot grades are finished ground"), or choose Finished
+  spot grades and place them (Place finished spot grades)". Spot grades or terrain not stated as finished (Revit's plain "Spot grades",
   with "Gordium: Spot grades are finished ground" not Yes, so no `grade_is finished`: the ground as it is, GOD-206),
   the same way: "measured from ground not stated as finished (spot grades as they are); the code's grade plane is
   finished ground level (§325-3): Gordium can't tell these spot grades are the finished ground, so height and stories
-  need review. In Project details, say Spot grades are the finished ground (no regrading near the house), or choose
-  Finished spot grades and place them (Place finished spot grades)" (the two ways Revit says it, GOD-218). Terrain, or ground whose source isn't said (facts
+  need review. In Project details, answer "Spot grades are the finished ground (no regrading near the house)" Yes
+  (the mark "Gordium: Spot grades are finished ground"), or choose Finished spot grades and place them (Place finished
+  spot grades)" (the two ways Revit says it, GOD-218). Terrain, or ground whose source isn't said (facts
   files, the API), the same way in words of its own: "measured from ground not stated as finished (terrain or ground
   as it is); the code's grade plane is finished ground level (§325-3): Gordium can't tell this ground is the
   finished ground, so height and stories need review". Flat ground only assumed (the Rhino MVP's switch, `ground_assumed: flat`)

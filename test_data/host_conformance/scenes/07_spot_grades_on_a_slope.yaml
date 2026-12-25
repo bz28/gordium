@@ -24,7 +24,8 @@ expected:
   R-1b.stories: complies                         # 3 ≤ 3
   R-1b.lot_coverage: complies                    # 30 × 40 = 1,200 ≤ 1,800 sf
 # Revit says the same with its plain Spot grades and "Gordium: Spot grades are finished ground" ticked Yes (GOD-218
-# PR 2: sent as grade_is finished), so its rows are the scene's own
+# PR 2: sent as grade_is finished), so its rows are the scene's own (its recording carries the scene's grade_is as
+# stated; the mark's mapping to it is tested in C#, SetupTests)
 then:
   what: The house moved 10 ft back (y 40 to 80); the spot grades stay where they were.
   move: [0, 10]

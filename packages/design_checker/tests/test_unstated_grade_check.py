@@ -69,7 +69,7 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
 
 MARKERS = "Gordium can't tell these spot grades are the finished ground"
 # GOD-218 PR 2: the two things the architect can now do in Revit, named by the words they see in Project details
-SAY = ("say Spot grades are the finished ground (no regrading near the house)", "place them (Place finished spot grades)")
+SAY = ('answer "Spot grades are the finished ground (no regrading near the house)" Yes', "place them (Place finished spot grades)")
 
 
 def test_the_advice_says_only_what_the_architect_can_do_today():

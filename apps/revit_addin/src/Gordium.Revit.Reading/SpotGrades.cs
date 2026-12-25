@@ -126,8 +126,8 @@ public static class SpotGrades
     }
 
     /// <summary>What the plain set's row adds: what spot grades are, and that height and stories stay to review.</summary>
-    public const string PlainNote = ": the ground as it is, so height and stories need review until you say they are the " +
-                                    "finished ground (below), or choose Finished spot grades and place those";
+    public const string PlainNote = ": the ground as it is, so height and stories need review until you answer \"Spot grades " +
+                                    "are the finished ground\" Yes, or choose Finished spot grades and place those";
 
     /// <summary>What the plain set's row adds where they are stated not finished (No): the existing ground.</summary>
     public const string ExistingNote = ": the existing ground (Spot grades are the finished ground: No), so height and " +

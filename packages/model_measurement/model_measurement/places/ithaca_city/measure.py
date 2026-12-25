@@ -1560,7 +1560,7 @@ def ground_not_finished(facts: dict) -> str | None:
     elevation (grade_elevation, "the ground level heights are measured from", README) is the architect's own grade
     plane: it decides."""
     if facts.get("grade_is") == "existing":
-        return stop("existing_grade")
+        return stop("existing_spots" if facts.get("grade_from") == "spot" else "existing_grade")
     if facts.get("grade_is") != "finished" and facts.get("grade_points") and facts.get("grade_from") != "finished_spots":
         # the words follow where the ground came from: Revit's plain spot grades, or terrain / a source not said
         return stop("spots_not_finished" if facts.get("grade_from") == "spot" else "ground_not_stated_finished")

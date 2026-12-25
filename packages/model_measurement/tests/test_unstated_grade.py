@@ -45,8 +45,8 @@ def test_the_words_for_ground_not_from_spot_grades_name_no_spot_grades_or_add_in
     spots = stop("spots_not_finished")
     assert "terrain" not in spots                      # reached only from spot grades (round 5)
     assert "Gordium can't tell these spot grades are the finished ground, so height and stories need review. In " \
-           "Project details, say Spot grades are the finished ground (no regrading near the house), or choose " \
-           "Finished spot grades and place them" in spots
+           "Project details, answer \"Spot grades are the finished ground (no regrading near the house)\" Yes (the " \
+           "mark \"Gordium: Spot grades are finished ground\"), or choose Finished spot grades and place them" in spots
 
 
 @pytest.mark.parametrize("finished", [{"grade_from": "finished_spots"}, {"grade_from": "spot", "grade_is": "finished"},
@@ -58,10 +58,29 @@ def test_spots_stated_finished_are_measured_from(finished):
 
 
 def test_existing_ground_keeps_its_own_reason():
+    """Existing ground never decides, and its words name the host's own control (GOD-218: Revit's plain spot grades
+    stated No now send grade_is existing; Rhino's tick doesn't exist in Revit)."""
     f = {**FACTS, **SPOT_GROUND, "grade_from": "spot", "grade_is": "existing"}
-    assert ground_not_finished(f) == stop("existing_grade")
+    assert ground_not_finished(f) == stop("existing_spots")
     m = measure(site(), f)
-    assert m["building_height"]["reason"] == stop("existing_grade")
+    assert m["building_height"]["reason"] == stop("existing_spots")
+    assert "No regrading near the house\"" not in stop("existing_spots")
+    rhino = {**FACTS, **SPOT_GROUND, "grade_from": "terrain", "grade_is": "existing"}
+    assert ground_not_finished(rhino) == stop("existing_grade")
+
+
+# each tick, question or mark is named whole, in quotes, as the host shows it (#661, GOD-164)
+REVIT_QUESTION = '"Spot grades are the finished ground (no regrading near the house)"'
+REVIT_MARK = '"Gordium: Spot grades are finished ground"'
+
+
+@pytest.mark.parametrize("key", ["existing_spots", "spots_not_finished"])
+def test_revit_stops_quote_its_question_and_mark_whole(key):
+    assert REVIT_QUESTION in stop(key) and REVIT_MARK in stop(key)
+
+
+def test_rhino_stop_quotes_its_tick_whole():
+    assert 'tick "No regrading near the house"' in stop("existing_grade")
 
 
 def test_flat_ground_stated_with_its_elevation_is_the_architects_grade_plane():

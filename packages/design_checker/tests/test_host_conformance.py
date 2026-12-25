@@ -1043,7 +1043,9 @@ def test_the_live_command_s_linked_file_advice_can_never_stop_a_check():
 def test_revit_is_checked_with_the_finished_ground_it_sends():
     """Scene 07's spot grades are stated finished (the Rhino reference: "No regrading near the house"); Revit says the
     same of its plain Spot grades with "Gordium: Spot grades are finished ground" (grade_is finished, GOD-218 PR 2),
-    so its recording is checked with it and passes as Rhino's. Without the statement the same recording still never
+    so its recording is checked with it and passes as Rhino's. The recording carries the scene's facts as they are
+    (SceneDrawing passes grade_is through): the mark's mapping to the fact is proven in C# instead
+    (SetupTests.Plain_spot_grades_are_finished_only_where_the_architect_says_so, ProjectCheck). Without the statement the same recording still never
     passes height (GOD-206): the reason names both ways Revit can say it."""
     from design_checker.check import check_description
     from model_measurement.stops import stop

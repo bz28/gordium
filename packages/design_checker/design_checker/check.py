@@ -2257,12 +2257,16 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
                             "assumed flat, and ground at the walls a few inches off level would raise the height by "
                             "as much")
     if existing and out.get("floors"):
-        out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
-                            "No regrading near the house (or set the finished ground)")
+        out["notes"].append("drawn on the ground as it is: building height and stories need review until you answer "
+                            "\"Spot grades are the finished ground (no regrading near the house)\" Yes in Project details"
+                            if facts.get("grade_from") == "spot" else
+                            "drawn on the ground as it is: building height and stories need review until you tick "
+                            "\"No regrading near the house\" (or set the finished ground)")
     if unstated and out.get("floors"):              # the words follow where the ground came from, as the stop's
         out["notes"].append("drawn on ground not stated as finished: Gordium can't tell these spot grades are the "
-                            "finished ground, so building height and stories need review until you say Spot grades "
-                            "are the finished ground (no regrading near the house), or place finished spot grades"
+                            "finished ground, so building height and stories need review until you answer "
+                            "\"Spot grades are the finished ground (no regrading near the house)\" Yes in Project details, or "
+                            "place finished spot grades"
                             if facts.get("grade_from") == "spot" else
                             "drawn on ground not stated as finished: Gordium can't tell this ground is the finished "
                             "ground, so building height and stories need review")

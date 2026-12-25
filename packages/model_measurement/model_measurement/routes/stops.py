@@ -313,9 +313,10 @@ STOPS = {
     # spots_not_finished, ground_not_stated_finished): Revit's plain spot grades, or terrain / a source not said
     "ground_spots_not_finished": "the spot grades aren't stated as the finished ground the grade plane is measured "
                                  "from: Gordium can't tell these spot grades are the finished ground, so which story "
-                                 "is above or below the grade plane isn't known. In Project details, say Spot grades "
-                                 "are the finished ground (no regrading near the house), or choose Finished spot "
-                                 "grades and place them",
+                                 "is above or below the grade plane isn't known. In Project details, answer "
+                                 "\"Spot grades are the finished ground (no regrading near the house)\" Yes (the mark "
+                                 "\"Gordium: Spot grades are finished ground\"), or choose Finished spot grades and "
+                                 "place them",
     "ground_given_not_finished": "the ground given isn't stated as the finished ground the grade plane is measured "
                                  "from: Gordium can't tell this ground is the finished ground, so which story is above "
                                  "or below the grade plane isn't known",
