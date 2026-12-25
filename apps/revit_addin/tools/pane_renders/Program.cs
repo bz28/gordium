@@ -3463,7 +3463,8 @@ internal static class Program
                         Step(make(theme, []), $"40n_existing_ground_{tag}", 900, dark, p =>
                         {
                             const string existing = "Grade: 3 spot grades (existing)";
-                            p.Show(title, when, rows with { Accuracy = [existing] }, labels);
+                            const string notChecked = "Not checked: a code book the check left out (render 40n)";
+                            p.Show(title, when, rows with { Accuracy = [existing] }, labels, coverage: notChecked);
                             Settle(p.View);
                             var banner = FindAll<Border>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.AccuracyTag));
                             var lines = banner is null ? new List<string>() : FindAll<TextBlock>(banner).Select(TextOf).ToList();
@@ -3471,24 +3472,38 @@ internal static class Program
                                   && FindAll<TextBlock>(banner!).Any(t => Equals(t.Tag, ResultsView.AccuracyHowTag)),
                                   $"40n {tag}: the existing-ground line, then what plain spot grades mean ({string.Join(" | ", lines)})");
                             Check(banner?.ToolTip as string == AccuracyWarnings.SpotsTip, $"40n {tag}: its hover names plain spot grades ({banner?.ToolTip})");
-                            // the list item a screen reader reaches says the lines too, never its class name (live eval, 2026-12-25:
-                            // the Border's own name is never exposed by UI Automation)
-                            var shownList = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            var summaryItem = shownList.Items.OfType<SummaryItem>().FirstOrDefault();
-                            var itemName = summaryItem is null ? null
-                                : shownList.ItemContainerGenerator.ContainerFromItem(summaryItem) is DependencyObject box
-                                    ? System.Windows.Automation.AutomationProperties.GetName(box) : null;
-                            Check(itemName is not null && itemName.StartsWith(existing + ". " + AccuracyWarnings.FinishedHowTo + ". ", StringComparison.Ordinal)
-                                  && !itemName.Contains("SummaryItem", StringComparison.Ordinal)
-                                  // and what it draws under the verdict: which codes weren't checked (round 7, F21)
-                                  && FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, ResultsView.CoverageTag))
-                                                               .All(t => itemName.EndsWith(". " + TextOf(t), StringComparison.Ordinal)),
-                                  $"40n {tag}: the summary entry's screen-reader name says the banner then the verdict ({itemName ?? "none"})");
+                            // the list item a screen reader reaches says what the entry draws, in order, never its class name
+                            // (live eval, 2026-12-25; rounds 7-8: the banner's line and what it means, the verdict, what wasn't checked)
+                            var itemName = SummaryName(p);
+                            var verdictTitle = CalmPane.Verdict(rows with { Accuracy = [existing] }, when).Title;
+                            Check(itemName is not null && SaysInOrder(itemName, existing, AccuracyWarnings.FinishedHowTo, verdictTitle, notChecked)
+                                  && itemName.StartsWith(existing + ". ", StringComparison.Ordinal) && itemName.EndsWith(". " + notChecked, StringComparison.Ordinal)
+                                  && !itemName.Contains("SummaryItem", StringComparison.Ordinal),
+                                  $"40n {tag}: the summary entry's screen-reader name says the banner, the verdict, then what wasn't checked ({itemName ?? "none"})");
                             // a screen reader hears the line and what it means (round 3, F11)
                             Check(banner is not null && System.Windows.Automation.AutomationProperties.GetName(banner) == existing + ". " + AccuracyWarnings.FinishedHowTo,
                                   $"40n {tag}: the banner's screen-reader name says the line and what it means ({(banner is null ? "none" : System.Windows.Automation.AutomationProperties.GetName(banner))})");
                             Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").Contains("Set grade", StringComparison.Ordinal)),
                                   $"40n {tag}: no Set grade button (a Rhino command)");
+                        });
+                        // round 8, F26 and F28: the pane before the calm one (an answer with no check sets), checked anyway with a
+                        // fact left out and the code undecided: its entry says the not-stated banner, the code line and the state as
+                        // drawn, then (stale) the clock words
+                        Step(make(theme, []), $"40p_older_pane_spoken_{tag}", 900, dark, p =>
+                        {
+                            var code = new WhichCode(null, null, null, "say which code governs (render 40p)", []);
+                            var older = rows with { Views = views with { Sets = null }, Code = code };
+                            p.Show(title, when, older, labels, notStated: ["the number of stories"]);
+                            Settle(p.View);
+                            var name = SummaryName(p);
+                            Check(name is not null && name.StartsWith("Checked without 1 fact: the rules they decide need review", StringComparison.Ordinal)
+                                  && SaysInOrder(name, "Checked without 1 fact", "the number of stories", code.Words, ResultText.StateWords(older.State)),
+                                  $"40p {tag}: the older pane's entry says the not-stated banner, the code, then its state ({name ?? "none"})");
+                            p.Stale();
+                            Settle(p.View);
+                            var staleName = SummaryName(p);
+                            Check(staleName is not null && staleName.Contains(PaneWords.StaleState(ResultText.StateWords(older.State), when), StringComparison.Ordinal),
+                                  $"40p {tag}: stale, its entry says the state with its clock ({staleName ?? "none"})");
                         });
                         // GOD-20 (Gordium's default, 2026-12-19): under Architect review each law section's rules to
                         // check by hand have one "I checked the by-hand rules here"; clicked, every open place of exactly its rules
@@ -4863,6 +4878,28 @@ internal static class Program
         var buttons = FindAll<System.Windows.Controls.Primitives.ButtonBase>(view).Count(b => OnScreen(b) && b is not CheckBox);
         return (words, buttons);
     }
+
+static string? SummaryName(Pane p)
+{
+    var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+    var item = list.Items.OfType<SummaryItem>().FirstOrDefault();
+    return item is not null && list.ItemContainerGenerator.ContainerFromItem(item) is DependencyObject box
+        ? System.Windows.Automation.AutomationProperties.GetName(box) : null;
+}
+
+// whether a spoken name says each of the words in this order (each without its last full stop: the name joins with ". ")
+static bool SaysInOrder(string name, params string[] parts)
+{
+    var at = 0;
+    foreach (var part in parts)
+    {
+        var i = name.IndexOf(part.TrimEnd('.'), at, StringComparison.Ordinal);
+        if (i < 0)
+            return false;
+        at = i + part.TrimEnd('.').Length;
+    }
+    return true;
+}
 
     private static string TextOf(TextBlock t) =>
         t.Text is { Length: > 0 } x ? x : new System.Windows.Documents.TextRange(t.ContentStart, t.ContentEnd).Text;

@@ -1105,7 +1105,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // made afresh each time its entry scrolls into view (a virtualized container is made again; an element has one parent)
         _headline = null;            // the entries made again: Details sets it when drawn (review round 3)
         _summary = () => Summary(model, parts, stale);
-        _summarySpoken = () => SummarySpoken(model);
         _folds = folds;
         Chips(stale);
         ShowBody(_results);
@@ -1469,40 +1468,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         return banner;
     }
 
-    /// <summary>The summary entry's words for a screen reader, what it draws in its order (GOD-122 live eval, 2026-12-25:
-    /// the banner is a Border and the verdict a StackPanel, which UI Automation never names, so the list item read its class
-    /// name; round 7, F21-F22). The calm pane: the code line while undecided, the accuracy lines with what they mean, the
-    /// verdict line with what wasn't checked (the verdict box's own words). The pane before it (an answer with no check
-    /// sets): the code line while undecided, then the state as drawn (stale: its clock and the past counts; else its
-    /// headline); it draws no banner, so says none.</summary>
-    internal string SummarySpoken(ResultModel model)
-    {
-        var code = model.Code is { Decided: false } c ? c.Words : null;
-        var when = _content?.When ?? DateTime.Now;
-        if (model.Views?.Sets is not null && _view == ResultsViewKind.Topics)
-        {
-            var v = CalmPane.Verdict(model, when, _content?.Ticks);
-            var said = VerdictSpoken(CalmPane.OneLine(v, CalmPane.Showing(model, v)));
-            return Joined(code, AccuracyWarnings.Spoken(model.Accuracy), said);
-        }
-        var stale = model.Stale is not null;
-        var state = stale ? PaneWords.StaleState(ResultText.StateWords(model.State), when) : ResultText.StateWords(model.State);
-        var then = stale ? model.Views is null ? null : ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows))
-                         : HeadlineNow(model, PaneWords.FilterCount(_placed, ListFilter.Fails));
-        return Joined(code, state, then);
-
-        static string Joined(params string?[] words) => string.Join(". ", words.Where(w => !string.IsNullOrWhiteSpace(w)));
-    }
-
     /// <summary>The verdict box's words: its line, then which codes weren't checked (the coverage line drawn under it).</summary>
     private string VerdictSpoken(string said) => _content?.Coverage is { } c ? $"{said}. {c}" : said;
 
     /// <summary>The headline the pane before the calm one draws under its state.</summary>
     private string HeadlineNow(ResultModel model, int fails) =>
         model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null) : PaneWords.StartHere(fails, Groups.Count);
-
-    /// <summary>The summary entry's spoken words, made with it (<see cref="SummarySpoken"/>).</summary>
-    private Func<string>? _summarySpoken;
 
     /// <summary>The accuracy banner's tag (the renders find it by it).</summary>
     internal const string AccuracyTag = "pane.accuracy";
@@ -2936,7 +2907,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             switch (e)
             {
                 case ListSummary:
-                    items.Add(new SummaryItem(this, _summary!, _summarySpoken));
+                    items.Add(new SummaryItem(this, _summary!));
                     break;
                 case ListCauses:
                     items.Add(new CausesItem(this, () => CauseCardsView.Build(this)));
@@ -3631,7 +3602,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             var after = LayoutNow();
             if (_headline is not null && _content.Model.Stale is null)
+            {
                 _headline.Text = HeadlineWords(_content.Model);
+                // the summary entry's spoken name says the headline as now drawn (round 8, F27: a relayout makes it again;
+                // an answer that brings none changes the words in place)
+                if (_items.OfType<SummaryItem>().FirstOrDefault() is { } top && _list.ItemContainerGenerator.ContainerFromItem(top) is W.DependencyObject c)
+                    EntryView.NameSummary(c);
+            }
             if (ResultViewList.Redraws(_entries, after, answered))
             {
                 var on = Within<C.ListBoxItem>(I.Keyboard.FocusedElement as W.DependencyObject)?.DataContext is QuestionItem q ? q.Entry.Key : null;
@@ -3978,7 +3955,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var model = _content.Model;
         _headline = null;            // the entries made again: Details sets it when drawn (review round 3)
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
-        _summarySpoken = () => SummarySpoken(model);
         Chips(Stale);
         Relayout();
         KeepSets(choice);

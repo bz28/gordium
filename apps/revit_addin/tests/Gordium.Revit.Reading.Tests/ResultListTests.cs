@@ -534,7 +534,13 @@ public sealed class ResultListTests
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(view, @"_results\.RowDefinitions\.Add\(new C\.RowDefinition \{ Height = new W\.GridLength\(1, W\.GridUnitType\.Star\) \}\)"));
         Assert.Contains("C.Grid.SetRow(_exportFoot, 2);", view, StringComparison.Ordinal);
         Assert.Contains("_summary = () => Summary(model, parts, stale);", view, StringComparison.Ordinal);
-        Assert.Contains("                case ListSummary:\n                    items.Add(new SummaryItem(this, _summary!, _summarySpoken));", view, StringComparison.Ordinal);
+        Assert.Contains("                case ListSummary:\n                    items.Add(new SummaryItem(this, _summary!));", view, StringComparison.Ordinal);
+        // the summary entry's spoken name is what it draws (round 8, F26-F28), made when it is placed, and again when an
+        // answer changes the headline in place (F27)
+        var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("box.Loaded += (_, _) => NameSummary(box);", list, StringComparison.Ordinal);
+        Assert.Contains("_headline.Text = HeadlineWords(_content.Model);\n                // the summary entry's spoken name says the headline as now drawn", view.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("EntryView.NameSummary(c);", view, StringComparison.Ordinal);
         Assert.DoesNotContain("_results.Children.Add(_summary)", view, StringComparison.Ordinal);
         Assert.Contains("C.Grid.SetRow(tools, 0);", view, StringComparison.Ordinal);
         // the stale banner and the grey state are in the summary (never green: StatusLook.Of(model.StateTone, stale))
