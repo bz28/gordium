@@ -16,6 +16,9 @@ MADE = ["apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_ap
         "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_use_conflict_check_answer.json",
         # the four-unit building with its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
         "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_use_read_check_answer.json",
+        # the twelve-unit building with spot grades round it (make_apartment_answer.py twelve_unit_finished_spots, _plain_spots)
+        "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_finished_spots_check_answer.json",
+        "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_plain_spots_check_answer.json",
         # the pane renders' made-up near-limit readings (make_near_limit_answer.py)
         "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/near_limit_check_answer.json"]
 

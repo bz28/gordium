@@ -56,7 +56,7 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
     plain = start(model, {**facts, "grade_from": "spot", "grade_points": spots})
     assert plain["floors"] and any("not stated as finished" in n for n in plain["notes"]), plain["notes"]
     # round 2: Revit's finished spot grades are markers of their own, not a word on the existing ones
-    assert any(MARKERS in n for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
+    assert any(MARKERS in n and n.endswith(DO) for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
     assert not any("place Gordium's" in n or "GOD-" in n for n in plain["notes"]), plain["notes"]
     stated = start(model, {**facts, "grade_from": "spot", "grade_is": "finished", "grade_points": spots})
     assert stated["floors"] and not any("not stated as finished" in n for n in stated["notes"]), stated["notes"]
@@ -67,18 +67,20 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
                         for n in said), terrain["notes"]
 
 
-MARKERS = "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot " \
-          "grades yet"
+MARKERS = ("Gordium can't tell these spot grades are the finished ground, so ")
+DO = ("in Project details, choose Finished spot grades for Ground from and place those where the ground will be graded "
+      "(Place finished spot grades)")
 
 
 def test_the_advice_says_only_what_the_architect_can_do_today():
     """Round 2: "set Ground from to Finished spot grades" read as relabelling the spots already placed (Revit reads a
     set of finished-grade markers of their own, SiteReader: read.FinishedGrades). Round 4: and nothing in the add-in
     places those markers (only the eval tools make plain ones), so the words say only what is true: never an action
-    the architect can't take, never an issue number."""
+    the architect can't take, never an issue number. GOD-241: since GOD-218 the Setup form's Ground row places those
+    markers, so the words name its button, and say to place new ones, never to relabel the plain ones."""
     from model_measurement.stops import stop
     words = stop("spots_not_finished")
-    assert MARKERS in words
+    assert MARKERS in words and words.endswith(DO)
     for never in ("place Gordium's", "set Gordium: Ground from", "Ground from to", "GOD-"):
         assert never not in words, never
 

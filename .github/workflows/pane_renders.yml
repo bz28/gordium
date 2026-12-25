@@ -60,7 +60,7 @@ jobs:
       # new answer beside the tool. dotnet runs from apps/revit_addin, where it reads global.json (the pinned SDK)
       - name: Make the twelve-unit building's answer while the tool compiles
         run: |
-          python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit twelve_unit_unstated four_unit_use_conflict four_unit_use_read > twelve_unit_answer.log 2>&1 &
+          python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit twelve_unit_unstated four_unit_use_conflict four_unit_use_read twelve_unit_finished_spots twelve_unit_plain_spots > twelve_unit_answer.log 2>&1 &
           twelve=$!
           (cd apps/revit_addin && dotnet build -c Release tools/pane_renders)
           status=0; wait $twelve || status=$?

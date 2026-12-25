@@ -3336,8 +3336,10 @@ def grouped(items: list[dict]) -> list[dict]:
 
 def grade_label(facts: dict) -> str:
     """Where the grade comes from, in words: "4 finished spot grades you placed (your statement of the finished
-    ground)", "6 spot grades (finished)", "terrain (finished)", "flat at
-    elevation 0'-0"", or "not set"."""
+    ground)", "6 spot grades (finished)", "6 spot grades (not stated as finished: height and stories need review)",
+    "terrain (finished)", "flat at elevation 0'-0"", or "not set". It says finished only where the measuring takes the
+    ground as finished (ground_not_finished, GOD-241: Revit's plain spot grades, which send no grade_is, read
+    "(finished)" while their height waited on exactly that)."""
     kind = "existing" if facts.get("grade_is") == "existing" else "finished"
     if facts.get("ground_assumed") == "flat":                 # the MVP's assumption, said wherever the grade is
         fall = facts.get("ground_fall")                       # a lookup found the ground: say plainly how it falls
@@ -3357,7 +3359,9 @@ def grade_label(facts: dict) -> str:
             # default chosen, GOD-218: placing finished spot grades declares the ground clicked the finished ground)
             n = len(points)
             return f"{n} finished spot grade{'' if n == 1 else 's'} you placed (your statement of the finished ground)"
-        source = "terrain" if facts.get("grade_from") == "terrain" else f"{len(points)} spot grades"
+        source = "terrain" if facts.get("grade_from") == "terrain" else f"{len(points)} spot grade{'' if len(points) == 1 else 's'}"
+        if kind == "finished" and _measuring.ground_not_finished(facts):
+            return f"{source} (not stated as finished: height and stories need review)"
         return f"{source} ({kind})"
     if facts.get("ground_is_flat") and facts.get("grade_elevation") is not None:          # (flat: say which kind)
         return f"flat at elevation {feet_inches(facts['grade_elevation'])}" + (" (existing)" if kind == "existing" else "")

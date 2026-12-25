@@ -52,6 +52,13 @@ BUILDINGS = {
     # the checker reads each apartment's use (Other) from its Function and holds the rows on it until the architect
     # confirms; the pane renders draw "Confirm the readings" on such a result's page (render 16u)
     "four_unit_use_read": (REQUEST, ANSWERS / "four_unit_use_read_check_answer.json"),
+    # the twelve-unit building's request with a spot grade 1 ft out from each corner of the building's footprint, as
+    # Place finished spot grades places them, and as plain Spot grades (GOD-241): the pane renders draw the grade line
+    # under Details word for word as the checker says it for each (render 40g)
+    "twelve_unit_finished_spots": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
+                                   ANSWERS / "twelve_unit_apartment_finished_spots_check_answer.json"),
+    "twelve_unit_plain_spots": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
+                                ANSWERS / "twelve_unit_apartment_plain_spots_check_answer.json"),
 }
 
 
@@ -98,8 +105,25 @@ def _unstated(request: dict) -> dict:
     return {**request, "interior": interior}
 
 
+def _spots(source: str):
+    """The change giving the request's grade as a spot grade 1 ft out from each corner of the box round the building's
+    walls, at the lowest wall's foot, from `source` (finished_spots or spot), facts.grade_from with it (as SiteReader
+    sends them)."""
+    def change(request: dict) -> dict:
+        pts = [p for b in request["site"]["buildings"] for f in b.get("faces") or [] for p in f.get("points") or []]
+        if not pts:
+            raise CheckerFailed("the request has no building faces to place spot grades round")
+        xs, ys, z = [p[0] for p in pts], [p[1] for p in pts], min(p[2] for p in pts)
+        corners = [[x, y, z] for x, y in ((min(xs) - 1, min(ys) - 1), (max(xs) + 1, min(ys) - 1),
+                                          (max(xs) + 1, max(ys) + 1), (min(xs) - 1, max(ys) + 1))]
+        return {**request, "site": {**request["site"], "grade": {"source": source, "points": corners}},
+                "facts": {**request.get("facts", {}), "grade_from": source}}
+    return change
+
+
 # a building whose request is a changed copy of another's, by its name: the change
-CHANGES = {"four_unit_use_conflict": _use_conflict, "four_unit_use_read": _use_read, "twelve_unit_unstated": _unstated}
+CHANGES = {"four_unit_use_conflict": _use_conflict, "four_unit_use_read": _use_read, "twelve_unit_unstated": _unstated,
+           "twelve_unit_finished_spots": _spots("finished_spots"), "twelve_unit_plain_spots": _spots("spot")}
 
 
 class CheckerFailed(RuntimeError):

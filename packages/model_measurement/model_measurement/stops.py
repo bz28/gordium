@@ -96,8 +96,9 @@ STOPS = {
                       "No regrading near the house, or set the finished ground",
     "spots_not_finished": "measured from ground not stated as finished (spot grades as they are); the "
                           "code's grade plane is finished ground level (§325-3): Gordium can't tell these spot grades "
-                          "are the finished ground, and the add-in can't place finished spot grades yet, so height "
-                          "and stories need review",
+                          "are the finished ground, so height and stories need review: in Project details, choose "
+                          "Finished spot grades for Ground from and place those where the ground will be graded "
+                          "(Place finished spot grades)",
     # the same for terrain or ground whose source isn't said (facts files, the API): no add-in to name
     "ground_not_stated_finished": "measured from ground not stated as finished (terrain or ground as it is); the "
                                   "code's grade plane is finished ground level (§325-3): Gordium can't tell this "

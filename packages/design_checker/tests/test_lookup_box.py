@@ -1460,3 +1460,28 @@ def test_finished_spot_grades_read_as_the_architects_statement():
     # plain spot grades and terrain keep their own words
     assert present.grade_label({"grade_points": spots, "grade_from": "spot", "grade_is": "finished"}) == "4 spot grades (finished)"
     assert present.grade_label({"grade_points": spots, "grade_from": "terrain"}).startswith("terrain (")
+
+
+def test_the_grade_line_says_finished_only_where_the_measuring_takes_the_ground_as_finished():
+    """GOD-241: Revit's plain spot grades send no grade_is, and the grade line read "6 spot grades (finished)" while
+    their height and stories waited on that very ground not being stated finished (measure.ground_not_finished). For
+    every source, the line claims finished ground exactly when the measuring takes it as finished."""
+    from model_measurement.plugin_measuring import ground_not_finished
+    spots = [[0, 0, 1], [10, 0, 1], [10, 10, 1], [0, 10, 1]]
+    def claims_finished(line):
+        return "(finished)" in line or "your statement of the finished ground" in line
+    cases = [{"grade_points": spots, "grade_from": src, **({"grade_is": gi} if gi else {})}
+             for src in (None, "spot", "finished_spots", "terrain") for gi in (None, "finished", "existing")]
+    cases = [{k: v for k, v in c.items() if v is not None} for c in cases]
+    for facts in cases:
+        line = present.grade_label(facts)
+        assert claims_finished(line) == (ground_not_finished(facts) is None), (facts, line)
+    # the words of each: Revit's plain spot grades, unanswered terrain, and one marker
+    assert present.grade_label({"grade_points": spots, "grade_from": "spot"}) == \
+        "4 spot grades (not stated as finished: height and stories need review)"
+    assert present.grade_label({"grade_points": spots, "grade_from": "terrain"}) == \
+        "terrain (not stated as finished: height and stories need review)"
+    assert present.grade_label({"grade_points": spots[:1], "grade_is": "finished"}) == "1 spot grade (finished)"
+    # no points: flat ground stated says no kind of finished it isn't, and none set says so
+    assert present.grade_label({"ground_is_flat": True, "grade_elevation": 0}) == "flat at elevation 0'-0\""
+    assert present.grade_label({}) == "not set"
