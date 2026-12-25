@@ -582,7 +582,8 @@ get no tick (`rooms: []` is a house not drawn; a missed escape opening or door c
 - **nothing drawn contradicts it** (a conflict, listed first of all in the marking list, and that kind not read: the
   two disagree): a stair for "no stairs" (or `These are all the stairs` No, which says a stair isn't drawn as one); a
   door for "no doors"; a railing on no stair for "no guards" (or `These are all the guards and handrails` No); an
-  element in Ramps for "no ramps". The other kinds have nothing the reader can find (a basement, a patio cover): the
+  element in Ramps, or a ramp family placed in Vertical Circulation (named a ramp, no elevator or lift: the building
+  checklist's own reading, `ChecklistFromModel.IsRampInstance`; GOD-233), for "no ramps". The other kinds have nothing the reader can find (a basement, a patio cover): the
   checker's own refusals still apply (a room within another's height refuses "no sleeping lofts");
 - **nothing could hide one**, each kind's list's own blockers: for stairs, ramps, ship ladders and alternating tread
   devices the stairs' (a generic or in-place family, a stair neither made of components nor read as sketched, a multistory stair, a closed workset, an unloaded or
