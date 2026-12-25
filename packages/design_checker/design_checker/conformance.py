@@ -204,10 +204,27 @@ def spot_grades(scene: dict) -> list[list]:
     return [_shift(p, scene) for p in (scene.get("grade") or {}).get("spots") or []]
 
 
-def facts(scene: dict) -> dict:
-    """The lot facts the architect states for the scene (the same for every host): an R-1b house, the street
-    along the lot's first edge (or the edges `streets` names), the ground flat at `grade.elevation` if given.
-    Spot grades are in the model, not the facts (`grade_from: spot` says to read them)."""
+# The facts a host has no way to state: its recordings are checked without them, and a scene that states one gives
+# that host its own rows (`by_host`, by_host_problems). Revit says its ground only by which of Gordium's markers
+# give it (Project Information's Ground from, Marks.GroundWords: grade_from spot or finished_spots); it has no
+# "No regrading near the house" tick, so it never sends grade_is (ProjectCheck.cs's facts), and its plain Spot
+# grades are ground not stated as finished (§325-3B GRADE PLANE: finished ground level; measure.ground_not_finished).
+UNSENDABLE = {"revit": ("grade_is",)}
+# the statuses a host's own rows may give: a fact it can't state only ever leaves a verdict less known
+CAUTIOUS = ("needs_review", "not_checked")
+
+
+def host_kind(host: str | None) -> str | None:
+    """The host a recording's name stands for: `revit` for revit and for the Revit reader's tests' revit_fake and
+    revit_fake_turned (ConformanceTests.cs), the name up to its first underscore."""
+    return host.split("_")[0] if host else None
+
+
+def facts(scene: dict, host: str | None = None) -> dict:
+    """The lot facts the architect states for the scene (the same for every host, less those the host can't state,
+    UNSENDABLE): an R-1b house, the street along the lot's first edge (or the edges `streets` names), the ground
+    flat at `grade.elevation` if given. Spot grades are in the model, not the facts (`grade_from: spot` says to
+    read them)."""
     rings = lots(scene)
     edges = [[list(rings[0][i]), list(rings[0][(i + 1) % len(rings[0])])] for i in range(len(rings[0]))] if rings else []
     out = {"jurisdiction": plugin_place().jurisdiction, "zone": "R-1b", "use": "one_family_detached",
@@ -221,6 +238,8 @@ def facts(scene: dict) -> dict:
     elif grade.get("spots"):
         out["grade_from"] = "spot"
     out.update(scene.get("facts") or {})
+    for key in UNSENDABLE.get(host_kind(host), ()):
+        out.pop(key, None)
     return out
 
 
@@ -504,12 +523,28 @@ def common_verdicts() -> dict:
     return yaml.safe_load(COMMON.read_text(encoding="utf-8"))["verdicts"]
 
 
-def expected_verdicts(scene: dict, step: str = STEPS[0], placed: bool = False) -> dict:
+def expected_verdicts(scene: dict, step: str = STEPS[0], placed: bool = False, host: str | None = None) -> dict:
     """The scene's hand-worked verdicts. `placed`: for a host that says where each left-out object stands
     (left_out[].outline, protocol 1.4), with the rows that then change (the scene's `placed`: a yard an object stands
-    clear of no longer waits on it)."""
+    clear of no longer waits on it). `host`: with the rows that change for a host that can't state one of the
+    scene's facts (the step's `by_host`, UNSENDABLE)."""
     at = scene if step == STEPS[0] else scene["then"]
-    return {**common_verdicts(), **at["expected"], **((at.get("placed") or {}) if placed else {})}
+    return {**common_verdicts(), **at["expected"], **((at.get("placed") or {}) if placed else {}),
+            **((at.get("by_host") or {}).get(host_kind(host)) or {})}
+
+
+def by_host_problems(scene: dict) -> list[str]:
+    """A host's own rows (`by_host`) only where the scene states a fact that host can't (UNSENDABLE), and only ever
+    more cautious (CAUTIOUS): never a way round a host that gets a verdict wrong."""
+    stated = scene.get("facts") or {}
+    out = []
+    for at in (scene, scene.get("then") or {}):
+        for host, rows in (at.get("by_host") or {}).items():
+            if not set(UNSENDABLE.get(host, ())) & set(stated):
+                out.append(f"{scene.get('name')}: by_host rows for {host}, which can state every fact the scene states")
+            out += [f"{scene.get('name')}: by_host row {k} for {host} is {v}, kinder than a fact left out can make it"
+                    for k, v in sorted((rows or {}).items()) if v not in CAUTIOUS]
+    return out
 
 
 def placed(doc: dict) -> bool:
@@ -565,18 +600,21 @@ def verdict_differences(got: dict, want: dict) -> list[str]:
     return out
 
 
-def conformance(scene: dict, doc: dict, ids: dict | None = None, step: str = STEPS[0]) -> list[str]:
-    """Every reason a host's description of the scene (at that step) fails the suite: [] when it passes."""
+def conformance(scene: dict, doc: dict, ids: dict | None = None, step: str = STEPS[0],
+                host: str | None = None) -> list[str]:
+    """Every reason a host's description of the scene (at that step) fails the suite: [] when it passes. `host`:
+    checked with the facts that host can state (UNSENDABLE) and its own rows (`by_host`)."""
     out = differences(doc, expected_site(scene, step), ids,
                       list(lot_arcs(scene).values()) if has_model(scene) else [])
     if any(d.startswith("not a valid description") for d in out):
         return out
     out += outline_differences(scene, doc, ids, step)
     try:
-        got = verdicts(doc, facts(scene))
+        got = verdicts(doc, facts(scene, host))
     except (SiteRefused, ValueError) as e:
         return out + [f"check_site refused it: {e}"]
-    return out + [f"verdict {d}" for d in verdict_differences(got, expected_verdicts(scene, step, placed(doc)))]
+    want = expected_verdicts(scene, step, placed(doc), host)
+    return out + by_host_problems(scene) + [f"verdict {d}" for d in verdict_differences(got, want)]
 
 
 # ---- recordings: a host's descriptions, recorded on its own machine ---------------------------------------------
@@ -622,7 +660,7 @@ def recording_problems(host: str, name: str, rec: dict, every: dict) -> list[str
         out.append(f"{host}/{name}: steps {sorted(rec['steps'])}, expected {sorted(steps(scene))}")
     for step, doc in rec["steps"].items():
         if step in steps(scene):
-            out += [f"{host}/{name} {step}: {d}" for d in conformance(scene, doc, ids, step)]
+            out += [f"{host}/{name} {step}: {d}" for d in conformance(scene, doc, ids, step, host)]
     return out
 
 
