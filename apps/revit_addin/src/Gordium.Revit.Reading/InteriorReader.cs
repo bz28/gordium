@@ -1964,7 +1964,7 @@ public static class InteriorReader
                                        .Select(r => r.UniqueId).ToList();
             return maybe.Count == 0 ? null
                 : $"Revit puts it in {named}, but {string.Join(" and ", maybe.Select(roomName))} may stand beside it too: " +
-                  $"{string.Join(" and ", maybe.Select(r => $"{roomName(r)}'s"))} outline on the plan isn't read, so which room it is " +
+                  $"{string.Join(" and ", maybe.Select(r => $"{roomName(r)}'s"))} {(maybe.Count == 1 ? "outline on the plan isn't" : "outlines on the plan aren't")} read, so which room it is " +
                   "the escape opening of isn't known";
         }
         if (!rec.HostIsWall)

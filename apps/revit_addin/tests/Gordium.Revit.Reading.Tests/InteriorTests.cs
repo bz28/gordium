@@ -638,13 +638,18 @@ public sealed class InteriorTests
 
     /// <summary>Review round 2: a room across the window's wall (a sunroom) whose piece along its face is bounded by
     /// something else (a room separation line on the face, a finish wall joined to it), its outline read or not,
-    /// leaves the window no room: any piece of its boundary near the window counts, whatever bounds it there.</summary>
+    /// leaves the window no room: its face piece, straight, near the window counts, whatever bounds it there (unread
+    /// by a second loop outside its outline, every piece straight, so only the face piece can count). One 3 ft off
+    /// the wall's outer face, far past its inner one, or past the window's end along it, changes nothing (round 3: the box was unpinned).</summary>
     [Theory]
-    [InlineData("separation-0-porch", false)]
-    [InlineData("separation-0-porch", true)]
-    [InlineData("finish-wall-1", true)]
-    [InlineData("wall-0-ymin", true)]
-    public void A_room_across_the_wall_leaves_the_window_no_room(string faceBy, bool unread)
+    [InlineData("separation-0-porch", false, 0.0, 0.0)]
+    [InlineData("separation-0-porch", true, 0.0, 0.0)]
+    [InlineData("finish-wall-1", true, 0.0, 0.0)]
+    [InlineData("wall-0-ymin", true, 0.0, 0.0)]
+    [InlineData("separation-0-porch", true, -3.0, 0.0)]
+    [InlineData("separation-0-porch", true, 0.0, 5.0)]
+    [InlineData("separation-0-porch", true, 80.0, 0.0)]
+    public void A_room_across_the_wall_leaves_the_window_no_room(string faceBy, bool unread, double dy, double dx)
     {
         var house = FakeHouse.Draw("1_ranch_compliant");
         var f = house.Fake;
@@ -659,11 +664,19 @@ public sealed class InteriorTests
         house.Rooms.Add(new RoomRecord
         {
             UniqueId = uid, Level = "Level 0", LevelElevation = f.Place(0, 0, 0).Z, BaseOffset = 0,
-            Boundary = [[Seg(3, -6, 9, -6, "porch-wall-s", !unread), Seg(9, -6, 9, -0.5, "porch-wall-e"),
-                         Seg(9, -0.5, 3, -0.5, faceBy), Seg(3, -0.5, 3, -6, "porch-wall-w")]],
+            Boundary = [[Seg(3 + dx, -6 + dy, 9 + dx, -6 + dy, "porch-wall-s"), Seg(9 + dx, -6 + dy, 9 + dx, -0.5 + dy, "porch-wall-e"),
+                         Seg(9 + dx, -0.5 + dy, 3 + dx, -0.5 + dy, faceBy), Seg(3 + dx, -0.5 + dy, 3 + dx, -6 + dy, "porch-wall-w")],
+                        .. (unread ? new[] { new List<BoundarySegmentRecord> { Seg(60, -60, 62, -60, "far"), Seg(62, -60, 62, -62, "far"),
+                                                                             Seg(62, -62, 60, -62, "far"), Seg(60, -62, 60, -60, "far") } }
+                                   : [])],
             Inside = [], Under = [], Over = [],
         });
         var w1 = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        if (dx != 0 || dy != 0)
+        {
+            Assert.Equal(FakeHouse.Uid("bed1"), w1["room"]?.GetValue<string>());
+            return;
+        }
         Assert.Null(w1["room"]);
         Assert.Contains("Sunroom", w1["room_unsure"]!.GetValue<string>());
     }
@@ -683,7 +696,7 @@ public sealed class InteriorTests
         house.Rooms[i] = house.Rooms[i] with { Boundary = [house.Rooms[i].Boundary![0], far] };
         var read = InteriorReader.Read(house.Model());
         Assert.Equal(FakeHouse.Uid("bed1"), Opening(read, "w1")!["room"]?.GetValue<string>());
-        // its own window, in its stretch of the wall, has no room (its outline unread)
+        // its own window has no room: Revit's room, its outline unread
         Assert.Null(Opening(read, "w2")!["room"]);
     }
 
