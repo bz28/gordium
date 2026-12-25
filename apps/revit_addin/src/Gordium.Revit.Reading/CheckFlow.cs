@@ -567,6 +567,11 @@ public static class CheckWords
             return at;
         if (!change.Compared)
             return $"{at} · the model changed while it ran";
+        // only a law that didn't run (or ran this time but not last): its words, then what the rest did, as below with
+        // "other" (#699 round 2: "Egress … didn't run" alone dropped "1 result says something new")
+        if (change.Rows.Count == 0 && PaneWords.LawsWords(change.NotRun, change.RanAgain) is { Length: > 0 } laws)
+            return $"{at} · {laws} · " + (change.Said == 0 ? "no other result changed"
+                : $"no other verdict changed · {(change.Said == 1 ? "1 result says" : $"{change.Said} results say")} something new");
         if (PaneWords.ChangeTally(change) is { Length: > 0 } tally)
             return $"{at} · {tally}";
         return change.Said == 0 ? $"{at} · no result changed"
