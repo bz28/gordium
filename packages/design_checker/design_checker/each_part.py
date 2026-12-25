@@ -189,9 +189,10 @@ def _readings_of(rows) -> dict:
     # said; what is left between them is kept whole, each piece once (round 4; round 5: a reading never said twice)
     for a in rows:
         reason = a.get("reason") if a.get("outcome") == "needs_review" else None
-        if isinstance(reason, str) and reason.startswith(ON_A_READING):
+        lead = next((p for p in parts.READING_REASONS if isinstance(reason, str) and reason.startswith(p)), None)
+        if lead is not None:
             said = out.setdefault("confirm", [])
-            for c in parts.not_yet_said(reason[len(ON_A_READING):], said):
+            for c in parts.not_yet_said(reason[len(lead):], said):
                 if c not in said:
                     said.append(c)
     return {k: v for k, v in out.items() if v}
