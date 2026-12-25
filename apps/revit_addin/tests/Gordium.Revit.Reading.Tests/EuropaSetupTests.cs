@@ -188,7 +188,7 @@ public sealed class EuropaSetupTests
         Assert.True(view.IndexOf("case FieldKind.Choice when f.Many:", StringComparison.Ordinal) < view.IndexOf("case FieldKind.Choice:", StringComparison.Ordinal),
                     "the groups' case comes before the dropdown's");
         var ticks = Method(view, "internal static C.Grid GroupTicks(");
-        Assert.Contains("new C.CheckBox", ticks, StringComparison.Ordinal);
+        Assert.Contains("new ClickTick", ticks, StringComparison.Ordinal);
         Assert.Contains("var now = OccupancyGroupWords.Join(ticked);", ticks, StringComparison.Ordinal);
         Assert.Contains("choose(box, now);", ticks, StringComparison.Ordinal);
         Assert.Contains("NoGroups", ticks, StringComparison.Ordinal);

@@ -149,6 +149,43 @@ def test_an_offset_at_a_lines_start_keeps_that_line(tmp_path):
     assert tool.first_line(log, "x", "check_project", 0)["n"] == 1
 
 
+def test_an_offset_from_before_the_log_rolled_over_reads_on_from_the_previous_file(tmp_path):
+    """GOD-187: the add-in rolls the log over at its cap (results.previous.jsonl). An offset taken before a roll is
+    past the new log's end: the previous file is read from it, then the whole log, so no pass's line is lost."""
+    log = tmp_path / "results.jsonl"
+    before = [{"what": "set_marks", "pad": "p" * 100}, {"what": "check_project", "file": "C:/t/x_2027.rvt", "n": 1}]
+    text = "".join(json.dumps(x) + "\n" for x in before)
+    (tmp_path / "results.previous.jsonl").write_text(text, encoding="utf-8", newline="\n")
+    log.write_text(json.dumps({"what": "check_project", "file": "C:/t/x_2027.rvt", "n": 2}) + "\n", encoding="utf-8",
+                   newline="\n")
+    start = len((json.dumps(before[0]) + "\n").encode("utf-8"))
+    assert start > log.stat().st_size
+    assert [e.get("n") for e in tool.entries(log, start)] == [1, 2]
+    assert tool.first_line(log, "x", "check_project", start)["n"] == 1
+    assert [e["n"] for e in tool.entries(log, 0)] == [2]                 # no offset: the log alone, as before
+
+
+def test_record_reads_the_answer_from_the_file_the_line_names(tmp_path):
+    """GOD-187: the add-in keeps a check's whole answer in a file beside its workbook (the last 5 checks'), the line
+    naming it (answer_file); the line's own answer is read only when it has no file. A file pruned since is refused,
+    saying why, never read as no answer."""
+    answer = {"which_code": {"code": "building_code", "why": "w"}, "summary": {"state": "review", "text": "t"},
+              "egress": {"rows": [{"rule": "r", "outcome": "needs_review"}], "results": {"r": "needs_review"}}}
+    kept = tmp_path / "check_1.answer.json"
+    kept.write_text(json.dumps({"result": answer}), encoding="utf-8")
+    entry = {"what": "check_project", "file": "C:/t/x_2027.rvt", "read_s": 1.0,
+             "request": json.dumps({"site": {}, "facts": {}, "interior": {}}), "answer_file": str(kept)}
+    out = tmp_path / "out"
+    out.mkdir()
+    other = json.loads(json.dumps(answer)); other["egress"]["rows"][0]["outcome"] = "pass"
+    with pytest.raises(SystemExit, match="differs"):                   # the file's answer is what is compared
+        tool.record(entry, "after_setup", out, replay=lambda request: other)
+    assert tool.record(entry, "after_setup", out, replay=lambda request: answer)
+    kept.unlink()
+    with pytest.raises(SystemExit, match="answer file is gone.*last 5 checks"):
+        tool.record(entry, "after_setup", out, replay=lambda request: answer)
+
+
 def test_a_replay_that_differs_writes_nothing(tmp_path):
     """Review round 4: extract wrote the request and the read record before comparing the replay with Revit's answer.
     A replay that differs now writes no file; one that matches writes all three."""

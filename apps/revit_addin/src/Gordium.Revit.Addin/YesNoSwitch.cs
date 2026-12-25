@@ -103,8 +103,20 @@ internal static class YesNoSwitch
     /// <param name="choose">A side chosen: the side's control (kept where it is on screen) and its value.</param>
     /// <param name="forget">The architect's unsaved choice taken back (SetupDraft.Forget).</param>
     /// <param name="stretch">Fill the width (a required fact's own row), else as narrow as its words, on the right.</param>
+    /// <param name="current">The draft's choice as it is now, read after each tap (GOD-52: the form is drawn again only
+    /// after the pane shows the tap, so the switch shows what the draft holds at once, never what it guessed); null: the
+    /// value the tap chose (the form drawn again at once, as before).</param>
+    /// <param name="changed">Called after each tap with the choice now held, once the switch shows it.</param>
     internal static C.Border Make(string name, IReadOnlyList<FieldChoice> choices, string? chosen, string? held,
-                                  Action<W.FrameworkElement, string> choose, Action<W.FrameworkElement> forget, bool stretch)
+                                  Action<W.FrameworkElement, string> choose, Action<W.FrameworkElement> forget, bool stretch,
+                                  Func<string?>? current = null, Action<string?>? changed = null) =>
+        Built(name, choices, chosen, held, choose, forget, stretch, current, changed).Frame;
+
+    /// <summary><see cref="Make"/>'s switch, with what sets it to a choice held now (the sides, their hover words and the
+    /// switch's status, as the form drawn again would make them: GOD-52).</summary>
+    private static (C.Border Frame, Action<string?> Set) Built(string name, IReadOnlyList<FieldChoice> choices, string? chosen, string? held,
+                                                               Action<W.FrameworkElement, string> choose, Action<W.FrameworkElement> forget, bool stretch,
+                                                               Func<string?>? current, Action<string?>? changed)
     {
         ArgumentNullException.ThrowIfNull(choices);
         ArgumentNullException.ThrowIfNull(choose);
@@ -115,6 +127,7 @@ internal static class YesNoSwitch
         var sideHeld = YesNoSwitchState.HeldSide(choices, held);
         var words = YesNoAnswer.Words(chosen, sideHeld, LabelOf);
         var grid = new C.Grid();
+        C.Border frame = null!;                               // made below, once its sides are (Set reads it)
         // the selected side in the panel's selected fill and accent outline (the ToggleButton style), never in heavier
         // type: a side that grew on a tap would move the one beside it from under the pointer
         var sides = new List<(C.Primitives.ToggleButton Button, string Value)>();
@@ -149,19 +162,23 @@ internal static class YesNoSwitch
             side.Click += (_, _) =>
             {
                 // a side never flips itself (Side.OnToggle): it shows what the tap means, so nothing on screen ever shows
-                // an answer the draft doesn't hold, even before the form is drawn again
+                // an answer the draft doesn't hold, even before the form is drawn again; then what the draft holds now
+                // (GOD-52: the form is drawn again after the pane shows this, and a second tap before it reads the
+                // switch as it is now, never as it was drawn)
                 switch (YesNoAnswer.Tap(chosen, held, value))
                 {
                     case YesNoTap.Choose:
                         Show(value);
                         choose(side, value);
+                        Set(current is null ? value : current());
                         break;
                     case YesNoTap.Forget:
                         Show(held);
                         forget(side);
+                        Set(current is null ? null : current());
                         break;
                     default:
-                        Show(selected);                       // saved: kept as it is
+                        Show(YesNoAnswer.Selected(chosen, held));    // saved: kept as it is
                         break;
                 }
             };
@@ -169,7 +186,7 @@ internal static class YesNoSwitch
             grid.Children.Add(side);
             sides.Add((side, value));
         }
-        var frame = new C.Border
+        frame = new C.Border
         {
             Child = grid, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(6), Tag = Tag,
             Margin = new W.Thickness(0, 4, 0, 0), ToolTip = words,
@@ -179,7 +196,24 @@ internal static class YesNoSwitch
         W.Automation.AutomationProperties.SetName(frame, name);
         W.Automation.AutomationProperties.SetHelpText(frame, words);
         W.Automation.AutomationProperties.SetItemStatus(frame, YesNoSwitchState.Status(choices, chosen, held));
-        return frame;
+        // the switch set to the choice held now: what the form drawn again would show (its sides, their hover words, its
+        // status), then the caller told (GOD-52)
+        void Set(string? now)
+        {
+            chosen = now;
+            Show(YesNoAnswer.Selected(now, held));
+            foreach (var (b, v) in sides)
+            {
+                b.ToolTip = YesNoSwitchState.SideWords(now, sideHeld, v, LabelOf);
+                W.Automation.AutomationProperties.SetHelpText(b, (string)b.ToolTip);
+            }
+            var said = YesNoAnswer.Words(now, sideHeld, LabelOf);
+            frame.ToolTip = said;
+            W.Automation.AutomationProperties.SetHelpText(frame, said);
+            W.Automation.AutomationProperties.SetItemStatus(frame, YesNoSwitchState.Status(choices, now, held));
+            changed?.Invoke(now);
+        }
+        return (frame, Set);
     }
 
     /// <summary>A yes/no question's No | Yes switch where it is one line among others (Setup's optional facts, the results
@@ -193,11 +227,23 @@ internal static class YesNoSwitch
     /// <param name="held">What Project Information holds now, as one of the choices, or null (blank).</param>
     /// <param name="choose">A side chosen: the side's control (kept where it is on screen) and its value.</param>
     /// <param name="forget">The unsaved choice dropped; passed the side to keep the keyboard on (the arrow goes away).</param>
+    /// <param name="current">The draft's choice as it is now (<see cref="Make"/>'s): with it, a tap shows at once on the
+    /// switch and its undo arrow, before the form is drawn again (GOD-52).</param>
+    /// <param name="changed">Called after each tap (a side, or the arrow), once the switch and its arrow show it.</param>
     internal static C.StackPanel Answer(string name, IReadOnlyList<FieldChoice> choices, string? chosen, string? held,
-                                        Action<W.FrameworkElement, string> choose, Action<W.FrameworkElement> forget)
+                                        Action<W.FrameworkElement, string> choose, Action<W.FrameworkElement> forget,
+                                        Func<string?>? current = null, Action? changed = null)
     {
         ArgumentNullException.ThrowIfNull(forget);
-        var frame = Make(name, YesNoSwitchState.Sides(choices), chosen, held, choose, forget, stretch: false);
+        C.Button undo = null!;                               // made below (the switch's tap shows or hides it)
+        var canUndo = YesNoSwitchState.CanUndo(chosen, held);
+        void Changed(string? now)
+        {
+            canUndo = YesNoSwitchState.CanUndo(now, held);
+            undo.Visibility = canUndo ? W.Visibility.Visible : W.Visibility.Hidden;
+            changed?.Invoke();
+        }
+        var (frame, set) = Built(name, YesNoSwitchState.Sides(choices), chosen, held, choose, forget, stretch: false, current, Changed);
         frame.Margin = new W.Thickness(0);
         frame.VerticalAlignment = W.VerticalAlignment.Center;
         var row = new C.StackPanel
@@ -218,8 +264,7 @@ internal static class YesNoSwitch
         // its place kept while hidden (nothing unsaved to undo), so the switch never moves when it comes or goes, in a
         // row held to the right (Setup) or to the left (the questions) alike; 2 px from the switch, whose frame and side
         // margin add 3 more, so the arrow reads as the switch's own while the title beside it keeps its width (03f)
-        var canUndo = YesNoSwitchState.CanUndo(chosen, held);
-        var undo = new C.Button
+        undo = new C.Button
         {
             Content = arrow, Tag = UndoTag, ToolTip = words, Padding = new W.Thickness(UndoPad), Margin = new W.Thickness(0, 0, 2, 0),
             BorderThickness = new W.Thickness(0), Background = M.Brushes.Transparent, VerticalAlignment = W.VerticalAlignment.Center,
@@ -239,6 +284,7 @@ internal static class YesNoSwitch
             var side = Sides(frame).FirstOrDefault(b => b.IsChecked == true) ?? Sides(frame).First();
             side.Focus();
             forget(side);
+            set(current is null ? null : current());           // the switch and the arrow at once (GOD-52)
         };
         row.Children.Add(undo);
         row.Children.Add(frame);
@@ -250,7 +296,7 @@ internal static class YesNoSwitch
     /// (Space, Enter) or a screen reader: its automation peer's Toggle presses it as a click does (review of #617: a
     /// screen reader's Toggle flipped IsChecked with no Click, so the pane showed an answer it wouldn't save, or hid one
     /// it would, and the switch's status went stale).</summary>
-    internal sealed class Side : C.Primitives.ToggleButton
+    internal sealed class Side : C.Primitives.ToggleButton, IPressesAsClick
     {
         internal Side() => SetResourceReference(StyleProperty, typeof(C.Primitives.ToggleButton));   // the panel's ToggleButton style
 
