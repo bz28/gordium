@@ -1089,31 +1089,80 @@ internal static class SetupRun
                 .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
         }
         uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
-        var zoomed = false;
-        if (plan is not null)
-        {
-            var points = here.Select(r => (r.Location as LocationPoint)?.Point)
-                .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
-            try
-            {
-                if (points.Count > 0 && uidoc.GetOpenUIViews().FirstOrDefault(v => v.ViewId == plan.Id) is { } view)
-                {
-                    var m = RoomsZoomMargin;
-                    view.ZoomAndCenterRectangle(new XYZ(points.Min(p => p.X) - m, points.Min(p => p.Y) - m, points[0].Z),
-                                                new XYZ(points.Max(p => p.X) + m, points.Max(p => p.Y) + m, points[0].Z));
-                    zoomed = true;
-                }
-            }
-            catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
-            {
-                // Revit wouldn't zoom: the selection stands, and the line says so (never that no plan opened)
-            }
-        }
+        var points = here.Select(r => (r.Location as LocationPoint)?.Point)
+            .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
         var opened = PropertiesShown(ui);
         var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
         var drawn = plan is not null && Draws(plan);
-        done(new RoomsShown(rooms.Count, here.Count, here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id)), name, plan is not null, zoomed, opened, drawn));
+        var tagged = here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id));
+        void Say(bool zoomed) => done(new RoomsShown(rooms.Count, here.Count, tagged, name, plan is not null, zoomed, opened, drawn));
+        if (plan is null || points.Count == 0)
+        {
+            Say(false);
+            return;
+        }
+        var m = RoomsZoomMargin;
+        ZoomThenSay(ui, uidoc, plan.Id, new XYZ(points.Min(p => p.X) - m, points.Min(p => p.Y) - m, points[0].Z),
+                    new XYZ(points.Max(p => p.X) + m, points.Max(p => p.Y) + m, points[0].Z), Say);
     });
+
+    /// <summary>How many of Revit's idle passes the rooms' zoom is checked over before the line is said: the first zooms
+    /// again where the zoom didn't hold, the second reads it (GOD-236).</summary>
+    internal const int ZoomPasses = 2;
+
+    /// <summary>The plan zoomed to the box, and <paramref name="said"/> told whether it holds. A plan opened in the same
+    /// call as the zoom takes Revit's own saved zoom after it (live eval of #719, 2026-12-25, session 7: 2 of 2 tries; a
+    /// second press zoomed), so the zoom is tried now, then on Revit's next idle pass again where it didn't hold, and the
+    /// view's corners read on the pass after (ShowView.ZoomHolds): the line says zoomed only when they hold the box.</summary>
+    private static void ZoomThenSay(UIApplication ui, UIDocument uidoc, ElementId planId, XYZ lo, XYZ hi, Action<bool> said)
+    {
+        UIView? View() => uidoc.GetOpenUIViews().FirstOrDefault(v => v.ViewId == planId);
+        bool Holds() => View()?.GetZoomCorners() is { Count: >= 2 } c
+                        && ShowView.ZoomHolds(lo.X, lo.Y, hi.X, hi.Y, c[0].X, c[0].Y, c[1].X, c[1].Y);
+        void Zoom() => View()?.ZoomAndCenterRectangle(lo, hi);
+        try
+        {
+            Zoom();
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            // Revit wouldn't zoom now: tried again on the next pass
+        }
+        var pass = 0;
+        void OnIdle(object? sender, Autodesk.Revit.UI.Events.IdlingEventArgs e)
+        {
+            bool? zoomed = null;
+            try
+            {
+                pass++;
+                if (pass < ZoomPasses)
+                {
+                    if (!Holds())
+                        Zoom();
+                    e.SetRaiseWithoutDelay();
+                }
+                else
+                    zoomed = Holds();
+            }
+            catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+            {
+                zoomed = false;               // the view closed, or Revit wouldn't read it: never said zoomed
+            }
+            if (zoomed is { } z)
+            {
+                ui.Idling -= OnIdle;
+                try
+                {
+                    said(z);
+                }
+                catch (Exception x)           // never out of Revit's Idling event (as App.OnIdling)
+                {
+                    Trial.Log("show_rooms_failed", new Dictionary<string, object?> { ["error"] = x.Message });
+                }
+            }
+        }
+        ui.Idling += OnIdle;
+    }
 
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
     /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and

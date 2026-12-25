@@ -44,6 +44,30 @@ public static class ShowView
         return (active is not null && draws(active) ? active : null) ?? plans.FirstOrDefault(draws) ?? active ?? plans.FirstOrDefault();
     }
 
+    /// <summary>How much wider than the box asked for a zoom may be, on the box's tighter side, and still be the box: Revit
+    /// fits the box to the view's shape, so one side matches it and the other may be far wider (GOD-236).</summary>
+    public const double ZoomSlack = 1.5;
+
+    /// <summary>How far (ft) the zoom's corners may fall inside the box asked for and still hold it (Revit rounds them).</summary>
+    public const double ZoomTolerance = 1.0;
+
+    /// <summary>Whether a view zoomed to corners (<paramref name="zx0"/>, <paramref name="zy0"/>)-(<paramref name="zx1"/>,
+    /// <paramref name="zy1"/>) shows the box (<paramref name="x0"/>, <paramref name="y0"/>)-(<paramref name="x1"/>,
+    /// <paramref name="y1"/>) asked for: it holds the whole box, and on the box's tighter side it is no more than
+    /// <see cref="ZoomSlack"/> times as wide. A plan opened in the same call as the zoom takes its own saved zoom after it
+    /// (live eval of #719, 2026-12-25): its corners then hold far more than the box, and the line never says zoomed.</summary>
+    public static bool ZoomHolds(double x0, double y0, double x1, double y1, double zx0, double zy0, double zx1, double zy1)
+    {
+        double[] all = [x0, y0, x1, y1, zx0, zy0, zx1, zy1];
+        if (all.Any(v => !double.IsFinite(v)))
+            return false;
+        var (bx0, bx1, by0, by1) = (Math.Min(x0, x1), Math.Max(x0, x1), Math.Min(y0, y1), Math.Max(y0, y1));
+        var (vx0, vx1, vy0, vy1) = (Math.Min(zx0, zx1), Math.Max(zx0, zx1), Math.Min(zy0, zy1), Math.Max(zy0, zy1));
+        var holds = vx0 <= bx0 + ZoomTolerance && vy0 <= by0 + ZoomTolerance && vx1 >= bx1 - ZoomTolerance && vy1 >= by1 - ZoomTolerance;
+        var tight = Math.Min((vx1 - vx0) / Math.Max(bx1 - bx0, ZoomTolerance), (vy1 - vy0) / Math.Max(by1 - by0, ZoomTolerance));
+        return holds && tight <= ZoomSlack;
+    }
+
     /// <summary>The views to try, in order, when the active view shows none of the elements: the floor plans of
     /// <paramref name="level"/> (none when it is null), then the 3D views that aren't perspective, Revit's own
     /// <see cref="Default3D"/> first, each kind by name then id. Every other view is left out.</summary>

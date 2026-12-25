@@ -84,11 +84,11 @@ public class RoomsNotReadTests
         // several: "where they are", "their phase", the other levels after the plan's (cold review 4 of #719)
         Assert.Equal("Selected 2 rooms and zoomed to where they are placed on Level 1, but the plan opened doesn't draw them (their phase may differ). See them in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", true, true, false, false), 0));
-        Assert.Equal("Selected 3 rooms and zoomed to where the 2 on Level 1 are placed, but the plan opened doesn't draw them (their phase may differ). 1 room is on another level. See them all in Properties.",
+        Assert.Equal("Selected 3 rooms and zoomed to where the 2 on Level 1 are placed, but the plan opened doesn't draw them (their phase may differ). 1 room is on another level. See all 3 in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 2, 0, "Level 1", true, true, false, false), 0));
         // all the selected are in Properties, those on other levels too; a level with no name: "the plan of its level"
         // (wording skeptic of #719)
-        Assert.Equal("Selected 2 rooms and zoomed to where the one on Level 1 is placed, but the plan opened doesn't draw it (its phase may differ). 1 room is on another level. See them all in Properties.",
+        Assert.Equal("Selected 2 rooms and zoomed to where the one on Level 1 is placed, but the plan opened doesn't draw it (its phase may differ). 1 room is on another level. See all 2 in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 1, 0, "Level 1", true, true, false, false), 0));
         Assert.Equal("Selected 1 room and zoomed to where it is placed, but the plan opened doesn't draw it (its phase may differ). See it in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(1, 1, 0, null, true, true, false, false), 0));
@@ -96,13 +96,13 @@ public class RoomsNotReadTests
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, null, true, false, false, true), 0));
         // some on other levels, no level name: the level the ones on the plan are on, those zoomed to named, all in
         // Properties (wording skeptic 2 of #719)
-        Assert.Equal("Selected 2 rooms and opened a plan of the level where one of them is, but Revit couldn't zoom to that one. 1 room is on another level. See them all in Properties.",
+        Assert.Equal("Selected 2 rooms and opened a plan of the level where one of them is, but Revit couldn't zoom to that one. 1 room is on another level. See all 2 in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 1, 0, null, true, false, false, true), 0));
-        Assert.Equal("Selected 3 rooms and opened a plan of the level where 2 of them are, but Revit couldn't zoom to those 2. 1 room is on another level. See them all in Properties.",
+        Assert.Equal("Selected 3 rooms and opened a plan of the level where 2 of them are, but Revit couldn't zoom to those 2. 1 room is on another level. See all 3 in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 2, 0, null, true, false, false, true), 0));
-        Assert.Equal("Selected 3 rooms and zoomed to where 2 of them are placed, but the plan opened doesn't draw them (their phase may differ). 1 room is on another level. See them all in Properties.",
+        Assert.Equal("Selected 3 rooms and zoomed to where 2 of them are placed, but the plan opened doesn't draw them (their phase may differ). 1 room is on another level. See all 3 in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 2, 0, null, true, true, false, false), 0));
-        Assert.Equal("Selected 5 rooms and zoomed to where the 3 on Level 1 are placed, but the plan opened doesn't draw them (their phase may differ). 2 rooms are on other levels. See them all in Properties.",
+        Assert.Equal("Selected 5 rooms and zoomed to where the 3 on Level 1 are placed, but the plan opened doesn't draw them (their phase may differ). 2 rooms are on other levels. See all 5 in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(5, 3, 0, "Level 1", true, true, false, false), 0));
         Assert.Equal("Selected 2 rooms; no plan of their level could be opened. See them in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", false, false, false, true), 0));

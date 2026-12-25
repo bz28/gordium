@@ -60,6 +60,19 @@ public sealed class ShowViewTests
         Assert.True((pick ?? "") == picked, why);
     }
 
+    /// <summary>The rooms' zoom is said only where the view's corners hold the box asked for (live eval of #719, session
+    /// 7: a plan opened in the same call took its own saved zoom, and the line said zoomed).</summary>
+    [Theory]
+    [InlineData("exactly the box", 0, 0, 20, 10, true)]
+    [InlineData("the box fitted to a wide view: one side matches, the other wider", -15, 0, 35, 10, true)]
+    [InlineData("rounded a little inside the box", 0.5, 0.5, 19.5, 9.5, true)]
+    [InlineData("the plan's own saved zoom: the whole floor", -200, -150, 220, 160, false)]
+    [InlineData("moved off the box", 30, 0, 50, 10, false)]
+    [InlineData("zoomed in closer than the box", 5, 2, 15, 8, false)]
+    [InlineData("not read", double.NaN, 0, 20, 10, false)]
+    public void The_rooms_zoom_holds_only_where_the_view_shows_the_box(string why, double zx0, double zy0, double zx1, double zy1, bool holds) =>
+        Assert.True(ZoomHolds(0, 0, 20, 10, zx0, zy0, zx1, zy1) == holds, why);
+
     /// <summary>The add-in opens the plan <see cref="Pick{T}"/> chooses.</summary>
     [Fact]
     public void The_rooms_show_opens_the_plan_pick_chooses()
