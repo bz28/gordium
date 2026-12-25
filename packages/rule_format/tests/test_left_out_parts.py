@@ -60,6 +60,15 @@ def test_the_rooms_keep_their_own_rows():
 def test_without_a_room_kind_it_is_checked_as_any_part_in_its_words():
     rows = parts.rows(FLAT, {"emergency_escape_opening": [_stand_in()]}, {"occupancy_group": "R-3"}, ALLOWED)
     assert [(r["outcome"], r["reason"]) for r in rows] == [("needs_review", WORDS)]
+    # never a pass or a fail on figures nobody measured (review round 1: a fail proved whatever the figure is, or one
+    # given, came through as a fail on the stand-in), and not applicable where the rule isn't the building's
+    never = {**FLAT, "check": "opening_net_clear_area >= 5.7 and opening_net_clear_area < 0"}
+    for rule, measures in ((never, {}), (FLAT, {"opening_net_clear_area": 1}), (FLAT, {"opening_net_clear_area": 9})):
+        rows = parts.rows(rule, {"emergency_escape_opening": [_stand_in(measures=measures)]}, {"occupancy_group": "R-3"},
+                          ALLOWED)
+        assert [(r["outcome"], r["reason"]) for r in rows] == [("needs_review", WORDS)], (rule["check"], measures)
+    rows = parts.rows(FLAT, {"emergency_escape_opening": [_stand_in()]}, {"occupancy_group": "B"}, ALLOWED)
+    assert [r["outcome"] for r in rows] == ["not_applicable"]
 
 
 def test_a_part_said_within_a_room_is_that_rooms():

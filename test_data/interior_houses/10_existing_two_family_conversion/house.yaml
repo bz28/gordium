@@ -19,7 +19,7 @@ building:
   change_of_occupancy: true
   bed_and_breakfast: false
   separate_means_of_egress: true
-openings_complete: true          # every window of the house is in `openings`
+openings_complete: true          # every window and door of the house is in `openings`
 has_none:                        # what the house has none of (model_measurement/interior/has_none.py)
   - kind: basement
     source: "none drawn: the house stands on a slab; the main floor is the lowest"

@@ -215,3 +215,18 @@ def test_a_rule_asking_only_doors_must_say_so_beside_1031_2s_groups():
         changed = [dict(r, applies_when=when) if r["id"] == DOOR_RULE else r for r in rules]
         assert escape_openings.limits(changed) == [], when
     assert escape_openings.limits(rules)
+
+
+# ---- what the pane shows ------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("rid", ["general.bc_1031_3_1_escape_opening_min_area", DOOR_RULE,
+                                 "general.bc_1031_5_area_well_required"])
+def test_the_pane_asks_one_review_for_it_never_a_card_per_measure(rid):
+    """Review round 1: each stand-in row gave one "fix the model" card per measure, naming the stand-in as if it were a
+    Revit element. One person's review in its words, naming no element (as the stairs' stand-in)."""
+    from design_checker import each_part, panel_data
+    got = each_part.check_parts([_rules()[rid]], _given([_window(), openings_left_out(_description())]), R3, _allowed())
+    mine = [i for i in got["items"] if i.get("element") == "Escape openings the model may leave out"]
+    assert len(mine) == 1, [i.get("element") for i in got["items"]]
+    assert [(c["kind"], c["words"], c["elements"]) for c in mine[0]["causes"]] == \
+        [(panel_data.DECIDE, OPENINGS_LEFT_OUT_WHY, [])]
+    assert OPENINGS_LEFT_OUT not in repr([c.get("elements") for i in got["items"] for c in i.get("causes") or []])

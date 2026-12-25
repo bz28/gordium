@@ -603,8 +603,15 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             row["rests_on"] = rests
         return row
 
+    def left_out(part, row):
+        """A left-out part's row (LEFT_OUT): as checked where it is not applicable, else a review in its words (it
+        stands for parts nobody measured: never a pass or a fail on it, wherever its rule's parts sit)."""
+        if row["outcome"] == "not_applicable":
+            return row
+        return _row(rule, "needs_review", part, row.get("within"), reason=_left_out_words(part), values=row["values"])
+
     if not parent:
-        out += [checked(p) for p in children]
+        out += [left_out(p, row) if _left_out_words(p) else row for p, row in ((p, checked(p)) for p in children)]
         if not children and not problems:
             out.append(_row(rule, _none_outcome(rule, values, allowed), reason=f"no {_plural(kind)}", none=True))
         return out
@@ -620,9 +627,7 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
                 and everywhere.get(where) == 1:
             continue
         elif _left_out_words(c) and where is None:   # the parts the model may leave out (LEFT_OUT): one row
-            row = checked(c)
-            out.append(row if row["outcome"] == "not_applicable" else    # applies to it nowhere (applies_when false)
-                       _row(rule, "needs_review", c, reason=_left_out_words(c), values=row["values"]))
+            out.append(left_out(c, checked(c)))
         else:                            # nowhere, or an id two parts share: never dropped
             doubtful.add(ANYWHERE)           # it could be any room's (a mistyped id): no room is "none"
             out.append(_row(rule, "needs_review", c,
