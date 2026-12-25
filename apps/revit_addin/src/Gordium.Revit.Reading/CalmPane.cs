@@ -513,18 +513,24 @@ public static class CalmPane
     public const string PartDetailsMean = "Rules of the topics shown, each counted once; the filter buttons and the verdict line count every rule.";
 
     /// <summary>What Details' counts count for the whole check where the verdict line says no counts (nothing open: round 5,
-    /// F9): the rules settled, with any not checked yet.</summary>
-    public const string SettledDetailsMean = "Rules, each counted once: the rules settled, and any not checked yet.";
+    /// F9): the rules settled; nothing is not checked there (round 6, F13: not checked yet counts as open).</summary>
+    public const string SettledDetailsMean = "Rules settled, each counted once.";
 
-    /// <summary>Details' hover for this model: <see cref="PartDetailsMean"/> with sets off; for the whole check,
+    /// <summary>What Details' counts count with some check sets off where the verdict line says no counts (round 6, F12):
+    /// the topics shown's rules, never "the verdict line's".</summary>
+    public const string PartSettledDetailsMean = "Rules of the topics shown, each counted once; the filter buttons count every rule.";
+
+    /// <summary>Details' hover for this model: with sets off, <see cref="PartDetailsMean"/> where the verdict line counts, else
+    /// <see cref="PartSettledDetailsMean"/> (round 6, F12); for the whole check,
     /// <see cref="DetailsMean"/> where the verdict line counts (its <see cref="PaneVerdict.Mean"/> is <see cref="VerdictMean"/>),
     /// else <see cref="SettledDetailsMean"/> (round 5, F9: never "the verdict line's counts" beside a line with none).</summary>
     public static string DetailsMeanOf(ResultModel model, DateTime checkedAt)
     {
         ArgumentNullException.ThrowIfNull(model);
+        var counts = Verdict(model, checkedAt).Mean == VerdictMean;
         if (model.Views is { } v && !Whole(v))
-            return PartDetailsMean;
-        return Verdict(model, checkedAt).Mean == VerdictMean ? DetailsMean : SettledDetailsMean;
+            return counts ? PartDetailsMean : PartSettledDetailsMean;
+        return counts ? DetailsMean : SettledDetailsMean;
     }
 
     /// <summary>The verdict line's hover where it is a count line (<see cref="CountLine"/>): rules over the whole check, the
