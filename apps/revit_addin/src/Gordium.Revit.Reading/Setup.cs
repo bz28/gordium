@@ -906,9 +906,11 @@ public static class SetupFacts
     /// whenever the monitor has room, past a short pane, so the direction is chosen here, with the cap of that side).</summary>
     public static (double Height, bool Up) DropDownIn(int choices, double below, double above)
     {
-        var all = DropDownHeight(choices);
-        var up = !(all <= below - 8 || below >= above);
-        return (Math.Min(all, Math.Max(DropDownLeast, (up ? above : below) - 8)), up);
+        // whether every line fits below is the rows' own height, never the 280 px floor (focused review: a short list
+        // opened up although it fitted below)
+        var rows = choices * 26 + 8;
+        var up = !(rows <= below - 8 || below >= above);
+        return (Math.Min(DropDownHeight(choices), Math.Max(DropDownLeast, (up ? above : below) - 8)), up);
     }
 
     /// <summary>What a project mark holds, or null.</summary>
