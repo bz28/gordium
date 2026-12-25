@@ -784,7 +784,7 @@ def test_the_watch_holds_every_file_of_the_law_a_certificate_counts_and_no_rule_
     research = tmp_path / "docs" / "research"
     files = [place / n for n in ("rules.yaml", "~$x.yaml", "build/x.yaml", "tests/x.yaml", "__pycache__/x.yaml",
                                  ".hidden/x.yaml", "x.egg-info/x.yaml", "old~/x.yaml", "bin/m.pyc", "w.tmp",
-                                 "stray.published.json", "~$a.xlsx", "notes.yaml~", ".lock",
+                                 "stray.published.json", "~$a.xlsx", "notes.yaml~", ".lock", ".x.yaml", "._r.yaml", ".DS_Store",
                                  "7_published_rulebooks/R-1b.published.json")]
     files += [research / n for n in ("report.md", "build/r.md", "~$r.docx")]
     shared = tmp_path / "regulations" / "topics"         # the shared law, outside any place (published.shared_files)
@@ -802,6 +802,10 @@ def test_the_watch_holds_every_file_of_the_law_a_certificate_counts_and_no_rule_
     assert held == certified | beside and not beside & certified
     assert "regulations/jurisdictions/somewhere/place/build/x.yaml" in held
     assert "docs/research/build/r.md" in held and "regulations/topics/build/t.yaml" in held
+    # a hidden name the compile reads by its suffix counts, certified and watched both; .DS_Store neither (GOD-191)
+    assert "regulations/jurisdictions/somewhere/place/.x.yaml" in held
+    assert "regulations/jurisdictions/somewhere/place/._r.yaml" in held
+    assert "regulations/jurisdictions/somewhere/place/.DS_Store" not in held
     # a shared file is certified in any folder (shared_files), so watched in any: a "7_published_rulebooks" is a law
     # folder's certificates only (round 4: leaving it out of the shared hid a report a rule cites from the certificate)
     assert "regulations/topics/7_published_rulebooks/s.yaml" in held
