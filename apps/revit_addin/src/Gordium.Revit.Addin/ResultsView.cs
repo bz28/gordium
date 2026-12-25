@@ -18,7 +18,7 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// <param name="Missing">What to fill in before anything is checked.</param>
 /// <param name="MarksAdded">How many of Gordium's marks this run added to the project.</param>
 /// <param name="Labels">Each element's label ("Windows id 341207"), by UniqueId; one not in the model is absent.</param>
-/// <param name="Files">Where every row and the request and the answer are kept.</param>
+/// <param name="Files">Where every row, the request and the answer are kept (the answer in its own file when it was kept in one, GOD-187).</param>
 /// <param name="ClearWords">What happened to the makers' clear openings this run (<c>ClearPrefills.Head</c>: filled as
 /// drafts, or why they couldn't be written), "" when nothing.</param>
 /// <param name="Ids">Each element's Revit id by UniqueId (a result's detail shows it in Show's tooltip, for Select by ID).</param>
@@ -1411,8 +1411,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
-        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 fail · 227 to do · 8 not checked", always visible; a
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
+        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet" (GOD-121), always visible; a
         // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
         // Details (DetailsTop)
         var showing = CalmPane.Showing(model, verdict);
@@ -1428,7 +1428,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             rest.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Text);
             words.Inlines.Add(rest);
         }
-        words.ToolTip = PaneWords.CountsMean;
+        words.ToolTip = verdict.Mean;      // a line that counts says what (round 4, F7); one with no counts, nothing
         box.Children.Add(WithGlyph(verdict.Status, words, size: stale ? 16 : 18));
         // which codes were checked, and which in force Gordium doesn't check, under the line, always shown (review round 3:
         // folded under Details, a Complies named none of the codes in force it never checked, which the line's "N not
@@ -1486,8 +1486,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _headline = Typed(new C.TextBlock { Text = HeadlineWords(model), TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2) }, Body);
             top.Children.Add(_headline);
             top.Children.Add(ProportionBarView(model, stale));
-            var counted = Small(CalmPane.DetailsCounts(model, PaneWords.SummaryLine(model), _content.When), bottom: 2);
-            counted.ToolTip = PaneWords.CountsMean;
+            var counted = Small(CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When), bottom: 2);
+            counted.ToolTip = CalmPane.DetailsMeanOf(model, _content.When);
             top.Children.Add(counted);
         }
         else
@@ -1794,6 +1794,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
+
+    /// <summary>Whether the pane shows a check's results: rows read from an answer, not the Setup form's, the first-time
+    /// screen's or "Not checked yet"'s placeholder (no model), nor a failure's card (GOD-227: the closed card's words).</summary>
+    internal bool HasResults => _content?.Model is not null && !_failed;
 
     /// <summary>The results this pane holds, for Check's KeptCheck (FollowedStale is the caller's), or null with none.</summary>
     internal PaneHolds? Held => _content is { } c && !_failed

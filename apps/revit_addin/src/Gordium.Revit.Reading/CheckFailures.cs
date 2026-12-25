@@ -67,7 +67,11 @@ public sealed record CheckFailure(FailureKind Kind, string Title, string Words, 
 
     /// <summary>The safety line, said first on the card, in bold: <see cref="CheckFailures.Safe"/>, or
     /// <see cref="CheckFailures.NothingChecked"/> where the model may have been written to.</summary>
-    public string Safety => ModelUnchanged ? CheckFailures.Safe : CheckFailures.NothingChecked;
+    public string Safety => SafetyLine ?? (ModelUnchanged ? CheckFailures.Safe : CheckFailures.NothingChecked);
+
+    /// <summary>A safety line of the failure's own, in place of the two above, where neither is true (a project closed
+    /// after its check finished: it was checked, and nothing failed; GOD-227).</summary>
+    public string? SafetyLine { get; init; }
 }
 
 public static class CheckFailures
@@ -135,6 +139,16 @@ public static class CheckFailures
             WorkerRefusedException { Trace: not null } => new(FailureKind.CheckerStopped, "Gordium's checker hit an error",
                 "Gordium's checker failed on this check before answering.", "This is a Gordium bug: send the details to support.",
                 FailureAction.TryAgain, details) { ModelUnchanged = true },
+            // PR #653: the zoning rules not used because Gordium's files changed after the checker started (or couldn't
+            // be read, or a re-validation stopped part-way), or because they are being re-validated: nothing for the
+            // architect to fix in the model, so the card says what to do instead (rule_format/revalidation.py words); as
+            // any refusal, no claim the model is unchanged (the read may have written)
+            WorkerRefusedException r when RestartWords.FirstOrDefault(w => r.Error.StartsWith(w, StringComparison.Ordinal)) is { } why =>
+                new(FailureKind.Refused, "Gordium's rules need a restart", why + RestartCause,
+                    $"Close and reopen Revit, then {CheckWords.RunAgain}.", FailureAction.None, details),
+            WorkerRefusedException r when r.Error.StartsWith(RevalidatingWords, StringComparison.Ordinal) =>
+                new(FailureKind.Refused, "Gordium is re-validating its rules", RevalidatingCause,
+                    $"In a few minutes, {CheckWords.RunAgain}.", FailureAction.TryAgain, details),
             // the checker's refusals are written for the architect ("Gordium doesn't have rules for district B-1a yet…",
             // "lot facts: no zone given"): its first line, plain, with what to do
             WorkerRefusedException r => new(FailureKind.Refused, "The checker couldn't use what was sent",
@@ -176,6 +190,31 @@ public static class CheckFailures
     public static CheckFailure Closed(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
         $"The project was closed before the check finished. Open it and {CheckWords.RunFirst}.", null, FailureAction.None, details);
 
+    /// <summary>The project whose results the pane showed was closed after its check had finished (GOD-227: it said
+    /// "closed before the check finished", untrue then): its results go with it, and its kept answer too (Kept.Changed),
+    /// so reopening it shows nothing old: the check is run again.</summary>
+    public static CheckFailure ClosedAfterCheck(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
+        $"The project these results were for was closed. Open it and {CheckWords.RunAgain}.", null, FailureAction.None, details)
+        { SafetyLine = ClosedResults };
+
+    /// <summary>The safety line of <see cref="ClosedAfterCheck"/>: its check ran, so never "nothing was checked".</summary>
+    public const string ClosedResults = "Its results were cleared when it closed, so nothing here passes or fails.";
+
+    /// <summary>The project the pane showed with no results (the Setup form, the first-time screen, "Not checked yet",
+    /// a failed check's card) was closed, no check running for it: never "before the check finished", nor "these
+    /// results" (GOD-227, wording skeptic).</summary>
+    public static CheckFailure ClosedNoResults(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
+        "The project shown here was closed. Open it to carry on.", null, FailureAction.None, details) { SafetyLine = ClosedNothing };
+
+    /// <summary>The safety line of <see cref="ClosedNoResults"/>.</summary>
+    public const string ClosedNothing = "Nothing is shown for it now, so nothing here passes or fails.";
+
+    /// <summary>What the pane says as the project it shows closes: before the check finished only while one ran for
+    /// it (<paramref name="checking"/>); otherwise its results were cleared with it (<paramref name="results"/>: the
+    /// pane held results, not a form or a failure), or there were none.</summary>
+    public static CheckFailure OnClose(bool checking, bool results) =>
+        checking ? Closed() : results ? ClosedAfterCheck() : ClosedNoResults();
+
     /// <summary>Revit didn't take the check's next step (its ExternalEvent was refused).</summary>
     public static CheckFailure NotStarted(string details, bool afterRead = false) => afterRead
         // the read had run (and may have written marks and drafts): Revit didn't take the step that shows the answer
@@ -192,6 +231,27 @@ public static class CheckFailures
         var s = (int)Math.Round(l.TotalSeconds);
         return s % 60 == 0 && s >= 120 ? $"{s / 60} minutes" : $"{s} seconds";
     }
+
+    /// <summary>How the checker's refusal starts when its rules can't be used until Revit is restarted (rule_format/
+    /// revalidation.py RESTART_WORDS, UNREADABLE_WORDS, STOPPED_WORDS; test_revalidation pins they match).</summary>
+    public static readonly string[] RestartWords =
+    [
+        "Gordium's files changed after it started",
+        "Gordium couldn't read its own files after it started",
+        "Gordium's check of its files after publishing rules didn't finish",
+    ];
+
+    /// <summary>How the checker's refusal starts while it re-validates the zoning rules (project_report/report.py).</summary>
+    public const string RevalidatingWords = "Rules being re-validated";
+
+    /// <summary>The restart card's cause after its reason (one of <see cref="RestartWords"/>): fixed words, as the
+    /// worker's line names the rules' paths and the changed files and runs past <see cref="Plain"/>'s 200 characters
+    /// (they stay behind Copy details); what to do is the card's next line.</summary>
+    public const string RestartCause = ", so it didn't use the zoning rules.";
+
+    /// <summary>The re-validating card's cause in fixed words: the worker's line names the rules' paths first and runs
+    /// past <see cref="Plain"/>'s 200 characters (the paths stay behind Copy details).</summary>
+    public const string RevalidatingCause = "The zoning rules are being validated again before Gordium uses them.";
 
     /// <summary>The checker's refusal in one plain line: its first line, no traceback, at most 200 characters, ending
     /// with a full stop.</summary>

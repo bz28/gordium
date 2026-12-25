@@ -684,7 +684,8 @@ def _item(item_id, rule_id, name, status, reason, row=None) -> dict:
     return {"id": item_id, "rule": rule_id, "name": name, "group": "interior", "status": status,
             "mark": present.MARK[status], "proposed": "", "required": "", "margin": "", "sign": "", "zoom": None,
             "measure": None, "objects": [], "points": None, "hint": None, "reason": reason, "use_detail": False,
-            "part": ({k: row[k] for k in ("part", "id", "name", "within")} if row else None),
+            "part": ({**{k: row[k] for k in ("part", "id", "name", "within")},
+                      **({parts.NO_ELEMENT: True} if row.get(parts.NO_ELEMENT) else {})} if row else None),
             "detail": {"line": reason or "", "quotes": [], "citation": "", "links": [], "calc": None, "scope": "",
                        "precision": "", "at_limit": None}}
 

@@ -21,7 +21,8 @@ namespace Gordium.Revit.Addin;
 /// (<see cref="ResultsPane"/>, rows from ResultRows): the worker's state and counts, the phase and design options
 /// checked, the groups in the worker's order with every row; every row also in check_project_result.txt (ResultText).
 /// Its first run adds the marks (as Mark for egress does); a street edge not set is asked for by a pick; any other
-/// fact missing and nothing is sent: the panel lists what to fill in. The request and the answer go to the log.
+/// fact missing and nothing is sent: the panel lists what to fill in. The request goes to the log, and the answer
+/// to a file beside the check's workbook that the log names (GOD-187).
 /// <para>A check that doesn't freeze Revit (design pass PR 8; <see cref="CheckFlow"/> decides each step, tested
 /// without Revit): the panel says "Reading the model..." first, then the model is read on Revit's thread (Revit's API is
 /// called only there) in short slices with Revit's own work between them (<see cref="CheckRead"/>: Revit stays free);
@@ -514,13 +515,16 @@ public sealed class CheckProjectCommand : IExternalCommand
     }
 
     internal sealed record Ran(ProjectPrepared Prepared, CheckResult? Result, ResultWords? Words, string? FullText,
-                               ResultModel? Model = null);
+                               ResultModel? Model = null, string? AnswerFile = null);
 
     /// <summary>Reads, sends and logs one check of the document, all on this thread (the check asked for by file:
     /// no panel, nothing to keep free); everything in the log, whatever happens.</summary>
     internal static Ran Run(Document doc, RevitApplication app, Dictionary<string, object?> log, bool anyway = false)
     {
-        var prepared = ReadModel(doc, app, log, Trial.WorkerAsync(), anyway);
+        (RevitModel Outside, RevitModel Inside, PlaceInfo? Place)? models = null;
+        // one worker for the read's question and the send: a request is never sent to a worker its read didn't ask (GOD-189)
+        var worker = Trial.WorkerAsync();
+        var prepared = ReadModel(doc, app, log, worker, anyway, read: (o, i, p) => models = (o, i, p));
         if (prepared.Request is not { } request)
         {
             Trial.Log("check_project", log);
@@ -531,9 +535,23 @@ public sealed class CheckProjectCommand : IExternalCommand
         // progress lines and heartbeats keeping it going, up to the ceiling; a fixed 60 s for the whole answer stopped
         // the twelve-unit building's check once its stair rooms were read and its three stories' routes measured (about
         // 3 minutes on the trial laptop under load, every silence 15 s)
-        var result = Task.Run(async () => await ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request,
-                                                                       silence: CheckFailures.FirstSilence).ConfigureAwait(false))
+        // and asked again, once, of a checker started afresh when Gordium's files changed on disk since it started (GOD-189)
+        // (its request made again from the same read, the fresh worker answering the read's questions)
+        var restart = new CheckerRestart(Trial.RestartAsync, (fresh, cancel) => models is (var outside, var inside, var place)
+            ? Task.Run(() => Prepare(outside, inside, Task.FromResult(fresh), anyway, place).Request, cancel)
+            : Task.FromResult<ProjectRequest?>(null));
+        static Task<CheckResult> Ask(WorkerClient w, ProjectRequest r) => ProjectCheck.SendAsync(w, r, silence: CheckFailures.FirstSilence);
+        CheckResult result;
+        try
+        {
+            result = Task.Run(async () => await restart.AskAsync(await worker.ConfigureAwait(false), request, Ask)
+                                                       .ConfigureAwait(false))
                          .GetAwaiter().GetResult();
+        }
+        finally
+        {
+            CheckRun.Restarted(restart, log, null);
+        }
         log["check_s"] = sw.Elapsed.TotalSeconds;
         var run = Answer(doc, prepared, result, log);
         Trial.Log("check_project", log);
@@ -545,13 +563,13 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// logged with whatever was read, a failure's too). <paramref name="worker"/> is the worker being started: waited
     /// for here only when the read asks it which objects are left out.</summary>
     internal static ProjectPrepared ReadModel(Document doc, RevitApplication app, Dictionary<string, object?> log, Task<WorkerClient> worker,
-                                              bool anyway = false)
+                                              bool anyway = false, Action<RevitModel, RevitModel, PlaceInfo?>? read = null)
     {
         var steps = new ReadSteps();
         using var keep = ReadSteps.Begin(steps);
         try
         {
-            return ReadModel(doc, app, log, worker, steps, anyway);
+            return ReadModel(doc, app, log, worker, steps, anyway, read);
         }
         catch
         {
@@ -561,26 +579,30 @@ public sealed class CheckProjectCommand : IExternalCommand
     }
 
     private static ProjectPrepared ReadModel(Document doc, RevitApplication app, Dictionary<string, object?> log, Task<WorkerClient> worker,
-                                             ReadSteps steps, bool anyway)
+                                             ReadSteps steps, bool anyway, Action<RevitModel, RevitModel, PlaceInfo?>? read = null)
     {
         var sw = Stopwatch.StartNew();
         // both reads on Revit's thread, one after the other, of the same document: the same phases and options
         var outside = ReadSteps.Time("outside", () => RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance));
         var inside = ReadSteps.Time("inside", () => RevitInterior.Model(doc));
-        var prepared = Prepare(outside, inside, worker, anyway);
+        var place = SetupRun.Place;
+        read?.Invoke(outside, inside, place);
+        var prepared = Prepare(outside, inside, worker, anyway, place);
         Logged(log, outside, prepared, steps, sw.Elapsed.TotalSeconds);
         return prepared;
     }
 
     /// <summary>The request made from the read's two models (on any thread: nothing in it calls Revit, a curved lot
-    /// line's points having been worked out during the read, LotCurvePoints).</summary>
-    internal static ProjectPrepared Prepare(RevitModel outside, RevitModel inside, Task<WorkerClient> worker, bool anyway)
+    /// line's points having been worked out during the read, LotCurvePoints), with <paramref name="place"/>: Setup's
+    /// place and code books as they were at the read (SetupRun.Place, read on Revit's thread), the same when the request
+    /// is made again for a restarted worker (GOD-189).</summary>
+    internal static ProjectPrepared Prepare(RevitModel outside, RevitModel inside, Task<WorkerClient> worker, bool anyway, PlaceInfo? place)
     {
         // (its two readers timed apart, prepare.interior_reader and prepare.site_reader, the worker's left-out answer in
         // the second as prepare.left_out_ask)
         // the place the address is in, as the worker decided it with the Setup options (null: none known, so the worker places the address itself; with no address nothing is sent)
         return ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,
-                                                                         timed: name => ReadSteps.Step(name), place: SetupRun.Place).GetAwaiter().GetResult());
+                                                                         timed: name => ReadSteps.Step(name), place: place).GetAwaiter().GetResult());
     }
 
     /// <summary>What the read gave, in the log (Revit's thread: the check's log line is written there): its seconds,
@@ -633,7 +655,25 @@ public sealed class CheckProjectCommand : IExternalCommand
                 asked.Dispose();
                 throw;
             }
-            return Answered(new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel), asked);
+            return Answered(Asked(client, lot, objects, buildings, definitions, cancel), asked);
+        }
+
+        /// <summary>The question asked of <paramref name="client"/>; when another check's restart stopped it before it
+        /// took the question (GOD-189: <see cref="CheckerRestart.Why"/>), asked once of the session's fresh worker
+        /// (launched after that stop, so it reads Gordium's files as they are now). The check's send, to that stopped
+        /// worker, then restarts too, or, in a request made again for a restart already tried, leaves the old answer.</summary>
+        private static async Task<IReadOnlyList<LeftOutDecision>> Asked(WorkerClient client, JsonObject? lot, JsonArray objects,
+                                                                        JsonArray buildings, JsonObject definitions, CancellationToken cancel)
+        {
+            try
+            {
+                return await new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel).ConfigureAwait(false);
+            }
+            catch (WorkerStoppedException) when (client.StopAskedFor(CheckerRestart.Why))
+            {
+                var fresh = await Trial.WorkerAsync().WaitAsync(cancel).ConfigureAwait(false);
+                return await new WorkerLeftOut(fresh).AskAsync(lot, objects, buildings, definitions, cancel).ConfigureAwait(false);
+            }
         }
 
         private static async Task<IReadOnlyList<LeftOutDecision>> Answered(Task<IReadOnlyList<LeftOutDecision>> answer, ReadSteps.Timer asked)
@@ -653,7 +693,16 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// logged.</summary>
     private static Ran Answer(Document doc, ProjectPrepared prepared, CheckResult result, Dictionary<string, object?> log)
     {
-        log["answer"] = result.Raw.GetRawText();
+        // the whole answer (about 30 MB on a large model) kept beside the check's workbook, the newest checks' only, and
+        // named in the line; in the line itself only when that file can't be written (GOD-187: the log grew to 16 GB).
+        // Written here, before the check's line: the file is there when its line is
+        var raw = result.Raw.GetRawText();
+        var kept = TrialLog.KeepAnswer(raw, log.GetValueOrDefault("report") as string,
+                                       ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), DateTime.Now);
+        if (kept is not null)
+            log["answer_file"] = kept;
+        else
+            log["answer"] = raw;
         var model = ResultRows.Build(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside, prepared.Street,
                                      prepared.PhaseWhy);
         // the log says the counts as the pane does, with what each counts (Europa's recording, 2026-12-02)
@@ -668,7 +717,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         log["shown"] = words.ToString();
         log["notes"] = prepared.Inside?.Notes.Select(n => $"{n.Part} {n.Field}: {n.Why}").ToList();
         log["route_notes"] = prepared.Inside?.RouteNotes.Select(n => $"{n.Part} {n.Field}: {n.Why}").ToList();   // the escape routes, apart
-        return new Ran(prepared, result, words, full, model);
+        return new Ran(prepared, result, words, full, model, kept);
     }
 
     /// <summary>The run in the results panel (what to fill in first when nothing was sent), every row in the text
@@ -705,7 +754,10 @@ public sealed class CheckProjectCommand : IExternalCommand
             {
                 Trial.Log("results_panel", new Dictionary<string, object?> { ["element_facts"] = $"{x.GetType().Name}: {x.Message}" });
             }
-            files = $"Every row: {file}. The request and the answer: {Trial.LogPath()}";
+            // the answer's own file when it was kept in one (GOD-187), else the log holds it with the request
+            files = run.AnswerFile is { } answer
+                ? $"Every row: {file}. The answer: {answer}. The request: {Trial.LogPath()}"
+                : $"Every row: {file}. The request and the answer: {Trial.LogPath()}";
             if (stale)
                 model = ResultRows.Stale(model, when, CheckWords.ChangedWhileChecking(when));
         }
@@ -782,7 +834,9 @@ public sealed class CheckProjectCommand : IExternalCommand
             Coverage = CodeBookRows.CoverageLine([.. (model?.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], SetupRun.Codes,
                                                  [.. (model?.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))],
                                                  // a book whose law didn't run (waiting on the rooms, rules refused): not checked, with why (GOD-31)
-                                                 run.Result is { } ranResult ? CodeBookRun.DownOf(ranResult) : null),
+                                                 run.Result is { } ranResult ? CodeBookRun.DownOf(ranResult) : null,
+                                                 // what of each book the check covered, from its results (GOD-121)
+                                                 model?.Views is { } coveredViews ? CalmPane.ScopeLine(coveredViews) : null),
         });
     }
 
