@@ -150,6 +150,31 @@ public static class GroundReader
     private static bool Replaces(Grounds set, P2 at) =>
         set.By != "phases" || set.Existing.Any(t => Height(t.A, t.B, t.C, at) is not null);
 
+    /// <summary>The finished ground at a plan point (shared, ft), by the one rule the ground outside an opening is read by
+    /// (<see cref="Outside"/>) and plain spot grades stated finished are held to (<see cref="SiteReader.MarkerHeights"/>,
+    /// GOD-218): the grounds said finished (<see cref="Of"/>: "Gordium: Toposolid is finished ground" Yes, or the
+    /// phases), one drawn there, and with the phases the existing ground it replaced drawn there too; or null with why.
+    /// <paramref name="set"/> null: no ground of the design is drawn.</summary>
+    internal static double? FinishedAt(Grounds? set, P2 at, string where, out string? by, out string? why)
+    {
+        by = null;
+        if (set is null)
+        {
+            why = $"no ground is drawn {where}";
+            return null;
+        }
+        if ((why = set.Why) is not null)
+            return null;
+        if (Ground(set, at, where, out by, out why) is not { } z)
+            return null;
+        if (!Replaces(set, at))
+        {
+            why = $"the phases show a finished ground only where it replaces the existing ground, and no existing ground is drawn {where}, so it isn't read there";
+            return null;
+        }
+        return z;
+    }
+
     /// <summary>The ground outside the opening (shared, ft): at one end, the middle and the other end, and the highest
     /// and lowest along its width where they are neither; or null with why. <paramref name="evidence"/> takes every
     /// sample read.</summary>
@@ -248,13 +273,8 @@ public static class GroundReader
                     why = $"an enclosed area with no Room may be {where}, so the ground there isn't read";
                     return null;
                 }
-                if (Ground(set, at, where, out var by, out why) is not { } z)
+                if (FinishedAt(set, at, where, out var by, out why) is not { } z)
                     return null;
-                if (!Replaces(set, at))
-                {
-                    why = $"the phases show a finished ground only where it replaces the existing ground, and no existing ground is drawn {where}, so it isn't read there";
-                    return null;
-                }
                 samples.Add(new JsonObject { ["along"] = a - uc, ["out"] = d, ["z"] = z, ["ground"] = by });
                 if (z < bottom)
                 {

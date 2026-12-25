@@ -390,7 +390,13 @@ public static class SiteReader
         };
         if (markers is null || markers.Count == 0)
             return new JsonObject { ["source"] = "none", ["points"] = new JsonArray() };
-        var points = MarkerHeights(model, markers).Select(read.ToShared.Apply).ToList();
+        var stated = facts["grade_is"]?.GetValue<string>();
+        // plain spot grades stated existing ground: each is read at the ground of the design checked, never the existing
+        // ground (demolished, so never read), so their heights aren't the existing ground's: none sent, and the
+        // measuring's stop for existing ground stands (GOD-218: never a finished height labelled existing)
+        if (from == "spot" && stated == "existing")
+            return new JsonObject { ["source"] = from, ["points"] = new JsonArray() };
+        var points = MarkerHeights(model, markers, finished: from == "spot" && stated == "finished").Select(read.ToShared.Apply).ToList();
         return new JsonObject
         {
             ["source"] = from,
@@ -404,23 +410,35 @@ public static class SiteReader
     /// or coordination model reaching there, the grounds not read at all) refuses the read, naming it: never its own
     /// height in the ground's place, and never left out alone, since leaving out the lowest marker would raise the grade
     /// as surely as a marker set too high.</summary>
-    internal static List<Xyz> MarkerHeights(RevitModel model, IReadOnlyList<(string Id, Xyz At)> markers)
+    /// <para><paramref name="finished"/>: plain spot grades the architect states are the finished ground ("Gordium: Spot
+    /// grades are finished ground" Yes). Each is also held to the ground under it being read as the finished ground, by
+    /// the openings' own rule (<see cref="GroundReader.FinishedAt"/>: the Toposolid mark Yes, or the phases showing it):
+    /// a Toposolid not known to be the finished ground (the mark No, or blank with no phases that show it) may be the
+    /// survey's, too high on a cut lot, so the height measured too low (skeptics, 2026-12-25).</para>
+    internal static List<Xyz> MarkerHeights(RevitModel model, IReadOnlyList<(string Id, Xyz At)> markers, bool finished = false)
     {
         var interior = model.Interior;
         var refused = new List<(string Why, string Where)>();
         var points = new List<Xyz>();
+        var grounds = finished ? GroundReader.Of(model) : null;
         foreach (var (id, at) in markers)
         {
+            var shared = model.InternalToShared.Apply(at);
             if (GroundReader.SpotAt(model, interior?.Grounds, new P2(at.X, at.Y), out var why, out var two, interior?.Links,
                                     interior?.CoordinationModels ?? 0, "where the marker stands") is { } z)
             {
-                points.Add(new Xyz(at.X, at.Y, z));
-                continue;
+                if (!finished || GroundReader.FinishedAt(grounds, new P2(shared.X, shared.Y), "where the marker stands", out _, out var notFinished) is not null)
+                {
+                    points.Add(new Xyz(at.X, at.Y, z));
+                    continue;
+                }
+                why = $"\"{Marks.SpotGradesFinished.Name}\" is Yes, but the ground under it isn't read as the finished ground: {notFinished}";
             }
-            var shared = model.InternalToShared.Apply(at);
             // each reason with what to do about it (skeptic on the card's words, 2026-12-25: every one says it)
             var advice = two ? ": demolish the ground that isn't finished, or make the pad a subdivision of the terrain (Toposolid, Subdivide)"
                 : why is null ? ""
+                : why.StartsWith($"\"{Marks.SpotGradesFinished.Name}\"", StringComparison.Ordinal)
+                    ? $": set \"{Marks.ToposolidFinished.Name}\" Yes on Project Information if the Toposolid is the finished ground, or answer \"{Marks.SpotGradesFinished.Name}\" No"
                 : why.StartsWith("no ground is drawn", StringComparison.Ordinal) ? ": move it onto the Toposolid, or delete it"
                 : why.StartsWith("a coordination model", StringComparison.Ordinal) ? ": unload the coordination model (Manage Links), then check"
                 : why.StartsWith("the linked model", StringComparison.Ordinal) ? ": move the marker clear of the link, or unload the link (Manage Links), then check"
