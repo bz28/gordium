@@ -33,7 +33,7 @@ public static class SiteSlabs
         var (floors, house) = Sort(model);
         var found = new Dictionary<string, SiteSlab>();
         foreach (var (f, box) in floors)
-            if (OutsideTheHouse(box, house, model.VertexTolerance))
+            if (!house.Any(h => Overlaps(box, h, model.VertexTolerance)))
             {
                 var word = Marks.Text(Mark(f));
                 found[f.UniqueId] = new SiteSlab(f, SlabKinds.Of(word), word);
@@ -73,11 +73,6 @@ public static class SiteSlabs
         }
         return (floors, house);
     }
-
-    /// <summary>Whether a floor with plan box <paramref name="floor"/> is outside the house: its box overlaps no wall's and
-    /// no roof's (<paramref name="house"/>). The one rule the reader and the spot-grade pick share (SpotGrades.FloorsOver: the building's own floors).</summary>
-    public static bool OutsideTheHouse(Box3 floor, IEnumerable<Box3> house, double tolerance) =>
-        !house.Any(h => Overlaps(floor, h, tolerance));
 
     /// <summary>Whether two boxes overlap in plan by more than <paramref name="tolerance"/> both ways (touching at an
     /// edge is not overlapping: a patio poured against the wall's outer face is outside the house).</summary>

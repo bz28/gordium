@@ -102,25 +102,6 @@ public sealed class SpotGradesTests
         Assert.NotEqual(SpotGrades.MarkerName(SpotKind.Plain), SpotGrades.MarkerName(SpotKind.Finished));
     }
 
-    private static Box3 Box(double x0, double y0, double x1, double y1, double z0 = 0, double z1 = 1) =>
-        new(new Xyz(x0, y0, z0), new Xyz(x1, y1, z1));
-
-    /// <summary>Review rounds 1 and 2 (could be a false pass): a click on a floor beside a wall put the ground at the
-    /// floor's height, the building measured low: the Level 1 slab, a deck against the wall's face, even a patio. Only
-    /// the ground itself is clicked. And a click on the ground under the building (up to 2 ft inside a wall, read as that
-    /// wall's ground) is refused: the building's own floors (by SiteSlabs' rule) are the ones a click is tested under.</summary>
-    [Fact]
-    public void A_click_under_the_building_is_never_the_ground()
-    {
-        var house = new[] { Box(0, 0, 40, 0.7), Box(0, 0, 0.7, 30), Box(-2, -2, 42, 32, 9, 20) };   // two walls, a roof over them
-        var floors = new[] { Box(0, 0, 40, 30), Box(43, 5, 53, 15), Box(40, 5, 42, 15, 3, 3.5) };  // Level 1; a patio past the eaves; a deck under them
-        Assert.Equal([0], SpotGrades.FloorsOver(new Xyz(1.5, 10, 0), floors, house, 0.003));       // 1.5 ft inside the wall
-        Assert.Equal([0], SpotGrades.FloorsOver(new Xyz(39.5, 10, 0), floors, house, 0.003));      // half a foot in from its east edge
-        Assert.Empty(SpotGrades.FloorsOver(new Xyz(-1, 10, 0), floors, house, 0.003));              // 1 ft outside the wall
-        Assert.Empty(SpotGrades.FloorsOver(new Xyz(45, 10, 0), floors, house, 0.003));              // under the patio: not the building's
-        Assert.Equal([2], SpotGrades.FloorsOver(new Xyz(41, 10, 0), floors, house, 0.003));        // under the deck under the eaves
-    }
-
     /// <summary>Review round 1: Revit's point is on the face clicked; a side, a section's cut face or an underside is
     /// below the ground's top, and is refused. Graded ground, however steep, is taken.</summary>
     [Theory]

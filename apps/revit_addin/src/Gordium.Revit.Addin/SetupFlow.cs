@@ -1050,8 +1050,8 @@ internal static class SetupRun
         ResultsPane.Reveal(ui);
     });
 
-    /// <summary>The Ground row's Place (GOD-218): Revit's pick of the ground (a Toposolid, a topography surface or a floor,
-    /// SpotGrades.Ground) until Esc, each click placing a marker of <paramref name="kind"/> at the point Revit gives (its
+    /// <summary>The Ground row's Place (GOD-218): Revit's pick of the ground (a Toposolid or an older topography surface,
+    /// never a floor: SpotGrades.Ground) until Esc, each click placing a marker of <paramref name="kind"/> at the point Revit gives (its
     /// elevation the ground's: nothing typed), at once, so the architect sees each one. The session is one undo step (a
     /// transaction group assimilated at the end; Ben's call, default chosen: placed at once, a proposed exception to the
     /// Setup flow's decision 2, docs/decisions/2026-12-25_placing_spot_grades.md). Nothing else is written; the form

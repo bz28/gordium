@@ -27,7 +27,7 @@ public sealed record SpotCounts(int Plain, int Finished)
 /// Placing Gordium's spot-grade markers from the Setup form's Ground row (GOD-218): which set the button places, its
 /// words, what the row says of the markers placed, the picking card's words, and the shape each marker is drawn with.
 /// Every decision here, tested without Revit; the Revit layer (Addin GradeMarkers, SetupRun.PlaceSpots) only picks,
-/// draws and counts. Each click lands on the ground (a Toposolid, a floor, a topography surface): Revit gives the point
+/// draws and counts. Each click lands on the ground (a Toposolid or an older topography surface, never a floor): Revit gives the point
 /// with its elevation, so nothing is typed (a typed elevation is easily given against the wrong base point; Ben's call,
 /// default chosen: none in v1).
 /// </summary>
@@ -128,7 +128,7 @@ public static class SpotGrades
     /// <summary>The picking card's words under its title.</summary>
     public const string PickWords = "On the top of a Toposolid just outside the building, in a plan or 3D view: each click places a " +
                                     "marker at the ground's elevation, within 2 ft of a wall. Place at least one beside every wall. " +
-                                    "Floors, decks and patios aren't the ground, and nothing under the building is taken.";
+                                    "Floors, decks and patios aren't the ground: click outside the building, never under it.";
 
     /// <summary>The picking card's last line.</summary>
     public const string PickEsc = "Esc or Done ends placing. The spot grades placed stay: one Undo in Revit removes them.";
@@ -152,9 +152,6 @@ public static class SpotGrades
     /// where Revit gave no point).</summary>
     public const string NoPoint = "Revit gave no point or surface there: click the top of a Toposolid, in a plan or 3D view.";
 
-    /// <summary>A click under one of the building's own floors (inside it): refused, never the ground beside a wall.</summary>
-    public const string UnderTheBuilding = "That click was under the building's floor, inside the building: click the Toposolid just outside the wall.";
-
     /// <summary>A click on a side, cut or underside face (its point below the ground's top): refused, never placed low.</summary>
     public const string NotTheTop = "That click was on a side or cut face, below the ground's top: click the top surface, in a plan or 3D view.";
 
@@ -166,7 +163,7 @@ public static class SpotGrades
     /// <summary>Whether a clicked face whose normal there has this Z is the ground's top (<see cref="TopFaceLeastUp"/>).</summary>
     public static bool IsTop(double normalZ) => normalZ >= TopFaceLeastUp;
 
-    /// <summary>Nothing to click: a project with no Toposolid, topography or floor.</summary>
+    /// <summary>Nothing to click: a project with no Toposolid or topography surface.</summary>
     public const string NoSurface = "Draw the ground first (a Toposolid), then place the spot grades on it: Gordium reads each one's elevation from what you click.";
 
     /// <summary>The project isn't the active one.</summary>
@@ -181,25 +178,6 @@ public static class SpotGrades
         "OST_Toposolid", "OST_Topography",
     };
 
-    /// <summary>The building's own floors (each a floor whose plan box overlaps a wall's or a roof's: <see
-    /// cref="SiteSlabs"/>' rule, the reader's own) a click at <paramref name="at"/> may be under, by their plan boxes: the
-    /// ones to test the click against (GradeMarkers tests it on each one's top face, so an L-shaped slab's box never
-    /// refuses the ground in its notch). A point on the ground up to 2 ft inside a wall would be read as that wall's
-    /// ground (review round 2), so a click under the building is never taken.</summary>
-    public static IReadOnlyList<int> FloorsOver(Xyz at, IReadOnlyList<Box3> floors, IReadOnlyList<Box3> house, double tolerance)
-    {
-        ArgumentNullException.ThrowIfNull(floors);
-        ArgumentNullException.ThrowIfNull(house);
-        var over = new List<int>();
-        for (var i = 0; i < floors.Count; i++)
-        {
-            var f = floors[i];
-            if (!SiteSlabs.OutsideTheHouse(f, house, tolerance) && at.X > f.Min.X - tolerance && at.X < f.Max.X + tolerance
-                && at.Y > f.Min.Y - tolerance && at.Y < f.Max.Y + tolerance)
-                over.Add(i);
-        }
-        return over;
-    }
 
     // ---- the marker's drawing -------------------------------------------------------------------------------------
 

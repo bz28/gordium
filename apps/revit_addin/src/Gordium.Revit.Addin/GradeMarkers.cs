@@ -50,7 +50,6 @@ internal static class GradeMarkers
         var doc = ui.Document;
         var placed = new List<string>();
         var filter = new GroundOnly();
-        var building = new BuildingFloors(doc);
         using var group = new TransactionGroup(doc, SpotGrades.UndoName(kind, 1));
         group.Start();
         ResultsPane.Picking(true, SpotGrades.PickCard(kind));
@@ -82,12 +81,6 @@ internal static class GradeMarkers
                 if (!SpotGrades.IsTop(up))
                 {
                     ResultsPane.Say(SpotGrades.NotTheTop);
-                    continue;
-                }
-                // never the ground under the building: up to 2 ft inside a wall it would be read as that wall's (round 2)
-                if (building.Over(at))
-                {
-                    ResultsPane.Say(SpotGrades.UnderTheBuilding);
                     continue;
                 }
                 using var t = new Transaction(doc, SpotGrades.UndoName(kind, 1));
@@ -134,53 +127,6 @@ internal static class GradeMarkers
         public bool AllowReference(Reference reference, XYZ position) => true;
     }
 
-    /// <summary>The building's own floors (SpotGrades.FloorsOver: overlapping a wall's or roof's plan box), read once per
-    /// placing session, and whether a click is under one: its plan point inside a floor's box and on that floor's top
-    /// face seen from above (the face's nearest point to the click straight above or below it), so the ground in an
-    /// L-shaped slab's notch is still taken. A floor whose top faces can't be read refuses the whole of its box.</summary>
-    private sealed class BuildingFloors
-    {
-        private readonly List<Floor> _floors;
-        private readonly List<Box3> _boxes;
-        private readonly List<Box3> _house;
-        private readonly double _tolerance;
-
-        internal BuildingFloors(Document doc)
-        {
-            _tolerance = doc.Application.VertexTolerance;
-            _house = [.. new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter([BuiltInCategory.OST_Walls, BuiltInCategory.OST_Roofs]))
-                         .WhereElementIsNotElementType().Select(BoxOf).OfType<Box3>()];
-            _floors = [];
-            _boxes = [];
-            foreach (var f in new FilteredElementCollector(doc).OfClass(typeof(Floor)).Cast<Floor>())
-                if (BoxOf(f) is { } box)
-                {
-                    _floors.Add(f);
-                    _boxes.Add(box);
-                }
-        }
-
-        internal bool Over(XYZ at)
-        {
-            foreach (var i in SpotGrades.FloorsOver(new Xyz(at.X, at.Y, at.Z), _boxes, _house, _tolerance))
-            {
-                var tops = HostObjectUtils.GetTopFaces(_floors[i]);
-                if (tops.Count == 0)
-                    return true;
-                foreach (var r in tops)
-                    if (_floors[i].GetGeometryObjectFromReference(r) is Face face && face.Project(at) is { } on
-                        && Math.Abs(on.XYZPoint.X - at.X) < SameSpot && Math.Abs(on.XYZPoint.Y - at.Y) < SameSpot)
-                        return true;
-            }
-            return false;
-        }
-
-        // how near in plan the top face's nearest point must be to the click to stand over it, ft (a hundredth of a foot)
-        private const double SameSpot = 0.01;
-    }
-
-    private static Box3? BoxOf(Element e) =>
-        e.get_BoundingBox(null) is { } b ? new Box3(new Xyz(b.Min.X, b.Min.Y, b.Min.Z), new Xyz(b.Max.X, b.Max.Y, b.Max.Z)) : null;
 
     /// <summary>How many markers of each set the project holds that the check reads (its own elements: a linked model's
     /// are read with the link): never one demolished, nor one in a design option the check doesn't look at
