@@ -271,9 +271,9 @@ public static class StairReader
     /// <summary>What a name-suggested line says on a ramp or ladder tick (<see cref="BlockersFor"/>), of one or of several.</summary>
     public static string NotForThis(string what, bool many) => many
         ? $"confirming they aren't stairs (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the stairs, " +
-          $"not this tick: that says they aren't stairs, not that they aren't {what}s"
+          $"not this tick: that says they aren't stairs, not that they aren't {what}s, so Gordium can't tell there's no {what}"
         : $"confirming it isn't a stair (Is this a stair? in the pane, or Gordium: Not a stair Yes) settles the stairs, " +
-          $"not this tick: that says it isn't a stair, not that it isn't {Article(what)} {what}";
+          $"not this tick: that says it isn't a stair, not that it isn't {Article(what)} {what}, so Gordium can't tell there's no {what}";
 
     private static string Article(string what) => "aeiou".Contains(what[0], StringComparison.Ordinal) ? "an" : "a";
 

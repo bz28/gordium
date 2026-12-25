@@ -203,7 +203,7 @@ public sealed record MarkingListResult(IReadOnlyList<string> SetupProblems, IRea
     public IReadOnlyList<string> UnknownAreas { get; init; } = [];
 
     /// <summary>A line per "this house has none of" tick (step 6): sent, not sent and why, or not set (with what the
-    /// reader found, as a proposal only).</summary>
+    /// reader found, as a proposal only, and only where nothing drawn or able to hide one holds the tick back).</summary>
     public IReadOnlyList<string> HasNoneLines { get; init; } = [];
 
     /// <summary>A line per window type a maker's clear-opening data concerns (<see cref="ClearPrefills"/>): filled by
@@ -346,7 +346,11 @@ public static class MarkingList
         // proposed only where a tick would be taken (the Setup form's rule, NoneReadings.Takeable; round 3 of #703: an
         // element cleared only as no stair holds the ramp tick back, so ticking it there settles nothing)
         var proposal = t.Found is not null && t.Conflicts.Count == 0 && t.Blockers.Count == 0
-            ? $" Gordium found {t.Found}: tick Yes if the house has none (Gordium never ticks it for you)." : "";
+            ? $" Gordium found {t.Found}: tick Yes if the house has none (Gordium never ticks it for you)."
+            : t.Found is not null && t.Conflicts.Count == 0
+                ? $" Gordium found {t.Found}, but doesn't propose it while {Count(t.Blockers.Count)} could hide one: " +
+                  string.Join("; ", t.Blockers) + "."
+                : "";
         return t.Ticked is false
             ? $"{name}: No (on Project Information): not stated as none, so " +
               (!t.Kind.IsList ? $"the rules for {t.Kind.Words} need review."
