@@ -834,7 +834,9 @@ public sealed class CheckProjectCommand : IExternalCommand
             Coverage = CodeBookRows.CoverageLine([.. (model?.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], SetupRun.Codes,
                                                  [.. (model?.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))],
                                                  // a book whose law didn't run (waiting on the rooms, rules refused): not checked, with why (GOD-31)
-                                                 run.Result is { } ranResult ? CodeBookRun.DownOf(ranResult) : null),
+                                                 run.Result is { } ranResult ? CodeBookRun.DownOf(ranResult) : null,
+                                                 // what of each book the check covered, from its results (GOD-121)
+                                                 model?.Views is { } coveredViews ? CalmPane.ScopeLine(coveredViews) : null),
         });
     }
 

@@ -21,7 +21,7 @@ public sealed record FixCardEntry(FixCard Card, string Key, bool Open, PanelStat
 /// to what is inside (a rule: its rows).</summary>
 public sealed record CodeNodeEntry(CodeNode Node, string Key, int Depth, bool Open, bool CanOpen, PanelStatus Status) : ListEntry
 {
-    /// <summary>The one tree's counts of the rules under it (<see cref="PaneTree.Count"/>), or null outside the tree.</summary>
+    /// <summary>The one tree's counts of the rules under it (<see cref="PaneTree.Count(ResultViewsModel, HandChecks?)"/>; under a filter, <see cref="PaneTree.Shown"/>), or null outside the tree.</summary>
     public StatusCounts? Counts { get; init; }
 
     /// <summary>The one tree's edge: the status of its worst row, or null outside the tree.</summary>
@@ -1076,7 +1076,7 @@ public static class ResultViewList
         TopicNextEntry n => n.Next is { } next ? $"Next topic: {next.Title}" : "The last topic",
         StillOpenEntry s => $"{s.Words}. {TopicView.StillOpenWords}",
         // the calm pane's (2026-12-07)
-        FilterBarEntry f => (f.Stale ? "Last check: " : "") + "Show: " + string.Join(", ", PaneTree.Filters.Select(x => PaneTree.ChipWords(x, f.Counts, f.Jobs) + (x == f.Filter ? " (chosen)" : ""))),
+        FilterBarEntry f => (f.Stale ? "Last check: " : "") + "Show: " + string.Join(", ", PaneTree.Filters.Select(x => PaneTree.ChipWords(x, f.Counts) + (x == f.Filter ? " (chosen)" : ""))),
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         CheckedByYouEntry y => CheckedByYou.Spoken(y),
         ReviewIntroEntry => ReviewIntroEntry.Words,
