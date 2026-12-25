@@ -1411,8 +1411,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
-        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 fail · 227 to do · 8 not checked", always visible; a
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
+        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet" (GOD-121), always visible; a
         // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
         // Details (DetailsTop)
         var showing = CalmPane.Showing(model, verdict);
@@ -1428,7 +1428,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             rest.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Text);
             words.Inlines.Add(rest);
         }
-        words.ToolTip = PaneWords.CountsMean;
+        words.ToolTip = verdict.Mean;      // a line that counts says what (round 4, F7); one with no counts, nothing
         box.Children.Add(WithGlyph(verdict.Status, words, size: stale ? 16 : 18));
         // which codes were checked, and which in force Gordium doesn't check, under the line, always shown (review round 3:
         // folded under Details, a Complies named none of the codes in force it never checked, which the line's "N not
@@ -1486,8 +1486,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _headline = Typed(new C.TextBlock { Text = HeadlineWords(model), TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2) }, Body);
             top.Children.Add(_headline);
             top.Children.Add(ProportionBarView(model, stale));
-            var counted = Small(CalmPane.DetailsCounts(model, PaneWords.SummaryLine(model), _content.When), bottom: 2);
-            counted.ToolTip = PaneWords.CountsMean;
+            var counted = Small(CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When), bottom: 2);
+            counted.ToolTip = CalmPane.DetailsMeanOf(model, _content.When);
             top.Children.Add(counted);
         }
         else
