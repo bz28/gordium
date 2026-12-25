@@ -40,7 +40,8 @@ public static class ListPages
         ArgumentNullException.ThrowIfNull(screen);
         if (Open([.. open]) is not { } key)
             return null;
-        if (key == RoomsMarks.SleepingKey || RoomsMarks.Marks(screen).Any(l => l.Key == key))
+        if (key == RoomsMarks.SleepingKey || RoomsMarks.Marks(screen).Any(l => l.Key == key)
+            || key == RoomsNotRead.Key && screen.RoomsNotRead.Count > 0)
             return key;
         Clear(open);
         return null;
@@ -232,6 +233,9 @@ public static class ListPages
     public static (int Need, int Total) Counts(SetupScreen screen, SetupDraft? draft, string list)
     {
         ArgumentNullException.ThrowIfNull(screen);
+        // the rooms Gordium can't read: each one to review until fixed in Revit, none answered here (GOD-221)
+        if (list == RoomsNotRead.Key)
+            return (screen.RoomsNotRead.Count, screen.RoomsNotRead.Count);
         if (list == RoomsMarks.SleepingKey)
         {
             var rooms = TickBoxes.Sleeping(screen.Rooms, draft);

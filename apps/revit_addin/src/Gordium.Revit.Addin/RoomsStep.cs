@@ -170,13 +170,17 @@ internal sealed class RoomsStep : ISetupStep
     /// <summary>Step 3's items: the sleeping rooms, then each mark's line, with its card's one line of counts.</summary>
     private List<Item> Items()
     {
-        var items = new List<Item>
-        {
-            // no room drawn: the card says to place them (review round 1: the words were behind a Review never offered)
-            new(RoomsMarks.SleepingKey, "Sleeping rooms", "Gordium: Sleeping room. " + SleepingRooms.TabSaveLine,
-                RoomsMarks.SleepingDone(_screen.Rooms, _draft),
-                _screen.Rooms.Count == 0 ? RoomsMarks.NoRooms(_screen.Noun) : RoomsMarks.SleepingLine(_screen.Rooms, _draft), null),
-        };
+        var items = new List<Item>();
+        // the rooms Gordium can't read (not enclosed, redundant, not placed): first, as what the other lists can't see
+        // (a bedroom not enclosed is on none of them), never done while any is left: only fixing it in Revit settles it
+        // (GOD-221)
+        if (_screen.RoomsNotRead.Count > 0)
+            items.Add(new(RoomsNotRead.Key, RoomsNotRead.Name, RoomsNotRead.Tip, false, RoomsNotRead.CardLine(_screen.RoomsNotRead), null));
+        // no room drawn: the card says to place them (review round 1: the words were behind a Review never offered)
+        items.Add(new(RoomsMarks.SleepingKey, "Sleeping rooms", "Gordium: Sleeping room. " + SleepingRooms.TabSaveLine,
+                      RoomsMarks.SleepingDone(_screen.Rooms, _draft),
+                      _screen.Rooms.Count > 0 ? RoomsMarks.SleepingLine(_screen.Rooms, _draft)
+                      : _screen.RoomsNotRead.Count > 0 ? RoomsNotRead.NoneReadable : RoomsMarks.NoRooms(_screen.Noun), null));
         // a flat tick list (Escape windows, Unit entry doors): the card counts its bedrooms or units with one ticked
         items.AddRange(RoomsMarks.Marks(_screen).Select(l => new Item(l.Key, RoomsMarks.PlainName(l), RoomsMarks.MarkTip(l),
                                                                       l.Done, FlatTicks.Applies(l) ? FlatTicks.CardLine(l, _draft)
@@ -306,7 +310,8 @@ internal sealed class RoomsStep : ISetupStep
         var needs = !i.Done;
         _foot = new C.WrapPanel();
         W.UIElement content =
-            l is null ? RoomsInside(needs)
+            i.Key == RoomsNotRead.Key ? NotRead()
+            : l is null ? RoomsInside(needs)
             : FlatTicks.Applies(l) ? Flat(l)
             : l.YesNo.Count > 0 ? Ticks(TickBoxes.Of(l, _draft), l, needs)
             : l.Picks.Count > 0 ? Picks(l, needs)
@@ -365,7 +370,7 @@ internal sealed class RoomsStep : ISetupStep
         }
         var (need, total) = ListPages.Counts(_screen, _draft, i.Key);
         var line = new C.DockPanel { LastChildFill = true, Margin = new W.Thickness(0, 8, 0, 0) };
-        if (total > ListPages.FilterAbove && (need > 0 || _open.Contains(ListPages.NeedsOnlyKey)))
+        if (total > ListPages.FilterAbove && (need > 0 || _open.Contains(ListPages.NeedsOnlyKey)) && i.Key != RoomsNotRead.Key)
         {
             var only = new ClickTick
             {
@@ -381,7 +386,8 @@ internal sealed class RoomsStep : ISetupStep
         // how many bedrooms (or units) have one ticked (Ben, 2026-12-20)
         // the Escape openings page counts what is not answered, as the design's "14 of 36 not answered" (Ben, 2026-12-21),
         // its bedrooms' line in the page under the pre-tick line
-        var progress = Muted(chips is not null ? RoomChips.CountWords(chips)
+        var progress = Muted(i.Key == RoomsNotRead.Key ? RoomsNotRead.CardLine(_screen.RoomsNotRead)
+                             : chips is not null ? RoomChips.CountWords(chips)
                              : i.Line is { } fl && FlatTicks.Applies(fl) && !FlatTicks.Split(fl) && FlatTicks.Header(fl, _draft) is { } counted ? counted
                              : ListPages.Progress(need, total), top: 0, wrap: true);
         progress.Tag = ProgressTag;
@@ -684,11 +690,45 @@ internal sealed class RoomsStep : ISetupStep
         if (_screen.Rooms.Count == 0)
         {
             var none = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8) };
-            none.Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 0, wrap: true));
+            // every room one Gordium can't read: said so, never "no rooms are drawn yet" (GOD-221)
+            none.Children.Add(Muted(RoomsNotRead.SleepingNote(_screen.RoomsNotRead.Count) is { } unread ? unread : RoomsMarks.NoRooms(_screen.Noun),
+                                    top: 0, wrap: true));
             return none;
         }
         return Ticks(TickBoxes.Sleeping(_screen.Rooms, _draft), _screen.Lines.FirstOrDefault(x => x.Key == SetupSteps.SleepingRoomsKey), needs);
     }
+
+    /// <summary>The rooms Gordium can't read, on their page (GOD-221): each by its name and level, what is wrong and what
+    /// to do, and what it leaves; the other rooms only in schedules counted; Show in model in the foot selects those on a
+    /// plan. Nothing here is answered: each stays to review until it is fixed in Revit.</summary>
+    private W.UIElement NotRead()
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = NotReadTag };
+        foreach (var r in _screen.RoomsNotRead)
+        {
+            var row = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 0), Tag = NotReadRoomTag };
+            row.Children.Add(Words($"{r.Name} · {r.Level ?? RoomsMarks.NoLevel}", Body, semibold: true, wrap: true));
+            row.Children.Add(Ink(Words(r.Line, Caption, wrap: true), PanelTokens.StatusReview));
+            row.Children.Add(Muted(r.Leaves, top: 0, wrap: true));
+            W.Automation.AutomationProperties.SetName(row, $"{r.Name}, {r.Level ?? RoomsMarks.NoLevel}. {r.Line} {r.Leaves}");
+            inside.Children.Add(row);
+        }
+        if (RoomsNotRead.OthersLine(_screen.OthersUnplaced) is { } others)
+            inside.Children.Add(Muted(others, top: 12, wrap: true));
+        var ids = _screen.RoomsNotRead.Where(r => r.Selectable).Select(r => r.Id).ToList();
+        var notPlaced = _screen.RoomsNotRead.Count - ids.Count;
+        if (ids.Count > 0)
+            _foot.Children.Add(ShowButton(ids, inside, n => RoomsNotRead.SelectedLine(n, notPlaced),
+                                          $"Selects the {(ids.Count == 1 ? "room" : $"{ids.Count} rooms")} in Revit, to fix there"));
+        else
+            inside.Children.Add(Muted(RoomsNotRead.NoneSelectable(notPlaced), top: 8, wrap: true));
+        return inside;
+    }
+
+    /// <summary>The tags of the rooms-not-read page's parts (GOD-221).</summary>
+    internal const string NotReadTag = "setup.not_read";
+    internal const string NotReadRoomTag = "setup.not_read_room";
+    internal const string NotReadNoteTag = "setup.not_read_note";
 
     /// <summary>The tags of the tick boxes' parts (GOD-21 idea 2).</summary>
     internal const string TicksTag = "setup.ticks";
@@ -764,6 +804,13 @@ internal sealed class RoomsStep : ISetupStep
                 needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit"));
         if (list.Key == RoomsMarks.SleepingKey && SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)
             inside.Children.Add(Muted(leftOut, top: 4));        // the rooms the button leaves out, named (their names say sleeping)
+        // the rooms not on this list because Gordium can't read them: a bedroom never just vanishes (GOD-221)
+        if (list.Key == RoomsMarks.SleepingKey && RoomsNotRead.SleepingNote(_screen.RoomsNotRead.Count) is { } unread)
+        {
+            var note = Ink(Words(unread, Caption, wrap: true, top: 8), PanelTokens.StatusReview);
+            note.Tag = NotReadNoteTag;
+            inside.Children.Add(note);
+        }
         return inside;
     }
 

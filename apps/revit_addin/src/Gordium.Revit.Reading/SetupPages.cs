@@ -347,11 +347,13 @@ public static class SetupSummary
                && Checked(screen, CodeBookRows.Of(screen, draft ?? new SetupDraft())).Count > 0;
     }
 
-    /// <summary>Step 3 done: rooms drawn, every room's sleeping room answer set, and every list set.</summary>
+    /// <summary>Step 3 done: rooms drawn, none Gordium can't read, every room's sleeping room answer set, and every list set.</summary>
     public static bool RoomsDone(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Rooms.Count > 0 && RoomsMarks.SleepingDone(screen.Rooms, draft) && RoomsMarks.Marks(screen).All(l => l.Done);
+        // a room Gordium can't read keeps step 3 open: only fixing it in Revit settles it (GOD-221)
+        return screen.Rooms.Count > 0 && screen.RoomsNotRead.Count == 0 && RoomsMarks.SleepingDone(screen.Rooms, draft)
+               && RoomsMarks.Marks(screen).All(l => l.Done);
     }
 
     /// <summary>Step 4 done: every fact it counts answered (none left blank); else partly, which is fine: it is optional.</summary>
