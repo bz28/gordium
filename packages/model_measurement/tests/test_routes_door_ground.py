@@ -179,7 +179,8 @@ def test_a_door_whose_sill_is_at_the_ground_without_bounds_is_derived():
 
 @pytest.mark.parametrize("landing, derived, why", [
     (0, True, "a landing at grade (or one falling at 2 percent: GroundReader raises each place by the fall allowed)"),
-    (-0.04, True, "the landing's low 1/2 in under the floor (AT_GRADE)"),
+    (-0.04, True, "the landing's low 0.48 in under the floor (within AT_GRADE)"),
+    (-0.045, False, "the landing's low 0.54 in under the floor (past AT_GRADE: review round 2)"),
     (-0.5, False, "a strip of ground at grade and then a drop 6 in down within 44 in (GOD-246)"),
     (-3.0, False, "a pit or an areaway starting 2 ft out"),
     (None, False, "no landing given (an older reader, or one it couldn't read)"),

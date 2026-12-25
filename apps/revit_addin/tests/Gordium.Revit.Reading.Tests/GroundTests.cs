@@ -379,7 +379,7 @@ public sealed class GroundTests
 
     // ---- a door's landing (GOD-246) -----------------------------------------------------------------------------------
 
-    /// <summary>House 1's d1 (its clear height confirmed, its outside face at y 25.5, outside toward +y, 34 in wide about
+    /// <summary>House 1's d1 (its clear height confirmed, its outside face at y 25.5, outside toward +y, its type 2.85 ft wide about
     /// x 7.67) on the ground <paramref name="z"/>, its wall faces placed as the doors' test above.</summary>
     private static InteriorReadResult DoorOn(Func<double, double, double> z, double[]? xs = null, double[]? ys = null,
                                              Action<FakeHouse>? also = null)
@@ -505,7 +505,7 @@ public sealed class GroundTests
             h.Grounds = [h.Grounds![0] with { Triangles = h.Grounds[0].Triangles!.Where(t => !InHole(h, t)).ToList() }]);
         Assert.NotNull(Ground(hole, "d1"));
         Assert.Null(LandingLow(hole));
-        Assert.StartsWith("no finished ground is drawn over its landing",
+        Assert.StartsWith("no finished ground is drawn over all of its landing",
                           hole.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
         var solid = DoorOn((_, _) => 0, also: h => h.Grounds = [h.Grounds![0] with
         {
@@ -525,6 +525,23 @@ public sealed class GroundTests
         Assert.Null(LandingLow(phased));
         Assert.StartsWith("the phases show a finished ground only where it replaces the existing ground",
                           phased.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+    }
+
+    /// <summary>Review round 2: ground sloping sideways along the wall (1 in 100) is a landing at grade, the rise over it
+    /// never more than at its face; a Toposolid drawn so finely over the landing (a 0.03 ft mesh, some 23,000 triangles
+    /// there) that reading it exactly would take too long leaves it unread, and says so.</summary>
+    [Fact]
+    public void Ground_sloping_along_the_wall_is_read_and_a_mesh_too_fine_is_not()
+    {
+        var sideways = DoorOn((x, _) => (x - 7.666666666666666) * 0.01);
+        Assert.Equal(-0.01 * 2.8541666666666665 / 2 + GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(sideways)!.Value, 6);
+        var fine = Enumerable.Range(0, 110).Select(i => 6.1 + i * 0.03).ToArray();
+        var deep = Enumerable.Range(0, 130).Select(i => 25.4 + i * 0.03).ToArray();
+        var dense = DoorOn((_, _) => 0, xs: fine, ys: deep);
+        Assert.NotNull(Ground(dense, "d1"));
+        Assert.Null(LandingLow(dense));
+        Assert.StartsWith("the ground is drawn too finely over its landing",
+                          dense.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
     }
 
     /// <summary>The bounds as DoorBottom makes them (review round 1): house 1's d1 drawn 3 in taller than its confirmed
