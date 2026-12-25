@@ -36,6 +36,8 @@ from model_measurement.interior.stairs import measure_stair
 from model_measurement.interior.stops import STOPS, Stop, given_text
 
 MEASURED_FORMAT = "gordium.interior_measured/1"
+# {part kind: why its "has none" statement isn't used} (has_none.unused, GOD-223): words only
+UNUSED = "has_none_unused"
 # kind → (the description's key, the words for a list of them, the flag each must carry, what the flag asks)
 KINDS = {
     "sleeping_room": ("rooms", "rooms", "sleeping", "a sleeping room"),
@@ -448,6 +450,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
     parts = out["parts"]
     claims, claims_refused = none_of.read(description)
     problems += claims_refused
+    problems += none_of.held(description)[1]        # a malformed statement held back is said, never dropped (GOD-223)
 
     rooms = _given(description, "sleeping_room", problems)
     from model_measurement.routes import _host_words
@@ -597,6 +600,10 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
         parts["guard"] = [_part(g, measure_guard(g, reader, flights)) for g in guards]
     _claimed(parts, claims)
     out["has_none"] = claims
+    # each part kind whose "has none" statement isn't used, with why (held back by the host, or refused above): words
+    # only, for its rows' reasons (GOD-223); none: left out, so an answer with none is as it was
+    if unused := none_of.unused(description):
+        out[UNUSED] = unused
     _not_measured_yet(parts)
     return out
 
