@@ -754,6 +754,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
     });
 
     /// <summary>Whether <paramref name="view"/> shows the element (a view of the model, the element drawn in it, not hidden).</summary>
+    /// <summary>Whether <paramref name="view"/> draws the element (GOD-236: a plan of another phase draws no room of this one).</summary>
+    internal static bool ShowsIn(Document doc, Autodesk.Revit.DB.View view, ElementId id) => Shows(doc, view, id);
+
     private static bool Shows(Document doc, Autodesk.Revit.DB.View? view, ElementId id) =>
         view is { IsTemplate: false } && doc.GetElement(id) is { } e && !e.IsHidden(view)
         && new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().WherePasses(new ElementIdSetFilter([id])).Any();

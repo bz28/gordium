@@ -31,7 +31,9 @@ public sealed record RoomNotRead(string Id, string Name, string? Level, RoomPlac
 /// <param name="Opened">Whether a plan of that level was opened (or was the active view).</param>
 /// <param name="Zoomed">Whether Revit zoomed that plan to them.</param>
 /// <param name="PropertiesOpened">Whether Properties was opened to show them (it was closed).</param>
-public sealed record RoomsShown(int Selected, int OnLevel, int Tagged, string? Level, bool Opened, bool Zoomed, bool PropertiesOpened = false);
+/// <param name="Drawn">Whether the plan opened draws any of them (one of another phase draws none).</param>
+public sealed record RoomsShown(int Selected, int OnLevel, int Tagged, string? Level, bool Opened, bool Zoomed, bool PropertiesOpened = false,
+                                bool Drawn = true);
 
 public static class RoomsNotRead
 {
@@ -124,22 +126,33 @@ public static class RoomsNotRead
         if (shown.Selected == 0)
             return SelectedLine(0, notPlaced);
         var all = shown.Selected == 1 ? "it" : "them";
+        var one = shown.OnLevel == 1;
+        var where = shown.Level is { Length: > 0 } level ? $"on {level}" : one ? "on its plan" : "on their plan";
+        var rest = shown.Selected - shown.OnLevel;
+        var others = rest <= 0 ? "" : rest == 1 ? "; the other is on another level" : $"; the other {rest} are on other levels";
         string said;
         if (!shown.Opened || shown.OnLevel == 0)
             said = $"Selected {Rooms(shown.Selected)}; no plan of {(shown.Selected == 1 ? "its" : "their")} level could be opened. See {all} in Properties.";
-        else if (!shown.Zoomed)
-            said = $"Selected {Rooms(shown.Selected)}; Revit couldn't zoom to {all}. See {all} in Properties.";
         else
         {
-            var one = shown.OnLevel == 1;
-            var where = shown.Level is { Length: > 0 } level ? $"on {level}" : one ? "on its plan" : "on their plan";
-            var lead = shown.Selected == shown.OnLevel
-                ? $"Selected {Rooms(shown.Selected)} and zoomed to {(one ? "it" : "them")} {where}."
-                : $"Selected {Rooms(shown.Selected)} and zoomed to the {(one ? "one" : shown.OnLevel.ToString(System.Globalization.CultureInfo.InvariantCulture))} {where}; the others are on other levels.";
-            var see = shown.Tagged >= shown.OnLevel ? (one ? "its tag shows where it is." : "their tags show where they are.")
-                : shown.Tagged == 0 ? (one ? "see it in Properties." : "see them in Properties.")
-                : $"{shown.Tagged} {(shown.Tagged == 1 ? "has a tag showing where it is" : "have tags showing where they are")}; see the rest in Properties.";
-            said = $"{lead} Revit may draw no outline for {(one ? "it" : "them")}, so {see}";
+            var to = shown.Selected == shown.OnLevel ? (one ? "it" : "them")
+                : $"the {(one ? "one" : shown.OnLevel.ToString(System.Globalization.CultureInfo.InvariantCulture))}";
+            var it = one ? "it" : "them";
+            if (!shown.Zoomed)
+                // the plan is open and the tags selected: said so, never only Properties (cold review of #719)
+                said = $"Selected {Rooms(shown.Selected)} and opened the plan {where}{others}, but Revit couldn't zoom to {it}. " +
+                       (shown.Tagged > 0 ? $"{(shown.Tagged == 1 ? "A tag is" : "Their tags are")} selected with {it}; see the rest in Properties." : $"See {it} in Properties.");
+            else if (!shown.Drawn)
+                // no plan of the level draws them (another phase): zoomed to where they are placed, said so
+                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {to} {(one ? "is" : "are")} placed {where}{others}, but no plan of that level draws {it} " +
+                       $"(its phase may differ). See {it} in Properties.";
+            else
+            {
+                var see = shown.Tagged >= shown.OnLevel ? (one ? "its tag shows where it is." : "their tags show where they are.")
+                    : shown.Tagged == 0 ? (one ? "see it in Properties." : "see them in Properties.")
+                    : $"{shown.Tagged} {(shown.Tagged == 1 ? "has a tag showing where it is" : "have tags showing where they are")}; see the rest in Properties.";
+                said = $"Selected {Rooms(shown.Selected)} and zoomed to {to} {where}{others}. Revit may draw no outline for {it}, so {see}";
+            }
         }
         return notPlaced <= 0 ? said
             : said + (notPlaced == 1 ? " 1 isn't placed, so Revit can't show it." : $" {notPlaced} aren't placed, so Revit can't show them.");

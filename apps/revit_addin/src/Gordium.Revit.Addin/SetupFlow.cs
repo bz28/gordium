@@ -1099,7 +1099,8 @@ internal static class SetupRun
         }
         var opened = PropertiesShown(ui);
         var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
-        done(new RoomsShown(rooms.Count, here.Count, here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id)), name, plan is not null, zoomed, opened));
+        var drawn = plan is not null && here.Any(r => ResultsPane.ShowsIn(doc, plan, r.Id));
+        done(new RoomsShown(rooms.Count, here.Count, here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id)), name, plan is not null, zoomed, opened, drawn));
     });
 
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the

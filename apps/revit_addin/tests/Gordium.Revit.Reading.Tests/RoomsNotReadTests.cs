@@ -58,16 +58,22 @@ public class RoomsNotReadTests
                      RoomsNotRead.ShownLine(new RoomsShown(1, 1, 1, "Level 2", true, true), 0));
         Assert.Equal("Selected 1 room and zoomed to it on Level 2. Revit may draw no outline for it, so see it in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(1, 1, 0, "Level 2", true, true), 0));
-        Assert.Equal("Selected 3 rooms and zoomed to the 2 on Level 1; the others are on other levels. Revit may draw no outline for them, so 1 has a tag showing where it is; see the rest in Properties. 1 isn't placed, so Revit can't show it.",
+        Assert.Equal("Selected 3 rooms and zoomed to the 2 on Level 1; the other is on another level. Revit may draw no outline for them, so 1 has a tag showing where it is; see the rest in Properties. 1 isn't placed, so Revit can't show it.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 2, 1, "Level 1", true, true), 1));
         // one of several on the level zoomed to: "the one", never "the 1" (skeptic)
-        Assert.Equal("Selected 3 rooms and zoomed to the one on Level 1; the others are on other levels. Revit may draw no outline for it, so its tag shows where it is.",
+        Assert.Equal("Selected 3 rooms and zoomed to the one on Level 1; the other 2 are on other levels. Revit may draw no outline for it, so its tag shows where it is.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 1, 1, "Level 1", true, true), 0));
         Assert.Equal("Selected 2 rooms and zoomed to them on their plan. Revit may draw no outline for them, so their tags show where they are.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 2, null, true, true), 0));
         // a plan opened that Revit wouldn't zoom: never "no plan could be opened" (skeptic)
-        Assert.Equal("Selected 2 rooms; Revit couldn't zoom to them. See them in Properties.",
+        Assert.Equal("Selected 2 rooms and opened the plan on Level 1, but Revit couldn't zoom to them. See them in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", true, false), 0));
+        // the tags selected said too, and the rooms on other levels (cold review of #719)
+        Assert.Equal("Selected 3 rooms and opened the plan on Level 1; the other is on another level, but Revit couldn't zoom to them. Their tags are selected with them; see the rest in Properties.",
+                     RoomsNotRead.ShownLine(new RoomsShown(3, 2, 2, "Level 1", true, false), 0));
+        // a plan that draws none of them (another phase): never "its tag shows where it is"
+        Assert.Equal("Selected 1 room and zoomed to where it is placed on Level 2, but no plan of that level draws it (its phase may differ). See it in Properties.",
+                     RoomsNotRead.ShownLine(new RoomsShown(1, 1, 0, "Level 2", true, true, Drawn: false), 0));
         Assert.Equal("Selected 2 rooms; no plan of their level could be opened. See them in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", false, false), 0));
         Assert.Equal(RoomsMarks.NoneFound + " 1 isn't placed, so Revit can't show it.", RoomsNotRead.ShownLine(new RoomsShown(0, 0, 0, null, false, false), 1));

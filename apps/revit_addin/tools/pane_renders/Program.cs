@@ -1706,7 +1706,8 @@ internal static class Program
                             var line = RoomsNotRead.ShownLine(p.ShowsRooms, 1);
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == line),
                                   $"05y: Show in model says it is zoomed to and its tag shows where it is ({line})");
-                            Check(!line.Contains("check by hand", StringComparison.OrdinalIgnoreCase), "05y: never \"check by hand\"");
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check by hand", StringComparison.OrdinalIgnoreCase)),
+                                  "05y: never \"check by hand\" on the page");
                         });
                         Step(make(theme, []), "05w_setup_sleeping_rooms_not_read_note_house", 900, dark, p =>
                         {
