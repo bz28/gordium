@@ -173,6 +173,14 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
                 Mark = GordiumMark.SpotGrade,
                 Location = f.Place(p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>()),
             });
+        n = 0;
+        foreach (var p in Data["finished"]!.AsArray())      // scene 27: placed with "Place finished spot grades"
+            elements.Add(new RevitElement
+            {
+                UniqueId = $"uid-grade_finished_{++n}", BuiltInCategory = "OST_GenericModel", Category = "Generic Models",
+                Mark = GordiumMark.FinishedGrade,
+                Location = f.Place(p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>()),
+            });
         var arcs = Data["lot_arcs"]!.AsObject().ToDictionary(a => int.Parse(a.Key), a => a.Value!.AsObject());
         var open = Data["open_lots"]!.AsArray().Select(k => k!.GetValue<int>()).ToHashSet();
         var lots = Data["lots"]!.AsArray().Select((ring, k) => f.PropertyLine(

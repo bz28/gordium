@@ -24,6 +24,7 @@ from . import site_json
 
 HOST = "rhino3dm"
 GRADE_LAYER = "Gordium::Grade"          # gordium_rhino.GRADE_LAYER: spot grades, point objects
+FINISHED_LAYER = "Gordium::Grade::Finished"   # gordium_rhino.FINISHED_LAYER: finished spot grades ("I'll regrade")
 
 
 def model_path(scene: dict, step: str = c.STEPS[0]):
@@ -204,6 +205,9 @@ def build(scene: dict) -> r.File3dm:
             model.Objects.AddBrep(_solid(o, k), attrs)
     for n, p in enumerate(c.spot_grades(scene)):
         model.Objects.AddPoint(r.Point3d(p[0] * k, p[1] * k, p[2] * k), _on(model, GRADE_LAYER, scene, f"grade_{n + 1}"))
+    for n, p in enumerate(c.finished_spot_grades(scene)):
+        model.Objects.AddPoint(r.Point3d(p[0] * k, p[1] * k, p[2] * k),
+                               _on(model, FINISHED_LAYER, scene, f"grade_finished_{n + 1}"))
     return model
 
 
@@ -389,10 +393,13 @@ def describe_file(path, facts: dict) -> dict:
     s = TO_FEET[model.Settings.ModelUnitSystem]
     names = [layer.FullPath for layer in model.Layers]
     placed = [o for o in model.Objects if not o.Attributes.IsInstanceDefinitionObject]
+    # the points on the one layer Ground from names, never a sublayer's (gordium_rhino._spot_points: finished on
+    # Gordium::Grade::Finished only, plain on Gordium::Grade only)
+    source = facts.get("grade_from")
+    layer = {"spot": GRADE_LAYER, "finished_spots": FINISHED_LAYER}.get(source)
     points = [[p.X * s, p.Y * s, p.Z * s] for p in (o.Geometry.Location for o in placed
-              if names[o.Attributes.LayerIndex] == GRADE_LAYER and isinstance(o.Geometry, r.Point))] \
-        if facts.get("grade_from") == "spot" else []
-    grade = {"source": "spot", "points": points} if points else {"source": "none", "points": []}
+              if names[o.Attributes.LayerIndex] == layer and isinstance(o.Geometry, r.Point))] if layer else []
+    grade = {"source": source, "points": points} if points else {"source": "none", "points": []}
     lot = next((o for o in placed if site["lot"] is not None and _id(o) == site["lot"]["id"]), None)
     buildings = [o for o in placed if logic.on_layer(names[o.Attributes.LayerIndex], c.BUILDING_LAYER)]
     host = {"name": HOST, "version": r.__version__, "document": path.name,

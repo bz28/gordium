@@ -171,6 +171,9 @@ internal static class SceneDraw
         foreach (var p in scene["spots"]!.AsArray())        // the architect's own marker (GradeMarkers, GOD-218)
             GradeMarkers.Place(doc, new XYZ(p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y,
                                             p[2]!.GetValue<double>() - offset.Z), Gordium.Revit.Reading.SpotKind.Plain);
+        foreach (var p in scene["finished"]?.AsArray() ?? [])   // scene 27: "Place finished spot grades"'s markers
+            GradeMarkers.Place(doc, new XYZ(p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y,
+                                            p[2]!.GetValue<double>() - offset.Z), Gordium.Revit.Reading.SpotKind.Finished);
         if (t.Commit() != TransactionStatus.Committed)
             throw new InvalidOperationException("Revit didn't commit the scene's drawing");
         return new Drawn(ids, facts, buildings);

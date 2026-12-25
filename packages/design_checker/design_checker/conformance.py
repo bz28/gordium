@@ -201,7 +201,22 @@ def others(scene: dict) -> list[dict]:
 
 
 def spot_grades(scene: dict) -> list[list]:
+    """The plain spot grades (the ground as it is): points on Gordium::Grade, Revit's "Place spot grades" markers."""
     return [_shift(p, scene) for p in (scene.get("grade") or {}).get("spots") or []]
+
+
+def finished_spot_grades(scene: dict) -> list[list]:
+    """The finished spot grades (the ground the architect will grade to): points on Gordium::Grade::Finished,
+    Revit's "Place finished spot grades" markers (scene 27, GOD-218)."""
+    return [_shift(p, scene) for p in (scene.get("grade") or {}).get("finished") or []]
+
+
+def sent_spot_grades(scene: dict) -> tuple[str, list[list]]:
+    """The grade a host sends for the scene: the finished spot grades where it has any (Ground from: Finished spot
+    grades; never the plain ones beside them), else the plain ones: (source, points)."""
+    if finished_spot_grades(scene):
+        return "finished_spots", finished_spot_grades(scene)
+    return ("spot", spot_grades(scene)) if spot_grades(scene) else ("none", [])
 
 
 # The facts a host has no way to state: its recordings are checked without them, and a scene that states one gives
@@ -234,6 +249,8 @@ def facts(scene: dict, host: str | None = None) -> dict:
     grade = scene.get("grade") or {}
     if "elevation" in grade:
         out.update(ground_is_flat=True, grade_elevation=grade["elevation"] + _offset(scene)[2])
+    elif grade.get("finished"):          # Ground from: Finished spot grades (the plain ones beside them not sent)
+        out["grade_from"] = "finished_spots"
     elif grade.get("spots"):
         out["grade_from"] = "spot"
     out.update(scene.get("facts") or {})
@@ -313,11 +330,11 @@ def expected_site(scene: dict, step: str = STEPS[0]) -> dict:
     left_out = [{"id": o["id"], "layer": o["layer"], "could_be_building": True, "touching": o["touching"],
                  "ground_like": bool(o.get("ground_like")), "context": o["layer"] == CONTEXT_LAYER or o["layer"].startswith(CONTEXT_LAYER + "::")}
                 for o in others(scene)]
-    spots = spot_grades(scene)
+    source, spots = sent_spot_grades(scene)
     return {"schema": SCHEMA, "units": "ft",
             "host": {"name": "scene", "version": "", "document": scene["name"], "model_units": "Feet"},
             "lot": lot, "buildings": buildings, "unsent": unsent, "left_out": left_out,
-            "grade": {"source": "spot", "points": spots} if spots else {"source": "none", "points": []},
+            "grade": {"source": source, "points": spots},
             "inventory_complete": scene.get("inventory_complete", True), "problems": problems}
 
 
