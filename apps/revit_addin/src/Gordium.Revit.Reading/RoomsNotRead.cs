@@ -157,10 +157,11 @@ public static class RoomsNotRead
             else if (!shown.Drawn)
                 // no plan of the level draws them (another phase): zoomed to where they are placed, said so
             {
-                var they = rest <= 0 ? (one ? "it is" : "they are") : named ? $"the {count} {(one ? "is" : "are")}"
+                // "the one on Level 1 is placed": the level says which; all of them in Properties, those on the plan too
+                var they = rest <= 0 ? (one ? "it is" : "they are") : named ? $"the {count} on {shown.Level} {(one ? "is" : "are")}"
                     : one ? "one of them is" : $"{count} of them are";
-                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} placed{(named ? " " + where : "")}, but the plan opened doesn't draw {it} " +
-                       $"({(one ? "its" : "their")} phase may differ).{elsewhere} See {all} in Properties.";
+                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} placed{(named && rest <= 0 ? " " + where : "")}, but the plan opened doesn't draw {it} " +
+                       $"({(one ? "its" : "their")} phase may differ).{elsewhere} See {(rest <= 0 ? all : "them all")} in Properties.";
             }
             else
             {
