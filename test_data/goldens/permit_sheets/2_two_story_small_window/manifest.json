@@ -1,18 +1,18 @@
 {
  "files": {
-  "A-601.svg": "6da685546b234ee3b43254681954dc0c50a651c389a20097ce6dbe753f13a583",
-  "G-001.svg": "40527a1d11b50e1d5540a17bc053d2644dd531b283f9bd38544388299c1c6a0a",
-  "G-002.svg": "48961e5b2dc54f6b8d4eea8bdf9bcdeef4cc85ba34221aa12ccc577ceb1286fc",
-  "LS-101.svg": "92b9b389dd72de1ad2d60a3134ed6db0e591f9c9876967b83d080cb95d28cb33",
-  "code_analysis.csv": "7b775ddb8e22e3555a12bbf57499d8370d4f6e4f079e1a4c76d7a6f00317cd18",
+  "A-601.svg": "e038defe9d7fe233d3dcaffc4a0a7c4187173c07399e69ac61d4d6211eb17fb0",
+  "G-001.svg": "3290e7058ebf19c1587a8c96d68f757a537147dabc2453704ad05e98db65e44b",
+  "G-002.svg": "facc56e985ff01d00e6549428062e87e474ed732ef4d93893eda5a6306625226",
+  "LS-101.svg": "0fb171f6f8aa086c7f2d27649687569e9b069417c07e01d9185ebbdd5ac90d40",
+  "code_analysis.csv": "01b01fc8b46358ea81925468f4e109a60df339cf33a45cc794116828e1b65703",
   "escape_window_schedule.csv": "7b2b6b9a5d4d7176372cc0ee06461bf36a5e21263be9fe59ae5464b6a83f206b",
-  "permit_sheets.pdf": "aafd4070606798fd72642aba637fdb524bde8ba38087479774ec9da6ce48fefc"
+  "permit_sheets.pdf": "4f5924bf0db241ba05a90da8e11a9d8f5690885f1d209d9ea9638f4a5d341a91"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd640fa0"
+  "new_york/new_york_state": "08771b80fee7c40db5c4f1481d26a7dcfe58256f458423f9ce6f5b78ec1a0085"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "1ee280296659cfd9af44eedaea37ffcc729fa4baeeb63cd0b932d75bc19511cd"
+  "new_york/ithaca_city": "131ed458f432d6b45d48e242c458c7f4189569a30d59045e2ad731e9b9fb6dec"
  },
- "worker_fingerprint": "03de52d544a46f673d84b4add27584eeab15bb51713ef0485ebc37d0b7ee5d0d"
+ "worker_fingerprint": "d5556d49adbfdb32a6a6e452e21302dd089d443280a719dd25fb15e3a70a6c97"
 }
