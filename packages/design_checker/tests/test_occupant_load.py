@@ -2046,7 +2046,8 @@ def test_a_load_said_in_words_is_rounded_the_cautious_way():
     assert said.startswith("its own occupant load is 49.1 (735.6 sq ft / 15 net"), said
     p = {"not_measured": {}}
     occupant_load._own_only(p, 735.61, {"factor": 15, "area": "net"}, 49.04, 104.06, "x", "why")
-    assert "49.04 from its own area, up to 104.1 grossed up" in p["not_measured"]["space_occupant_load"]
+    # (a net room: never grossed up, review round 5 of #677)
+    assert "49.04 from its own area, up to 104.1 at one occupant per 7 sq ft" in p["not_measured"]["space_occupant_load"]
     assert "(735.7 sq ft" in p["not_measured"]["space_occupant_load"]
     part = {"not_measured": {}, "measures": {}}
     occupant_load._give(part, "space_occupant_load", 23.06, 49.01, "x")
@@ -3243,15 +3244,19 @@ def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_pass
     from rule_format import parts as part_rules
     desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
     desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    # its story's floor drawn (40 by 20 ft): its most at the increase is that floor at 7 less the rooms it doesn't
+    # serve (the corridor: none), 800 / 7 = 114.3 (GOD-201); with no outline it isn't worked out
+    desc["story_outlines"] = [{"level": "L1", "outer": rect(-0.5, -0.5, 40.5, 20.5), "inner": rect(0, 0, 40, 20)}]
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
     k = _space(parts, "k")
     assert [r["named"] for r in k["readings"]["space_occupant_load"]] == [
         {PASSED_SAME_QUESTION: PASSED_LEAST}, {PASSED_SAME_QUESTION: PASSED_MOST}]
-    assert _values(k, "space_occupant_load") == pytest.approx([5.4, 16.0], abs=0.05)
+    assert _values(k, "space_occupant_load") == pytest.approx([5.4, 800 / 7], abs=0.05)
     said = k["not_measured"]["space_occupant_load"]
     assert said.startswith("given as two readings (5.4, its own with the rooms whose way out passes through it (cl), "
-                           "at their least; 16.0, the same rooms at their most: at one occupant per 7 sq ft"), said
+                           "at their least; 114.3, the same rooms at their most: at one occupant per 7 sq ft"), said
+    assert "the story's whole floor less the rooms they don't include" in said, said
     assert "every room whose way out may" not in said
     asked = part_rules.question_words([PASSED_SAME_QUESTION])
     assert "the same rooms passing through it" in asked and "may pass" not in asked
