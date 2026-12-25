@@ -959,7 +959,8 @@ def test_the_rooms_beside_it_are_read_as_the_building_measures_them():
 
 def test_each_place_the_doubt_is_narrowed_keeps_a_candidate_unmeasured_and_another_room_measured():
     """GOD-220 review: the link (its escape-opening count) and the compliance count each leave the candidate unmeasured,
-    Bedroom F measured at none: each pinned alone, since 1031.2 needs review through either."""
+    Bedroom F measured at none: each pinned alone (the compliance count called on its own, with the candidate's count
+    given), since 1031.2 needs review through either."""
     rules, _ = _rules_by_id()
     d = _two_bedrooms(room_candidates=["bed", "clo"])
     p = egress._escape_openings(copy.deepcopy(d))["parts"]
@@ -969,6 +970,12 @@ def test_each_place_the_doubt_is_narrowed_keeps_a_candidate_unmeasured_and_anoth
     for key in ("sleeping_room_escape_openings", "sleeping_room_compliant_openings"):
         assert key not in bed.get("measures", {}) and key in bed["not_measured"], key
         assert far["measures"][key] == 0, key
+    # the compliance count alone (round 4 of #709): with the candidate's count given, as the link never leaves it,
+    # its compliant count still isn't measured; Bedroom F's still is
+    bed["measures"]["sleeping_room_escape_openings"] = 0
+    escape_openings._compliance(p, p["sleeping_room"], p["emergency_escape_opening"], list(rules.values()))
+    assert escape_openings.COUNT not in bed["measures"] and escape_openings.COUNT in bed["not_measured"]
+    assert far["measures"][escape_openings.COUNT] == 0
 
 
 def test_a_house_bedrooms_r319_1_rows_follow_the_rooms_beside_the_window():
