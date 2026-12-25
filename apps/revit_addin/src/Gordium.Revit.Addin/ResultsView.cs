@@ -1348,7 +1348,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     // the headline as the questions card stands (said again when an answer chosen there changes it)
                     _headline = Typed(new C.TextBlock
                     {
-                        Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null) : PaneWords.StartHere(fails, Groups.Count),
+                        Text = HeadlineNow(model, fails),
                         TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2),
                     }, Body);
                     summary.Children.Add(_headline);
@@ -1440,7 +1440,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_content?.Coverage is { } coverage)
             box.Children.Add(Ink(Typed(new C.TextBlock { Text = coverage, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 0, 0, 2), Tag = CoverageTag },
                                        Caption), PanelTokens.TextMuted));
-        W.Automation.AutomationProperties.SetName(box, _content?.Coverage is { } c ? $"{said}. {c}" : said);
+        W.Automation.AutomationProperties.SetName(box, VerdictSpoken(said));
         summary.Children.Add(box);
         return summary;
     }
@@ -1469,16 +1469,37 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         return banner;
     }
 
-    /// <summary>The summary entry's words for a screen reader (GOD-122 live eval, 2026-12-25: the banner is a Border, which
-    /// UI Automation never names, so the list item read its class name): the accuracy lines with what they mean, then the
-    /// verdict line as drawn (the calm pane's) or the headline.</summary>
+    /// <summary>The summary entry's words for a screen reader, what it draws in its order (GOD-122 live eval, 2026-12-25:
+    /// the banner is a Border and the verdict a StackPanel, which UI Automation never names, so the list item read its class
+    /// name; round 7, F21-F22). The calm pane: the code line while undecided, the accuracy lines with what they mean, the
+    /// verdict line with what wasn't checked (the verdict box's own words). The pane before it (an answer with no check
+    /// sets): the code line while undecided, then the state as drawn (stale: its clock and the past counts; else its
+    /// headline); it draws no banner, so says none.</summary>
     internal string SummarySpoken(ResultModel model)
     {
-        var verdict = model.Views?.Sets is not null && _view == ResultsViewKind.Topics
-            ? CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks) is var v ? CalmPane.OneLine(v, CalmPane.Showing(model, v)) : null
-            : model.Headline;
-        return string.Join(". ", new[] { AccuracyWarnings.Spoken(model.Accuracy), verdict }.Where(w => !string.IsNullOrWhiteSpace(w)));
+        var code = model.Code is { Decided: false } c ? c.Words : null;
+        var when = _content?.When ?? DateTime.Now;
+        if (model.Views?.Sets is not null && _view == ResultsViewKind.Topics)
+        {
+            var v = CalmPane.Verdict(model, when, _content?.Ticks);
+            var said = VerdictSpoken(CalmPane.OneLine(v, CalmPane.Showing(model, v)));
+            return Joined(code, AccuracyWarnings.Spoken(model.Accuracy), said);
+        }
+        var stale = model.Stale is not null;
+        var state = stale ? PaneWords.StaleState(ResultText.StateWords(model.State), when) : ResultText.StateWords(model.State);
+        var then = stale ? model.Views is null ? null : ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows))
+                         : HeadlineNow(model, PaneWords.FilterCount(_placed, ListFilter.Fails));
+        return Joined(code, state, then);
+
+        static string Joined(params string?[] words) => string.Join(". ", words.Where(w => !string.IsNullOrWhiteSpace(w)));
     }
+
+    /// <summary>The verdict box's words: its line, then which codes weren't checked (the coverage line drawn under it).</summary>
+    private string VerdictSpoken(string said) => _content?.Coverage is { } c ? $"{said}. {c}" : said;
+
+    /// <summary>The headline the pane before the calm one draws under its state.</summary>
+    private string HeadlineNow(ResultModel model, int fails) =>
+        model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null) : PaneWords.StartHere(fails, Groups.Count);
 
     /// <summary>The summary entry's spoken words, made with it (<see cref="SummarySpoken"/>).</summary>
     private Func<string>? _summarySpoken;

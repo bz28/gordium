@@ -237,9 +237,10 @@ public sealed class LotFactFieldsTests(RealWorker worker) : IClassFixture<RealWo
         Assert.Contains("Spot grades are read as today's ground: Gordium can't tell whether they are the finished ground the code measures from.",
                         field.Law, StringComparison.Ordinal);
         Assert.Contains("choosing them sends no ground (Grade: not set)", field.Law, StringComparison.Ordinal);
-        // the label's hover is the field's words (SetupControls; the More facts step's rows too)
-        var controls = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupControls.cs"));
-        Assert.Contains("words.ToolTip = Tip(f.Law);", controls, StringComparison.Ordinal);
+        // the More facts step's row title (the Ground from row the architect sees: MoreFactsStep.FactRow) says the field's
+        // words on hover (round 7, F23: SetupControls' line is the off-topic fold's and the Code books step's)
+        var facts = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
+        Assert.Contains("title.ToolTip = Tip(f.Law);", facts, StringComparison.Ordinal);
     }
 
     /// <summary>End to end through the real worker: the ranch in R-1b with a home occupation stated by its marks.

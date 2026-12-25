@@ -3479,7 +3479,10 @@ internal static class Program
                                 : shownList.ItemContainerGenerator.ContainerFromItem(summaryItem) is DependencyObject box
                                     ? System.Windows.Automation.AutomationProperties.GetName(box) : null;
                             Check(itemName is not null && itemName.StartsWith(existing + ". " + AccuracyWarnings.FinishedHowTo + ". ", StringComparison.Ordinal)
-                                  && !itemName.Contains("SummaryItem", StringComparison.Ordinal),
+                                  && !itemName.Contains("SummaryItem", StringComparison.Ordinal)
+                                  // and what it draws under the verdict: which codes weren't checked (round 7, F21)
+                                  && FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, ResultsView.CoverageTag))
+                                                               .All(t => itemName.EndsWith(". " + TextOf(t), StringComparison.Ordinal)),
                                   $"40n {tag}: the summary entry's screen-reader name says the banner then the verdict ({itemName ?? "none"})");
                             // a screen reader hears the line and what it means (round 3, F11)
                             Check(banner is not null && System.Windows.Automation.AutomationProperties.GetName(banner) == existing + ". " + AccuracyWarnings.FinishedHowTo,

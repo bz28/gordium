@@ -271,7 +271,8 @@ public sealed class FollowUpQuestionsTests
         Assert.Equal(m.Views.Headline, ResultViews.HeadlineOf(m.Views, null, null));
         // the pane draws the sentence from it and says it again on each answer chosen; the page and list use the card's questions
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
-        Assert.Contains("Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null)", view, StringComparison.Ordinal);
+        Assert.Contains("Text = HeadlineNow(model, fails),", view, StringComparison.Ordinal);
+        Assert.Contains("model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null) : PaneWords.StartHere(fails, Groups.Count);", view, StringComparison.Ordinal);
         // said again on each answer (HeadlineWords: the calm pane's Details says it in its words, CalmPane.DetailsSentence)
         Assert.Contains("_headline.Text = HeadlineWords(_content.Model);", view, StringComparison.Ordinal);
         Assert.Contains(": ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null);", view, StringComparison.Ordinal);
