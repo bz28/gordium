@@ -262,6 +262,11 @@ public sealed class ExistingWorkFactsTests
         var groupsItem = Items(groups, new SetupDraft()).Single(i => i.Field.Mark == Marks.PreviousOccupancyGroups);
         Assert.Contains(ExistingWorkFacts.GroupsSettleWords, groupsItem.Note, StringComparison.Ordinal);
         Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(groups, new SetupDraft()), new SetupDraft())[0]);
+        // review round 3: a change of occupancy holding a value Gordium can't read is asked with the form's problems,
+        // not in the topic, so the topic isn't raised for it (it would rise with no line in it); still warned on Save
+        var unread = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 2) });
+        Assert.NotEmpty(ExistingWorkFacts.HeldBesideNew(Screen(unread, new SetupDraft()), new SetupDraft()));
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(unread, new SetupDraft()), new SetupDraft())[^1]);
         // a bed and breakfast alone (under Use): its line says so, the Existing topic isn't moved for it
         var bb = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.BedAndBreakfast.Guid] = new(true, 1) });
         Assert.NotNull(Items(bb, new SetupDraft()).Single(i => i.Field.Mark == Marks.BedAndBreakfast).Note);

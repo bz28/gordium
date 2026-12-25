@@ -47,8 +47,9 @@ public static class ExistingWorkFacts
     public const string BesideNewWords = "Only existing building work has this, so beside New building the check reads a contradiction and " +
                                          "doesn't read whether the work is new: {0} if the building is new, or choose Existing building work.";
 
-    /// <summary>How a fact of <see cref="Signs"/> is settled for a new building, as Save's warning says it
-    /// (<see cref="SaveWarning"/>).</summary>
+    /// <summary>How a fact of <see cref="Signs"/> is settled for a new building: as Save's warning says it
+    /// (<see cref="SaveWarning"/>) for a saved value; groups typed here and not yet saved, cleared here (the warning still
+    /// says Project Information for them: a to-do for #666, which rewrites that warning for ticked groups).</summary>
     public static string SettleWords(SetupField field)
     {
         ArgumentNullException.ThrowIfNull(field);
@@ -118,7 +119,8 @@ public static class ExistingWorkFacts
         return field.Mark == Marks.AlterationLevel ? LevelWords(screen, draft) : null;
     }
 
-    /// <summary>Whether a new building's Existing building work topic is drawn first (GOD-232): a fact of it blocks the
+    /// <summary>Whether a new building's Existing building work topic is drawn first (GOD-232; it notes the answer in the
+    /// draft, <see cref="SetupDraft.ExistingTopicRaised"/>, so call it with the form's own draft only): a fact of it blocks the
     /// check (<see cref="BlocksBesideNew"/>), or did in this draft and one of its facts still holds a choice Save would
     /// write (<see cref="SetupDraft.ExistingTopicRaised"/>, <see cref="SetupDraft.Changes"/>), so the topic never jumps
     /// away while a saved fact is being cleared; once Save writes the choices, or they are taken back (a fact chosen and
@@ -149,7 +151,10 @@ public static class ExistingWorkFacts
     public static bool BlocksBesideNew(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        static bool Here(IReadOnlyList<SetupField> held) => held.Any(f => FactTopics.Of(f.Mark) == FactTopics.Existing);
+        // only a fact the topic draws: one holding a value Gordium can't read is asked with the form's problems, and one
+        // folded with the topics that are off stays there (review round 3: the topic rose with no line in it)
+        static bool Here(IReadOnlyList<SetupField> held) =>
+            held.Any(f => FactTopics.Of(f.Mark) == FactTopics.Existing && f.Problem is null && !f.OffTopic);
         if (Here(HeldBesideNew(screen, draft)))
             return true;
         var saved = new SetupDraft();
