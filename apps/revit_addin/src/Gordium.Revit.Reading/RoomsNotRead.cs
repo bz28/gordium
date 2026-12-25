@@ -59,8 +59,9 @@ public static class RoomsNotRead
     public static string Line(RoomPlacement? placement) => placement switch
     {
         RoomPlacement.NotEnclosed => "Not enclosed: check its walls are Room Bounding, or close the gap with a room separation line.",
-        RoomPlacement.Redundant => "In the same area as another room: delete one of them.",
-        RoomPlacement.Unplaced => "Not placed (only in a schedule): place it in its area, or delete it.",
+        RoomPlacement.Redundant => "In the same area as another room: delete one.",
+        // marking it Sleeping room No settles it too (MarkReading.UnplacedMaybeSleeping), as step 1's banner says
+        RoomPlacement.Unplaced => "Not placed (only in a schedule): place it in its area, mark it Sleeping room No, or delete it.",
         _ => "Its placement couldn't be read.",
     };
 
@@ -87,8 +88,8 @@ public static class RoomsNotRead
 
     /// <summary>The page's line under its list for the other rooms only in schedules, or null for none.</summary>
     public static string? OthersLine(int n) => n <= 0 ? null
-        : n == 1 ? "1 other room is only in a schedule (not placed, and nothing says anyone sleeps there): it isn't read."
-        : $"{n} other rooms are only in schedules (not placed, and nothing says anyone sleeps there): they aren't read.";
+        : n == 1 ? "1 other room is only in a schedule (not placed, and not a sleeping room by its mark or name): it isn't read."
+        : $"{n} other rooms are only in schedules (not placed, and not sleeping rooms by their marks or names): they aren't read.";
 
     /// <summary>The Sleeping rooms page's line when rooms aren't on its list because Gordium can't read them, or null.</summary>
     public static string? SleepingNote(int n) => n <= 0 ? null

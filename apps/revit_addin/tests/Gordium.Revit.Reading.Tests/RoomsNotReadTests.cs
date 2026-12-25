@@ -39,10 +39,11 @@ public class RoomsNotReadTests
         Assert.Equal("Until then, its own rules and its story's escape routes need review.", open.Leaves);
         Assert.True(open.Selectable);
         Assert.Null(rooms[1].Level);
-        Assert.Equal("In the same area as another room: delete one of them.", rooms[1].Line);
+        Assert.Equal("In the same area as another room: delete one.", rooms[1].Line);
         Assert.Equal("Its placement couldn't be read.", rooms[2].Line);
         Assert.Null(rooms[3].Level);                                              // a blank level is none
-        Assert.Equal("Not placed (only in a schedule): place it in its area, or delete it.", rooms[3].Line);
+        // the same three fixes as step 1's banner: marking it No settles it too (review round 1)
+        Assert.Equal("Not placed (only in a schedule): place it in its area, mark it Sleeping room No, or delete it.", rooms[3].Line);
         Assert.Equal("Until then, its sleeping-room rules need review.", rooms[3].Leaves);
         Assert.False(rooms[3].Selectable);
 
@@ -51,7 +52,8 @@ public class RoomsNotReadTests
         Assert.Equal("1 room to review · 1 not enclosed", RoomsNotRead.CardLine([open]));
         Assert.Equal("Selected 3 rooms. 2 aren't placed, so Revit can't show them.", RoomsNotRead.SelectedLine(3, 2));
         Assert.Equal("Selected 1 room.", RoomsNotRead.SelectedLine(1, 0));
-        Assert.Equal("1 other room is only in a schedule (not placed, and nothing says anyone sleeps there): it isn't read.", RoomsNotRead.OthersLine(1));
+        // a room named a bedroom but marked No is among them: never "nothing says anyone sleeps there" (review round 1)
+        Assert.Equal("1 other room is only in a schedule (not placed, and not a sleeping room by its mark or name): it isn't read.", RoomsNotRead.OthersLine(1));
         Assert.Null(RoomsNotRead.OthersLine(0));
         Assert.Equal("2 rooms aren't listed here: Gordium can't read them (see Rooms Gordium can't read).", RoomsNotRead.SleepingNote(2));
         Assert.Equal("1 room isn't listed here: Gordium can't read it (see Rooms Gordium can't read).", RoomsNotRead.SleepingNote(1));
@@ -73,6 +75,13 @@ public class RoomsNotReadTests
         Assert.Equal(["open"], screen.RoomsNotRead.Select(r => r.Id));
         Assert.True(SetupSummary.RoomsDone(ok, null));
         Assert.False(SetupSummary.RoomsDone(screen, null));
+        // the summary's line names them, never "every list set" beside them (review round 1)
+        Assert.StartsWith("Needs you: " + RoomsNotRead.Name, SetupSummary.RoomsLine(screen).Split(" · ")[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("every list set", SetupSummary.RoomsLine(screen), StringComparison.Ordinal);
+        Assert.DoesNotContain(RoomsNotRead.Name, SetupSummary.RoomsLine(ok), StringComparison.Ordinal);
+        // every room one Gordium can't read: never "No rooms drawn yet"
+        var none = SetupScreen.Build(Model(open), [], null, null);
+        Assert.StartsWith("No room Gordium can read yet · Needs you: " + RoomsNotRead.Name, SetupSummary.RoomsLine(none), StringComparison.Ordinal);
         // the step 1 banner says what to do in the same words
         Assert.Contains(screen.FixFirst, l => l.Contains("isn't enclosed: check its walls are Room Bounding", StringComparison.Ordinal));
         // its page: kept open while the rooms are there, every one to review (nothing answered here)

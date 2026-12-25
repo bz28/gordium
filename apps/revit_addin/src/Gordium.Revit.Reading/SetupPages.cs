@@ -288,10 +288,14 @@ public static class SetupSummary
         ArgumentNullException.ThrowIfNull(screen);
         var parts = new List<string>
         {
-            screen.Rooms.Count == 0 ? "No rooms drawn yet"
-                : $"{screen.Rooms.Count(r => r.Ticked)} of {screen.Rooms.Count} rooms ticked as sleeping rooms",
+            screen.Rooms.Count > 0 ? $"{screen.Rooms.Count(r => r.Ticked)} of {screen.Rooms.Count} rooms ticked as sleeping rooms"
+            : screen.RoomsNotRead.Count > 0 ? "No room Gordium can read yet"          // never "no rooms drawn" (GOD-221)
+            : "No rooms drawn yet",
         };
-        var open = RoomsMarks.Marks(screen).Where(l => !l.Done).Select(RoomsMarks.PlainName).ToList();
+        // the rooms Gordium can't read are a list that needs the architect: named first, as on step 3's cards (GOD-221,
+        // review round 1: "every list set" beside them)
+        var open = (screen.RoomsNotRead.Count > 0 ? [RoomsNotRead.Name] : new List<string>())
+            .Concat(RoomsMarks.Marks(screen).Where(l => !l.Done).Select(RoomsMarks.PlainName)).ToList();
         if (open.Count > 0)
             parts.Add("Needs you: " + string.Join(", ", open));
         else if (RoomsMarks.Marks(screen).Count > 0)

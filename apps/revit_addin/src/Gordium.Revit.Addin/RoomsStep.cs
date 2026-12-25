@@ -167,7 +167,8 @@ internal sealed class RoomsStep : ISetupStep
     /// (a line's Done; the rooms: none left blank after Save).</summary>
     private sealed record Item(string Key, string Name, string Tip, bool Done, string Status, ChecklistLine? Line);
 
-    /// <summary>Step 3's items: the sleeping rooms, then each mark's line, with its card's one line of counts.</summary>
+    /// <summary>Step 3's items: the rooms Gordium can't read (when there are any), the sleeping rooms, then each mark's
+    /// line, with its card's one line of counts.</summary>
     private List<Item> Items()
     {
         var items = new List<Item>();
@@ -690,9 +691,15 @@ internal sealed class RoomsStep : ISetupStep
         if (_screen.Rooms.Count == 0)
         {
             var none = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8) };
-            // every room one Gordium can't read: said so, never "no rooms are drawn yet" (GOD-221)
-            none.Children.Add(Muted(RoomsNotRead.SleepingNote(_screen.RoomsNotRead.Count) is { } unread ? unread : RoomsMarks.NoRooms(_screen.Noun),
-                                    top: 0, wrap: true));
+            // every room one Gordium can't read: said so as the list's note is, never "no rooms are drawn yet" (GOD-221)
+            if (RoomsNotRead.SleepingNote(_screen.RoomsNotRead.Count) is { } unread)
+            {
+                var note = Ink(Words(unread, Caption, wrap: true), PanelTokens.StatusReview);
+                note.Tag = NotReadNoteTag;
+                none.Children.Add(note);
+            }
+            else
+                none.Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 0, wrap: true));
             return none;
         }
         return Ticks(TickBoxes.Sleeping(_screen.Rooms, _draft), _screen.Lines.FirstOrDefault(x => x.Key == SetupSteps.SleepingRoomsKey), needs);
