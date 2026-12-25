@@ -1433,8 +1433,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             not (always and parts.is_reading_words(row["reason"])):
         # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)
         add({"kind": DECIDE, "key": f"reason:{row['reason']}", "words": row["reason"], "elements": own_id})
-    if flag:
-        add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS, "elements": own_id})
+    if flag:                                          # (a stand-in for parts left out is no element: GOD-217 round 2)
+        add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS,
+             "elements": [] if isinstance((part or {}).get(parts.LEFT_OUT), str) else own_id})
     else:
         # a review condition that holds on what is known: the law's own reason, a person's check whatever the facts
         # still missing turn out to be, so it is shown beside their asks, never only once they are answered (one that

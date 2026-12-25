@@ -41,7 +41,7 @@ while the Building Code's 1031 rules give an extra opening "needs review" where 
 - **The escape openings a Revit model may leave out (GOD-217) rest on this reading.** An opening on a closed workset
   or in an unloaded link isn't sent. Under this reading it matters only in a room sent no escape opening at all
   (that room's required opening may be the hidden one), so only such a room gets a stand-in, a review on every R319
-  rule held by each opening (design_checker.egress._house_openings_left_out); R319.1's count of one per room and
+  (and BF103.2) rule held by each opening (design_checker.egress._house_openings_left_out); R319.1's count of one per room and
   R319.6 give it no row. A room sent one needs none. Under the literal reading a hidden extra could still matter, so
   the scoping is itself this reading, and its words say so.
 - **When the reading is adopted**, it is the Building Code's shape: an undersized extra opening in a room where

@@ -50,11 +50,6 @@ def _stand_ins(got, rule_id):
     return [i for i in t.rows_of(got, rule_id) if str((i.get("part") or {}).get("id", "")).startswith(OPENINGS_LEFT_OUT)]
 
 
-def _room_rows(got, rule_id, room):
-    return [i for i in t.rows_of(got, rule_id) if ((i.get("part") or {}).get("within") or {}).get("id") == room
-            or (i.get("within") or {}).get("id") == room]
-
-
 @pytest.fixture(scope="module")
 def checked():
     return {(c, s): check_site(t.SITE, dict(t.FACTS), interior=_house(c, s)) for c in (False, True) for s in (False, True)}
@@ -149,6 +144,11 @@ def test_the_pane_asks_one_review_per_room_naming_no_element(checked):
     assert [(c["kind"], c["key"], c["elements"]) for c in rows[0]["causes"]] == \
         [(panel_data.DECIDE, "drawing:openings_left_out:bed2", [])]
     assert rows[0]["causes"][0]["words"] == OPENINGS_LEFT_OUT_ROOM_WHY.format(room="Bedroom 2")
+    # no rule's card names it as an element (round 2: BF103.2, a flag, did)
+    every = [i for i in checked[(False, False)]["view"]["items"] if OPENINGS_LEFT_OUT in str((i.get("part") or {}).get("id"))]
+    assert {i["rule"] for i in every} >= {SILL, "general.bf103_2_escape_opening_into_patio_cover_unenclosed"}
+    assert all(c.get("elements") == [] for i in every for c in i.get("causes") or []), \
+        [(i["rule"], c) for i in every for c in i.get("causes") or [] if c.get("elements")]
 
 
 def test_the_houses_claims_of_none_speak_of_the_openings_left_out_too():

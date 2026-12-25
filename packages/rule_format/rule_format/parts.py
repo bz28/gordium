@@ -324,9 +324,11 @@ UNREAD = "unread"
 
 # a part standing for the parts of its kind the model may leave out ({"id", "name", "measures": {}, "left_out": why}:
 # the escape openings of a model that doesn't say its openings are all of them, GOD-214): within none of the parts its
-# rules sit in (it may be any one's), it gives each rule one row, in its own words, that needs review unless the rule
-# doesn't apply to it wherever it is (so no rule passes on the parts sent alone). The parts it may be within are as
-# they are: its one row already keeps the rule from passing, and a room's own row says what is sent of it
+# rules sit in (it may be any one's), or, under the house code, `within` the one room sent none (GOD-217), it gives each
+# rule one row, in its own words, that needs review unless the rule doesn't apply to it wherever it is (so no rule
+# passes on the parts sent alone). The parts it may be within are as they are: its one row already keeps the rule from
+# passing, and a room's own row says what is sent of it. A rule that asks each part it sits in for one gives it no row
+# (rows: it can only add one), its "none" saying the model sent none (NONE_SENT)
 LEFT_OUT = "left_out"
 # where the model may leave some out (LEFT_OUT), what a part's "none" of them says (GOD-217)
 NONE_SENT = "in the model sent (one on a closed workset or in an unloaded link isn't sent)"
