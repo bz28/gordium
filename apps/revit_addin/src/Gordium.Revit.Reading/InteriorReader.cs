@@ -2136,7 +2136,11 @@ public static class InteriorReader
                               .Sum(r => Shared(r.Outer, past) - r.Holes.Sum(h => Shared(h, past)));
             covered |= roomed >= (p.Hi - p.Lo) * GroundReader.Adjoin - GapArea;
         }
-        return covered && met.Count > 0 ? met : null;
+        // Revit's own room always among them (review: a lining wall more than an inch thick holding it off the strip
+        // left it out, and a bedroom with no other window failed 1031.2 where it needs review)
+        if (covered && !met.Contains(room))
+            met.Insert(0, room);
+        return covered ? met : null;
     }
 
     /// <summary>A room's outline on the plan, at its walls' finish faces in shared coordinates (its largest loop, the

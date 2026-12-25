@@ -801,6 +801,41 @@ public sealed class InteriorTests
         Assert.Contains(FakeHouse.Uid("w1"), InteriorReader.RoomsUnsure(moved).Keys);
     }
 
+    /// <summary>GOD-220 review: Revit's own room is always among the rooms an unsure window may be in, even where its
+    /// outline stops short of the strip beside the wall (a lining wall more than an inch thick): never left out, so its
+    /// bedroom needs review rather than failing on the window it may have. A read sunroom outside covers the outer face.</summary>
+    [Fact]
+    public void Revits_own_room_is_always_one_an_unsure_window_may_be_in()
+    {
+        var house = PartitionMidWidth();
+        var f = house.Fake;
+        BoundarySegmentRecord Seg(double ax, double ay, double bx, double by) => new(f.Place(ax, ay, 0), f.Place(bx, by, 0), true, "porch-wall");
+        var uid = FakeHouse.Uid("porch");
+        house.Marked.Add(new MarkedElement
+        {
+            UniqueId = uid, BuiltInCategory = Marks.Rooms, Name = "Sunroom", Number = "9",
+            PhaseCreated = FakeHouse.LastPhase, Placement = RoomPlacement.Placed,
+        });
+        house.Rooms.Add(new RoomRecord
+        {
+            UniqueId = uid, Level = "Level 0", LevelElevation = f.Place(0, 0, 0).Z, BaseOffset = 0,
+            Boundary = [[Seg(3, -6, 20, -6), Seg(20, -6, 20, -0.5), Seg(20, -0.5, 3, -0.5), Seg(3, -0.5, 3, -6)]],
+            Inside = [], Under = [], Over = [],
+        });
+        var model = house.Model();
+        var outlines = InteriorReader.Outlines(model);
+        var bed1 = FakeHouse.Uid("bed1");
+        // Bedroom 1's outline held 3 in off the wall: its points nearest the window's wall moved in
+        var o = outlines.Read[bed1];
+        var low = o.Outer.Min(q => q.Y);
+        outlines.Read[bed1] = o with { Outer = [.. o.Outer.Select(q => Math.Abs(q.Y - low) < 1e-6 ? new P2(q.X, q.Y + 0.25) : q)] };
+        var rec = model.Interior!.Openings.Single(r => r.UniqueId == FakeHouse.Uid("w1"));
+        var near = InteriorReader.MayBeRooms(model, rec, bed1, "window", outlines);
+        Assert.NotNull(near);
+        Assert.Contains(uid, near!);                       // the strip met the sunroom: the shift was on the window's wall
+        Assert.Contains(bed1, near!);
+    }
+
     /// <summary>Window 1 moved 6 ft along its wall, a partition (Bedroom 1 | Bedroom 2, x 12) meeting it mid-width.</summary>
     private static FakeHouse PartitionMidWidth()
     {
