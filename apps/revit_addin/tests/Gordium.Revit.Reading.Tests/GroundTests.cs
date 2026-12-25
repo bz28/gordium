@@ -466,6 +466,65 @@ public sealed class GroundTests
         Assert.Null(LandingLow(read));
         Assert.Contains("two grounds are drawn over its landing",
                         read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        // a patio drawn as a subdivision of the Toposolid, 2.4 in up from the face out to y 27.4, the host beyond: its top
+        // is the ground there, and the landing is read, its lowest the host's just past the patio, 1.9 ft out (review
+        // round 1: the host's triangles under part of it are cut away at its edge, never counted twice); the same
+        // patio starting 1.1 ft out is a step up within the landing, never one at grade
+        static GroundRecord patio(FakeHouse h, double from)
+        {
+            Xyz P(double x, double y) => h.Fake.Place(x, y, 0.2);
+            return new GroundRecord("topo-2", "Toposolid", "Patio", [new GroundTriangle(P(5, from), P(10, from), P(10, 27.4)),
+                                                                     new GroundTriangle(P(5, from), P(10, 27.4), P(5, 27.4))], Host: "topo-1");
+        }
+        read = DoorOn((_, _) => 0, also: h => h.Grounds = [.. h.Grounds!, patio(h, 25.5)]);
+        Assert.Equal(0.2, Ground(read, "d1")!.Max(), 9);
+        Assert.Equal(1.9 * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
+        read = DoorOn((_, _) => 0, also: h => h.Grounds = [.. h.Grounds!, patio(h, 26.6)]);
+        Assert.Null(LandingLow(read));
+        Assert.StartsWith("the ground over its landing rises 2.4 in above the ground at its face",
+                          read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+    }
+
+    /// <summary>Review round 1: what the places read out to 6 ft (at 1 ft steps, at each end of the door and its middle)
+    /// don't see, the landing does. A mound 1 ft high at x 7.3, y 28 (between the places read): the ground rises over
+    /// the landing, so it isn't one at grade. A hole cut through the Toposolid there: no ground over all of it. Under
+    /// the Toposolid's top, its bottom (a solid's) is never its ground. With the phases deciding, an existing ground
+    /// with that hole leaves the landing unread. Each leaves the door's ground just outside it read.</summary>
+    [Fact]
+    public void A_mound_a_hole_or_no_existing_ground_within_the_landing_leaves_it_unread()
+    {
+        double[] xs = [7.0, 7.3, 7.6], ys = [27.7, 28.0, 28.3];
+        var mound = DoorOn((x, y) => Math.Abs(x - 7.3) < 1e-9 && Math.Abs(y - 28) < 1e-9 ? 1 : 0, xs: xs, ys: ys);
+        Assert.Equal([0.0, 0.0, 0.0], Ground(mound, "d1")!.Select(z => Math.Round(z, 9)));
+        Assert.Null(LandingLow(mound));
+        Assert.StartsWith("the ground over its landing rises 12 in above the ground at its face",
+                          mound.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        static bool InHole(FakeHouse h, GroundTriangle t) => new[] { t.A, t.B, t.C }.Select(h.Fake.InternalToShared.Apply)
+            .All(q => q.X is >= 7.0 - 1e-9 and <= 7.3 + 1e-9 && q.Y is >= 27.7 - 1e-9 and <= 28.0 + 1e-9);
+        var hole = DoorOn((_, _) => 0, xs: xs, ys: ys, also: h =>
+            h.Grounds = [h.Grounds![0] with { Triangles = h.Grounds[0].Triangles!.Where(t => !InHole(h, t)).ToList() }]);
+        Assert.NotNull(Ground(hole, "d1"));
+        Assert.Null(LandingLow(hole));
+        Assert.StartsWith("no finished ground is drawn over its landing",
+                          hole.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        var solid = DoorOn((_, _) => 0, also: h => h.Grounds = [h.Grounds![0] with
+        {
+            Triangles = [.. h.Grounds[0].Triangles!, .. h.Grounds[0].Triangles!.Select(t =>
+                new GroundTriangle(t.A with { Z = t.A.Z - 10 }, t.C with { Z = t.C.Z - 10 }, t.B with { Z = t.B.Z - 10 }))],
+        }]);
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(solid)!.Value, 9);
+        var phased = DoorOn((_, _) => 0, xs: xs, ys: ys, also: h =>
+        {
+            var old = h.Toposolid((_, _) => 0.3, "topo-old", "Existing grade", xs: xs, ys: ys);
+            h.Grounds = [old with { PhaseCreated = "phase-1", PhaseDemolished = FakeHouse.LastPhase,
+                                    Triangles = old.Triangles!.Where(t => !InHole(h, t)).ToList() },
+                         h.Grounds![0] with { PhaseCreated = FakeHouse.LastPhase }];
+            h.FinishedGround(null);
+        });
+        Assert.NotNull(Ground(phased, "d1"));
+        Assert.Null(LandingLow(phased));
+        Assert.StartsWith("the phases show a finished ground only where it replaces the existing ground",
+                          phased.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
     }
 
     /// <summary>The bounds as DoorBottom makes them (review round 1): house 1's d1 drawn 3 in taller than its confirmed

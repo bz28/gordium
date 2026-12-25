@@ -329,7 +329,14 @@ public static class GroundReader
         // a door's landing, out to 44 in (GOD-246): never refusing its ground, only leaving its landing unread
         if (what == "door")
         {
-            landing = LandingLow(set, At(lo, 0), p.Along, outward, hi - lo, out var no);
+            landing = LandingLow(set, At(lo, 0), p.Along, outward, hi - lo, out var no, out var high);
+            // the ground rising anywhere over its landing, between the places read out to 6 ft (review round 1: a mound
+            // 2.5 ft out unseen): never a landing at grade, as the ground rising away from the face isn't read at all
+            if (landing is not null && high > along.High + S)
+            {
+                landing = null;
+                no = I($"the ground over its landing rises {(high - along.High) * 12:0.##} in above the ground at its face, so it isn't a landing at grade");
+            }
             evidence["ground"]!["landing_low"] = landing is { } l ? l : no;
         }
         var sent = new List<double>(faces);
@@ -387,65 +394,88 @@ public static class GroundReader
     /// <summary>The lowest finished ground over a door's landing, each place's raised by the fall an exterior landing
     /// may have that far out (<see cref="LandingSlope"/>): over the rectangle <paramref name="width"/> along the wall
     /// from <paramref name="origin"/> (the face, at one end of the door), from <see cref="Adjoin"/> to
-    /// <see cref="Landing"/> out. Exact: within each triangle the ground is a plane and the fall is linear, so their sum
-    /// is lowest at a corner of the triangle clipped to the rectangle; each triangle counts only where it is the ground
-    /// (the top, <see cref="Top"/>, at its clipped piece's middle), and those pieces must cover the rectangle exactly
-    /// once: a hole, a gap past the Toposolid's edge, or two grounds over it leave it unread (null, with why), as
-    /// does, with the phases deciding, a place with no existing ground under it (<see cref="Replaces"/>).</summary>
-    internal static double? LandingLow(Grounds set, P2 origin, P2 along, P2 outward, double width, out string? why)
+    /// <see cref="Landing"/> out. Exact: the rectangle is cut along the line of every ground triangle's edge over it
+    /// into convex cells, so within each cell one triangle is the ground (<see cref="Top"/>, read at the cell's middle:
+    /// a subdivision over its host, a cliff, a solid's bottom under its top all fall on a cell's edge), and the ground
+    /// plus the fall, linear there, is lowest at one of the cell's corners. A cell with no one ground (a hole, past the
+    /// Toposolid's edge, two grounds) leaves it unread (null, with why), as does, with the phases deciding, a place with
+    /// no existing ground under it (<see cref="Replaces"/>), or a ground drawn so finely over it that the cells pass
+    /// <see cref="MaxCells"/>. <paramref name="high"/>: its highest ground, with no fall.</summary>
+    internal static double? LandingLow(Grounds set, P2 origin, P2 along, P2 outward, double width, out string? why,
+                                       out double high)
     {
         why = null;
+        high = double.NegativeInfinity;
         const string there = "over its landing (44 in out from its face)";
-        P2 Plan(P2 l) => new(origin.X + l.X * along.X + l.Y * outward.X, origin.Y + l.X * along.Y + l.Y * outward.Y);
-        P2 Local(Xyz q) => new((q.X - origin.X) * along.X + (q.Y - origin.Y) * along.Y,
-                               (q.X - origin.X) * outward.X + (q.Y - origin.Y) * outward.Y);
-        var area = width * (Landing - Adjoin);
         if (width <= 1e-9)
         {
             why = "its width isn't known, so its landing isn't read";
             return null;
         }
-        double low = double.PositiveInfinity, covered = 0;
+        P2 Plan(P2 l) => new(origin.X + l.X * along.X + l.Y * outward.X, origin.Y + l.X * along.Y + l.Y * outward.Y);
+        P2 Local(Xyz q) => new((q.X - origin.X) * along.X + (q.Y - origin.Y) * along.Y,
+                               (q.X - origin.X) * outward.X + (q.Y - origin.Y) * outward.Y);
+        var cells = new List<List<P2>> { new() { new(0, Adjoin), new(width, Adjoin), new(width, Landing), new(0, Landing) } };
         foreach (var (_, triangles) in set.Each)
             foreach (var tr in triangles)
             {
-                List<P2> piece = [Local(tr.A), Local(tr.B), Local(tr.C)];
-                if (Math.Abs(PlanGeometry.SignedArea(piece)) < 1e-12)
-                    continue;                                        // on edge in plan: a side of the solid
-                foreach (var (n, c) in new[] { (new P2(1, 0), 0.0), (new P2(-1, 0), -width), (new P2(0, 1), Adjoin), (new P2(0, -1), -Landing) })
-                    piece = Clip(piece, n, c);
-                var size = Math.Abs(PlanGeometry.SignedArea(piece));
-                if (piece.Count < 3 || size < 1e-10)
-                    continue;
-                var mid = new P2(piece.Average(q => q.X), piece.Average(q => q.Y));
-                if (Top(set, Plan(mid), there, out _, out why) is not { } top)
-                    return null;
-                if (top.Triangle != tr)
-                    continue;                                        // under the ground there (a solid's bottom)
-                covered += size;
-                foreach (var q in piece.Append(mid))
+                P2[] t = [Local(tr.A), Local(tr.B), Local(tr.C)];
+                if (t.Max(q => q.X) < 0 || t.Min(q => q.X) > width || t.Max(q => q.Y) < Adjoin || t.Min(q => q.Y) > Landing)
+                    continue;                                    // apart from the landing
+                for (var k = 0; k < 3; k++)
                 {
-                    if (!Replaces(set, Plan(q)))
+                    P2 a = t[k], b = t[(k + 1) % 3];
+                    var d = b - a;
+                    var size = Math.Sqrt(d.X * d.X + d.Y * d.Y);
+                    if (size < 1e-9)
+                        continue;
+                    var n = new P2(-d.Y / size, d.X / size);     // the edge's line, n·q = c
+                    var c = n.X * a.X + n.Y * a.Y;
+                    var next = new List<List<P2>>(cells.Count + 4);
+                    foreach (var cell in cells)
                     {
-                        why = "the phases show a finished ground only where it replaces the existing ground, and no existing ground is drawn under all of its landing, so it isn't read";
+                        var side = cell.Select(q => n.X * q.X + n.Y * q.Y - c).ToList();
+                        if (side.All(x => x >= -1e-9) || side.All(x => x <= 1e-9))
+                        {
+                            next.Add(cell);                      // the line misses it
+                            continue;
+                        }
+                        foreach (var half in new[] { Clip(cell, n, c), Clip(cell, new P2(-n.X, -n.Y), -c) })
+                            if (half.Count >= 3 && Math.Abs(PlanGeometry.SignedArea(half)) > 1e-12)
+                                next.Add(half);
+                    }
+                    cells = next;
+                    if (cells.Count > MaxCells)
+                    {
+                        why = I($"the ground is drawn too finely over its landing to read it exactly (over {MaxCells} pieces)");
                         return null;
                     }
-                    low = Math.Min(low, Plane(tr, Plan(q)) + q.Y * LandingSlope);
                 }
             }
-        var tol = 1e-6 * Math.Max(1, area);
-        if (covered < area - tol)
+        var low = double.PositiveInfinity;
+        foreach (var cell in cells)
         {
-            why = I($"no finished ground is drawn over all of its landing ({covered:0.##} of {area:0.##} sq ft out to 44 in from its face: past the Toposolid's edge, or cut out of it)");
-            return null;
-        }
-        if (covered > area + tol)
-        {
-            why = "more than one ground is drawn over its landing, so which is the ground there isn't known";
-            return null;
+            var mid = new P2(cell.Average(q => q.X), cell.Average(q => q.Y));
+            if (Top(set, Plan(mid), there, out _, out why) is not { } top)
+                return null;
+            foreach (var q in cell.Append(mid))
+            {
+                if (!Replaces(set, Plan(q)))
+                {
+                    why = "the phases show a finished ground only where it replaces the existing ground, and no existing ground is drawn under all of its landing, so it isn't read";
+                    return null;
+                }
+                var z = Plane(top.Triangle, Plan(q));
+                low = Math.Min(low, z + q.Y * LandingSlope);
+                high = Math.Max(high, z);
+            }
         }
         return low;
     }
+
+    /// <summary>The most pieces a door's landing is cut into (<see cref="LandingLow"/>): far more than a Toposolid's
+    /// mesh gives over 44 in by a door's width; past it the landing isn't read, never guessed.</summary>
+    private const int MaxCells = 20000;
 
     /// <summary>The convex polygon cut to the half-plane n·q ≥ c (Sutherland-Hodgman).</summary>
     private static List<P2> Clip(List<P2> poly, P2 n, double c)
