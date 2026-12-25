@@ -203,8 +203,8 @@ public sealed class ExistingWorkFactsTests
         var change = Items(model, draft).Single(i => i.Field.Mark == Marks.ChangeOfOccupancy);
         Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, ExistingWorkFacts.BesideNewWords, "choose Not stated"), method.Note);
         Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, ExistingWorkFacts.BesideNewWords, "choose No"), change.Note);
-        Assert.Contains("contradiction", method.Note, StringComparison.Ordinal);
-        Assert.Contains("or choose Existing building work", method.Note, StringComparison.Ordinal);
+        Assert.Contains($"{SetupSteps.ProjectWorkLabel} says New", method.Note, StringComparison.Ordinal);
+        Assert.Contains($"or choose Existing under {SetupSteps.ProjectWorkLabel}", method.Note, StringComparison.Ordinal);
         // nothing cleared: Save writes the work alone
         var (writes, problems) = SetupFacts.SaveWrites(model, draft, screen);
         Assert.Empty(problems);

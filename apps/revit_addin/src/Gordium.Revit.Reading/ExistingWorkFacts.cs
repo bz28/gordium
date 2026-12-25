@@ -43,9 +43,12 @@ public static class ExistingWorkFacts
     public const string NotUsedWords = "Not used unless the method is Work area: clear it (choose Not stated), unless the work follows the work area method.";
 
     /// <summary>Said under a fact only existing building work has, held beside New building (GOD-232).
-    /// <c>{0}</c>: how it is settled for a new building (<see cref="SettleWords"/>).</summary>
-    public const string BesideNewWords = "Only existing building work has this, so beside New building the check reads a contradiction and " +
-                                         "doesn't read whether the work is new: {0} if the building is new, or choose Existing building work.";
+    /// <c>{0}</c>: how it is settled for a new building (<see cref="SettleWords"/>). The work's row as the form names it
+    /// (<see cref="SetupSteps.ProjectWorkLabel"/>, its buttons New and Existing: review round 4, "New building" and
+    /// "Existing building work" are no words the form shows).</summary>
+    public static readonly string BesideNewWords =
+        $"Only existing building work has this, but {SetupSteps.ProjectWorkLabel} says New, so the check can't tell whether " +
+        $"the work is new: {{0}} if the building is new, or choose Existing under {SetupSteps.ProjectWorkLabel}.";
 
     /// <summary>How a fact of <see cref="Signs"/> is settled for a new building: as Save's warning says it
     /// (<see cref="SaveWarning"/>) for a saved value; groups typed here and not yet saved, cleared here (the warning still

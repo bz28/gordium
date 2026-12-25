@@ -250,10 +250,11 @@ def test_the_pane_asks_every_fact_of_the_contradiction_at_once_each_saying_how_t
         "Choose Not stated for the existing building method, or say the work is on an existing building"
     assert by["building.alteration_level"]["headline"].startswith("Choose Not stated for the alteration level")
     assert by["building.change_of_occupancy"]["headline"].startswith("Answer No to the change of occupancy")
-    assert by["building.previous_occupancy_groups"]["headline"].startswith("Clear the occupancy groups before")
+    assert by["building.previous_occupancy_groups"]["headline"].startswith("Clear the previous occupancy groups")
     assert "in Revit's Project Information" in by["building.previous_occupancy_groups"]["why"]
     bb = by["building.bed_and_breakfast"]["why"]
-    assert bb.count("which") == 1 and "the house" not in bb, bb
+    assert bb.count("which") == 1 and "the house" not in bb and "is stated" not in bb, bb
+    assert by["building.bed_and_breakfast"]["headline"].startswith("Answer No to Bed and breakfast,")
     assert all(a["kind"] == "mark" for a in asks)
     # the level's own rule stands where nothing contradicts: an unstated project asks the method first, never the level
     rows = [{"kind": "mark", "key": "fact:existing_building_method", "words": "x", "elements": [],

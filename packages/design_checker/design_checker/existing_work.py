@@ -843,14 +843,14 @@ SIGN_ASK_PARTS = {"alteration_level": ("an alteration level is given (Gordium: A
                   "change_of_occupancy": ("a change of occupancy is given (Gordium: Change of occupancy)",
                                           "choose No for it",
                                           "Answer No to the change of occupancy" + SIGN_OR),
-                  "bed_and_breakfast": ("a bed and breakfast dwelling is stated (Gordium: Bed and breakfast), made only "
-                                        "by converting an existing one-family dwelling (R202)",
-                                        "choose No for it",
-                                        "Answer No to the bed and breakfast dwelling" + SIGN_OR),
+                  "bed_and_breakfast": ("a bed and breakfast dwelling is given (Gordium: Bed and breakfast; the "
+                                        "Residential Code, R202, makes one only by converting an existing one-family "
+                                        "dwelling)", "choose No for it",
+                                        "Answer No to Bed and breakfast" + SIGN_OR),
                   # typed words: blank words typed in the form aren't saved (the Setup form's ExistingWorkFacts says so)
                   "previous_occupancy_groups": ("occupancy groups before a change are given (Gordium: Previous "
                                                 "occupancy groups)", "clear them in Revit's Project Information",
-                                                "Clear the occupancy groups before a change" + SIGN_OR)}
+                                                "Clear the previous occupancy groups" + SIGN_OR)}
 
 
 def sign_causes(building, values) -> list[dict]:
