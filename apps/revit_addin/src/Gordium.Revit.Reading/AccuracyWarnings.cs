@@ -45,6 +45,20 @@ public static class AccuracyWarnings
         return line.Trim().Length > 0;
     }
 
+    /// <summary>The Revit way to state the finished ground, said under a grade line that reads the existing ground (orchestrator
+    /// round 2 of GOD-122, F5): the checker's "Set grade…" beside it is Rhino's, so Revit says the marks to set instead, in
+    /// GOD-206's words. Null for any other line.</summary>
+    public static string? HowTo(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return (line.StartsWith("Grade:", StringComparison.Ordinal) || line.StartsWith("Ground:", StringComparison.Ordinal))
+               && line.Contains("existing", StringComparison.Ordinal) ? FinishedHowTo : null;
+    }
+
+    /// <summary>How to state the finished ground in Revit (<see cref="HowTo"/>).</summary>
+    public const string FinishedHowTo = "The code measures from the finished ground: place Gordium's finished spot grade markers where the " +
+                                        "finished ground will be, then set Gordium: Ground from (Project Information) to Finished spot grades.";
+
     /// <summary>What the banner says on hover: what the lines mean for the results.</summary>
     public const string Tip = "Where Gordium took the lot lines and the grade from for this check, in the checker's words.";
 

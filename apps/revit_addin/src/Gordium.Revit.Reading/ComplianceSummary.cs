@@ -123,7 +123,12 @@ public static class ComplianceSummary
         {
             h.Append("<div id=\"accuracy\" class=\"accuracy\">");
             foreach (var line in model.Accuracy)
+            {
                 h.Append("<p>").Append(E(line)).Append("</p>");
+                // the Revit way to state the finished ground under an existing-ground line (GOD-122 round 2, F5)
+                if (AccuracyWarnings.HowTo(line) is { } how)
+                    h.Append("<p class=\"muted\">").Append(E(how)).Append("</p>");
+            }
             h.Append("</div>\n");
         }
         h.Append("<p class=\"muted\">Prepared with Gordium from the Revit model, checked ")

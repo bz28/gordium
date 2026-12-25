@@ -3411,6 +3411,21 @@ internal static class Program
                                     Settle(p.View);
                                 }
                             });
+                        // GOD-122 round 2, F5: plain spot grades (today's ground) in the banner, and under that line the
+                        // Revit way to state the finished ground (the checker's "Set grade…" is Rhino's, never drawn)
+                        Step(make(theme, []), $"40n_existing_ground_{tag}", 900, dark, p =>
+                        {
+                            const string existing = "Grade: 3 spot grades (existing)";
+                            p.Show(title, when, rows with { Accuracy = [existing] }, labels);
+                            Settle(p.View);
+                            var banner = FindAll<Border>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.AccuracyTag));
+                            var lines = banner is null ? new List<string>() : FindAll<TextBlock>(banner).Select(TextOf).ToList();
+                            Check(lines.Count == 2 && lines[0] == existing && lines[1] == AccuracyWarnings.FinishedHowTo
+                                  && FindAll<TextBlock>(banner!).Any(t => Equals(t.Tag, ResultsView.AccuracyHowTag)),
+                                  $"40n {tag}: the existing-ground line, then how to state the finished ground ({string.Join(" | ", lines)})");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").Contains("Set grade", StringComparison.Ordinal)),
+                                  $"40n {tag}: no Set grade button (a Rhino command)");
+                        });
                         // GOD-20 (Gordium's default, 2026-12-19): under Architect review each law section's rules to
                         // check by hand have one "I checked the by-hand rules here"; clicked, every open place of exactly its rules
                         // is ticked (each row still Architect review, never a pass), and no count moves (GOD-30)

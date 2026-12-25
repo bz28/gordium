@@ -14,7 +14,9 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
    the checker's own words, **only where they warn**: a lot from the tax map ("Lot lines: tax map, approximate
    (±2'-0")"), a grade not set or assumed flat ("Grade: not set"). A surveyed lot and a grade read from the model's spot
    grades show nothing (`AccuracyWarnings`); plain spot grades (the existing ground) are said. The Rhino commands beside them ("Pick survey lot lines…", "Set grade…") are
-   never shown in Revit.
+   never shown in Revit. In their place, under a plain spot grades line, the banner and the Summary say how to state
+   the finished ground in Revit: place the finished spot grade markers, then set Gordium: Ground from to Finished spot
+   grades (`AccuracyWarnings.HowTo`; orchestrator round 2).
 2. **The grade line is true of a Revit check.** The add-in sends the model's spot grades as the site description's
    grade, the measuring puts them in the facts the header reads, and the add-in never states which ground they are.
    No spot grades sent: "Grade: not set". Finished spot grades (Gordium: Ground from = Finished spot grades): "3 spot

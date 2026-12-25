@@ -1450,7 +1450,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         var words = new C.StackPanel();
         foreach (var line in lines)
+        {
             words.Children.Add(Typed(new C.TextBlock { Text = line, TextWrapping = W.TextWrapping.Wrap }, Caption));
+            // under an existing-ground line, the Revit way to state the finished ground (GOD-122 round 2, F5: the
+            // checker's "Set grade…" is Rhino's)
+            if (AccuracyWarnings.HowTo(line) is { } how)
+                words.Children.Add(Typed(new C.TextBlock { Text = how, TextWrapping = W.TextWrapping.Wrap, Tag = AccuracyHowTag }, Caption));
+        }
         var banner = new C.Border
         {
             Child = words, Tag = AccuracyTag, BorderThickness = new W.Thickness(3, 0, 0, 0), Padding = new W.Thickness(8, 2, 4, 2),
@@ -1458,12 +1464,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         };
         banner.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
         banner.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
-        W.Automation.AutomationProperties.SetName(banner, string.Join(". ", lines));
+        W.Automation.AutomationProperties.SetName(banner, string.Join(". ", lines.Select(l => AccuracyWarnings.HowTo(l) is { } how ? l + ". " + how : l)));
         return banner;
     }
 
     /// <summary>The accuracy banner's tag (the renders find it by it).</summary>
     internal const string AccuracyTag = "pane.accuracy";
+
+    /// <summary>The tag of the banner's how-to line under an existing-ground line (the renders find it by it).</summary>
+    internal const string AccuracyHowTag = "pane.accuracy.how";
 
     /// <summary>The verdict's tag (the renders find it by it).</summary>
     internal const string VerdictTag = "pane.verdict";

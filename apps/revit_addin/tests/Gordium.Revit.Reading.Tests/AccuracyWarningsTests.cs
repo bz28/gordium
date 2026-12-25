@@ -70,6 +70,35 @@ public sealed class AccuracyWarningsTests
         Assert.DoesNotContain("id=\"accuracy\"", ComplianceSummary.Html(calm, "Four-unit apartment", At, At), StringComparison.Ordinal);
     }
 
+    /// <summary>GOD-122 orchestrator round 2, F5: plain spot grades are today's ground, and the checker's "Set grade…" beside
+    /// that line is Rhino's, so Revit says under it how to state the finished ground (the marks to set), in the banner and
+    /// the Summary; the Ground from mark says the same. No other line gets it.</summary>
+    [Fact]
+    public void An_existing_ground_line_says_how_to_state_the_finished_ground()
+    {
+        const string existing = "Grade: 3 spot grades (existing)";
+        Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo(existing));
+        Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo("Ground: 3 spot grades (existing)"));
+        Assert.Contains("Gordium: Ground from (Project Information) to Finished spot grades", AccuracyWarnings.FinishedHowTo, StringComparison.Ordinal);
+        foreach (var other in new[] { "Grade: 6 spot grades (finished)", "Grade: not set", "Ground: assumed flat at the lowest floor",
+                                      "Lot lines: tax map, approximate (±2'-0\")", "Lot lines: survey" })
+            Assert.Null(AccuracyWarnings.HowTo(other));
+        // the Summary says it under the line
+        var m = Apartment() with { Accuracy = [existing] };
+        var html = ComplianceSummary.Html(m, "Four-unit apartment", At, At);
+        Assert.Contains("<p>" + WebUtility.HtmlEncode(existing) + "</p><p class=\"muted\">" + WebUtility.HtmlEncode(AccuracyWarnings.FinishedHowTo) + "</p>",
+                        html, StringComparison.Ordinal);
+        Assert.DoesNotContain(WebUtility.HtmlEncode(AccuracyWarnings.FinishedHowTo),
+                              ComplianceSummary.Html(Apartment() with { Accuracy = ["Grade: not set"] }, "Four-unit apartment", At, At), StringComparison.Ordinal);
+        // the pane's banner draws it under the line (the renders check it drawn: 40n)
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8)
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("if (AccuracyWarnings.HowTo(line) is { } how)\n                words.Children.Add(", view, StringComparison.Ordinal);
+        // the mark says plain spot grades are today's ground, and the finished ones are what the code measures from
+        Assert.Contains("Spot grades are today's ground; the code measures from the finished ground, so use Finished spot grades",
+                        Marks.GroundFrom.Description, StringComparison.Ordinal);
+    }
+
     /// <summary>Ben, 2026-12-21: the sentence that the rules are drafts is said nowhere: not in Details, Setup, the saved
     /// Summary or About (the Summary's "Not a permit or an approval…" heading stays).</summary>
     [Fact]
@@ -90,6 +119,9 @@ public sealed class AccuracyWarningsTests
         Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>", csproj, StringComparison.Ordinal);
         Assert.Contains("<RevitVersion>2027</RevitVersion>", csproj, StringComparison.Ordinal);
         Assert.DoesNotContain("net8.0-windows</", csproj, StringComparison.Ordinal);
+        // the ribbon's About shows these words (orchestrator round 2, F6: the pin went with RulesDraftTests)
+        var commands = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "Commands.cs"), Encoding.UTF8);
+        Assert.Contains("AboutWords.Of(revit, Trial.Build(), Trial.Runtime(), Trial.LogPath())", commands, StringComparison.Ordinal);
         var install = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "install_trial_addin.ps1"), Encoding.UTF8);
         Assert.Contains("if ($Revit -ne \"2027\") { throw \"Gordium requires Revit 2027", install, StringComparison.Ordinal);
         Assert.Contains("throw \"Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $autodesk, $what.", install, StringComparison.Ordinal);
