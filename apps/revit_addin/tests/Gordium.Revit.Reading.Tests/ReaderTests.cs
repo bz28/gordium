@@ -625,6 +625,36 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Empty(Ids(await Site(House(Topo("topo", cut))), "left_out"));
     }
 
+    [Theory]
+    // a hole cut in the ground (a pool, a sunken court) counts as uncovered: 780 sq ft (15% of the open lot) is too much,
+    // 100 sq ft (2%) isn't (review round 1: no face with a hole was pinned)
+    [InlineData(20, 88, 50, 114, false)]
+    [InlineData(48, 100, 58, 110, true)]
+    public async Task A_hole_in_the_toposolid_counts_as_ground_not_drawn(double x0, double y0, double x1, double y1, bool ground)
+    {
+        List<LoopCurve> Loop(List<(double X, double Y)> r, double z) => r.Select(p => new LoopCurve(new(p.X, p.Y, z), true)).ToList();
+        var outer = Rect(-5, -5, 65, 125);
+        var hole = Rect(x0, y0, x1, y1);
+        var solid = new SolidItem([new FaceRecord("PlanarFace", [Loop(outer, 0), Loop(hole, 0)], []),
+                                   new FaceRecord("PlanarFace", [Loop(outer, -3), Loop(hole, -3)], [])], []);
+        var topo = new RevitElement { UniqueId = "topo", BuiltInCategory = "OST_Toposolid", Category = "Toposolid",
+                                      Kind = ElementKind.Toposolid, Geometry = [solid] };
+        topo = topo with { BoundingBox = FakeRevit.BoxOf(topo.Geometry!) };
+        Assert.Equal(ground ? [] : ["topo"], Ids(await Site(House(topo)), "left_out"));
+    }
+
+    [Fact]
+    public async Task Two_toposolids_each_covering_the_lot_both_stay_left_out()
+    {
+        // a podium drawn over the ground, or an existing ground kept under the regraded one: which is the ground isn't
+        // known, and the upper may stand in the yards (review round 1)
+        var site = await Site(House(Topo("ground", Rect(-5, -5, 65, 125)), Topo("podium", Rect(-5, -5, 65, 125), 0, 4)));
+        Assert.Equal(["ground", "podium"], Ids(site, "left_out"));
+        // the old topography surface counts as a ground too
+        var mesh = FakeRevit.Part("mesh", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]);
+        Assert.Equal(["ground", "mesh"], Ids(await Site(House(Topo("ground", Rect(-5, -5, 65, 125)), mesh)), "left_out"));
+    }
+
     [Fact]
     public async Task A_toposolid_whose_flat_faces_cant_be_read_stays_left_out()
     {

@@ -14,6 +14,8 @@ namespace Gordium.Revit.Reading;
 /// </summary>
 /// <remarks>Only a flat face is ever counted (<c>Read.Walk</c> sends no other): its outline seen from above is exactly
 /// what it covers, and a ground shape a face isn't sent for counts as uncovered, never covered (the cautious way).
+/// Whichever flat faces are sent count: a Toposolid with a sculpted (curved) top is read by its flat bottom, which
+/// covers what the solid does; a subdivision (a lawn, a path) is judged by the same cover as any Toposolid.
 /// The building's footprint is its sent faces seen from above; a building part sent without faces covers nothing,
 /// so the ground around it counts as needed and uncovered (cautious again).</remarks>
 internal static class GroundCover

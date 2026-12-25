@@ -339,7 +339,7 @@ internal sealed class Read(RevitModel model)
 
     /// <summary>A Toposolid: a left-out candidate carrying its flat faces (<see cref="Candidate.Ground"/>), so that one
     /// covering the lot is read as its ground and sent as no candidate at all (<see cref="SiteReader.IsTheGround"/>,
-    /// GOD-242); any other (a pad, a berm, a path, a subdivision) stays left out as a closed solid that could be a
+    /// GOD-242; a subdivision by the same test); any other (a pad, a berm, a planter, a path) stays left out as a closed solid that could be a
     /// building. Never labelled as looking like the ground in the first reader. One whose geometry can't be read is
     /// sent as an object that couldn't be; one with a part missing or no faces has no box (Revit's own box is never
     /// trusted alone), so it is never the ground.</summary>
