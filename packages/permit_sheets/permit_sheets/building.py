@@ -192,6 +192,7 @@ NONE_IF_NO_FUNCTION = (re.compile(re.escape(occupant_load.IS_EXIT.split(":")[0])
                        re.compile("an? [a-z ]+" + re.escape(occupant_load.NO_LOAD.split("{use}")[1].split(" (")[0])))
 VESTIBULE = re.compile(re.escape(occupant_load.VESTIBULE_LOAD.split(",")[0]))
 CLASH = "it is itself an exit, yet states a function: which it is isn't known, so its load isn't either"
+STORY_READ = " as Gordium counts it (its reading, to confirm)"
 LOWER = ("{low} by Table 1004.5 from the room's own area; {high} with the story's share of corridors, stairs and walls "
          "added (a gross factor). The higher is shown: confirm which applies")
 # the higher reading is 1004.5.1's increased load (one occupant per 7 sq ft), which the building doesn't rule out
@@ -381,13 +382,21 @@ def occupant_loads(got: dict) -> list[dict]:
             type(v) in (int, float) for v in readings) else None)
         if check is not None:
             own = persons(check)
+            # each room's own load (GOD-130: a room others pass through prints 1004.2's sum, and its own load is what
+            # the story adds, never the sum, which already holds the rooms passing through it)
             total, status = max(own, sum(r.get("sum_load", r["load"]) or 0 for r in rows)), None
+            # Gordium's reading of the story's count (occupant_load._give_story: net-factor rooms beside a gross use,
+            # or two gross factors), to confirm, as the check says it (review rounds 5 and 6 of #602), never the law's
+            read = bool((s.get("rests_on") or {}).get("story_occupant_load")) if isinstance(
+                s.get("rests_on"), dict) else False
             if total > own:                 # the rooms' printed loads add to more: theirs, the check's beside it
-                words_ = f"{total} (its rooms' loads, each rounded up; the check's own figure: {own})"
+                words_ = f"{total} (its rooms' loads, each rounded up; the check's own figure: {own}" + \
+                    (STORY_READ if read else "") + ")"
             else:
                 two = len(readings) > 1 and min(readings) != max(readings)
                 seven = two and _increased(max(readings), (s.get("measures") or {}).get("story_gross_floor_area"))
-                words_ = str(total) + (f" (the higher of the check's two readings, {persons(min(readings))} and "
+                words_ = str(total) + (STORY_READ if read else "") + (
+                                       f" (the higher of the check's two readings, {persons(min(readings))} and "
                                        f"{own}" + (": one occupant per 7 sq ft, 1004.5.1's increased load, which "
                                                    "the building doesn't rule out" if seven else "") + ")"
                                        if two else "") + (": NEEDS REVIEW" if two else "")

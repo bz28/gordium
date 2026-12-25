@@ -53,6 +53,9 @@ def test_the_words_are_the_marks_own():
     assert room_use.USE_WORDS == _marks_table("RoomUses")
     functions = _marks_table("RoomFunctions")
     assert room_use.FUNCTION_WORDS == {f: functions[f] for f in room_use.READ_AS}
+    # and every other word it takes, so no reason says an id (#596's review round 5)
+    assert room_use.NEVER_READ_WORDS == {f: functions[f] for f in room_use.NEVER_READ}
+    assert all(room_use.function_words(f) == functions[f] for f in FUNCTIONS)
 
 
 @pytest.mark.parametrize("item, want", [
@@ -161,8 +164,10 @@ def test_the_dwelling_units_wait_on_the_mark_of_a_room_read_from_its_function():
 
 
 def _storage_story():
+    """The straight-areas storage story, of a day care (Group I-4 stated: its main occupancy, so the storage rooms are
+    its accessory occupancies, GOD-129; no covered area without walls stated, #596's review F2)."""
     from test_routes_straight_areas import storage_story
-    return storage_story()
+    return {**storage_story(), "building": {"occupancy_groups": ["I-4"], "unwalled_covered_areas": False}}
 
 
 def test_the_areas_count_a_room_by_its_reading_and_say_it():
@@ -325,6 +330,10 @@ def test_a_mechanical_room_marked_workroom_or_other_agrees_with_its_row():
         held = (story["more"].get("story_accessory_area") or {}).get(UNMARKED)
         if word is None:
             assert held == ["s"] and "story_accessory_area" not in (story.get("readings") or {})
+        elif word == "other":            # GOD-129 (orchestrator, 2026-12-21): for 508.2.3 Other may be a storeroom
+            assert held is None and "story_accessory_area" not in (story.get("readings") or {}), word
+            assert story["not_measured"]["story_accessory_area"] == STOPS["area_mechanical_maybe_storage"].format(
+                name="s")
         else:
             assert held is None, word
             assert [r["value"] for r in story["readings"]["story_accessory_area"]] == [0.0, 0.0], word
