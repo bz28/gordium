@@ -376,6 +376,175 @@ public sealed class CauseCardsTests
         Assert.Equal("Since 14:32 · 1 rule changed (2 places)", PaneWords.ChangeHeading(CheckChanges.Between(before, At, Answer(Of("d1", "door"), Of("a1", "adu")))!));
     }
 
+    /// <summary>GOD-222: a law that didn't run (its rules being re-validated) is said by name with why, its results
+    /// never counted as having left the check; the check after, once it ran, is said so, its results never counted as
+    /// changed; a zoning line (no law) beside it is compared as ever. Live check of #687: the Building Code held for a
+    /// few minutes read "907 rules left the check", then "907 rules changed".</summary>
+    [Fact]
+    public void A_law_that_didnt_run_is_said_by_name_never_as_its_rules_leaving_or_changing()
+    {
+        var ran = Answer(Item("z", "complies"), Of("e1", "stair"), Of("e2", "door"), Of("e3", "window", "complies"));
+        var held = Answer(Item("z", "complies"), Down());
+        Assert.Equal([new LawNotRun(BookKey, BookName, Revalidating)], held.LawsNotRun);
+        Assert.Empty(ran.LawsNotRun);
+
+        var notRun = CheckChanges.Between(ran, At, held)!;
+        Assert.Empty(notRun.Rows);
+        Assert.Equal($"{BookName} didn't run: {Revalidating}. No other result changed since the check at 14:32.", notRun.Words);
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(notRun));
+        Assert.Equal($"Since 14:32 · {BookName} didn't run: {Revalidating}", PaneWords.ChangeHeading(notRun));
+        // beside "You changed: …": never "No result changed" (the law's results weren't compared), never "nothing else
+        // changed" (the facts the architect changed are no result: round 2)
+        Assert.Equal(notRun.Words, PaneWords.ChangeWords(notRun, factsChanged: true));
+        Assert.DoesNotContain("othing", PaneWords.ChangeWords(notRun, factsChanged: true));
+        Assert.Equal(notRun.Words, PaneWords.ChangesAll(notRun));                       // what a screen reader says
+
+        var back = CheckChanges.Between(held, At, ran)!;
+        Assert.Empty(back.Rows);
+        Assert.Equal($"Check done · {BookName} ran this time but not last time, so its 3 rules aren't compared with the last check · no other result changed",
+                     CheckWords.Checked(back));
+        Assert.StartsWith($"{BookName} ran this time but not last time, so its 3 rules aren't compared with the last check. No other result changed", back.Words);
+
+        // a zoning result says something new beside a law that didn't run: the line still says so (round 2: "Egress …
+        // didn't run" alone dropped it), its words "other" (the law's results weren't compared)
+        var zoningSaid = Item("z", "complies", reason: "another reason");
+        var saidToo = CheckChanges.Between(ran, At, Answer(zoningSaid, Down()))!;
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other verdict changed · 1 result says something new",
+                     CheckWords.Checked(saidToo));
+        Assert.Equal($"{BookName} didn't run: {Revalidating}. No other verdict changed since the check at 14:32: 1 row says something new (figures or reason).",
+                     saidToo.Words);
+
+        // a zoning change beside it is still said, the law apart
+        var zoningToo = CheckChanges.Between(ran, At, Answer(Item("z", "does_not_comply"), Down()))!;
+        Assert.Equal(["z"], zoningToo.Rows.Select(r => r.Id));
+        Assert.Equal($"Check done · 1 rule changed · {BookName} didn't run: {Revalidating}", CheckWords.Checked(zoningToo));
+        Assert.StartsWith($"{BookName} didn't run: {Revalidating}. 1 row changed since 14:32: z: complies → does not comply", zoningToo.Words);
+        // held on both checks: nothing of it compared, said again as not run
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(CheckChanges.Between(held, At, held)));
+        // a list beside it: the heading names the law after the counts, and what a screen reader says has every row
+        Assert.Equal($"Since 14:32 · 1 rule changed · {BookName} didn't run: {Revalidating}",
+                     PaneWords.ChangeHeading(CheckChanges.Between(ran, At, Answer(Item("z", "does_not_comply"), Down()))!));
+        // its other results new with it (no rule: its sections not checked yet) counted too, never compared either
+        var notYet = Item("egress.not_checked_yet", "not_checked"); notYet["law_key"] = BookKey; notYet["law"] = BookName;
+        var backWithOthers = CheckChanges.Between(held, At, Answer(Item("z", "complies"), Of("e1", "stair"), notYet))!;
+        Assert.Empty(backWithOthers.Rows);
+        Assert.StartsWith($"Check done · {BookName} ran this time but not last time, so its 1 rule and 1 other result aren't compared with the last check",
+                          CheckWords.Checked(backWithOthers));
+        // waiting on the rooms, then its rules refused: neither line said gone or new (their ids differ), the newer why said
+        var waitingFirst = Item("egress.waiting", "not_checked"); waitingFirst["rule"] = "—"; waitingFirst["law_key"] = BookKey; waitingFirst["law"] = BookName;
+        waitingFirst["waiting"] = "no rooms drawn yet";
+        var refused = CheckChanges.Between(Answer(Item("z", "complies"), waitingFirst), At, held)!;
+        Assert.Empty(refused.Rows);
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(refused));
+        // held on both checks, a line it still sends (the alteration level against the work area: sent whatever its rules'
+        // problems) new, then gone: each said, never "no other result changed" (round 4)
+        var level = Item("existing_building.level"); level["law_key"] = BookKey; level["law"] = BookName;
+        var levelNew = CheckChanges.Between(held, At, Answer(Item("z", "complies"), Down(), level))!;
+        Assert.Equal(["existing_building.level"], levelNew.Rows.Select(r => r.Id));
+        Assert.Equal($"Check done · 1 rule changed · {BookName} didn't run: {Revalidating}", CheckWords.Checked(levelNew));
+        Assert.Equal(["existing_building.level"], CheckChanges.Between(Answer(Item("z", "complies"), Down(), (JsonObject)level.DeepClone()), At, held)!.Rows.Select(r => r.Id));
+        // one rule back: said in the singular
+        Assert.Equal($"{BookName} ran this time but not last time, so its 1 rule isn't compared with the last check",
+                     PaneWords.LawsWords([], [new LawRanAgain(BookName, 1)]));
+        // a law whose rules both checks ran is compared as ever
+        Assert.Equal("Check done · 1 rule changed", CheckWords.Checked(CheckChanges.Between(ran, At,
+            Answer(Item("z", "complies"), Of("e1", "stair", "complies"), Of("e2", "door"), Of("e3", "window", "complies")))));
+        // an older answer whose rows carry no law: compared as before
+        Assert.Equal("Check done · 1 rule left the check", CheckWords.Checked(CheckChanges.Between(
+            Answer(Item("z", "complies"), Item("e1")), At, Answer(Item("z", "complies")))));
+    }
+
+    /// <summary>Round 1 of #699: the two NY laws waiting on the rooms (the governing code undecided), then the rooms
+    /// drawn and the Building Code decided: the Building Code ran this time but not last, and the Residential Code, no
+    /// longer applying (no row at all), is never said to have run; a line of a held law in both checks (which code
+    /// governs) is still compared; a law left out in Setup after it was held is never said to have run.</summary>
+    [Fact]
+    public void A_law_held_then_no_longer_run_is_never_said_to_have_run_and_its_lines_in_both_checks_are_compared()
+    {
+        const string residential = "new_york/new_york_state_residential", residentialName = "Egress (NY State Residential Code 2025)";
+        JsonObject Waiting(string key, string name, string id) { var i = Item(id, "not_checked"); i["rule"] = "—"; i["law_key"] = key; i["law"] = name; i["waiting"] = "no rooms drawn yet"; return i; }
+        JsonObject Governs(string status) { var i = Item("egress.which_code", status); i["law_key"] = BookKey; i["law"] = BookName; return i; }
+        var undecided = Answer(Item("z", "complies"), Governs("needs_review"), Waiting(BookKey, BookName, "egress.waiting"),
+                               Waiting(residential, residentialName, "egress.waiting#" + residential));
+        Assert.Equal([BookKey, residential], undecided.LawsNotRun.Select(l => l.Key));
+        Assert.Equal("no rooms drawn yet", undecided.LawsNotRun[0].Why);
+        var decided = Answer(Item("z", "complies"), Governs("not_applicable"), Of("e1", "stair"), Of("e2", "door"));
+        var change = CheckChanges.Between(undecided, At, decided)!;
+        Assert.Equal([new LawRanAgain(BookName, 2)], change.RanAgain);       // the which-code line is no rule: not counted
+        Assert.DoesNotContain(residentialName + " ran", PaneWords.ChangeTally(change));
+        // the which-code line changed in both checks: said; the Residential Code's waiting line gone: said as before
+        Assert.Contains(change.Rows, r => r.Id == "egress.which_code" && r.After == Verdict.NotApplicable);
+        Assert.Contains(change.Rows, r => r.Id == "egress.waiting#" + residential && r.After is null);
+        Assert.DoesNotContain(change.Rows, r => r.Id is "e1" or "e2" or "egress.waiting");
+
+        // still both waiting: the which-code line's change is still said while both laws are held
+        var stillWaiting = CheckChanges.Between(undecided, At, Answer(Item("z", "complies"), Governs("does_not_comply"),
+            Waiting(BookKey, BookName, "egress.waiting"), Waiting(residential, residentialName, "egress.waiting#" + residential)))!;
+        Assert.Equal(["egress.which_code"], stillWaiting.Rows.Select(r => r.Id));
+        Assert.Equal($"Check done · 1 rule changed · {BookName} didn't run: no rooms drawn yet · {residentialName} didn't run: no rooms drawn yet",
+                     CheckWords.Checked(stillWaiting));
+
+        // held, then left out in Setup: its left-out line (no rule) is no run of it
+        var leftOut = Item("code_books.left_out#" + BookKey, "not_checked"); leftOut["law_key"] = BookKey; leftOut["law"] = BookName; leftOut["code_book"] = BookKey;
+        var out_ = CheckChanges.Between(Answer(Item("z", "complies"), Down()), At, Answer(Item("z", "complies"), leftOut))!;
+        Assert.Empty(out_.RanAgain);
+        Assert.DoesNotContain("ran this time", CheckWords.Checked(out_));
+        // left out, then chosen again while its rules are re-validated: its left-out line said gone (it didn't run last
+        // time either: nothing of it went with its rules), as the other way round (round 5)
+        var leftOutFirst = (JsonObject)leftOut.DeepClone();
+        var in_ = CheckChanges.Between(Answer(Item("z", "complies"), leftOutFirst), At, Answer(Item("z", "complies"), Down()))!;
+        Assert.Equal(["code_books.left_out#" + BookKey], in_.Rows.Select(r => r.Id));
+    }
+
+    /// <summary>Round 3 of #699: two laws giving one id (each NY law's short name is "Egress": the checker adds
+    /// "#&lt;law&gt;" to the later one's, design_checker/egress.py "one id per item"). With the Building Code held, the
+    /// Existing Building Code's line takes the plain id the Building Code's had: it is matched with its own law's line,
+    /// never the other's, so nothing is said gone or new, and its change is still said.</summary>
+    [Fact]
+    public void A_line_two_laws_share_an_id_of_is_matched_with_its_own_laws_line()
+    {
+        const string existing = "new_york/new_york_state_existing_building", existingName = "Egress (NY State Existing Building Code 2025)";
+        JsonObject Line(string id, string key, string name, string status = "needs_review") { var i = Item(id, status); i["law_key"] = key; i["law"] = name; return i; }
+        var both = Answer(Item("z", "complies"), Of("e1", "stair"), Line("egress.interior#1", BookKey, BookName),
+                          Line("egress.interior#1#" + existing, existing, existingName));
+        var held = Answer(Item("z", "complies"), Down(), Line("egress.interior#1", existing, existingName));
+        var change = CheckChanges.Between(both, At, held)!;
+        Assert.Empty(change.Rows);
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(change));
+        var back = CheckChanges.Between(held, At, both)!;
+        Assert.Empty(back.Rows);
+        Assert.Equal([new LawRanAgain(BookName, 1) { Others = 1 }], back.RanAgain);
+        // the Existing Building Code's line changed while the Building Code was held: said, as its own law's
+        var changed = CheckChanges.Between(both, At, Answer(Item("z", "complies"), Down(), Line("egress.interior#1", existing, existingName, "not_applicable")))!;
+        Assert.Equal(["egress.interior#1"], changed.Rows.Select(r => r.Id));
+        Assert.Equal(Verdict.NotApplicable, changed.Rows[0].After);
+    }
+
+    private const string BookKey = "new_york/new_york_state_building", BookName = "Egress (NY State Building Code 2025)",
+                         Revalidating = "its rules are being re-validated, run the check again in a few minutes";
+
+    private static JsonObject Of(string id, string rule, string status = "needs_review")
+    {
+        var i = Item(id, status);
+        i["rule"] = rule;
+        i["law_key"] = BookKey;
+        i["law"] = BookName;
+        return i;
+    }
+
+    private static JsonObject Down()
+    {
+        var i = Item("egress.rules");
+        i["rule"] = "—";
+        i["law_key"] = BookKey;
+        i["law"] = BookName;
+        i["down"] = Revalidating;
+        return i;
+    }
+
+    private static ResultModel Answer(params JsonObject[] items) =>
+        Model(Parse(Result(new JsonArray(items.Select(i => (JsonNode)i).ToArray()), Group("law:review", items.Select(i => (string)i["id"]!).ToArray()))));
+
     /// <summary>Never a change the worker didn't send: a stale before (only its colours grey) is the same verdicts;
     /// an answer stale when it arrives isn't compared; new and gone rows are said as such; a status word the add-in
     /// doesn't know is said in the row's own words, never "now complies"; past three, "and N more".</summary>
