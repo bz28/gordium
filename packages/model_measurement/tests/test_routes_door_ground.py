@@ -28,7 +28,9 @@ def _four_unit(ground=None, **more):
         if x["id"] in ("L1WO", "L1EO"):
             x.pop("exit_kind", None), x.pop("exit_id", None)
     given = {"L1WO": ground, "L1EO": ground, **more}
-    d["openings"] = [{"id": i, "ground_outside": g} for i, g in given.items() if g is not None]
+    # as Revit sends a door's ground: beside the bounds of its clear opening's bottom (InteriorReader.DoorBottom)
+    d["openings"] = [{"id": i, "ground_outside": g, "clear_bottom_between": [0, 0.25]} for i, g in given.items()
+                     if g is not None]
     return d
 
 
@@ -142,3 +144,31 @@ def test_a_stair_with_two_doors_out_one_with_its_ground_is_said_as_each_was():
     got = _traced(d, {"flat": 0})
     assert {"L1WO", "L1WO2"} <= got.derived_doors, got.derived_doors
     assert got.ground == f"the ground stated, flat at 0 ft, and {work_area.DOOR_GROUND_WHERE}"
+
+
+@pytest.mark.parametrize("change, why", [
+    (lambda d, o: d.update(sill_elevation=4), "the door set 4 ft up its wall (its Sill Height), its room at the ground"),
+    (lambda d, o: o.update(clear_bottom_between=[4, 4.25]), "the door as placed 4 ft over the ground"),
+    (lambda d, o: o.update(clear_bottom_between=[-1, 0.25]), "the door as placed reaching 1 ft under the ground"),
+    (lambda d, o: (o.pop("clear_bottom_between"), d.pop("sill_elevation")), "the door's bottom not given at all"),
+    (lambda d, o: o.update(clear_bottom_between=["x", 0]), "the door's bottom not read"),
+    (lambda d, o: d.update(sill_elevation="x"), "its sill not read"),
+])
+def test_a_door_whose_own_bottom_is_not_at_the_ground_is_never_derived(change, why):
+    # review round 3: only the room's floor was held to the ground, never the door's own bottom
+    d = _four_unit([0])
+    for i in ("L1WO", "L1EO"):
+        change(next(x for x in d["doors"] if x["id"] == i), next(o for o in d["openings"] if o["id"] == i))
+    assert WEST not in _traced(d) and EAST not in _traced(d), why
+
+
+def test_a_door_whose_sill_is_at_the_ground_without_bounds_is_derived():
+    d = _four_unit([0])
+    for i in ("L1WO", "L1EO"):
+        next(o for o in d["openings"] if o["id"] == i).pop("clear_bottom_between")
+        assert next(x for x in d["doors"] if x["id"] == i)["sill_elevation"] == 0     # the eval's, at its floor
+    assert WEST in _traced(d) and EAST in _traced(d)
+    for i in ("L1WO", "L1EO"):                         # its bounds alone, no sill sent
+        next(x for x in d["doors"] if x["id"] == i).pop("sill_elevation")
+        next(o for o in d["openings"] if o["id"] == i)["clear_bottom_between"] = [0, 0.25]
+    assert WEST in _traced(d) and EAST in _traced(d)
