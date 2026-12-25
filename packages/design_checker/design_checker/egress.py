@@ -48,7 +48,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none, moot, none_readings
+from model_measurement.interior import has_none, moot, none_readings, openings_left_out
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -723,7 +723,8 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     "stairs: []" forced in: an empty list of stairs says the building has none, which the measuring checks against
     its floors (#279), a needs-review line about stairs this reading never gives. A sleeping room is only a room
     stated `sleeping: true` (or an enclosed space with no room drawn in it, a `maybe` whose every row needs review):
-    never a room said not to be one."""
+    never a room said not to be one. Unless the description says its openings are all of them, one more escape opening
+    stands for those it may leave out (model_measurement.interior.openings_left_out, GOD-214)."""
     left_out = ()
     whole = interior                                  # the windows read its stairs and openings_complete too
     if isinstance(interior, dict):
@@ -747,6 +748,10 @@ def _escape_openings(interior, stated_stories=None) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
+    # the escape openings the model may leave out, unless it states its openings are all (GOD-214, as the windows'
+    # below): one row of every 1031 rule over escape openings, so none passes on the openings sent alone
+    if isinstance(parts["emergency_escape_opening"], list) and (stand_in := openings_left_out(whole)) is not None:
+        parts["emergency_escape_opening"].append(stand_in)
     windows = measure_windows(whole, stated_stories)        # 1015.8: every window, its own kind (review round 4)
     for part in windows["parts"] or []:
         if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows

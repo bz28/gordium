@@ -25,7 +25,9 @@ PART_FIELDS = ("for_each", "within", "when_none", "limit")   # a rule's fields f
 # tell which parts comply (design_checker/escape_openings.py counts a sleeping room's compliant escape openings). On
 # the parsed formulas: the check a top-level "(<limit>) or <set-aside>", every review_when a top-level "... and not
 # (<limit>) and ...", no "if ... else", the limit's measures the part's own (never one marked `from`) and read nowhere
-# else in the rule, and an applies_when reading no part measure: the two can't drift apart (limit_problems).
+# else in the rule, and an applies_when whose part measures, if any, stand in conditions of their own beside the
+# building's (applies_split: "<building's> and <the part's own>", GOD-214: 1031.4 asks only a door): the two can't drift
+# apart (limit_problems), and code counting compliant parts holds a part to the limit only where the rule applies to it.
 EXAMPLE_FIELDS = ("parts", "rows")                     # a per-part rule's worked example: the parts, the rows expected
 PART_ENTRY_FIELDS = {"id", "name", "within", "measures"}
 ROW_FIELDS = {"part", "within", "outcome"}             # an expected row: the part's id, the id of the part it sits in
@@ -185,6 +187,41 @@ def _spaced(text: str) -> str:
     return " ".join(text.split())
 
 
+def applies_split(rule: dict):
+    """A rule's applies_when split into the building's conditions and the part's own (section group 8d, GOD-214):
+    (the building's part, as an ast.dump of its formula, or None where it has none; [the part's own conditions, each its
+    formula's text]). The applies_when is read as a top-level "and": each operand reads either no measure of the part
+    kind or only its own figures (never one marked `from`, a fact copied from another part). None where it can't be
+    split so (it can't be read, an operand reads both, or one reads a copied figure): never a guess."""
+    import ast
+    when, kind = rule.get("applies_when"), rule.get("for_each")
+    if not isinstance(when, str):
+        return (None, [])
+    try:
+        body = formula.parse(when).body
+    except FormulaError:
+        return None
+    own = set(measure_kinds(kind)) if isinstance(kind, str) else set()
+    copied = {m for m, d in (registry().get(kind, {}).get("measures") or {}).items()
+              if isinstance(d, dict) and "from" in d} if isinstance(kind, str) else set()
+    ops = body.values if isinstance(body, ast.BoolOp) and isinstance(body.op, ast.And) else [body]
+    building, mine = [], []
+    for op in ops:
+        names = {n.id for n in ast.walk(op) if isinstance(n, ast.Name)}
+        if not names & own:
+            building.append(op)
+        elif names <= own - copied:
+            mine.append(ast.get_source_segment(when, op))
+        else:
+            return None
+    if any(not isinstance(t, str) for t in mine):
+        return None
+    if not building:
+        return (None, mine)
+    whole = building[0] if len(building) == 1 else ast.BoolOp(op=ast.And(), values=building)
+    return (ast.dump(whole), mine)
+
+
 def limit_problems(rule: dict) -> list[str]:
     """A rule's `limit` (section group 8d), in its one fixed shape, checked on the parsed formulas (review round 1 of
     8d: a text match let drift through):
@@ -251,10 +288,12 @@ def limit_problems(rule: dict) -> list[str]:
                     elsewhere |= {x.id for x in ast.walk(v) if isinstance(x, ast.Name)}
         if isinstance(rule.get("applies_when"), str):
             elsewhere |= formula.names(rule["applies_when"])
-            if formula.names(rule["applies_when"]) & own:
+            split = applies_split(rule) if formula.names(rule["applies_when"]) & own else None
+            if formula.names(rule["applies_when"]) & own and (split is None or split[0] is None):
                 p.append("applies_when reads the part's measures: with a limit, whether the rule applies must be "
-                         "the building's alone, so a part is held to its limit only where the rule applies (review "
-                         "round 2 of 8d)")
+                         "the building's, and the part's own figures only in conditions of their own beside it "
+                         "(\"<building's> and <part's>\"), so a part is held to its limit only where the rule applies "
+                         "(review round 2 of 8d; GOD-214)")
     except ValueError as e:
         return [str(e)]
     if reads & elsewhere:
@@ -281,6 +320,22 @@ ANYWHERE = object()      # an unreadable part that doesn't say where it is: it c
 # a story, or of the whole model, not read; a room on no story read): every rule over its kind needs review with its
 # words, whatever the rule's applies_when, as any part that can't be read does, and its kind is never "none"
 UNREAD = "unread"
+
+
+# a part standing for the parts of its kind the model may leave out ({"id", "name", "measures": {}, "left_out": why}:
+# the escape openings of a model that doesn't say its openings are all of them, GOD-214): within none of the parts its
+# rules sit in (it may be any one's), it gives each rule one row, in its own words, that needs review unless the rule
+# doesn't apply to it wherever it is (so no rule passes on the parts sent alone). The parts it may be within are as
+# they are: its one row already keeps the rule from passing, and a room's own row says what is sent of it
+LEFT_OUT = "left_out"
+# on a row (and its panel item's part) about such a part: it names no element of the model, so there is nothing to show
+NO_ELEMENT = "no_element"
+
+
+def _left_out_words(part) -> str | None:
+    """A left-out part's words (LEFT_OUT), tidied, or None."""
+    why = part.get(LEFT_OUT) if isinstance(part, dict) else None
+    return " ".join(why.split()) if isinstance(why, str) and why.strip() else None
 
 
 def _unread_words(part: dict, kind: str) -> str:
@@ -524,6 +579,8 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             else:                                # stating these facts would prove it: asked for (words only)
                 hoped = got[1]
         shown = {m: mine.get(m) for m in sorted(formula_names(rule) & own)}
+        if result == "needs_review" and reason is None and _left_out_words(part):
+            reason = _left_out_words(part)       # the parts the model may leave out: one line in their words
         why = _maybe(part) or maybe
         if why and result != "not_applicable":   # it, or the part it sits in, may not be of its kind at all
             return _row(rule, "needs_review", part, within, reason=why, values=shown)
@@ -548,8 +605,17 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             row["rests_on"] = rests
         return row
 
+    def left_out(part, row):
+        """A left-out part's row (LEFT_OUT): as checked where it is not applicable, else a review in its words (it
+        stands for parts nobody measured: never a pass or a fail on it, wherever its rule's parts sit)."""
+        if row["outcome"] == "not_applicable":
+            return row
+        got = _row(rule, "needs_review", part, row.get("within"), reason=_left_out_words(part), values=row["values"])
+        got[NO_ELEMENT] = True               # it names no element of the model: nothing to show or zoom to (live eval)
+        return got
+
     if not parent:
-        out += [checked(p) for p in children]
+        out += [left_out(p, row) if _left_out_words(p) else row for p, row in ((p, checked(p)) for p in children)]
         if not children and not problems:
             out.append(_row(rule, _none_outcome(rule, values, allowed), reason=f"no {_plural(kind)}", none=True))
         return out
@@ -564,6 +630,8 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         elif kind_of.get(where) in registry()[kind].get("within", []) and kind_of.get(where) != parent \
                 and everywhere.get(where) == 1:
             continue
+        elif _left_out_words(c) and where is None:   # the parts the model may leave out (LEFT_OUT): one row
+            out.append(left_out(c, checked(c)))
         else:                            # nowhere, or an id two parts share: never dropped
             doubtful.add(ANYWHERE)           # it could be any room's (a mistyped id): no room is "none"
             out.append(_row(rule, "needs_review", c,
@@ -571,7 +639,9 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
     for p in parents:
         within = _ref(p, parent)
         mine = by_parent[p["id"]]
-        out += [checked(c, within, _maybe(p)) for c in mine]
+        # (a left-out part within it as anywhere: never a pass on it, whatever its claimed measures)
+        out += [left_out(c, checked(c, within, _maybe(p))) if _left_out_words(c) else checked(c, within, _maybe(p))
+                for c in mine]
         none = _none_outcome(rule, values, allowed) if not mine else None
         if not mine and (p["id"] in doubtful or ANYWHERE in doubtful):          # it has one we can't read: not "none"
             out.append(_row(rule, "needs_review", within=within, reason=f"an {_words(kind)} that may be in it can't be read"))

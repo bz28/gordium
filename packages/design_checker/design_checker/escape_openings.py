@@ -99,6 +99,8 @@ def _stray(parts, openings) -> bool:
                for p in given if isinstance(p, dict) and isinstance(p.get("id"), str)}
     may = part_rules.registry()[OPENINGS].get("within", [])
     for o in openings:
+        if _left_out(o) and ids.get(o["id"]) == 1:
+            continue        # the openings the model may leave out (GOD-214): never counted as any room's, never stray
         if not (isinstance(o, dict) and isinstance(o.get("id"), str) and o["id"].strip() and ids.get(o["id"]) == 1
                 and isinstance(o.get("measures", {}), dict)):
             return True
@@ -106,6 +108,15 @@ def _stray(parts, openings) -> bool:
         if not isinstance(where, str) or ids.get(where) != 1 or kind_of.get(where) not in may:
             return True
     return False
+
+
+def _left_out(o) -> bool:
+    """The part standing for the escape openings the model may leave out (rule_format.parts.LEFT_OUT, GOD-214): within
+    no room, its own rows say it in its words. It is never one room's opening, so no room's count or other opening's
+    compliance reads it (a room's escape openings counted are the ones sent: a pass of 1031.2 stands on one of them
+    known to comply, which no opening left out can undo)."""
+    return isinstance(o, dict) and bool(part_rules._left_out_words(o)) and o.get("within") is None \
+        and isinstance(o.get("id"), str)
 
 
 def _count(v) -> bool:
@@ -243,9 +254,12 @@ def _when(rule) -> str:
 def limits(rules) -> list[str]:
     """Every escape-opening rule's `limit` (section group 8d), in the rulebook's order. None at all (so no opening is
     known to comply) where one such rule has no limit (review round 1 of 8d: never count an opening compliant past a
-    rule whose requirement isn't known), or where any such rule's `applies_when` isn't word for word the one of the
+    rule whose requirement isn't known), or where any such rule's `applies_when` isn't, as parsed, the one of the
     rules that count compliant openings (1031.2's): a limit is held to every opening only because its rule applies
-    wherever 1031.2 does (review round 2 of 8d: a narrower rule held where it doesn't apply would be a wrong fail)."""
+    wherever 1031.2 does (review round 2 of 8d: a narrower rule held where it doesn't apply would be a wrong fail). A
+    rule that also asks only some openings, in conditions of the opening's own beside 1031.2's (1031.4, "Where a door
+    is provided": applies_when "<1031.2's> and opening_is_door", rule_format.parts.applies_split, GOD-214), is held
+    as "not (<those>) or (<limit>)": an opening it doesn't ask complies with it, one it may ask is held to its limit."""
     rules = [r for r in rules or [] if isinstance(r, dict)]
     over = [r for r in rules if r.get("for_each") == OPENINGS]
     counting = [r for r in rules if isinstance(r.get("check"), str) and COUNT in r["check"]]
@@ -255,9 +269,15 @@ def limits(rules) -> list[str]:
         return []                                         # basement's) isn't a sleeping room opening's requirement
     if any(part_rules.rule_problems(r) for r in over + counting):   # review round 3: a rule its own validation
         return []                                                     # refuses (a drifted limit) never counts
-    if len({_when(r) for r in over + counting}) != 1:
+    split = {id(r): part_rules.applies_split(r) for r in over + counting}
+    if any(split[id(r)] is None for r in over + counting) or any(split[id(r)][1] for r in counting):
+        return []                                         # applies_when not split so, or 1031.2's asks some rooms only
+    if len({split[id(r)][0] for r in over + counting}) != 1:
         return []
-    return [r["limit"] for r in over]
+    # each of the opening's own conditions in its own brackets: its source text has lost them ("(a or b) and c" never
+    # read as "a or (b and c)", a limit stricter than the law: review round 3)
+    return [f"not ({' and '.join(f'({c})' for c in split[id(r)][1])}) or ({r['limit']})" if split[id(r)][1]
+            else r["limit"] for r in over]
 
 
 def complies(opening: dict, held: list[str]):
@@ -349,8 +369,8 @@ def _compliance(parts, rooms: list, openings, rules) -> None:
             why[COUNT] = _unknown_why(pairs, held)
     for o in openings if isinstance(openings, list) else []:
         if not isinstance(o, dict) or not isinstance(o.get("measures", {}), dict) \
-                or not isinstance(o.get("not_measured", {}), dict):
-            continue
+                or not isinstance(o.get("not_measured", {}), dict) or _left_out(o):
+            continue                             # (the openings the model may leave out keep their own words)
         m, why = o.setdefault("measures", {}), o.setdefault("not_measured", {})
         why.pop(COMPLIES, None)
         m.pop(COMPLIES, None)
@@ -379,7 +399,7 @@ def _to_openings(rooms: list, openings) -> None:
         if isinstance(r, dict) and isinstance(r.get("id"), str):
             by_id.setdefault(r["id"], []).append(r)
     for o in openings:
-        if not isinstance(o, dict):
+        if not isinstance(o, dict) or _left_out(o):        # (the openings the model may leave out: their own words)
             continue
         if isinstance(o.get("measures"), dict):            # the room's facts are only ever the room's: none given
             for mine in FROM_ROOM:                         # by the opening itself stands (review of 4d2cd872)
