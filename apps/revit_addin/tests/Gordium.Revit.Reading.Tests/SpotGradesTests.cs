@@ -40,9 +40,14 @@ public sealed class SpotGradesTests
         Assert.Equal("Place finished spot grades", SpotGrades.Button(SpotKind.Finished, new SpotCounts(4, 0)));
         Assert.Equal("Place more", SpotGrades.Button(SpotKind.Finished, new SpotCounts(0, 3)));
         Assert.StartsWith("None placed yet: height and stories need review", SpotGrades.State(SpotKind.Finished, SpotCounts.None));
+        // review round 4: never "one at each wall", which the live Building Code height doesn't read (it needs the
+        // ground round the building, 6 ft out: building_height._sides_bare)
+        Assert.DoesNotContain("each wall", SpotGrades.State(SpotKind.Finished, SpotCounts.None), StringComparison.Ordinal);
+        Assert.Contains("6 ft out", SpotGrades.PickWords, StringComparison.Ordinal);
+        Assert.Contains("within 2 ft of each wall", SpotGrades.PickWords, StringComparison.Ordinal);
         Assert.Equal("4 placed", SpotGrades.State(SpotKind.Finished, new SpotCounts(0, 4)));
         // the plain markers placed under Finished spot grades are said, and said not read (never mixed: SiteReader.Grade)
-        Assert.Equal("None placed yet: height and stories need review until there is one at each wall. 4 spot grades also placed, not read with Finished spot grades",
+        Assert.Equal("None placed yet: height and stories need review until they surround the building. 4 spot grades also placed, not read with Finished spot grades",
                      SpotGrades.State(SpotKind.Finished, new SpotCounts(4, 0)));
         Assert.Equal("3 placed" + SpotGrades.PlainNote + ". 1 finished spot grade also placed, not read with Spot grades",
                      SpotGrades.State(SpotKind.Plain, new SpotCounts(3, 1)));
@@ -133,6 +138,25 @@ public sealed class SpotGradesTests
         Assert.Equal(new SpotCounts(1, 2), SpotGrades.Count(model, markers));
         // editing option b: it is read instead of the primary
         Assert.Equal(new SpotCounts(2, 2), SpotGrades.Count(model with { ActiveOption = "b" }, markers));
+    }
+
+    /// <summary>Review round 4 (could be a false pass): a view showing demolished elements lets a click land on the
+    /// existing Toposolid a regrading replaced (GroundReader's own layout), higher than the finished ground where the site
+    /// is cut. Only ground the check reads is clicked: never demolished, never in an option the check leaves out.</summary>
+    [Fact]
+    public void Ground_a_regrading_demolished_is_never_clicked()
+    {
+        var model = new RevitModel
+        {
+            Document = "h",
+            Phases = ["existing", "new"],
+            OptionSets = [new OptionSet("s", "Site", [new DesignOptionRecord("a", "Cut", true), new DesignOptionRecord("b", "Fill", false)])],
+        };
+        Assert.True(SpotGrades.Clickable(model, null, null));          // the finished Toposolid
+        Assert.False(SpotGrades.Clickable(model, "new", null));        // the existing one, demolished in New Construction
+        Assert.True(SpotGrades.Clickable(model, null, "a"));           // the primary option
+        Assert.False(SpotGrades.Clickable(model, null, "b"));
+        Assert.True(SpotGrades.Clickable(model with { ActiveOption = "b" }, null, "b"));
     }
 
     [Fact]
