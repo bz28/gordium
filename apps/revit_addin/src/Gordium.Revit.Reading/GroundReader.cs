@@ -398,15 +398,16 @@ public static class GroundReader
     /// <list type="bullet">
     /// <item>the grounds: each triangle near it that is the ground (<see cref="Top"/>) at its own middle or at a place
     /// of a <see cref="Grid"/> over it; more triangles only lower it;</item>
-    /// <item>for each, its plane plus the fall, linear, at its own corners and at the corners of its plan box cut to the
-    /// rectangle (each holds all of the triangle's part of the landing, so each is lowest at a corner and never above
-    /// the lowest there), the higher of the two taken;</item>
+    /// <item>for each, its plane plus the fall, linear, at the corners of its part of the rectangle (the triangle cut to
+    /// it): exact over that part, and so never above the lowest there;</item>
     /// <item>a place of the grid with two grounds, none (a hole, past the Toposolid's edge), or, with the phases
     /// deciding, no existing ground under it (<see cref="Replaces"/>), leaves it unread (null, with why), as does an
     /// unknown width or more than <see cref="MaxNear"/> triangles near it.</item>
     /// </list>
-    /// What it can't see: a hole, or a patch of ground over another, narrower than the grid and missing every middle.
-    /// <paramref name="high"/>: an upper bound of its highest ground, with no fall (the same corners, the lower of the two).</summary>
+    /// What it can't see: a hole or a separate ground that fits between the grid's places (up to about 2.8 in across),
+    /// or a small triangle of ground that does and misses its own middle. Too low, never too high: a triangle's part
+    /// under a subdivision on it is taken too (a raised patio drawn on the lawn reads as the lawn under it).
+    /// <paramref name="high"/>: its highest ground, with no fall (the same corners).</summary>
     internal static double? LandingLow(Grounds set, P2 origin, P2 along, P2 outward, double width, out string? why,
                                        out double high)
     {
@@ -438,6 +439,13 @@ public static class GroundReader
             why = I($"the ground is drawn too finely near its landing to read it (over {MaxNear} triangles near it, its solid's bottom and sides counted)");
             return null;
         }
+        List<P2> ToLanding((Xyz A, Xyz B, Xyz C) tr)
+        {
+            List<P2> poly = [Local(tr.A), Local(tr.B), Local(tr.C)];
+            foreach (var (n, c) in new[] { (new P2(1, 0), 0.0), (new P2(-1, 0), -width), (new P2(0, 1), Adjoin), (new P2(0, -1), -Landing) })
+                poly = Clip(poly, n, c);
+            return poly;
+        }
         var grounds = new HashSet<(Xyz A, Xyz B, Xyz C)>();
         // the grid: every place has one ground, and with the phases deciding an existing ground under it
         int nu = (int)Math.Ceiling(width / Grid), nv = (int)Math.Ceiling((Landing - Adjoin) / Grid);
@@ -465,28 +473,42 @@ public static class GroundReader
         var low = double.PositiveInfinity;
         foreach (var tr in grounds)
         {
-            if (Box(tr) is not { } b)
-                continue;                                        // the ground only past the landing's edge
-            // two bounds, each sure: over its corners (the plane is linear over the triangle, which holds its part of
-            // the landing) and over its box's cut to the landing (likewise); the nearer of each is taken
-            double Fall(Xyz q) => q.Z + Local(q).Y * LandingSlope;
-            double cornersLow = Math.Min(Fall(tr.A), Math.Min(Fall(tr.B), Fall(tr.C)));
-            double cornersHigh = Math.Max(tr.A.Z, Math.Max(tr.B.Z, tr.C.Z));
-            double boxLow = double.PositiveInfinity, boxHigh = double.NegativeInfinity;
-            foreach (var q in new[] { new P2(b.U0, b.V0), new P2(b.U1, b.V0), new P2(b.U0, b.V1), new P2(b.U1, b.V1) })
+            // its part of the landing (the triangle cut to the rectangle, both convex): the plane, plus the fall, linear
+            // over it, is lowest and highest at its corners, never read past the triangle's own edges (review round 4:
+            // its corners past the door's ends, or its plane past its edges, refused ordinary slopes)
+            var part = ToLanding(tr);
+            foreach (var q in part)
             {
                 var z = Plane(tr, Plan(q));
-                boxLow = Math.Min(boxLow, z + q.Y * LandingSlope);
-                boxHigh = Math.Max(boxHigh, z);
+                low = Math.Min(low, z + q.Y * LandingSlope);
+                high = Math.Max(high, z);
             }
-            low = Math.Min(low, Math.Max(cornersLow, boxLow));
-            high = Math.Max(high, Math.Min(cornersHigh, boxHigh));
         }
         return double.IsFinite(low) ? low : null;
     }
 
+    /// <summary>The polygon cut to the half-plane n·q ≥ c (Sutherland-Hodgman; convex stays convex).</summary>
+    private static List<P2> Clip(List<P2> poly, P2 n, double c)
+    {
+        var kept = new List<P2>();
+        for (var i = 0; i < poly.Count; i++)
+        {
+            P2 a = poly[i], b = poly[(i + 1) % poly.Count];
+            double da = n.X * a.X + n.Y * a.Y - c, db = n.X * b.X + n.Y * b.Y - c;
+            if (da >= 0)
+                kept.Add(a);
+            if (da >= 0 != db >= 0)
+            {
+                var t = da / (da - db);
+                kept.Add(new P2(a.X + t * (b.X - a.X), a.Y + t * (b.Y - a.Y)));
+            }
+        }
+        return kept;
+    }
+
     /// <summary>The spacing of the places a door's landing is read at for holes and two grounds
-    /// (<see cref="LandingLow"/>): 2 in; a hole narrower is not seen (said in the description format).</summary>
+    /// (<see cref="LandingLow"/>): 2 in; a hole that fits between its places (up to about 2.8 in across) is not seen (said
+    /// in the description format and the derived door's reading).</summary>
     public const double Grid = 2.0 / 12;
 
     /// <summary>The most triangles near a door's landing that are read (<see cref="LandingLow"/>): far more than a

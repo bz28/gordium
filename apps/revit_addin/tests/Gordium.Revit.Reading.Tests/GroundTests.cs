@@ -478,7 +478,7 @@ public sealed class GroundTests
         read = DoorOn((_, _) => 0, also: h => h.Grounds = [.. h.Grounds!, patio(h, 25.5)]);
         Assert.Equal(0.2, Ground(read, "d1")!.Max(), 9);
         // a lower bound (review round 4): the host's triangle runs under the patio to the face, so its ground 1 in out
-        // is taken, not the exact lowest 1.9 ft out; never above it
+        // is taken, not the exact lowest 1.9 ft out; never above it (a raised patio reads as the lawn under it: safe)
         Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
         Assert.True(LandingLow(read)!.Value <= 1.9 * GroundReader.LandingSlope);
         read = DoorOn((_, _) => 0, also: h => h.Grounds = [.. h.Grounds!, patio(h, 26.6)]);
@@ -559,9 +559,24 @@ public sealed class GroundTests
         Assert.NotNull(Ground(read, "d1"));
         var low = LandingLow(read);
         Assert.NotNull(low);
-        // the plane plus the fall is lowest at the landing's far corner on the low side: x 6.24, 44 in out
-        var exact = Z(7.666666666666666 - 2.8541666666666665 / 2, 25.5 + GroundReader.Landing) + GroundReader.Landing * GroundReader.LandingSlope;
-        Assert.InRange(low!.Value, exact - 0.05, exact + 1e-6);
+        // the plane plus the fall (1 in 48, steeper than the ground's 1 in 50) is lowest at the landing's near corner on
+        // the low side: x 6.24, 1 in out
+        var exact = Z(7.666666666666666 - 2.8541666666666665 / 2, 25.5 + GroundReader.Adjoin) + GroundReader.Adjoin * GroundReader.LandingSlope;
+        Assert.Equal(exact, low!.Value, 6);
+    }
+
+    /// <summary>Review round 4: ground falling 5 percent sideways one way past the door's end and level the other, on a
+    /// mesh whose triangles reach well past the door's ends and out from the landing: read, never refused as a rise (a
+    /// triangle's corners past the door's ends, or its plane past its own edges, are never read), and exactly.</summary>
+    [Fact]
+    public void A_crowned_slope_past_the_doors_ends_is_read_exactly()
+    {
+        double Z(double x, double y) => x > 7.666666666666666 ? -0.05 * (x - 7.666666666666666) : 0;
+        var read = DoorOn((x, y) => Z(x, y), xs: [3.0, 7.666666666666666, 13.0], ys: [24.0, 31.0]);
+        Assert.NotNull(Ground(read, "d1"));
+        var low = LandingLow(read);
+        Assert.NotNull(low);
+        Assert.Equal(-0.05 * 2.8541666666666665 / 2 + GroundReader.Adjoin * GroundReader.LandingSlope, low!.Value, 6);
     }
 
     /// <summary>Review round 2: ground sloping sideways along the wall (1 in 100) is a landing at grade, the rise over it
