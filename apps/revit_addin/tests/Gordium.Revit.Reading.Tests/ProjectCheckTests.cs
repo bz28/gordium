@@ -276,6 +276,11 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         Assert.Equal(Verdict.Complies, result.Items.Single(i => i.Id == "R-1b.height").Status);
         var (bare, o2) = Project("1_ranch_compliant");
         var client = await worker.RunningAsync();
+        // the Toposolid stated not the finished ground: finished markers on it can't be read (a cut lot's survey is higher)
+        var (no, o3) = Project("1_ranch_compliant");
+        Mark(no, Marks.ToposolidFinished, new(true, 0));
+        var said = await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o3, no.Model(), new WorkerLeftOut(client), place: Here));
+        Assert.Contains("\"Gordium: Toposolid is finished ground\" is No", said.Message, StringComparison.Ordinal);
         await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o2 with { Interior = null }, bare.Model(), new WorkerLeftOut(client), place: Here));
     }
 

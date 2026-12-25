@@ -915,7 +915,7 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         var off = await Assert.ThrowsAsync<ReadRefusedException>(() => Site(FakeRevit.WithGrounds(
             House(Marker("f", GordiumMark.FinishedGrade, 3, x: 30), Marker("away", GordiumMark.FinishedGrade, 3, x: 500)), [Slope()]),
             GradeFacts("finished_spots")));
-        Assert.Contains("[away]: no ground is drawn where the marker stands", off.Message, StringComparison.Ordinal);
+        Assert.Contains("[away] (ft, shared coordinates): no ground is drawn where the marker stands", off.Message, StringComparison.Ordinal);
         Assert.Contains("move it onto the Toposolid, or delete it", off.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("[f]", off.Message, StringComparison.Ordinal);
         var linked = FakeRevit.WithGrounds(House(Marker("f", GordiumMark.FinishedGrade, 3)), [Slope()]) is var lm
