@@ -63,6 +63,37 @@ expected_differences:
     why: "Revit sends no parking spaces or bedrooms: Project Information has no mark for either (it has one for the stories, Gordium: Stories, since 2026-11-22), so the row 'Needs bedrooms and parking spaces, which the model doesn't show' (the spreadsheet's 1 space and 3 bedrooms, Inputs!B15, B14)"
     source: "apps/revit_addin/src/Gordium.Revit.Reading/ProjectCheck.cs ProjectFacts.Read; places/ithaca_city/measure.py STATED"
 
+  - row: Maximum height
+    gordium: needs_review
+    reason_has: ["touching the building", "isn't measured"]
+    why: "the build's flat Toposolid (revit_build_data.json toposolid, under the finished spot grades: GOD-218 reads each marker's height from the ground under it) is a closed solid touching the building, which the Revit reader leaves out as a possible building part (ElementReader.Toposolid), and Revit has no 'This is the ground' answer for a Toposolid: so a row that would comply waits on it, never a pass (present._cautious_for_left_out). The architects' row complies; Gordium measures it the same once the Toposolid is read as the ground (GOD-242)"
+    source: "apps/revit_addin/src/Gordium.Revit.Reading/ElementReader.cs Toposolid; packages/design_checker/design_checker/present.py _cautious_for_left_out; live eval 2026-12-25 session 4"
+  - row: Maximum stories
+    gordium: needs_review
+    reason_has: ["touching the building", "isn't measured"]
+    why: "the build's flat Toposolid (revit_build_data.json toposolid, under the finished spot grades: GOD-218 reads each marker's height from the ground under it) is a closed solid touching the building, which the Revit reader leaves out as a possible building part (ElementReader.Toposolid), and Revit has no 'This is the ground' answer for a Toposolid: so a row that would comply waits on it, never a pass (present._cautious_for_left_out). The architects' row complies; Gordium measures it the same once the Toposolid is read as the ground (GOD-242)"
+    source: "apps/revit_addin/src/Gordium.Revit.Reading/ElementReader.cs Toposolid; packages/design_checker/design_checker/present.py _cautious_for_left_out; live eval 2026-12-25 session 4"
+  - row: Minimum front yard (offset)
+    gordium: needs_review
+    reason_has: ["touching the building", "isn't measured"]
+    why: "the build's flat Toposolid (revit_build_data.json toposolid, under the finished spot grades: GOD-218 reads each marker's height from the ground under it) is a closed solid touching the building, which the Revit reader leaves out as a possible building part (ElementReader.Toposolid), and Revit has no 'This is the ground' answer for a Toposolid: so a row that would comply waits on it, never a pass (present._cautious_for_left_out). The architects' row complies; Gordium measures it the same once the Toposolid is read as the ground (GOD-242)"
+    source: "apps/revit_addin/src/Gordium.Revit.Reading/ElementReader.cs Toposolid; packages/design_checker/design_checker/present.py _cautious_for_left_out; live eval 2026-12-25 session 4"
+  - row: Minimum left side yard (offset)
+    gordium: needs_review
+    reason_has: ["touching the building", "isn't measured"]
+    why: "the build's flat Toposolid (revit_build_data.json toposolid, under the finished spot grades: GOD-218 reads each marker's height from the ground under it) is a closed solid touching the building, which the Revit reader leaves out as a possible building part (ElementReader.Toposolid), and Revit has no 'This is the ground' answer for a Toposolid: so a row that would comply waits on it, never a pass (present._cautious_for_left_out). The architects' row complies; Gordium measures it the same once the Toposolid is read as the ground (GOD-242)"
+    source: "apps/revit_addin/src/Gordium.Revit.Reading/ElementReader.cs Toposolid; packages/design_checker/design_checker/present.py _cautious_for_left_out; live eval 2026-12-25 session 4"
+  - row: Minimum right side yard (offset)
+    gordium: needs_review
+    reason_has: ["touching the building", "isn't measured"]
+    why: "the build's flat Toposolid (revit_build_data.json toposolid, under the finished spot grades: GOD-218 reads each marker's height from the ground under it) is a closed solid touching the building, which the Revit reader leaves out as a possible building part (ElementReader.Toposolid), and Revit has no 'This is the ground' answer for a Toposolid: so a row that would comply waits on it, never a pass (present._cautious_for_left_out). The architects' row complies; Gordium measures it the same once the Toposolid is read as the ground (GOD-242)"
+    source: "apps/revit_addin/src/Gordium.Revit.Reading/ElementReader.cs Toposolid; packages/design_checker/design_checker/present.py _cautious_for_left_out; live eval 2026-12-25 session 4"
+  - row: Minimum rear yard (offset)
+    gordium: needs_review
+    reason_has: ["touching the building", "isn't measured"]
+    why: "the build's flat Toposolid (revit_build_data.json toposolid, under the finished spot grades: GOD-218 reads each marker's height from the ground under it) is a closed solid touching the building, which the Revit reader leaves out as a possible building part (ElementReader.Toposolid), and Revit has no 'This is the ground' answer for a Toposolid: so a row that would comply waits on it, never a pass (present._cautious_for_left_out). The architects' row complies; Gordium measures it the same once the Toposolid is read as the ground (GOD-242)"
+    source: "apps/revit_addin/src/Gordium.Revit.Reading/ElementReader.cs Toposolid; packages/design_checker/design_checker/present.py _cautious_for_left_out; live eval 2026-12-25 session 4"
+
 # Rows where Gordium and the architects agree but not for the same reason (docs/discrepancies_with_architects.md).
 notes:
   - row: Minimum rear yard (offset)
