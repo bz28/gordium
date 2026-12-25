@@ -507,6 +507,16 @@ public sealed class GroundTests
         Assert.Null(LandingLow(hole));
         Assert.StartsWith("no finished ground is drawn over all of its landing",
                           hole.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        // the hole, and a triangle over the landing drawn twice (review round 3: counted twice, it made up the hole's area)
+        var twice = DoorOn((_, _) => 0, xs: xs, ys: ys, also: h =>
+        {
+            var kept = h.Grounds![0].Triangles!.Where(t => !InHole(h, t)).ToList();
+            var over = kept.First(t => new[] { t.A, t.B, t.C }.Select(h.Fake.InternalToShared.Apply)
+                                        .All(q => q.X is >= 7.3 - 1e-9 and <= 7.6 + 1e-9 && q.Y is >= 28.0 - 1e-9 and <= 28.3 + 1e-9));
+            // drawn twice more: as much again as the hole (0.3 by 0.3 ft)
+            h.Grounds = [h.Grounds[0] with { Triangles = [.. kept, over, over] }];
+        });
+        Assert.Null(LandingLow(twice));
         var solid = DoorOn((_, _) => 0, also: h => h.Grounds = [h.Grounds![0] with
         {
             Triangles = [.. h.Grounds[0].Triangles!, .. h.Grounds[0].Triangles!.Select(t =>

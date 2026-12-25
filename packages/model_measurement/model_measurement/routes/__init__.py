@@ -2063,7 +2063,8 @@ def _past_the_outline(story, d, room) -> bool:
 
 
 def _door_grounds(description) -> dict:
-    """{door id: ([the finished ground the description gives just outside it, in inches], its bottoms)}: each opening's
+    """{door id: ([the finished ground the description gives just outside it, in inches], its bottoms, its landing's
+    lowest)}: each opening's
     `ground_outside` (one value or a list: in Revit, GroundReader's, read at each end of the door, its middle and the
     highest and lowest along its width, only from a Toposolid stated or shown to be the finished ground; none sent
     where the reader refuses it). An opening whose ground is given but can't be read, or one listed twice with a ground
@@ -2103,7 +2104,8 @@ def _at_door_ground(at_door: dict, door_id: str, floor: float, flat: bool) -> bo
     (a door down into a well or a sunk court isn't at grade), and not more than AT_GRADE over its lowest (a step, a
     stoop, a ground falling away anywhere along the door's width). A door with none given passes only on the stated
     flat ground (`flat`: tested already, as before); one whose ground isn't read never does. The door's own bottoms
-    are held to the same band as its room's floor."""
+    are held to the same band as its room's floor, and both not more than AT_GRADE over its landing's lowest either
+    (GOD-246: a strip at grade and then a drop or a pit within 44 in)."""
     if door_id not in at_door:
         return flat
     if at_door[door_id] is None:

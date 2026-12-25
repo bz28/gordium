@@ -432,7 +432,7 @@ public static class GroundReader
         var under = near.By == "phases" ? near.Existing : [];
         if (all.Count + under.Count > MaxNear)
         {
-            why = I($"the ground is drawn too finely over its landing to read it exactly (over {MaxNear} triangles there)");
+            why = I($"the ground is drawn too finely over its landing to read it exactly (over {MaxNear} triangles near it, its solid's bottom and sides counted)");
             return null;
         }
         // each triangle's piece of the landing, cut along the edges of every other triangle over it (another ground, a
@@ -440,12 +440,27 @@ public static class GroundReader
         // each cut piece one triangle is the ground or none is, read at its middle (review round 2: never one piece
         // judged whole, nor the landing cut along every edge's whole line, whose pieces grow as its square)
         List<P2> Of((Xyz A, Xyz B, Xyz C) tr) => [Local(tr.A), Local(tr.B), Local(tr.C)];
+        // where two triangles' planes are at one height, in plan (local), as a segment spanning the box; null where
+        // they are parallel (or one is on edge in plan)
+        (P2 A, P2 B)? PlanesMeet((Xyz A, Xyz B, Xyz C) t, (Xyz A, Xyz B, Xyz C) u, (double X0, double Y0, double X1, double Y1) box)
+        {
+            double F(P2 q) => Plane(t, Plan(q)) - Plane(u, Plan(q));
+            double f0 = F(new P2(0, 0)), fx = F(new P2(1, 0)) - f0, fy = F(new P2(0, 1)) - f0;
+            var g = fx * fx + fy * fy;
+            if (double.IsNaN(g) || g < 1e-18)
+                return null;
+            var p0 = new P2(-f0 * fx / g, -f0 * fy / g);
+            var dir = new P2(-fy / Math.Sqrt(g), fx / Math.Sqrt(g));
+            var reach = Math.Abs(p0.X) + Math.Abs(p0.Y) + Math.Abs(box.X0) + Math.Abs(box.X1) + Math.Abs(box.Y0) + Math.Abs(box.Y1) + 1;
+            return (new P2(p0.X - reach * dir.X, p0.Y - reach * dir.Y), new P2(p0.X + reach * dir.X, p0.Y + reach * dir.Y));
+        }
         static (double X0, double Y0, double X1, double Y1) Box(List<P2> q) =>
             (q.Min(p => p.X), q.Min(p => p.Y), q.Max(p => p.X), q.Max(p => p.Y));
         var rect = new List<P2> { new(0, Adjoin), new(width, Adjoin), new(width, Landing), new(0, Landing) };
         var shapes = all.Select(x => Of(x.Tr)).Concat(under.Select(Of)).ToList();
         var boxes = shapes.Select(Box).ToList();
         double low = double.PositiveInfinity, covered = 0;
+        var total = 0;
         for (var k = 0; k < all.Count; k++)
         {
             var (id, tr) = all[k];
@@ -462,18 +477,29 @@ public static class GroundReader
                     continue;
                 for (var e = 0; e < 3; e++)
                     pieces = Cut(pieces, shapes[m][e], shapes[m][(e + 1) % 3]);
+                // and along where the two grounds' planes cross (review round 3: a subdivision level with its host to
+                // within 1/16 in, whose plane crosses its host's, is the ground on one side and not the other)
+                if (m < all.Count && PlanesMeet(tr, all[m].Tr, bp) is { } line)
+                    pieces = Cut(pieces, line.A, line.B);
                 if (pieces.Count > MaxNear)
                 {
                     why = I($"the ground is drawn too finely over its landing to read it exactly (over {MaxNear} pieces there)");
                     return null;
                 }
             }
+            if ((total += pieces.Count) > MaxPieces)
+            {
+                why = I($"the ground is drawn too finely over its landing to read it exactly (over {MaxPieces} pieces there)");
+                return null;
+            }
             foreach (var cell in pieces)
             {
                 var mid = new P2(cell.Average(q => q.X), cell.Average(q => q.Y));
                 if (Top(near, Plan(mid), there, out var by, out why) is not { } top)
                     return null;                                 // two grounds over it
-                if (by != id || top.Triangle != tr)
+                // the ground there is this very triangle: the first of its ground's drawn the same and at its height
+                // (review round 3: one drawn twice, the same by value, was counted twice, and could hide a hole)
+                if (by != id || all.FindIndex(x => x.UniqueId == by && x.Tr == top.Triangle) != k)
                     continue;                                    // another triangle is the ground there
                 covered += Math.Abs(PlanGeometry.SignedArea(cell));
                 foreach (var q in cell.Append(mid))
@@ -492,6 +518,11 @@ public static class GroundReader
         // each place of the landing is in one piece whose own triangle is the ground there, or in none: the pieces cover
         // the landing exactly where a ground is drawn
         var area = width * (Landing - Adjoin);
+        if (covered > area * (1 + 1e-9) + 1e-9)
+        {
+            why = "more than one ground is counted over its landing, so it isn't read";
+            return null;
+        }
         if (covered < area * (1 - 1e-9) - 1e-9)
         {
             why = I($"no finished ground is drawn over all of its landing ({covered:0.##} of {area:0.##} sq ft within 44 in of its face: past the Toposolid's edge, or cut out of it)");
@@ -573,6 +604,10 @@ public static class GroundReader
     /// (<see cref="LandingLow"/>): far more than a Toposolid's mesh gives over 44 in by a door's width (a 1 ft mesh,
     /// about 30); past it the landing isn't read, never guessed.</summary>
     private const int MaxNear = 5000;
+
+    /// <summary>The most pieces a door's landing is cut into in all (<see cref="LandingLow"/>; review round 3: each
+    /// triangle's alone was capped), each read against the triangles near it.</summary>
+    private const int MaxPieces = 20000;
 
     /// <summary>The convex polygon cut to the half-plane n·q ≥ c (Sutherland-Hodgman).</summary>
     private static List<P2> Clip(List<P2> poly, P2 n, double c)
