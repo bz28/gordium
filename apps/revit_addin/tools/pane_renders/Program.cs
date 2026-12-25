@@ -2932,6 +2932,9 @@ internal static class Program
                             "WorkerTimeoutException: The Gordium checker said nothing for 60 s while answering check_site (logged to C:\\x\\results.jsonl)") with { Project = "Four-unit apartment" }),
                         ("24_error_read", CheckFailures.ReadFailed("Nothing was checked: InvalidOperationException: boom (logged to C:\\x\\results.jsonl)") with { Project = "Four-unit apartment" }),
                         ("25_error_closed", CheckFailures.Closed()),
+                        // GOD-227: the project closed after its check finished: never "before the check finished", nor "Nothing was checked"
+                        ("25b_error_closed_after_check", CheckFailures.OnClose(checking: false, results: true)),
+                        ("25c_error_closed_no_results", CheckFailures.OnClose(checking: false, results: false)),
                         ("26_error_unreadable", CheckFailures.Of(new WorkerProtocolException("p"), "WorkerProtocolException: result.view.groups is null") with { Project = "Four-unit apartment" }),
                         // PR #653: zoning's rules unused until a restart, or while they are re-validated (the worker's words)
                         ("26b_error_zoning_restart", CheckFailures.Of(new WorkerRefusedException("check_site",
@@ -2957,6 +2960,16 @@ internal static class Program
                             // the design pass, screen 15: the header keeps the failed check's project name (a closed one: none)
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.HeaderTitle(failure.Project)),
                                   $"{name}: the header says {PaneWords.HeaderTitle(failure.Project)}");
+                            if (name == "25c_error_closed_no_results")
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("before the check finished", StringComparison.Ordinal)
+                                                                                           || TextOf(t).Contains("results were for", StringComparison.Ordinal)))
+                                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFailures.ClosedNothing),
+                                      "25c: closed with no results: never \"before the check finished\" or \"these results\"");
+                            if (name == "25b_error_closed_after_check")
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("before the check finished", StringComparison.Ordinal)
+                                                                                           || TextOf(t).StartsWith("Nothing was checked", StringComparison.Ordinal)))
+                                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFailures.ClosedResults),
+                                      "25b: closed after its check: never \"before the check finished\" or \"Nothing was checked\"");
                             if (name == "23_error_timeout")
                                 Check(failure.Title == "The check took too long" && failure.Action == FailureAction.TryAgainWithMoreTime, "23: the check's own time-out, with more time");
                             // the redesign's "Errors and empty states": the grey stopped icon, never the "?" of needs
@@ -2966,7 +2979,9 @@ internal static class Program
                                   $"{name}: the stopped icon, never needs review's ({string.Join(", ", glyphs)})");
                             var lines = card.Children.OfType<TextBlock>().Where(t => t.IsVisible).ToList();
                             Check(lines.Count >= 3 && TextOf(lines[0]) == failure.Title && Equals(lines[1].Tag, ResultsView.SafetyTag)
-                                  && TextOf(lines[1]).StartsWith("Nothing was checked, so nothing here passes or fails.", StringComparison.Ordinal)
+                                  // a card with its own safety line (GOD-227: a project closed after its check) says it, never "Nothing was checked"
+                                  && (failure.SafetyLine is { } own ? TextOf(lines[1]) == own
+                                      : TextOf(lines[1]).StartsWith("Nothing was checked, so nothing here passes or fails.", StringComparison.Ordinal))
                                   && lines[1].FontWeight == FontWeights.SemiBold && TextOf(lines[2]) == failure.Words,
                                   $"{name}: title, the safety line in bold, then the cause");
                             var primaries = FindAll<Button>(card).Count(b => b.IsVisible && b.Style == p.View.TryFindResource("button.primary"));
