@@ -692,14 +692,18 @@ internal static class Program
                     {
                         p.Setup(title, groundScreen, groundDraft, [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Lot)]);
                         Settle(p.View);
-                        var line = FindAll<WrapPanel>(p.View).SingleOrDefault(w => w.IsVisible && Equals(w.Tag, MoreFactsStep.SpotsTag));
+                        var line = FindAll<StackPanel>(p.View).SingleOrDefault(w => w.IsVisible && Equals(w.Tag, MoreFactsStep.SpotsTag));
                         var button = line is null ? null : FindAll<Button>(line).SingleOrDefault(b => Equals(b.Tag, MoreFactsStep.SpotsButtonTag));
                         var state = line is null ? null : FindAll<TextBlock>(line).SingleOrDefault(t => Equals(t.Tag, MoreFactsStep.SpotsStateTag));
                         Check(button is not null && button.Content as string == "Place finished spot grades",
                               $"04d: the Ground row places the set Ground from names (“{button?.Content}”)");
                         Check(state is not null && TextOf(state) == SpotGrades.State(SpotKind.Finished, new SpotCounts(4, 0)),
                               $"04d: the row says none of the set placed and the other set's apart, not read (“{(state is null ? null : TextOf(state))}”)");
-                        scrollTo(p, line);
+                        // the line under the whole Ground row, never beside its menu
+                        var groundRow = (line?.Parent as StackPanel)?.Children[0] as DockPanel;
+                        Check(groundRow is not null && Equals(groundRow.Tag, MoreFactsStep.MoreFactTag) && !FindAll<StackPanel>(groundRow).Contains(line!),
+                              "04d: the place line sits under the Ground row, full width");
+                        scrollTo(p, (FrameworkElement?)groundRow ?? line);
                     });
                     Step(make(theme, []), "04e_picking_spot_grades_apartment", 520, dark, p =>
                     {

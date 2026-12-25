@@ -596,8 +596,6 @@ internal sealed class MoreFactsStep : ISetupStep
             line.Tag = MoreNoteLineTag;
             said.Children.Add(line);
         }
-        if (f.Mark == Marks.GroundFrom)
-            said.Children.Add(PlaceRow(shown));
         var picked = f.Kind == FieldKind.YesNo || f.Kind == FieldKind.Choice && !f.Many;
         var inline = picked || f.Kind is FieldKind.Number or FieldKind.Feet;
         if (inline)
@@ -618,6 +616,9 @@ internal sealed class MoreFactsStep : ISetupStep
             stack.Children.Add(_c.Control(f, shown, chosen));
             row.Children.Add(stack);
         }
+        // the Ground row's place line under the whole row, its full width (never squeezed beside the menu)
+        if (f.Mark == Marks.GroundFrom)
+            return new C.StackPanel { Children = { row, PlaceRow(shown) } };
         return row;                                // no problem line: SetupSteps.MoreFields asks only fields without one
     }
 
@@ -625,7 +626,7 @@ internal sealed class MoreFactsStep : ISetupStep
     /// and what the project holds of it (SpotGrades.State); with no set named, the choice is asked first.</summary>
     private W.UIElement PlaceRow(string? groundWord)
     {
-        var line = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = SpotsTag };
+        var line = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = SpotsTag };
         if (SpotGrades.KindFor(groundWord) is not { } kind)
         {
             var ask = Muted(SpotGrades.ChooseFirst, wrap: true);
@@ -635,12 +636,11 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         var place = Button(SpotGrades.Button(kind, _screen.Spots), primary: false, SpotGrades.ButtonTip(kind));
         place.Click += (_, _) => _do.PlaceSpots(kind);
-        place.Margin = new W.Thickness(0, 0, 10, 0);
+        place.HorizontalAlignment = W.HorizontalAlignment.Left;
         place.Tag = SpotsButtonTag;
         line.Children.Add(place);
-        var state = Muted(SpotGrades.State(kind, _screen.Spots), wrap: true);
+        var state = Muted(SpotGrades.State(kind, _screen.Spots), top: 2, wrap: true);
         state.Tag = SpotsStateTag;
-        state.VerticalAlignment = W.VerticalAlignment.Center;
         line.Children.Add(_screen.Spots.Of(kind) == 0 ? Ink(state, PanelTokens.StatusReview) : state);
         return line;
     }
