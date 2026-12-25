@@ -847,3 +847,58 @@ def test_a_discharging_exit_among_the_passers_is_not_who_differs():
     more[occupant_load.PASSED_OWN]["who"] = True
     building._passed_own(r, more)
     assert "every room whose way out may" in r["footnote"]
+
+
+@pytest.mark.parametrize("complete, groups", [(False, None), (True, None), (False, ["R-1"])])
+def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_opening(monkeypatch, complete, groups):
+    """Review round 2 of GOD-214: the escape openings the model may leave out (a stand-in where the model doesn't say
+    its openings are every window and door) were printed on A-601 as an opening, its name as the Mark, every cell
+    empty and its own reason lost. One statement in its words instead, needing review; none where they are all, nor
+    where 1031 asks the building nothing (Group R-1: its rows not applicable, so no item, review round 4)."""
+    from model_measurement.interior import OPENINGS_LEFT_OUT, OPENINGS_LEFT_OUT_WHY
+    orig = goldens.building_inputs
+
+    def with_a_bedroom(name):
+        site, facts, interior = orig(name)
+        interior = copy.deepcopy(interior)
+        for r in interior["rooms"]:
+            if r["id"] == "L1S":
+                r["sleeping"] = True
+        k = 12 if interior["units"] in ("ft", "feet") else 1
+        interior["openings"] = [{
+            "id": "w1", "name": "Bedroom window", "room": "L1S", "escape": True, "operation": "casement",
+            "frame": {"left": 0, "right": 30 / k, "bottom": 30 / k, "top": 70 / k},
+            "hinged": {"side": "right", "open_angle": 90, "sash_width": 30 / k, "sash_thickness": 1.5 / k,
+                       "hinge_offset": 0}, "ground_outside": 0}]
+        if complete:
+            interior["openings_complete"] = True
+        if groups:
+            interior["building"]["occupancy_groups"] = groups
+        return site, facts, interior
+
+    monkeypatch.setattr(goldens, "building_inputs", with_a_bedroom)
+    got_ = goldens.gathered(FOUR)
+    rows, _ = tables.schedule_rows(got_)
+    assert not [r for r in rows if r.get("Part id") == OPENINGS_LEFT_OUT or "LEAVE OUT" in str(r.get("Mark"))], rows
+    said = [r for r in rows if r.get("statement") and "leaves out isn't checked" in r["Why"]]
+    assert [r["Mark"] for r in rows if not r.get("statement")] == ["W1 (ESCAPE OPENING)"]
+    if complete or groups:
+        assert said == []
+    else:
+        assert [(r["Why"], r["status"]) for r in said] == \
+            [(OPENINGS_LEFT_OUT_WHY[:1].upper() + OPENINGS_LEFT_OUT_WHY[1:], present.REVIEW)]
+    if complete or groups:
+        return
+    # review round 5: the statement's result is its items' (fails where one fails, else needs review, never complies
+    # nor met), and there is none where every item is not applicable
+    mine = [x for law in got_["laws"] for x in law["items"]
+            if ((x["item"].get("part") or {}).get("id")) == OPENINGS_LEFT_OUT]
+    assert mine
+    for statuses, wanted in (([present.COMPLIES], present.REVIEW), ([present.MET], present.REVIEW),
+                             ([present.REVIEW, present.FAILS], present.FAILS),
+                             ([present.NOT_APPLICABLE], None)):
+        for n, x in enumerate(mine):
+            x["status"] = statuses[n % len(statuses)]
+        got = [r["status"] for r in tables.schedule_rows(got_)[0]
+               if r.get("statement") and "leaves out isn't checked" in r["Why"]]
+        assert got == ([wanted] if wanted else []), (statuses, got)

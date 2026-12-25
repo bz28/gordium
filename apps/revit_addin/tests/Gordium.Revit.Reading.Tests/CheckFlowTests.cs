@@ -938,7 +938,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Contains("if (CheckRun.Reads(doc) && !CheckRead.InSlice)\n                CheckRun.Flow.Edited();", changed, StringComparison.Ordinal);
         Assert.Contains("_view.MarkStale();", changed, StringComparison.Ordinal);
         var closing = Between(pane, "    internal static void OnDocumentClosing(", "\n    }\n");
-        Assert.Contains("if (CheckRun.Reads(e.Document))\n                CheckRun.Cancel(CheckWords.Closed);", closing, StringComparison.Ordinal);
+        Assert.Contains("var checking = CheckRun.Reads(e.Document);\n            if (checking)\n                CheckRun.Cancel(CheckWords.Closed);", closing, StringComparison.Ordinal);
         var again = Between(pane, "    private static void CheckAgain()", "\n    }\n");
         Assert.Contains("if (CheckRun.Flow.Running)\n        {\n            CheckRun.Cancel();\n            return;\n        }", again, StringComparison.Ordinal);
         var view = Addin("ResultsView.cs");

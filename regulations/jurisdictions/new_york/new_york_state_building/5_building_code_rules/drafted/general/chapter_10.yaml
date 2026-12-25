@@ -22446,28 +22446,27 @@ rules:
   kind: rule
   topic: means_of_egress
   title: An escape door is a swinging or sliding door (BCNYS 1031.4)
-  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "mixed"]
-  limit: not opening_is_door or opening_door_hinged_or_sliding
-  check: (not opening_is_door or opening_door_hinged_or_sliding) or opening_room_fourth_or_higher or (occupancy_group in ["R-2"]
-    and not opening_room_one_exit)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "mixed"] and opening_is_door
+  limit: opening_door_hinged_or_sliding
+  check: (opening_door_hinged_or_sliding) or opening_room_fourth_or_higher or (occupancy_group in ["R-2"] and not opening_room_one_exit)
   review_when:
-  - when: occupancy_group in ["R-2", "R-3", "R-4"] and not (not opening_is_door or opening_door_hinged_or_sliding) and not
+  - when: occupancy_group in ["R-2", "R-3", "R-4"] and not (opening_door_hinged_or_sliding) and not
       opening_room_fourth_or_higher and not (occupancy_group in ["R-2"] and not opening_room_one_exit) and opening_room_door_to_outside
     reason: 'The opening is a door that isn''t swinging or sliding, but its room has a door to outside: exception 2 sets the
       opening aside where that door is an exit or exit access door opening directly into a public way, or a yard, court or
       exterior egress balcony leading to one, which the model doesn''t show: a person checks.'
-  - when: occupancy_group in ["R-2", "R-3"] and not (not opening_is_door or opening_door_hinged_or_sliding) and not opening_room_fourth_or_higher
+  - when: occupancy_group in ["R-2", "R-3"] and not (opening_door_hinged_or_sliding) and not opening_room_fourth_or_higher
       and not (occupancy_group in ["R-2"] and not opening_room_one_exit) and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2
       or sprinklered_903_3_1_3)
     reason: 'The opening is a door that isn''t swinging or sliding, in a Group R-2 or R-3 building sprinklered throughout
       (stated, or not ruled out): exception 5 sets the opening aside for a sleeping room in a basement with two means of egress,
       or one and an escape opening, which the model doesn''t show: a person checks.'
-  - when: occupancy_group in ["R-2", "R-3", "R-4"] and not (not opening_is_door or opening_door_hinged_or_sliding) and not
+  - when: occupancy_group in ["R-2", "R-3", "R-4"] and not (opening_door_hinged_or_sliding) and not
       opening_room_fourth_or_higher and not (occupancy_group in ["R-2"] and not opening_room_one_exit) and opening_room_other_compliant
     reason: 'The opening is a door that isn''t swinging or sliding, but another escape opening in its room is known to comply:
       1031.2 asks each sleeping room for not fewer than one, so this one may not be the one relied on (an extra window needn''t
       meet 1031.3): a person checks.'
-  - when: occupancy_group in ["mixed"] and not (not opening_is_door or opening_door_hinged_or_sliding)
+  - when: occupancy_group in ["mixed"] and not (opening_door_hinged_or_sliding)
     reason: 'The opening is a door that isn''t swinging or sliding, in a building of two or more groups: whether its room
       is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
@@ -22727,6 +22726,31 @@ rules:
       outcome: not_applicable
     expect: not_applicable
     note: 'No escape opening marked in the room: 1031.2''s own rule asks for one.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+    parts:
+      emergency_escape_opening:
+      - id: o1
+        name: Escape casement window
+        within: r1
+        measures:
+          opening_is_door: false
+          opening_room_fourth_or_higher: false
+          opening_room_door_to_outside: false
+          opening_room_other_compliant: false
+      sleeping_room:
+      - id: r1
+        name: Bedroom
+        measures: {}
+    rows:
+    - part: o1
+      within: r1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A window, not a door: 1031.4 asks only "where a door is provided" (GOD-214).'
   notes: 'Section group 8b: every escape opening the description marks in a sleeping room (the interior measuring''s, as the
     house code''s). A door provided as the escape opening is a swinging door or a sliding door (a window is asked nothing).
     It applies only where 1031.2 requires the opening: its room''s facts are copied onto it, so it complies on the fourth
@@ -22734,9 +22758,43 @@ rules:
     needs review where the room has a door to outside (exception 2), in a sprinklered Group R-2 or R-3 building (exception
     5), in a building of two or more groups, where another escape opening in the room is known to comply (it fails where every
     other one is known not to) (1031.2 asks one per room: review round 1), or where the room''s story isn''t known (not measured
-    yet). Hand-drafted in a Claude Code session (2026-11-26).'
+    yet). Hand-drafted in a Claude Code session (2026-11-26). A window doesn''t take the rule at all (GOD-214): 1031.4 reads
+    "Where a door is provided as the required emergency escape and rescue opening", so an opening known not to be a door
+    is not applicable, one not known to be a door or not needs review, as its twin in the Residential Code, R319.3, reads.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: applies_when
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: '1031.4 asks only "Where a door is provided as the required emergency escape and rescue opening" (p.360 lines 36-37),
+      so whether it applies to an opening is now said in applies_when ("<1031.2''s groups> and opening_is_door"): a window
+      is not applicable, where it passed before on "not opening_is_door", and an opening not known to be a door or not
+      needs review as before. The same reading as the Residential Code''s twin, R319.3 (applies_when opening_is_door).
+      Section group 8d still holds every opening to it, as "not (opening_is_door) or (opening_door_hinged_or_sliding)"
+      (design_checker/escape_openings.py limits), the same requirement it held before.'
+  - field: limit
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'The door test moved to applies_when (see its revision): the limit is the door''s own requirement, swinging or
+      sliding.'
+  - field: check
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'Its limit, now opening_door_hinged_or_sliding (see the limit''s revision); the set-aside is unchanged.'
+  - field: review_when
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'Each band''s "not (<limit>)" follows the new limit (see its revision); the conditions and reasons are unchanged.'
+  - field: examples
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'A window example added (a casement, not a door): not applicable, as 1031.4 asks only "where a door is provided"
+      (see the applies_when revision).'
+  - field: notes
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'The notes say why a window doesn''t take the rule (1031.4''s "Where a door is provided", as R319.3 reads).'
 - id: general.bc_1031_5_area_well_required
   kind: rule
   topic: means_of_egress
