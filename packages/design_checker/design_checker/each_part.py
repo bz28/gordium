@@ -879,7 +879,8 @@ def _told(values: dict) -> dict:
         else None
     if field == "building.stories_above_grade_plane" or isinstance(field, str) and field == values.get(
             "stories_connected_ask"):
-        asked = code_scope.STORIES_CONNECTED_ASKS.get(field)
+        asked = code_scope.STORIES_ONLY if field == "building.stories_above_grade_plane" and values.get(
+            "stories_connected_ask") == code_scope.REFUSED else code_scope.STORIES_CONNECTED_ASKS.get(field)
         if asked:
             out["stories_connected_most"] = code_scope.STORIES_CONNECTED_WAITS.format(what=asked)
     return out

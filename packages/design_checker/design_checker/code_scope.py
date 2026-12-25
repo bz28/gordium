@@ -1074,6 +1074,8 @@ STORIES_CONNECTED_ASKS = {      # each condition first, said of every tick it as
     "has_none: habitable_attic": f"if the building has no habitable attic, tick {NO_ATTICS_TICK} Yes on Project "
                                  "Information",
 }
+# the stories not stated beside a tick given but not taken (REFUSED: its own line says why): the stories alone
+STORIES_ONLY = "state the stories above grade plane"
 
 
 # 903.3.1.2 item 1 (p.274 line 17): "Four stories or fewer above grade plane"

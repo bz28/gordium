@@ -1004,3 +1004,11 @@ def test_the_stair_story_count_asks_the_basement_tick_where_no_tick_is_stated_an
     assert "stories_connected_ask" not in taken
     assert "stories_connected_most" not in each_part._told({"stories_above_grade_plane": 0, **taken})
 
+
+def test_the_stair_story_count_with_a_refused_tick_asks_only_the_stories():
+    """GOD-216 review round 3: the stories not stated beside a tick given but not taken asks the stories alone, never
+    "unless already ticked" over a tick that stays unused (its own line says why)."""
+    from design_checker import each_part
+    said = each_part._told({"stories_connected_ask": code_scope.REFUSED})["stories_connected_most"]
+    assert said == code_scope.STORIES_CONNECTED_WAITS.format(what=code_scope.STORIES_ONLY)
+
