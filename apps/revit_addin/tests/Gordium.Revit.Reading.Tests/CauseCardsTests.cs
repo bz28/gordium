@@ -482,6 +482,11 @@ public sealed class CauseCardsTests
         var out_ = CheckChanges.Between(Answer(Item("z", "complies"), Down()), At, Answer(Item("z", "complies"), leftOut))!;
         Assert.Empty(out_.RanAgain);
         Assert.DoesNotContain("ran this time", CheckWords.Checked(out_));
+        // left out, then chosen again while its rules are re-validated: its left-out line said gone (it didn't run last
+        // time either: nothing of it went with its rules), as the other way round (round 5)
+        var leftOutFirst = (JsonObject)leftOut.DeepClone();
+        var in_ = CheckChanges.Between(Answer(Item("z", "complies"), leftOutFirst), At, Answer(Item("z", "complies"), Down()))!;
+        Assert.Equal(["code_books.left_out#" + BookKey], in_.Rows.Select(r => r.Id));
     }
 
     /// <summary>Round 3 of #699: two laws giving one id (each NY law's short name is "Egress": the checker adds

@@ -86,7 +86,9 @@ public static class CheckChanges
         var notRun = after.LawsNotRun;
         var ranAgain = new List<LawRanAgain>();
         var downNow = notRun.Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
-        var downBefore = before.LawsNotRun.Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
+        // the laws that ran on the check before: rows of their rules in it (never "not down": a law left out in Setup
+        // didn't run either, its left-out line said gone when it is held next, round 5)
+        var ranBefore = old.Values.Where(r => r.Rule is not null && r.Law is not null).Select(r => r.Law!).ToHashSet(StringComparer.Ordinal);
         var back = new HashSet<string>(StringComparer.Ordinal);       // the laws that ran this time but not last time
         foreach (var l in before.LawsNotRun.Where(l => !downNow.Contains(l.Key)))
             if (now.Values.Where(r => r.Law == l.Key && r.Rule is not null).Select(r => r.RuleKey).Distinct(StringComparer.Ordinal).Count() is > 0 and var rules)
@@ -101,7 +103,7 @@ public static class CheckChanges
         // new in the newer check and not said: a law's down line, or a result of a law that ran again (counted in its words)
         bool NewHeld(ResultRow r) => r.LawDownLine && Of(r, downNow) || Of(r, back);
         // gone from it and not said: a held law's down line, or any result of a law that stopped running (it ran last time)
-        bool GoneHeld(ResultRow r) => r.LawDownLine && (Of(r, downNow) || Of(r, back)) || Of(r, downNow) && !Of(r, downBefore);
+        bool GoneHeld(ResultRow r) => r.LawDownLine && (Of(r, downNow) || Of(r, back)) || Of(r, downNow) && Of(r, ranBefore);
         var changes = new List<(RowChange Change, int Rank, int Order)>();
         var said = 0;
         var n = 0;
