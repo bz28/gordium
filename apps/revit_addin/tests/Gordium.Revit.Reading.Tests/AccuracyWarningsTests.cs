@@ -79,7 +79,10 @@ public sealed class AccuracyWarningsTests
         const string existing = "Grade: 3 spot grades (existing)";
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo(existing));
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo("Ground: 3 spot grades (existing)"));
-        Assert.Contains("Gordium: Ground from (Project Information) to Finished spot grades", AccuracyWarnings.FinishedHowTo, StringComparison.Ordinal);
+        // only what the architect can do today (round 3, F8: no finished spot grade can be placed from the add-in yet)
+        Assert.Equal("Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot grades yet, " +
+                     "so height and stories need review.", AccuracyWarnings.FinishedHowTo);
+        Assert.DoesNotContain("place Gordium's", AccuracyWarnings.FinishedHowTo, StringComparison.Ordinal);
         foreach (var other in new[] { "Grade: 6 spot grades (finished)", "Grade: not set", "Ground: assumed flat at the lowest floor",
                                       "Lot lines: tax map, approximate (±2'-0\")", "Lot lines: survey" })
             Assert.Null(AccuracyWarnings.HowTo(other));
@@ -95,7 +98,7 @@ public sealed class AccuracyWarningsTests
             .Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Contains("if (AccuracyWarnings.HowTo(line) is { } how)\n                words.Children.Add(", view, StringComparison.Ordinal);
         // the mark says plain spot grades are today's ground, and the finished ones are what the code measures from
-        Assert.Contains("Spot grades are today's ground; the code measures from the finished ground, so use Finished spot grades",
+        Assert.Contains("Spot grades are today's ground: Gordium can't tell them to be the finished ground the code measures from, and the add-in can't place finished spot grades yet.",
                         Marks.GroundFrom.Description, StringComparison.Ordinal);
     }
 

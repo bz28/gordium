@@ -3430,6 +3430,9 @@ internal static class Program
                             Check(lines.Count == 2 && lines[0] == existing && lines[1] == AccuracyWarnings.FinishedHowTo
                                   && FindAll<TextBlock>(banner!).Any(t => Equals(t.Tag, ResultsView.AccuracyHowTag)),
                                   $"40n {tag}: the existing-ground line, then how to state the finished ground ({string.Join(" | ", lines)})");
+                            // a screen reader hears the line and what it means (round 3, F11)
+                            Check(banner is not null && System.Windows.Automation.AutomationProperties.GetName(banner) == existing + ". " + AccuracyWarnings.FinishedHowTo,
+                                  $"40n {tag}: the banner's screen-reader name says the line and what it means ({(banner is null ? "none" : System.Windows.Automation.AutomationProperties.GetName(banner))})");
                             Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").Contains("Set grade", StringComparison.Ordinal)),
                                   $"40n {tag}: no Set grade button (a Rhino command)");
                         });

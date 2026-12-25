@@ -45,9 +45,9 @@ public static class AccuracyWarnings
         return line.Trim().Length > 0;
     }
 
-    /// <summary>The Revit way to state the finished ground, said under a grade line that reads the existing ground (orchestrator
-    /// round 2 of GOD-122, F5): the checker's "Set grade…" beside it is Rhino's, so Revit says the marks to set instead, in
-    /// GOD-206's words. Null for any other line.</summary>
+    /// <summary>What a grade line that reads the existing ground means in Revit, said under it (orchestrator round 2 of GOD-122,
+    /// F5: the checker's "Set grade…" beside it is Rhino's; round 3, F8: only what the architect can do today, since nothing
+    /// in the add-in places a finished spot grade yet; the same words as GOD-206's). Null for any other line.</summary>
     public static string? HowTo(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -55,12 +55,12 @@ public static class AccuracyWarnings
                && line.Contains("existing", StringComparison.Ordinal) ? FinishedHowTo : null;
     }
 
-    /// <summary>How to state the finished ground in Revit (<see cref="HowTo"/>).</summary>
-    public const string FinishedHowTo = "The code measures from the finished ground: place Gordium's finished spot grade markers where the " +
-                                        "finished ground will be, then set Gordium: Ground from (Project Information) to Finished spot grades.";
+    /// <summary>What plain spot grades mean for the check in Revit (<see cref="HowTo"/>).</summary>
+    public const string FinishedHowTo = "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished " +
+                                        "spot grades yet, so height and stories need review.";
 
     /// <summary>What the banner says on hover: what the lines mean for the results.</summary>
-    public const string Tip = "Where Gordium took the lot lines and the grade from for this check, in the checker's words.";
+    public const string Tip = "Where Gordium took the lot lines and the grade from for this check, in the checker's words, with what plain spot grades mean in Revit.";
 
     private static string? Text(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s.Trim() : null;
