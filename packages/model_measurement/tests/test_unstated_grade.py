@@ -68,6 +68,7 @@ def test_existing_ground_keeps_its_own_reason():
     # each host's own control, each quoted whole, never one host's alone
     assert 'in Rhino, tick "No regrading near the house"' in stop("existing_spots")
     assert 'in Revit, answer "Spot grades are the finished ground (no regrading near the house)" Yes' in stop("existing_spots")
+    assert 'in Rhino, choose "I\'ll regrade: set finished ground…"' in stop("existing_spots")
     from design_checker.host_core.facts import ground_facts
     rhino_spots = ground_facts({"ground": {"kind": "spots"}, "no_regrading": False}, 0.0, flat=False)
     assert ground_not_finished({**FACTS, **SPOT_GROUND, **rhino_spots}) == stop("existing_spots")

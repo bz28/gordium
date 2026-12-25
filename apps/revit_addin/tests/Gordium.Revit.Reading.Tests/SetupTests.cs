@@ -631,6 +631,9 @@ public sealed class SetupTests
         else
             Assert.Contains("height and stories need review", state, StringComparison.Ordinal);
         Assert.Equal(finished == false, state.Contains("the existing ground", StringComparison.Ordinal));
+        // round 3: the marks' help names each button and choice whole, in quotes, as the form shows it
+        Assert.Contains("\"Place spot grades\" or \"Place finished spot grades\"", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("(Finished spot grades)", Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
         if (finished != true)       // round 2: the question named whole, in quotes, as the form asks it (#661)
             Assert.Contains("\"" + SpotGrades.FinishedQuestion + "\"", state, StringComparison.Ordinal);
         var answered = new SetupDraft();

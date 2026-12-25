@@ -221,7 +221,8 @@ Every reason the code gives today comes from the table:
   ground); the code's grade plane is finished ground level (§325-3), so height and stories need review. Where nothing
   will be regraded near the house, say so: in Rhino, tick "No regrading near the house"; in Revit, answer "Spot grades
   are the finished ground (no regrading near the house)" Yes in Project details (the mark "Gordium: Spot grades are
-  finished ground"). Else set the finished ground (in Revit, choose "Finished spot grades" and place them: "Place
+  finished ground"). Else set the finished ground (in Rhino, choose "I'll regrade: set finished ground…"; in
+  Revit, choose "Finished spot grades" and place them: "Place
   finished spot grades")". Spot grades or terrain not stated as finished (Revit's plain "Spot grades",
   with "Gordium: Spot grades are finished ground" not Yes, so no `grade_is finished`: the ground as it is, GOD-206),
   the same way: "measured from ground not stated as finished (spot grades as they are); the code's grade plane is

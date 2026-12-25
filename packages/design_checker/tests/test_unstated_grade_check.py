@@ -57,6 +57,8 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
     assert plain["floors"] and any("not stated as finished" in n for n in plain["notes"]), plain["notes"]
     # round 2: Revit's finished spot grades are markers of their own, not a word on the existing ones
     assert any(MARKERS in n for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
+    # round 3: the drawn note names what to do as the stop does, each control quoted whole
+    assert any(all(said in n for said in SAY) for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
     assert not any("place Gordium's" in n or "GOD-" in n for n in plain["notes"]), plain["notes"]
     # round 2: stated existing (Rhino unticked, or Revit's No: the same facts), the note names both hosts' controls
     existing = start(model, {**facts, "grade_from": "spot", "grade_is": "existing", "grade_points": spots})

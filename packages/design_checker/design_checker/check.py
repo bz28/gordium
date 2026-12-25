@@ -2260,7 +2260,8 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
         # Rhino's unticked spot ground and Revit's No send the same facts: the note names each host's control
         out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
                             "\"No regrading near the house\" (Rhino), or answer \"Spot grades are the finished ground "
-                            "(no regrading near the house)\" Yes in Project details (Revit), or set the finished ground"
+                            "(no regrading near the house)\" Yes in Project details (Revit), or set the finished ground "
+                            "(Rhino: \"I'll regrade: set finished ground…\"; Revit: \"Finished spot grades\")"
                             if facts.get("grade_from") == "spot" else
                             "drawn on the ground as it is: building height and stories need review until you tick "
                             "\"No regrading near the house\" (or set the finished ground)")
@@ -2268,7 +2269,7 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
         out["notes"].append("drawn on ground not stated as finished: Gordium can't tell these spot grades are the "
                             "finished ground, so building height and stories need review until you answer "
                             "\"Spot grades are the finished ground (no regrading near the house)\" Yes in Project details, or "
-                            "choose \"Finished spot grades\" and place them"
+                            "choose \"Finished spot grades\" and place them (\"Place finished spot grades\")"
                             if facts.get("grade_from") == "spot" else
                             "drawn on ground not stated as finished: Gordium can't tell this ground is the finished "
                             "ground, so building height and stories need review")
