@@ -350,7 +350,8 @@ section 4 ("As built in step 4"):
   with a summary line for the tick. With no stair found, `stairs` is left out, never `[]`. An element the architect
   marks `Gordium: Not a stair` Yes (Generic Models, Stairs, Railings; added by Set up) is cleared, and listed
   as cleared ("Not a stair (architect): ... x N, ids in the log": `MarkingListResult.NotAStair`,
-  `InteriorReadResult.NotAStair`); on a Revit Stair or Railing the mark is a conflict, listed first, and doesn't count.
+  `InteriorReadResult.NotAStair`); on a Revit Stair or Railing the mark is a conflict, listed first, and doesn't count. It clears the stairs and guards
+  only: the no ramps, no alternating tread devices and no ship ladders ticks stay held back beside it (GOD-231).
 - **Each flight from what is drawn.** `bottom_elevation`: the floor or landing in front of the first riser, as drawn
   (below the first tread). `nosings`: each tread's front edge from the run's own flat faces, then the floor's edge at
   the head as drawn (above the top tread, nothing of the run above it), so a first or last riser taller or shorter than

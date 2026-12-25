@@ -236,8 +236,38 @@ public sealed class HasNoneTests
                      small.Interior["has_none"]!.AsArray().Select(e => e!["kind"]!.GetValue<string>()));
         Assert.Equal(offered.Keys.Order(), NoneReadings.Takeable(offered, small.Ticks).Keys.Order());
 
+        // nested in a window, or a grade marker: no stair, ramp or ladder either, so the mark sets nothing apart
+        house.StairCandidates.Clear();
+        var window = new RevitBox(new(10, 0, 3), new(13, 0.5, 8));
+        house.StairCandidates.Add(new("muntin", "OST_GenericModel", "Muntin", "a loadable family", Box: new(new(11, 0.1, 4), new(12, 0.4, 7)),
+                                      NestedIn: [new("w-1", "OST_Windows", window)], InstanceMarks: notAStair));
+        house.StairCandidates.Add(new("spot", "OST_GenericModel", null, "a DirectShape", InstanceMarks: notAStair, GradeMarker: true));
+        Assert.Equal(["ramp", "alternating_tread_device", "ships_ladder"],
+                     InteriorReader.Read(house.Model()).Interior["has_none"]!.AsArray().Select(e => e!["kind"]!.GetValue<string>()));
+
+        // named as something no one walks up, unmarked: the stairs tick asks to confirm it isn't a stair; a ramp or ladder
+        // tick says that confirm settles the stairs, not it (cold review of #703: never a fix that can't work)
+        house.StairCandidates.Clear();
+        house.StairCandidates.Add(new("gm-d", "OST_GenericModel", "Smoke_Detector_2458", "a loadable family",
+                                      Family: new("Smoke_Detector_2458", "OneLevelBasedHosted", "OST_Walls", null, null, new Xyz(10.0 / 12, 10.0 / 12, 2.76 / 12))));
+        var named = InteriorReader.Read(house.Model());
+        Assert.EndsWith(StairReader.SuggestionAsk, Assert.Single(StairReader.Blockers(house.Model())), StringComparison.Ordinal);
+        foreach (var (kind, what) in new[] { ("ramp", "a ramp"), ("alternating_tread_device", "an alternating tread device"), ("ships_ladder", "a ship's ladder") })
+        {
+            var line = Assert.Single(Tick(named, Claim(kind)).Blockers);
+            Assert.StartsWith("GenericModel \"Smoke_Detector_2458\" is named a detector, so it may be no stair, but a name never clears one: ", line, StringComparison.Ordinal);
+            Assert.EndsWith("settles the stairs, not this: it says it isn't a stair, not that it isn't " + what, line, StringComparison.Ordinal);
+            Assert.DoesNotContain("until then", line, StringComparison.Ordinal);
+        }
+        house.StairCandidates.Add(new("gm-c", "OST_GenericModel", "Bosch_Cooktops_NGMP055UC", "a loadable family",
+                                      Family: new("Bosch Cooktops NGMP055UC", "OneLevelBasedHosted", "OST_Walls", null, null, new Xyz(31.02 / 12, 21.26 / 12, 4.17 / 12))));
+        var many = Assert.Single(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers);
+        Assert.StartsWith("2 GenericModel elements are named or classed", many, StringComparison.Ordinal);
+        Assert.EndsWith(StairReader.NotForThis("ramp"), many, StringComparison.Ordinal);
+
         // blank or No on the mark: a blocker of the stairs' own, as before (never cleared)
-        house.StairCandidates[0] = new("gm-1", "OST_GenericModel", "Ramp Box", "an in-place family");
+        house.StairCandidates.Clear();
+        house.StairCandidates.Add(new("gm-1", "OST_GenericModel", "Ramp Box", "an in-place family"));
         Assert.Null(InteriorReader.Read(house.Model()).Interior["has_none"]);
         Assert.DoesNotContain(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers, b => b.Contains("Not a stair\" Yes", StringComparison.Ordinal));
     }
