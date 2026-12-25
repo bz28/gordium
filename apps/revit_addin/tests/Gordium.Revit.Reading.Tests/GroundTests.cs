@@ -467,8 +467,7 @@ public sealed class GroundTests
         Assert.Contains("two grounds are drawn over its landing",
                         read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
         // a patio drawn as a subdivision of the Toposolid, 2.4 in up from the face out to y 27.4, the host beyond: its top
-        // is the ground there, and the landing is read, its lowest the host's just past the patio, 1.9 ft out (review
-        // round 1: the host's triangles under part of it are cut away at its edge, never counted twice); the same
+        // is the ground there, and the landing is read (review round 1: never refused as two grounds); the same
         // patio starting 1.1 ft out is a step up within the landing, never one at grade
         static GroundRecord patio(FakeHouse h, double from)
         {
@@ -478,7 +477,10 @@ public sealed class GroundTests
         }
         read = DoorOn((_, _) => 0, also: h => h.Grounds = [.. h.Grounds!, patio(h, 25.5)]);
         Assert.Equal(0.2, Ground(read, "d1")!.Max(), 9);
-        Assert.Equal(1.9 * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
+        // a lower bound (review round 4): the host's triangle runs under the patio to the face, so its ground 1 in out
+        // is taken, not the exact lowest 1.9 ft out; never above it
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
+        Assert.True(LandingLow(read)!.Value <= 1.9 * GroundReader.LandingSlope);
         read = DoorOn((_, _) => 0, also: h => h.Grounds = [.. h.Grounds!, patio(h, 26.6)]);
         Assert.Null(LandingLow(read));
         Assert.StartsWith("the ground over its landing rises 2.4 in above the ground at its face",
@@ -505,7 +507,7 @@ public sealed class GroundTests
             h.Grounds = [h.Grounds![0] with { Triangles = h.Grounds[0].Triangles!.Where(t => !InHole(h, t)).ToList() }]);
         Assert.NotNull(Ground(hole, "d1"));
         Assert.Null(LandingLow(hole));
-        Assert.StartsWith("no finished ground is drawn over all of its landing",
+        Assert.StartsWith("no finished ground is drawn over its landing",
                           hole.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
         // the hole, and a triangle over the landing drawn twice (review round 3: counted twice, it made up the hole's area)
         var twice = DoorOn((_, _) => 0, xs: xs, ys: ys, also: h =>
@@ -537,6 +539,31 @@ public sealed class GroundTests
                           phased.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
     }
 
+    /// <summary>Review round 4: a walk drawn as a subdivision lying on its host's surface (the same plane, its own
+    /// triangles), at a real elevation (702.3 ft, tilted), where which of the two is the higher is drawing noise: the
+    /// landing is read, its lowest the plane's.</summary>
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(702.3)]
+    [InlineData(1234.5)]
+    public void A_walk_on_its_hosts_surface_is_read_at_any_elevation(double z0)
+    {
+        double Z(double x, double y) => z0 + 0.01 * (x - 7.666666666666666) - 0.02 * (y - 25.5);
+        var read = DoorOn((x, y) => Z(x, y), also: h =>
+        {
+            Xyz P(double x, double y) => h.Fake.Place(x, y, Z(x, y));
+            h.Grounds = [.. h.Grounds!, new GroundRecord("topo-2", "Toposolid", "Walk",
+                [new GroundTriangle(P(6, 26.5), P(7.5, 26.5), P(7.5, 27.7)), new GroundTriangle(P(6, 26.5), P(7.5, 27.7), P(6, 27.7)),
+                 new GroundTriangle(P(7.5, 26.5), P(9.5, 26.5), P(9.5, 27.7)), new GroundTriangle(P(7.5, 26.5), P(9.5, 27.7), P(7.5, 27.7))], Host: "topo-1")];
+        });
+        Assert.NotNull(Ground(read, "d1"));
+        var low = LandingLow(read);
+        Assert.NotNull(low);
+        // the plane plus the fall is lowest at the landing's far corner on the low side: x 6.24, 44 in out
+        var exact = Z(7.666666666666666 - 2.8541666666666665 / 2, 25.5 + GroundReader.Landing) + GroundReader.Landing * GroundReader.LandingSlope;
+        Assert.InRange(low!.Value, exact - 0.05, exact + 1e-6);
+    }
+
     /// <summary>Review round 2: ground sloping sideways along the wall (1 in 100) is a landing at grade, the rise over it
     /// never more than at its face; a Toposolid drawn so finely over the landing (a 0.03 ft mesh, some 23,000 triangles
     /// there) that reading it exactly would take too long leaves it unread, and says so.</summary>
@@ -550,7 +577,7 @@ public sealed class GroundTests
         var dense = DoorOn((_, _) => 0, xs: fine, ys: deep);
         Assert.NotNull(Ground(dense, "d1"));
         Assert.Null(LandingLow(dense));
-        Assert.StartsWith("the ground is drawn too finely over its landing",
+        Assert.StartsWith("the ground is drawn too finely near its landing",
                           dense.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
     }
 
