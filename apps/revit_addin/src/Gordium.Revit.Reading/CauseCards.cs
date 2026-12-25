@@ -322,7 +322,7 @@ public static class CauseCards
     }
 
     /// <summary>A card's elements as their own UniqueIds (<see cref="ElementFacts.UidOf"/>), each once: the checker names
-    /// a window, escape opening, sleeping room or a corridor's second dead end by its part id ("&lt;uid&gt; (window)"),
+    /// a window, escape opening, sleeping room or a corridor's further dead end by its part id ("&lt;uid&gt; (window)"),
     /// which is no element, so the card's Show found nothing to select (GOD-230). Any other id stays as it is (and is
     /// shown only when the check named it).</summary>
     internal static List<string> Uids(IEnumerable<string> ids) => [.. ids.Select(ElementFacts.UidOf).Distinct(StringComparer.Ordinal)];

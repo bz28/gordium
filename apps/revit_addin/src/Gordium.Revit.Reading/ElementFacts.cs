@@ -16,7 +16,7 @@ public sealed record ElementFacts(string? TypeKey, string? TypeName, int TypeCou
 
     /// <summary>The Revit element a result's part id names: the checker names a window's "&lt;uid&gt; (window)", an escape
     /// opening's "&lt;uid&gt; (escape opening)" and a sleeping room's "&lt;uid&gt; (sleeping room)" (design_checker/egress.py),
-    /// a corridor's second dead end on "&lt;uid&gt; (dead end 2)" (model_measurement/routes: its corridor room's own id),
+    /// a corridor's further dead ends on "&lt;uid&gt; (dead end 2)", "(dead end 3)"... (model_measurement/routes: its corridor room's own id),
     /// a sketched stair's run "&lt;uid&gt;:run2" (<see cref="StairReader.ElementOf"/>); any other as it is.</summary>
     public static string UidOf(string partId)
     {
