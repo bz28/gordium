@@ -431,11 +431,16 @@ internal static class Program
                             bool HiddenSaid() => card is not null && FindAll<TextBlock>(card).Any(t => t.IsVisible && TextOf(t) == FactTopics.UseHiddenWords);
                             var search = FindAll<TextBox>(form).Single(b => Equals(b.Tag, MoreFactsStep.SearchTag));
                             var before = UseShown();
-                            search.Text = "glazing";
-                            Settle(p.View);
+                            // typed, then Enter: the search applies at once (GOD-53: else 120 ms after typing pauses)
+                            void Search(string words)
+                            {
+                                search.Text = words;
+                                search.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(search)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+                                Settle(p.View);
+                            }
+                            Search("glazing");
                             var searching = (UseShown(), HiddenSaid());
-                            search.Text = "";
-                            Settle(p.View);
+                            Search("");
                             Check(before && searching == (false, true) && UseShown() && !HiddenSaid(),
                                   $"03g: Use what the model shows hides while a search hides lines (shown {before}, searching {searching})");
                             scrollTo(p, card);
@@ -2235,6 +2240,31 @@ internal static class Program
                             }
                         });
                     }
+                    // PR #653: a law whose rules weren't used says what to do in that line, not "its rules couldn't be
+                    // used" (Gordium's files changed after it started; its rules being re-validated)
+                    foreach (var (scene, down) in new (string, string)[]
+                             {
+                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them"),
+                                 ("46e_coverage_revalidating_apartment", "its rules are being re-validated, run the check again in a few minutes"),
+                             })
+                    {
+                        var answer = LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), [BuildingCode], down);
+                        var model = ResultRows.Build(answer, "New Construction", [], null);
+                        var codes = God6.Made.Value.Options?.Codes;
+                        var line = CodeBookRows.CoverageLine([.. (model.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], codes,
+                                                             [.. (model.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))],
+                                                             CodeBookRun.DownOf(answer));
+                        Step(make(theme, []), scene, 900, dark, p =>
+                        {
+                            p.Show(title, when, model, Labels(answer), coverage: line);
+                            Settle(p.View);
+                            var said = string.Join(" ", FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, "pane.coverage")).Select(TextOf));
+                            Console.WriteLine($"{scene}: {said}");
+                            Check(said.Contains($"(egress didn't run: {down})", StringComparison.Ordinal)
+                                  && !said.Contains(CodeBookRun.RulesNotUsed, StringComparison.Ordinal),
+                                  $"{scene}: the line under the verdict says what to do ({said})");
+                        });
+                    }
                     // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
                     // review, and the pane asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared
                     // without the architect's click (the check's own read, as InteriorReader gives it)
@@ -2605,6 +2635,15 @@ internal static class Program
                             Click(false);
                             Check(Tick() is { IsChecked: false } && saves.Count == 2 && !saves[1].Done && saves[1].Key == saves[0].Key,
                                   $"17e: unticked on the same page, that saved too ({string.Join(", ", saves.Select(s => s.Done))})");
+                            // GOD-182: a screen reader's Toggle ticks and saves as the click does, then unticks and saves
+                            for (var i = 0; i < 2; i++)
+                            {
+                                if (Tick() is { } t)
+                                    Toggles.Toggle(t);
+                                Settle(p.View);
+                            }
+                            Check(saves.Count == 4 && saves[2] == (saves[0].Key, true) && saves[3] == (saves[0].Key, false) && Tick() is { IsChecked: false },
+                                  $"17e: a screen reader's Toggle ticks and unticks it, each saved as a click's ({string.Join(", ", saves.Select(s => s.Done))})");
                             asked.Clear();
                             p.StepDetail(1);
                             p.StepDetail(-1);
@@ -2909,6 +2948,16 @@ internal static class Program
                         ("24_error_read", CheckFailures.ReadFailed("Nothing was checked: InvalidOperationException: boom (logged to C:\\x\\results.jsonl)") with { Project = "Four-unit apartment" }),
                         ("25_error_closed", CheckFailures.Closed()),
                         ("26_error_unreadable", CheckFailures.Of(new WorkerProtocolException("p"), "WorkerProtocolException: result.view.groups is null") with { Project = "Four-unit apartment" }),
+                        // PR #653: zoning's rules unused until a restart, or while they are re-validated (the worker's words)
+                        ("26b_error_zoning_restart", CheckFailures.Of(new WorkerRefusedException("check_site",
+                            "Gordium's files changed after it started: close and reopen Revit (or Rhino) to check with them. The zoning rules "
+                            + "(regulations\\jurisdictions\\new_york\\ithaca_city\\5_zoning_rules\\R-1b.yaml) weren't used "
+                            + "(packages/model_measurement/model_measurement/plugin_measuring.py)", null), "WorkerRefusedException") with { Project = "Four-unit apartment" }),
+                        ("26c_error_zoning_revalidating", CheckFailures.Of(new WorkerRefusedException("check_site",
+                            "Rules being re-validated: the zoning rules (regulations\\jurisdictions\\new_york\\ithaca_city\\5_zoning_rules\\R-1b.yaml) "
+                            + "are validated before they are used, and Gordium is validating them again now. Run the check again in a few minutes: "
+                            + "no certificate at regulations/jurisdictions/new_york/ithaca_city/7_published_rulebooks/R-1b.published.json", null),
+                            "WorkerRefusedException") with { Project = "Four-unit apartment" }),
                     };
                     foreach (var (name, failure) in failures)
                         Step(make(theme, []), name, 430, dark, p =>
@@ -4175,8 +4224,18 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // the same ticks by a screen reader's Toggle (GOD-182: Toggles.cs), from no group chosen again
+            var noGroupsAgain = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
+            noGroupsAgain.Forget(Marks.OccupancyGroups);
+            Interaction.GroupTicks(im, isides, options, noGroupsAgain, screenReader: true);
+            // a tick and a chip themselves: a screen reader's Toggle is a click (GOD-182)
+            Toggles.BothKinds();
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
             Switches.ScreenReaderToggle();
+            // GOD-53: the facts' search never filters in a keystroke, and ends on the latest text (SearchTyping.cs)
+            SearchTyping.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
+            // GOD-52: a Yes / No tap in More facts shows at once, the form drawn whole only after the paint (InstantTaps.cs)
+            InstantTaps.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
         // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
         foreach (var dark in new[] { false, true })
@@ -4607,6 +4666,7 @@ internal static class Program
         act(pane);
         Settle(pane.View);
         var file = $"{name}_built{(height == 430 ? "" : "_" + height)}{(dark ? "_dark" : "")}.png";
+        Toggles.EveryOnePressesAsClick(pane.View, file);      // GOD-182: every tick and chip on this screen
         Render(pane.View, Path.Combine(_out, file));
         // an open drop-down (step 3's lists, GOD-21) is its own window: drawn to its own picture beside the pane's
         foreach (var (popup, i) in FindAll<System.Windows.Controls.Primitives.Popup>(pane.View).Where(x => x.IsOpen && x.Child is FrameworkElement).Select((x, i) => (x, i)))
@@ -4829,7 +4889,7 @@ internal static class Program
     /// ran. Not a whole waiting answer: the line sits in the not-checked group (the checker gives the law its own), its
     /// reason is short, and where both laws run (the governing code undecided) the checker's "which code governs" review
     /// line is left out; the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
-    private static CheckResult LawsWaiting(string path, string[] laws)
+    private static CheckResult LawsWaiting(string path, string[] laws, string? down = null)
     {
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!.AsObject();
         var view = root["result"]!["view"]!.AsObject();
@@ -4850,28 +4910,33 @@ internal static class Program
         var notChecked = groups.First(g => g!["key"]!.GetValue<string>() == "not_checked")!["items"]!.AsArray();
         for (var n = 0; n < laws.Length; n++)
         {
-            var id = n == 0 ? "egress.waiting" : "egress.waiting#" + laws[n];
-            items.Add(new System.Text.Json.Nodes.JsonObject
+            var id = (down is null ? "egress.waiting" : "egress.rules") + (n == 0 ? "" : "#" + laws[n]);
+            var line = new System.Text.Json.Nodes.JsonObject
             {
-                ["id"] = id, ["rule"] = "—", ["name"] = "Egress: waiting, no rooms drawn yet", ["group"] = "not_checked",
-                ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
-                ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["law_key"] = laws[n], ["waiting"] = "no rooms drawn yet",
+                ["id"] = id, ["rule"] = "—", ["name"] = down is null ? "Egress: waiting, no rooms drawn yet" : "Egress rules: restart to use them",
+                ["group"] = "not_checked",
+                ["status"] = down is null ? "not_checked" : "needs_review", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
+                ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["law_key"] = laws[n],
                 ["law"] = laws[n] == BuildingCode ? "Egress (NY State Building Code 2025)" : "Egress (NY State Residential Code 2025)",
                 ["law_short"] = "Egress",
-                ["reason"] = "Escape windows, stairs and the exit door are checked once the rooms are drawn. Until then this is not a pass",
+                ["reason"] = down is null ? "Escape windows, stairs and the exit door are checked once the rooms are drawn. Until then this is not a pass"
+                                          : down + ". None of the Building Code rules was used in this check, so review this law for now",
                 ["detail"] = new System.Text.Json.Nodes.JsonObject
                 {
                     ["line"] = "", ["quotes"] = new System.Text.Json.Nodes.JsonArray(), ["citation"] = "",
                     ["links"] = new System.Text.Json.Nodes.JsonArray(),
                 },
-            });
+            };
+            // a law waiting on the rooms says so in its waiting words; one whose rules weren't used, in its down words
+            line[down is null ? "waiting" : "down"] = down ?? "no rooms drawn yet";
+            items.Add(line);
             notChecked.Add(id);
         }
         foreach (var b in view["code_books"]!.AsArray())
             if (laws.Contains(b!["key"]!.GetValue<string>()))
                 b!["ran"] = true;
         foreach (var s in view["sections"]!.AsArray())
-            if (laws.Contains(s!["key"]!.GetValue<string>()))
+            if (down is null && laws.Contains(s!["key"]!.GetValue<string>()))
                 s!["state"] = "waiting";
         view["state"] = "needs_review";
         return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!

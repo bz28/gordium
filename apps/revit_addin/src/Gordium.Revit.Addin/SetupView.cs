@@ -329,6 +329,10 @@ internal sealed class SetupView : C.StackPanel
     /// form, so the form can't find it by them (Europa's recording, 2026-12-02: a second click landed on another row).</summary>
     internal W.FrameworkElement? Used => _controls.Used;
 
+    /// <summary>A Yes / No tap of this form is being passed on: the redraw it asks for waits until the pane has shown the
+    /// tap (<see cref="SetupControls.InPlace"/>, GOD-52).</summary>
+    internal bool InPlace => _controls.InPlace;
+
     private readonly SetupControls _controls;
     private readonly ProjectStep _project;
 

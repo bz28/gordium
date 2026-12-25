@@ -18,7 +18,7 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// <param name="Missing">What to fill in before anything is checked.</param>
 /// <param name="MarksAdded">How many of Gordium's marks this run added to the project.</param>
 /// <param name="Labels">Each element's label ("Windows id 341207"), by UniqueId; one not in the model is absent.</param>
-/// <param name="Files">Where every row and the request and the answer are kept.</param>
+/// <param name="Files">Where every row, the request and the answer are kept (the answer in its own file when it was kept in one, GOD-187).</param>
 /// <param name="ClearWords">What happened to the makers' clear openings this run (<c>ClearPrefills.Head</c>: filled as
 /// drafts, or why they couldn't be written), "" when nothing.</param>
 /// <param name="Ids">Each element's Revit id by UniqueId (a result's detail shows it in Show's tooltip, for Select by ID).</param>
@@ -2383,10 +2383,32 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// keyboard: the form is made anew on every choice, and what changed above it (a banner gone, a fact moved into or
     /// out of the steps, a line of help) would otherwise move every row under the pointer, so a quick second click
     /// landed on another row (reported 2026-11-29).</summary>
+    /// <remarks>A Yes / No tap's redraw (<see cref="SetupView.InPlace"/>, GOD-52) waits: the tap is already shown in place
+    /// (the switch, its arrow, the topic's count, the footer), and the form is drawn whole once the pane has painted it, at
+    /// the dispatcher's Loaded priority: after its render, before any input, so no click ever lands on the form drawn
+    /// before. Only the latest one asked for is drawn, and any other draw (a page, Save's, the form shown anew) takes its
+    /// place. The draft it draws is the one already changed: nothing about what is saved, or when, changes.</remarks>
     internal void RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool force = false)
     {
         if (_setupScroll is null || !force && !ShowsSetup)
             return;
+        if (!force && _setup is { InPlace: true })
+        {
+            Action later = null!;
+            later = () =>
+            {
+                if (!ReferenceEquals(_setupLater, later))
+                    return;                                     // drawn since, or a later tap's draw waits
+                _setupLater = null;
+                RedrawSetup(screen, draft, handlers, notice, open);
+            };
+            _setupLater = later;
+            SetupRedrawsWaited++;
+            Dispatcher.BeginInvoke(later, System.Windows.Threading.DispatcherPriority.Loaded);
+            return;
+        }
+        _setupLater = null;
+        SetupRedraws++;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
@@ -2434,6 +2456,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // offset, never from the old one (review round 2 of #434: the rows jumped by the gap), as KeepAnchor does
         _setupScroll.UpdateLayout();
     }
+
+    /// <summary>A Yes / No tap's redraw waiting to be drawn (<see cref="RedrawSetup"/>), or null.</summary>
+    private Action? _setupLater;
+
+    /// <summary>The Setup form drawn whole (a new form), and the taps' redraws put off till after the paint, in this
+    /// pane so far (the renders count them: GOD-52, a tap draws nothing whole in its click).</summary>
+    internal int SetupRedraws { get; private set; }
+    internal int SetupRedrawsWaited { get; private set; }
+
+    /// <summary>A Yes / No tap's redraw is waiting (<see cref="RedrawSetup"/>).</summary>
+    internal bool SetupRedrawWaits => _setupLater is not null;
 
     /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether
     /// it had the keyboard, and a box's cursor and selection.</summary>
@@ -2560,7 +2593,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _filter = ListFilter.All;
             foreach (var view in ResultViewList.SwitchFor(_content.Model.Views.Sets is not null))
             {
-                var b = new C.Primitives.ToggleButton
+                var b = new ClickToggle
                 {
                     Content = Typed(new C.TextBlock { Text = ResultViewList.Words(view) }, Caption), IsChecked = view == _view,
                     Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 0, 4),
@@ -2583,7 +2616,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             // each filter says how many results it shows (the intuitive pane, change 7)
             W.UIElement words = Typed(new C.TextBlock { Text = $"{chip.Words} {PaneWords.FilterCount(_placed, chip.Filter)}", VerticalAlignment = W.VerticalAlignment.Center }, Caption);
-            var button = new C.Primitives.ToggleButton
+            var button = new ClickToggle
             {
                 Content = chip.Status is { } s ? WithGlyph(s, words, size: 11) : words, IsChecked = chip.Filter == _filter,
                 Padding = new W.Thickness(7, 1, 8, 1), Margin = new W.Thickness(0, 0, 4, 4),
@@ -2610,7 +2643,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private C.Primitives.ToggleButton SearchToggle(W.Thickness margin)
     {
-        var search = new C.Primitives.ToggleButton
+        var search = new ClickToggle
         {
             Content = Typed(new C.TextBlock { Text = "Search" }, Caption), Padding = new W.Thickness(7, 1, 8, 1), Margin = margin,
             ToolTip = "Search rules, sections and elements (Ctrl+F)", IsChecked = _searchBox?.Visibility == W.Visibility.Visible, Tag = SearchTag,
@@ -3652,7 +3685,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             {
                 // the line wraps (Europa's live check, 2026-12-07: a string as Content is one line, and "Accessory
                 // storage or mechanical equipment room" was cut off at the dialog's edge, unread)
-                var b = new C.CheckBox { Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap },
+                var b = new ClickTick { Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap },
                                          IsChecked = true, Tag = r.Id, Margin = new W.Thickness(0, 2, 0, 2) };
                 boxes.Add(b);
                 list.Children.Add(b);
@@ -3728,7 +3761,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var boxes = new List<C.CheckBox>();
         foreach (var s in shown)
         {
-            var b = new C.CheckBox { Content = new C.TextBlock { Text = Reading.NotAStairReadings.Line(s), TextWrapping = W.TextWrapping.Wrap },
+            var b = new ClickTick { Content = new C.TextBlock { Text = Reading.NotAStairReadings.Line(s), TextWrapping = W.TextWrapping.Wrap },
                                      IsChecked = true, Tag = s.Id, Margin = new W.Thickness(0, 2, 0, 2) };
             boxes.Add(b);
             list.Children.Add(b);
