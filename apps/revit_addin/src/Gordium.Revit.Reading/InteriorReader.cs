@@ -2096,6 +2096,14 @@ public static class InteriorReader
     /// review, never a pass; a room left out could fail wrongly, so the reach errs wide.</summary>
     internal const double MayBeReach = 2.0;
 
+    /// <summary>How much of an opening's width (ft) may have no room in the inch past its face, all told, and its rooms
+    /// still be shown to be all of them: the minimum net clear width of an escape opening, 20 in (BCNYS 1031.3.2;
+    /// RCNYS R310.2.1). A space with less of the opening before it than that can't have it as its escape opening, so
+    /// it needs no doubt from it; a partition meeting the opening mid-width (its own footprint, a few inches, no
+    /// room's: Revit bounds rooms at its finish faces) is such a gap (GOD-220 cold review: a 4.5 in partition left
+    /// the doubt on every bedroom).</summary>
+    internal const double UnroomedFrontage = 20.0 / 12;
+
     /// <summary>Less than this (sq ft, about 1/7 sq in) shared with a strip beside an opening is no room met there.</summary>
     internal const double MetArea = 1e-3;
 
@@ -2141,7 +2149,7 @@ public static class InteriorReader
             var past = Box(s * face, s * (face + GroundReader.Adjoin));
             var roomed = plans.Values.Where(r => LevelOf(r) == level)
                               .Sum(r => Shared(r.Outer, past) - r.Holes.Sum(h => Shared(h, past)));
-            covered |= roomed >= (p.Hi - p.Lo) * GroundReader.Adjoin - GapArea;
+            covered |= roomed >= (Math.Max(0, p.Hi - p.Lo - UnroomedFrontage)) * GroundReader.Adjoin - GapArea;
         }
         // Revit's own room always among them (review: a lining wall more than an inch thick holding it off the strip
         // left it out, and a bedroom with no other window failed 1031.2 where it needs review)

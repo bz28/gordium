@@ -805,7 +805,7 @@ public sealed class InteriorTests
     }
 
     /// <summary>GOD-220 review: Revit's own room is always among the rooms an unsure window may be in, even where its
-    /// outline stops short of the strip beside the wall (a lining wall more than an inch thick): never left out, so its
+    /// outline stops short of the strip beside the wall, past the 2 ft any room is reached by: never left out, so its
     /// bedroom needs review rather than failing on the window it may have. A read sunroom outside covers the outer face.</summary>
     [Fact]
     public void Revits_own_room_is_always_one_an_unsure_window_may_be_in()
@@ -828,10 +828,10 @@ public sealed class InteriorTests
         var model = house.Model();
         var outlines = InteriorReader.Outlines(model);
         var bed1 = FakeHouse.Uid("bed1");
-        // Bedroom 1's outline held 3 in off the wall: its points nearest the window's wall moved in
+        // Bedroom 1's outline held 3 ft off the wall (past MayBeReach): its points nearest the window's wall moved in
         var o = outlines.Read[bed1];
         var low = o.Outer.Min(q => q.Y);
-        outlines.Read[bed1] = o with { Outer = [.. o.Outer.Select(q => Math.Abs(q.Y - low) < 1e-6 ? new P2(q.X, q.Y + 0.25) : q)] };
+        outlines.Read[bed1] = o with { Outer = [.. o.Outer.Select(q => Math.Abs(q.Y - low) < 1e-6 ? new P2(q.X, q.Y + 3) : q)] };
         var rec = model.Interior!.Openings.Single(r => r.UniqueId == FakeHouse.Uid("w1"));
         var near = InteriorReader.MayBeRooms(model, rec, bed1, "window", outlines);
         Assert.NotNull(near);
@@ -872,6 +872,41 @@ public sealed class InteriorTests
         Assert.NotNull(near);
         Assert.Contains(FakeHouse.Uid("bed1"), near!);
         Assert.Contains(FakeHouse.Uid("bed2"), near!);
+    }
+
+    /// <summary>GOD-220 cold review: a partition with its own thickness meeting the window (Revit bounds the rooms at its
+    /// finish faces, so its footprint is no room's) still sends the two rooms; an unroomed stretch of the window's width
+    /// wider than an escape opening's least width (20 in) sends none.</summary>
+    [Theory]
+    [InlineData(4.5, true)]
+    [InlineData(19.0, true)]
+    [InlineData(22.0, false)]
+    public void A_partition_with_thickness_still_names_both_rooms_a_wide_unroomed_stretch_none(double inches, bool named)
+    {
+        var model = PartitionMidWidth().Model();
+        var outlines = InteriorReader.Outlines(model);
+        var (bed1, bed2) = (FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2"));
+        // the shared edge at x 12 ft pulled back half the gap on each side
+        var half = inches / 24;
+        RoomOutlines Pulled(RoomOutlines r)
+        {
+            foreach (var (id, dx) in new[] { (bed1, -half), (bed2, half) })
+            {
+                var o = r.Read[id];
+                var edge = id == bed1 ? o.Outer.Max(q => q.X) : o.Outer.Min(q => q.X);
+                r.Read[id] = o with { Outer = [.. o.Outer.Select(q => Math.Abs(q.X - edge) < 1e-6 ? new P2(q.X + dx, q.Y) : q)] };
+            }
+            return r;
+        }
+        var rec = model.Interior!.Openings.Single(r => r.UniqueId == FakeHouse.Uid("w1"));
+        var near = InteriorReader.MayBeRooms(model, rec, bed1, "window", Pulled(outlines));
+        if (!named)
+        {
+            Assert.Null(near);
+            return;
+        }
+        Assert.NotNull(near);
+        Assert.Equal(new HashSet<string> { bed1, bed2 }, near!.ToHashSet());
     }
 
     /// <summary>Window 1 moved 6 ft along its wall, a partition (Bedroom 1 | Bedroom 2, x 12) meeting it mid-width.</summary>
