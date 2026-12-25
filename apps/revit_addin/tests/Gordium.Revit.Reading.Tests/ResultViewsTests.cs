@@ -185,10 +185,10 @@ public sealed class ResultViewsTests
         Assert.Equal(["Chapter 7 · 716 Opening Protectives", "Chapter 10 · 1020 Corridors"], confirm.Cards.Select(c => c.Title));
         Assert.Equal(["r13", "r12 r14"], confirm.Cards.Select(c => string.Join(" ", c.Rows.Select(r => r.Id))));
         Assert.All(confirm.Cards, c => Assert.Equal("Check the design against the code's words", c.Headline));
-        // the top: 16 in review split 8 that need something from the architect and 8 to confirm, never fewer than 16,
-        // counted as the list groups them (review round 2)
-        Assert.Equal(8, m.FromYou);
-        Assert.Equal(m.Fix.Where(g => ResultViews.FromYou(g.Kind)).SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview)
+        // the top: 16 in review split 7 that need input (the open question about the law is architect review: GOD-121) and
+        // 9 for architect review, never fewer than 16, counted as the list groups them (review round 2)
+        Assert.Equal(7, m.FromYou);
+        Assert.Equal(m.Fix.Where(g => ResultViews.NeedsInput(g.Kind)).SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview)
                       .Select(r => r.Id).Distinct().Count(), m.FromYou);
         // an answer with no asks at all (an older checker) isn't told apart: each result in review says what it needs
         var noAsks = ResultViews.Build(UxAnswers.Answer("needs_review", UxAnswers.Item("x1", "needs_review"), UxAnswers.Item("x2", "needs_review")));

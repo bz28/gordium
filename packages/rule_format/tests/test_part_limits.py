@@ -94,6 +94,28 @@ def test_a_limit_rule_whose_applies_when_reads_the_part_is_refused():
     assert any("applies_when" in p for p in limit_problems({**copy.deepcopy(r), "applies_when": "opening_below_grade"}))
 
 
+def test_a_limit_rule_may_ask_only_some_parts_beside_the_buildings_conditions():
+    """GOD-214 (1031.4 asks only a door): the part's own figures may stand in applies_when in conditions of their own,
+    joined by a top-level "and" to the building's, never read by the limit; joined any other way, or alone, refused."""
+    from rule_format.parts import applies_split
+    door = next(x for x in _escape_rules() if x["id"] == "general.bc_1031_4_escape_door_swinging_or_sliding")
+    assert limit_problems(door) == [] and rule_problems(door) == []
+    groups = 'occupancy_group in ["R-2", "R-3", "R-4", "mixed"]'
+    building, mine = applies_split(door)
+    assert mine == ["opening_is_door"] and building == applies_split({**door, "applies_when": groups})[0]
+    for when in (f"{groups} or opening_is_door", "opening_is_door",
+                 f"{groups} and (opening_is_door or sprinklered_903_3_1_1)",
+                 f"{groups} and opening_room_one_exit"):                 # a figure copied from the room
+        bad = {**copy.deepcopy(door), "applies_when": when}
+        assert any("applies_when" in p for p in limit_problems(bad)), when
+    # the limit reading the condition's own figure: refused (a limit is the part's figures read nowhere else)
+    leaky = {**copy.deepcopy(door), "limit": "opening_is_door or opening_door_hinged_or_sliding"}
+    leaky["check"] = "(opening_is_door or opening_door_hinged_or_sliding) or " + door["check"].split(") or ", 1)[1]
+    leaky["review_when"] = [{**b, "when": b["when"].replace("not (opening_door_hinged_or_sliding)",
+                                                            f"not ({leaky['limit']})")} for b in door["review_when"]]
+    assert any("reads outside its limit too" in p for p in limit_problems(leaky))
+
+
 def test_from_must_name_another_part_kind():
     from rule_format.parts import load_registry, registry_problems
     kinds = copy.deepcopy(load_registry())

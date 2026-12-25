@@ -6,6 +6,7 @@ import json
 import re
 
 from design_checker import egress, grouping, present
+from rule_format.parts import LEFT_OUT
 
 from . import words
 from .words import NOT_MEASURED, result_words, worst
@@ -197,6 +198,17 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
         notes.append("escape openings not read from the drawing")
     openings_read = openings is not None
     rooms, openings = rooms or [], openings or []
+    # a stand-in for what the model may leave out (the escape openings the model may leave out, GOD-214) is no
+    # opening: never a line with a mark, one statement in its own words (review round 2), with its rows' result (fails
+    # where one fails, else needs review: never complies, nor met beside words that say it isn't checked); none where
+    # the check asks it nothing (no item, or every item not applicable: a group 1031 doesn't ask, review rounds 4-5)
+    left_out = {}
+    for o in openings:
+        if isinstance(o.get(LEFT_OUT), str):
+            xs = [x["status"] for x in _rows_for(got, pid=o.get("id")) if x["status"] != present.NOT_APPLICABLE]
+            if xs:
+                left_out.setdefault(o[LEFT_OUT], present.FAILS if present.FAILS in xs else present.REVIEW)
+    openings = [o for o in openings if not isinstance(o.get(LEFT_OUT), str)]
     room_name = {r["id"]: r.get("name") or r["id"] for r in rooms}
 
     lines = {r["Item id"]: r["Line"] for r in code_rows(got)}
@@ -265,7 +277,8 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
                     "Part id": s.get("id") or "", "Room id": src.get("room") or "",
                     "Interior sha256": got["interior_sha256"] or "",
                     "cell_status": {h: present.REVIEW for _, h, _ in COLUMNS}})
-    out = [statement(got, present.REVIEW, n) for n in notes] + out
+    out = [statement(got, present.REVIEW, n) for n in notes] + \
+        [statement(got, s, w[:1].upper() + w[1:]) for w, s in left_out.items()] + out
     if not out:
         out.append(statement(got, present.REVIEW, "no sleeping room and no escape opening in the drawing"))
     return out, notes
