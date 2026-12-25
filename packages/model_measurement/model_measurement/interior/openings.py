@@ -49,11 +49,17 @@ DEPTH_READING = ("Gordium's reading: an area well's floor is at or below the bot
 # given is the finished ground adjoining the opening's own wall (the format's `ground_outside`; in Revit, GroundReader:
 # finished by the architect's statement or the phases, read 1 in beyond the wall's face at each end of the opening, its
 # middle and its highest point, plain out to 6 ft, past BCNYS 1031.5.1's and RCNYS R319.4.1's 36 in projection)
-FLOOR_READING = ("Gordium's reading: this opening isn't below grade. Neither its frame nor its clear opening is "
-                 "given, but its opening can't start below its room's floor, and that floor is {gap} in above the "
-                 "highest finished ground outside it ({ground} in) (BCNYS 1031.5, RCNYS R319.4). To settle it, set its "
-                 "below-grade mark (in Revit, Gordium: Below grade): No confirms this; Yes brings the area well rules "
-                 "back")
+FLOOR_READING = ("Gordium's reading: this opening isn't below grade (BCNYS 1031.5, RCNYS R319.4). Where its clear "
+                 "opening's bottom is isn't known (no maker's clear opening confirmed, nothing drawn placing it), but "
+                 "it can't start below its room's floor, which is {gap} in above the highest finished ground outside "
+                 "it (at elevation {ground} in). To settle it, set its below-grade mark (in Revit, Gordium: Below "
+                 "grade): No confirms this; Yes brings the area well rules back")
+# the keys of an opening that place nothing of it in height (`hinged`: its sash's side, angle and sizes only): the floor
+# reading is made only where every other key is absent, so a frame, sashes, a maker's clear opening, a door's bounds,
+# or a key a later format adds, is never passed over (GOD-215 review rounds 1 and 2: an awning's frame, a sash, under
+# the ground beside a floor over it)
+FLOOR_ONLY_BESIDE = frozenset({"id", "name", "room", "escape", "operation", "hinged", "stated_well", "ground_outside",
+                               "replacement", "fall_prevention"})
 # whether an opening is a door, read from its operation: these name a door or a window; fixed glass, pivot and
 # tilt-turn units and `other` are made as doors and as windows, so they don't say
 IS_DOOR = {"side_hinged_door": True, "sliding_door": True, "casement": False, "double_hung": False,
@@ -243,7 +249,7 @@ def measure_opening(o: dict, reader, floor_of) -> tuple[dict, dict, dict, dict]:
         # out may stand below the floor, which only a worked-out bottom is checked against (sill_below_floor; GOD-215
         # review: an awning's frame drawn under the ground beside a floor over it)
         floor = None
-        if o.get("frame") is None and o.get("stated_clear") is None and isinstance(o.get("room"), str):
+        if not any(v is not None for k, v in o.items() if k not in FLOOR_ONLY_BESIDE) and isinstance(o.get("room"), str):
             try:
                 floor = floor_of(o["room"])
             except Stop:

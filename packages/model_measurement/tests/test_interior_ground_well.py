@@ -330,7 +330,7 @@ def test_with_no_clear_bottom_a_floor_above_every_ground_reads_not_below_grade_t
     # the twelve-unit's casements: no maker's clear opening confirmed, the floor 6 in above the finished ground
     p = part(_no_bottom(at, floor))
     assert p["measures"]["opening_below_grade"] is False
-    assert p["confirm"]["opening_below_grade"].startswith("Gordium's reading: this opening isn't below grade.")
+    assert p["confirm"]["opening_below_grade"].startswith("Gordium's reading: this opening isn't below grade (BCNYS 1031.5")
     # the card names what settles it: the opening's own below-grade mark (GOD-215 review)
     assert "set its below-grade mark (in Revit, Gordium: Below grade)" in p["confirm"]["opening_below_grade"]
     assert "opening_below_grade" not in p["not_measured"]
@@ -400,7 +400,7 @@ def test_with_no_clear_bottom_the_floor_reading_sets_the_house_well_rules_aside_
     for rid in ("general.r319_4_area_well_required", "general.r319_4_2_area_well_ladder_over_44"):
         [row] = parts.rows(rules[rid], {"emergency_escape_opening": [one], "sleeping_room": [{"id": "r"}]}, {}, allowed)
         assert row["outcome"] == "needs_review", (rid, row)
-        assert row["reason"].startswith(parts.NA_ON_A_READING + "Gordium's reading: this opening isn't below grade."), (rid, row)
+        assert row["reason"].startswith(parts.NA_ON_A_READING + "Gordium's reading: this opening isn't below grade (BCNYS 1031.5"), (rid, row)
         assert parts.rule_result([row]) == "needs_review"
     # stated not below grade by the architect: set aside, plainly
     p = part(_no_bottom(-6, well={"below_grade": False}))
@@ -411,8 +411,11 @@ def test_with_no_clear_bottom_the_floor_reading_sets_the_house_well_rules_aside_
 
 
 @pytest.mark.parametrize("given", [{"frame": {"left": 0, "right": 30, "bottom": -12, "top": 30}},
-                                   {"stated_clear": {"width": 20, "height": 30, "offset": 2, "source": "A"}}])
-def test_a_frame_or_clear_opening_given_but_not_worked_out_is_never_bounded_by_the_floor(given):
+                                   {"stated_clear": {"width": 20, "height": 30, "offset": 2, "source": "A"}},
+                                   {"operation": "double_hung", "sashes": [{"left": 0, "right": 30, "bottom": -12,
+                                                                            "top": 10}]},
+                                   {"some_later_key": {"bottom": -12}}])
+def test_a_frame_sashes_or_clear_opening_given_but_not_worked_out_is_never_bounded_by_the_floor(given):
     # GOD-215 review: an awning (no maker's clear opening, so no clear bottom) whose frame is drawn 6 in under the
     # ground: the floor over the ground says nothing of it, and the architect's "not below grade" stays contradicted
     for well in ({}, {"below_grade": False}):
