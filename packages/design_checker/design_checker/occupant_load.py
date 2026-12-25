@@ -1206,21 +1206,27 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
                           "one_way": one_way, "beside_most": side}
         _door_value(d, low, high + up + down, DOOR_READINGS_OTHER if one_way else DOOR_READINGS_OTHER_WAYS, True,
                     levels=came, up=_tenth(up, "up"), down=_tenth(down, "up"), side=_tenth(side, "up"))
-        # the other stories' loads rest on their readings' words too (Gordium's, to confirm): said beside it (GOD-203)
-        _carry_words(d, name, [stories[lv] for lv in flat if isinstance(stories.get(lv), dict)])
+        # the other stories' loads rest on their readings' words too (Gordium's, to confirm): said beside it, from the
+        # stories its figure takes in alone (one way: the largest group above and below; review round 1 of GOD-203)
+        took = list(beside)
+        for side, sum_ in zip((above, below), sums):
+            if not one_way:
+                took += [x for g in side for x in g]
+            elif side and max(sum_) > 0:
+                took += side[sum_.index(max(sum_))]
+        _carry_words(d, name, [stories[lv] for lv in dict.fromkeys(took) if isinstance(stories.get(lv), dict)])
 
 
 def _carry_words(part: dict, name: str, stories: list) -> None:
     """A row whose figure takes in stories' occupant loads (a corridor's, the doors other stories' occupants pass)
     is said beside them the words their loads rest on (`rests_on`: Gordium's readings, to confirm), each once, after
     its own (GOD-203: never a figure that hides the reading it rests on)."""
-    said = [w for s in stories for w in str((s.get("rests_on") or {}).get("story_occupant_load") or "").split("; ")
-            if w]
+    said = [str(w) for s in stories for w in [(s.get("rests_on") or {}).get("story_occupant_load")] if w]
     if not said:
         return
     have = part.setdefault("rests_on", {})
-    mine = [w for w in str(have.get(name) or "").split("; ") if w]
-    have[name] = "; ".join(dict.fromkeys(mine + said))
+    # each reading once, never cut where its own words hold "; " (parts.said_once; review round 1 of GOD-203)
+    have[name] = "; ".join(part_rules.said_once(([have[name]] if have.get(name) else []) + said))
 
 
 def _others_through(corridors: list, doors: list, spaces: list, passages: list, names: dict) -> dict:

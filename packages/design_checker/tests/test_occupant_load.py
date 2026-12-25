@@ -3379,6 +3379,22 @@ def test_a_corridor_and_an_other_storys_door_say_the_words_the_storys_load_rests
     occupant_load._other_stories([(plain, 5.0, 8.0)], {"L4": {"measures": {"story_occupant_load": 3.0},
                                                               "not_measured": {}}}, {}, {occupant_load.OUTDOOR: False})
     assert "rests_on" not in plain, plain
+    # by one way, only the largest story above is taken in: a smaller one's words aren't said (review round 1)
+    big = {"measures": {"story_occupant_load": 60.0}, "not_measured": {}}             # over L2's most, 40
+    one = {"id": "z", "measures": {}, "not_measured": {},
+           "more": {"egress_through": {"other_levels": {"above": [["L2"], ["L3"]], "one_way": True}}}}
+    occupant_load._other_stories([(one, 5.0, 8.0)], {"L2": story, "L3": big}, {}, {occupant_load.OUTDOOR: False})
+    assert "rests_on" not in one and max(_values(one, "moe_door_occupant_load")) == pytest.approx(68.0), one
+    one["more"]["egress_through"]["other_levels"]["one_way"] = False      # by more than one way: both added, said
+    one.pop("readings", None)
+    occupant_load._other_stories([(one, 5.0, 8.0)], {"L2": story, "L3": big}, {}, {occupant_load.OUTDOOR: False})
+    assert one["rests_on"]["moe_door_occupant_load"] == words, one
+    # two readings each holding "; " in their own words: never cut, each said once
+    taken = part_rules.question_words([occupant_load.FLOOR_AVERAGED])
+    both = {"id": "w", "rests_on": {"moe_door_occupant_load": taken}}
+    occupant_load._carry_words(both, "moe_door_occupant_load", [{"rests_on": {"story_occupant_load": taken}},
+                                                                 {"rests_on": {"story_occupant_load": words}}])
+    assert both["rests_on"]["moe_door_occupant_load"] == taken + "; " + words, both
 
 
 def test_a_gross_rooms_own_words_never_say_at_7_where_the_increase_is_ruled_out():
