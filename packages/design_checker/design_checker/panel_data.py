@@ -1328,6 +1328,11 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # that is no element (as the stairs' above); nothing the model sends yet says its openings are all of
             # them, so it is a person's review
             add({"kind": DECIDE, "key": "drawing:openings_left_out", "words": why, "elements": []})
+        elif str((part or {}).get("id") or "").startswith(f"{OPENINGS_LEFT_OUT} (") \
+                and why == (part or {}).get(parts.LEFT_OUT):
+            # those within one room sent none, under the house code (GOD-217): one card per room, in its words
+            add({"kind": DECIDE, "key": f"drawing:openings_left_out:{part.get('within') or part.get('id')}", "words": why,
+                 "elements": []})
         elif m == "sprinklered_903_3_1_2" and known.get("nfpa_13r_stated") is True:
             from design_checker import code_scope    # a stated 13R system whose count waits on 903.3.1.2's limits
             field = code_scope.field_of(m, known)
@@ -1428,8 +1433,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             not (always and parts.is_reading_words(row["reason"])):
         # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)
         add({"kind": DECIDE, "key": f"reason:{row['reason']}", "words": row["reason"], "elements": own_id})
-    if flag:
-        add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS, "elements": own_id})
+    if flag:                                          # (a stand-in for parts left out is no element: GOD-217 round 2)
+        add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS,
+             "elements": [] if isinstance((part or {}).get(parts.LEFT_OUT), str) else own_id})
     else:
         # a review condition that holds on what is known: the law's own reason, a person's check whatever the facts
         # still missing turn out to be, so it is shown beside their asks, never only once they are answered (one that

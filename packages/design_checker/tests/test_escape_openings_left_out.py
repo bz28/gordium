@@ -174,6 +174,16 @@ def test_the_openings_left_out_never_change_a_rooms_count_or_a_neighbours_compli
     assert _result(rule, passed)[0] == "pass"          # a window sent known to comply: no opening left out undoes it
 
 
+
+def test_a_stand_in_within_a_room_is_never_its_counted_or_compliant_opening():
+    """One within a room (the house's, GOD-217), even claiming figures that comply, is no opening of it: never counted,
+    never compliant, so 1031.2 never passes on it (a skeptic's note on GOD-214's live-eval fix)."""
+    stand_in = {**openings_left_out(_description()), "within": "b", "measures": dict(GOOD)}
+    parts = _linked([stand_in])
+    room = parts["sleeping_room"][0]["measures"]
+    assert room["sleeping_room_escape_openings"] == 0 and room["sleeping_room_compliant_openings"] == 0
+    assert _result(_rules()[ROOM_RULE], parts)[0] != "pass"
+
 # ---- 1031.4 asks only a door ---------------------------------------------------------------------------------------
 @pytest.mark.parametrize("measures, outcome", [
     ({"opening_is_door": False}, "not_applicable"),                                   # a window: not asked
