@@ -221,6 +221,18 @@ public sealed record RuleWork(IReadOnlySet<string> Fails, int FailPlaces, IReadO
 
     /// <summary>How many rules comply everywhere.</summary>
     public int Complies => Settled.FirstOrDefault(t => t.Verdict == Verdict.Complies)?.Rules ?? 0;
+
+    /// <summary>The rules of the "Needs input" filter (GOD-121): <see cref="FromYou"/> where the answer tells the work apart;
+    /// none where it doesn't (an older checker asks nothing to put in the model: review round 1 of GOD-20).</summary>
+    public IReadOnlySet<string> NeedsInput => Told ? FromYou : new HashSet<string>();
+
+    /// <summary>The rules of the "Architect review" filter (GOD-121): <see cref="ByHand"/>; every rule in review where the
+    /// answer tells nothing apart. With <see cref="NeedsInput"/>, every rule in review once.</summary>
+    public IReadOnlySet<string> ForReview => Told ? ByHand : FromYou.Concat(ByHand).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>The rules that comply everywhere (their worst verdict complies): the Pass filter's (<see cref="PaneTree.FilterRules"/>),
+    /// <see cref="Complies"/> of them.</summary>
+    public IReadOnlySet<string> Passes { get; init; } = new HashSet<string>();
 }
 
 /// <summary>One check set as the picker lists it: its set, whether it is on, and its rules (each counted once, at its
@@ -518,7 +530,7 @@ public static class ResultViews
         // at all (an older checker) isn't told apart: every rule in review is said to need something, as before
         var review = said.Where(r => r.Row.Verdict == Verdict.NeedsReview).ToList();
         int? fromYou = review.All(r => Asks(r.Item.Raw).Count == 0) ? null
-            : fix.Where(g => FromYou(g.Kind)).SelectMany(g => g.Rows).Where(r => saidIds.Contains(r.Id))
+            : fix.Where(g => NeedsInput(g.Kind)).SelectMany(g => g.Rows).Where(r => saidIds.Contains(r.Id))
                  .Where(InReview).Select(r => r.RuleKey).Distinct(StringComparer.Ordinal).Count();
         CheckSetsShown? sets = null;
         if (catalog is not null)
@@ -584,8 +596,10 @@ public static class ResultViews
         var review = Worst(Verdict.NeedsReview);
         review.ExceptWith(down);
         var told = rows.Any(r => r.Row.Verdict == Verdict.NeedsReview && Asks(r.Item.Raw).Count > 0);
+        // the rules "Needs input" (GOD-121): a place in review asks something to put in the model; the rest in review are
+        // "Architect review" (an open question about the law among them: GOD-20), so the two filters split them exactly
         var fromYou = !told ? review
-            : groups.Where(g => FromYou(g.Kind)).SelectMany(g => g.Rows)
+            : groups.Where(g => NeedsInput(g.Kind)).SelectMany(g => g.Rows)
                     .Where(r => r.Verdict == Verdict.NeedsReview && review.Contains(r.RuleKey))
                     .Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
         var byHand = review.Where(k => !fromYou.Contains(k)).ToHashSet(StringComparer.Ordinal);
@@ -599,7 +613,7 @@ public static class ResultViews
         return new RuleWork(Worst(Verdict.DoesNotComply), rows.Count(r => r.Row.Verdict == Verdict.DoesNotComply), fromYou, byHand,
                             notChecked, settled)
         {
-            LawsDown = down, Told = told, NotCheckedBooks = books,
+            LawsDown = down, Told = told, NotCheckedBooks = books, Passes = Worst(Verdict.Complies),
             LawsDownWhy = rows.Where(r => down.Contains(r.Row.RuleKey) && CheckFirst.LawDown(r.Item))
                               .GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal)
                               .ToDictionary(g => g.Key, g => CodeBookRun.DownWords(g.First().Item), StringComparer.Ordinal),
@@ -688,6 +702,15 @@ public static class ResultViews
     /// result). A decision the code leaves to judgment and the code's words to check are a person's own reading.</summary>
     public static bool FromYou(FixKind kind) =>
         kind is FixKind.Answer or FixKind.Mark or FixKind.FixModel or FixKind.Survey or FixKind.Measure or FixKind.OpenQuestion;
+
+    /// <summary>Whether a group's work is something to put in the model before Gordium can check the rule: a question about
+    /// the project, a mark, a fix in the model, a survey or a measure (the "Needs input" filter, GOD-20). An open question
+    /// about the law, a decision the code leaves to judgment and the code's words to check are the architect's own reading
+    /// ("Architect review"). The one test that splits the rules in review between the two filters (GOD-121: a rule is
+    /// "Needs input" when any of its places in review asks one of these, else "Architect review"), the pane's buttons, its
+    /// tree, its lists, its verdict line, the Summary and Excel (present.py's <c>_NEEDS_INPUT</c>) alike.</summary>
+    public static bool NeedsInput(FixKind kind) =>
+        kind is FixKind.Answer or FixKind.Mark or FixKind.FixModel or FixKind.Survey or FixKind.Measure;
 
     /// <summary>The headline as the questions card stands (<paramref name="fields"/>, <paramref name="draft"/>): "the
     /// question below" or "the questions below" counts the questions the card shows now (review round 1: a follow-up

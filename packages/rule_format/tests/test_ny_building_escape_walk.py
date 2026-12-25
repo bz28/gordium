@@ -322,6 +322,12 @@ SIZE_RULES.update({
 })
 
 
+# the openings a rule doesn't ask at all, from its own words (never from the rule): 1031.4, "Where a door is provided as the
+# required emergency escape and rescue opening" (p.360 lines 36-37), asks nothing of an opening known not to be a door
+# (GOD-214); one not known to be a door or not may be asked
+NOT_ASKED = {"general.bc_1031_4_escape_door_swinging_or_sliding": lambda m: m.get("opening_is_door") is False}
+
+
 def test_the_size_walk_finds_every_rule_over_escape_openings(rules):
     got = {r["id"] for r in rules if r.get("for_each") == "emergency_escape_opening"}
     assert got == set(SIZE_RULES)
@@ -351,7 +357,8 @@ def test_no_escape_opening_passes_short_of_its_limit_or_fails_where_1031_2_may_n
                 seen.add(out)
                 single_other = group is not U and group not in ("R-2", "R-3", "R-4", "mixed")
                 if out == "not_applicable":
-                    why = None if single_other else "set aside where 1031.2 may ask it"
+                    asked = not NOT_ASKED.get(rid, lambda m: False)(m)
+                    why = None if single_other or not asked else "set aside where 1031.2 may ask it"
                 elif single_other:
                     why = "not set aside where 1031.2 asks nothing"
                 elif out == "pass":

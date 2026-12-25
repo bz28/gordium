@@ -273,9 +273,18 @@ public static class FailLetter
     /// <summary>A grey line's words as drawn beside its chip: a book whose law didn't run says "BCNYS · why", its chip
     /// saying "Not checked" (wording review of GOD-213: never "Not checked  BCNYS: not checked"); spoken, the whole words.</summary>
     public static string DrawnWords(HiddenBookEntry entry) =>
-        (entry ?? throw new ArgumentNullException(nameof(entry))).LawDown && entry.Words.StartsWith(entry.Book + ": not checked", StringComparison.Ordinal)
+        SaysNotChecked(entry ?? throw new ArgumentNullException(nameof(entry)))
             ? entry.Book + entry.Words[(entry.Book + ": not checked").Length..]
             : entry.Words;
+
+    /// <summary>A grey line's chip: "– Not checked" for a book whose law didn't run (its words then drop their own "not
+    /// checked", <see cref="DrawnWords"/>, on the same test, so the line says it once), else "Hidden by this filter"
+    /// (GOD-121: "–" means only not checked).</summary>
+    public static string Chip(HiddenBookEntry entry) =>
+        SaysNotChecked(entry ?? throw new ArgumentNullException(nameof(entry))) ? PaneTree.NotCheckedMark + " " + NotCheckedChip : PaneTree.HiddenWord;
+
+    private static bool SaysNotChecked(HiddenBookEntry entry) =>
+        entry.LawDown && entry.Words.StartsWith(entry.Book + ": not checked", StringComparison.Ordinal);
 
     public static string HiddenWords(string book, PaneFilter filter, int rules, int notChecked = 0, int lawsDown = 0,
                                      string? downWhy = null) =>

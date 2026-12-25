@@ -136,8 +136,9 @@ public sealed class PaneTreeTests
         // the verdict line's counts are the buttons'
         var v = CalmPane.Verdict(m, At);
         Assert.Equal(buttons.Fail, Said(v.Line, "fails?"));
-        Assert.Equal(buttons.NeedsYou, work.Told ? Said(v.Line, "waits? on you") : Said(v.Line, "needs? review"));
-        Assert.Equal(buttons.ByHand, Said(v.Line, "to review"));
+        // (an answer that tells nothing apart: its rules in review are Architect review's: GOD-121)
+        Assert.Equal(buttons.NeedsYou, Said(v.Line, "needs? input"));
+        Assert.Equal(buttons.ByHand, Said(v.Line, "for architect review"));
         // the badge: the fails, and every rule open but the fails (what needs you, to check by hand, not checked)
         var badge = RibbonBadge.Of(m, At);
         Assert.Equal(buttons.Fail, badge.Fails);
@@ -168,7 +169,7 @@ public sealed class PaneTreeTests
     {
         var m = Model(Tree());
         var v = CalmPane.Verdict(m, At);
-        Assert.Equal((CalmPane.DoesNotComply, "2 fails · 3 rules wait on you · 1 to review"), (v.Title, v.Line));
+        Assert.Equal((CalmPane.DoesNotComply, "2 rules fail · 3 need input · 1 for architect review"), (v.Title, v.Line));
         var tally = PaneTree.Count(m.Views!);
         // counted by hand: D and F fail; S, S2, S3 wait on you; L to check by hand; W and P1 pass (F fails elsewhere: never
         // a pass); M and N are settled, never counted on a button
@@ -181,13 +182,11 @@ public sealed class PaneTreeTests
         Assert.Equal(new StatusCounts(2, 1, 1, 1), tally.Counts[bc.Children.Single(c => c.Number == "10")]);
         Assert.Equal(new StatusCounts(0, 1, 0, 1), tally.Counts[bc.Children.Single(c => c.Number == "11")]);
         // the buttons say the verdict line's counts
-        // (the rules' counts; since plan A4 the job buttons count jobs: the one question asked by 3 rules is 1; GOD-20:
-        // the rule to check by hand is architect review, one per rule)
+        // (every button counts rules, GOD-121: the 3 rules asking the one question are 3, the tree's "?" count)
         var bar = Assert.IsType<FilterBarEntry>(Layout(m)[0]);
         Assert.Equal((new StatusCounts(2, 3, 1, 2), PaneFilter.All), (bar.Counts, bar.Filter));
-        Assert.Equal(new JobCounts(2, 0, 1, 0, 1, 2) { Sections = 1 }, bar.Jobs);     // L: its section once (GOD-20)
-        Assert.Equal(["✕ Fail 2", "Needs input 1", "Architect review 1", "✓ Pass 2", "All"],
-                     PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total, bar.Jobs)));
+        Assert.Equal(["✕ Fail 2", "? Needs input 3", "✎ Architect review 1", "✓ Pass 2", "All"],
+                     PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total)));
         // each book's and chapter's line carries its counts, its edge its worst row
         var lines = Layout(m, AllOpen(m)).OfType<CodeNodeEntry>().ToList();
         Assert.Equal(RowStatus.Fail, lines.Single(l => l.Node.Title == Bc).Edge);
@@ -576,17 +575,18 @@ public sealed class PaneTreeTests
     [Fact]
     public void Where_the_checker_tells_nothing_apart_needs_you_shows_its_rules_in_the_tree()
     {
-        // no result in review asks anything: every rule in review waits on you (RuleWork.Told false), none is an ask
+        // no result in review asks anything (RuleWork.Told false): nothing is asked to put in the model, so every rule in
+        // review is Architect review's (GOD-121; review round 1 of GOD-20), none is an ask
         var m = Model(Answer("needs_review", In(Bc, "10", "A", UxAnswers.Item("a1", "needs_review")), In(Bc, "11", "B", UxAnswers.Item("b1", "needs_review")),
                              In(Bc, "11", "C", UxAnswers.Item("c1", "does_not_comply"))));
         Assert.False(m.Views!.Work.Told);
-        Assert.Equal(2, PaneTree.Buttons(m.Views.Work).NeedsYou);
+        Assert.Equal((0, 2), (PaneTree.Buttons(m.Views.Work).NeedsYou, PaneTree.Buttons(m.Views.Work).ByHand));
         var needs = Layout(m, AllOpen(m));                      // under All: no Needs you view since GOD-12 item 7
-        Assert.Equal(["a1", "b1"], needs.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.NeedsYou).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(["a1", "b1"], needs.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.ByHand).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
         Assert.Contains(needs, e => e is ListRowEntry { Mark.Status: RowStatus.Fail });
         // review round 1 of GOD-20: each is under Architect review too (it was reachable under All alone), the fail too
         var review = Layout(m, AllOpen(m, PaneFilter.Review)).OfType<ListRowEntry>().ToList();
-        Assert.Equal(["a1", "b1"], review.Where(e => e.Mark!.Status == RowStatus.NeedsYou).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(["a1", "b1"], review.Where(e => e.Mark!.Status == RowStatus.ByHand).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
         Assert.Contains(review, e => e.Mark!.Status == RowStatus.Fail);
         AssertAddsUp(m);
     }
@@ -631,10 +631,14 @@ public sealed class PaneTreeTests
         // with no filter: one line for the rule, its status the rule's own
         var all = Layout(m, AllOpen(m, PaneFilter.All));
         Assert.Equal(RowStatus.NeedsYou, Assert.Single(all.OfType<RuleLineEntry>()).Mark!.Status);
-        // under Pass: each place its own row, its own status; no line speaking for the rule says Pass
+        // under Pass: nothing of it (Pass lists only the rules that pass: GOD-121, its button's 0); no line speaking for
+        // the rule says Pass; under Needs input each open place its own row, its own status
         var passed = Layout(m, AllOpen(m, PaneFilter.Pass));
         Assert.DoesNotContain(passed, e => e is RuleLineEntry);
-        Assert.Equal(["r1", "r2"], passed.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.Empty(passed.OfType<ListRowEntry>());
+        var input = Layout(m, AllOpen(m, PaneFilter.NeedsInput));
+        Assert.DoesNotContain(input, e => e is RuleLineEntry);
+        Assert.Equal(["r3"], input.OfType<ListRowEntry>().Select(e => e.Row.Row.Id));
     }
 
     [Fact]
@@ -680,9 +684,9 @@ public sealed class PaneTreeTests
         Assert.Equal("✓ Pass 140, chosen", PaneTree.ChipName(PaneFilter.Pass, c, stale: false, chosen: true));
         Assert.StartsWith("Last check: ", ResultViewList.Spoken(new FilterBarEntry(c, PaneFilter.All, Stale: true)), StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen, e.Jobs));", view, StringComparison.Ordinal);
-        Assert.Equal("Last check: Needs input 7", PaneTree.ChipName(PaneFilter.NeedsInput, c, stale: true, chosen: false, new JobCounts(1, 2, 1, 4, 9, 140)));
-        Assert.Equal("Architect review 9, chosen", PaneTree.ChipName(PaneFilter.Review, c, stale: false, chosen: true, new JobCounts(1, 2, 1, 4, 9, 140)));
+        Assert.Contains("SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));", view, StringComparison.Ordinal);
+        Assert.Equal("Last check: ? Needs input 2", PaneTree.ChipName(PaneFilter.NeedsInput, c, stale: true, chosen: false));
+        Assert.Equal("✎ Architect review 3, chosen", PaneTree.ChipName(PaneFilter.Review, c, stale: false, chosen: true));
     }
 
     [Fact]

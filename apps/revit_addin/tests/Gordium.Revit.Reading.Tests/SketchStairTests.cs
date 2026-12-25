@@ -533,6 +533,17 @@ public sealed class SketchStairTests
     }
 
     [Fact]
+    public void A_row_about_a_part_that_names_no_element_has_no_element_to_show()
+    {
+        // the escape openings the model may leave out (GOD-214 live eval): no "Show in model" on its row
+        using var none = System.Text.Json.JsonDocument.Parse(
+            "{\"part\": {\"id\": \"escape openings the model may leave out\", \"no_element\": true}}");
+        Assert.Empty(ResultText.Elements(none.RootElement));
+        using var some = System.Text.Json.JsonDocument.Parse("{\"part\": {\"id\": \"abc-123\", \"no_element\": false}}");
+        Assert.Equal(["abc-123"], ResultText.Elements(some.RootElement));
+    }
+
+    [Fact]
     public void A_finish_floor_laid_on_its_own_landing_leaves_the_run_below_unread()
     {
         // a floor 1 in thick laid over the landing between the runs: run 1's last riser rises to it, 1 in taller than

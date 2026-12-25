@@ -1213,7 +1213,7 @@ public sealed class EntryView : C.Border
         foreach (var f in PaneTree.Filters)
         {
             var status = PaneTree.ColourOf(f);
-            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts, e.Jobs) }, Caption);
+            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts) }, Caption);
             var chosen = e.Filter == f;
             // the chosen button filled with its status's colour, its words on it; the others in their colour, words and
             // frame (the design of 2026-12-14). Once stale, muted: never the pass green (nor any status colour) over
@@ -1247,7 +1247,7 @@ public sealed class EntryView : C.Border
                 chip.Padding = new W.Thickness(0);
                 chip.BorderThickness = new W.Thickness(0);
             }
-            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen, e.Jobs));
+            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));
             var pressed = f;
             chip.Click += (_, a) =>
             {
@@ -1543,7 +1543,7 @@ public sealed class EntryView : C.Border
         return t;
     }
 
-    /// <summary>A book the filter shows nothing of: "– Hidden" and its grey line ("City of Ithaca Zoning: no fails · 14
+    /// <summary>A book the filter shows nothing of: "Hidden by this filter" (no mark: "–" means only not checked, GOD-121) and its grey line ("City of Ithaca Zoning: no fails · 14
     /// rules under other filters"), in the not-checked grey (never a status colour: it says nothing passes or fails).</summary>
     private static W.UIElement HiddenBookView(HiddenBookItem item)
     {
@@ -1556,8 +1556,9 @@ public sealed class EntryView : C.Border
             plain.MouseLeftButtonDown += (_, a) => a.Handled = true;
             return plain;
         }
-        // a book whose law didn't run, nothing of it checked (GOD-213): "Not checked", never "Hidden" (nothing is hidden)
-        var chip = Typed(new C.TextBlock { Text = PaneTree.NotCheckedMark + (item.Entry.LawDown ? " " + FailLetter.NotCheckedChip : " Hidden"), FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
+        // a book whose law didn't run, nothing of it checked (GOD-213): "– Not checked"; any other book a filter shows
+        // nothing of: "Hidden by this filter" (GOD-121), one source with its words (FailLetter.Chip)
+        var chip = Typed(new C.TextBlock { Text = FailLetter.Chip(item.Entry), FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
         Ink(chip, PanelTokens.StatusNa);
         var face = new C.Border { Child = chip, CornerRadius = new W.CornerRadius(8), Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Top };
         face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
@@ -1604,7 +1605,7 @@ public sealed class EntryView : C.Border
         {
             Content = Blockers.OpenWords(b), Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(0, 4, 0, 0),
             HorizontalAlignment = W.HorizontalAlignment.Right, Focusable = false, Tag = BlockerOpenTag,
-            ToolTip = $"Show the results that wait on this under {PaneTree.FilterWord(Blockers.FilterOf(b.Job))}",
+            ToolTip = $"Show the results that wait on this under {PaneTree.FilterWord(b.Filter)}",
         };
         open.Click += (_, a) =>
         {
@@ -1872,7 +1873,7 @@ public sealed class EntryView : C.Border
             q.ToolTip = quote;
             text.Children.Add(q);
         }
-        if (mark is { Why: { } why })
+        if (mark is not null && PaneTree.WhyWords(mark) is { } why)
             text.Children.Add(Muted(why, top: 2));
 
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it
