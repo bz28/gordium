@@ -280,7 +280,8 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
     "not read", never none; `[]` is none) or one goes below the lowest level or above the highest (a floor with no
     level of its own), or the check gives the building more stories than the model has levels (`stated`: (count,
     words), routes._stories_of: a model holding only some floors). And none where no finished ground is stated (flat
-    ground or spot grades: routes.story_place.ground_of's; the story places need it too), so a model of some upper
+    ground or spot grades: routes.story_place.ground_of's; the story places need it too), nor where spot grades
+    don't stand all round the building (_spots_cover: a spot outside every wall, as the places need; GOD-245), so a model of some upper
     floors, or of a basement alone, is never taken for the whole building; nor where a way to another floor may be
     anywhere (`ways_unread`, the routes' own _stair_points: the stairs not read, "no stairs" beside two or more
     levels, or a ramp, alternating tread device or ship's ladder not said none: 1023.8 names stairways and ramps)."""
@@ -315,6 +316,10 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
     if not lows or not isinstance(ground, dict) or not ({"flat", "spots"} & set(ground)):   # no finished ground
         return none(ground.get("none") if isinstance(ground, dict) and isinstance(ground.get("none"), str)
                     else Stop("no_ground").reason)
+    if "flat" not in ground:                             # spot grades: their lowest and highest are the ground's
+        _, why = _spots_cover(ground, stories)           # only where they stand all round (a spot outside every wall,
+        if why:                                          # as the places need: GOD-245); on one side only, the low
+            return none(why)                             # ground on another (a walkout, an undercroft) may be missed
     block = description.get("building") if isinstance(description.get("building"), dict) else {}
     told = block.get("stories_above_grade_plane")
     if (told is not None and not _number(told)) or \
@@ -619,30 +624,18 @@ def _floors(description, reader, stories) -> tuple:
     return floors, None
 
 
-def _plane(ground, stories, description=None, reader=None) -> tuple:
-    """The grade plane's top end in inches and what else the ground gives: {high, point (a known point of finished
-    ground for item 2: the flat ground's elevation, never a spot), reading}, or why not. Finished ground the
-    description states at an opening (`ground_outside`) or an area well's floor above the stated ground contradicts it
-    (nothing placed); lower ground anywhere never matters, since a basement is never proven."""
-    ground = ground or {"none": Stop("no_ground").reason}
-    if "none" in ground:
-        return None, ground["none"]
-    if "flat" in ground:
-        z = ground["flat"] * FT
-        given = _stated_ground(description, reader)
-        if given is None:
-            return None, Stop("ground_openings_not_read").reason
-        if any(g > z + SAME for g in given):
-            return None, Stop("ground_disagrees", flat=f"{ground['flat']:g} ft", high=f"{max(given) / FT:g} ft").reason
-        # the grade plane at most the flat ground (an areaway, a well, a walk-out door may be lower: never a basement
-        # proven); the flat ground itself a known point of finished ground (item 2)
-        return {"high": z, "point": z, "lowest": min([z] + given)}, None     # lower ground stated at an opening too
+def _spots_cover(ground, stories) -> tuple:
+    """((each spot as (Point, height), in inches; each story's outline), None) where the spot grades stand all round
+    the building: every spot read, every story with rooms outlined, one footprint, and every wall of each story's
+    outline (WALL_LEAST or longer, a courtyard's too) with a spot within SPOT_REACH outside that story, else (None,
+    why). The places' grade plane (_plane) and the building's level facts (building, GOD-245: spots on one side
+    only may miss the low ground on another) both rest on it."""
     spots = [p for p in ground.get("spots") or []
              if isinstance(p, (list, tuple)) and len(p) == 3 and all(_number(v) for v in p)]
     if not spots or len(spots) != len(ground.get("spots") or []):
         return None, Stop("ground_spots_not_read").reason
-    if any(s.outer is None for s in stories.values() if s.rooms):
-        return None, Stop("ground_no_outline").reason
+    if any(s.outer is None for s in stories.values() if s.rooms) or not any(s.rooms for s in stories.values()):
+        return None, Stop("ground_no_outline").reason    # (no story with rooms: no wall to find a spot beside)
     # the outlines are read in inches (the interior reader), the spots are in feet: both in inches here
     outlines = [s.outer.buffer(0) for s in stories.values() if s.rooms]
     footprint = unary_union(outlines)
@@ -663,6 +656,31 @@ def _plane(ground, stories, description=None, reader=None) -> tuple:
         used += near
     if bare or not used:
         return None, Stop("ground_wall_bare", count=bare or 1).reason
+    return (at, outlines), None
+
+
+def _plane(ground, stories, description=None, reader=None) -> tuple:
+    """The grade plane's top end in inches and what else the ground gives: {high, point (a known point of finished
+    ground for item 2: the flat ground's elevation, never a spot), reading}, or why not. Finished ground the
+    description states at an opening (`ground_outside`) or an area well's floor above the stated ground contradicts it
+    (nothing placed); lower ground anywhere never matters, since a basement is never proven."""
+    ground = ground or {"none": Stop("no_ground").reason}
+    if "none" in ground:
+        return None, ground["none"]
+    if "flat" in ground:
+        z = ground["flat"] * FT
+        given = _stated_ground(description, reader)
+        if given is None:
+            return None, Stop("ground_openings_not_read").reason
+        if any(g > z + SAME for g in given):
+            return None, Stop("ground_disagrees", flat=f"{ground['flat']:g} ft", high=f"{max(given) / FT:g} ft").reason
+        # the grade plane at most the flat ground (an areaway, a well, a walk-out door may be lower: never a basement
+        # proven); the flat ground itself a known point of finished ground (item 2)
+        return {"high": z, "point": z, "lowest": min([z] + given)}, None     # lower ground stated at an opening too
+    covered, why = _spots_cover(ground, stories)
+    if why:
+        return None, why
+    at, outlines = covered
     # every spot outside the building counts toward the top end: under the reading, ground between a wall's spot and
     # a higher one farther out may rise toward it
     high = max(z for _, z in at)                         # every spot, under the building too: only ever higher

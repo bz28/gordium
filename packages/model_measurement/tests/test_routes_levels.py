@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from shapely.geometry import Polygon
 
 from model_measurement.interior.read import Reader
 from model_measurement.routes import measure
@@ -74,6 +75,22 @@ def described(levels, rooms, doors, not_stories=(), stairs=AUTO, openings=None, 
 
 
 FLAT = {"flat": 0}
+BOX = Polygon([(0, 0), (40 * FT, 0), (40 * FT, 30 * FT), (0, 30 * FT)])     # a story's outer faces, inches
+ROUND = [(-1, 15), (20, -1), (41, 15), (20, 31)]                             # 1 ft outside each of its walls, feet
+
+
+class _Room:
+    def __init__(self, outline):
+        self.outline = outline
+
+
+def outlined(desc, stories, outline=BOX):
+    """The description and its stories, each story with rooms given its outer outline (as the routes' floor reads
+    it), so spot grades can be held against its walls (story_place._spots_cover)."""
+    for lid, s in stories.items():
+        s.outer = outline
+        s.rooms = {r["id"]: _Room(outline) for r in desc["rooms"] if r["level"] == lid}
+    return desc, stories
 
 
 def measured(desc, stories, ground=FLAT, problems=(), stated=None):
@@ -578,6 +595,31 @@ def test_an_upper_floor_near_the_ground_may_be_a_level_of_exit_discharge():
     assert ABOVE_LOWEST in got["measures"] and NONE_BELOW not in got["measures"]
     assert got["not_measured"][NONE_BELOW] == STOPS["levels_upper_at_ground"].format(name="Level 2")
     assert NO_INTERMEDIATE not in got["measures"]
-    got = measured(*two_story(), {"spots": [[0, 0, 0], [10, 0, 10]]})
+    got = measured(*outlined(*two_story()), {"spots": [[x, y, 0 if x < 20 else 10] for x, y in ROUND]})
     assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["levels_lowest_under_ground"].format(
         gap="10 ft")
+
+
+# --- GOD-245: spot grades on one side only -----------------------------------------------------------------------------
+
+def test_spot_grades_on_one_side_only_state_none_of_the_building_facts():
+    """GOD-245: building() read only the spot grades' lowest and highest heights, never where they stand. Spots on
+    the uphill side only (a walkout on the downhill side, no stair and no level drawn down there) gave the ground's
+    lowest as their own, so nothing was said below Level 1. The spots must stand outside every wall, as the story
+    places need (_spots_cover); else no building fact is stated, and the rules wait at review."""
+    desc, stories = outlined(*two_story())
+    uphill = {"spots": [[20, 31, 0], [10, 31, 0], [30, 31, 0]]}         # beside the north wall alone
+    got = measured(desc, stories, uphill)
+    assert got["measures"] == {} and set(got["not_measured"]) == set(BUILDING_FACTS)
+    assert got["not_measured"][NONE_BELOW] == STOPS["ground_wall_bare"].format(count=6)   # 3 walls bare on each of 2 stories
+    # the same heights all round: stated, as before
+    got = measured(desc, stories, {"spots": [[x, y, 0] for x, y in ROUND]})
+    assert got["measures"][NONE_BELOW] is True and got["measures"][ABOVE_LOWEST] == 1
+    # flat ground needs no spot: as before
+    assert measured(desc, stories, FLAT)["measures"][NONE_BELOW] is True
+
+
+def test_spot_grades_with_no_story_outlined_state_none_of_the_building_facts():
+    """No story's outline read (no walls to hold the spots against): never stated on the spots' heights alone."""
+    got = measured(*two_story(), {"spots": [[x, y, 0] for x, y in ROUND]})
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["ground_no_outline"]
