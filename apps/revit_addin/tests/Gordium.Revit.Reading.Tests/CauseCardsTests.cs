@@ -131,11 +131,18 @@ public sealed class CauseCardsTests
         Assert.Equal("Review", CauseCards.ButtonWords(CardAction.ByHand));
         Assert.Equal(CardAction.Decide, CauseCards.Action(cards["flag"], labels));
 
-        // Show sends exactly what its button promised: the corridor card's one real element, never its dead ends'
-        // measured-part ids ("<corridor> (dead end 2)"), which Revit would report as "not in this model now"
+        // Show sends exactly what its button promised: the corridor card's one real element. Its dead ends' measured-part
+        // ids ("<corridor> (dead end 2)") are that corridor (GOD-230), never sent as they are: Revit would report them
+        // "not in this model now"
         var corridor = cards["mark:corridor:corridor_occupant_load"];
-        var real = corridor.Elements.Single(e => !e.Contains(' ', StringComparison.Ordinal));
-        Assert.True(corridor.Elements.Count > 1);
+        var real = Assert.Single(corridor.Elements);
+        Assert.DoesNotContain(" ", real, StringComparison.Ordinal);
+        // the answer's own card named them apart: its corridor, and the same corridor's dead ends
+        var said = JsonNode.Parse(File.ReadAllText(Path.Combine(Here, "answers", "children_odyssey_check_answer.json")))!
+            .AsObject()["result"]!["view"]!["groups"]!.AsArray().SelectMany(g => g!["causes"]?.AsArray() ?? [])
+            .Single(c => c!["key"]!.GetValue<string>() == "mark:corridor:corridor_occupant_load")!["elements"]!.AsArray()
+            .Select(e => e!.GetValue<string>()).ToList();
+        Assert.Contains($"{real} (dead end 2)", said);
         Assert.Equal([real], CauseCards.ShowIds(corridor, new Dictionary<string, string> { [real] = "CORRIDOR (26)" }));
         Assert.Equal("Decide", CauseCards.ButtonWords(CardAction.Decide));
     }
