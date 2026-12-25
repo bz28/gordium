@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from model_measurement.routes import measure
+from model_measurement.routes.stops import STOPS
 from rule_format import parts as part_rules
 from rule_format.rulebook import REPO, Context, load
 
@@ -105,6 +106,13 @@ def test_the_story_part_holds_the_route_measures(plain):
     assert m["story_day_care_net_area"] == pytest.approx(1039.5, abs=1e-9)
     assert "story_occupant_load" in story["not_measured"]
     assert [r["value"] for r in story["readings"]["story_building_area"]] == [1800.0, 61 * 31]
+    # the storage area stands for every accessory occupancy only where the building's main occupancy is known
+    # (GOD-129): no group stated here, so it isn't; stated Group I-4, the classrooms are day care, its main one (and
+    # no covered area without walls stated, #596's review F2)
+    assert story["not_measured"]["story_accessory_area"] == STOPS["area_main_occupancy_unknown"].format(name="k1")
+    desc = day_care()
+    desc["building"] = {"occupancy_groups": ["I-4"], "unwalled_covered_areas": False}
+    story, = measure(desc)["parts"]["story"]
     assert story["readings"]["story_accessory_area"][0]["value"] == pytest.approx(105.0)    # 10 x 10.5
     assert "story_accessory_area" in story["not_measured"]
 
@@ -114,7 +122,9 @@ def test_the_space_parts_count_their_exit_access_doors(plain):
     assert set(spaces) == {"k1", "k2", "s", "t", "k3"}                # every room but the corridor
     assert all(p["measures"]["space_exit_count"] == 1 for p in spaces.values())
     # a classroom's common path: its far corner to its door, where the two routes part
-    assert spaces["k1"]["measures"]["space_common_path"] >= math.hypot(15, 10.75) - 1e-3
+    # (sampled, shown in `more`; two exits on the story, so the rules read it as at most its travel figure: GOD-152)
+    assert spaces["k1"]["more"]["space_common_path"]["figure"] >= math.hypot(15, 10.75) - 1e-3
+    assert spaces["k1"]["bounds"]["space_common_path"]["at_most"] >= spaces["k1"]["more"]["space_common_path"]["figure"]
 
 
 def test_the_corridor_part_has_no_dead_end_and_its_width(plain):

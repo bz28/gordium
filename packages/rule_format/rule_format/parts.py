@@ -424,11 +424,14 @@ def _rests_on(part, mine, shown) -> list[str]:
     """The words a part gives (`rests_on`: {measure: words}) for the measures this row reads that it has a value for:
     Gordium's reading the figure stands on and the requirement that must hold for it (the dwelling units counted on a
     story stand on 1016.2.1, a person's check shown in the same answer). Shown with the row, never hidden; it never
-    holds a pass (the requirement it rests on is checked, or flagged, on its own)."""
+    holds a pass (the requirement it rests on is checked, or flagged, on its own). A measure given as named readings
+    counts as one it has a value for, as in _confirm (review round 6 of #602: a story's two readings both failing, or
+    both passing, dropped its count's reading, to confirm)."""
     given = part.get("rests_on")
     if not isinstance(given, dict):
         return []
-    return [str(given[m]) for m in sorted(shown) if m in mine and m in given]
+    read = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+    return [str(given[m]) for m in sorted(shown) if (m in mine or m in read) and m in given]
 
 
 def _row(rule, result, part=None, within=None, reason=None, values=None, none=False, unknown=None) -> dict:
@@ -644,7 +647,15 @@ def _combinations(rule: dict, part: dict, own: set, mine: dict):
 # ACCESSORY_AREA_QUESTION), in an architect's words: the question as its own list names it (the open questions of
 # docs/decisions/2026-11-20_route_measurement.md, by number) and what each answer means. A test checks every tag the
 # measuring gives is here; a tag that isn't is still said in words, never as "tag = answer".
+# `asks: False`: no question for the architects, only the two ends the measuring gives, said in the row's words (a
+# door's occupants, a story's net area): where the row also waits on a measure, that measure's card is the one to act
+# on and these give none (design_checker/panel_data.py causes; #596's review round 1, kept beside GOD-140 in chain D)
 READING_QUESTIONS = {
+    "space_ratio_area_served": {
+        "question": "whether the area a room's exit access doorways serve takes in the rooms whose way out may pass "
+                    "through it (BCNYS 1007.1.1's diagonal)",
+        "answers": {"room_alone": "the room's own area only", "with_rooms_passing_through":
+                    "the room with the rooms whose way out may pass through it"}},
     "door_ends_dead_end": {
         "question": "whether a door into a room with another way out ends a dead end", "number": 7,
         "answers": {"with_door": "the door ends the dead end", "without_door": "the door doesn't end it"}},
@@ -653,20 +664,79 @@ READING_QUESTIONS = {
                     "is the gaps added or the narrowest gap", "number": 13,
         "answers": {"gaps_added": "the gaps across the dead end are added",
                     "narrower_gap": "the narrowest gap across the dead end counts"}},
+    # researched 2026-12-21 (docs/research/2026-12-21_floor_area_readings.md §2): the inside face, Gordium's reading
+    # (`reading`), shown to confirm with its source, the other answer's figure beside it (`shows`)
     "story_area_face": {
         "question": "whether a story's area is measured inside its exterior walls or to their outer faces",
         "number": 3,
+        "reading": "inside",
+        "source": "ICC's commentary on 202 AREA, BUILDING, within the inside surface of the exterior walls, and "
+                  "Oregon's interpretation 05-02",
+        "shows": {"measure": "story_building_area", "words": "{v} sq ft"},
         "answers": {"inside": "the story's area is measured inside its walls",
                     "outer_faces": "the story's area is measured to the walls' outer faces"}},
+    # a room's own occupant load under a gross factor (design_checker/occupant_load.py QUESTION): its own area,
+    # Gordium's reading (research note §1b), or grossed up by its share of the story's corridors, stairs and walls
+    # (or 1004.5.1's increase where the building doesn't rule it out)
+    "occupant_load_area": {
+        "question": "whether a room's occupant load is counted on its own area or grossed up by a share of the "
+                    "story's corridors, stairs and walls",
+        "reading": "room_area",
+        "source": "1004.5's floor area under consideration is the room's, 1004.2 adds to it only those who leave "
+                  "through it, and practice counts each room or apartment at its own area",
+        "shows": {"measure": "space_occupant_load", "words": "{v} occupants"},
+        "answers": {"room_area": "the room's own area",
+                    "grossed_up_or_increased": "its area grossed up by its share of the story's corridors, stairs and "
+                                               "walls"}},
+    # a story's occupant load with net-factor rooms beside a gross use (occupant_load._give_story, research note §1a,
+    # class B): 1004.3 doesn't say who gets the net rooms' walls or a shared corridor, so Gordium counts them at the
+    # gross factor, never fewer people than the law's: a reading to confirm, one answer (it holds no pass)
+    "story_occupant_load_count": {
+        "question": "how a story's occupants are counted where rooms with a net factor sit beside a gross use",
+        "reading": "rest_at_gross",
+        "source": "docs/research/2026-12-21_floor_area_readings.md §1a: 1004.3 doesn't say who gets the net rooms' "
+                  "walls or a shared corridor; counted at the gross factor, never fewer people than the law's",
+        "shows": {"measure": "story_occupant_load", "words": "{v} occupants"},
+        "answers": {"rest_at_gross": "each net-factor room at its own area, everything else on the story (their walls "
+                                     "and the corridors included) at the gross factor"}},
+    # a story's occupant load with two gross factors sharing its corridors (occupant_load._give_story, research note
+    # §1c, class C with a safe default): how they share it isn't said, so the denser factor takes it all
+    "story_occupant_load_two_gross": {
+        "question": "how a story's corridors, stairs and walls are shared between two gross uses at different factors",
+        "reading": "denser_factor",
+        "source": "docs/research/2026-12-21_floor_area_readings.md §1c: how two gross factors share the area outside "
+                  "the rooms isn't said; counted at the denser factor, never fewer people than any split gives",
+        "shows": {"measure": "story_occupant_load", "words": "{v} occupants"},
+        "answers": {"denser_factor": "every room at its own area, the area outside them at the denser of the gross "
+                                     "factors"}},
+    # a story's occupant load (occupant_load._give_story): the law's count, or 1004.5.1's increase, which the building
+    # doesn't state it doesn't take (Gordium: Occupant load increased): a fact to state, not a reading of the law
+    "occupant_load_increase": {
+        "question": "whether the design takes 1004.5.1's increased occupant load (up to one occupant per 7 sq ft)",
+        "unstated": True,
+        "fact": "occupant_load_increased",      # the building fact that answers it (Gordium: Occupant load increased)
+        "shows": {"measure": ("story_occupant_load", "space_occupant_load"), "words": "{v} occupants"},
+        "answers": {"as_table": "the occupants as Table 1004.5 counts them",
+                    "increased": "1004.5.1's increase taken"}},
+    # the same two readings where the building states the design takes the increase: its own load, at most one per
+    # 7 sq ft, isn't given (a person's review, never the fact asked again: review round 2 of #602)
+    "occupant_load_increase_taken": {
+        "question": "the design's occupant load under 1004.5.1's increase, which the building states it takes",
+        "taken": True,
+        "shows": {"measure": ("story_occupant_load", "space_occupant_load"), "words": "{v} occupants"},
+        "answers": {"as_table": "the occupants as Table 1004.5 counts them",
+                    "increased": "at most one occupant per 7 sq ft"}},
     # a door's occupant load (design_checker/occupant_load.py _door_value): no question for the architects, the two
     # ends of what the rooms (and other stories) may bring, said in words, never as tags (GOD-19, the live eval)
     "door_occupants_served": {
+        "asks": False,
         "question": "how many of the rooms whose way out may pass the door use it",
         "shows": {"measure": "moe_door_occupant_load", "words": "{v} occupants",
                   "down": ("rooms_that_must_pass",)},
         "answers": {"rooms_that_must_pass": "only the rooms whose every way out passes the door use it, at their least",
                     "rooms_that_may_pass": "every room whose way out may pass the door uses it, at their most"}},
     "door_occupants_with_other_stories": {
+        "asks": False,
         "question": "how many people, of the door's own story and of the stories above or below that may come down "
                     "or up to it, use the door",
         "shows": {"measure": "moe_door_occupant_load", "words": "{v} occupants",
@@ -675,9 +745,19 @@ READING_QUESTIONS = {
                                        "their least, and no one from another story",
                     "with_other_stories_most": "every room of its story that may pass it uses it, at their most, with "
                                                "the people of the other stories that may come to it"}},
+    # a story's net floor area (model_measurement/routes/areas.py net_floor_area, GOD-129): no question for the
+    # architects, the least (none) and the most its rooms give, said in words
+    "net_area_rooms": {
+        "asks": False,
+        "question": "which of the story's rooms are its net floor area (202 FLOOR AREA, NET: the actual occupied area)",
+        "shows": {"measure": "story_net_floor_area", "words": "{v} sf net", "down": ("none_proved",)},
+        "answers": {"none_proved": "none of the story's area is proved occupied (a room may hold a closet, a toilet or "
+                                   "a mechanical space), at the least",
+                    "every_area_that_may_be_occupied": "every area that may be occupied counts, at the most"}},
     # a room others pass through (design_checker/occupant_load.py _passed_loads, GOD-130): its cumulative load's two
     # ends, said in words, no question for the architects
     "room_occupants_passing": {
+        "asks": False,
         "question": "how many of the rooms whose way out may pass through the room use it",
         "shows": {"measure": "space_occupant_load", "words": "{v} occupants", "down": ("rooms_that_must_pass",)},
         "answers": {"rooms_that_must_pass": "itself and the rooms whose every way out passes through it, at their least",
@@ -715,31 +795,64 @@ def _answer_words_of(answer: dict, values: dict | None = None) -> str:
     that `shows` its figure (a door's occupant load, GOD-19's live eval: the pane named the readings but never their
     numbers) says it after the answer, from `values` (the reading's measures): the least rounded down, the most up,
     so a figure never reads kinder than it is."""
-    said = []
+    said, figures = [], []
     for tag, value in answer.items():
         q = READING_QUESTIONS.get(tag, {})
         words = q.get("answers", {}).get(value) or f"the answer to “{_plain(tag)}” is “{_plain(value)}”"
         shows = q.get("shows")
-        got = (values or {}).get(shows["measure"]) if shows else None
+        got, measure = None, None
+        for m in ((shows["measure"],) if shows and isinstance(shows["measure"], str) else
+                  (shows["measure"] if shows else ())):
+            if got is None and (values or {}).get(m) is not None:
+                got, measure = values[m], m
+        figure = None
         if isinstance(got, (int, float)) and not isinstance(got, bool):
             down = value in shows.get("down", ())
             v = math.floor(got * 10 + 1e-9) / 10 if down else math.ceil(got * 10 - 1e-9) / 10
-            words += ": " + shows["words"].format(v=f"{v:,.1f}")
+            figure = (measure, ": " + shows["words"].format(v=f"{v:,.1f}"))
         said.append(words)
-    return " and ".join(said)
+        figures.append(figure)
+    shown = [f for f in figures if f is not None]
+    if len(shown) > 1 and len({m for m, _ in shown}) == 1:
+        # two questions naming one figure (a gross room's own area and the increase, GOD-140): the figure is the
+        # pair's, said once after both answers, never after each (review round 4 of #602: it read as the own area's)
+        return " and ".join(said) + shown[0][1]
+    return " and ".join(w + (f[1] if f else "") for w, f in zip(said, figures))
+
+
+# What a question researched to Gordium's reading (READING_QUESTIONS `reading`) is said as, in place of "is an open
+# question", and a fact the building doesn't state (`unstated`): is_reading_words knows each
+TO_CONFIRM = "Gordium's reading, to confirm"
+NOT_STATED = "isn't stated"
+NOT_GIVEN = "isn't given"           # a stated design choice whose figure the building doesn't give (`taken`)
 
 
 def question_words(tags) -> str:
     """The open questions named by these tags, in words with their numbers: "whether a door into a room with another
-    way out ends a dead end is an open question (question 7)"."""
+    way out ends a dead end is an open question (question 7)". A question researched to Gordium's reading says that
+    reading, to confirm, with its source (docs/research/2026-12-21_floor_area_readings.md), and a fact the building
+    doesn't state says so: neither is an open question of the law."""
     tags = list(dict.fromkeys(tags))
-    asked = [READING_QUESTIONS.get(t, {}).get("question") or f"“{_plain(t)}”" for t in tags]
-    numbers = list(dict.fromkeys(str(READING_QUESTIONS[t]["number"]) for t in tags
-                                 if t in READING_QUESTIONS and "number" in READING_QUESTIONS[t]))
-    which = " and ".join(asked) + (" is an open question" if len(asked) == 1 else " are open questions")
-    if numbers:
-        which += f" (question{'s' if len(numbers) > 1 else ''} {' and '.join(numbers)})"
-    return which
+    q = lambda t: READING_QUESTIONS.get(t, {})   # noqa: E731
+    out = []
+    read = [t for t in tags if q(t).get("reading") in (q(t).get("answers") or {})]
+    unstated = [t for t in tags if t not in read and q(t).get("unstated")]
+    taken = [t for t in tags if t not in read and t not in unstated and q(t).get("taken")]
+    open_ = [t for t in tags if t not in read and t not in unstated and t not in taken]
+    if open_:                                    # the law's open questions first, as before
+        asked = [q(t).get("question") or f"“{_plain(t)}”" for t in open_]
+        numbers = list(dict.fromkeys(str(q(t)["number"]) for t in open_ if "number" in q(t)))
+        which = " and ".join(asked) + (" is an open question" if len(asked) == 1 else " are open questions")
+        if numbers:
+            which += f" (question{'s' if len(numbers) > 1 else ''} {' and '.join(numbers)})"
+        out.append(which)
+    for t in read:
+        out.append(f"{q(t)['question']}: {TO_CONFIRM}, {q(t)['answers'][q(t)['reading']]} ({q(t)['source']})")
+    for t in unstated:
+        out.append(f"{q(t)['question']} {NOT_STATED}")
+    for t in taken:
+        out.append(f"{q(t)['question']}, {NOT_GIVEN}")
+    return "; ".join(out)
 
 
 def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown: dict | None = None,
@@ -768,7 +881,8 @@ def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown:
 
 def is_reading_words(text) -> bool:
     """Whether a row's reason is reading_words' (a mixed result under an open question's readings)."""
-    return isinstance(text, str) and "open question" in text and any(u in text for u in _UNDER)
+    return isinstance(text, str) and any(w in text for w in ("open question", TO_CONFIRM, NOT_STATED, NOT_GIVEN)) and \
+        any(u in text for u in _UNDER)
 
 
 def _under_readings(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:

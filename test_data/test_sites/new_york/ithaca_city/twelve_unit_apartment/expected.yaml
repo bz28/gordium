@@ -34,8 +34,9 @@ hand_work:
     Level 3: {apart: 36.8750, ratio: 0.39124}   # (41.75 - 1.2292) - 3.6458 = 40.5208 - 3.6458
     # Level 1: three exits (the west and east entrances at the corridor's ends, and Stair 1's door into its
     # enclosure, which has its own door outside); the entrances are 73 ft apart (x -0.25 to 72.75), 0.775 of the
-    # diagonal: two exits are required (the story holds under 500), so 1007.1.1 asks two of them to be a third of it
-    # apart, which these are
+    # diagonal: Table 1006.3.3 asks two (the story holds under 500) unless 1006.3.4 permits one (Table 1006.3.4(1) may
+    # here: 4 units, 13R, escape openings; the citation audit, GOD-156); either way two of them are a third of it
+    # apart, so 1007.1.1's truth stands
     Level 1: {apart: 73.0, ratio: 0.7745}
   # 1020.5: Levels 2 and 3, the corridor runs on past Stair 2's door to its east end (x 72.5): 72.5 - 41.75 = 30.75
   # from the door's middle (the figure Gordium measures, and the one used here), 29.35 from its clear opening's far
@@ -92,12 +93,14 @@ results:
     gordium: {needs_review: 3}
     why: "Levels 2 and 3's travel is withheld while Stair 2 isn't traced (1028.2 exception 1, not credited yet: the eval's UNTRACED_NOTE); Level 1's, Stair 1 traced since the 2026-12-21 re-save, isn't measured on its own account: behind each stair's landing a 3 in slot runs down to the floor, closed in by the landing and the walls, which no walk reaches (the route code's walk_shut)"
   general.bc_1020_5_dead_end_other_groups:
+    # Planted as a 1020.5 violation (30.75 ft past Stair 2's door). The citation audit (GOD-156, 2026-12-21) found 1020.5
+    # doesn't bind here: it limits dead ends only "where more than one exit or exit access doorway is required", and with
+    # 4 dwelling units a story, three stories, NFPA 13R (903.3.1.2), escape openings in every bedroom and about 60 ft of
+    # travel, Table 1006.3.4(1) and its note a permit a single exit. So no dead end here has a limit; Gordium can't rule
+    # out the single exit's conditions, so it says needs review (never a fail or a pass) once the stairs trace too.
     truth: complies
-    except:                          # PLANTED: 30.75 ft past Stair 2's door (each corridor's east dead end; its west one, 2.25 ft, complies)
-      "(C-2)": does_not_comply       # CORRIDOR (C-2), by name (a rebuild gives every element a new id)
-      "(C-3)": does_not_comply       # CORRIDOR (C-3)
     gordium: {pass: 1, needs_review: 2}
-    why: "Level 1's corridor C-1 has no dead end past its doors to Stair 1 and the entrances (traced since the 2026-12-21 re-save: D22 marked) and passes; Levels 2 and 3's corridors end at Stair 2's door, and Stair 2 empties into corridor C-1 (1028.2 exception 1, not credited yet), so their dead ends aren't worked out (an untraced stair's door ends none): one row a corridor, never a pass; the planted 30.75 ft dead ends fail again, and the west ends' rows (2.25 ft) come back, once Stair 2 traces (the eval's UNTRACED_NOTE; fail 2, pass 3 before merge train 2)"
+    why: "Level 1's corridor C-1 has no dead end past its doors to Stair 1 and the entrances (traced since the 2026-12-21 re-save: D22 marked) and passes; Levels 2 and 3's corridors end at Stair 2's door, and Stair 2 empties into corridor C-1 (1028.2 exception 1, not credited yet), so their dead ends aren't worked out (an untraced stair's door ends none): one row a corridor, never a pass; the 30.75 ft dead ends need review (1020.5 binds only where more than one exit is required, and a single exit may be allowed here: GOD-156), and the west ends' rows (2.25 ft) come back, once Stair 2 traces (the eval's UNTRACED_NOTE; fail 2, pass 3 before merge train 2)"
   general.bc_table_1006_2_1_r2:
     truth: complies                  # every space: 5 or fewer occupants, its common path about 45 ft or less
     gordium: {pass: 5, needs_review: 52}
@@ -242,9 +245,8 @@ planted:
     "202-1": {hand_worked: 45.1, gordium: 45.54}
     "302-1": {hand_worked: 45.1, gordium: 45.61}
   fails:                             # each planted mistake, caught
-    # (the two dead ends need review, never a pass, until the stairs are traced: the eval's UNTRACED_NOTE, merge train 2)
-    - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-2)", figure: {corridor_dead_end_length: 30.75}}
-    - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-3)", figure: {corridor_dead_end_length: 30.75}}
+    # (the planted 30.75 ft dead ends are no longer here: 1020.5 doesn't bind on these stories, whose Table 1006.3.4(1)
+    # allows a single exit; results' general.bc_1020_5_dead_end_other_groups says why, the citation audit, GOD-156)
     - {rule: general.bc_1010_1_1_door_width, part: "(D47)", figure: {moe_door_clear_width: 29.5}}
     - {rule: general.bc_1011_5_2_riser_height, part: '7.5" x 11" (twelve-unit) (run 1 of 2)', figure: {stair_riser_height: 7.5}}
     - {rule: general.bc_1011_5_2_riser_height, part: '7.5" x 11" (twelve-unit) (run 2 of 2)', figure: {stair_riser_height: 7.5}}

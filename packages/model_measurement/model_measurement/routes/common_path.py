@@ -541,14 +541,48 @@ def at_point(routes: StoryRoutes, point) -> CommonPath:
     return _at_point(routes, point, drawn=True)
 
 
+def _tied_in(routes: StoryRoutes, p, exit_id, room) -> Tied:
+    """`tied` for a start in this one room only (a point on the line between rooms, `_at_point`): the union of every
+    tied route from p as a start in that room, as `routes.tied` works each of the point's rooms."""
+    at = _show(p)
+    wanted = routes._wanted([exit_id])
+    dist, _, _ = routes._chain(wanted)
+    routes._check_start(room, p, at)
+    got = routes._tied_from_room(room, p, wanted, dist, at)
+    if got is None:
+        raise routes._no_route(p, at, [exit_id], wanted, room)
+    return got
+
+
 def _at_point(routes: StoryRoutes, point, drawn: bool) -> CommonPath:
     """`at_point`; with drawn False, without the two routes through the point where they part (`routes` left
-    empty), for the story's figure, which reads the length alone: the same length, worked the same way."""
+    empty), for the story's figure, which reads the length alone: the same length, worked the same way.
+
+    A point on the line between rooms (in two rooms or more): each room's own common path, from a start in that room
+    alone, and the greatest of them (the cautious side), as `paths.travel` takes the greatest of each room's travel
+    distance. Each room's is never longer than its own travel distance (its routes to the exits it reaches, never past
+    the nearer), so the point's is never longer than its travel distance, which the travel figure bounds (GOD-152's
+    proof). Worked across the rooms at once (each exit's tied routes taken from whichever room's are longer, an exit
+    one room can't reach dropped for both), it could be: review of #606, a point in two rooms with a common path of
+    57.90 ft and a travel distance of 23.95 ft (the routes from one room to the exit the other room can't reach)."""
     p = (float(point[0]), float(point[1]))
+    rooms = routes.rooms_at(p)
+    if len(rooms) < 2:
+        return _at_point_in(routes, p, drawn, None)
+    best = None
+    for room in rooms:                                   # every room's stop is raised (a start in either may need it)
+        got = _at_point_in(routes, p, drawn, room)
+        if best is None or got.length > best.length:
+            best = got
+    return best
+
+
+def _at_point_in(routes: StoryRoutes, p, drawn: bool, room) -> CommonPath:
+    """`_at_point` from a start in this room alone (room None: in the point's only room, or none)."""
     unions, first = {}, None
     for e in sorted(routes.exits):
         try:
-            unions[e] = tied(routes, p, e)
+            unions[e] = tied(routes, p, e) if room is None else _tied_in(routes, p, e, room)
         except Stop as s:
             if s.key not in UNREACHED:
                 raise
