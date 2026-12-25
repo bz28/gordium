@@ -50,6 +50,7 @@ internal static class GradeMarkers
         var doc = ui.Document;
         var placed = new List<string>();
         var filter = new GroundOnly();
+        var checkedModel = PhasesAndOptions(doc);
         using var group = new TransactionGroup(doc, SpotGrades.UndoName(kind, 1));
         group.Start();
         ResultsPane.Picking(true, SpotGrades.PickCard(kind));
@@ -69,6 +70,14 @@ internal static class GradeMarkers
                 if (picked?.GlobalPoint is not { } at)
                 {
                     ResultsPane.Say(SpotGrades.NoPoint);
+                    continue;
+                }
+                // never ground a regrading demolished, nor ground in an option the check doesn't read (review round 4: a
+                // view showing demolished elements lets a click land on the existing Toposolid)
+                if (doc.GetElement(picked) is { } on
+                    && !SpotGrades.Clickable(checkedModel, RevitRead.Id(on.DemolishedPhaseId), RevitRead.Id(on.DesignOption?.Id)))
+                {
+                    ResultsPane.Say(SpotGrades.NotChecked);
                     continue;
                 }
                 // the point is on the face clicked: a side, a section's cut face or an underside gives one below the
@@ -143,13 +152,15 @@ internal static class GradeMarkers
             if (kind is { } k)
                 markers.Add((k, RevitRead.Id(ds.DemolishedPhaseId), RevitRead.Id(ds.DesignOption?.Id)));
         }
-        var model = new RevitModel
-        {
-            Document = doc.Title,
-            Phases = doc.Phases.Cast<Phase>().Select(p => RevitRead.Id(p.Id)!).ToList(),
-            OptionSets = RevitRead.OptionSets(doc),
-            ActiveOption = RevitRead.Id(DesignOption.GetActiveDesignOptionId(doc)),
-        };
-        return SpotGrades.Count(model, markers);
+        return SpotGrades.Count(PhasesAndOptions(doc), markers);
     }
+
+    /// <summary>The document's phases and design options, all the reader's rule (SiteReader.InDesignChecked) needs.</summary>
+    private static RevitModel PhasesAndOptions(Document doc) => new()
+    {
+        Document = doc.Title,
+        Phases = doc.Phases.Cast<Phase>().Select(p => RevitRead.Id(p.Id)!).ToList(),
+        OptionSets = RevitRead.OptionSets(doc),
+        ActiveOption = RevitRead.Id(DesignOption.GetActiveDesignOptionId(doc)),
+    };
 }

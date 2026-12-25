@@ -80,7 +80,7 @@ public static class SpotGrades
         // measure.ground_not_finished), so their row never says a count settles it (review round 1)
         var said = kind == SpotKind.Plain
             ? (n == 0 ? "None placed yet" : $"{N(n)} placed") + PlainNote
-            : n == 0 ? "None placed yet: height and stories need review until there is one at each wall"
+            : n == 0 ? "None placed yet: height and stories need review until they surround the building"
                      : $"{N(n)} placed";
         var m = counts.Of(other);
         return m == 0 ? said : $"{said}. {N(m)} {Noun(other, m)} also placed, not read with {GroundWord(kind)}";
@@ -126,9 +126,10 @@ public static class SpotGrades
         kind == SpotKind.Plain ? "Click the ground at each wall" : "Click the finished ground at each wall";
 
     /// <summary>The picking card's words under its title.</summary>
-    public const string PickWords = "On the top of a Toposolid just outside the building, in a plan or 3D view: each click places a " +
-                                    "marker at the ground's elevation, within 2 ft of a wall. Place at least one beside every wall. " +
-                                    "Floors, decks and patios aren't the ground: click outside the building, never under it.";
+    public const string PickWords = "On the top of a Toposolid, in a plan or 3D view: each click places a marker at the ground's " +
+                                    "elevation. Place them around the building: one beyond each corner, at least 6 ft out both ways " +
+                                    "(the Building Code's height reads the ground 6 ft out), and one within 2 ft of each wall " +
+                                    "(Ithaca zoning reads those). Floors, decks and patios aren't the ground; click outside the building.";
 
     /// <summary>The picking card's last line.</summary>
     public const string PickEsc = "Esc or Done ends placing. The spot grades placed stay: one Undo in Revit removes them.";
@@ -151,6 +152,18 @@ public static class SpotGrades
     /// <summary>A click on something that isn't ground (the pick's filter lets only these through, so this is said only
     /// where Revit gave no point).</summary>
     public const string NoPoint = "Revit gave no point or surface there: click the top of a Toposolid, in a plan or 3D view.";
+
+    /// <summary>A click on ground demolished in a phase, or in a design option the check doesn't read: the existing
+    /// ground a regrading replaced, never the finished ground (review round 4).</summary>
+    public const string NotChecked = "That ground is demolished in a phase, or in a design option the check doesn't read: click the finished ground (Tab picks the surface under it).";
+
+    /// <summary>Whether ground demolished in <paramref name="phaseDemolished"/> and in <paramref name="designOption"/> may
+    /// be clicked: only what the check reads (SiteReader.InDesignChecked, as <see cref="Count"/>).</summary>
+    public static bool Clickable(RevitModel model, string? phaseDemolished, string? designOption)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return SiteReader.InDesignChecked(model, phaseDemolished, designOption);
+    }
 
     /// <summary>A click on a side, cut or underside face (its point below the ground's top): refused, never placed low.</summary>
     public const string NotTheTop = "That click was on a side or cut face, below the ground's top: click the top surface, in a plan or 3D view.";
