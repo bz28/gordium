@@ -1746,6 +1746,13 @@ def spawn_options(os_name, subprocess_module):
     return {"creationflags": CREATE_NO_WINDOW, "startupinfo": info}
 
 
+def start_hidden(args, subprocess_module, os_name, **kw):
+    """Start a process (not waited for) with spawn_options: no console window on Windows. For Python under apps/
+    outside the Rhino plugin that must start one (the Revit tests' stand-in worker), as gordium_ui.spawn does in the
+    plugin: the console-window guard (test_check) allows no other launch in apps/."""
+    return subprocess_module.Popen(args, **{**kw, **spawn_options(os_name, subprocess_module)})
+
+
 def open_command(os_name, target):
     """How a file or link is opened with the computer's own app: ("startfile", target) on Windows (os.startfile:
     `open` is macOS's), ("run", ["open", target]) on macOS."""

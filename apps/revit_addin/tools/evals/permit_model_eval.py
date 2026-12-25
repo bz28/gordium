@@ -79,7 +79,17 @@ def check_request(slug: str, trial: Path, which: str) -> dict:
 def entries(log: Path, offset: int = 0):
     """Each line of the trial log from byte `offset` on: an offset at a line's start (the log's size before a request,
     as the runbook takes it) keeps that line; one inside a line skips the rest of it (review round 1: the first line
-    was skipped either way, so a pass could be read from the next pass's line)."""
+    was skipped either way, so a pass could be read from the next pass's line). An offset past the log's end means it
+    rolled over since (the add-in keeps it under a cap, the file before it as results.previous.jsonl: GOD-187): the
+    previous file is read from the offset, then the whole log."""
+    previous = log.with_name(log.stem + ".previous" + log.suffix)
+    if offset > log.stat().st_size and previous.is_file():
+        yield from _lines(previous, offset)
+        offset = 0
+    yield from _lines(log, offset)
+
+
+def _lines(log: Path, offset: int):
     with log.open("rb") as f:
         if offset:
             f.seek(offset - 1)
@@ -286,7 +296,14 @@ def record(entry: dict, which: str, out: Path, replay=None) -> dict:
     checker (`replay`, the worker's answer) to the answer Revit got: a replay that differs writes nothing (review
     rounds 3 and 4)."""
     request = recorded_request(entry)
-    sent = json.loads(entry["answer"]) if isinstance(entry.get("answer"), str) else entry.get("answer")
+    # the log's answer, read one way (GOD-187); imported here, after the own-checkout guard ran, never at the top: a
+    # copy of this script run from another checkout stops with the guard's words, not a missing sibling (GOD-185)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from compare_check_result import BadResult, logged_answer
+    try:
+        sent = logged_answer(entry)                     # its answer file, or the answer in the line (GOD-187)
+    except BadResult as e:
+        raise SystemExit(str(e)) from None
     if not isinstance(sent, dict):
         raise SystemExit("the check_project line holds no answer to compare the replay with")
     from design_checker.recorders import refuse_dropped
