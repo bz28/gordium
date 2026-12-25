@@ -2259,10 +2259,12 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
     if existing and out.get("floors"):
         out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
                             "No regrading near the house (or set the finished ground)")
-    if unstated and out.get("floors"):
+    if unstated and out.get("floors"):              # the words follow where the ground came from, as the stop's
         out["notes"].append("drawn on ground not stated as finished: Gordium can't tell these spot grades are the "
                             "finished ground, and the add-in can't place finished spot grades yet, so building height "
-                            "and stories need review")
+                            "and stories need review" if facts.get("grade_from") == "spot" else
+                            "drawn on ground not stated as finished: Gordium can't tell this ground is the finished "
+                            "ground, so building height and stories need review")
     out["preview"] = _start_preview(out, measured)
     if unsafe_flat and out.get("floors"):
         out["notes"].append("drawn as if the ground were flat, at the lot's level: building height and stories need "

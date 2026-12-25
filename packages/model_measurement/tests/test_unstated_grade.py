@@ -30,8 +30,21 @@ def test_spots_not_stated_finished_leave_height_and_stories_to_review(tall, sour
     m = measure(site(RECT, box(10, 25, 35, 65, 0, tall)), {**FACTS, **SPOT_GROUND, **source})
     for name in ("building_height", "stories"):
         assert m[name]["value"] is None and not m[name].get("readings"), (name, m[name])
-        assert m[name]["reason"] == stop("spots_not_finished"), m[name]["reason"]
+        # the words follow the source: Revit's plain spot grades name the add-in; terrain or no source don't
+        want = "spots_not_finished" if source.get("grade_from") == "spot" else "ground_not_stated_finished"
+        assert m[name]["reason"] == stop(want), m[name]["reason"]
     assert m["building_height"]["measured_as_is"] == pytest.approx(tall)     # shown, never deciding
+
+
+def test_the_words_for_ground_not_from_spot_grades_name_no_spot_grades_or_add_in():
+    """Round 5: terrain, or ground whose source a facts file or the API doesn't say, isn't spot grades, and no
+    add-in drew it: its words say only that Gordium can't tell it is the finished ground."""
+    words = stop("ground_not_stated_finished")
+    assert "Gordium can't tell this ground is the finished ground, so height and stories need review" in words
+    assert "spot grades are" not in words and "add-in" not in words
+    spots = stop("spots_not_finished")
+    assert "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot " \
+           "grades yet, so height and stories need review" in spots
 
 
 @pytest.mark.parametrize("finished", [{"grade_from": "finished_spots"}, {"grade_from": "spot", "grade_is": "finished"},

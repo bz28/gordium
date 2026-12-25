@@ -220,7 +220,10 @@ Every reason the code gives today comes from the table:
   finished (spot grades or terrain as it is); the code's grade plane is finished ground level (§325-3): Gordium can't tell
   these spot grades are the finished ground, and the add-in can't place finished spot grades yet, so height and
   stories need review" (it says only what is true today: no Revit command places Gordium's finished spot grade
-  markers, a set of their own, not a word on the existing ones). Flat ground only assumed (the Rhino MVP's switch, `ground_assumed: flat`)
+  markers, a set of their own, not a word on the existing ones). Terrain, or ground whose source isn't said (facts
+  files, the API), the same way in words of its own: "measured from ground not stated as finished (terrain or ground
+  as it is); the code's grade plane is finished ground level (§325-3): Gordium can't tell this ground is the
+  finished ground, so height and stories need review". Flat ground only assumed (the Rhino MVP's switch, `ground_assumed: flat`)
   decides height and stories only where the address lookup's ground falls less than `FLAT_FALL_FT` (0.5 ft, the
   smallest fall its USGS lidar can tell from level ground; why, at `FLAT_FALL_FT` in measure.py): "the ground falls
   about <fall> ft across the lot, but Gordium assumes it flat: height is measured from the average ground level at

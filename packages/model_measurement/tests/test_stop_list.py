@@ -293,6 +293,9 @@ CASES = {
     # Revit's plain "Spot grades" (GOD-206): spots at the walls, grade_from spot, no grade_is
     "spots_not_finished": _plain(grade_points=[[22, 24, 0], [36, 45, 0], [22, 66, 0], [9, 45, 0]], grade_from="spot",
                                  ground_is_flat=None, grade_elevation=None),
+    # terrain not stated finished (a facts file or the API): the same, in words naming no spot grades
+    "ground_not_stated_finished": _plain(grade_points=[[22, 24, 0], [36, 45, 0], [22, 66, 0], [9, 45, 0]],
+                                         grade_from="terrain", ground_is_flat=None, grade_elevation=None),
     "flat_sloped": _plain(ground_assumed="flat", ground_fall=14.2),       # 106 Ithaca Rd's looked-up fall
     "flat_unknown": _plain(ground_assumed="flat"),                        # no lookup ground at all
     # the checker's margin (design_checker.check._flat_margin) gives this one: the record it builds, here directly

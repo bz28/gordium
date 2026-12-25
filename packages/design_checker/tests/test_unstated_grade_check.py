@@ -60,6 +60,11 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
     assert not any("place Gordium's" in n or "GOD-" in n for n in plain["notes"]), plain["notes"]
     stated = start(model, {**facts, "grade_from": "spot", "grade_is": "finished", "grade_points": spots})
     assert stated["floors"] and not any("not stated as finished" in n for n in stated["notes"]), stated["notes"]
+    # round 5: terrain through a facts file or the API: words of its own, naming no spot grades or add-in
+    terrain = start(model, {**facts, "grade_from": "terrain", "grade_points": spots})
+    said = [n for n in terrain["notes"] if "not stated as finished" in n]
+    assert said and all("can't tell this ground is the finished ground" in n and "add-in" not in n
+                        for n in said), terrain["notes"]
 
 
 MARKERS = "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot " \
