@@ -955,3 +955,56 @@ def test_the_rooms_beside_it_are_read_as_the_building_measures_them():
     [o] = got["parts"]["emergency_escape_opening"]
     assert o["may_be_within"] == {"kind": "sleeping_room", "ids": ["bed (sleeping room)"]}
     assert "within" not in o or o["within"] is None
+
+
+def test_each_place_the_doubt_is_narrowed_keeps_a_candidate_unmeasured_and_another_room_measured():
+    """GOD-220 review: the link (its escape-opening count) and the compliance count each leave the candidate unmeasured,
+    Bedroom F measured at none: each pinned alone, since 1031.2 needs review through either."""
+    rules, _ = _rules_by_id()
+    d = _two_bedrooms(room_candidates=["bed", "clo"])
+    p = egress._escape_openings(copy.deepcopy(d))["parts"]
+    escape_openings.link(p, d, list(rules.values()))
+    rooms = {s["id"]: s for s in p["sleeping_room"]}
+    bed, far = rooms["bed (sleeping room)"], rooms["far (sleeping room)"]
+    for key in ("sleeping_room_escape_openings", "sleeping_room_compliant_openings"):
+        assert key not in bed.get("measures", {}) and key in bed["not_measured"], key
+        assert far["measures"][key] == 0, key
+
+
+def test_a_house_bedrooms_r319_1_rows_follow_the_rooms_beside_the_window():
+    """GOD-220 review: the house path (parts.rows' doubt, R319.1): the candidate bedroom needs review, the far one has
+    none and fails; with no candidates both need review."""
+    from model_measurement.interior import measure
+    from rule_format import parts as part_rules
+    from rule_format.rulebook import Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state"
+    rule = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.r319_1_sleeping_room_escape_opening_operable"]
+    allowed = Context.for_jurisdiction(ny).allowed()
+
+    def outcomes(**opening):
+        p = measure(copy.deepcopy(_two_bedrooms(**opening)))["parts"]
+        got = {}
+        for r in part_rules.rows(rule, p, {}, allowed):
+            got.setdefault((r.get("within") or {}).get("id") or r.get("id"), set()).add(r["outcome"])
+        return got
+    narrowed = outcomes(room_candidates=["bed", "clo"])
+    assert narrowed["bed"] == {"needs_review"} and narrowed["far"] == {"fail"}
+    anywhere = outcomes()
+    assert anywhere["bed"] == {"needs_review"} and anywhere["far"] == {"needs_review"}
+
+
+def test_a_rooms_reason_quotes_only_the_windows_that_may_be_its():
+    """GOD-220 review: a window that may be only in rooms not slept in (the closet) is never quoted in Bedroom F's
+    reason; the one that may be Bedroom F's is."""
+    rules, _ = _rules_by_id()
+    d = _two_bedrooms(room_candidates=["clo"])
+    w2 = copy.deepcopy(d["openings"][0])
+    w2.update(id="w2", name="Window 2", room_candidates=["far"])
+    d["openings"].append(w2)
+    p = egress._escape_openings(copy.deepcopy(d))["parts"]
+    escape_openings.link(p, d, list(rules.values()))
+    far = {s["id"]: s for s in p["sleeping_room"]}["far (sleeping room)"]
+    why = far["not_measured"]["sleeping_room_escape_openings"]
+    assert "Window 2:" in why
+    assert d["openings"][0]["name"] + ":" not in why

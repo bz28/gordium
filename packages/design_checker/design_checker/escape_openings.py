@@ -176,7 +176,7 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
             # the host's words naming the rooms a window may be (GOD-202: its Revit room isn't the one beside it)
             said = [f"{o.get('name') or o.get('id')}: {o['more']['room_unsure']}" for o in openings
                     if isinstance(o, dict) and isinstance(o.get("more"), dict)
-                    and pid in (part_rules.may_be_within(o, KIND) or {pid})
+                    and ((near := part_rules.may_be_within(o, KIND)) is None or pid in near)
                     and isinstance(o["more"].get("room_unsure"), str) and o["more"]["room_unsure"].strip()]
             why["sleeping_room_escape_openings"] = WHY["opening_stray"] + "".join(f" ({s})" for s in said)
         elif isinstance(openings, list):
