@@ -194,9 +194,9 @@ public static class SpotGrades
     public const string NotChecked = "That ground is demolished in a phase, or in a design option the check doesn't read: click the finished ground, in a view of the phase checked that shows the option checked.";
 
     /// <summary>Placing refused while a design option is being edited: Revit puts what is drawn then into that option,
-    /// which the check reads only while it is edited, so the row's count would disagree once editing ends (review round
+    /// which the check reads only while it is the option checked, so the row's count could disagree once editing ends (review round
     /// 5). Markers belong to the main model.</summary>
-    public const string InOption = "Leave design option editing first (Manage, Design Options): spot grades placed now would go into that option, read only while it is edited.";
+    public const string InOption = "Leave design option editing first (Manage, Design Options): spot grades placed now would go into that option, and be read only while it is the option checked.";
 
     /// <summary>Whether ground demolished in <paramref name="phaseDemolished"/> and in <paramref name="designOption"/> may
     /// be clicked: only what the check reads (SiteReader.InDesignChecked, as <see cref="Count"/>).</summary>
@@ -210,7 +210,7 @@ public static class SpotGrades
     /// grounds of the design lie there (GroundReader.TwoAt), or null.</summary>
     public static string? TwoGrounds(RevitModel model, IReadOnlyList<GroundRecord>? grounds, double x, double y) =>
         GroundReader.TwoAt(model, grounds, new P2(x, y)) is { } why
-            ? $"Not placed: {why}. Demolish the ground that isn't finished (or set it in an earlier phase and demolish it), then click again."
+            ? $"Not placed: {why}. Demolish the ground that isn't finished, or make a pad on the terrain a subdivision of it (Toposolid, Subdivide), then click again."
             : null;
 
     /// <summary>A click on a side, cut or underside face (its point below the ground's top): refused, never placed low.</summary>
