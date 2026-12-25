@@ -104,11 +104,13 @@ public sealed class AccuracyWarningsTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8)
             .Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Contains("if (AccuracyWarnings.HowTo(line) is { } how)\n                words.Children.Add(", view, StringComparison.Ordinal);
-        // the mark says plain spot grades are today's ground, not the finished ground, and finished ones are read only where
-        // their markers already are (round 4, F14)
-        Assert.Contains("Spot grades are today's ground, not the finished ground the code measures from: Gordium can't tell whether they are finished. " +
-                        "Finished spot grades are read only where their markers are already in the model; the add-in can't place them yet.",
-                        Marks.GroundFrom.Description, StringComparison.Ordinal);
+        // the mark says plain spot grades are read as today's ground (Gordium can't tell whether they're finished), what
+        // choosing finished ones with none in the model gives, and blank's narrowed as the banner is (rounds 4-5, F14, F17-F19)
+        Assert.Equal("Which of Gordium's spot-grade markers give the ground: Spot grades or Finished spot grades. Spot grades are read as today's " +
+                     "ground: Gordium can't tell whether they are the finished ground the code measures from. The add-in can't place finished spot " +
+                     "grades yet, so where none are in the model, choosing them sends no ground (Grade: not set). Blank: no ground is sent, so " +
+                     "building height, and stories worked out from the ground, need review (a Toposolid isn't read for zoning yet).",
+                     Marks.GroundFrom.Description);
     }
 
     /// <summary>Ben, 2026-12-21: the sentence that the rules are drafts is said nowhere: not in Details, Setup, the saved

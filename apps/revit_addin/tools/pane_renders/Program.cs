@@ -4548,6 +4548,8 @@ internal static class Program
         Check(rows.Accuracy.Count == 0 ? accuracy is null
               : accuracy is not null && rows.Accuracy.All(l => FindAll<TextBlock>(accuracy).Any(t => TextOf(t) == l)),
               $"{tag}: the accuracy banner says the checker's lines ({string.Join(" | ", rows.Accuracy)})");
+        Check(accuracy is null || accuracy.ToolTip as string == AccuracyWarnings.TipOf(rows.Accuracy),
+              $"{tag}: the accuracy banner's hover names plain spot grades only where a line does ({accuracy?.ToolTip})");
         // GOD-121: every button counts rules, Architect review its rules in review that ask nothing to put in the model
         // (a call, an open question, the code's words to check), Needs input the rest in review, the two adding up
         var buttonCounts = PaneTree.Buttons(work);

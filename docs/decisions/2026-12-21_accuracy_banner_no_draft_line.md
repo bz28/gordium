@@ -12,13 +12,14 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
    grade from (`result.view.header`: `lot`, `grade`; `design_checker/present.py`'s `header`). The add-in never read them.
    Now a thin banner above the verdict, and a block at the head of the saved Summary (after "Not a permit…"), say them in
    the checker's own words, **only where they warn**: a lot from the tax map ("Lot lines: tax map, approximate
-   (±2'-0")"), a grade not set or assumed flat ("Grade: not set"). A surveyed lot and a grade read from the model's spot
-   grades show nothing (`AccuracyWarnings`); plain spot grades (the existing ground) are said. The Rhino commands beside them ("Pick survey lot lines…", "Set grade…") are
+   (±2'-0")"), a grade not set or assumed flat ("Grade: not set"). A surveyed lot and finished spot grades read from the
+   model show nothing (`AccuracyWarnings`); plain spot grades (the existing ground) are said. The Rhino commands beside them ("Pick survey lot lines…", "Set grade…") are
    never shown in Revit. In their place, under a plain spot grades line, the banner and the Summary say what it means
    in Revit: "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot
    grades yet, so building height, and stories worked out from the ground, need review." (`AccuracyWarnings.HowTo`;
    orchestrator rounds 2–4: only what the architect can do today, GOD-206's words (#683) narrowed for the banner, which
-   covers every book, since stories the architect states don't wait on the ground; a command that places finished spot
+   covers every book, since a count stated with Gordium: Stories above grade plane doesn't wait on the ground (zoning's
+   story count always does); a command that places finished spot
    grades is its own issue.)
 2. **The grade line is true of a Revit check.** The add-in sends the model's spot grades as the site description's
    grade, the measuring puts them in the facts the header reads, and the add-in never states which ground they are.

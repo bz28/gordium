@@ -390,9 +390,9 @@ public static class Marks
         "Gordium: Ground from", new("aa4ea7e3-5a41-48da-b6a8-979f3dfb3e5c"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.grade_from",
         "Which of Gordium's spot-grade markers give the ground: " + string.Join(" or ", GroundWords.Select(w => w.Word)) +
-        ". Spot grades are today's ground, not the finished ground the code measures from: Gordium can't tell whether they are finished. " +
-        "Finished spot grades are read only where their markers are already in the model; the add-in can't place them yet. " +
-        "Blank: no ground is sent, so building height and stories need review (a Toposolid isn't read for zoning yet).");
+        ". Spot grades are read as today's ground: Gordium can't tell whether they are the finished ground the code measures from. " +
+        "The add-in can't place finished spot grades yet, so where none are in the model, choosing them sends no ground (Grade: not set). " +
+        "Blank: no ground is sent, so building height, and stories worked out from the ground, need review (a Toposolid isn't read for zoning yet).");
 
     /// <summary>The number of stories the architect states for the whole building (<c>facts.stories</c>): optional,
     /// never required, a whole number 1 or more, sent as the architect's statement. The measuring keeps it only within
