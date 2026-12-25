@@ -86,7 +86,7 @@ internal sealed class CheckRun
     internal string Clear { get; private set; } = "";
 
     /// <summary>Whether <paramref name="doc"/> is the one the running check reads (its edits are counted).</summary>
-    internal static bool Reads(Document doc) => _last is { } r && Flow.IsCurrent(r.Ticket) && r.Doc.Equals(doc);
+    internal static bool Reads(Document doc) => _last is { } r && Flow.IsCurrent(r.Ticket) && Held.Is(r.Doc, doc);
 
     /// <summary>The architect's "Check now anyway" (the Setup form): sent with the facts that are set, each one
     /// missing making its rules need review; no Setup form and no street pick first.</summary>

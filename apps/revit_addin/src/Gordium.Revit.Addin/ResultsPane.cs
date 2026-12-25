@@ -358,7 +358,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         CheckProjectCommand.Kept.Changed(DocKeys.Of(doc));
         PaneExtras.ZoneDoubted(DocKeys.Of(doc));             // the ribbon's badge, Summary and Excel too
-        if (_view is not null && _checked is not null && doc.Equals(_checked))
+        if (_view is not null && Held.Is(_checked, doc))
             _view.MarkStale(StaleReason.ZoneDoubted);
     }
 
@@ -657,7 +657,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             // edit then); counted, it would begin the read again for ever
             if (CheckRun.Reads(doc) && !CheckRead.InSlice)
                 CheckRun.Flow.Edited();
-            if (_checked is not null && _view is not null && doc.Equals(_checked))
+            if (_view is not null && Held.Is(_checked, doc))
             {
                 _view.MarkStale();
                 SetupRun.Changed(doc);                       // the Setup form shown: its facts read again
@@ -674,14 +674,19 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         try
         {
+            SetupRun.Forget(e.Document);                      // the form's project let go with it, first (GOD-227)
             ReadCache.Forget(e.Document);                     // the project's last read let go with it (PR 3)
             CheckProjectCommand.Kept.Changed(DocKeys.Of(e.Document));   // its kept answer too
-            if (CheckRun.Reads(e.Document))
+            var checking = CheckRun.Reads(e.Document);
+            if (checking)
                 CheckRun.Cancel(CheckWords.Closed);           // the answer would be for a project no longer open
-            if (_checked is null || !e.Document.Equals(_checked))
+            if (!Held.LetGo(_checked, e.Document))
                 return;
+            var shown = Held.Is(_checked, e.Document);         // the results shown were this project's (not one closed before)
             _checked = null;
-            Failed(CheckFailures.Closed());
+            if (shown)
+                // "before the check finished" only while one ran for it; its results otherwise (GOD-227)
+                Failed(CheckFailures.OnClose(checking, results: _view?.HasResults == true));
         }
         catch (Exception x)       // never out of Revit's event
         {
