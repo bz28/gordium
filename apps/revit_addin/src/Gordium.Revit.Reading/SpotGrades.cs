@@ -153,17 +153,18 @@ public static class SpotGrades
     /// <summary>The status bar's words while Revit waits for a click.</summary>
     public static string Prompt(SpotKind kind) =>
         kind == SpotKind.Plain
-            ? "Click the Toposolid just outside a wall of the building to place a spot grade. Esc when done."
-            : "Click the finished Toposolid just outside a wall of the building to place a finished spot grade. Esc when done.";
+            ? "Click the Toposolid around the building to place a spot grade (the card says where). Esc when done."
+            : "Click the finished Toposolid around the building to place a finished spot grade (the card says where). Esc when done.";
 
     /// <summary>The picking card's title.</summary>
     public static string PickTitle(SpotKind kind) =>
-        kind == SpotKind.Plain ? "Click the ground at each wall" : "Click the finished ground at each wall";
+        kind == SpotKind.Plain ? "Click the ground around the building" : "Click the finished ground around the building";
 
     /// <summary>The picking card's words under its title.</summary>
     public const string PickWords = "On the top of a Toposolid, in a plan or 3D view: each click places a marker at the ground's " +
-                                    "elevation. Place them around the building: one beyond each corner, at least 6 ft out both ways " +
-                                    "(the Building Code's height reads the ground 6 ft out), and one within 2 ft of each wall " +
+                                    "elevation. Place them around the building: one beyond each corner, at least 6 ft out both ways from its " +
+                                    "outermost edge, roof overhangs and balconies included (the Building Code's height reads the " +
+                                    "ground 6 ft out), and one within 2 ft of each wall " +
                                     "(Ithaca zoning reads those). Floors, decks and patios aren't the ground; click outside the building.";
 
     /// <summary>The picking card's last line.</summary>
@@ -190,7 +191,12 @@ public static class SpotGrades
 
     /// <summary>A click on ground demolished in a phase, or in a design option the check doesn't read: the existing
     /// ground a regrading replaced, never the finished ground (review round 4).</summary>
-    public const string NotChecked = "That ground is demolished in a phase, or in a design option the check doesn't read: click the finished ground (Tab picks the surface under it).";
+    public const string NotChecked = "That ground is demolished in a phase, or in a design option the check doesn't read: click the finished ground, in a view of the phase checked that shows the option checked.";
+
+    /// <summary>Placing refused while a design option is being edited: Revit puts what is drawn then into that option,
+    /// which the check reads only while it is edited, so the row's count would disagree once editing ends (review round
+    /// 5). Markers belong to the main model.</summary>
+    public const string InOption = "Leave design option editing first (Manage, Design Options): spot grades placed now would go into that option, read only while it is edited.";
 
     /// <summary>Whether ground demolished in <paramref name="phaseDemolished"/> and in <paramref name="designOption"/> may
     /// be clicked: only what the check reads (SiteReader.InDesignChecked, as <see cref="Count"/>).</summary>
@@ -199,6 +205,13 @@ public static class SpotGrades
         ArgumentNullException.ThrowIfNull(model);
         return SiteReader.InDesignChecked(model, phaseDemolished, designOption);
     }
+
+    /// <summary>Why a click at (<paramref name="x"/>, <paramref name="y"/>) (internal coordinates) is refused because two
+    /// grounds of the design lie there (GroundReader.TwoAt), or null.</summary>
+    public static string? TwoGrounds(RevitModel model, IReadOnlyList<GroundRecord>? grounds, double x, double y) =>
+        GroundReader.TwoAt(model, grounds, new P2(x, y)) is { } why
+            ? $"Not placed: {why}. Demolish the ground that isn't finished (or set it in an earlier phase and demolish it), then click again."
+            : null;
 
     /// <summary>A click on a side, cut or underside face (its point below the ground's top): refused, never placed low.</summary>
     public const string NotTheTop = "That click was on a side or cut face, below the ground's top: click the top surface, in a plan or 3D view.";

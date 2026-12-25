@@ -2591,7 +2591,7 @@ internal static class RevitInterior
 
     /// <summary>Every <c>Toposolid</c> and every older <c>TopographySurface</c>, each as triangles; null when they
     /// couldn't be listed (then no ground is read).</summary>
-    private static List<GroundRecord>? GroundsOf(Document doc, List<string> diagnostics)
+    internal static List<GroundRecord>? GroundsOf(Document doc, List<string> diagnostics)
     {
         try
         {

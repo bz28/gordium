@@ -49,8 +49,9 @@ internal static class GradeMarkers
     {
         var doc = ui.Document;
         var placed = new List<string>();
-        var filter = new GroundOnly();
         var checkedModel = PhasesAndOptions(doc);
+        var filter = new GroundOnly(checkedModel);
+        List<GroundRecord>? grounds = null;     // read at the first click, once a session
         using var group = new TransactionGroup(doc, SpotGrades.UndoName(kind, 1));
         group.Start();
         ResultsPane.Picking(true, SpotGrades.PickCard(kind));
@@ -78,6 +79,13 @@ internal static class GradeMarkers
                     && !SpotGrades.Clickable(checkedModel, RevitRead.Id(on.DemolishedPhaseId), RevitRead.Id(on.DesignOption?.Id)))
                 {
                     ResultsPane.Say(SpotGrades.NotChecked);
+                    continue;
+                }
+                // never on one of two grounds of the design lying there at different heights (review round 5: a survey
+                // kept under a regrade is higher where the site is cut); the openings' reader refuses the same layout
+                if (SpotGrades.TwoGrounds(checkedModel, grounds ??= RevitInterior.GroundsOf(doc, []), at.X, at.Y) is { } two)
+                {
+                    ResultsPane.Say(two);
                     continue;
                 }
                 // the point is on the face clicked: a side, a section's cut face or an underside gives one below the
@@ -127,11 +135,14 @@ internal static class GradeMarkers
         return face.ComputeNormal(on.UVPoint).Normalize().Z;   // Toposolids, topography and floors: faces in the model's own coordinates
     }
 
-    /// <summary>Lets a pick land only on the ground (SpotGrades.Ground's categories).</summary>
-    private sealed class GroundOnly : ISelectionFilter
+    /// <summary>Lets a pick land only on the ground the check reads (SpotGrades.Ground's categories, never demolished
+    /// nor in an option left out: SpotGrades.Clickable), so Revit's click passes over the rest to what is under it
+    /// (review round 5); PlaceByPicks checks again after the pick.</summary>
+    private sealed class GroundOnly(RevitModel checkedModel) : ISelectionFilter
     {
         public bool AllowElement(Element elem) =>
-            elem.Category is { } c && SpotGrades.Ground.Contains(c.BuiltInCategory.ToString());
+            elem.Category is { } c && SpotGrades.Ground.Contains(c.BuiltInCategory.ToString())
+            && SpotGrades.Clickable(checkedModel, RevitRead.Id(elem.DemolishedPhaseId), RevitRead.Id(elem.DesignOption?.Id));
 
         public bool AllowReference(Reference reference, XYZ position) => true;
     }

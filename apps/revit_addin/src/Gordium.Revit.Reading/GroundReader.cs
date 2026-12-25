@@ -412,6 +412,27 @@ public static class GroundReader
         return (highest.Z, highest.T);
     }
 
+    /// <summary>Why a spot grade can't be placed at <paramref name="at"/> (internal coordinates), or null: two grounds of
+    /// the design checked lie there at different heights (a survey Toposolid kept under a regrade, higher where the site
+    /// is cut), so which is the finished ground isn't known, by <see cref="Top"/>'s own rule; or a ground of the design
+    /// couldn't be read where there are more than one, so whether another lies there isn't known (review round 5).</summary>
+    internal static string? TwoAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, P2 at)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (grounds is null)
+            return "the grounds of the model couldn't be listed, so whether two lie here isn't known";
+        var drawn = grounds.Where(g => SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption)).ToList();
+        if (drawn.Count < 2)
+            return null;
+        if (drawn.FirstOrDefault(g => g.Triangles is not { Count: > 0 }) is { } unread)
+            return $"the geometry of the ground {Named(unread)} couldn't be read, so whether another ground lies here isn't known";
+        var set = new Grounds();
+        foreach (var g in drawn)
+            set.Each.Add((g, g.Triangles!.Select(x => (x.A, x.B, x.C)).ToList()));
+        return Top(set, at, "where you clicked", out _, out var why) is null
+               && set.Each.Any(e => e.Triangles.Any(t => Height(t.A, t.B, t.C, at) is not null)) ? why : null;
+    }
+
     /// <summary>Whether <paramref name="host"/> is <paramref name="sub"/>'s host, or its host's, and so on.</summary>
     private static bool Hosts(Grounds set, GroundRecord host, GroundRecord sub)
     {
