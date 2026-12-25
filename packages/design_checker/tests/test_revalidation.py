@@ -501,8 +501,9 @@ def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again
     """ensure() puts each new certificate in place as it finishes, rewrites every book of a folder it publishes and
     looks again under the lock: a check in between (the certificate current, the quick look passing a same-time
     rewrite) must use none of them before the full read after the publish. Here a check runs inside the publish, once
-    the Residential Code's new certificate is in place: being re-validated, none of its rules used; and the zoning
-    district's, never stale here, refuses the check the same way (it may have been rewritten too)."""
+    the Residential Code's new certificate is in place: being re-validated, none of its rules used. The zoning
+    district's, never stale here and in a folder of its own, is written by no publish of this run, so it is used
+    (GOD-212: a law of another folder is never held back by one re-validating)."""
     zoning = [(f, b) for f, b in published.published_folders() if f == (REPO / ITHACA)]
     disk = _Disk(monkeypatch, tmp_path)
     assert zoning
@@ -514,10 +515,8 @@ def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again
         law = next(x for x in egress.laws(ITHACA)["laws"] if x["key"] == RESIDENTIAL)
         seen.update(rules=law["rules"], state=law["revalidation"], items=egress._law_items(
             {**law, "short": "Egress"}, None, {}, {}, [], {}))
-        try:
-            check_site(_site(), dict(FACTS), interior=house)
-        except ValueError as e:
-            seen["zoning"] = str(e)
+        seen["zoning"] = [revalidation.status(f, b, []) for f, b in zoning]
+        seen["report"] = check_site(_site(), dict(FACTS), interior=house)["view"]["items"]    # zoning not refused
         return notes
     monkeypatch.setattr(published, "ensure", ensure_then_check)
     disk.go.set()
@@ -526,8 +525,8 @@ def test_a_certificate_just_published_is_not_used_until_the_files_are_read_again
     assert seen["rules"] == [] and seen["state"] == {"state": revalidation.RUNNING, "why": [revalidation.JUST_PUBLISHED]}
     assert [i["name"] for i in seen["items"]] == ["Egress rules: being re-validated"]
     assert "missing or out of date" not in seen["items"][0]["reason"] and "new frozen copy" not in seen["items"][0]["reason"]
-    assert seen["zoning"].startswith("Rules being re-validated: the zoning rules (") and \
-        revalidation.JUST_PUBLISHED in seen["zoning"]
+    assert seen["zoning"] == [None] * len(zoning)                             # current, of another folder: used
+    assert seen["report"]
     assert revalidation.status(disk.folder, disk.book, []) is None             # after: used
     assert len(_mine(check_site(_site(), dict(FACTS), interior=house))) > 1
 
@@ -784,7 +783,7 @@ def test_the_watch_holds_every_file_of_the_law_a_certificate_counts_and_no_rule_
     research = tmp_path / "docs" / "research"
     files = [place / n for n in ("rules.yaml", "~$x.yaml", "build/x.yaml", "tests/x.yaml", "__pycache__/x.yaml",
                                  ".hidden/x.yaml", "x.egg-info/x.yaml", "old~/x.yaml", "bin/m.pyc", "w.tmp",
-                                 "stray.published.json", "~$a.xlsx", "notes.yaml~", ".lock",
+                                 "stray.published.json", "~$a.xlsx", "notes.yaml~", ".lock", ".x.yaml", "._r.yaml", ".DS_Store",
                                  "7_published_rulebooks/R-1b.published.json")]
     files += [research / n for n in ("report.md", "build/r.md", "~$r.docx")]
     shared = tmp_path / "regulations" / "topics"         # the shared law, outside any place (published.shared_files)
@@ -802,6 +801,10 @@ def test_the_watch_holds_every_file_of_the_law_a_certificate_counts_and_no_rule_
     assert held == certified | beside and not beside & certified
     assert "regulations/jurisdictions/somewhere/place/build/x.yaml" in held
     assert "docs/research/build/r.md" in held and "regulations/topics/build/t.yaml" in held
+    # a hidden name the compile reads by its suffix counts, certified and watched both; .DS_Store neither (GOD-191)
+    assert "regulations/jurisdictions/somewhere/place/.x.yaml" in held
+    assert "regulations/jurisdictions/somewhere/place/._r.yaml" in held
+    assert "regulations/jurisdictions/somewhere/place/.DS_Store" not in held
     # a shared file is certified in any folder (shared_files), so watched in any: a "7_published_rulebooks" is a law
     # folder's certificates only (round 4: leaving it out of the shared hid a report a rule cites from the certificate)
     assert "regulations/topics/7_published_rulebooks/s.yaml" in held
@@ -837,3 +840,28 @@ def test_the_fake_worker_the_revit_tests_run_says_the_workers_own_restart_words(
     import re
     text = (REPO / "apps/revit_addin/tests/Gordium.Worker.Tests/fake_worker.py").read_text(encoding="utf-8")
     assert re.search(r'^CHANGED_WORDS = "([^"]+)"', text, re.M)[1] == revalidation.RESTART_WORDS
+
+
+def test_a_re_validation_holds_back_only_the_books_of_the_folders_it_may_rewrite(monkeypatch, tmp_path, worker):
+    """GOD-212 (#657's live check: a comment added to a Maine rule file held New York's egress back for minutes): while
+    a run publishes, the laws a check says RUNNING are every book of each folder with a stale one (publish(folder)
+    writes them together), never a current law of another folder. Both ways: Maine stale and New York current, New
+    York is used (None) and both Maine books held; New York stale too, it is held (RUNNING)."""
+    maine, ny = tmp_path / "maine_state", tmp_path / "new_york_state"
+    books = [(maine, maine / "a.yaml"), (maine, maine / "b.yaml"), (ny, ny / "general.yaml")]
+    monkeypatch.setattr(published, "published_folders", lambda repo=REPO: books)
+    for stale_ones in ([books[0]], [books[0], books[2]]):
+        seen = {}
+        monkeypatch.setattr(published, "frozen", lambda f, b, memo=None, repo=REPO, s=stale_ones:
+                            {"problems": ["out of date"] if (f, b) in s else [], "hashes": {}})
+
+        def ensure(missing_only=False):
+            seen.update({b.name: revalidation.status(f, b, []) for f, b in books})
+            return []
+        monkeypatch.setattr(published, "ensure", ensure)
+        monkeypatch.setattr(revalidation, "_rewritten", lambda: [])
+        revalidation._run()
+        held = {"state": revalidation.RUNNING, "why": [revalidation.JUST_PUBLISHED]}
+        assert seen["a.yaml"] == seen["b.yaml"] == held, seen          # a stale book and its folder's other one
+        assert seen["general.yaml"] == (held if books[2] in stale_ones else None), (stale_ones, seen)
+        assert revalidation._state["pending"] == set()                 # all used again after the read

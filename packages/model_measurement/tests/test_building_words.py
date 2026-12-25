@@ -57,6 +57,11 @@ def test_the_ways_and_the_stairs_to_do_name_each_tick_in_quotes():
             assert named(mark) in STAIRS_TO_DO, mark
 
 
-def test_a_host_s_tick_is_named_as_the_host_names_it():
-    """Rhino's ground tick is quoted whole, never reworded into a box that isn't there (review round 3)."""
-    assert named("No regrading near the house") in ROUTE_STOPS["ground_spots_not_finished"]
+@pytest.mark.parametrize("key", sorted(ROUTE_STOPS))
+def test_a_host_s_tick_is_named_as_the_host_names_it(key):
+    """Rhino's ground tick, wherever a reason names it, is quoted whole, never reworded into a box that isn't there
+    (review round 3). Main's GOD-212 wording of ground_spots_not_finished no longer names it; the rule still holds."""
+    words = ROUTE_STOPS[key]
+    if re.search(r"regrading", words, re.IGNORECASE):
+        assert named("No regrading near the house") in words, key
+        assert not re.search(r"regrading", outside_quotes(words), re.IGNORECASE), key
