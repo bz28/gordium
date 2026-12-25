@@ -29,8 +29,11 @@ def _four_unit(ground=None, **more):
             x.pop("exit_kind", None), x.pop("exit_id", None)
     given = {"L1WO": ground, "L1EO": ground, **more}
     # as Revit sends a door's ground: beside the bounds of its clear opening's bottom (InteriorReader.DoorBottom)
-    d["openings"] = [{"id": i, "ground_outside": g, "clear_bottom_between": [0, 0.25]} for i, g in given.items()
-                     if g is not None]
+    # (and, GOD-246, the lowest ground over its 44 in landing, its 2 percent fall allowed: GroundReader.LandingLow)
+    d["openings"] = [{"id": i, "ground_outside": g, "clear_bottom_between": [0, 0.25],
+                      "landing_low": min(g) if isinstance(g, list) and g and all(isinstance(v, (int, float)) for v in g)
+                      else g if isinstance(g, (int, float)) else 0}
+                     for i, g in given.items() if g is not None]
     return d
 
 
@@ -172,3 +175,22 @@ def test_a_door_whose_sill_is_at_the_ground_without_bounds_is_derived():
         next(x for x in d["doors"] if x["id"] == i).pop("sill_elevation")
         next(o for o in d["openings"] if o["id"] == i)["clear_bottom_between"] = [0, 0.25]
     assert WEST in _traced(d) and EAST in _traced(d)
+
+
+@pytest.mark.parametrize("landing, derived, why", [
+    (0, True, "a landing at grade (or one falling at 2 percent: GroundReader raises each place by the fall allowed)"),
+    (-0.04, True, "the landing's low 1/2 in under the floor (AT_GRADE)"),
+    (-0.5, False, "a strip of ground at grade and then a drop 6 in down within 44 in (GOD-246)"),
+    (-3.0, False, "a pit or an areaway starting 2 ft out"),
+    (None, False, "no landing given (an older reader, or one it couldn't read)"),
+    ("x", False, "a landing that can't be read"),
+])
+def test_a_door_is_derived_only_with_its_landing_at_grade(landing, derived, why):
+    d = _four_unit([0, 0, 0])
+    for o in d["openings"]:
+        if landing is None:
+            o.pop("landing_low")
+        else:
+            o["landing_low"] = landing
+    got = _traced(d)
+    assert (WEST in got and EAST in got) == derived and (WEST in got or EAST in got) == derived, why

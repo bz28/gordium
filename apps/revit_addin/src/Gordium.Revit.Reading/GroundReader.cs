@@ -56,6 +56,17 @@ public static class GroundReader
 
     private const double S = InteriorReader.Sixteenth;
 
+    /// <summary>How far out from the wall's face a door's landing is read (ft): 44 in, BCNYS 1010.1.5 "Landings shall
+    /// have a length measured in the direction of travel of not less than 44 inches (1118 mm)" (the longest it asks:
+    /// its exception's 36 in, for Groups R-3 and U and within individual units of Group R-2, reads less ground, never
+    /// more). GOD-246: a strip of ground at grade and then a drop or a pit within it isn't a landing at grade.</summary>
+    public const double Landing = 44.0 / 12;
+
+    /// <summary>How much an exterior landing may fall per foot out (ft per ft): BCNYS 1010.1.4 "Landings shall be level
+    /// except for exterior landings, which are permitted to have a slope not to exceed 0.25 unit vertical in 12 units
+    /// horizontal (2-percent slope)", so ground graded away from the house at 1:48 is still a landing at grade.</summary>
+    public const double LandingSlope = 0.25 / 12;
+
     /// <summary>The finished grounds of the design checked, turned into shared coordinates, or why none can be read.
     /// Null when no ground is drawn in the design checked (or the Revit layer didn't read them): nothing changes.</summary>
     public sealed class Grounds
@@ -157,8 +168,18 @@ public static class GroundReader
     internal static JsonArray? Outside(RevitModel model, Grounds set, OpeningRecord rec, string? room, string what,
                                      Dictionary<string, InteriorReader.RoomPlan> plans,
                                      List<(EnclosedArea Area, string Id, List<P2>? Outline)> unknown, JsonObject evidence,
-                                     out string? why)
+                                     out string? why) =>
+        Outside(model, set, rec, room, what, plans, unknown, evidence, out why, out _);
+
+    /// <summary><see cref="Outside(RevitModel, Grounds, OpeningRecord, string?, string, Dictionary{string, InteriorReader.RoomPlan}, List{ValueTuple{EnclosedArea, string, List{P2}}}, JsonObject, out string?)"/>,
+    /// and for a door its landing (<see cref="LandingLow"/>; <c>openings[].landing_low</c>), null where it isn't read
+    /// (its ground still sent; why kept in the evidence).</summary>
+    internal static JsonArray? Outside(RevitModel model, Grounds set, OpeningRecord rec, string? room, string what,
+                                     Dictionary<string, InteriorReader.RoomPlan> plans,
+                                     List<(EnclosedArea Area, string Id, List<P2>? Outline)> unknown, JsonObject evidence,
+                                     out string? why, out double? landing)
     {
+        landing = null;
         why = set.Why;
         if (why is not null)
             return null;
@@ -305,6 +326,12 @@ public static class GroundReader
                 : $"the linked model \"{link.Name}\" reaches over the ground outside it, and what is in a link isn't read, so what the finished grade is there isn't known";
             return null;
         }
+        // a door's landing, out to 44 in (GOD-246): never refusing its ground, only leaving its landing unread
+        if (what == "door")
+        {
+            landing = LandingLow(set, At(lo, 0), p.Along, outward, hi - lo, out var no);
+            evidence["ground"]!["landing_low"] = landing is { } l ? l : no;
+        }
         var sent = new List<double>(faces);
         if (along.High > faces.Max() + 1e-9)
             sent.Add(along.High);
@@ -355,6 +382,88 @@ public static class GroundReader
         }
         why = null;
         return (low, high);
+    }
+
+    /// <summary>The lowest finished ground over a door's landing, each place's raised by the fall an exterior landing
+    /// may have that far out (<see cref="LandingSlope"/>): over the rectangle <paramref name="width"/> along the wall
+    /// from <paramref name="origin"/> (the face, at one end of the door), from <see cref="Adjoin"/> to
+    /// <see cref="Landing"/> out. Exact: within each triangle the ground is a plane and the fall is linear, so their sum
+    /// is lowest at a corner of the triangle clipped to the rectangle; each triangle counts only where it is the ground
+    /// (the top, <see cref="Top"/>, at its clipped piece's middle), and those pieces must cover the rectangle exactly
+    /// once: a hole, a gap past the Toposolid's edge, or two grounds over it leave it unread (null, with why), as
+    /// does, with the phases deciding, a place with no existing ground under it (<see cref="Replaces"/>).</summary>
+    internal static double? LandingLow(Grounds set, P2 origin, P2 along, P2 outward, double width, out string? why)
+    {
+        why = null;
+        const string there = "over its landing (44 in out from its face)";
+        P2 Plan(P2 l) => new(origin.X + l.X * along.X + l.Y * outward.X, origin.Y + l.X * along.Y + l.Y * outward.Y);
+        P2 Local(Xyz q) => new((q.X - origin.X) * along.X + (q.Y - origin.Y) * along.Y,
+                               (q.X - origin.X) * outward.X + (q.Y - origin.Y) * outward.Y);
+        var area = width * (Landing - Adjoin);
+        if (width <= 1e-9)
+        {
+            why = "its width isn't known, so its landing isn't read";
+            return null;
+        }
+        double low = double.PositiveInfinity, covered = 0;
+        foreach (var (_, triangles) in set.Each)
+            foreach (var tr in triangles)
+            {
+                List<P2> piece = [Local(tr.A), Local(tr.B), Local(tr.C)];
+                if (Math.Abs(PlanGeometry.SignedArea(piece)) < 1e-12)
+                    continue;                                        // on edge in plan: a side of the solid
+                foreach (var (n, c) in new[] { (new P2(1, 0), 0.0), (new P2(-1, 0), -width), (new P2(0, 1), Adjoin), (new P2(0, -1), -Landing) })
+                    piece = Clip(piece, n, c);
+                var size = Math.Abs(PlanGeometry.SignedArea(piece));
+                if (piece.Count < 3 || size < 1e-10)
+                    continue;
+                var mid = new P2(piece.Average(q => q.X), piece.Average(q => q.Y));
+                if (Top(set, Plan(mid), there, out _, out why) is not { } top)
+                    return null;
+                if (top.Triangle != tr)
+                    continue;                                        // under the ground there (a solid's bottom)
+                covered += size;
+                foreach (var q in piece.Append(mid))
+                {
+                    if (!Replaces(set, Plan(q)))
+                    {
+                        why = "the phases show a finished ground only where it replaces the existing ground, and no existing ground is drawn under all of its landing, so it isn't read";
+                        return null;
+                    }
+                    low = Math.Min(low, Plane(tr, Plan(q)) + q.Y * LandingSlope);
+                }
+            }
+        var tol = 1e-6 * Math.Max(1, area);
+        if (covered < area - tol)
+        {
+            why = I($"no finished ground is drawn over all of its landing ({covered:0.##} of {area:0.##} sq ft out to 44 in from its face: past the Toposolid's edge, or cut out of it)");
+            return null;
+        }
+        if (covered > area + tol)
+        {
+            why = "more than one ground is drawn over its landing, so which is the ground there isn't known";
+            return null;
+        }
+        return low;
+    }
+
+    /// <summary>The convex polygon cut to the half-plane n·q ≥ c (Sutherland-Hodgman).</summary>
+    private static List<P2> Clip(List<P2> poly, P2 n, double c)
+    {
+        var kept = new List<P2>();
+        for (var i = 0; i < poly.Count; i++)
+        {
+            P2 a = poly[i], b = poly[(i + 1) % poly.Count];
+            double da = n.X * a.X + n.Y * a.Y - c, db = n.X * b.X + n.Y * b.Y - c;
+            if (da >= 0)
+                kept.Add(a);
+            if ((da >= 0) != (db >= 0))
+            {
+                var t = da / (da - db);
+                kept.Add(new P2(a.X + t * (b.X - a.X), a.Y + t * (b.Y - a.Y)));
+            }
+        }
+        return kept;
     }
 
     /// <summary>Where along the segment <paramref name="a"/> + x <paramref name="d"/> (x from 0 to 1) it crosses the

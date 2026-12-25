@@ -377,6 +377,97 @@ public sealed class GroundTests
         Assert.Null(Opening(InteriorReader.Read(house.Model()), "d1")["clear_bottom_between"]);
     }
 
+    // ---- a door's landing (GOD-246) -----------------------------------------------------------------------------------
+
+    /// <summary>House 1's d1 (its clear height confirmed, its outside face at y 25.5, outside toward +y, 34 in wide about
+    /// x 7.67) on the ground <paramref name="z"/>, its wall faces placed as the doors' test above.</summary>
+    private static InteriorReadResult DoorOn(Func<double, double, double> z, double[]? xs = null, double[]? ys = null,
+                                             Action<FakeHouse>? also = null)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant", by: "Fake Architect");
+        house.Grounds = [house.Toposolid(z, xs: xs, ys: ys)];
+        house.FinishedGround(true);
+        var i = house.OpeningIndex("d1");
+        house.Openings[i] = house.Openings[i] with
+        {
+            WallSides = [new WallFace(house.Fake.Place(7.666666666666666, 25.5, 0), house.Fake.Place(0, 1, 0) - house.Fake.Place(0, 0, 0)),
+                         new WallFace(house.Fake.Place(7.666666666666666, 25, 0), house.Fake.Place(0, -1, 0) - house.Fake.Place(0, 0, 0))],
+            Around = [],
+        };
+        also?.Invoke(house);
+        return InteriorReader.Read(house.Model());
+    }
+
+    private static double? LandingLow(InteriorReadResult read) => Opening(read, "d1")["landing_low"]?.GetValue<double>();
+
+    /// <summary>Flat ground at 0: the landing's lowest is 0, raised by the 2 percent fall allowed 1 in out (its nearest
+    /// place); a window gets none (a landing is a door's).</summary>
+    [Fact]
+    public void A_doors_landing_on_flat_ground_is_at_the_ground()
+    {
+        var read = DoorOn((_, _) => 0);
+        Assert.NotNull(Ground(read, "d1"));
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
+        Assert.Null(Opening(read, "w1")["landing_low"]);
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope,
+                     read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<double>(), 9);
+    }
+
+    /// <summary>Ground graded away from the house at 2 percent (BCNYS 1010.1.4's exterior landing) is a landing at
+    /// grade (its lowest, raised by the fall allowed, 0); at 4 percent its far edge stands 0.84 in under what the fall
+    /// allows, so the routes (`landing_low` more than 1/2 in under the floor) don't take the door to be at grade.</summary>
+    [Theory]
+    [InlineData(1.0 / 48, 0.0)]
+    [InlineData(0.04, -(0.04 - 1.0 / 48) * 44 / 12)]
+    public void Ground_falling_away_is_read_with_the_fall_a_landing_may_have(double fall, double want)
+    {
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5]);
+        Assert.Equal(want, LandingLow(read)!.Value, 9);
+    }
+
+    /// <summary>The gap GOD-246 closes: a strip at grade 2 ft deep, then a drop of 6 in (the ground just outside and
+    /// every place the ground is read out to 6 ft, at 1 ft steps, saw no rise, so the ground was read at grade); and a
+    /// pit 2 ft down between the places read (x 7.4 to 7.9, y 28 to 28.4). The landing's lowest sees each, exactly.</summary>
+    [Fact]
+    public void A_strip_at_grade_then_a_drop_or_a_pit_within_the_landing_is_its_lowest()
+    {
+        var strip = DoorOn((_, y) => y <= 27.5 ? 0 : -0.5, ys: [27.5, 27.6]);
+        Assert.Equal([0.0, 0.0, 0.0], Ground(strip, "d1")!.Select(z => Math.Round(z, 9)));   // at grade just outside
+        Assert.Equal(-0.5 + 2.1 * GroundReader.LandingSlope, LandingLow(strip)!.Value, 9);
+        var pit = DoorOn((x, y) => x is >= 7.4 and <= 7.9 && y is >= 28 and <= 28.4 ? -2 : 0,
+                         xs: [7.3, 7.4, 7.9, 8.0], ys: [27.9, 28, 28.4, 28.5]);
+        Assert.Equal([0.0, 0.0, 0.0], Ground(pit, "d1")!.Select(z => Math.Round(z, 9)));
+        Assert.Equal(-2 + 2.5 * GroundReader.LandingSlope, LandingLow(pit)!.Value, 9);
+    }
+
+    /// <summary>Its lowest at a corner of the ground's triangles inside the landing, not on its edges: a dimple whose
+    /// lowest point (x 7.67, y 27) is a vertex of the mesh, 3 in down.</summary>
+    [Fact]
+    public void The_landings_lowest_is_found_at_a_triangle_corner_inside_it()
+    {
+        var read = DoorOn((x, y) => Math.Abs(x - 7.666666666666666) < 1e-9 && Math.Abs(y - 27) < 1e-9 ? -0.25 : 0,
+                          xs: [7.166666666666666, 7.666666666666666, 8.166666666666666], ys: [26.5, 27, 27.5]);
+        Assert.Equal(-0.25 + 1.5 * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
+    }
+
+    /// <summary>A second ground over part of the landing, between the places the ground is read out from the face (a
+    /// pad at x 5 to 10, y 26.6 to 27.4, not hosted on the Toposolid): which is the ground there isn't known, so no
+    /// landing is sent (the door then never taken to be at grade), its ground still is, and why is kept.</summary>
+    [Fact]
+    public void Two_grounds_over_the_landing_leave_it_unread()
+    {
+        var read = DoorOn((_, _) => 0, also: h =>
+        {
+            Xyz P(double x, double y) => h.Fake.Place(x, y, 0.2);
+            h.Grounds = [.. h.Grounds!, new GroundRecord("topo-2", "Toposolid", "Patio pad",
+                [new GroundTriangle(P(5, 26.6), P(10, 26.6), P(10, 27.4)), new GroundTriangle(P(5, 26.6), P(10, 27.4), P(5, 27.4))])];
+        });
+        Assert.NotNull(Ground(read, "d1"));
+        Assert.Null(LandingLow(read));
+        Assert.Contains("two grounds are drawn over its landing",
+                        read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+    }
+
     /// <summary>The bounds as DoorBottom makes them (review round 1): house 1's d1 drawn 3 in taller than its confirmed
     /// clear height (head trim) has its bottom between 0 and 3 in, so a ground 1.2 in up settles nothing; the opening it
     /// cuts in its wall starting 1 in up raises the lowest to 1 in; drawn 3 in shorter than its clear height, it gives no
