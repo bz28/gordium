@@ -2,8 +2,8 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using System.Text;
 using System.Text.Json;
+using Gordium.Revit.Reading;
 using Gordium.Worker;
 
 namespace Gordium.Revit.Addin;
@@ -91,23 +91,62 @@ internal static class Trial
                 return starting;
             App.Worker?.Dispose();
             App.Worker = null;
-            var clone = Clone();                              // on the caller's thread: a missing clone throws here
-            _starting = Task.Run(async () =>
-            {
-                var started = await WorkerClient.StartAsync(Options(clone)).ConfigureAwait(false);
-                lock (WorkerLock)
-                {
-                    if (_closing)
-                    {
-                        started.Dispose();                    // Revit closed while it started: never left running
-                        throw new InvalidOperationException("Revit is closing: the worker was stopped");
-                    }
-                    App.Worker = started;
-                }
-                return started;
-            });
-            return _starting;
+            return Launch();
         }
+    }
+
+    /// <summary>A worker for a check whose worker <paramref name="old"/> said Gordium's files changed on disk since it
+    /// started (GOD-189: CheckerRestart). The session's worker when it is another one, running or being started: only
+    /// a restart (this, for another check: the check by file beside the pane's) or a failure of the old one after its
+    /// answer replaces the old one, and a restart comes only once a worker said its files changed, so it reads them as they were since; never a
+    /// start superseded, never another check's worker stopped. Else a new one, launched now, with the old one stopped
+    /// between requests (a request it is answering gets its answer first) with every process it started. Under the
+    /// same lock as every start, so a check started meanwhile gets the new worker, never the old one. Refused after a
+    /// cancel (<paramref name="cancel"/>, looked at under the lock: a check started after the cancel restarts for
+    /// itself) and while Revit closes.</summary>
+    internal static Task<WorkerClient> RestartAsync(WorkerClient old, CancellationToken cancel)
+    {
+        lock (WorkerLock)
+        {
+            cancel.ThrowIfCancellationRequested();
+            if (_closing)
+                throw new InvalidOperationException("Revit is closing: the worker was stopped");
+            switch (CheckerRestart.Choose(App.Worker, _starting is { IsCompleted: false }, old))
+            {
+                case RestartUse.Starting:
+                    return _starting!;
+                case RestartUse.Running:
+                    return Task.FromResult(App.Worker!);
+            }
+            var launched = Launch();                                  // first: a missing clone or Python throws, the old worker kept
+            _ = old.StopBetweenRequestsAsync(CheckerRestart.Why);     // never asked again
+            if (App.Worker is { } stopped && !ReferenceEquals(stopped, old))
+                stopped.Dispose();                                    // a session worker that had failed
+            App.Worker = null;                                        // the launch sets it, under this lock, once started
+            return launched;
+        }
+    }
+
+    /// <summary>A new worker started on a pool thread (the caller holds WorkerLock, with no start under way): the
+    /// session's worker once it has started, unless Revit closed meanwhile.</summary>
+    private static Task<WorkerClient> Launch()
+    {
+        var options = Options(Clone());                       // on the caller's thread: a missing clone or Python throws here
+        _starting = Task.Run(async () =>
+        {
+            var started = await WorkerClient.StartAsync(options).ConfigureAwait(false);
+            lock (WorkerLock)
+            {
+                if (_closing)
+                {
+                    started.Dispose();                        // Revit closed while it started: never left running
+                    throw new InvalidOperationException("Revit is closing: the worker was stopped");
+                }
+                App.Worker = started;
+            }
+            return started;
+        });
+        return _starting;
     }
 
     /// <summary>The target framework this build was made for (<c>.NETCoreApp,Version=v10.0</c>).</summary>
@@ -118,7 +157,8 @@ internal static class Trial
     internal static string Runtime() => $"{RuntimeInformation.FrameworkDescription} ({Environment.Version})";
 
     /// <summary>The results log: one JSON line per event, in the user's local app data, so whoever runs the trial
-    /// (a person or a script) can read each button's numbers without reading them off the screen.</summary>
+    /// (a person or a script) can read each button's numbers without reading them off the screen. Kept under
+    /// <see cref="TrialLog.MaxBytes"/>, with the file before it as <c>results.previous.jsonl</c> (GOD-187).</summary>
     internal static string LogPath()
     {
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gordium", "trial");
@@ -131,7 +171,7 @@ internal static class Trial
         var line = new Dictionary<string, object?> { ["at"] = DateTimeOffset.Now.ToString("o"), ["what"] = what };
         foreach (var (k, v) in fields)
             line[k] = v;
-        File.AppendAllText(LogPath(), JsonSerializer.Serialize(line) + "\n", new UTF8Encoding(false));
+        TrialLog.Append(LogPath(), JsonSerializer.Serialize(line));        // rolled over at its cap (GOD-187)
     }
 
     /// <summary>Runs the clone's Python once and gives its output (for the conformance scene's facts and verdicts,

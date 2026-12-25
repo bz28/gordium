@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 26725 >>
+<< /Length 26777 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -476,29 +476,30 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 589.4 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 569.4 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 560.4 Td (regulations/jurisdictions/new_york/new_york_state/5_building_code_rule) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 552.4 Td (s/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 544.4 Td (9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd6) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (40fa0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 544.4 Td (08771b80fee7c40db5c4f1481d26a7dcfe58256f458423f9ce6f5b78ec1a0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (0edbc1d3fd21770fd9c164fbaecd8ead47f72677d45f04e16e76e6dcea4ee) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (99c) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 491.4 m 1202.4 491.4 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 483.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 474.4 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (934818ca1bba3b6021057f974c380245ba0ad72b9c00da1de21bf0086e8) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (4f1ce) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 456.4 m 1202.4 456.4 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 448.4 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 439.4 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 431.4 Td (2809f99fcfe2c392492931f3a50bdc658f276057450bd54d0f09f4bcbb87df) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 423.4 Td (79 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 431.4 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 423.4 Td (2809f99fcfe2c392492931f3a50bdc658f276057450bd54d0f09f4bcbb87df) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 415.4 Td (79 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 413.4 m 1202.4 413.4 l S
+0.55 0.55 0.55 RG 1008 405.4 m 1202.4 405.4 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 405.4 m 1194.4 405.4 l 1194.4 308.2 l 1016 308.2 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 354.8 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 397.4 m 1194.4 397.4 l 1194.4 300.2 l 1016 300.2 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 346.8 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (CODE ANALYSIS: EGRESS \(1 OF 2\)) Tj ET
@@ -510,7 +511,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 29555 >>
+<< /Length 29607 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -1102,29 +1103,30 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 589.4 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 569.4 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 560.4 Td (regulations/jurisdictions/new_york/new_york_state/5_building_code_rule) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 552.4 Td (s/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 544.4 Td (9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd6) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (40fa0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 544.4 Td (08771b80fee7c40db5c4f1481d26a7dcfe58256f458423f9ce6f5b78ec1a0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (0edbc1d3fd21770fd9c164fbaecd8ead47f72677d45f04e16e76e6dcea4ee) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (99c) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 491.4 m 1202.4 491.4 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 483.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 474.4 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (934818ca1bba3b6021057f974c380245ba0ad72b9c00da1de21bf0086e8) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (4f1ce) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 456.4 m 1202.4 456.4 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 448.4 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 439.4 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 431.4 Td (2809f99fcfe2c392492931f3a50bdc658f276057450bd54d0f09f4bcbb87df) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 423.4 Td (79 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 431.4 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 423.4 Td (2809f99fcfe2c392492931f3a50bdc658f276057450bd54d0f09f4bcbb87df) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 415.4 Td (79 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 413.4 m 1202.4 413.4 l S
+0.55 0.55 0.55 RG 1008 405.4 m 1202.4 405.4 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 405.4 m 1194.4 405.4 l 1194.4 308.2 l 1016 308.2 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 354.8 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 397.4 m 1194.4 397.4 l 1194.4 300.2 l 1016 300.2 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 346.8 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (CODE ANALYSIS: EGRESS \(2 OF 2\)) Tj ET
@@ -1136,7 +1138,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 8240 >>
+<< /Length 8292 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: FLOOR AT -8'-0") Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1258,29 +1260,30 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 589.4 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 569.4 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 560.4 Td (regulations/jurisdictions/new_york/new_york_state/5_building_code_rule) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 552.4 Td (s/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 544.4 Td (9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd6) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (40fa0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 544.4 Td (08771b80fee7c40db5c4f1481d26a7dcfe58256f458423f9ce6f5b78ec1a0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (0edbc1d3fd21770fd9c164fbaecd8ead47f72677d45f04e16e76e6dcea4ee) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (99c) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 491.4 m 1202.4 491.4 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 483.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 474.4 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (934818ca1bba3b6021057f974c380245ba0ad72b9c00da1de21bf0086e8) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (4f1ce) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 456.4 m 1202.4 456.4 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 448.4 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 439.4 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 431.4 Td (2809f99fcfe2c392492931f3a50bdc658f276057450bd54d0f09f4bcbb87df) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 423.4 Td (79 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 431.4 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 423.4 Td (2809f99fcfe2c392492931f3a50bdc658f276057450bd54d0f09f4bcbb87df) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 415.4 Td (79 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 413.4 m 1202.4 413.4 l S
+0.55 0.55 0.55 RG 1008 405.4 m 1202.4 405.4 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 405.4 m 1194.4 405.4 l 1194.4 308.2 l 1016 308.2 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 354.8 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 397.4 m 1194.4 397.4 l 1194.4 300.2 l 1016 300.2 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 346.8 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (LIFE-SAFETY PLAN) Tj ET
@@ -1292,7 +1295,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 10696 >>
+<< /Length 10748 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (ESCAPE-WINDOW SCHEDULE) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1458,29 +1461,30 @@ BT /F1 7.5 Tf 0.1 0.1 0.1 rg 1016 589.4 Td (2026-11-15) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 569.4 Td (RULEBOOK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 560.4 Td (regulations/jurisdictions/new_york/new_york_state/5_building_code_rule) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 552.4 Td (s/drafted/general.yaml · status: draft · sha256) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 544.4 Td (9dc95bb50c87179a19a49e7e0897b92f6182e0494c15112b853a9b75fd6) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (40fa0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 544.4 Td (08771b80fee7c40db5c4f1481d26a7dcfe58256f458423f9ce6f5b78ec1a0) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (0edbc1d3fd21770fd9c164fbaecd8ead47f72677d45f04e16e76e6dcea4ee) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (99c) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 491.4 m 1202.4 491.4 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 483.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 474.4 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (934818ca1bba3b6021057f974c380245ba0ad72b9c00da1de21bf0086e8) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (4f1ce) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 456.4 m 1202.4 456.4 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 448.4 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 439.4 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 431.4 Td (2809f99fcfe2c392492931f3a50bdc658f276057450bd54d0f09f4bcbb87df) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 423.4 Td (79 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 431.4 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 423.4 Td (2809f99fcfe2c392492931f3a50bdc658f276057450bd54d0f09f4bcbb87df) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 415.4 Td (79 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 413.4 m 1202.4 413.4 l S
+0.55 0.55 0.55 RG 1008 405.4 m 1202.4 405.4 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 405.4 m 1194.4 405.4 l 1194.4 308.2 l 1016 308.2 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 354.8 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 397.4 m 1194.4 397.4 l 1194.4 300.2 l 1016 300.2 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 346.8 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (ESCAPE-WINDOW SCHEDULE) Tj ET
@@ -1502,16 +1506,16 @@ xref
 0000000141 00000 n 
 0000000238 00000 n 
 0000000340 00000 n 
-0000027117 00000 n 
-0000027254 00000 n 
-0000056861 00000 n 
-0000056998 00000 n 
-0000065289 00000 n 
-0000065427 00000 n 
-0000076176 00000 n 
-0000076315 00000 n 
+0000027169 00000 n 
+0000027306 00000 n 
+0000056965 00000 n 
+0000057102 00000 n 
+0000065445 00000 n 
+0000065583 00000 n 
+0000076384 00000 n 
+0000076523 00000 n 
 trailer
 << /Size 14 /Root 1 0 R /Info 13 0 R >>
 startxref
-76440
+76648
 %%EOF
