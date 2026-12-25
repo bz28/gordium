@@ -276,6 +276,7 @@ public sealed class HasNoneTests
         Assert.False(ChecklistFromModel.IsRampInstance("OST_GenericModel", "Entrance Ramp", "1:12"));
         var revit = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitInterior.cs"));
         Assert.Contains("ChecklistFromModel.IsRampInstance(ChecklistFromModel.VerticalCirculation, fi.Symbol?.Family?.Name, fi.Symbol?.Name)", revit, StringComparison.Ordinal);
+        Assert.Contains("Models(doc, BuiltInCategory.OST_VerticalCirculation).OfType<FamilyInstance>()", revit, StringComparison.Ordinal);
         Assert.Contains("return [.. ramps, .. families];", revit, StringComparison.Ordinal);
         Assert.Contains("Count(BuiltInCategory.OST_Ramps) + (linked is null ? 0 : RampFamilies(linked).Count)", revit, StringComparison.Ordinal);
 
