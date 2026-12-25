@@ -406,7 +406,7 @@ public static class GroundReader
     /// </list>
     /// What it can't see: a hole or a separate ground that fits between the grid's places (up to about 2.8 in across),
     /// or a small triangle of ground that does and is not the ground at the middle of its part. Too low, never too high: a triangle's part
-    /// under a subdivision on it is taken too (a raised patio drawn on the lawn reads as the lawn under it).
+    /// under a subdivision on it is taken too (a raised patio drawn on the lawn may read as the lawn under it).
     /// <paramref name="high"/>: its highest ground, with no fall (the same corners).</summary>
     internal static double? LandingLow(Grounds set, P2 origin, P2 along, P2 outward, double width, out string? why,
                                        out double high)
