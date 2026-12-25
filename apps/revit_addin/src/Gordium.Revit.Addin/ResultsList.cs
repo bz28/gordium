@@ -1954,7 +1954,8 @@ public sealed class EntryView : C.Border
             W.Automation.AutomationProperties.SetName(item, words);
     }
 
-    /// <summary>The words an element draws, in their order: each shown text block's text (its runs together), the text of
+    /// <summary>The words an element draws, in their order: each shown text block's text (its runs together, read from its
+    /// content where Text is empty: render 40n on c4d71cdfb heard no verdict), the text of
     /// what is collapsed or hidden left out, and a button's words too (its content); ". " between them.</summary>
     internal static string DrawnWords(W.DependencyObject root)
     {
@@ -1963,7 +1964,8 @@ public sealed class EntryView : C.Border
         {
             if (e is W.UIElement { Visibility: not W.Visibility.Visible })
                 return;
-            if (e is C.TextBlock t && t.Text.Trim() is { Length: > 0 } text)
+            // a text block built from runs (the verdict's title and counts) says nothing in Text: its content is read
+            if (e is C.TextBlock t && (t.Text is { Length: > 0 } x ? x : new W.Documents.TextRange(t.ContentStart, t.ContentEnd).Text).Trim() is { Length: > 0 } text)
                 said.Add(text.TrimEnd('.'));
             for (var i = 0; i < W.Media.VisualTreeHelper.GetChildrenCount(e); i++)
                 Walk(W.Media.VisualTreeHelper.GetChild(e, i));
