@@ -2065,15 +2065,16 @@ def _past_the_outline(story, d, room) -> bool:
 def _door_grounds(description) -> dict:
     """{door id: [the finished ground the description gives just outside it, in inches]}: each opening's
     `ground_outside` (one value or a list: in Revit, GroundReader's, read at each end of the door, its middle and the
-    highest and lowest along its width, only from a Toposolid stated or shown to be the finished ground). An opening
-    whose ground can't be read is given as None (never at grade)."""
+    highest and lowest along its width, only from a Toposolid stated or shown to be the finished ground; none sent
+    where the reader refuses it). An opening whose ground is given but can't be read, or one listed twice with a ground
+    (review round 1: the last one won), is given as None: never at grade."""
     out = {}
     for o in _listed(description, "openings"):
         if not isinstance(o, dict) or not isinstance(o.get("id"), str) or o.get("ground_outside") is None:
             continue
         given = o["ground_outside"]
         values = [_inches(description, v) for v in (given if isinstance(given, list) else [given])]
-        out[o["id"]] = None if not values or any(v is None or isinstance(v, bool) for v in values) else values
+        out[o["id"]] = (None if o["id"] in out or not values or any(v is None for v in values) else values)
     return out
 
 
@@ -2217,7 +2218,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     floors_of = {r["id"]: r.get("floor_elevation") for r in (listed_rooms if isinstance(listed_rooms, list) else [])
                  if isinstance(r, dict) and isinstance(r.get("id"), str)}
     at_door = _door_grounds(description)               # GOD-243: the finished ground the model gives just outside
-    by_door = False                                    # each door (openings[].ground_outside): a stair's door out
+    by_door = []                                       # each door (openings[].ground_outside): a stair's door out
     if story is not None and floor_at is not None and (grade is not None or at_door):   # derived from it too
         for e in stairs[lowest]:                         # (a skeptic: a podium's, a balcony's, an areaway's door, a
             if (lowest, e) in own:                       # level not drawn below, runs only upward: none derived; no
@@ -2235,7 +2236,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                     and (sent_outside is None or d.id in sent_outside)   # (merge train 2: never onto a porch room)
                     and _at_door_ground(at_door, d.id, at, grade is not None)]
             if outs:
-                by_door |= any(d.id in at_door for d in outs)
+                by_door.append(any(d.id in at_door for d in outs))   # each stair's: by its door's ground or not
                 own.add((lowest, e))
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
                 derived.add((lowest, e))
@@ -2477,8 +2478,11 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
     flat_words = (f"the ground stated, flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool)
                   else None)
-    got.ground = (f"{flat_words}, and {work_area.DOOR_GROUND}" if flat_words and by_door else work_area.DOOR_GROUND if by_door
-                  else flat_words or work_area.GROUND_STATED)
+    # one sentence for every stair derived (review round 1: a stair derived on the flat ground alone was said to rest
+    # on its door's ground too, where another's did)
+    door_words = (work_area.DOOR_GROUND if all(by_door) else work_area.DOOR_GROUND_WHERE) if any(by_door) else None
+    got.ground = (f"{flat_words}, and {door_words}" if flat_words and door_words else door_words
+                  or flat_words or work_area.GROUND_STATED)
     got.readings = {(lowest, canon[lowest][e]): w for e, w in readings.items()}
     got.whys = whys
     got.reach = reach

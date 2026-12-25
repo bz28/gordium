@@ -202,6 +202,7 @@ SHARED_HALLS = ("Gordium's reading, to confirm: the rooms marked corridor with n
 # (routes._discharging's words for it), or the finished ground the model gives just outside the door (GOD-243)
 GROUND_STATED = "the ground stated, stated"
 DOOR_GROUND = "the finished ground the model gives just outside it"
+DOOR_GROUND_WHERE = "where the model gives one, the finished ground just outside it"
 
 
 DERIVED_DOORS = ("Gordium's reading, to confirm: {names} taken to discharge by {its} worked out from the model, not "

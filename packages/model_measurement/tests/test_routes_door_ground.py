@@ -110,3 +110,20 @@ def test_a_derived_door_out_says_the_ground_it_was_derived_at():
     said = l1["rests_on"]["story_exit_count"]
     assert "worked out from the model" in said and work_area.DOOR_GROUND in said, said
     assert [s["measures"].get("story_exit_count") for s in out["parts"]["story"]] == [2, 2]
+
+
+def test_stairs_derived_by_different_grounds_are_said_as_each_was():
+    # review round 1: one stair by the flat ground alone, the other by its door's ground too: never "and the finished
+    # ground just outside it" for both
+    got = _traced(_four_unit(None, L1WO=[0]), {"flat": 0})
+    assert WEST in got and EAST in got
+    assert got.ground == f"the ground stated, flat at 0 ft, and {work_area.DOOR_GROUND_WHERE}"
+
+
+def test_an_opening_listed_twice_with_a_ground_is_never_at_grade():
+    # review round 1: the last one listed won, so an unread or low ground before a good one derived the door
+    d = _four_unit(None)
+    d["openings"] = [{"id": "L1WO", "ground_outside": [-5]}, {"id": "L1WO", "ground_outside": [0]}]
+    assert WEST not in _traced(d)
+    d["openings"].reverse()
+    assert WEST not in _traced(d)
