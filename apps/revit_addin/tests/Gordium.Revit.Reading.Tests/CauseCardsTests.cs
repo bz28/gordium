@@ -383,17 +383,29 @@ public sealed class CauseCardsTests
 
         var notRun = CheckChanges.Between(ran, At, held)!;
         Assert.Empty(notRun.Rows);
-        Assert.Equal($"{BookName} didn't run: {Revalidating}. Nothing else changed since the check at 14:32.", notRun.Words);
-        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating}", CheckWords.Checked(notRun));
+        Assert.Equal($"{BookName} didn't run: {Revalidating}. No other result changed since the check at 14:32.", notRun.Words);
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(notRun));
         Assert.Equal($"Since 14:32 · {BookName} didn't run: {Revalidating}", PaneWords.ChangeHeading(notRun));
-        Assert.Equal(notRun.Words, PaneWords.ChangeWords(notRun, factsChanged: true));   // never "No result changed"
+        // beside "You changed: …": never "No result changed" (the law's results weren't compared), never "nothing else
+        // changed" (the facts the architect changed are no result: round 2)
+        Assert.Equal(notRun.Words, PaneWords.ChangeWords(notRun, factsChanged: true));
+        Assert.DoesNotContain("othing", PaneWords.ChangeWords(notRun, factsChanged: true));
         Assert.Equal(notRun.Words, PaneWords.ChangesAll(notRun));                       // what a screen reader says
 
         var back = CheckChanges.Between(held, At, ran)!;
         Assert.Empty(back.Rows);
-        Assert.Equal($"Check done · {BookName} ran this time but not last time, so its 3 rules aren't compared with the last check",
+        Assert.Equal($"Check done · {BookName} ran this time but not last time, so its 3 rules aren't compared with the last check · no other result changed",
                      CheckWords.Checked(back));
-        Assert.StartsWith($"{BookName} ran this time but not last time, so its 3 rules aren't compared with the last check. Nothing else changed", back.Words);
+        Assert.StartsWith($"{BookName} ran this time but not last time, so its 3 rules aren't compared with the last check. No other result changed", back.Words);
+
+        // a zoning result says something new beside a law that didn't run: the line still says so (round 2: "Egress …
+        // didn't run" alone dropped it), its words "other" (the law's results weren't compared)
+        var zoningSaid = Item("z", "complies", reason: "another reason");
+        var saidToo = CheckChanges.Between(ran, At, Answer(zoningSaid, Down()))!;
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other verdict changed · 1 result says something new",
+                     CheckWords.Checked(saidToo));
+        Assert.Equal($"{BookName} didn't run: {Revalidating}. No other verdict changed since the check at 14:32: 1 row says something new (figures or reason).",
+                     saidToo.Words);
 
         // a zoning change beside it is still said, the law apart
         var zoningToo = CheckChanges.Between(ran, At, Answer(Item("z", "does_not_comply"), Down()))!;
@@ -401,7 +413,22 @@ public sealed class CauseCardsTests
         Assert.Equal($"Check done · 1 rule changed · {BookName} didn't run: {Revalidating}", CheckWords.Checked(zoningToo));
         Assert.StartsWith($"{BookName} didn't run: {Revalidating}. 1 row changed since 14:32: z: complies → does not comply", zoningToo.Words);
         // held on both checks: nothing of it compared, said again as not run
-        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating}", CheckWords.Checked(CheckChanges.Between(held, At, held)));
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(CheckChanges.Between(held, At, held)));
+        // a list beside it: the heading names the law after the counts, and what a screen reader says has every row
+        Assert.Equal($"Since 14:32 · 1 rule changed · {BookName} didn't run: {Revalidating}",
+                     PaneWords.ChangeHeading(CheckChanges.Between(ran, At, Answer(Item("z", "does_not_comply"), Down()))!));
+        // its other results new with it (no rule: its sections not checked yet) counted too, never compared either
+        var notYet = Item("egress.not_checked_yet", "not_checked"); notYet["law_key"] = BookKey; notYet["law"] = BookName;
+        var backWithOthers = CheckChanges.Between(held, At, Answer(Item("z", "complies"), Of("e1", "stair"), notYet))!;
+        Assert.Empty(backWithOthers.Rows);
+        Assert.StartsWith($"Check done · {BookName} ran this time but not last time, so its 1 rule and 1 other result aren't compared with the last check",
+                          CheckWords.Checked(backWithOthers));
+        // waiting on the rooms, then its rules refused: neither line said gone or new (their ids differ), the newer why said
+        var waitingFirst = Item("egress.waiting", "not_checked"); waitingFirst["rule"] = "—"; waitingFirst["law_key"] = BookKey; waitingFirst["law"] = BookName;
+        waitingFirst["waiting"] = "no rooms drawn yet";
+        var refused = CheckChanges.Between(Answer(Item("z", "complies"), waitingFirst), At, held)!;
+        Assert.Empty(refused.Rows);
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(refused));
         // one rule back: said in the singular
         Assert.Equal($"{BookName} ran this time but not last time, so its 1 rule isn't compared with the last check",
                      PaneWords.LawsWords([], [new LawRanAgain(BookName, 1)]));

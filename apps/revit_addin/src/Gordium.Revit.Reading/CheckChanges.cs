@@ -45,7 +45,12 @@ public sealed record CheckChange(string Words, IReadOnlyList<RowChange> Rows, in
 /// <summary>A law that ran on a check but not on the check before (<see cref="CheckChange.RanAgain"/>).</summary>
 /// <param name="Name">Its name ("Egress (NY State Building Code 2025)").</param>
 /// <param name="Rules">How many of its rules are in the newer check.</param>
-public sealed record LawRanAgain(string Name, int Rules);
+public sealed record LawRanAgain(string Name, int Rules)
+{
+    /// <summary>Its other results new in the newer check, of no rule (its sections not checked yet, the interior
+    /// drawing's problems): not compared either, so counted in its words (#699 round 2).</summary>
+    public int Others { get; init; }
+}
 
 /// <summary>
 /// Check again with what changed (docs/revit/ui_design_pass.md section 2.4, PR 6): the newer check's rows set
@@ -82,7 +87,10 @@ public static class CheckChanges
         foreach (var l in before.LawsNotRun.Where(l => !held.Contains(l.Key)))
             if (now.Values.Where(r => r.Law == l.Key && r.Rule is not null).Select(r => r.RuleKey).Distinct(StringComparer.Ordinal).Count() is > 0 and var rules)
             {
-                ranAgain.Add(new LawRanAgain(l.Name, rules));
+                ranAgain.Add(new LawRanAgain(l.Name, rules)
+                {
+                    Others = now.Values.Count(r => r.Law == l.Key && r.Rule is null && !old.ContainsKey(r.Id)),
+                });
                 held.Add(l.Key);
             }
         bool Held(ResultRow r) => r.Law is { } law && held.Contains(law);
@@ -114,10 +122,13 @@ public static class CheckChanges
         var laws = PaneWords.LawsWords(notRun, ranAgain);
         var lead = laws.Length == 0 ? "" : laws + ". ";
         if (rows.Count == 0 && said == 0)
-            return new CheckChange($"{lead}Nothing {(laws.Length == 0 ? "" : "else ")}changed since the check at {at}.", rows, 0, Compared: true)
+            // "No other result changed" after a law's words, never "nothing else": beside "You changed: …" the facts the
+            // architect changed are no result (#699 round 2, as ChangeWords' "No result changed")
+            return new CheckChange(laws.Length == 0 ? $"Nothing changed since the check at {at}." : $"{lead}No other result changed since the check at {at}.",
+                                   rows, 0, Compared: true)
                    { Since = beforeAt, NotRun = notRun, RanAgain = ranAgain };
         var words = lead + (rows.Count == 0
-            ? $"No verdict changed since the check at {at}"
+            ? $"No {(laws.Length == 0 ? "" : "other ")}verdict changed since the check at {at}"
             : $"{rows.Count} row{(rows.Count == 1 ? "" : "s")} changed since {at}: " + string.Join("; ", rows.Take(Named).Select(c => c.Words))
               + (rows.Count > Named ? $"; and {rows.Count - Named} more" : ""));
         if (said > 0)

@@ -614,12 +614,10 @@ public static class PaneWords
         // time", said again while a law waits on the rooms check after check; "ran this time but not last time", never
         // "again": a law that waited on the rooms may run for the first time (wording skeptic, round 1)
         return string.Join(" · ", notRun.Select(l => $"{l.Name} didn't run: {l.Why}")
-                                        .Concat(ranAgain.Select(l => $"{l.Name} ran this time but not last time" + l.Rules switch
-                                        {
-                                            0 => "",
-                                            1 => ", so its 1 rule isn't compared with the last check",
-                                            _ => $", so its {l.Rules} rules aren't compared with the last check",
-                                        })));
+                                        .Concat(ranAgain.Select(l => $"{l.Name} ran this time but not last time, so its "
+                                                                     + (l.Others > 0 ? $"{RuleCounts.RulesWords(l.Rules)} and {l.Others} other result{(l.Others == 1 ? "" : "s")} aren't"
+                                                                        : l.Rules == 1 ? "1 rule isn't" : $"{l.Rules} rules aren't")
+                                                                     + " compared with the last check")));
     }
 
     /// <summary>The changed results listed: the first <see cref="ChangesListed"/>, or every one once "Show all" is

@@ -2278,11 +2278,10 @@ internal static class Program
                                      ("46f_law_not_run_status_apartment", ran, Labels(apartment), held, Labels(heldAnswer),
                                       "Egress (NY State Building Code 2025) didn't run: its rules are being re-validated, run the check again in a few minutes"),
                                      ("46g_law_ran_again_status_apartment", held, Labels(heldAnswer), ran, Labels(apartment),
-                                      // its every rule as the answer has them: the rows of the law with a rule, each rule once
-                                      "Egress (NY State Building Code 2025) ran this time but not last time, so its "
-                                      + ran.Groups.SelectMany(g => g.AllRows).Where(r => r.Law == BuildingCode && r.Rule is not null)
-                                           .Select(r => r.RuleKey).Distinct(StringComparer.Ordinal).Count()
-                                      + " rules aren't compared with the last check"),
+                                      // counted from the answer's own items, apart from the pane's reading of them: its rules
+                                      // (each once) and its other results (no rule)
+                                      $"Egress (NY State Building Code 2025) ran this time but not last time, so its {LawCounts(apartment).Rules} rules and "
+                                      + $"{LawCounts(apartment).Others} other results aren't compared with the last check"),
                                  })
                             Step(make(theme, []), scene, 900, dark, p =>
                             {
@@ -4902,6 +4901,16 @@ internal static class Program
 
     private const string BuildingCode = "new_york/new_york_state_building";
     private const string ResidentialCode = "new_york/new_york_state";
+
+    /// <summary>The Building Code's rules (each once) and its other results (no rule) in an answer, from its items' own
+    /// <c>law_key</c> and <c>rule</c> (scene 46g's count, apart from the pane's reading of them).</summary>
+    private static (int Rules, int Others) LawCounts(CheckResult answer)
+    {
+        var mine = answer.Items.Where(i => i.Raw.TryGetProperty("law_key", out var k) && k.ValueKind == JsonValueKind.String && k.GetString() == BuildingCode)
+                         .Select(i => i.Raw.TryGetProperty("rule", out var r) && r.ValueKind == JsonValueKind.String && r.GetString() is { Length: > 0 } s && s != "—" ? s : null)
+                         .ToList();
+        return (mine.OfType<string>().Distinct(StringComparer.Ordinal).Count(), mine.Count(r => r is null));
+    }
 
     /// <summary>The answer at <paramref name="path"/> as if each law of <paramref name="laws"/> waited on the rooms (GOD-31's
     /// renders of the line under the verdict): its results taken out and a "waiting" line in their place with the fields
