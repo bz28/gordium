@@ -30,6 +30,7 @@ from model_measurement.interior import has_none as none_of
 from model_measurement.interior import moot
 from model_measurement.interior.guards import measure_guard
 from model_measurement.interior.openings import measure_opening
+from model_measurement.interior import openings as openings_mod
 from model_measurement.interior.read import FORMAT, INCHES, Reader, name_of, tidy, yes_no
 from model_measurement.interior.rooms import floor_elevation, measure_room
 from model_measurement.interior.stairs import measure_stair
@@ -503,8 +504,12 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
             measured = measure_opening(o, reader, floor_of)
             part = _part(o, measured, together.get(o.get("room"), o.get("room")) if isinstance(o.get("room"), str)
                          else o.get("room"))
-            if measured[3]:                                   # measures standing on Gordium's reading, to confirm
-                part["confirm"] = {m: words for m, words in measured[3].items() if m in part["measures"]}
+            confirm = dict(measured[3])
+            if openings_mod.ground_only_by_phases(description):   # the ground finished only by the phases (GOD-224)
+                confirm = openings_mod.join_confirm(confirm, openings_mod.resting_on_ground(
+                    o, lambda one: _part(one, measure_opening(one, reader, floor_of))["measures"]))
+            if confirm:                                       # measures standing on Gordium's reading, to confirm
+                part["confirm"] = {m: words for m, words in confirm.items() if m in part["measures"]}
             parts["emergency_escape_opening"].append(part)
 
     stairs = _given(description, "stair", problems)

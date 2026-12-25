@@ -425,3 +425,61 @@ def test_a_frame_sashes_or_clear_opening_given_but_not_worked_out_is_never_bound
         assert "opening_below_grade" not in p["measures"], (given, well, p)
         assert "opening_below_grade" not in (p.get("confirm") or {})
 
+
+# ---- the ground finished only by the model's phases (GOD-224) -------------------------------------------------------
+
+def _phases(d):
+    d["ground_finished_by"] = "phases"
+    return d
+
+
+@pytest.mark.parametrize("at, measures", [(19, {"opening_below_grade", "opening_at_grade"}),
+                                          (80, {"opening_below_grade", "area_well_depth"})])
+def test_every_measure_resting_on_a_ground_only_the_phases_call_finished_carries_the_reading(at, measures):
+    from model_measurement.interior.openings import GROUND_PHASES_READING
+    p = part(_phases(ground(at)))
+    assert measures <= set(p["measures"]), p
+    for m in measures:
+        assert GROUND_PHASES_READING in p["confirm"][m], (m, p["confirm"])
+    # the clear opening's own sizes don't stand on the ground
+    assert not {"opening_net_clear_width", "opening_net_clear_height", "opening_sill_height"} & set(p["confirm"])
+    # the well's least depth keeps its own reading beside it
+    if "area_well_depth" in measures:
+        assert p["confirm"]["area_well_depth"].startswith(DEPTH_READING.split("{")[0])
+
+
+def test_on_a_ground_only_the_phases_call_finished_no_well_rule_passes_or_drops_out_unsaid():
+    for at in (0, 19, 80):
+        for row in _rows(_phases(ground(at))).values():
+            assert row["outcome"] in ("needs_review", "fail"), (at, row)
+
+
+def test_an_architects_below_grade_statement_doesnt_rest_on_the_ground():
+    p = part(_phases(ground(10, {"below_grade": False})))
+    assert p["measures"]["opening_below_grade"] is False
+    assert "opening_below_grade" not in (p.get("confirm") or {})
+
+
+@pytest.mark.parametrize("make", [lambda: ground(19), lambda: _no_bottom(-6)])
+def test_a_phases_only_ground_above_the_bottom_never_sets_the_well_rules_aside_or_passes_them_unsaid(make):
+    """On main a ground the phases alone call finished, under the opening's bottom (or a floor over it), read below grade
+    as no with nothing said: RCNYS R319.4 (applies only below grade) silently not applicable, BCNYS 1031.5 a pass. With
+    #694 (a not-applicable row on a reading needs review) and this PR (the reading said), both need review, naming it.
+    Reverting either part fails this."""
+    from rule_format import parts
+    from rule_format.rulebook import Context, load
+    from model_measurement.interior.openings import GROUND_PHASES_READING
+    p = part(_phases(make()))
+    assert p["measures"]["opening_below_grade"] is False
+    assert GROUND_PHASES_READING in p["confirm"]["opening_below_grade"]
+    one = {"id": "o", "within": "r", "measures": p["measures"], "confirm": p["confirm"]}
+    house = REPO / "regulations/jurisdictions/new_york/new_york_state"
+    rules = {r["id"]: r for r in load(house / "5_building_code_rules/drafted/general.yaml")["rules"]}
+    [row] = parts.rows(rules["general.r319_4_area_well_required"],
+                       {"emergency_escape_opening": [one], "sleeping_room": [{"id": "r"}]}, {},
+                       Context.for_jurisdiction(house).allowed())
+    assert row["outcome"] == "needs_review" and GROUND_PHASES_READING in row["reason"], row
+    rows = _rows(_phases(make()))
+    assert {r["outcome"] for r in rows.values()} == {"needs_review"}
+    assert all(GROUND_PHASES_READING in r["reason"] for r in rows.values()), rows
+

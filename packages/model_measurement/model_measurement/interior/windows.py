@@ -30,7 +30,7 @@ Plain code, no AI.
 """
 
 from model_measurement.interior.openings import (AGREE, IS_DOOR, NONE, OPERATIONS, SLIDING, clear_opening,
-                                                 grounds)
+                                                 ground_only_by_phases, grounds, join_confirm, resting_on_ground)
 from model_measurement.interior.read import Reader, choice, name_of, tidy
 from model_measurement.interior.rooms import floor_elevation
 from model_measurement.interior.stops import Stop
@@ -95,7 +95,14 @@ def measure_windows(description, stated_stories=None) -> dict:
             operation = None                         # it may be a window: measured as one, its operation unread
         if operation is not None and IS_DOOR.get(operation) is True:
             continue                                 # a door: 1015.8 is about windows
-        parts.append(_window(o, operation, reader, rooms, stair_points(description, reader, stated_stories)))
+        stairs = stair_points(description, reader, stated_stories)
+        part = _window(o, operation, reader, rooms, stairs)
+        if ground_only_by_phases(description):       # the ground finished only by the phases (GOD-224)
+            on = resting_on_ground(o, lambda one: _window(one, operation, reader, rooms, stairs)["measures"])
+            on = {m: w for m, w in on.items() if m in part["measures"]}
+            if on:
+                part["confirm"] = join_confirm(part.get("confirm") or {}, on)
+        parts.append(part)
     # a window the model leaves out has no row of its own; `openings: []` says there are none at all (the format's own
     # claim of none), so only a list that holds some needs the statement that it holds every one
     if description["openings"] and description.get("openings_complete") is not True:

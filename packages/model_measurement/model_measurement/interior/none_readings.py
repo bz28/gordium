@@ -38,6 +38,7 @@ from __future__ import annotations
 import math
 
 from model_measurement.interior import has_none
+from model_measurement.interior import openings
 from model_measurement.interior.read import INCHES
 
 # a flight within these is measured as a stairway (the stair rules hold it), never one of the devices: 8 1/4 in risers
@@ -106,7 +107,10 @@ def _basement(description: dict, ft: float) -> str | None:
     drop = (low - max(grounds)) * ft * 12
     return (f"the lowest floor of rooms is {drop:.1f} in or more above the ground read outside {where} "
             f"{'opening' if where == 1 else 'openings'}, no level or stair is below it, and every room is read "
-            "(BCNYS 202: a basement is a story not above grade plane)")
+            "(BCNYS 202: a basement is a story not above grade plane)"
+            # the ground finished only by the model's phases: said, as every measure resting on it says (GOD-224)
+            + ("; the ground is read as finished from the model's phases, not stated"
+               if openings.ground_only_by_phases(description) else ""))
 
 
 # what each device is, said after the stairs' reading (review round 3: a ship's ladder isn't defined by an angle)

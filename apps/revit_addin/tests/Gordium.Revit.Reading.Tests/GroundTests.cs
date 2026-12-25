@@ -589,6 +589,42 @@ public sealed class GroundTests
         Assert.Equal("stated", read.Evidence[FakeHouse.Uid("we1")]!["ground"]!["finished_by"]!.GetValue<string>());
     }
 
+    /// <summary>GOD-224: the existing ground a regrade replaces is demolished in the phase the regraded one is made in,
+    /// as Revit's Graded Region does; one demolished in an earlier phase (an old pad, a survey's former ground) was
+    /// gone before the design's ground was made, so the phases don't show a survey redrawn in the last phase finished.</summary>
+    [Fact]
+    public void Only_an_existing_ground_demolished_in_the_last_phase_shows_the_regrade()
+    {
+        var house = Phased(null);
+        house.Grounds =
+        [
+            house.Toposolid((_, _) => 0.3, "topo-old", "Old pad") with { PhaseCreated = "phase-1", PhaseDemolished = "phase-1b" },
+            house.Toposolid((_, _) => 0, "topo-new", "Survey") with { PhaseCreated = FakeHouse.LastPhase },
+        ];
+        var model = house.Model() with { Phases = ["phase-1", "phase-1b", FakeHouse.LastPhase] };
+        var read = InteriorReader.Read(model);
+        Assert.Null(Ground(read, "we1"));
+        Assert.Contains("nor do the phases show it", Why(read, "we1")!);
+        Assert.Null(read.Interior["ground_finished_by"]);
+        // demolished in the last phase, as a regrade: shown, and said to rest on the phases
+        house.Grounds = [house.Grounds[0] with { PhaseDemolished = FakeHouse.LastPhase }, house.Grounds[1]];
+        read = InteriorReader.Read(house.Model() with { Phases = ["phase-1", "phase-1b", FakeHouse.LastPhase] });
+        Assert.Equal([0.0, 0.0, 0.0], Ground(read, "we1"));
+        Assert.Equal("phases", read.Interior["ground_finished_by"]!.GetValue<string>());
+    }
+
+    /// <summary>GOD-224: the interior says what makes its ground the finished one (the measuring says a phases-only
+    /// ground is Gordium's reading): "mark" for the architect's Yes, "phases" for the phases; nothing where no ground
+    /// is read.</summary>
+    [Fact]
+    public void The_interior_says_what_makes_its_ground_the_finished_one()
+    {
+        Assert.Equal("phases", InteriorReader.Read(Phased(null).Model()).Interior["ground_finished_by"]!.GetValue<string>());
+        Assert.Equal("mark", InteriorReader.Read(Phased(true).Model()).Interior["ground_finished_by"]!.GetValue<string>());
+        Assert.Null(InteriorReader.Read(Phased(false).Model()).Interior["ground_finished_by"]);   // the two disagree: not read
+        Assert.Null(InteriorReader.Read(Phased(null, madeIn: "phase-1").Model()).Interior["ground_finished_by"]);
+    }
+
     /// <summary>Phased, with an empty phase after the last one anything is built in (a template's "Project Completion":
     /// the live eval's Auburn model, 2026-12-08): the ground built in the phase checked is the finished ground, as
     /// where it is the last (review round 1 of the phase rule: the last phase, empty, showed nothing).</summary>

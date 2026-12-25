@@ -241,3 +241,32 @@ def test_no_stairs_is_taken_only_for_a_one_story_building_one_level_listed():
     d = _one_floor()
     del d["levels"]
     assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
+
+
+# ---- the ground finished only by the model's phases (GOD-224) -------------------------------------------------------
+
+def test_a_window_over_a_ground_only_the_phases_call_finished_says_so_beside_its_grade_figures():
+    from model_measurement.interior.openings import GROUND_PHASES_READING
+    d = desc()
+    d["ground_finished_by"] = "phases"
+    p = one(d)
+    assert p["measures"]["window_sill_above_grade"] == 140.0
+    on = set(p["confirm"])
+    assert {"window_sill_above_grade", "window_sill_above_grade_least"} <= on
+    assert all(p["confirm"][m] == GROUND_PHASES_READING for m in on)
+    # nothing that stands without the ground carries it (the sill over the floor, the sphere, operable)
+    assert not on & {"window_sill_above_floor", "window_operable", "window_marked_escape"}
+
+
+@pytest.mark.parametrize("by", [None, "mark"])
+def test_a_ground_the_architect_marks_finished_or_a_host_that_doesnt_say_carries_no_reading(by):
+    d = desc()
+    if by:
+        d["ground_finished_by"] = by
+    assert "confirm" not in one(d)
+
+
+def test_any_other_word_for_what_finishes_the_ground_is_read_as_the_phases():
+    d = desc()
+    d["ground_finished_by"] = "survey"
+    assert one(d)["confirm"]["window_sill_above_grade"]
