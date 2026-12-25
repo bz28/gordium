@@ -909,12 +909,13 @@ public sealed class InteriorTests
         Assert.Equal(new HashSet<string> { bed1, bed2 }, near!.ToHashSet());
     }
 
-    /// <summary>Window 1 moved 6 ft along its wall, a partition (Bedroom 1 | Bedroom 2, x 12) meeting it mid-width.</summary>
-    private static FakeHouse PartitionMidWidth()
+    /// <summary>Window 1 (26 in rough) moved 6 ft along its wall, a partition (Bedroom 1 | Bedroom 2, x 12) meeting it
+    /// mid-width; <paramref name="further"/> ft more puts that much more of it before Bedroom 2.</summary>
+    private static FakeHouse PartitionMidWidth(double further = 0)
     {
         var house = FakeHouse.Draw("1_ranch_compliant");
         var w = house.OpeningIndex("w1");
-        Xyz Moved(Xyz p) => p with { X = p.X + 6 };
+        Xyz Moved(Xyz p) => p with { X = p.X + 6 + further };
         var o = house.Openings[w];
         house.Openings[w] = o with
         {
@@ -930,10 +931,13 @@ public sealed class InteriorTests
     [Theory]
     [InlineData("a link")]
     [InlineData("an unroomed area beside it")]
+    [InlineData("a narrow unroomed area beside it")]
     [InlineData("a room not on the plan")]
     public void The_rooms_beside_an_unsure_window_are_sent_only_where_none_can_be_missing(string how)
     {
-        var house = PartitionMidWidth();
+        // Bedroom 2's share of the opening: 22 in where it is left unroomed (more than an escape opening's least width,
+        // 20 in, so the window may be that area's), 13 in where narrow (it can't be: Bedroom 1 alone is sent)
+        var house = PartitionMidWidth(how == "an unroomed area beside it" ? 0.75 : 0);
         var bed2 = FakeHouse.Uid("bed2");
         switch (how)
         {
@@ -941,6 +945,7 @@ public sealed class InteriorTests
                 house.Links.Add(new InteriorLink("link-1", "Neighbour.rvt", true, null, 4, 2, false));
                 break;
             case "an unroomed area beside it":
+            case "a narrow unroomed area beside it":
                 house.Rooms.RemoveAll(r => r.UniqueId == bed2);
                 house.Marked.RemoveAll(m => m.UniqueId == bed2);
                 break;
@@ -961,7 +966,10 @@ public sealed class InteriorTests
         }
         Assert.Null(w1!["room"]);
         Assert.NotNull(w1["room_unsure"]);
-        Assert.Null(w1["room_candidates"]);
+        if (how == "a narrow unroomed area beside it")
+            Assert.Equal([FakeHouse.Uid("bed1")], w1["room_candidates"]!.AsArray().Select(n => n!.GetValue<string>()));
+        else
+            Assert.Null(w1["room_candidates"]);
     }
 
     /// <summary>A room above or below in the same place on the plan is one it may be (a room two stories tall is never
