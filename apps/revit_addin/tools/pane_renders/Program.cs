@@ -2483,6 +2483,44 @@ internal static class Program
                             });
                         }
                     }
+                    // GOD-223: the "no ramps" tick held back by the add-in (16h) and refused by the checker (16i): the ramp
+                    // result's page, whose reason says the statement isn't used and why (make_apartment_answer.py
+                    // four_unit_ramp_held four_unit_ramp_refused; CI makes them). The words are the worker's: the step
+                    // checks the page is the ramp result's and shows its reason as the worker sent it
+                    foreach (var (name, step) in new[] { ("four_unit_ramp_held", "16h_ramp_tick_held_back_detail_apartment"),
+                                                         ("four_unit_ramp_refused", "16i_ramp_tick_refused_detail_apartment") })
+                    {
+                        var rampPath = Path.Combine(answers, $"{name}_check_answer.json");
+                        if (!File.Exists(rampPath))
+                        {
+                            var none = $"no {name} answer, so render {step[..3]} is left out (make it from the repository folder: " +
+                                       $"python apps/revit_addin/tools/evals/make_apartment_answer.py {name})";
+                            if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                                Check(false, none);
+                            else
+                                Console.WriteLine(none);
+                            continue;
+                        }
+                        var rampAnswer = Load(rampPath);
+                        var rampRows = ResultRows.Build(rampAnswer, "New Construction", [], null);
+                        var rampRow = rampRows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Id == "egress.general.bc_1012_2_slope");
+                        Check(rampRow is not null && rampRow.Verdict == Verdict.NeedsReview,
+                              $"{step[..3]}: the ramp slope result (BCNYS 1012.2) is there, in review");
+                        // what the scene is for: the row says why the tick isn't used (held: "isn't used: <why>"; refused: "the tick
+                        // can't be read (<why>)"), both after the tick quoted whole; a revert leaves it out
+                        Check(rampRow is null || (rampRow.Reason ?? "").Contains("Gordium: This house has no ramps\" is ticked, but", StringComparison.Ordinal),
+                              $"{step[..3]}: the ramp slope result says the \"no ramps\" tick isn't used ({rampRow?.Reason})");
+                        if (rampRow is null)
+                            continue;
+                        Step(make(theme, []), step, 900, dark, p =>
+                        {
+                            p.Show(title, when, rampRows, Labels(rampAnswer));
+                            p.OpenResult(rampRow.Id);
+                            Settle(p.View);
+                            Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag)),
+                                  $"{step[..3]}: the ramp result's page is open");
+                        });
+                    }
                     // GOD-7 (Ben, 2026-12-07): no phase and no pick that turns a topic off; the phase-filtered renders
                     // (13c-13f, the first-check card 13g-13q, 13k-13l, 02h-02i) are gone with them
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
