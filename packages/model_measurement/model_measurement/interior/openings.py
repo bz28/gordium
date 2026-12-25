@@ -245,9 +245,9 @@ def measure_opening(o: dict, reader, floor_of) -> tuple[dict, dict, dict, dict]:
             stop_all(("area_well_area", "area_well_width", "area_well_projection", "area_well_depth"), s.reason)
     if "stated_well" in o:
         # the room's floor: the lowest its clear opening's bottom can be, read only where nothing of the opening is
-        # given to bound it (no frame, no maker's clear opening): a frame or clear opening given that can't be worked
-        # out may stand below the floor, which only a worked-out bottom is checked against (sill_below_floor; GOD-215
-        # review: an awning's frame drawn under the ground beside a floor over it)
+        # given to place it in height (FLOOR_ONLY_BESIDE: no frame, sashes, maker's clear opening, bounds or well): one
+        # given that can't be worked out may stand below the floor, which only a worked-out bottom is checked against
+        # (sill_below_floor; GOD-215 review rounds 1 and 2: an awning's frame, a sash, drawn under the ground)
         floor = None
         if not any(v is not None for k, v in o.items() if k not in FLOOR_ONLY_BESIDE) and isinstance(o.get("room"), str):
             try:
