@@ -32,7 +32,8 @@ PLACE_KEYS = {"no_ground", "ground_existing", "ground_assumed", "ground_spots_no
               "ground_wall_bare", "place_no_rooms", "place_story_no_rooms", "place_floor_not_read",
               "place_level_not_read", "place_split_level", "place_either", "place_either_levels",
               "place_too_many_levels", "ground_buildings_apart", "place_levels_not_all", "place_description",
-              "ground_spots_not_finished", "ground_given_not_finished", "ground_disagrees", "ground_openings_not_read", "ground_disagrees_spots",
+              "ground_spots_not_finished", "ground_given_not_finished", "ground_disagrees", "ground_openings_not_read",
+              "ground_disagrees_spots",
               "place_story_spread", "place_level_inside_story", "place_under_lowest", "place_levels_disagree",
               "place_not_a_story_not_read", "place_not_a_story_has_rooms"}    # the level mark: tests at the end
 
