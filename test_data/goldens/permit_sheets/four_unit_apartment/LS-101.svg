@@ -88,24 +88,25 @@
 <text x="1016" y="234.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULEBOOK</text>
 <text x="1016" y="243.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">regulations/jurisdictions/new_york/new_york_state_building/5_building_c</text>
 <text x="1016" y="251.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">ode_rules/drafted/general.yaml · status: draft · sha256</text>
-<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">09d550ab7a8e7f9fd0bee82b2c2a3b43ef9f1f747b9f0afff08b2b3ef2af566c</text>
-<line x1="1008" y1="269.1" x2="1202.4" y2="269.1" stroke="#8c8c8c" stroke-width="0.3"/>
-<text x="1016" y="277.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
-<text x="1016" y="286.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="294.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">dba8b0f01ac62a2a710db5f6e2172d045ab82698117312c82e4b8befc034</text>
-<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">8342</text>
-<line x1="1008" y1="312.1" x2="1202.4" y2="312.1" stroke="#8c8c8c" stroke-width="0.3"/>
-<text x="1016" y="320.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="329.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9d44faf7005df93217166d96f6cde48d08c2d9a6f60fd541f98f6a2143d362</text>
-<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">e7</text>
-<line x1="1008" y1="347.1" x2="1202.4" y2="347.1" stroke="#8c8c8c" stroke-width="0.3"/>
-<text x="1016" y="355.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
-<text x="1016" y="364.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>
-<text x="1016" y="372.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">14ee269cd95725a65a5f5a1aa89c1dc1424847046c4fd9e96b07a487cd5</text>
-<text x="1016" y="380.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9136a (sha256 of the description as sorted-key JSON, the check's own)</text>
-<line x1="1008" y1="390.1" x2="1202.4" y2="390.1" stroke="#8c8c8c" stroke-width="0.3"/>
-<polygon points="1016,398.1 1194.4,398.1 1194.4,495.3 1016,495.3" fill="none" stroke="#8c8c8c" stroke-width="0.5" stroke-dasharray="2 2"/>
-<text x="1105.2" y="448.7" font-size="5.5" text-anchor="middle" fill="#5a5a5a" xml:space="preserve">ARCHITECT'S STAMP AND SIGNATURE</text>
+<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">3804bf230690c1bb2d13405e203d3c1c44da8a6be9997e9080661912ac3</text>
+<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">79b60</text>
+<line x1="1008" y1="277.1" x2="1202.4" y2="277.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<text x="1016" y="285.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
+<text x="1016" y="294.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
+<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">530ab4d6252c6e437dcb574586743e10e26c1f46983d4b3e30b0001c148</text>
+<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">bca65</text>
+<line x1="1008" y1="320.1" x2="1202.4" y2="320.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<text x="1016" y="328.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
+<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9dd16df2433a1f1a5b065a04049bf4e4ee69f97163e4f96496b0939e38dd</text>
+<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">7678</text>
+<line x1="1008" y1="355.1" x2="1202.4" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<text x="1016" y="363.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
+<text x="1016" y="372.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>
+<text x="1016" y="380.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">14ee269cd95725a65a5f5a1aa89c1dc1424847046c4fd9e96b07a487cd5</text>
+<text x="1016" y="388.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9136a (sha256 of the description as sorted-key JSON, the check's own)</text>
+<line x1="1008" y1="398.1" x2="1202.4" y2="398.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<polygon points="1016,406.1 1194.4,406.1 1194.4,503.3 1016,503.3" fill="none" stroke="#8c8c8c" stroke-width="0.5" stroke-dasharray="2 2"/>
+<text x="1105.2" y="456.7" font-size="5.5" text-anchor="middle" fill="#5a5a5a" xml:space="preserve">ARCHITECT'S STAMP AND SIGNATURE</text>
 <line x1="1008" y1="687.6" x2="1202.4" y2="687.6" stroke="#1a1a1a" stroke-width="1"/>
 <text x="1016" y="701.6" font-size="8.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">LIFE-SAFETY PLAN (1 OF 2)</text>
 <text x="1016" y="760.4" font-size="6" text-anchor="start" fill="#5a5a5a" xml:space="preserve">SHEET 4 OF 6</text>

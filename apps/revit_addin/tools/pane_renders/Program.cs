@@ -330,6 +330,39 @@ internal static class Program
                             Check(names.Count > 0 && !names.Any(n => n.Contains(FactTopics.Existing, StringComparison.Ordinal)),
                                   $"03q: a new building, its existing-work topic holding nothing, not drawn ({string.Join(" | ", names)})");
                         });
+                        // GOD-232 (found live on the twelve-unit): Existing building work with a method and a change of
+                        // occupancy answered, then New building: the facts still block the check, so their topic is drawn
+                        // first and open, each saying why and how to settle it (before: last and folded, reached only by search)
+                        var blocking = model with
+                        {
+                            ProjectMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                            {
+                                [Marks.ProjectWork.Guid] = new(true, Text: "Existing building work"),
+                                [Marks.ExistingBuildingMethod.Guid] = new(true, Text: "Work area"),
+                                [Marks.ChangeOfOccupancy.Guid] = new(true, 1),
+                            },
+                        };
+                        var backToNew = Filled(blank, "apartment");
+                        backToNew.Choose(Marks.ProjectWork, "New building");
+                        var blockingScreen = SetupScreen.Build(blocking, sides, options, backToNew);
+                        Step(make(theme, []), "03r_setup_more_facts_new_beside_existing_facts_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, blockingScreen, backToNew, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var folds = FindAll<Expander>(form).Where(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag)).ToList();
+                            var names = folds.Select(e => string.Join(" ", FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf))).ToList();
+                            Check(folds.Count > 0 && names[0].Contains(FactTopics.Existing, StringComparison.Ordinal) && folds[0].IsExpanded,
+                                  $"03r: New building beside facts only existing work has: their topic first and open ({string.Join(" | ", names)})");
+                            var notes = folds.Count == 0 ? [] : FindAll<TextBlock>(folds[0]).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.MoreNoteLineTag)).Select(TextOf).ToList();
+                            Check(notes.Count == 2 && notes.All(n => n.StartsWith("Only existing building work has this", StringComparison.Ordinal)),
+                                  $"03r: the method and the change of occupancy each say why they block the check ({string.Join(" | ", notes)})");
+                            if (folds.Count > 0)
+                            {
+                                var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                                scroll.ScrollToVerticalOffset(folds[0].TranslatePoint(new Point(0, 0), form).Y - 8);
+                            }
+                        });
                     }
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
@@ -1710,6 +1743,71 @@ internal static class Program
                             Check(nos == 1, $"05b: the den, unticked by the architect, shows No; the office, ticked over its saved No, none ({nos})");
                         });
                     }
+                    // GOD-221: a bedroom whose facade wall isn't Room Bounding (not enclosed), and one only in a schedule: step 3
+                    // lists them first on a card of their own (never done, never a pass), its page names each with its level and
+                    // what to do, and the Sleeping rooms page says they aren't listed there (before: they vanished)
+                    {
+                        var twoStorey = God6Data.RoomsModel();
+                        var open = twoStorey with
+                        {
+                            Marked = [.. twoStorey.Marked.Select(e => e.UniqueId == "bed2" ? e with { Placement = RoomPlacement.NotEnclosed } : e),
+                                      new MarkedElement { UniqueId = "guest", BuiltInCategory = Marks.Rooms, Name = "Guest bedroom", Number = "206",
+                                                          LevelName = "Level 2", Placement = RoomPlacement.Unplaced, Instance = new Dictionary<Guid, MarkValue>() }],
+                        };
+                        var seen = new SetupDraft();
+                        seen.SeeRooms(SleepingRooms.Rows(open, seen));
+                        var screen = SetupScreen.Build(open, [], real, seen);
+                        Step(make(theme, []), "05u_setup_rooms_not_read_cards_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var cards = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ReviewTag)).ToList();
+                            var first = cards.Select(c => string.Join(" | ", FindAll<TextBlock>(c).Select(TextOf))).FirstOrDefault();
+                            Check(cards.Count > 1 && FindAll<TextBlock>(cards[0]).Any(t => TextOf(t) == RoomsNotRead.Name),
+                                  $"05u: the rooms Gordium can't read are step 3's first card ({first})");
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("2 rooms to review · 1 not enclosed · 1 not placed"), "05u: the card counts them to review, by why");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.SetTag)
+                                                                   && FindAll<TextBlock>(b).Any(t => TextOf(t) == RoomsNotRead.Name)),
+                                  "05u: never under ALL SET");
+                        });
+                        Step(make(theme, []), "05v_setup_rooms_not_read_page_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsNotRead.Key)]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("BR 2 (202) · Level 2") && said.Contains(RoomsNotRead.Line(RoomPlacement.NotEnclosed))
+                                  && said.Contains("Guest bedroom (206) · Level 2") && said.Contains(RoomsNotRead.Line(RoomPlacement.Unplaced)),
+                                  $"05v: each room by its name and level, with what to do ({string.Join(" | ", said)})");
+                            Check(FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string) == RoomsStep.ShowInModel),
+                                  "05v: Show in model in the foot");
+                            Check(!said.Any(t => t.Contains("All answered", StringComparison.Ordinal) || t.Contains("check by hand", StringComparison.OrdinalIgnoreCase)),
+                                  "05v: never \"All answered\", never \"check by hand\"");
+                        });
+                        Step(make(theme, []), "05w_setup_sleeping_rooms_not_read_note_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
+                            Settle(p.View);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.NotReadNoteTag) && TextOf(t) == RoomsNotRead.SleepingNote(2)),
+                                  "05w: the Sleeping rooms page says 2 rooms aren't listed, and why");
+                        });
+                        // every room one Gordium can't read: the Sleeping rooms page says so, never "No rooms are drawn yet"
+                        var allOpen = open with { Marked = [.. open.Marked.Select(e => e with { Placement = RoomPlacement.NotEnclosed })] };
+                        var noneSeen = new SetupDraft();
+                        var noneRead = SetupScreen.Build(allOpen, [], real, noneSeen);
+                        Step(make(theme, []), "05x_setup_sleeping_rooms_none_read_house", 700, dark, p =>
+                        {
+                            p.Setup(title, noneRead, noneSeen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.NotReadNoteTag)
+                                                                     && TextOf(t) == RoomsNotRead.SleepingNote(noneRead.RoomsNotRead.Count))
+                                  && !said.Any(t => t.StartsWith("No rooms are drawn yet", StringComparison.Ordinal) || t == "All answered")
+                                  && said.Contains(RoomsNotRead.NothingToAnswer)
+                                  && !FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string) == "Done"),
+                                  $"05x: every room unreadable: the note, never \"No rooms are drawn yet\", \"All answered\" or Done ({string.Join(" | ", said)})");
+                        });
+                    }
                     // the code books (GOD-21): each book Gordium checks ticked from the facts with its reason, the books in force
                     // it doesn't check yet listed apart in grey (Ben, 2026-12-19, replacing GOD-7's "only those it checks")
                     {
@@ -2302,8 +2400,8 @@ internal static class Program
                     // used" (Gordium's files changed after it started; its rules being re-validated)
                     foreach (var (scene, down) in new (string, string)[]
                              {
-                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them"),
-                                 ("46e_coverage_revalidating_apartment", "its rules are being re-validated, run the check again in a few minutes"),
+                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started; close and reopen Revit or Rhino to check with them"),
+                                 ("46e_coverage_revalidating_apartment", "its rules are being re-validated; run the check again in a few minutes"),
                              })
                     {
                         var answer = LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), [BuildingCode], down);
@@ -2990,6 +3088,9 @@ internal static class Program
                             "WorkerTimeoutException: The Gordium checker said nothing for 60 s while answering check_site (logged to C:\\x\\results.jsonl)") with { Project = "Four-unit apartment" }),
                         ("24_error_read", CheckFailures.ReadFailed("Nothing was checked: InvalidOperationException: boom (logged to C:\\x\\results.jsonl)") with { Project = "Four-unit apartment" }),
                         ("25_error_closed", CheckFailures.Closed()),
+                        // GOD-227: the project closed after its check finished: never "before the check finished", nor "Nothing was checked"
+                        ("25b_error_closed_after_check", CheckFailures.OnClose(checking: false, results: true)),
+                        ("25c_error_closed_no_results", CheckFailures.OnClose(checking: false, results: false)),
                         ("26_error_unreadable", CheckFailures.Of(new WorkerProtocolException("p"), "WorkerProtocolException: result.view.groups is null") with { Project = "Four-unit apartment" }),
                         // PR #653: zoning's rules unused until a restart, or while they are re-validated (the worker's words)
                         ("26b_error_zoning_restart", CheckFailures.Of(new WorkerRefusedException("check_site",
@@ -3015,6 +3116,16 @@ internal static class Program
                             // the design pass, screen 15: the header keeps the failed check's project name (a closed one: none)
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.HeaderTitle(failure.Project)),
                                   $"{name}: the header says {PaneWords.HeaderTitle(failure.Project)}");
+                            if (name == "25c_error_closed_no_results")
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("before the check finished", StringComparison.Ordinal)
+                                                                                           || TextOf(t).Contains("results were for", StringComparison.Ordinal)))
+                                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFailures.ClosedNothing),
+                                      "25c: closed with no results: never \"before the check finished\" or \"these results\"");
+                            if (name == "25b_error_closed_after_check")
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("before the check finished", StringComparison.Ordinal)
+                                                                                           || TextOf(t).StartsWith("Nothing was checked", StringComparison.Ordinal)))
+                                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFailures.ClosedResults),
+                                      "25b: closed after its check: never \"before the check finished\" or \"Nothing was checked\"");
                             if (name == "23_error_timeout")
                                 Check(failure.Title == "The check took too long" && failure.Action == FailureAction.TryAgainWithMoreTime, "23: the check's own time-out, with more time");
                             // the redesign's "Errors and empty states": the grey stopped icon, never the "?" of needs
@@ -3024,7 +3135,9 @@ internal static class Program
                                   $"{name}: the stopped icon, never needs review's ({string.Join(", ", glyphs)})");
                             var lines = card.Children.OfType<TextBlock>().Where(t => t.IsVisible).ToList();
                             Check(lines.Count >= 3 && TextOf(lines[0]) == failure.Title && Equals(lines[1].Tag, ResultsView.SafetyTag)
-                                  && TextOf(lines[1]).StartsWith("Nothing was checked, so nothing here passes or fails.", StringComparison.Ordinal)
+                                  // a card with its own safety line (GOD-227: a project closed after its check) says it, never "Nothing was checked"
+                                  && (failure.SafetyLine is { } own ? TextOf(lines[1]) == own
+                                      : TextOf(lines[1]).StartsWith("Nothing was checked, so nothing here passes or fails.", StringComparison.Ordinal))
                                   && lines[1].FontWeight == FontWeights.SemiBold && TextOf(lines[2]) == failure.Words,
                                   $"{name}: title, the safety line in bold, then the cause");
                             var primaries = FindAll<Button>(card).Count(b => b.IsVisible && b.Style == p.View.TryFindResource("button.primary"));
