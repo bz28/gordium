@@ -187,8 +187,8 @@ added only once the trial shows it gives exactly what the full read gives.
 
 | Source | Revit reader | Scene |
 |---|---|---|
-| `spot` | Proposed: Gordium spot-grade markers the architect places (as points on `Gordium::Grade`), read at their location | 07 |
-| `finished_spots` | The same, on a separate finished-grade marker (as `Gordium::Grade::Finished`): never mixed with `spot` | **new scene I** |
+| `spot` | Gordium spot-grade markers the architect places (as points on `Gordium::Grade`), read at their location. Placed from Project details, More facts, the Ground row's Place spot grades: each click on a Toposolid or floor places one at the point clicked, its elevation the ground's (`GradeMarkers`, docs/decisions/2026-12-25_placing_spot_grades.md) | 07 |
+| `finished_spots` | The same, on a separate finished-grade marker (as `Gordium::Grade::Finished`; its own `ApplicationDataId`, name and symbol): never mixed with `spot`. Placed by the same row's Place finished spot grades when Ground from says Finished spot grades | **new scene I** |
 | `terrain` | The Toposolid the architect picked as the ground, sampled straight down 1 ft outside the middle of each outside edge of the building's footprint (proposed). Rhino's `_terrain_points` probes outward from each solid's own box centre, which works for whole massing blocks but, with one building per element, would probe 1 ft inside the house from a wall's inner face; so the Revit reader probes from the outline of all the buildings' footprints together (Rhino probes from every building), outward only. How to intersect a line with the Toposolid is **to check** | **new scene I**, with native walls |
 | `none` | Nothing given: `{"source": "none", "points": []}` | 06 |
 | Which one | The source the facts name (`grade_from`, saved when the architect set the grade), never whichever markers happen to exist; no points read means none sent, as `gordium_rhino.check_facts` does | 07; **new scene I** (its facts name the source) |
