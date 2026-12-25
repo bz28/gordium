@@ -292,7 +292,7 @@ def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
     (the lower reading), for a story's "at least". `function`: the room's stated Table 1004.5 function, if any."""
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
     r = _room_load(p, function, m, nm, more, entry or {})
-    _passed_own(r, more)
+    _passed_own(r, more, _averaged(p)["averaged"])
     least = more.get(occupant_load.LEAST)          # a room overlapping another: the floor it shares may be the other's
     if type(least) in (int, float):                # (GOD-194 review rounds 1, 2: never added twice, nor as a passer)
         for key in ("low", "sum_low"):
@@ -373,9 +373,12 @@ PASSED_TWO = ("{low} with the rooms whose every way out passes through it, {high
 PASSED_READ = ("{low} to {high} with the rooms whose egress passes through it (1004.2, their loads added to its own), "
                "the higher at one occupant per 7 sq ft where 1004.5.1's increase isn't ruled out, or grossed up by the "
                "story's corridors, stairs and walls; its own: {own}")
+# the higher where it is 1004.5.1's increase averaged over the story (GOD-201, review of #677's merge with GOD-190)
+PASSED_AVERAGED = ("; the higher up to the story's whole floor at one occupant per 7 sq ft less the rooms it doesn't "
+                   "serve at their Table 1004.5 loads, were 1004.5.1's increase averaged over the story (still open)")
 
 
-def _passed_own(r: dict, more: dict) -> None:
+def _passed_own(r: dict, more: dict, averaged: bool = False) -> None:
     """A room whose load is 1004.2's sum with the rooms passing through it (occupant_load.PASSED_OWN in `more`): the
     footnote says so and gives its own load (both its readings where they differ), and `sum_load` and `sum_low` are
     its own, which the story's total and its "at least" add (each passer is a row of its own). Where the sum isn't
@@ -395,6 +398,8 @@ def _passed_own(r: dict, more: dict) -> None:
     r["footnote"] = (PASSED.format(load=r["load"], own=own) if r["low"] == r["load"] else
                      PASSED_TWO.format(low=r["low"], high=r["load"], own=own) if who else
                      PASSED_READ.format(low=r["low"], high=r["load"], own=own))
+    if averaged and r["low"] != r["load"]:
+        r["footnote"] += PASSED_AVERAGED
     r["seven"] = False                   # (the load is a sum: 1004.5.1's marker is said in the words, never on the sum)
 
 

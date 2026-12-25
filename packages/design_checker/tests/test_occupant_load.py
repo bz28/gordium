@@ -3256,7 +3256,13 @@ def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_pass
     said = k["not_measured"]["space_occupant_load"]
     assert said.startswith("given as two readings (5.4, its own with the rooms whose way out passes through it (cl), "
                            "at their least; 114.3, the same rooms at their most: at one occupant per 7 sq ft"), said
-    assert "the story's whole floor less the rooms they don't include" in said, said
+    assert "the story's whole floor less the rooms they don't include at their own loads" in said, said
+    assert "GOD-" not in said, said                                     # (never an issue number in the words)
+    most_words = part_rules.READING_QUESTIONS[PASSED_SAME_QUESTION]["answers"][PASSED_MOST]
+    assert "the story's whole floor less the rooms they don't include at their own loads" in most_words
+    from permit_sheets import building as sheets                      # the sheet's footnote says it too
+    row = sheets.room_load(k, "classroom", FACTORS["functions"]["classroom"])
+    assert row["load"] == 115 and row["footnote"].endswith(sheets.PASSED_AVERAGED), row
     assert "every room whose way out may" not in said
     asked = part_rules.question_words([PASSED_SAME_QUESTION])
     assert "the same rooms passing through it" in asked and "may pass" not in asked
