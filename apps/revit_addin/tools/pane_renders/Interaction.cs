@@ -458,6 +458,17 @@ internal static class Interaction
             Program.Settle(view);
             var popup = Program.FindAll<Popup>((SetupView)scroll.Content).Single(p => ReferenceEquals(p.PlacementTarget, b));
             Program.Check(popup.IsOpen, $"{how}: the box opens the list of groups");
+            // fitted to the pane before it opened (orchestrator review round 6 of #666, F9): toward the side DropDownIn
+            // chooses for its rows, no taller than that side's room
+            var paneRoot = (FrameworkElement)PresentationSource.FromVisual(b)!.RootVisual;
+            var boxTop = b.TransformToAncestor(paneRoot).Transform(new Point(0, 0)).Y;
+            var boxBelow = paneRoot.ActualHeight - (boxTop + b.ActualHeight);
+            var fit = SetupFacts.DropDownIn((OccupancyGroupWords.Words.Count + 3) / 4, boxBelow, boxTop);
+            var frameHeight = ((Border)popup.Child).MaxHeight;
+            var opensUp = popup.Placement == PlacementMode.Top;
+            Program.Check(opensUp == fit.Up && (frameHeight <= (opensUp ? boxTop : boxBelow) - 8 || frameHeight <= SetupFacts.DropDownLeast)
+                          && Math.Abs(frameHeight - fit.Height) < 0.5,
+                          $"{how}: the list of groups opens {(opensUp ? "up" : "down")} as its room says, held to {frameHeight:0} px (room {(opensUp ? boxTop : boxBelow):0})");
             var ticks = ((UniformGrid)((ScrollViewer)((Border)popup.Child).Child).Content).Children.OfType<CheckBox>().ToList();
             Program.Check(ticks.Count == OccupancyGroupWords.Words.Count && ticks.All(t => Equals(t.Tag, SetupView.GroupTag)),
                           $"{how}: a tick for each of the book's {OccupancyGroupWords.Words.Count} groups ({ticks.Count})");

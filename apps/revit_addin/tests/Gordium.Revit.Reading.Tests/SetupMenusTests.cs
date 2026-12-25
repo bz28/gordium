@@ -167,7 +167,12 @@ public sealed class SetupMenusTests
         Assert.Contains("combo.DropDownOpened += (_, _) => FitList(combo, combo.Items.Count);", menu, StringComparison.Ordinal);
         // the groups' ticks popup fitted the same way, before it opens
         Assert.Contains("AnswerSwitch.FitPopup(box, popup, frame, (choices.Count + 3) / 4);\n            popup.IsOpen = box.IsChecked == true;", Src("SetupControls.cs"), StringComparison.Ordinal);
-        Assert.Contains("frame.MaxHeight = height;", menu, StringComparison.Ordinal);
+        // FitPopup's own body (round 6, F9: the whole-file pin also matched FitList's line): its height and its direction
+        var fitPopup = menu[menu.IndexOf("internal static void FitPopup(", StringComparison.Ordinal)..];
+        fitPopup = fitPopup[..fitPopup.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Contains("var (height, up) = SetupFacts.DropDownIn(lines, below, top);", fitPopup, StringComparison.Ordinal);
+        Assert.Contains("frame.MaxHeight = height;", fitPopup, StringComparison.Ordinal);
+        Assert.Contains("popup.Placement = up ? C.Primitives.PlacementMode.Top : C.Primitives.PlacementMode.Bottom;", fitPopup, StringComparison.Ordinal);
         Assert.Equal(SetupFacts.DropDownHeight(15), SetupFacts.DropDownHeightIn(15, 900, 100));          // room enough: every line
         Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 300, 120));                                    // the larger room, less 8
         Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 120, 300));                                    // above, when that is larger (and opens up)

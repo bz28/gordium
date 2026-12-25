@@ -2790,7 +2790,7 @@ internal static class Program
                                 var landed = Keyboard.FocusedElement as DependencyObject;
                                 Check(!menu.IsDropDownOpen && menu.SelectedIndex == tabWas
                                       && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag))
-                                      && !ReferenceEquals(landed, menu) && landed is not ComboBoxItem,
+                                      && landed is not null && !ReferenceEquals(landed, menu) && landed is not ComboBoxItem,
                                       $"16c: Tab in the open list closes it, the answer as it was, the keyboard on to the next field ({landed?.GetType().Name ?? "none"})");
                                 // Space on the closed menu opens its list, the page still shown (the button it replaced did)
                                 menu.IsDropDownOpen = false;
