@@ -330,6 +330,39 @@ internal static class Program
                             Check(names.Count > 0 && !names.Any(n => n.Contains(FactTopics.Existing, StringComparison.Ordinal)),
                                   $"03q: a new building, its existing-work topic holding nothing, not drawn ({string.Join(" | ", names)})");
                         });
+                        // GOD-232 (found live on the twelve-unit): Existing building work with a method and a change of
+                        // occupancy answered, then New building: the facts still block the check, so their topic is drawn
+                        // first and open, each saying why and how to settle it (before: last and folded, reached only by search)
+                        var blocking = model with
+                        {
+                            ProjectMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                            {
+                                [Marks.ProjectWork.Guid] = new(true, Text: "Existing building work"),
+                                [Marks.ExistingBuildingMethod.Guid] = new(true, Text: "Work area"),
+                                [Marks.ChangeOfOccupancy.Guid] = new(true, 1),
+                            },
+                        };
+                        var backToNew = Filled(blank, "apartment");
+                        backToNew.Choose(Marks.ProjectWork, "New building");
+                        var blockingScreen = SetupScreen.Build(blocking, sides, options, backToNew);
+                        Step(make(theme, []), "03r_setup_more_facts_new_beside_existing_facts_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, blockingScreen, backToNew, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var folds = FindAll<Expander>(form).Where(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag)).ToList();
+                            var names = folds.Select(e => string.Join(" ", FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf))).ToList();
+                            Check(folds.Count > 0 && names[0].Contains(FactTopics.Existing, StringComparison.Ordinal) && folds[0].IsExpanded,
+                                  $"03r: New building beside facts only existing work has: their topic first and open ({string.Join(" | ", names)})");
+                            var notes = folds.Count == 0 ? [] : FindAll<TextBlock>(folds[0]).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.MoreNoteLineTag)).Select(TextOf).ToList();
+                            Check(notes.Count == 2 && notes.All(n => n.StartsWith("Only existing building work has this", StringComparison.Ordinal)),
+                                  $"03r: the method and the change of occupancy each say why they block the check ({string.Join(" | ", notes)})");
+                            if (folds.Count > 0)
+                            {
+                                var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                                scroll.ScrollToVerticalOffset(folds[0].TranslatePoint(new Point(0, 0), form).Y - 8);
+                            }
+                        });
                     }
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)

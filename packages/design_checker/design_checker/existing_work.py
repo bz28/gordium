@@ -818,6 +818,57 @@ def _may_say_yes(mark) -> bool:
     return mark is not None and mark is not False and not (isinstance(mark, str) and not mark.strip())
 
 
+def sign_keys(building, values) -> list[str]:
+    """The WORK_SIGNS facts stated in either the building block or the check's values (a sign stated in either place
+    counts: review of window replacement's CI fix), in WORK_SIGNS' order: what new_but_existing names, and what
+    sign_causes asks."""
+    sources = [d for d in (values, building) if isinstance(d, dict)]
+    return [k for k in WORK_SIGNS if any(d.get(k) not in (None, False, "") for d in sources)]
+
+
+# GOD-232: each project fact the contradiction rests on, asked on its own beside Gordium: Project work, so the
+# architect reaches the fact itself (it sat in a folded topic Setup draws last under New, reachable only by search):
+# never cleared nor left unsent (principle 4), the architect settles it either way
+SIGN_ASK = ("Stated a new building, but {what}, which only work on an existing building has, so whether the work is new "
+            "isn't read. If the building is new, {how}; if it is work on an existing building, choose Existing "
+            "building work (Gordium: Project work)")
+SIGN_ASK_PARTS = {"alteration_level": ("an alteration level is given (Gordium: Alteration level)",
+                                       "choose Not stated for it"),
+                  METHOD: ("an existing building method is given (Gordium: Existing building method)",
+                           "choose Not stated for it"),
+                  "change_of_occupancy": ("a change of occupancy is given (Gordium: Change of occupancy)",
+                                          "choose No for it"),
+                  "bed_and_breakfast": ("the house is stated a bed and breakfast dwelling (Gordium: Bed and "
+                                        "breakfast), which R202 makes only by converting an existing one-family "
+                                        "dwelling", "choose No for it"),
+                  "previous_occupancy_groups": ("occupancy groups before a change are given (Gordium: Previous "
+                                                "occupancy groups)", "clear them")}
+
+
+def sign_causes(building, values) -> list[dict]:
+    """One ask per project fact that makes a project stated new read as not stated (sign_keys): the fact's own field,
+    so the pane answers it in place, and how to settle it either way. Asks only: no row's outcome changes."""
+    return [{"kind": "mark", "key": f"fact:{k}", "words": SIGN_ASK.format(what=SIGN_ASK_PARTS[k][0],
+                                                                          how=SIGN_ASK_PARTS[k][1]),
+             "elements": [], "measure": k, "field": f"building.{k}"} for k in sign_keys(building, values)]
+
+
+def _with_signs(items: list[dict], signs: list[dict]) -> list[dict]:
+    """The items, each that asks Gordium: Project work (cause(None)) also asking each of `signs`, once; every other
+    item, and every status and word, as it was."""
+    if not signs:
+        return items
+    ask = f"fact:{EXISTING}"
+    out = []
+    for i in items:
+        causes = i.get("causes") if isinstance(i, dict) else None
+        if isinstance(causes, list) and any(isinstance(c, dict) and c.get("key") == ask for c in causes):
+            have = {c.get("key") for c in causes if isinstance(c, dict)}
+            i = {**i, "causes": [*causes, *(s for s in signs if s["key"] not in have)]}
+        out.append(i)
+    return out
+
+
 def new_but_existing(given: dict, building, values, interior=None) -> str | None:
     """Why a project stated new can't be read as new, or None: a fact only work on an existing building has is
     stated beside it (an alteration level, a method, a change of occupancy said yes), or a room is marked in the
@@ -827,8 +878,7 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
         return None
     # a sign stated in either place counts (review of window replacement's CI fix: the block's No or blank over the
     # values' Yes hid it, and a stated-new house kept the passes a bed and breakfast's BO108.4 could make wrong)
-    sources = [d for d in (values, building) if isinstance(d, dict)]
-    signs = [w for k, w in WORK_SIGNS.items() if any(d.get(k) not in (None, False, "") for d in sources)]
+    signs = [WORK_SIGNS[k] for k in sign_keys(building, values)]
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
     # a room's mark that is Yes, or that can't be read ("yes", "True", 1: it may say Yes), as the building's signs above
     # (review of fix/room-fields-normalised: only an exact True counted, so a mark Gordium can't read kept every pass)
@@ -1031,9 +1081,19 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
     description's building block, `values` the check's (`stated`); `own_item(id, name, status, reason)` makes the
     law's own line. The Residential Code's law has its own guard (`_apply_house`); any other is returned as it is."""
     if law.get("scope") == HOUSE_SCOPE:
-        return _apply_house(law, items, rows, results, building, own_item, values, interior, decorate, parts)
-    if law.get("scope") != SCOPE:
+        out = _apply_house(law, items, rows, results, building, own_item, values, interior, decorate, parts)
+    elif law.get("scope") == SCOPE:
+        out = _apply_building(law, items, rows, results, building, own_item, values, interior, decorate, parts)
+    else:
         return items
+    # a project stated new beside a fact only existing work has: that fact asked too, where Project work is (GOD-232)
+    contradiction = new_but_existing(stated(building, values)[0], building, values, interior)
+    return _with_signs(out, sign_causes(building, values)) if contradiction else out
+
+
+def _apply_building(law: dict, items: list[dict], rows: list[dict], results: dict, building: dict, own_item,
+                    values: dict | None = None, interior=None, decorate=None, parts=None) -> list[dict]:
+    """apply's guard for the Building Code's law (its scope SCOPE)."""
     given, bad = stated(building, values)
     contradiction = new_but_existing(given, building, values, interior)
     if contradiction:
