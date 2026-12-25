@@ -1068,6 +1068,11 @@ internal static class SetupRun
             ResultsPane.Say(SpotGrades.NoSurface);
             return;
         }
+        if (DesignOption.GetActiveDesignOptionId(doc) != ElementId.InvalidElementId)
+        {
+            ResultsPane.Say(SpotGrades.InOption);       // review round 5: markers belong to the main model
+            return;
+        }
         var log = new Dictionary<string, object?> { ["document"] = doc.Title, ["kind"] = kind.ToString() };
         var placed = 0;
         try

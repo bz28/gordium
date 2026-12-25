@@ -45,6 +45,17 @@ public sealed class SpotGradesTests
         Assert.DoesNotContain("each wall", SpotGrades.State(SpotKind.Finished, SpotCounts.None), StringComparison.Ordinal);
         Assert.Contains("6 ft out", SpotGrades.PickWords, StringComparison.Ordinal);
         Assert.Contains("within 2 ft of each wall", SpotGrades.PickWords, StringComparison.Ordinal);
+        // review round 5: the status bar and the title never send the architect to one spot beside each wall, and the 6 ft
+        // is from the building's outermost edge (_sides_bare widens every part sent, eaves and balconies included)
+        Assert.Contains("outermost edge, roof overhangs and balconies included", SpotGrades.PickWords, StringComparison.Ordinal);
+        foreach (var k in new[] { SpotKind.Plain, SpotKind.Finished })
+            foreach (var said in new[] { SpotGrades.Prompt(k), SpotGrades.PickTitle(k) })
+            {
+                Assert.DoesNotContain("just outside a wall", said, StringComparison.Ordinal);
+                Assert.DoesNotContain("at each wall", said, StringComparison.Ordinal);
+                Assert.Contains("around the building", said, StringComparison.Ordinal);
+            }
+        Assert.DoesNotContain("Tab", SpotGrades.NotChecked, StringComparison.Ordinal);
         Assert.Equal("4 placed", SpotGrades.State(SpotKind.Finished, new SpotCounts(0, 4)));
         // the plain markers placed under Finished spot grades are said, and said not read (never mixed: SiteReader.Grade)
         Assert.Equal("None placed yet: height and stories need review until they surround the building. 4 spot grades also placed, not read with Finished spot grades",
@@ -157,6 +168,47 @@ public sealed class SpotGradesTests
         Assert.True(SpotGrades.Clickable(model, null, "a"));           // the primary option
         Assert.False(SpotGrades.Clickable(model, null, "b"));
         Assert.True(SpotGrades.Clickable(model with { ActiveOption = "b" }, null, "b"));
+    }
+
+    /// <summary>Review round 5 (could be a false pass): a survey Toposolid kept in the design under a regrade is higher
+    /// where the site is cut, and a click on it would put the finished ground too high. Where two grounds of the design
+    /// lie at different heights the click is refused, by the openings' reader's own rule (GroundReader.Top).</summary>
+    [Fact]
+    public void A_click_where_two_grounds_lie_is_refused()
+    {
+        static GroundRecord Flat(string id, double z, string? demolished = null, string? host = null) =>
+            new(id, "Toposolid", id, [new GroundTriangle(new Xyz(-100, -100, z), new Xyz(100, -100, z), new Xyz(0, 100, z))],
+                PhaseDemolished: demolished, Host: host);
+        var model = new RevitModel { Document = "h", Phases = ["existing", "new"] };
+        var survey = Flat("survey", 104);
+        var regrade = Flat("regrade", 100);
+        Assert.Null(SpotGrades.TwoGrounds(model, [regrade], 0, 0));                                 // one ground
+        var two = SpotGrades.TwoGrounds(model, [survey, regrade], 0, 0);
+        Assert.NotNull(two);
+        Assert.Contains("two grounds are drawn where you clicked", two, StringComparison.Ordinal);
+        Assert.Null(SpotGrades.TwoGrounds(model, [Flat("survey", 104, demolished: "new"), regrade], 0, 0)); // demolished
+        Assert.Null(SpotGrades.TwoGrounds(model, [survey, regrade], 500, 500));                    // neither lies there
+        Assert.Null(SpotGrades.TwoGrounds(model, [Flat("host", 100), Flat("pad", 101, host: "host")], 0, 0)); // a subdivision
+        Assert.NotNull(SpotGrades.TwoGrounds(model, [regrade, new GroundRecord("x", "Toposolid", "x", null)], 0, 0)); // unread
+        Assert.NotNull(SpotGrades.TwoGrounds(model, null, 0, 0));
+    }
+
+    /// <summary>Review round 5: the Revit layer's wiring (needs Revit, so pinned on its source): the pick's filter and the
+    /// check after it apply the reader's rule, placing waits while an option is edited, the two-grounds refusal runs, and
+    /// a marker never moves the phase checked.</summary>
+    [Fact]
+    public void The_pick_applies_the_readers_rules()
+    {
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        var marks = File.ReadAllText(Path.Combine(addin, "GradeMarkers.cs"));
+        var filter = marks[marks.IndexOf("class GroundOnly", StringComparison.Ordinal)..];
+        Assert.Contains("SpotGrades.Clickable(checkedModel", filter, StringComparison.Ordinal);
+        var pick = marks[marks.IndexOf("PlaceByPicks(", StringComparison.Ordinal)..marks.IndexOf("class GroundOnly", StringComparison.Ordinal)];
+        Assert.Contains("SpotGrades.NotChecked", pick, StringComparison.Ordinal);
+        Assert.Contains("SpotGrades.TwoGrounds(", pick, StringComparison.Ordinal);
+        Assert.True(pick.IndexOf("SpotGrades.TwoGrounds(", StringComparison.Ordinal) < pick.IndexOf("Place(doc, at, kind)", StringComparison.Ordinal));
+        Assert.Contains("SpotGrades.InOption", File.ReadAllText(Path.Combine(addin, "SetupFlow.cs")), StringComparison.Ordinal);
+        Assert.Contains("!GradeMarkers.Is(e)", File.ReadAllText(Path.Combine(addin, "RevitPhases.cs")), StringComparison.Ordinal);
     }
 
     [Fact]
