@@ -1,15 +1,15 @@
 {
  "files": {
-  "A-601.svg": "2be75627bdfaf99788bfd9f2ea8f51dce0c6accffa2a09176a84804bbede4b9f",
-  "G-001.svg": "be865f734b4123093b5662a62dddb7fa5de2cc927fd774eda56b51b0e6f35856",
-  "G-002.svg": "0f0571a223119602eacb79d511e45303fd975c809908477d70e617b4c0555a59",
-  "G-003.svg": "e9378fe88bc20f9c31310c03ea37d8ec7fd4491101e30b124f22655615cfbe8a",
-  "G-004.svg": "b1bdeacf92ba879f4c92341e22cc617ea6b1b8e5e630d26ddaf7532d365efb7e",
-  "G-005.svg": "28bb5f5fc26e02b4c0a80c5db40205de9b929a564faf3cd7dfe5eaf8ca4b6d4f",
-  "LS-101.svg": "b4266169e3484d66bbe286bd448322402ad27d5f1af8e3f7266a71d5d4d49a5e",
-  "code_analysis.csv": "da72262cc39b505bce8732bb85be3d46d72ec8ade9aed1bffe965e3847909684",
+  "A-601.svg": "1b9b49d12b13805fd290551dd6924ff85f0923d6231135e1d8499a8444bafa22",
+  "G-001.svg": "09b48de918be5a53a675fc3ce7f0402ed1cb197a478db59462c52327f4cc9866",
+  "G-002.svg": "eee99e59bf97d802bb0e67de2a690420620d7927cdc0a0832002fa88fe813e92",
+  "G-003.svg": "1499cdf18c0c638fd1b31070c38244e07ca2200b9429a19fd4aa795a23687812",
+  "G-004.svg": "718a6c0f4ed48f90dd3b03df081e49bdfa2ec5a351c562d53956b0f747fc47c7",
+  "G-005.svg": "1d3d433ddf74f0c8aa2271e77825d8cd2f6f9b17e89c526471454cb9c74e491c",
+  "LS-101.svg": "79660b2d345b8d165efcc6cf202ead2afb8892bdef544cd07b8417e8608e641f",
+  "code_analysis.csv": "8c57dab43a322af5cbd800dcc6aa1687b6db3fc10d83ab941f1a296eeb3e6c06",
   "escape_window_schedule.csv": "070f0c5c52dfbfd01b833c68f438d59a1cad35bc9d418da6e5e468577012f967",
-  "permit_sheets.pdf": "2846bab7c52f662f37d547158a1d9bfbc2e857c0d77d1ff706124eb26e7fcdd8"
+  "permit_sheets.pdf": "adff2ad755d15abea10c05650e0bec0689ddb1e834b3f5b987d632bd3ec1d61c"
  },
  "rulebook_sha256": {
   "new_york/new_york_state": "08771b80fee7c40db5c4f1481d26a7dcfe58256f458423f9ce6f5b78ec1a0085"
@@ -17,5 +17,5 @@
  "rules_fingerprints": {
   "new_york/ithaca_city": "b402859a8ad5c46786df52b2dce6d1b20258e67c55e03c7c53511a2bbca926bb"
  },
- "worker_fingerprint": "e88559bd394843cba841ee488db2bacaefb0ddd7df9aeb047fb1ed1e9592a246"
+ "worker_fingerprint": "49bcc2f298ef1c0ed5eb9a7b95cc72d75bb7d7adbbb31580e3993d43b725ee5e"
 }

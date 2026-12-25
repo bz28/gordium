@@ -628,12 +628,15 @@ OPENINGS_LEFT_OUT_ROOM_WHY = (
     "more; decision of 2026-12-24 on extra escape openings)")
 
 
-def openings_left_out_in(description, rooms, openings) -> list[dict]:
+def openings_left_out_in(description, rooms, openings, claims=None) -> list[dict]:
     """Under the house code (GOD-217): one part for the escape openings the model may leave out in each room given no
     escape opening at all (`within` it), where the description doesn't state `openings_complete: true` (as
     openings_left_out). A room with one sent needs none: only its required opening must meet R319.2 to R319.4
     (Gordium's reading, to confirm), so an opening left out of it is an extra. rooms: the room parts asked for one
-    (the rules' own shape decides which: design_checker.egress); openings: the escape openings measured."""
+    (the rules' own shape decides which: design_checker.egress); openings: the escape openings measured; claims: the
+    house's has-none claims taken (measure's `has_none`), whose opening measures speak of every escape opening of the
+    house, one left out too (no patio cover, no deck over one: review round 1 of GOD-217), so each stand-in takes them
+    as _claimed gives them to the openings sent."""
     from rule_format.parts import LEFT_OUT, measure_kinds
     if openings_left_out(description) is None or not isinstance(openings, list):
         return []
@@ -646,9 +649,13 @@ def openings_left_out_in(description, rooms, openings) -> list[dict]:
         seen.add(rid)
         name = room.get("name") or rid
         why = OPENINGS_LEFT_OUT_ROOM_WHY.format(room=name)
-        out.append({"id": f"{OPENINGS_LEFT_OUT} ({rid})", "name": f"Escape openings the model may leave out ({name})",
+        # its name without the room's: every place it is shown puts the room it sits in first (review round 1)
+        out.append({"id": f"{OPENINGS_LEFT_OUT} ({rid})", "name": "Escape openings the model may leave out",
                     "within": rid, "measures": {}, "more": {}, LEFT_OUT: why,
                     "not_measured": {m: why for m in measure_kinds("emergency_escape_opening")}})
+    if isinstance(claims, dict) and out:
+        _claimed({"emergency_escape_opening": out}, {k: {**c, "parts": [], "stairs": {}} for k, c in claims.items()
+                                                     if isinstance(c, dict) and isinstance(c.get("openings"), dict)})
     return out
 
 

@@ -826,7 +826,7 @@ _ROUTES_LOCK = threading.Lock()                  # the Rhino command may check f
 _ROUTES_MOST = 4                                 # models kept (a few MB each): the ones an architect is editing
 
 
-def _house_openings_left_out(rules, interior, parts: dict):
+def _house_openings_left_out(rules, interior, parts: dict, claims=None):
     """The house's escape openings, and one standing for those the model may leave out within each room a rule asks
     for one (`for_each` escape opening, `within` the room's kind, `when_none` fail or needs review: R319.1's
     "every sleeping room shall have not less than one operable emergency escape and rescue opening"; chosen by the
@@ -840,7 +840,7 @@ def _house_openings_left_out(rules, interior, parts: dict):
                           and r.get("for_each") == "emergency_escape_opening" and isinstance(r.get("within"), str)
                           and r.get("when_none") in ("fail", "needs_review"))
     rooms = [p for k in kinds if isinstance(parts.get(k), list) for p in parts[k]]
-    return found + openings_left_out_in(interior, rooms, found)
+    return found + openings_left_out_in(interior, rooms, found, claims)
 
 
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None,
@@ -919,7 +919,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             # and the escape openings the model may leave out (GOD-217, as the Building Code's: GOD-214), where it
             # doesn't say its openings are every window and door: one within each room asked for one and sent none
             readings[kind]["parts"]["emergency_escape_opening"] = _house_openings_left_out(
-                law.get("rules"), interior, readings[kind]["parts"])
+                law.get("rules"), interior, readings[kind]["parts"], readings[kind].get("has_none"))
             # the house law's rooms in the work area of work on an existing house (R313.1.2, BO105.9: the finished
             # basement bedroom), read here, never by the interior measuring every host's conformance compares
             readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)

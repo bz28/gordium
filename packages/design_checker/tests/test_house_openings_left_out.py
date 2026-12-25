@@ -113,9 +113,12 @@ def _rule(**k):
 
 @pytest.mark.parametrize("when_none, stand_in_row", [("fail", False), ("needs_review", False),
                                                      ("not_applicable", True)])
-def test_a_rule_asking_each_room_for_one_gets_no_stand_in_row(when_none, stand_in_row):
+@pytest.mark.parametrize("where", ["b2", None])
+def test_a_rule_asking_each_room_for_one_gets_no_stand_in_row(when_none, stand_in_row, where):
+    """where None: a stand-in within no room (the Building Code's shape): every room's none says the model sent it
+    none (review round 1: that branch was never reached)."""
     why = OPENINGS_LEFT_OUT_ROOM_WHY.format(room="Bedroom 2")
-    stand_in = {"id": BED2, "within": "b2", "measures": {}, part_rules.LEFT_OUT: why}
+    stand_in = {"id": BED2, "measures": {}, part_rules.LEFT_OUT: why, **({"within": where} if where else {})}
     parts = {"sleeping_room": [{"id": "b1", "name": "Bedroom 1"}, {"id": "b2", "name": "Bedroom 2"}],
              "emergency_escape_opening": [{"id": "w", "within": "b1", "measures": {"opening_sill_height": 40}},
                                           stand_in]}
@@ -124,8 +127,14 @@ def test_a_rule_asking_each_room_for_one_gets_no_stand_in_row(when_none, stand_i
     assert [r["outcome"] for r in mine] == (["needs_review"] if stand_in_row else [])
     assert [r["outcome"] for r in rows if r.get("id") == "w"] == ["pass"]
     none = [r for r in rows if r.get("none")]
-    assert [r["outcome"] for r in none] == ([] if stand_in_row else [when_none])
-    assert all(part_rules.NONE_SENT in r["reason"] for r in none), none
+    assert [r["outcome"] for r in none] == ([] if stand_in_row and where else [when_none])
+    assert all((part_rules.NONE_SENT in r["reason"]) is (not stand_in_row) for r in none), none
+    # a room with none beside one sent: its none names the model sent only where a stand-in may be in it
+    bare = dict(parts, sleeping_room=parts["sleeping_room"] + [{"id": "b3", "name": "Bedroom 3"}])
+    nones = {r["within"]["id"]: r["reason"] for r in part_rules.rows(_rule(within="sleeping_room", when_none=when_none),
+                                                                     bare, {}, {}) if r.get("none")}
+    if not stand_in_row:
+        assert (part_rules.NONE_SENT in nones["b3"]) is (where is None), nones
     # a rule not within a room (R319.2): the stand-in's row, a review in its words
     flat = part_rules.rows(_rule(when_none="not_applicable"), parts, {}, {})
     assert [(r["id"], r["outcome"], r["reason"]) for r in flat if r.get("id") == BED2] == \
@@ -140,3 +149,21 @@ def test_the_pane_asks_one_review_per_room_naming_no_element(checked):
     assert [(c["kind"], c["key"], c["elements"]) for c in rows[0]["causes"]] == \
         [(panel_data.DECIDE, "drawing:openings_left_out:bed2", [])]
     assert rows[0]["causes"][0]["words"] == OPENINGS_LEFT_OUT_ROOM_WHY.format(room="Bedroom 2")
+
+
+def test_the_houses_claims_of_none_speak_of_the_openings_left_out_too():
+    """Review round 1: "no patio covers", "no deck, porch or cantilever over an escape opening" speak of every escape
+    opening of the house, one the model leaves out too: the stand-in takes their measures (BF103.2 and R319.2.4 not
+    applicable on it, as on the openings sent); every other rule still needs review on it."""
+    claimed = [{"kind": "patio_cover", "source": "A-2"},
+               {"kind": "deck_porch_or_cantilever_over_escape_opening", "source": "A-2"}]
+    for stated in (False, True):
+        house = _house(False, bed2_sent=False)
+        if stated:
+            house["has_none"] = claimed
+        got = check_site(t.SITE, dict(t.FACTS), interior=house)
+        res = got["egress"]["results"]
+        for rid in ("general.bf103_2_escape_opening_into_patio_cover_unenclosed",
+                    "general.r319_2_4_under_projection_openable_path"):
+            assert res[rid] == ("not_applicable" if stated else "needs_review"), (rid, stated)
+        assert res[SILL] == "needs_review"
