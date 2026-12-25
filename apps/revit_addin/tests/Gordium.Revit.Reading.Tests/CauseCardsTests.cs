@@ -429,6 +429,13 @@ public sealed class CauseCardsTests
         var refused = CheckChanges.Between(Answer(Item("z", "complies"), waitingFirst), At, held)!;
         Assert.Empty(refused.Rows);
         Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(refused));
+        // held on both checks, a line it still sends (the alteration level against the work area: sent whatever its rules'
+        // problems) new, then gone: each said, never "no other result changed" (round 4)
+        var level = Item("existing_building.level"); level["law_key"] = BookKey; level["law"] = BookName;
+        var levelNew = CheckChanges.Between(held, At, Answer(Item("z", "complies"), Down(), level))!;
+        Assert.Equal(["existing_building.level"], levelNew.Rows.Select(r => r.Id));
+        Assert.Equal($"Check done · 1 rule changed · {BookName} didn't run: {Revalidating}", CheckWords.Checked(levelNew));
+        Assert.Equal(["existing_building.level"], CheckChanges.Between(Answer(Item("z", "complies"), Down(), (JsonObject)level.DeepClone()), At, held)!.Rows.Select(r => r.Id));
         // one rule back: said in the singular
         Assert.Equal($"{BookName} ran this time but not last time, so its 1 rule isn't compared with the last check",
                      PaneWords.LawsWords([], [new LawRanAgain(BookName, 1)]));

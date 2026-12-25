@@ -103,6 +103,10 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// either check (<see cref="ResultModel.LawsNotRun"/>, GOD-222).</summary>
     public string? Law { get; init; }
 
+    /// <summary>Whether this is a law's own line saying its rules didn't run (<see cref="CheckFirst.LawDown"/>:
+    /// "egress.rules", "egress.waiting"): what changed never counts it as new or gone (#699 round 4).</summary>
+    public bool LawDownLine { get; init; }
+
     /// <summary>The rule counted for this result: its <see cref="Rule"/>, else its own id.</summary>
     public string RuleKey => Rule ?? Id;
 
@@ -486,7 +490,7 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Law = Text(raw, "law_key"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Law = Text(raw, "law_key"), LawDownLine = CheckFirst.LawDown(row), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
         };
     }
 

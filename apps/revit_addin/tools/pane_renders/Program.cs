@@ -4921,14 +4921,15 @@ internal static class Program
     /// waiting "no rooms drawn yet"; a second law's id made its own by its key, "egress.waiting#&lt;key&gt;"), each book said
     /// ran. Not a whole waiting answer: the line sits in the not-checked group (the checker gives the law its own), its
     /// reason is short, and where both laws run (the governing code undecided) the checker's "which code governs" review
-    /// line is left out; the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
+    /// line is left out (a law whose rules weren't used, <paramref name="down"/> given, keeps its own in its group, as the
+    /// worker sends it); the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
     private static CheckResult LawsWaiting(string path, string[] laws, string? down = null)
     {
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!.AsObject();
         var view = root["result"]!["view"]!.AsObject();
         var items = view["items"]!.AsArray();
         // a law whose rules weren't used keeps its "which code governs" line, as the worker sends it (egress.py: its scope
-        // items whatever its rules' problems; #699 round 3), in the not-checked group with its own line below
+        // items whatever its rules' problems; #699 round 3), in its own law's group as the worker puts it
         bool Kept(System.Text.Json.Nodes.JsonNode? i) => down is not null && i?["id"]?.GetValue<string>() is { } id && id.StartsWith("egress.code_scope", StringComparison.Ordinal);
         bool Gone(System.Text.Json.Nodes.JsonNode? i) => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k) && !Kept(i);
         var kept = items.Where(Kept).Where(i => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k))
@@ -4937,7 +4938,8 @@ internal static class Program
         foreach (var i in items.Where(Gone).ToList())
             items.Remove(i);
         var groups = view["groups"]!.AsArray();
-        foreach (var g in groups.Where(g => laws.Contains(g!["key"]!.GetValue<string>().Split(':')[0])).ToList())
+        foreach (var g in groups.Where(g => laws.Contains(g!["key"]!.GetValue<string>().Split(':')[0])
+                                            && !g!["items"]!.AsArray().Any(x => kept.Contains(x!.GetValue<string>()))).ToList())
             groups.Remove(g);
         foreach (var g in groups)
         {
@@ -4946,8 +4948,6 @@ internal static class Program
                 ids.Remove(x);
         }
         var notChecked = groups.First(g => g!["key"]!.GetValue<string>() == "not_checked")!["items"]!.AsArray();
-        foreach (var k in kept)
-            notChecked.Add(k);
         for (var n = 0; n < laws.Length; n++)
         {
             var id = (down is null ? "egress.waiting" : "egress.rules") + (n == 0 ? "" : "#" + laws[n]);

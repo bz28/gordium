@@ -75,25 +75,33 @@ public static class CheckChanges
         if (after.Stale is not null)
             return new CheckChange($"Not compared with the check at {at}: the model changed while this one ran, so its rows may not be the model's.",
                                    [], 0, Compared: false) { Since = beforeAt };
-        // a law that didn't run in either check is said apart (GOD-222): its results in only one of the two checks (its
-        // rules' rows, its own line saying it didn't run) aren't counted as new or gone; a line of it in both (the "which
-        // code governs" line, the alteration level: sent while it is held) is compared as ever. A law that ran on the
-        // check before neither is it now (left out in Setup, no longer applies) is compared as before: never "ran"
+        // a law that didn't run in either check is said apart (GOD-222): its own line saying it didn't run is never new or
+        // gone; its results gone when it stopped running (its rules' rows, the lines it sends only when it runs) aren't
+        // said gone, nor those new when it ran again (counted in its words); a line of it in both checks, or new or gone
+        // while it didn't run in either (the "which code governs" line, the alteration level: sent while it is held,
+        // round 4), is compared as ever. A law that didn't run on the check before nor runs now (left out in Setup, no
+        // longer applies) is compared as before: never "ran"
         var old = Rows(before);
         var now = Rows(after);
         var notRun = after.LawsNotRun;
         var ranAgain = new List<LawRanAgain>();
-        var held = notRun.Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
-        foreach (var l in before.LawsNotRun.Where(l => !held.Contains(l.Key)))
+        var downNow = notRun.Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
+        var downBefore = before.LawsNotRun.Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
+        var back = new HashSet<string>(StringComparer.Ordinal);       // the laws that ran this time but not last time
+        foreach (var l in before.LawsNotRun.Where(l => !downNow.Contains(l.Key)))
             if (now.Values.Where(r => r.Law == l.Key && r.Rule is not null).Select(r => r.RuleKey).Distinct(StringComparer.Ordinal).Count() is > 0 and var rules)
             {
                 ranAgain.Add(new LawRanAgain(l.Name, rules)
                 {
                     Others = now.Values.Count(r => r.Law == l.Key && r.Rule is null && !old.ContainsKey(Key(r))),
                 });
-                held.Add(l.Key);
+                back.Add(l.Key);
             }
-        bool Held(ResultRow r) => r.Law is { } law && held.Contains(law);
+        bool Of(ResultRow r, HashSet<string> laws) => r.Law is { } law && laws.Contains(law);
+        // new in the newer check and not said: a law's down line, or a result of a law that ran again (counted in its words)
+        bool NewHeld(ResultRow r) => r.LawDownLine && Of(r, downNow) || Of(r, back);
+        // gone from it and not said: a held law's down line, or any result of a law that stopped running (it ran last time)
+        bool GoneHeld(ResultRow r) => r.LawDownLine && (Of(r, downNow) || Of(r, back)) || Of(r, downNow) && !Of(r, downBefore);
         var changes = new List<(RowChange Change, int Rank, int Order)>();
         var said = 0;
         var n = 0;
@@ -102,7 +110,7 @@ public static class CheckChanges
             n++;
             if (!old.TryGetValue(id, out var o))
             {
-                if (!Held(r))
+                if (!NewHeld(r))
                     changes.Add((new RowChange(r.Id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}") { Rule = r.RuleKey }, Rank(r.Verdict), n));
             }
             else if (o.Verdict != r.Verdict || o.VerdictWords != r.VerdictWords)
@@ -115,7 +123,7 @@ public static class CheckChanges
         // the rules the newer check still has a place of: a row gone from one of them is a place gone, not its rule
         var rulesNow = now.Values.Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
         foreach (var (id, o) in old)
-            if (!now.ContainsKey(id) && !Held(o))
+            if (!now.ContainsKey(id) && !GoneHeld(o))
                 changes.Add((new RowChange(o.Id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})")
                              { Rule = o.RuleKey, RuleStays = rulesNow.Contains(o.RuleKey) }, 5, ++n));
         var rows = changes.OrderBy(c => c.Rank).ThenBy(c => c.Order).Select(c => c.Change).ToList();
