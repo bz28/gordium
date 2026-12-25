@@ -497,6 +497,37 @@ def test_ensure_publishes_only_what_is_missing_or_stale(monkeypatch, tmp_path):
     assert not (tmp_path / ".lock").exists()
 
 
+def test_two_publishers_racing_publish_a_stale_law_once(monkeypatch, tmp_path):
+    """GOD-185 part 3: the worker re-validating while another publisher runs (a second worker, a test run): ensure()
+    looks again, under the publishing lock, at what is still stale, so the second finds the law current and never
+    compiles it again."""
+    import threading
+    calls, inside, go = [], threading.Event(), threading.Event()
+    monkeypatch.setattr(published, "LOCK", tmp_path / ".lock")
+    monkeypatch.setattr(published, "published_folders", lambda repo=REPO: [(Path("a"), Path("a.yaml"))])
+    state = {"a": ["stale (input changed: x)"]}
+    monkeypatch.setattr(published, "stale", lambda f, b, repo=REPO, memo=None: state[str(f)])
+
+    def publish(folder):
+        calls.append(str(folder))
+        inside.set()
+        assert go.wait(10)
+        state["a"] = []
+        return {}
+    monkeypatch.setattr(published, "publish", publish)
+    first = threading.Thread(target=published.ensure)
+    first.start()
+    assert inside.wait(10)                        # the first holds the lock, mid-publish
+    second = threading.Thread(target=published.ensure)
+    second.start()                                # sees it stale, so waits on the lock
+    import time
+    time.sleep(0.5)
+    go.set()
+    first.join(10)
+    second.join(10)
+    assert calls == ["a"] and not (tmp_path / ".lock").exists()
+
+
 def test_a_report_a_rule_cites_must_be_under_docs_research_where_certificates_list_it():
     """Review round 1 (F2's class, a sceptic's sweep): a rule's `report` was checked only to exist (a stat, which no
     audit event shows), wherever it was: one outside docs/research/ (a folder every certificate lists) could appear or
@@ -547,3 +578,4 @@ def test_one_compile_works_out_what_its_certificates_share_once(monkeypatch):
     monkeypatch.setattr(published, "compiled", lambda f, b: {"problems": [], "kinds": {}, "documents": {}})
     out = json.loads(published._child(str(ithaca), str(REPO), [], [True]))
     assert calls == [1] and len(out) == 3
+
