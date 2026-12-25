@@ -274,8 +274,10 @@ def limits(rules) -> list[str]:
         return []                                         # applies_when not split so, or 1031.2's asks some rooms only
     if len({split[id(r)][0] for r in over + counting}) != 1:
         return []
-    return [f"not ({' and '.join(split[id(r)][1])}) or ({r['limit']})" if split[id(r)][1] else r["limit"]
-            for r in over]
+    # each of the opening's own conditions in its own brackets: its source text has lost them ("(a or b) and c" never
+    # read as "a or (b and c)", a limit stricter than the law: review round 3)
+    return [f"not ({' and '.join(f'({c})' for c in split[id(r)][1])}) or ({r['limit']})" if split[id(r)][1]
+            else r["limit"] for r in over]
 
 
 def complies(opening: dict, held: list[str]):

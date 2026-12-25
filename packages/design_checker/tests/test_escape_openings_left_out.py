@@ -192,7 +192,7 @@ def test_1031_4_still_holds_every_opening_when_counting_compliant_ones():
     """Section group 8d: 1031.4's requirement, folded with whom it asks, is held to every opening: a window complies,
     a door that is neither swinging nor sliding doesn't, one not known to be a door or not isn't known."""
     held = escape_openings.limits(list(_rulebook()))
-    assert "not (opening_is_door) or (opening_door_hinged_or_sliding)" in held
+    assert "not ((opening_is_door)) or (opening_door_hinged_or_sliding)" in held
     assert escape_openings.complies({"measures": dict(GOOD)}, held) is True
     folding = {**GOOD, "opening_is_door": True, "opening_door_hinged_or_sliding": False}
     assert escape_openings.complies({"measures": folding}, held) is False
@@ -200,6 +200,23 @@ def test_1031_4_still_holds_every_opening_when_counting_compliant_ones():
                                                   "opening_door_hinged_or_sliding": True}}, held) is True
     assert escape_openings.complies({"measures": {k: v for k, v in GOOD.items() if k != "opening_is_door"}}, held) \
         is None
+
+
+def test_the_openings_own_conditions_keep_their_brackets_in_the_limit_held():
+    """Review round 3: each of the opening's own conditions is bracketed where they are joined. "(a or b) and c" read
+    as "a or (b and c)" held a door the rule doesn't ask (not below grade) to it: counted not compliant, a wrong
+    1031.2 fail."""
+    groups = 'occupancy_group in ["R-2", "R-3", "R-4", "mixed"]'
+    changed = [dict(r, applies_when=f"{groups} and (opening_is_door or opening_at_grade) and opening_below_grade")
+               if r["id"] == DOOR_RULE else r for r in _rulebook()]
+    assert part_rules.limit_problems(_rules()[DOOR_RULE] | {"applies_when": changed[[r["id"] for r in changed].index(
+        DOOR_RULE)]["applies_when"]}) == []
+    held = escape_openings.limits(changed)
+    assert held
+    door_not_below = {**GOOD, "opening_is_door": True, "opening_door_hinged_or_sliding": False,
+                      "opening_at_grade": False, "opening_below_grade": False}
+    assert escape_openings.complies({"measures": door_not_below}, held) is True       # not asked: never held to it
+    assert escape_openings.complies({"measures": {**door_not_below, "opening_below_grade": True}}, held) is False
 
 
 def test_a_rule_asking_only_doors_must_say_so_beside_1031_2s_groups():
