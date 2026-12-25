@@ -255,6 +255,34 @@ public sealed class ReadStepsTests
             Assert.Contains(hook, source);
     }
 
+    /// <summary>GOD-220: Setup's form runs the check's own rule on which room each window is beside (no copy of it), on
+    /// every room's boundary and every window and door with one room, and hands it to the tick list; the full read's
+    /// rooms are read through the same boundary read.</summary>
+    [Fact]
+    public void Setup_runs_the_checks_own_beside_rule_on_the_rooms_and_openings()
+    {
+        var flow = Addin("SetupFlow.cs");
+        foreach (var hook in new[]
+                 {
+                     "var unsure = InteriorReader.RoomsUnsure(",
+                     "_model with { Interior = RevitInterior.ForBeside(doc), InternalToShared = RevitRead.InternalToShared(doc) });",
+                     "s with { RoomUnsure = why.Words, MayBeIn = why.Rooms }",
+                 })
+            Assert.Contains(hook, flow);
+        Assert.True(flow.IndexOf("_sides = RevitMarks.Sides(doc);", StringComparison.Ordinal)
+                    < flow.IndexOf("var unsure = InteriorReader.RoomsUnsure(", StringComparison.Ordinal));
+        var inside = Addin("RevitInterior.cs");
+        foreach (var hook in new[]
+                 {
+                     ".OfType<Room>().Select(r => BoundaryOf(doc, r).Record).ToList();",
+                     "if ((from ?? to) is null || (from is not null && to is not null && from != to))",
+                     "openings.Add(OpeningOf(doc, fi, phase, anyGround: false));",
+                     "return new InteriorRecords { Rooms = rooms, Openings = openings, Links = Links(doc) };",
+                     "var (record, loops) = BoundaryOf(doc, room);",
+                 })
+            Assert.Contains(hook, inside);
+    }
+
     [Fact]
     public void The_inside_read_times_and_counts_each_step_reading_what_it_always_did()
     {

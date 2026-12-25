@@ -111,6 +111,10 @@ public sealed record OpeningSides(string Id, string? FromRoom, string? ToRoom, s
     /// doesn't stand beside that room alone in its wall), or null: then it serves no room here, as the checker counts it
     /// (GOD-220: Setup credited a window the checker said was no room's).</summary>
     public string? RoomUnsure { get; init; }
+
+    /// <summary>With <see cref="RoomUnsure"/>, the rooms it may be the escape opening of (the check's
+    /// <c>room_candidates</c>), or null: any room.</summary>
+    public IReadOnlyList<string>? MayBeIn { get; init; }
 }
 
 /// <summary>One suggestion: a value Gordium proposes for one mark on one element (or type), and what it is based on.
@@ -269,6 +273,11 @@ public sealed record NeedsOne(string Key, string Name, string Group, IReadOnlyLi
     /// with no tick of the architect's (marked Yes, or blank and ticked by its name, a bed or a note). The
     /// architect's own tick there, saved or not, decides over it (<see cref="FlatTicks.Bedrooms"/>).</summary>
     public bool Taken { get; init; } = true;
+
+    /// <summary>The windows and doors whose room isn't known that may be its (<see cref="OpeningSides.RoomUnsure"/>): one
+    /// of them Yes is no escape opening of its own, but the check then needs review for it rather than failing it
+    /// (GOD-220).</summary>
+    public IReadOnlyList<string> Maybe { get; init; } = [];
 }
 
 /// <summary>Everything the Setup form shows, made from the model's marks alone.</summary>
@@ -2279,6 +2288,9 @@ public static class SetupChecklist
         string GroupOf(MarkedElement r) => unitOf.TryGetValue(r.UniqueId, out var u) ? $"Apartment {u}" : TickBoxes.LevelOf(r.LevelName);
         string? UnitKey(MarkedElement r) => unitOf.TryGetValue(r.UniqueId, out var u) ? u : null;
         var escapeRows = new List<NeedsOne>();
+        // the openings asked whose room isn't known, with the rooms they may be in (null: any)
+        var unsureOf = openings.Where(o => !escapeMoot.Contains(o.UniqueId) && side.TryGetValue(o.UniqueId, out var u) && u.RoomUnsure is not null)
+                               .Select(o => (o.UniqueId, side[o.UniqueId].MayBeIn)).Select(t => (Id: t.UniqueId, In: t.MayBeIn)).ToList();
         var served = openings.Where(o => !escapeMoot.Contains(o.UniqueId)).ToLookup(Served);
         // every room, one with no opening drawn too (it needs the architect: review round 3): which are bedrooms is the
         // Sleeping rooms page's, the draft's ticks over the model's (FlatTicks.Bedrooms; review round 1 of #546: a room
@@ -2298,7 +2310,7 @@ public static class SetupChecklist
             var said = RoomNames.NormalCase(RowName(room));
             escapeRows.Add(new(room.UniqueId, unitOf.TryGetValue(room.UniqueId, out var unit) ? $"{said}, Apt {unit}" : said,
                                GroupOf(room), [.. served[room.UniqueId].Select(o => o.UniqueId)])
-            { Taken = SleepingRoom(room.UniqueId) });
+            { Taken = SleepingRoom(room.UniqueId), Maybe = [.. unsureOf.Where(u => u.In is null || u.In.Contains(room.UniqueId)).Select(u => u.Id)] });
         }
         // a unit's doors to the outside, where the rooms' numbers name the units; a house (one unit) its doors to the
         // outside. A unit with a door to a room of no unit (a corridor, a shared hall: its real way out, between two

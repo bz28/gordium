@@ -59,7 +59,7 @@ internal static class SetupRun
         // boundaries and its windows and doors with one room, nothing round them)
         var unsure = InteriorReader.RoomsUnsure(
             _model with { Interior = RevitInterior.ForBeside(doc), InternalToShared = RevitRead.InternalToShared(doc) });
-        _sides = [.. _sides.Select(s => unsure.TryGetValue(s.Id, out var why) ? s with { RoomUnsure = why } : s)];
+        _sides = [.. _sides.Select(s => unsure.TryGetValue(s.Id, out var why) ? s with { RoomUnsure = why.Words, MayBeIn = why.Rooms } : s)];
         var kept = Marks.Text(SetupFacts.Value(_model, Marks.StreetEdge));
         _streetWords = EdgeWords.OfMark(kept, RevitRead.LotLines(doc), RevitRead.InternalToShared(doc), doc.Application.VertexTolerance);
         // a kept edge (text Gordium wrote) no property line has any more: the form waits for a new pick, as the check would

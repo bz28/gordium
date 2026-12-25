@@ -793,12 +793,15 @@ public sealed class InteriorTests
             InteriorReader.Read(model).Interior["openings"]!.AsArray().Select(x => x!.AsObject())
                 .Where(x => x["room_unsure"] is not null)
                 .ToDictionary(x => x["id"]!.GetValue<string>(), x => x["room_unsure"]!.GetValue<string>());
+        static Dictionary<string, string> Told(RevitModel model) => InteriorReader.RoomsUnsure(model).ToDictionary(kv => kv.Key, kv => kv.Value.Words);
         var drawn = FakeHouse.Draw("1_ranch_compliant").Model();
-        Assert.Equal(Sent(drawn), InteriorReader.RoomsUnsure(drawn));
-        Assert.DoesNotContain(FakeHouse.Uid("w1"), InteriorReader.RoomsUnsure(drawn).Keys);
+        Assert.Equal(Sent(drawn), Told(drawn));
+        Assert.DoesNotContain(FakeHouse.Uid("w1"), Told(drawn).Keys);
         var moved = PartitionMidWidth().Model();
-        Assert.Equal(Sent(moved), InteriorReader.RoomsUnsure(moved));
-        Assert.Contains(FakeHouse.Uid("w1"), InteriorReader.RoomsUnsure(moved).Keys);
+        Assert.Equal(Sent(moved), Told(moved));
+        // and the rooms it may be in, the check's own room_candidates
+        var candidates = Opening(InteriorReader.Read(moved), "w1")!["room_candidates"]!.AsArray().Select(x => x!.GetValue<string>()).ToHashSet();
+        Assert.Equal(candidates, InteriorReader.RoomsUnsure(moved)[FakeHouse.Uid("w1")].Rooms!.ToHashSet());
     }
 
     /// <summary>GOD-220 review: Revit's own room is always among the rooms an unsure window may be in, even where its

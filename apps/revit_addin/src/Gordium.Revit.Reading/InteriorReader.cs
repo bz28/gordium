@@ -2186,13 +2186,14 @@ public static class InteriorReader
     }
 
     /// <summary>Each window or door whose one room Revit gives (its From or To Room) isn't shown to be the room beside it
-    /// in its wall (<see cref="Beside"/>), with the words why: the opening the check counts as no room's (its
-    /// <c>room_unsure</c>), so Setup's tick list doesn't credit it to that room (GOD-220). Read from the openings' and
+    /// in its wall (<see cref="Beside"/>), with the words why and the rooms it may be in (<see cref="MayBeRooms"/>, its
+    /// <c>room_candidates</c>; null: any): the opening the check counts as no room's (its <c>room_unsure</c>), so Setup's
+    /// tick list doesn't credit it to that room (GOD-220). Read from the openings' and
     /// rooms' records alone (<see cref="InteriorRecords.Openings"/>, the rooms' boundaries): the same rule the check runs.</summary>
-    public static Dictionary<string, string> RoomsUnsure(RevitModel model)
+    public static Dictionary<string, (string Words, IReadOnlyList<string>? Rooms)> RoomsUnsure(RevitModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var got = new Dictionary<string, string>(StringComparer.Ordinal);
+        var got = new Dictionary<string, (string Words, IReadOnlyList<string>? Rooms)>(StringComparer.Ordinal);
         if (model.Interior is not { } records)
             return got;
         var marked = MarkReading.InDesign(model).ToDictionary(e => e.UniqueId, StringComparer.Ordinal);
@@ -2204,9 +2205,9 @@ public static class InteriorReader
                 || (rec.FromRoom is not null && rec.ToRoom is not null && rec.FromRoom != rec.ToRoom))
                 continue;                                  // no room, or two: never credited to one (ReadOpening)
             outlines ??= Outlines(model);
-            if (!Beside(model, rec, room, o.Kind == MarkedKind.Door ? "door" : "window", outlines,
-                        r => marked.TryGetValue(r, out var m) ? RoomName(m) : r, out var unsure))
-                got[o.Id] = unsure!;
+            var what = o.Kind == MarkedKind.Door ? "door" : "window";
+            if (!Beside(model, rec, room, what, outlines, r => marked.TryGetValue(r, out var m) ? RoomName(m) : r, out var unsure))
+                got[o.Id] = (unsure!, MayBeRooms(model, rec, room, what, outlines));
         }
         return got;
     }

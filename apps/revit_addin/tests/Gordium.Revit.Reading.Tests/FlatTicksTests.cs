@@ -583,6 +583,36 @@ public sealed class FlatTicksTests
         Assert.EndsWith($"({SetupChecklist.UnsurePlace})", FlatTicks.NoName(big), StringComparison.Ordinal);
     }
 
+    /// <summary>GOD-220 review: a bedroom whose only window ticked is one whose room isn't known is told it needs review,
+    /// as the check says (opening_stray), never that it fails; one whose window is unticked still is; a window known to
+    /// be in another room only is no maybe of this one.</summary>
+    [Fact]
+    public void A_bedroom_ticking_only_a_window_whose_room_isnt_known_is_told_it_needs_review()
+    {
+        var model = new RevitModel
+        {
+            Document = "flat", ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            Marked = [Room("301-1", "Bedroom", "301-1", true), Window("wn09", 4, 6, "Casement")],
+        };
+        ChecklistLine Escape(IReadOnlyList<string>? may) => SetupChecklist.Build(model,
+            [new("wn09", "301-1", null, "l1", "Level 1", 0) { RoomUnsure = "it stands beside Bedroom and Closet in its wall", MayBeIn = may }],
+            "building", routes: true).Single(l => l.Key == "escape_opening");
+        var line = Escape(null);
+        Assert.Equal(["wn09"], line.NeedsOne.Single(g => g.Key == "301-1").Maybe);
+        var name = line.YesNo.Single(e => e.Id == "wn09").Name;
+        var ticked = new SetupDraft();
+        ticked.TickMark(Marks.EscapeOpening, "wn09", name, true);
+        var said = FlatTicks.Confirm(line, ticked, Seen(line, ticked)).Text;
+        Assert.Contains("ticked only a window whose room isn't known", said, StringComparison.Ordinal);
+        Assert.Contains("needs review", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("fails", said, StringComparison.Ordinal);
+        var unticked = new SetupDraft();
+        unticked.TickMark(Marks.EscapeOpening, "wn09", name, false);
+        Assert.Contains("can't pass, and fails", FlatTicks.Confirm(line, unticked, Seen(line, unticked)).Text, StringComparison.Ordinal);
+        // known to be in other rooms only: no maybe of this bedroom
+        Assert.Empty(Escape(["closet"]).NeedsOne.Single(g => g.Key == "301-1").Maybe);
+    }
+
     [Fact]
     public void An_apartment_with_a_door_into_a_corridor_needs_none_here_its_way_out_not_asked()
     {

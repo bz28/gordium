@@ -256,7 +256,7 @@ public static class FlatTicks
         // one once the checker reads the sleeping rooms, which it does only when every room's Sleeping room mark is set
         // (model_measurement interior _given: one blank and every sleeping-room rule needs review; review rounds 1 and 2)
         if (without.Count > 0)
-            said.Add(WithoutWords(line, without));
+            said.Add(WithoutWords(line, without, Maybes(line, writes)));
         var noNames = nos.Select(w => byId.TryGetValue(w.Element, out var e) ? NoName(e) : w.Label).ToList();
         var folded = noNames.Count > NamedInline;
         if (nos.Count > 0)
@@ -282,13 +282,34 @@ public static class FlatTicks
 
     /// <summary>The bedrooms (or units) left with none, named: "2 bedrooms have no escape opening ticked (…): they can't
     /// pass, and fail wherever the code requires one once every room's sleeping room answer is saved."</summary>
-    private static string WithoutWords(ChecklistLine line, IReadOnlyList<NeedsOne> without) =>
-        $"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
-        $"({string.Join("; ", without.Select(g => g.Name))}): " +
-        (line.Key == TickBoxes.ExitDoorKey
-            ? without.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
-            : $"{(without.Count == 1 ? "it" : "they")} can't pass, and {(without.Count == 1 ? "fails" : "fail")} wherever the code requires one " +
-              "once every room's sleeping room answer is saved.");
+    private static string WithoutWords(ChecklistLine line, IReadOnlyList<NeedsOne> all, IReadOnlySet<string> maybeYes)
+    {
+        // a bedroom whose only tick is a window whose room isn't known (GOD-220): the check needs review for it, never
+        // a fail, so it is said apart
+        var maybe = line.Key == TickBoxes.ExitDoorKey ? [] : all.Where(g => g.Maybe.Any(maybeYes.Contains)).ToList();
+        var without = all.Except(maybe).ToList();
+        var said = new List<string>();
+        if (without.Count > 0)
+            said.Add($"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
+                $"({string.Join("; ", without.Select(g => g.Name))}): " +
+                (line.Key == TickBoxes.ExitDoorKey
+                    ? without.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
+                    : $"{(without.Count == 1 ? "it" : "they")} can't pass, and {(without.Count == 1 ? "fails" : "fail")} wherever the code requires one " +
+                      "once every room's sleeping room answer is saved."));
+        if (maybe.Count > 0)
+            said.Add($"{maybe.Count} {Needer(line.Key, maybe.Count)} {(maybe.Count == 1 ? "has" : "have")} ticked only a window whose room isn't known " +
+                     $"({string.Join("; ", maybe.Select(g => g.Name))}): {(maybe.Count == 1 ? "it needs" : "they need")} review until it is.");
+        return string.Join(" ", said);
+    }
+
+    /// <summary>The windows and doors whose room isn't known that will be Yes once <paramref name="writes"/> are made.</summary>
+    private static HashSet<string> Maybes(ChecklistLine line, IReadOnlyList<MarkWrite> writes)
+    {
+        var then = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
+        foreach (var w in writes)
+            then[w.Element] = w.Value.Integer == 1;
+        return [.. line.NeedsOne.SelectMany(g => g.Maybe).Where(m => then.GetValueOrDefault(m) == true)];
+    }
 
     /// <summary>The open set's key of Save and check's own confirmation (and Check zoning only's), in the form's foot.</summary>
     public const string SaveCheckConfirmKey = "setup.save_check_confirm", ZoningOnlyConfirmKey = "setup.zoning_only_confirm";
@@ -317,7 +338,7 @@ public static class FlatTicks
             if (without.Count == 0)
                 continue;
             var byId = line.YesNo.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-            said.Add($"{RoomsMarks.PlainName(line)}: {WithoutWords(line, without)}");
+            said.Add($"{RoomsMarks.PlainName(line)}: {WithoutWords(line, without, Maybes(line, writes))}");
             // past NamedInline, the first named and the rest counted: the question never buried (review round 7); the page
             // itself lists each, ticked or not
             var named = writes.Where(w => w.Value.Integer == 0)              // in the page's order: the first rows (round 8)
