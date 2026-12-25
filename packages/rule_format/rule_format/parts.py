@@ -582,8 +582,10 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         result, unknown, reason = part_outcome(rule, known, allowed), None, None
         combos = _combinations(rule, part, own, mine)
         hoped, waits, question_first = None, [], False
+        span = None
         if combos is not None:                   # measures given as named readings: every combination decides
             result, reason, waits, question_first = _under_readings(rule, known, allowed, combos)
+            span = readings_span(combos) if result == "pass" else None   # its figures, said (words only)
         elif result == "needs_review" and (unknown := fails_whatever(rule, known, allowed)):
             result = "fail"                      # fails whatever the measures not given are (2026-10-21)
         elif result == "needs_review" and (got := under_bounds(rule, part, own, known, allowed)) is not None:
@@ -610,6 +612,8 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             row["reason"] = ON_A_READING + "; ".join(confirm)
         elif confirm:                            # a fail (or a needs review) keeps its own reason and comparison,
             row["confirm"] = confirm             # the reading said beside it
+        if span and row["outcome"] == "pass":    # the figures it passes at under every reading (words only)
+            row[READINGS_SPAN] = span
         said = list(dict.fromkeys(_architect_stated(part, mine, shown))) if result != "not_applicable" else []
         if said:                                 # the architect's statement the figure stands on, said beside it
             row["architect_stated"] = said
@@ -848,6 +852,52 @@ def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown:
                 f"({'; '.join(map(_answer_words, bad))})")
     return (f"{first}: it complies if {' or if '.join(map(_answer_words, good))}; it {nope} if "
             f"{' or if '.join(map(_answer_words, bad))}")
+
+
+# A row that passes under every combination of its measures' readings says the figures it stands on, as a mixed one
+# does (GOD-134: a door passing at both its least and its most occupant load said no number at all): {"measures":
+# {measure: [least, most]} over the combinations, "questions": the open questions' tags}, said by span_words after
+# "complies" (design_checker/each_part.line). Words only: never a result, and only on a row that passes.
+READINGS_SPAN = "readings_span"
+UNDER_EVERY_READING = " under every reading: "       # "complies under every reading: 4.0 to 9.8 occupants"
+UNIT_WORDS = {"sf": "sq ft", "ft": "ft", "in": "in"}  # a count says its figure alone, or in its question's words
+
+
+def readings_span(combos: list) -> dict | None:
+    """The least and the most each measure given as readings takes over every combination (_combinations), with the
+    questions that name them; None where there is none."""
+    span = {}
+    for _, combo in combos or []:
+        for m, v in combo.items():
+            lo, hi = span.get(m, (v, v))
+            span[m] = [min(lo, v), max(hi, v)]
+    if not span:
+        return None
+    return {"measures": {m: span[m] for m in sorted(span)},
+            "questions": sorted({t for answer, _ in combos for t in answer})}
+
+
+def span_words(span: dict, kind=None, name_of=None) -> str:
+    """readings_span's figures in words: "4.0 to 9.8 occupants" (a question that `shows` its measure, in its words),
+    else the measure's name, its figures and unit ("dead end length 5.0 to 18.0 ft"); the least rounded down, the most
+    up, so the span never reads narrower than it is; one figure where both round alike. `name_of`: a measure's
+    name in words (design_checker/each_part._words), else its key's words."""
+    name_of = name_of or _plain
+    units = {m: d.get("unit") for m, d in ((registry().get(kind) or {}).get("measures") or {}).items()} \
+        if isinstance(kind, str) else {}
+    said = []
+    for m, pair in ((span or {}).get("measures") or {}).items():
+        lo = math.floor(pair[0] * 10 + 1e-9) / 10
+        hi = math.ceil(pair[1] * 10 - 1e-9) / 10
+        v = f"{lo:,.1f}" if lo == hi else f"{lo:,.1f} to {hi:,.1f}"
+        words = next((q["shows"]["words"] for t in (span.get("questions") or [])
+                      if ((q := READING_QUESTIONS.get(t) or {}).get("shows") or {}).get("measure") == m), None)
+        if words:
+            said.append(words.format(v=v))
+        else:
+            unit = UNIT_WORDS.get(units.get(m))
+            said.append(f"{name_of(m)} {v}" + (f" {unit}" if unit else ""))
+    return ", ".join(said)
 
 
 def is_reading_words(text) -> bool:

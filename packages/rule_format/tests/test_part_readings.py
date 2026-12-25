@@ -511,3 +511,38 @@ def test_a_doors_readings_say_their_figures_the_least_down_the_most_up():
     words = parts.reading_words([a, b], [a], [b], {id(a): {"moe_door_occupant_load": 49.96},
                                                     id(b): {"moe_door_occupant_load": 50.01}})
     assert ": 49.9 occupants" in words and ": 50.1 occupants" in words, words
+
+
+def test_a_pass_under_every_reading_keeps_the_figures_it_passes_at(maine):
+    """GOD-134: a row passing under every reading (a dead end of 5 or 18 ft) said no figure at all. It keeps the least
+    and the most its readings' measure takes, and the questions naming them, for its line (words only: the result
+    and the reason are as before). A fail, a mixed result and a pass on a reading to confirm keep none."""
+    rules, allowed = maine
+    rule = rules["general.nfpa_16_2_5_2_dead_end"]
+    row = row_of(rule, dead_end(18.0, 5.0), NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "pass" and row["reason"] is None
+    assert row[parts.READINGS_SPAN] == {"measures": {"corridor_dead_end_length": [5.0, 18.0]}, "questions": [Q7]}
+    for lengths in ((30.0, 25.0), (30.0, 5.0)):
+        assert parts.READINGS_SPAN not in row_of(rule, dead_end(*lengths), NEW_DAY_CARE, allowed)
+    given = dead_end(18.0, 5.0)
+    given["corridor"][0]["confirm"] = {"corridor_dead_end_length": WORDS}
+    row = row_of(rule, given, NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "needs_review" and parts.READINGS_SPAN not in row
+
+
+def test_a_spans_figures_are_said_in_their_questions_words_the_least_down_the_most_up():
+    """A door's occupant load in its question's own words ("4.0 to 9.8 occupants"), rounded outwards so the span never
+    reads narrower than it is; one figure where both round alike; a measure no question shows, by its name and unit."""
+    door = {"measures": {"moe_door_occupant_load": [4.04, 9.71]}, "questions": ["door_occupants_served"]}
+    assert parts.span_words(door, "means_of_egress_door") == "4.0 to 9.8 occupants"
+    door["measures"]["moe_door_occupant_load"] = [9.8, 9.8]
+    assert parts.span_words(door, "means_of_egress_door") == "9.8 occupants"
+    room = {"measures": {"space_occupant_load": [12.0, 30.25]}, "questions": ["room_occupants_passing"]}
+    assert parts.span_words(room, "space") == "12.0 to 30.3 occupants"
+    corridor = {"measures": {"corridor_dead_end_length": [5.0, 18.0]}, "questions": [Q7]}
+    assert parts.span_words(corridor, "corridor") == "corridor dead end length 5.0 to 18.0 ft"
+    assert parts.span_words(corridor, "corridor", lambda m: "dead end length") == "dead end length 5.0 to 18.0 ft"
+    story = {"measures": {"story_building_area": [4205.0, 4336.5]}, "questions": ["story_area_face"]}
+    assert parts.span_words(story, "story", lambda m: "building area") == "building area 4,205.0 to 4,336.5 sq ft"
+    # never the words of a mixed result (is_reading_words): a pass is never read as one waiting on the question
+    assert not parts.is_reading_words("Door 1: Doors: complies" + parts.UNDER_EVERY_READING + "4.0 to 9.8 occupants")
