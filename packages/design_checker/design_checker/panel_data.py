@@ -1260,7 +1260,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     own = set(parts.measure_kinds(kind))
     kinds = _kinds(allowed, parts.measure_kinds(kind))
     known = {**parts.building_values(building), **(row.get("values") or {})}
-    from design_checker.each_part import NOT_SENT, NOT_TAKEN, _usable, _words
+    from design_checker.each_part import NOT_SENT, NOT_TAKEN, NOT_USED_SAID, _usable, _words
     from design_checker.occupant_load import BOUND_FACT_ONCE, BOUND_FACT_WHY
     for fact in row.get("bound_facts") or []:   # stated, these would settle it on the floor area alone: asked first
         if isinstance(fact, str) and fact in BOUND_FACT_ONCE:
@@ -1289,6 +1289,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         waits = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
                  if isinstance(m, str)]
         missing = list(dict.fromkeys(waits + missing))
+    if any(NOT_USED_SAID in n for n in o.get("inputs") or [] if isinstance(n, str)):
+        missing = []             # a kind not read whose "has none" statement isn't used: that is its one fix, never
+                                 # a card per measure of parts none of which is read (GOD-223)
     always = []
     if o.get("gordium") not in ("not_read", "not_measured"):   # (Gordium's gap: its own card says what isn't read)
         # and only what some answer to can change its status, where the row is worked out (worked_out)
@@ -1407,7 +1410,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                  "words": f"{_words(rule, m)} not measured" + (f": {why}" if why else " (or not usable)"),
                  "elements": own_id, "measure": m, **({ASK_KEY: shared} if shared != own_key else {})})
     for note in o.get("inputs") or []:
-        if NOT_SENT in note or NOT_TAKEN in note:
+        if NOT_SENT in note or NOT_TAKEN in note or NOT_USED_SAID in note:   # (a statement not used: GOD-223)
             add({"kind": FIX_MODEL, "key": f"drawing:{note}", "words": note, "elements": []})
     if row.get("has_none"):
         add({"kind": DECIDE, "key": f"reading:{row['has_none']}", "words": row.get("reason") or "a reading to confirm",
@@ -1457,7 +1460,8 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         said = row.get("reason")
         if (isinstance(said, str) and said.strip() and not row.get("has_none") and not row.get("none")
                 and o.get("gordium") not in ("not_read", "not_measured")
-                and not (said.endswith("aren't read yet") and any(c["key"].startswith("drawing:") for c in out))
+                and not ((said.endswith("aren't read yet") or NOT_USED_SAID in said)    # (GOD-223: its card says it)
+                         and any(c["key"].startswith("drawing:") for c in out))
                 and not any(norm(said) in norm(c.get("words")) for c in out)
                 and not parts.is_reading_words(said) and not all(already(p) for p in norm(said).split("; "))):
             add({"kind": DECIDE, "key": f"reason:{said}", "words": said, "elements": own_id})

@@ -142,6 +142,19 @@ A claim isn't taken (its kind stays not read, its rules need review, and the rea
 - **Revit** knows every element in the model, so it can *propose* a claim (no Ramp elements; no stair of a ship's-ladder type; no Room tagged as a loft), but a ramp drawn as a sloped floor, or a ship's ladder as a generic family, is invisible to that scan. A proposal is sent only once the architect ticks it, and the source says both ("no Ramp elements in the model; ticked by the architect"). The add-in's status list (`Answers.cs`) doesn't know the checker's `not_applicable` item status yet: it sends no interior today, so it never receives one, but it must learn the status before it sends `has_none`.
 - **An IFC reader** proposes the same way from element types (`IfcRamp`, `IfcStair` of type `LADDER`) and sends a claim only once it is ticked.
 
+### has_none_held
+
+Optional. The "has none" statements the host made but held back from `has_none`, each with why, in the host's words (GOD-223): the architect ticked "no ramps", but something in the model could hide one, so the host sends no claim. Words only, never a claim: the kind stays not read and every rule of it needs review exactly as it would without this list; only those rows' reasons say the statement isn't used, and why ("the ramps aren't read yet; the "no ramps" statement isn't used: generic model "Box" may be a stair, ramp or ladder"), and their cause becomes the architect's model fix, not "Gordium doesn't read this yet". A claim the measuring refuses (said twice, contradicted) is said on its rows the same way, with the problem's words. Each entry:
+
+| Key | Meaning |
+|---|---|
+| `kind` | one of `has_none`'s kinds |
+| `why` | why the host held it back, in its words (text, not empty) |
+
+Left out, nothing is held back (Rhino and older hosts: as before). An entry that isn't exactly a `kind` and a `why`, a kind not in the table, a kind held back twice, or a kind also claimed in `has_none` is one of the description's problems (shown as the interior drawing needing review), and isn't said. The measured output gives every kind's statement not used as `has_none_unused: {part kind: why}`.
+
+**Revit** sends one entry per "has none" tick set Yes but not sent: what is drawn against it, or what could hide one (`HasNone.Held`), the plainest reason first, as the pane says it beside the tick.
+
 ## The route additions (a commercial story's escape routes)
 
 Added within `gordium.interior/1` (2026-11-21) for measuring a story's routes: travel distance, and later common
@@ -490,6 +503,7 @@ problems: [...]           # why a kind wasn't read (a has_none claim not taken a
 not_checked: [...]        # escape openings in rooms that aren't sleeping rooms
 set_aside: [...]          # blank escape or exit marks the law makes moot, {kind, id, name, why} (interior/moot.py)
 has_none: {kind: {source, reading, words, parts, openings, stairs}}   # every claim taken
+has_none_unused: {part kind: why}   # each statement held back (has_none_held) or refused, with why: words only
 ```
 
 A claim taken makes each of its part kinds `[]` in `parts`, and gives each escape opening (or stair) its measures, each such part naming in `stated` which claim gave which measure. The checker shows one item per claim, "Ramps: not applicable", with the source and every rule it set aside (a claim marked `reading`, needs review: "… not applicable if this reading is confirmed"); never a pass, and never hidden.

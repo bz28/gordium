@@ -347,6 +347,9 @@ public static class InteriorReader
         List<NoneTick> ticks = [noStairs, noDoors, noGuards, .. HasNone.Claims.Select(k => HasNone.Read(model, k, use, interior))];
         if (HasNone.Entries(ticks) is { } claims)
             interior["has_none"] = claims;
+        // each tick set Yes but held back, with why: words only, for the rows to say (GOD-223)
+        if (HasNone.Held(ticks) is { } held)
+            interior["has_none_held"] = held;
         evidence["has_none"] = new JsonObject(ticks.Select(t => KeyValuePair.Create(t.Kind.Kind, (JsonNode?)HasNone.Evidence(t))));
         return new(interior, roomsNotRead, openingsNotRead, notes, evidence)
         {

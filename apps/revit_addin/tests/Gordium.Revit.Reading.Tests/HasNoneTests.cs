@@ -205,6 +205,42 @@ public sealed class HasNoneTests
         Assert.Contains("holds 1 ramp(s)", Assert.Single(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers));
     }
 
+    /// <summary>GOD-223: a tick set Yes and held back is sent as <c>has_none_held</c>, its kind and why (the plainest
+    /// reason first, as the pane says it beside the tick), never as a claim; a tick sent, No or not set, isn't; and the
+    /// measuring code reads it as that kind's statement not used, its kind still not read.</summary>
+    [Fact]
+    public void A_tick_held_back_is_sent_with_why_and_never_as_a_claim()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        house.ProjectMarks[Marks.NoRamps.Guid] = Yes;
+        house.ProjectMarks[Marks.NoPatioCovers.Guid] = Yes;               // sent: never held
+        house.ProjectMarks[Marks.NoShipLadders.Guid] = No;                // No: neither
+        Assert.Null(InteriorReader.Read(house.Model()).Interior["has_none_held"]);
+        house.Ramps!.Add(new RampRecord("ramp-1", "Ramp 1:12"));
+        var read = InteriorReader.Read(house.Model());
+        var held = Assert.Single(read.Interior["has_none_held"]!.AsArray())!.AsObject();
+        Assert.Equal("ramp", held["kind"]!.GetValue<string>());
+        Assert.Equal("ramp \"Ramp 1:12\" is drawn", held["why"]!.GetValue<string>());
+        Assert.Equal(HasNone.NotUsed(read.Ticks, null)[Marks.NoRamps.Guid], held["why"]!.GetValue<string>());
+        Assert.DoesNotContain(read.Interior["has_none"]!.AsArray(), e => e!["kind"]!.GetValue<string>() == "ramp");
+        Assert.Equal(["kind", "why"], held.Select(p => p.Key));
+
+        var path = Path.Combine(Path.GetTempPath(), $"gordium_has_none_held_{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, read.Interior.ToJsonString());
+        try
+        {
+            var got = JsonNode.Parse(Env.RunCode(
+                "import json, sys; from model_measurement.interior import measure; m = measure(json.load(open(sys.argv[1]))); " +
+                "print(json.dumps({'unused': m.get('has_none_unused'), 'problems': [p for p in m['problems'] if 'held back' in p]}))", path))!;
+            Assert.Equal("ramp \"Ramp 1:12\" is drawn", got["unused"]!["ramp"]!.GetValue<string>());
+            Assert.Empty(got["problems"]!.AsArray());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>Revit eval 2026-12-15 (U2): a room on a floor more than 4 ft below the door out (Europa's Basement Floor,
     /// 7'-4 1/2" down, no ground given) may stand below the ground: "no basements" isn't sent beside it, and the tick's
     /// why says so. The ranch as drawn (one floor) still sends it; a room only a step down does too.</summary>

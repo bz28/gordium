@@ -15,6 +15,7 @@ from rule_format.rulebook import MET
 
 from design_checker import code_scope, present
 from model_measurement.interior import KINDS as INTERIOR_KINDS
+from model_measurement.interior import has_none as has_none_words
 from model_measurement.interior.stops import STOPS
 
 STATUS = {"pass": present.COMPLIES, "fail": present.FAILS, "needs_review": present.REVIEW, MET: present.MET}
@@ -32,7 +33,7 @@ def part_rules(rules: list[dict]) -> list[dict]:
 
 
 def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none: dict | None = None,
-                refused: dict | None = None) -> dict:
+                refused: dict | None = None, unused: dict | None = None) -> dict:
     """Every per-part rule's rows, each rule's one answer, and the panel items.
 
     given: the parts read, {kind: [part, …]} (parts.rows), or None when the interior isn't being checked at all
@@ -41,8 +42,12 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
     has_none: what the interior description says the house has none of ({kind: {"source", "words", "parts"}},
     model_measurement.interior's): each row it makes not applicable says so, with its source, and `set_aside` lists
     them by claim ({kind: [rule key, …]}) for the panel to show (egress.py). refused: the kinds whose "none" the
-    measuring refused ({kind: why}): their rows say so, never that the kind wasn't sent."""
+    measuring refused ({kind: why}): their rows say so, never that the kind wasn't sent. unused: the part kinds whose
+    "has none" statement isn't used ({part kind: why}, model_measurement.interior's `has_none_unused`: held back by
+    the host, or refused by the measuring; GOD-223): a row of such a kind not read says so, and why, as the
+    architect's to fix. Words only: its status is parts.rows', never changed here."""
     rules = part_rules(rules)
+    unused = unused if isinstance(unused, dict) else {}
     if given is None:
         items = [_item(INTERIOR_NOT_STARTED, None, "Interior", present.REVIEW, INTERIOR_NOT_STARTED_WHY)] \
             if rules else []
@@ -79,7 +84,9 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
             # name the same facts (panel_data.worked_out); never a crash: a problem asks every fact, as before
             worked = _worked(rule, row, given, values, allowed)
             open_[id(row)] = unsettled(row, rule, given, values, allowed, why_not.get((row["part"], row["id"])),
-                                       more.get((row["part"], row["id"])), refused, worked)
+                                       more.get((row["part"], row["id"])), refused, worked, unused)
+            if said := _unused_reason(row, rule, given, unused):
+                row["reason"] = said         # words only: "the ramps aren't read yet; the "no ramps" statement ..."
             if (open_[id(row)] or {}).get("gordium") in (NOT_READ, NOT_MEASURED):
                 worked = NOT_WORKED          # Gordium's gap: its card names every measure it doesn't read yet
             row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])), worked)
@@ -523,8 +530,30 @@ def not_sent_words(kind: str) -> str:
     return f"the {parts._plural(kind).replace('_', ' ')} {NOT_SENT}"
 
 
+# how unused_words marks its words (panel_data reads a row's input so as the architect's model fix)
+NOT_USED_SAID = f'" statement {has_none_words.NOT_USED}: '
+
+
+def unused_words(kind: str, why: str) -> str:
+    """A part kind whose "has none" statement isn't used (has_none.unused, GOD-223), in an architect's words, with why:
+    'the "no ramps" statement isn't used: <why>'."""
+    return f'the "no {parts._plural(kind).replace("_", " ")}{NOT_USED_SAID}{why}'
+
+
+def _unused_reason(row: dict, rule: dict, given, unused: dict) -> str | None:
+    """A row of kinds not read ("the ramps aren't read yet"), one of whose "has none" statements isn't used: its
+    reason with why each isn't (GOD-223); None for any other row. Words only."""
+    unread = _unread(rule, given)
+    if not unused or not unread or row.get("outcome") != "needs_review" \
+            or row.get("reason") != f"the {' and the '.join(parts._plural(k) for k in unread)} aren't read yet":
+        return None
+    said = [unused_words(k, unused[k]) for k in unread if isinstance(unused.get(k), str)]
+    return "; ".join([row["reason"], *said]) if said else None
+
+
 def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not: dict | None,
-              more: dict | None = None, refused: dict | None = None, asks: tuple | None = None) -> dict | None:
+              more: dict | None = None, refused: dict | None = None, asks: tuple | None = None,
+              unused: dict | None = None) -> dict | None:
     """Why a needs-review row isn't settled, for grouping the results (docs/decisions/2026-11-16_results_grouping.md);
     None for any other row. Words only: the row's status is parts.rows', never changed here.
 
@@ -561,6 +590,12 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
             stood = _stand_ins(rule, unread, given, allowed)
             if stood is not None:    # measured under another kind (a guard for an open side): never a gap
                 return stood
+            held = [k for k in unread if isinstance((unused or {}).get(k), str)]
+            if held:                 # a "has none" statement not used, and why: the architect's to fix (GOD-223),
+                return {"gordium": None, "measures": [], "gaps": [], "notes": [],    # never Gordium's gap
+                        "inputs": [unused_words(k, unused[k]) for k in held] +
+                                  [not_taken_words(k) if k in (refused if isinstance(refused, dict) else {})
+                                   else not_sent_words(k) for k in drawn if k not in held], "decide": False}
             if not drawn:            # kinds Gordium has no way to read yet: its gap
                 return {"gordium": NOT_READ, "kinds": unread}
             # a kind the description can give but left out (no `stairs` list): the drawing's to give, never a gap

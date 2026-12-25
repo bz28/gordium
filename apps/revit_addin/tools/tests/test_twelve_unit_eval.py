@@ -420,3 +420,38 @@ def test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50(
             and any(r["name"].endswith(f"({d['name'].split('(')[-1]}") for d in doors)]
     assert rows and not [r for r in rows if r["outcome"] == "fail"]
 
+
+
+def test_a_ramp_tick_held_back_changes_its_rows_words_only_never_a_status_or_a_count():
+    """GOD-223: the add-in held back the "no ramps" tick (something could hide a ramp), so it sends no ramp claim but
+    says so in `has_none_held`. Checked with and without that list, this building's answer is the same rule by rule,
+    row by row and count by count: only the ramp rows' words differ, saying the statement isn't used and why."""
+    plain = copy.deepcopy(REQUEST)
+    plain["interior"]["has_none"] = [c for c in plain["interior"]["has_none"] if c.get("kind") != "ramp"]
+    held = copy.deepcopy(plain)
+    why = 'generic model "Ramp Box" may be a stair, ramp or ladder'
+    held["interior"]["has_none_held"] = [{"kind": "ramp", "why": why}]
+    a, b = _answer(plain), _answer(held)
+
+    def statuses(r):
+        return sorted((i["id"], i.get("status")) for i in r["view"]["items"])
+
+    assert statuses(a) == statuses(b)
+    # the whole answer, with the held words taken out, is the plain one's: every status, count, ask, card and what each
+    # row waits on (words only, never a claim)
+    said_words = f' The "no ramps" statement isn\'t used: {why}.'
+
+    def without(x):
+        if isinstance(x, str):
+            return x.replace(said_words, "")
+        if isinstance(x, list):
+            return [without(v) for v in x]
+        if isinstance(x, dict):            # the request's fingerprint, and the held words it carries
+            return {k: without(v) for k, v in x.items() if k not in ("interior_sha256", "has_none_unused")}
+        return x
+
+    assert without(b) == without(a)
+    said = [i for i in b["view"]["items"] if why in (i.get("reason") or "")]
+    assert said and all(i["status"] == "needs_review" for i in said)
+    assert all("1012" in i["id"] or "ramp" in i["id"] for i in said), [i["id"] for i in said]
+    assert not any(why in (i.get("reason") or "") for i in a["view"]["items"])

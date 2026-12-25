@@ -201,6 +201,11 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `has_none_keys` | the model says the house has no {words}, giving more than a kind, a source and, optionally, a reading (also {keys}): it isn't taken, so their rules need review |
 | `has_none_below_ground` | the model says the house has no basements, yet {what}: which is right is unclear, so their rules need review |
 | `has_none_below_entrance` | the model says the house has no basements, yet {what}: it may stand below the ground, so the claim isn't taken and their rules need review |
+| `has_none_held_not_a_list` | the statements held back (has_none_held) can't be read: it isn't a list, each entry a kind and why: none is said |
+| `has_none_held_entry` | entry #{n} of the statements held back (has_none_held) isn't a kind and why (only those two, each given): it isn't said |
+| `has_none_held_kind` | a statement held back (has_none_held) is of {kind!r}, not a kind the model can say it has none of (one of: {kinds}): it isn't said |
+| `has_none_held_twice` | the statement that there are no {words} is said {count} times to be held back (has_none_held): it isn't said |
+| `has_none_held_claimed` | the model says there are no {words}, and also that it held that statement back (has_none_held): the hold isn't said (the statement is read as given) |
 | `has_none_room_within` | the model says the house has no sleeping lofts, yet {what}: which is right is unclear, so their rules need review |
 | `has_none_unknown_space` | the model says the house has no {words}, yet it gives {count} enclosed space(s) whose use isn't known (no room drawn in them), any of which could be one: it isn't taken, so their rules need review |
 | `stairs_none_several_floors` | the model says there are no stairs, yet {what}: a stair or a ramp joins its floors or leads down to the ground, unless each floor has its own way out at grade, which the model doesn't show, so 'no stairs' isn't taken and the stair rules need review |

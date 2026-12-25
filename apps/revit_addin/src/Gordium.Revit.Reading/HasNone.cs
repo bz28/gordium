@@ -234,8 +234,8 @@ public static class HasNone
     {
         var out_ = new Dictionary<Guid, string>();
         foreach (var t in ticks ?? [])
-            if (t.Ticked is true && !t.Sent && t.Conflicts.Concat(t.Blockers).ToList() is { Count: > 0 } reasons)
-                out_[t.Kind.Mark.Guid] = reasons[0] + (reasons.Count == 1 ? "" : $"; and {reasons.Count - 1} more reason{(reasons.Count == 2 ? "" : "s")}");
+            if (HeldWhy(t) is { } why)
+                out_[t.Kind.Mark.Guid] = why;
         foreach (var (kind, why) in refused ?? new Dictionary<string, string>())
             if (All.FirstOrDefault(k => k.Kind == kind) is { } k)
                 out_.TryAdd(k.Mark.Guid, why);
@@ -243,6 +243,25 @@ public static class HasNone
             out_.TryAdd(mark, why);
         return out_;
     }
+
+    /// <summary>Why a tick set Yes isn't sent, the plainest reason alone, then how many more (what is drawn against it
+    /// first, then what could hide one); null when it is sent, or isn't Yes.</summary>
+    public static string? HeldWhy(NoneTick t)
+    {
+        ArgumentNullException.ThrowIfNull(t);
+        if (t.Ticked is not true || t.Sent || t.Conflicts.Concat(t.Blockers).ToList() is not { Count: > 0 } reasons)
+            return null;
+        return reasons[0] + (reasons.Count == 1 ? "" : $"; and {reasons.Count - 1} more reason{(reasons.Count == 2 ? "" : "s")}");
+    }
+
+    /// <summary>The description's <c>has_none_held</c> (GOD-223): each claim ticked Yes but not sent, its kind and
+    /// why (<see cref="HeldWhy"/>), so the checker's rows of that kind say the statement isn't used and why. Words
+    /// only, never a claim; null when none is held. The lists (stairs, doors, guards) say theirs in their own words
+    /// (StairsNotRead and its like), so they aren't here.</summary>
+    public static JsonArray? Held(IEnumerable<NoneTick> ticks) =>
+        ticks.Where(t => !t.Kind.IsList).Select(t => (t, why: HeldWhy(t))).Where(x => x.why is not null)
+             .Select(x => (JsonNode)new JsonObject { ["kind"] = x.t.Kind.Kind, ["why"] = x.why }).ToArray()
+            is { Length: > 0 } held ? new JsonArray(held) : null;
 
     /// <summary>Every tick, read (the lists, then the claims).</summary>
     public static IReadOnlyList<NoneTick> ReadAll(RevitModel model, StairReader.RailingUse? stairs = null) =>

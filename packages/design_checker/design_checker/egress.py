@@ -889,7 +889,9 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 # 8d: the law's limits, which comply; 1007.1.1's separation with the law's own kinds (Chapter 9)
                 escape_openings.link(parts, interior, law.get("rules"), law.get("kinds"), facts)
             readings[kind] = {"parts": parts, "problems": problems, "not_checked": [], "has_none": {},
-                              "refused": refused, "building": got.get("building"), "set_aside": aside}
+                              "refused": refused, "building": got.get("building"), "set_aside": aside,
+                              # a statement held back or refused, with why: words only, for the rows (GOD-223)
+                              **({"has_none_unused": unused} if (unused := has_none.unused(interior)) else {})}
             if factors.exists() and isinstance(interior, dict):
                 readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
@@ -1071,7 +1073,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
         return [_own_item(law, f"{law['short'].lower()}.rules", f"{law['short']} rules", present.REVIEW,
                           words.format(title=law["title"], why=why))]
     claims = measured.get("has_none") or {}
-    got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"))
+    got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"),
+                                measured.get("has_none_unused"))
     rows += got["rows"]
     for key, answer in got["results"].items():   # one rule id in two laws: the more cautious answer, never kinder
         results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}]
@@ -1081,8 +1084,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
-            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated,
-                                  _measured_building(measured)))
+            out.append(_held_words(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated,
+                                              _measured_building(measured)), measured.get("has_none_unused")))
         elif isinstance(rule, dict) and not part_rules.is_part_rule(rule):
             key = each_part._key(rule, n)
             results[key] = part_rules.rule_result([{"outcome": "needs_review"}] + ([{"outcome": results[key]}]
@@ -1236,6 +1239,17 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
                                                                                      if c.get("unread") else {})}
                     for c in clashes]}
                if clashes else {})}
+
+
+def _held_words(item: dict, unused: dict | None) -> dict:
+    """A building row waiting on the "no ramps" tick, where the host held that tick back (has_none_held): its reason
+    says the statement isn't used and why. Words only (GOD-223): its status, its asks and what it waits on are as
+    they were."""
+    why = (unused or {}).get("ramp") if isinstance(unused, dict) else None
+    if why and code_scope.RAMPS in (item.get("waiting_facts") or []):
+        said = each_part.unused_words("ramp", why).rstrip(". ")
+        item["reason"] = f'{item["reason"].rstrip()} {said[:1].upper()}{said[1:]}.'
+    return item
 
 
 def _feature_mark(fact: str) -> str:
