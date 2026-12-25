@@ -696,6 +696,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
                  "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY",   # and names
                  "PASSED_SAME_READINGS",                         # GOD-190: the same rooms at either end: words
+                 "MOST_AT_7",                                    # and both's most, said as _door_bounds works it out
                  "PASSED_SAME_QUESTION", "PASSED_LEAST", "PASSED_MOST",   # and names
                  "PASSED_OWN",                                 # a `more` key: the room's own load beside the sum
                  "PASSED_UNKNOWN"}                             # an aside to a room's own words (who passes unknown)
