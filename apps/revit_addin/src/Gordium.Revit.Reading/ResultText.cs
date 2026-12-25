@@ -198,6 +198,14 @@ public static class ResultText
             foreach (var w in why)
                 s.Append($"  - {w}\n");
         }
+        // each "has none" tick set Yes but not used (has_none_held, GOD-223; Revit eval of #695): the lists' say theirs
+        // above, in their own lines; a claim's is here, every reason in full
+        foreach (var t in inside.Ticks.Where(t => !t.Kind.IsList && HasNone.HeldWhy(t) is not null))
+        {
+            s.Append($"\"{t.Kind.Mark.Name}\" is Yes, but isn't used:\n");
+            foreach (var w in t.Conflicts.Concat(t.Blockers))
+                s.Append($"  - {w}\n");
+        }
         if (inside.Notes.Count > 0)
             s.Append($"{inside.Notes.Count} values left out of what was read (each in the log).\n");
         return s.ToString().TrimEnd('\n');

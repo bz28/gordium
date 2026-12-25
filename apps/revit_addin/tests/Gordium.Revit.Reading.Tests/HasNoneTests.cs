@@ -136,6 +136,43 @@ public sealed class HasNoneTests
             Assert.Contains(MarkingList.Build(model).HasNoneLines, l => l.StartsWith("Gordium: This house has no stairs: Yes, but not read as none while", StringComparison.Ordinal));
     }
 
+    /// <summary>Revit eval of #695: a ramp tick held back by what may be a stair says it of a ramp ("…so Gordium can't
+    /// tell there's no ramp"), never the stairs' "…every stair is read"; the ladders likewise; and the pane's "What wasn't
+    /// read from the model" lists the tick, every reason in full.</summary>
+    [Theory]
+    [InlineData("generic model")]
+    [InlineData("closed workset")]
+    public void A_ramp_or_ladder_tick_held_back_says_why_in_its_own_words_and_is_listed_as_not_read(string what)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        house.ProjectMarks[Marks.NoRamps.Guid] = Yes;
+        house.ProjectMarks[Marks.NoShipLadders.Guid] = Yes;
+        if (what == "generic model")
+            house.StairCandidates.Add(new("gm", "OST_GenericModel", "Ramp Box", "an in-place family"));
+        else
+            house.Worksets.Add(new WorksetRecord("w9", "Site", false));
+        var read = InteriorReader.Read(house.Model());
+        var ramp = Tick(read, HasNone.All.First(k => k.Kind == "ramp"));
+        var ladder = Tick(read, HasNone.All.First(k => k.Kind == "ships_ladder"));
+        Assert.False(ramp.Sent);
+        Assert.NotEmpty(ramp.Blockers);
+        Assert.All(ramp.Blockers.Concat(ladder.Blockers), b => Assert.DoesNotContain("stair could be", b));
+        Assert.All(ramp.Blockers.Concat(ladder.Blockers), b => Assert.DoesNotContain(StairReader.EveryStairUnknown, b));
+        if (what == "generic model")
+        {
+            Assert.Contains(ramp.Blockers, b => b.EndsWith("so Gordium can't tell there's no ramp", StringComparison.Ordinal));
+            Assert.Contains(ladder.Blockers, b => b.EndsWith("so Gordium can't tell there's no ship's ladder", StringComparison.Ordinal));
+        }
+        else
+            Assert.Contains(ramp.Blockers, b => b.Contains("a ramp could be in it", StringComparison.Ordinal));
+        // the stairs' own tick keeps the stairs' words
+        if (what == "generic model")
+            Assert.Contains(StairReader.Blockers(house.Model()), b => b.EndsWith(StairReader.EveryStairUnknown, StringComparison.Ordinal));
+        var inside = ResultText.InsideWords(read);
+        Assert.Contains($"\"{Marks.NoRamps.Name}\" is Yes, but isn't used:\n  - {ramp.Blockers[0]}", inside, StringComparison.Ordinal);
+        Assert.Contains($"\"{Marks.NoShipLadders.Name}\" is Yes, but isn't used:", inside, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void No_guards_needs_every_railing_on_a_stair_read_as_a_handrail()
     {

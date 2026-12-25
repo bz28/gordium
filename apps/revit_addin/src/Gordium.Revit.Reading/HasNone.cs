@@ -123,11 +123,11 @@ public static class HasNone
                 foreach (var link in records.Links.Where(l => l.Loaded && l.Ramps > 0))
                     blockers.Add($"linked model \"{link.Name}\" holds {link.Ramps} ramp(s): a linked model's ramps aren't read");
                 // a ramp, a ladder or a device drawn as a generic model, an in-place family or in a link
-                blockers.AddRange(StairReader.Blockers(model));
+                blockers.AddRange(Hides(StairReader.Blockers(model), "ramp"));
                 found = "no Ramp elements in the model";
                 break;
             case "alternating_tread_device" or "ships_ladder":
-                blockers.AddRange(StairReader.Blockers(model));
+                blockers.AddRange(Hides(StairReader.Blockers(model), kind.Kind == "ships_ladder" ? "ship's ladder" : "alternating tread device"));
                 break;
             case "basement" or "habitable_attic" or "sleeping_loft":
                 // a floor of rooms below the way in may stand below the ground (Revit eval 2026-12-15, U2: Europa's
@@ -243,6 +243,15 @@ public static class HasNone
             out_.TryAdd(mark, why);
         return out_;
     }
+
+    /// <summary>The stair reader's blockers (<see cref="StairReader.Blockers"/>) said of what the tick is about: a
+    /// generic model that may be a stair may as well be a ramp, a ship's ladder or a device, so it holds that tick back
+    /// too, in its words ("…so Gordium can't tell there's no ramp"), never the stairs' ("…every stair is read"; Revit
+    /// eval of #695).</summary>
+    public static IEnumerable<string> Hides(IEnumerable<string> stairBlockers, string what) =>
+        stairBlockers.Select(b => b.Replace(StairReader.StairOrRailing, $"a {what}", StringComparison.Ordinal)
+                                   .Replace(StairReader.EveryStairUnknown, $"Gordium can't tell there's no {what}", StringComparison.Ordinal)
+                                   .Replace(StairReader.StairCouldBe, $"a {what} could be", StringComparison.Ordinal));
 
     /// <summary>Why a tick set Yes isn't sent, the plainest reason alone, then how many more (what is drawn against it
     /// first, then what could hide one); null when it is sent, or isn't Yes.</summary>
