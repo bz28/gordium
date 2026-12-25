@@ -16,8 +16,10 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
    grades show nothing (`AccuracyWarnings`); plain spot grades (the existing ground) are said. The Rhino commands beside them ("Pick survey lot lines…", "Set grade…") are
    never shown in Revit. In their place, under a plain spot grades line, the banner and the Summary say what it means
    in Revit: "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot
-   grades yet, so height and stories need review." (`AccuracyWarnings.HowTo`; orchestrator rounds 2 and 3: only what the
-   architect can do today, as GOD-206 says it; a command that places finished spot grades is its own issue.)
+   grades yet, so building height, and stories worked out from the ground, need review." (`AccuracyWarnings.HowTo`;
+   orchestrator rounds 2–4: only what the architect can do today, GOD-206's words (#683) narrowed for the banner, which
+   covers every book, since stories the architect states don't wait on the ground; a command that places finished spot
+   grades is its own issue.)
 2. **The grade line is true of a Revit check.** The add-in sends the model's spot grades as the site description's
    grade, the measuring puts them in the facts the header reads, and the add-in never states which ground they are.
    No spot grades sent: "Grade: not set". Finished spot grades (Gordium: Ground from = Finished spot grades): "3 spot

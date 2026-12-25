@@ -79,8 +79,8 @@ def test_a_check_with_zoning_off_still_says_where_the_grade_came_from():
 def test_plain_spot_grades_offer_the_way_to_set_the_grade():
     """GOD-122 review round 1 (addendum): with plain spot grades the header offered no "Set grade…", so nothing said
     how to state that the spots are finished, the fact height and stories wait on (GOD-206). Revit never draws the
-    header's actions (they are Rhino commands): it says the marks to set under the line instead
-    (AccuracyWarnings.HowTo, pinned in AccuracyWarningsTests)."""
+    header's actions (they are Rhino commands): it says under the line what plain spot grades mean in Revit (Gordium
+    can't tell they're finished: AccuracyWarnings.HowTo, pinned in AccuracyWarningsTests)."""
     facts = json.loads(REQUEST.read_text(encoding="utf-8"))["facts"]
     points = [[0.0, 0.0, 100.0], [40.0, 0.0, 100.5], [0.0, 60.0, 99.5]]
     measured = _measured_facts({"source": "spot", "points": points}, {**facts, "grade_from": "spot"})

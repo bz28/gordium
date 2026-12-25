@@ -3418,8 +3418,8 @@ internal static class Program
                                     Settle(p.View);
                                 }
                             });
-                        // GOD-122 round 2, F5: plain spot grades (today's ground) in the banner, and under that line the
-                        // Revit way to state the finished ground (the checker's "Set grade…" is Rhino's, never drawn)
+                        // GOD-122 round 2, F5: plain spot grades (today's ground) in the banner, and under that line what
+                        // plain spot grades mean in Revit (Gordium can't tell they're finished; "Set grade…" is Rhino's, never drawn)
                         Step(make(theme, []), $"40n_existing_ground_{tag}", 900, dark, p =>
                         {
                             const string existing = "Grade: 3 spot grades (existing)";
@@ -3429,7 +3429,8 @@ internal static class Program
                             var lines = banner is null ? new List<string>() : FindAll<TextBlock>(banner).Select(TextOf).ToList();
                             Check(lines.Count == 2 && lines[0] == existing && lines[1] == AccuracyWarnings.FinishedHowTo
                                   && FindAll<TextBlock>(banner!).Any(t => Equals(t.Tag, ResultsView.AccuracyHowTag)),
-                                  $"40n {tag}: the existing-ground line, then how to state the finished ground ({string.Join(" | ", lines)})");
+                                  $"40n {tag}: the existing-ground line, then what plain spot grades mean ({string.Join(" | ", lines)})");
+                            Check(banner?.ToolTip as string == AccuracyWarnings.SpotsTip, $"40n {tag}: its hover names plain spot grades ({banner?.ToolTip})");
                             // a screen reader hears the line and what it means (round 3, F11)
                             Check(banner is not null && System.Windows.Automation.AutomationProperties.GetName(banner) == existing + ". " + AccuracyWarnings.FinishedHowTo,
                                   $"40n {tag}: the banner's screen-reader name says the line and what it means ({(banner is null ? "none" : System.Windows.Automation.AutomationProperties.GetName(banner))})");

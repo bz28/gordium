@@ -47,7 +47,8 @@ public static class AccuracyWarnings
 
     /// <summary>What a grade line that reads the existing ground means in Revit, said under it (orchestrator round 2 of GOD-122,
     /// F5: the checker's "Set grade…" beside it is Rhino's; round 3, F8: only what the architect can do today, since nothing
-    /// in the add-in places a finished spot grade yet; the same words as GOD-206's). Null for any other line.</summary>
+    /// in the add-in places a finished spot grade yet; GOD-206's words (#683), narrowed for the banner, which covers every book:
+    /// round 4, F13: stories the architect states don't wait on the ground). Null for any other line.</summary>
     public static string? HowTo(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -57,10 +58,17 @@ public static class AccuracyWarnings
 
     /// <summary>What plain spot grades mean for the check in Revit (<see cref="HowTo"/>).</summary>
     public const string FinishedHowTo = "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished " +
-                                        "spot grades yet, so height and stories need review.";
+                                        "spot grades yet, so building height, and stories worked out from the ground, need review.";
 
-    /// <summary>What the banner says on hover: what the lines mean for the results.</summary>
-    public const string Tip = "Where Gordium took the lot lines and the grade from for this check, in the checker's words, with what plain spot grades mean in Revit.";
+    /// <summary>What the banner says on hover: where the lines came from (<see cref="TipOf"/> picks it).</summary>
+    public const string Tip = "Where Gordium took the lot lines and the grade from for this check, in the checker's words.";
+
+    /// <summary>The hover where a line says plain spot grades (<see cref="HowTo"/> said under it).</summary>
+    public const string SpotsTip = "Where Gordium took the lot lines and the grade from for this check, in the checker's words, with what plain spot grades mean in Revit.";
+
+    /// <summary>The banner's hover for its lines: plain spot grades mentioned only where a line says them (round 4, F15).</summary>
+    public static string TipOf(IReadOnlyList<string> lines) =>
+        (lines ?? throw new ArgumentNullException(nameof(lines))).Any(l => HowTo(l) is not null) ? SpotsTip : Tip;
 
     private static string? Text(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s.Trim() : null;

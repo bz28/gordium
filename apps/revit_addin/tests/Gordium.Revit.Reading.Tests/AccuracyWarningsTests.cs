@@ -70,18 +70,25 @@ public sealed class AccuracyWarningsTests
         Assert.DoesNotContain("id=\"accuracy\"", ComplianceSummary.Html(calm, "Four-unit apartment", At, At), StringComparison.Ordinal);
     }
 
-    /// <summary>GOD-122 orchestrator round 2, F5: plain spot grades are today's ground, and the checker's "Set grade…" beside
-    /// that line is Rhino's, so Revit says under it how to state the finished ground (the marks to set), in the banner and
-    /// the Summary; the Ground from mark says the same. No other line gets it.</summary>
+    /// <summary>GOD-122 orchestrator rounds 2-4: plain spot grades are today's ground, and the checker's "Set grade…" beside
+    /// that line is Rhino's, so Revit says under it what plain spot grades mean (Gordium can't tell they're finished), in the
+    /// banner and the Summary; the Ground from mark says the same. No other line gets it, and the banner's hover names plain
+    /// spot grades only where a line says them.</summary>
     [Fact]
-    public void An_existing_ground_line_says_how_to_state_the_finished_ground()
+    public void An_existing_ground_line_says_what_plain_spot_grades_mean()
     {
         const string existing = "Grade: 3 spot grades (existing)";
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo(existing));
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo("Ground: 3 spot grades (existing)"));
         // only what the architect can do today (round 3, F8: no finished spot grade can be placed from the add-in yet)
+        // round 4, F13: stories the architect states don't wait on the ground, so only the ones worked out from it are said
         Assert.Equal("Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot grades yet, " +
-                     "so height and stories need review.", AccuracyWarnings.FinishedHowTo);
+                     "so building height, and stories worked out from the ground, need review.", AccuracyWarnings.FinishedHowTo);
+        // round 4, F15: the hover names plain spot grades only where a line says them
+        Assert.Equal(AccuracyWarnings.SpotsTip, AccuracyWarnings.TipOf([existing]));
+        Assert.Equal(AccuracyWarnings.Tip, AccuracyWarnings.TipOf(["Lot lines: tax map, approximate (±2'-0\")"]));
+        Assert.Equal(AccuracyWarnings.Tip, AccuracyWarnings.TipOf(["Grade: not set"]));
+        Assert.DoesNotContain("spot grades", AccuracyWarnings.Tip, StringComparison.Ordinal);
         Assert.DoesNotContain("place Gordium's", AccuracyWarnings.FinishedHowTo, StringComparison.Ordinal);
         foreach (var other in new[] { "Grade: 6 spot grades (finished)", "Grade: not set", "Ground: assumed flat at the lowest floor",
                                       "Lot lines: tax map, approximate (±2'-0\")", "Lot lines: survey" })
@@ -97,8 +104,10 @@ public sealed class AccuracyWarningsTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8)
             .Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Contains("if (AccuracyWarnings.HowTo(line) is { } how)\n                words.Children.Add(", view, StringComparison.Ordinal);
-        // the mark says plain spot grades are today's ground, and the finished ones are what the code measures from
-        Assert.Contains("Spot grades are today's ground: Gordium can't tell them to be the finished ground the code measures from, and the add-in can't place finished spot grades yet.",
+        // the mark says plain spot grades are today's ground, not the finished ground, and finished ones are read only where
+        // their markers already are (round 4, F14)
+        Assert.Contains("Spot grades are today's ground, not the finished ground the code measures from: Gordium can't tell whether they are finished. " +
+                        "Finished spot grades are read only where their markers are already in the model; the add-in can't place them yet.",
                         Marks.GroundFrom.Description, StringComparison.Ordinal);
     }
 

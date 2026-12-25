@@ -1452,15 +1452,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         foreach (var line in lines)
         {
             words.Children.Add(Typed(new C.TextBlock { Text = line, TextWrapping = W.TextWrapping.Wrap }, Caption));
-            // under an existing-ground line, the Revit way to state the finished ground (GOD-122 round 2, F5: the
-            // checker's "Set grade…" is Rhino's)
+            // under an existing-ground line, what plain spot grades mean in Revit (Gordium can't tell they're finished;
+            // GOD-122 rounds 2-4: the checker's "Set grade…" is Rhino's)
             if (AccuracyWarnings.HowTo(line) is { } how)
                 words.Children.Add(Typed(new C.TextBlock { Text = how, TextWrapping = W.TextWrapping.Wrap, Tag = AccuracyHowTag }, Caption));
         }
         var banner = new C.Border
         {
             Child = words, Tag = AccuracyTag, BorderThickness = new W.Thickness(3, 0, 0, 0), Padding = new W.Thickness(8, 2, 4, 2),
-            Margin = new W.Thickness(0, 2, 0, 4), ToolTip = AccuracyWarnings.Tip,
+            Margin = new W.Thickness(0, 2, 0, 4), ToolTip = AccuracyWarnings.TipOf(lines),
         };
         banner.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
         banner.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);

@@ -125,7 +125,7 @@ public static class ComplianceSummary
             foreach (var line in model.Accuracy)
             {
                 h.Append("<p>").Append(E(line)).Append("</p>");
-                // the Revit way to state the finished ground under an existing-ground line (GOD-122 round 2, F5)
+                // under an existing-ground line, what plain spot grades mean in Revit (Gordium can't tell they're finished)
                 if (AccuracyWarnings.HowTo(line) is { } how)
                     h.Append("<p class=\"muted\">").Append(E(how)).Append("</p>");
             }
