@@ -890,7 +890,31 @@ public static class SetupFacts
 
     /// <summary>The height of a choice's list: every choice shown, never the last cut off (live eval of #493: VB, the
     /// twelfth type, cut at the list's foot), at least the 280 the other lists have.</summary>
-    public static double DropDownHeight(int choices) => Math.Max(280, choices * 26 + 8);
+    public static double DropDownHeight(int choices) => Math.Max(280, DropDownRows(choices));
+
+    /// <summary>How tall a choice's lines are, all shown (26 px each, and the list's padding).</summary>
+    public static double DropDownRows(int choices) => choices * 26 + 8;
+
+    /// <summary>The least a list is drawn when the pane is short (a few lines, scrolled inside).</summary>
+    public const double DropDownLeast = 120;
+
+    /// <summary>The height of a choice's list in the room the pane gives it (live eval of #666, 2026-12-25: with Revit
+    /// at 640 px tall, a 15-line list ran past the pane and the window and never scrolled): <see cref="DropDownHeight"/>,
+    /// but no taller than the larger of the room below and above the dropdown, inside the pane (less a margin), so a
+    /// long list scrolls inside itself; never under <see cref="DropDownLeast"/>.</summary>
+    public static double DropDownHeightIn(int choices, double below, double above) => DropDownIn(choices, below, above).Height;
+
+    /// <summary>Which way a choice's list opens, and how tall, in the room the pane gives it: down when every line fits
+    /// below or there is at least as much room below as above, else up (review of the live fix: WPF opens a list down
+    /// whenever the monitor has room, past a short pane, so the direction is chosen here, with the cap of that side).</summary>
+    public static (double Height, bool Up) DropDownIn(int choices, double below, double above)
+    {
+        // whether every line fits below is the rows' own height, never the 280 px floor (focused review: a short list
+        // opened up although it fitted below)
+        var rows = DropDownRows(choices);
+        var up = !(rows <= below - 8 || below >= above);
+        return (Math.Min(DropDownHeight(choices), Math.Max(DropDownLeast, (up ? above : below) - 8)), up);
+    }
 
     /// <summary>What a project mark holds, or null.</summary>
     public static MarkValue? Value(RevitModel model, MarkDefinition m)
