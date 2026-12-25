@@ -1457,6 +1457,20 @@ def test_spot_grades_are_labelled_finished_only_where_the_host_says_so():
     assert present.grade_label({"grade_points": points, "grade_from": "spot"}) == "4 spot grades (not stated as finished)"
     assert present.grade_label({"grade_points": points, "grade_from": "spot", "grade_is": "finished"}) == "4 spot grades (finished)"
     assert present.grade_label({"grade_points": points, "grade_from": "spot", "grade_is": "existing"}) == "4 spot grades (existing)"
-    assert present.grade_label({"grade_points": points, "grade_from": "finished_spots"}) == "4 spot grades (finished)"
+    assert present.grade_label({"grade_points": points, "grade_from": "finished_spots"}) == \
+        "4 finished spot grades you placed (your statement of the finished ground)"
     assert present.grade_label({"grade_points": points, "grade_from": "terrain"}) == "terrain (not stated as finished)"
     assert present.grade_label({"ground_is_flat": True, "grade_elevation": 0}) == "flat at elevation 0'-0\""
+
+
+def test_finished_spot_grades_read_as_the_architects_statement():
+    """Ben's call, default chosen (GOD-218): placing finished spot grades declares the ground clicked the finished
+    ground, so the grade line says whose statement it is, never a ground Gordium measured as finished."""
+    spots = [[0, 0, 1], [10, 0, 1], [10, 10, 1], [0, 10, 1]]
+    assert present.grade_label({"grade_points": spots, "grade_from": "finished_spots", "grade_is": "finished"}) == \
+        "4 finished spot grades you placed (your statement of the finished ground)"
+    assert present.grade_label({"grade_points": spots[:1], "grade_from": "finished_spots"}) == \
+        "1 finished spot grade you placed (your statement of the finished ground)"
+    # plain spot grades and terrain keep their own words
+    assert present.grade_label({"grade_points": spots, "grade_from": "spot", "grade_is": "finished"}) == "4 spot grades (finished)"
+    assert present.grade_label({"grade_points": spots, "grade_from": "terrain"}) == "terrain (not stated as finished)"

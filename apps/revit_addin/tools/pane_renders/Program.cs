@@ -719,6 +719,8 @@ internal static class Program
                               "04e: the card says Revit waits for the finished ground's clicks");
                         Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.PickTitle),
                               "04e: never the street edge's words");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(SpotGrades.Declares, StringComparison.Ordinal)),
+                              "04e: the card says first that placing finished spot grades declares the ground clicked the finished ground");
                         // review round 1: the link ends placing and keeps what was placed, so it never says Cancel
                         var links = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                         Check(links.Contains(SpotGrades.PickStop) && !links.Contains("Cancel") && links.Contains(SpotGrades.PickEsc),
