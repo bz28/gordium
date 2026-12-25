@@ -1105,6 +1105,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // made afresh each time its entry scrolls into view (a virtualized container is made again; an element has one parent)
         _headline = null;            // the entries made again: Details sets it when drawn (review round 3)
         _summary = () => Summary(model, parts, stale);
+        _summarySpoken = () => SummarySpoken(model);
         _folds = folds;
         Chips(stale);
         ShowBody(_results);
@@ -1464,9 +1465,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         };
         banner.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
         banner.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
-        W.Automation.AutomationProperties.SetName(banner, string.Join(". ", lines.Select(l => AccuracyWarnings.HowTo(l) is { } how ? l + ". " + how : l)));
+        W.Automation.AutomationProperties.SetName(banner, AccuracyWarnings.Spoken(lines));
         return banner;
     }
+
+    /// <summary>The summary entry's words for a screen reader (GOD-122 live eval, 2026-12-25: the banner is a Border, which
+    /// UI Automation never names, so the list item read its class name): the accuracy lines with what they mean, then the
+    /// verdict line as drawn (the calm pane's) or the headline.</summary>
+    internal string SummarySpoken(ResultModel model)
+    {
+        var verdict = model.Views?.Sets is not null && _view == ResultsViewKind.Topics
+            ? CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks) is var v ? CalmPane.OneLine(v, CalmPane.Showing(model, v)) : null
+            : model.Headline;
+        return string.Join(". ", new[] { AccuracyWarnings.Spoken(model.Accuracy), verdict }.Where(w => !string.IsNullOrWhiteSpace(w)));
+    }
+
+    /// <summary>The summary entry's spoken words, made with it (<see cref="SummarySpoken"/>).</summary>
+    private Func<string>? _summarySpoken;
 
     /// <summary>The accuracy banner's tag (the renders find it by it).</summary>
     internal const string AccuracyTag = "pane.accuracy";
@@ -2900,7 +2915,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             switch (e)
             {
                 case ListSummary:
-                    items.Add(new SummaryItem(this, _summary!));
+                    items.Add(new SummaryItem(this, _summary!, _summarySpoken));
                     break;
                 case ListCauses:
                     items.Add(new CausesItem(this, () => CauseCardsView.Build(this)));
@@ -3942,6 +3957,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var model = _content.Model;
         _headline = null;            // the entries made again: Details sets it when drawn (review round 3)
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
+        _summarySpoken = () => SummarySpoken(model);
         Chips(Stale);
         Relayout();
         KeepSets(choice);

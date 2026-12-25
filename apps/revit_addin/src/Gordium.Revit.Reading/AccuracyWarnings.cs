@@ -66,6 +66,11 @@ public static class AccuracyWarnings
     /// <summary>The hover where a line says plain spot grades (<see cref="HowTo"/> said under it).</summary>
     public const string SpotsTip = "Where Gordium took the lot lines and the grade from for this check, in the checker's words, with what plain spot grades mean in Revit.";
 
+    /// <summary>What a screen reader says for the banner's lines: each line, then what it means under it where it says one
+    /// ("Grade: 4 spot grades (existing). Gordium can't tell…"); empty for none.</summary>
+    public static string Spoken(IReadOnlyList<string> lines) =>
+        string.Join(". ", (lines ?? throw new ArgumentNullException(nameof(lines))).Select(l => HowTo(l) is { } how ? l + ". " + how : l));
+
     /// <summary>The banner's hover for its lines: plain spot grades mentioned only where a line says them (round 4, F15).</summary>
     public static string TipOf(IReadOnlyList<string> lines) =>
         (lines ?? throw new ArgumentNullException(nameof(lines))).Any(l => HowTo(l) is not null) ? SpotsTip : Tip;

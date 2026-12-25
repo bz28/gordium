@@ -534,7 +534,7 @@ public sealed class ResultListTests
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(view, @"_results\.RowDefinitions\.Add\(new C\.RowDefinition \{ Height = new W\.GridLength\(1, W\.GridUnitType\.Star\) \}\)"));
         Assert.Contains("C.Grid.SetRow(_exportFoot, 2);", view, StringComparison.Ordinal);
         Assert.Contains("_summary = () => Summary(model, parts, stale);", view, StringComparison.Ordinal);
-        Assert.Contains("                case ListSummary:\n                    items.Add(new SummaryItem(this, _summary!));", view, StringComparison.Ordinal);
+        Assert.Contains("                case ListSummary:\n                    items.Add(new SummaryItem(this, _summary!, _summarySpoken));", view, StringComparison.Ordinal);
         Assert.DoesNotContain("_results.Children.Add(_summary)", view, StringComparison.Ordinal);
         Assert.Contains("C.Grid.SetRow(tools, 0);", view, StringComparison.Ordinal);
         // the stale banner and the grey state are in the summary (never green: StatusLook.Of(model.StateTone, stale))

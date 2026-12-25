@@ -402,9 +402,13 @@ internal sealed class DetailsTopItem(IListHost host, Func<W.UIElement> build) : 
 
 
 /// <summary>The list's first entry: the worker's state and counts, made afresh each time it scrolls into view.</summary>
-internal sealed class SummaryItem(IListHost host, Func<W.UIElement> build) : ListItem(host)
+internal sealed class SummaryItem(IListHost host, Func<W.UIElement> build, Func<string>? spoken = null) : ListItem(host)
 {
     internal Func<W.UIElement> Build { get; } = build;
+
+    /// <summary>What a screen reader says for the entry: its accuracy lines and verdict (GOD-122 live eval: it said the
+    /// class name, the banner's own name on a Border never exposed).</summary>
+    internal override string? Spoken => spoken?.Invoke() is { Length: > 0 } s ? s : null;
 }
 
 /// <summary>The "Fix these first" cause cards (CauseCardsView), made afresh each time they scroll into view.</summary>

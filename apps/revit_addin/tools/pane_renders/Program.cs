@@ -3471,6 +3471,16 @@ internal static class Program
                                   && FindAll<TextBlock>(banner!).Any(t => Equals(t.Tag, ResultsView.AccuracyHowTag)),
                                   $"40n {tag}: the existing-ground line, then what plain spot grades mean ({string.Join(" | ", lines)})");
                             Check(banner?.ToolTip as string == AccuracyWarnings.SpotsTip, $"40n {tag}: its hover names plain spot grades ({banner?.ToolTip})");
+                            // the list item a screen reader reaches says the lines too, never its class name (live eval, 2026-12-25:
+                            // the Border's own name is never exposed by UI Automation)
+                            var shownList = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var summaryItem = shownList.Items.OfType<SummaryItem>().FirstOrDefault();
+                            var itemName = summaryItem is null ? null
+                                : shownList.ItemContainerGenerator.ContainerFromItem(summaryItem) is DependencyObject box
+                                    ? System.Windows.Automation.AutomationProperties.GetName(box) : null;
+                            Check(itemName is not null && itemName.StartsWith(existing + ". " + AccuracyWarnings.FinishedHowTo + ". ", StringComparison.Ordinal)
+                                  && !itemName.Contains("SummaryItem", StringComparison.Ordinal),
+                                  $"40n {tag}: the summary entry's screen-reader name says the banner then the verdict ({itemName ?? "none"})");
                             // a screen reader hears the line and what it means (round 3, F11)
                             Check(banner is not null && System.Windows.Automation.AutomationProperties.GetName(banner) == existing + ". " + AccuracyWarnings.FinishedHowTo,
                                   $"40n {tag}: the banner's screen-reader name says the line and what it means ({(banner is null ? "none" : System.Windows.Automation.AutomationProperties.GetName(banner))})");
