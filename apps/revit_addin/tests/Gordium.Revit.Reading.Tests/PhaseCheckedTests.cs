@@ -191,7 +191,8 @@ public class PhaseCheckedTests
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), about));
         Assert.EndsWith("\n" + ground, ResultRows.Build(r, "New Construction", [], null, ground: ground).Checked, StringComparison.Ordinal);
         Assert.EndsWith("\n" + ground, ResultText.Format(r, "New Construction", [], null, ground: ground).Checked, StringComparison.Ordinal);
-        Assert.DoesNotContain("Ground:", ResultRows.Build(r, "New Construction", [], null).Checked, StringComparison.Ordinal);
+        Assert.DoesNotContain("covers the lot", ResultRows.Build(r, "New Construction", [], null).Checked, StringComparison.Ordinal);
+        Assert.DoesNotContain("covers the lot", ResultText.Format(r, "New Construction", [], null).Checked, StringComparison.Ordinal);
         // the exported summary keeps it on its own line (review round 1: a paragraph ran the two together)
         var at = new DateTime(2026, 12, 25, 9, 0, 0);
         Assert.Contains("(no design options).<br>The Toposolid (type",
