@@ -41,6 +41,34 @@ public sealed class ShowViewTests
         Assert.Null(LevelOf([]));
     }
 
+    /// <summary>The rooms' Show (GOD-236) opens the active plan when it draws them, else the first plan that does, else the
+    /// active plan, else the first: a plan of another phase draws none, so it is passed over while one that draws them is
+    /// there (cold review 3 of #719).</summary>
+    [Theory]
+    [InlineData("active draws", "A", "A,B,C", "A,C", "A")]
+    [InlineData("active doesn't, another does", "A", "A,B,C", "C", "C")]
+    [InlineData("none draws: the active one kept", "A", "A,B,C", "", "A")]
+    [InlineData("no active plan, none draws: the first", "", "B,C", "", "B")]
+    [InlineData("no active plan: the first that draws", "", "B,C", "C", "C")]
+    [InlineData("no plan at all", "", "", "", "")]
+    public void The_rooms_plan_is_the_active_one_when_it_draws_them_else_the_first_that_does(string why, string active, string plans,
+                                                                                         string drawing, string picked)
+    {
+        static List<string> Of(string s) => [.. s.Split(',', StringSplitOptions.RemoveEmptyEntries)];
+        var draws = Of(drawing);
+        var pick = Pick(active.Length == 0 ? null : active, Of(plans), p => draws.Contains(p));
+        Assert.True((pick ?? "") == picked, why);
+    }
+
+    /// <summary>The add-in opens the plan <see cref="Pick{T}"/> chooses.</summary>
+    [Fact]
+    public void The_rooms_show_opens_the_plan_pick_chooses()
+    {
+        var pane = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsPane.cs"));
+        Assert.Contains("var pick = ShowView.Pick(active, plans, draws);", pane, StringComparison.Ordinal);
+        Assert.Contains("uidoc.ActiveView = pick;", pane, StringComparison.Ordinal);
+    }
+
     /// <summary>Show opens that view before it selects and zooms (only for Show: a row's selection never moves the view).</summary>
     [Fact]
     public void Show_opens_a_view_that_shows_the_element_before_zooming()

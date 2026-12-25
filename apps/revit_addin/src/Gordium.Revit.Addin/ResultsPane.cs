@@ -793,7 +793,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             bool Of(Autodesk.Revit.DB.View? v) => v is ViewPlan { ViewType: ViewType.FloorPlan, IsTemplate: false } p && p.GenLevel?.Id.Value == level;
             var plans = ShowView.Order(Candidates(doc), level).Select(id => doc.GetElement(new ElementId(id))).OfType<ViewPlan>().Where(Of).ToList();
             var active = Of(uidoc.ActiveView) ? (ViewPlan)uidoc.ActiveView : null;
-            var pick = (active is not null && draws(active) ? active : null) ?? plans.FirstOrDefault(draws) ?? active ?? plans.FirstOrDefault();
+            var pick = ShowView.Pick(active, plans, draws);
             if (pick is not null && pick.Id != uidoc.ActiveView?.Id)
                 uidoc.ActiveView = pick;
             return pick;

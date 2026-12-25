@@ -212,8 +212,15 @@ public sealed class EuropaSetupTests
         Assert.Contains("var opened = PropertiesShown(ui);", select, StringComparison.Ordinal);
         // the rooms Gordium can't read: their own Show, wired, Properties shown with it (cold review 2 of #719)
         Assert.Contains("ShowRoomsHere = ShowRooms,", flow, StringComparison.Ordinal);
-        Assert.Contains("var opened = PropertiesShown(ui);", Method(flow, "private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done)"),
-                        StringComparison.Ordinal);
+        var rooms = Method(flow, "private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done)");
+        Assert.Contains("var opened = PropertiesShown(ui);", rooms, StringComparison.Ordinal);
+        // what it shows (cold review 3 of #719): a plan draws the rooms by phase; the rooms and their tags are selected;
+        // the plan is zoomed to them, the margin named
+        Assert.Contains("bool Draws(ViewPlan v) => here.Any(r => SamePhase(r, v) != false);", rooms, StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.OpenPlanOf(uidoc, doc, on, Draws)", rooms, StringComparison.Ordinal);
+        Assert.Contains("uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);", rooms, StringComparison.Ordinal);
+        Assert.Contains("var m = RoomsZoomMargin;", rooms, StringComparison.Ordinal);
+        Assert.Contains("view.ZoomAndCenterRectangle(", rooms, StringComparison.Ordinal);
         var shown = properties.IndexOf("if (!properties.IsShown())", StringComparison.Ordinal);
         var show = properties.IndexOf("properties.Show();", StringComparison.Ordinal);
         var back = properties.IndexOf("ResultsPane.BringToFront(ui);", StringComparison.Ordinal);

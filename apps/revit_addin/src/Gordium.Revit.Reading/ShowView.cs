@@ -33,6 +33,17 @@ public static class ShowView
                      .Select(g => (long?)g.Key).FirstOrDefault();
     }
 
+    /// <summary>The plan the rooms' Show opens (GOD-236): the active plan when it draws them, else the first of
+    /// <paramref name="plans"/> (in <see cref="Order"/>'s order) that does, else the active plan, else the first; null
+    /// when there is none. A plan that may not draw them is still opened: the rooms are still selected, and the line says
+    /// so.</summary>
+    public static T? Pick<T>(T? active, IReadOnlyList<T> plans, Func<T, bool> draws) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(plans);
+        ArgumentNullException.ThrowIfNull(draws);
+        return (active is not null && draws(active) ? active : null) ?? plans.FirstOrDefault(draws) ?? active ?? plans.FirstOrDefault();
+    }
+
     /// <summary>The views to try, in order, when the active view shows none of the elements: the floor plans of
     /// <paramref name="level"/> (none when it is null), then the 3D views that aren't perspective, Revit's own
     /// <see cref="Default3D"/> first, each kind by name then id. Every other view is left out.</summary>
