@@ -120,9 +120,9 @@ lost once: add it again.
 The rules are the [conformance README](../../test_data/host_conformance/README.md)'s "How to add a host". The
 details that matter here:
 
-- **24 scenes are drawn and recorded; 2 are not.** Scenes 13 and 14 are description-only (they have `site:`
-  instead of a drawing) and are never drawn. Scenes 07, 12 and 20 also have a step "after the edit", so the 24
-  recordings hold 27 descriptions: 24 "as drawn" and 3 "after the edit". A host with any recording must have one
+- **25 scenes are drawn and recorded; 2 are not.** Scenes 13 and 14 are description-only (they have `site:`
+  instead of a drawing) and are never drawn. Scenes 07, 12 and 20 also have a step "after the edit", so the 25
+  recordings hold 28 descriptions: 25 "as drawn" and 3 "after the edit". A host with any recording must have one
   for every drawn scene (`coverage_problems` in `conformance.py`), so the hard ones cannot be skipped.
 - **Draw each scene from its YAML** (`test_data/host_conformance/scenes/<scene>.yaml`): the lot outline, each
   building's outline, base and floors (a building with `floors` is one solid per floor), the other objects, the
@@ -151,6 +151,9 @@ details that matter here:
   - *15 (a block off the Building layer):* the shed block is on the Default layer, so it is not a building and is
     not `unsent`: list it under `left_out` (`could_be_building` true, `touching` false), as for the porch and the
     neighbourhood-layer solid in the same scene.
+  - *27 (finished and plain spot grades):* place the four markers at 0 with "Place finished spot grades" and the
+    four at 4 with "Place spot grades", each on ground at its own height (Revit reads a marker's height from the
+    ground under it, never its own), and set Ground from to Finished spot grades. Record scenes draws this.
   - *18 to 26 (the reading design note's scenes):* each YAML's `guards` names the row of the
     [reading design note](revit_reading_design.md) it tests; draw it with the elements that row names. 18: native
     walls, floor and roof slabs, a window, a curtain wall's mullions and panel, an in-place family, and the roof

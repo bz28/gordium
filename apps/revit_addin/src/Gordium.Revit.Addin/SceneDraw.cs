@@ -178,8 +178,9 @@ internal static class SceneDraw
         // marker stands 1 ft out from): each check takes a marker's height from the ground under it, never its own
         // (SiteReader.MarkerHeights, GOD-218), as the C# scene drawing's pads (SceneDrawing.cs). Each pad is a closed
         // Toposolid the reader also lists as left out (ElementReader.Toposolid: never ground-like), so a recording of
-        // 07 or 27 doesn't pass yet. To do, once GOD-242 (#716) merges: one lot-covering Toposolid at the scene's ground
-        // (27: the cut finished ground, "Gordium: Toposolid is finished ground" Yes), which #716 drops from left_out
+        // 07 or 27 doesn't pass yet. To do, once GOD-242 (#716) merges: lot-covering ground #716 drops from left_out,
+        // still at each marker's own height: in 27 the plain markers must read 4 and the finished 0 (one Toposolid at 0
+        // would read the plain ones at 0 too, so a host sending the wrong set would pass unseen)
         var spots = (scene["spots"]!.AsArray()).Concat(scene["finished"]?.AsArray() ?? []).ToList();
         if (spots.Count > 0)
         {
