@@ -392,10 +392,11 @@ public static class SiteReader
             return new JsonObject { ["source"] = "none", ["points"] = new JsonArray() };
         var stated = facts["grade_is"]?.GetValue<string>();
         // plain spot grades stated existing ground: each is read at the ground of the design checked, never the existing
-        // ground (demolished, so never read), so their heights aren't the existing ground's: none sent, and the
-        // measuring's stop for existing ground stands (GOD-218: never a finished height labelled existing)
+        // ground (demolished, so never read), so their heights aren't the existing ground's: none sent (no points go
+        // with source none, the site format's rule), and the facts' grade_is existing keeps the measuring's stop for
+        // existing ground (GOD-218: never a finished height labelled existing)
         if (from == "spot" && stated == "existing")
-            return new JsonObject { ["source"] = from, ["points"] = new JsonArray() };
+            return new JsonObject { ["source"] = "none", ["points"] = new JsonArray() };
         var points = MarkerHeights(model, markers, finished: from == "spot" && stated == "finished").Select(read.ToShared.Apply).ToList();
         return new JsonObject
         {
@@ -403,6 +404,8 @@ public static class SiteReader
             ["points"] = new JsonArray(points.Select(p => (JsonNode)new JsonArray(p.X, p.Y, p.Z)).ToArray()),
         };
     }
+
+    private static string NotFinishedLead => $"\"{Marks.SpotGradesFinished.Name}\" is Yes, but the ground under it isn't read as the finished ground: ";
 
     /// <summary>Each marker where it stands in plan, at the ground's height there (internal coordinates): the ground of
     /// the design checked, by the rule the pick places by (<see cref="GroundReader.SpotAt"/>, which <see cref="SpotGrades.GroundAt"/>
@@ -432,7 +435,7 @@ public static class SiteReader
                     points.Add(new Xyz(at.X, at.Y, z));
                     continue;
                 }
-                why = $"\"{Marks.SpotGradesFinished.Name}\" is Yes, but the ground under it isn't read as the finished ground: {notFinished}";
+                why = $"{NotFinishedLead}{notFinished}";
             }
             // each reason with what to do about it (skeptic on the card's words, 2026-12-25: every one says it)
             var advice = two ? ": demolish the ground that isn't finished, or make the pad a subdivision of the terrain (Toposolid, Subdivide)"
@@ -447,9 +450,13 @@ public static class SiteReader
             refused.Add(($"{why ?? "the ground there isn't known: send the details to support"}{advice}",
                          string.Create(CultureInfo.InvariantCulture, $"({shared.X:0.##}, {shared.Y:0.##}; {number})")));
         }
+        // the lead says what is wrong: the height not known, or (all of them read, the ground not known to be finished)
+        // the ground not the finished ground's (skeptic on the words, 2026-12-25)
+        var lead = refused.All(r => r.Why.StartsWith(NotFinishedLead, StringComparison.Ordinal))
+            ? "on ground not read as the finished ground" : "where the ground's height isn't known";
         if (refused.Count > 0)      // each reason once, with the markers it holds for (a reason of the whole model once)
             throw new ReadRefusedException(
-                $"{(refused.Count == 1 ? "a grade marker stands" : $"{refused.Count} grade markers stand")} where the ground's height isn't known: " +
+                $"{(refused.Count == 1 ? "a grade marker stands" : $"{refused.Count} grade markers stand")} {lead}: " +
                 string.Join("; ", refused.GroupBy(r => r.Why).Select(g =>
                     $"{(g.Count() == 1 ? "the one at " : $"the {g.Count()} at ")}{string.Join(", ", g.Select(r => r.Where))} " +
                     $"(ft, shared coordinates): {g.Key}")) +

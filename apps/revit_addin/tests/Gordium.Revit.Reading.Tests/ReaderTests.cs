@@ -925,7 +925,7 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
                  })
         {
             var refused = (await Assert.ThrowsAsync<ReadRefusedException>(() => Site(model, Stated("finished")))).Message;
-            Assert.StartsWith("a grade marker stands where the ground's height isn't known: the one at (", refused, StringComparison.Ordinal);
+            Assert.StartsWith("a grade marker stands on ground not read as the finished ground: the one at (", refused, StringComparison.Ordinal);
             Assert.Contains($"\"{Marks.SpotGradesFinished.Name}\" is Yes, but the ground under it isn't read as the finished ground: ", refused, StringComparison.Ordinal);
             Assert.Contains(words, refused, StringComparison.Ordinal);
             Assert.Contains($"set \"{Marks.ToposolidFinished.Name}\" Yes on Project Information if the Toposolid is the finished ground, " +
@@ -947,13 +947,13 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         var two = Marked(FakeRevit.WithGrounds(plain, [Slope("a"), Slope("b") with { Triangles = [.. Slope().Triangles!.Select(t =>
             new GroundTriangle(t.A with { Z = t.A.Z - 2 }, t.B with { Z = t.B.Z - 2 }, t.C with { Z = t.C.Z - 2 }))] }]), true);
         await Assert.ThrowsAsync<ReadRefusedException>(() => Site(two, Stated("finished")));
-        // stated existing ground: no heights sent (the source kept, so the measuring's stop for existing ground stands),
+        // stated existing ground: no heights sent (source none, the format's rule; the facts' grade_is keeps the stop),
         // and a marker off the ground refuses nothing, since none is read
         foreach (var model in new[] { Marked(FakeRevit.WithGrounds(plain, [Slope()]), true),
                                       FakeRevit.WithGrounds(House(Marker("away", GordiumMark.SpotGrade, 7, x: 500)), [Slope()]) })
         {
             var grade = (await Site(model, Stated("existing")))["grade"]!;
-            Assert.Equal("spot", grade["source"]!.GetValue<string>());
+            Assert.Equal("none", grade["source"]!.GetValue<string>());
             Assert.Empty(grade["points"]!.AsArray());
         }
     }
