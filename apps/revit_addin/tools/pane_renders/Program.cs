@@ -2280,8 +2280,8 @@ internal static class Program
                                      ("46g_law_ran_again_status_apartment", held, Labels(heldAnswer), ran, Labels(apartment),
                                       // counted from the answer's own items, apart from the pane's reading of them: its rules
                                       // (each once) and its other results (no rule)
-                                      $"Egress (NY State Building Code 2025) ran this time but not last time, so its {LawCounts(apartment).Rules} rules and "
-                                      + $"{LawCounts(apartment).Others} other results aren't compared with the last check"),
+                                      $"Egress (NY State Building Code 2025) ran this time but not last time, so its {LawCounts(apartment, heldAnswer).Rules} rules and "
+                                      + $"{LawCounts(apartment, heldAnswer).Others} other results aren't compared with the last check"),
                                  })
                             Step(make(theme, []), scene, 900, dark, p =>
                             {
@@ -4902,11 +4902,13 @@ internal static class Program
     private const string BuildingCode = "new_york/new_york_state_building";
     private const string ResidentialCode = "new_york/new_york_state";
 
-    /// <summary>The Building Code's rules (each once) and its other results (no rule) in an answer, from its items' own
-    /// <c>law_key</c> and <c>rule</c> (scene 46g's count, apart from the pane's reading of them).</summary>
-    private static (int Rules, int Others) LawCounts(CheckResult answer)
+    /// <summary>The Building Code's rules (each once) and its other results (no rule) in an answer that aren't in
+    /// <paramref name="held"/> (the check before, the law held), from its items' own <c>law_key</c> and <c>rule</c> (scene
+    /// 46g's count, apart from the pane's reading of them).</summary>
+    private static (int Rules, int Others) LawCounts(CheckResult answer, CheckResult held)
     {
-        var mine = answer.Items.Where(i => i.Raw.TryGetProperty("law_key", out var k) && k.ValueKind == JsonValueKind.String && k.GetString() == BuildingCode)
+        var heldIds = held.Items.Select(i => i.Id).ToHashSet(StringComparer.Ordinal);
+        var mine = answer.Items.Where(i => !heldIds.Contains(i.Id)).Where(i => i.Raw.TryGetProperty("law_key", out var k) && k.ValueKind == JsonValueKind.String && k.GetString() == BuildingCode)
                          .Select(i => i.Raw.TryGetProperty("rule", out var r) && r.ValueKind == JsonValueKind.String && r.GetString() is { Length: > 0 } s && s != "—" ? s : null)
                          .ToList();
         return (mine.OfType<string>().Distinct(StringComparer.Ordinal).Count(), mine.Count(r => r is null));
@@ -4925,7 +4927,12 @@ internal static class Program
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!.AsObject();
         var view = root["result"]!["view"]!.AsObject();
         var items = view["items"]!.AsArray();
-        bool Gone(System.Text.Json.Nodes.JsonNode? i) => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k);
+        // a law whose rules weren't used keeps its "which code governs" line, as the worker sends it (egress.py: its scope
+        // items whatever its rules' problems; #699 round 3), in the not-checked group with its own line below
+        bool Kept(System.Text.Json.Nodes.JsonNode? i) => down is not null && i?["id"]?.GetValue<string>() is { } id && id.StartsWith("egress.code_scope", StringComparison.Ordinal);
+        bool Gone(System.Text.Json.Nodes.JsonNode? i) => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k) && !Kept(i);
+        var kept = items.Where(Kept).Where(i => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k))
+                        .Select(i => i!["id"]!.GetValue<string>()).ToList();
         var gone = items.Where(Gone).Select(i => i!["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
         foreach (var i in items.Where(Gone).ToList())
             items.Remove(i);
@@ -4939,6 +4946,8 @@ internal static class Program
                 ids.Remove(x);
         }
         var notChecked = groups.First(g => g!["key"]!.GetValue<string>() == "not_checked")!["items"]!.AsArray();
+        foreach (var k in kept)
+            notChecked.Add(k);
         for (var n = 0; n < laws.Length; n++)
         {
             var id = (down is null ? "egress.waiting" : "egress.rules") + (n == 0 ? "" : "#" + laws[n]);

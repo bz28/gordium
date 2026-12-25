@@ -477,6 +477,30 @@ public sealed class CauseCardsTests
         Assert.DoesNotContain("ran this time", CheckWords.Checked(out_));
     }
 
+    /// <summary>Round 3 of #699: two laws giving one id (each NY law's short name is "Egress": the checker adds
+    /// "#&lt;law&gt;" to the later one's, design_checker/egress.py "one id per item"). With the Building Code held, the
+    /// Existing Building Code's line takes the plain id the Building Code's had: it is matched with its own law's line,
+    /// never the other's, so nothing is said gone or new, and its change is still said.</summary>
+    [Fact]
+    public void A_line_two_laws_share_an_id_of_is_matched_with_its_own_laws_line()
+    {
+        const string existing = "new_york/new_york_state_existing_building", existingName = "Egress (NY State Existing Building Code 2025)";
+        JsonObject Line(string id, string key, string name, string status = "needs_review") { var i = Item(id, status); i["law_key"] = key; i["law"] = name; return i; }
+        var both = Answer(Item("z", "complies"), Of("e1", "stair"), Line("egress.interior#1", BookKey, BookName),
+                          Line("egress.interior#1#" + existing, existing, existingName));
+        var held = Answer(Item("z", "complies"), Down(), Line("egress.interior#1", existing, existingName));
+        var change = CheckChanges.Between(both, At, held)!;
+        Assert.Empty(change.Rows);
+        Assert.Equal($"Check done · {BookName} didn't run: {Revalidating} · no other result changed", CheckWords.Checked(change));
+        var back = CheckChanges.Between(held, At, both)!;
+        Assert.Empty(back.Rows);
+        Assert.Equal([new LawRanAgain(BookName, 1) { Others = 1 }], back.RanAgain);
+        // the Existing Building Code's line changed while the Building Code was held: said, as its own law's
+        var changed = CheckChanges.Between(both, At, Answer(Item("z", "complies"), Down(), Line("egress.interior#1", existing, existingName, "not_applicable")))!;
+        Assert.Equal(["egress.interior#1"], changed.Rows.Select(r => r.Id));
+        Assert.Equal(Verdict.NotApplicable, changed.Rows[0].After);
+    }
+
     private const string BookKey = "new_york/new_york_state_building", BookName = "Egress (NY State Building Code 2025)",
                          Revalidating = "its rules are being re-validated, run the check again in a few minutes";
 

@@ -89,7 +89,7 @@ public static class CheckChanges
             {
                 ranAgain.Add(new LawRanAgain(l.Name, rules)
                 {
-                    Others = now.Values.Count(r => r.Law == l.Key && r.Rule is null && !old.ContainsKey(r.Id)),
+                    Others = now.Values.Count(r => r.Law == l.Key && r.Rule is null && !old.ContainsKey(Key(r))),
                 });
                 held.Add(l.Key);
             }
@@ -103,10 +103,10 @@ public static class CheckChanges
             if (!old.TryGetValue(id, out var o))
             {
                 if (!Held(r))
-                    changes.Add((new RowChange(id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}") { Rule = r.RuleKey }, Rank(r.Verdict), n));
+                    changes.Add((new RowChange(r.Id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}") { Rule = r.RuleKey }, Rank(r.Verdict), n));
             }
             else if (o.Verdict != r.Verdict || o.VerdictWords != r.VerdictWords)
-                changes.Add((new RowChange(id, r.Name, o.Verdict, r.Verdict,
+                changes.Add((new RowChange(r.Id, r.Name, o.Verdict, r.Verdict,
                                            r.Verdict == Verdict.Complies && Known(r) ? $"{r.Name} now complies" : $"{r.Name}: {Word(o)} → {Word(r)}") { Rule = r.RuleKey },
                              Rank(r.Verdict), n));
             else if (o.Reason != r.Reason || o.Figures != r.Figures || o.HowFar != r.HowFar)
@@ -116,7 +116,7 @@ public static class CheckChanges
         var rulesNow = now.Values.Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
         foreach (var (id, o) in old)
             if (!now.ContainsKey(id) && !Held(o))
-                changes.Add((new RowChange(id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})")
+                changes.Add((new RowChange(o.Id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})")
                              { Rule = o.RuleKey, RuleStays = rulesNow.Contains(o.RuleKey) }, 5, ++n));
         var rows = changes.OrderBy(c => c.Rank).ThenBy(c => c.Order).Select(c => c.Change).ToList();
         var laws = PaneWords.LawsWords(notRun, ranAgain);
@@ -138,12 +138,19 @@ public static class CheckChanges
         return new CheckChange(words + ".", rows, said, Compared: true) { Since = beforeAt, NotRun = notRun, RanAgain = ranAgain };
     }
 
-    /// <summary>Every row of a check by id, in the worker's order (an id given twice keeps its first).</summary>
+    /// <summary>A row's id across two checks: its law's (<see cref="ResultRow.Law"/>) and its id without the "#&lt;law&gt;"
+    /// the checker adds where two laws give one id ("egress.interior#1": each NY law's short name is "Egress",
+    /// design_checker/egress.py "one id per item"), so a row is matched only with its own law's: with the Building Code
+    /// held, the Existing Building Code's line takes the plain id the Building Code's had (#699 round 3).</summary>
+    private static string Key(ResultRow r) =>
+        r.Law is { } law ? law + "\u0001" + (r.Id.EndsWith("#" + law, StringComparison.Ordinal) ? r.Id[..^(law.Length + 1)] : r.Id) : r.Id;
+
+    /// <summary>Every row of a check by its <see cref="Key"/>, in the worker's order (one given twice keeps its first).</summary>
     private static Dictionary<string, ResultRow> Rows(ResultModel m)
     {
         var rows = new Dictionary<string, ResultRow>(StringComparer.Ordinal);
         foreach (var r in m.Groups.SelectMany(g => g.AllRows))
-            rows.TryAdd(r.Id, r);
+            rows.TryAdd(Key(r), r);
         return rows;
     }
 
