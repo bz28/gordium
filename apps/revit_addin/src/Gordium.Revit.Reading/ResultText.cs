@@ -136,9 +136,10 @@ public static class ResultText
     /// Named by its type (Revit giving a Toposolid no name of its own) and Revit's id, which Select by ID finds (review
     /// round 2: a type alone names no one element); no "Ground:" label, which read as the grade's source (review round 2).
     /// Short, to be taken in at a glance (the orchestrator, 2026-12-25): what shaped into it isn't checked, and the one
-    /// way to have it measured; what drawn on its own is left out, the pane already says elsewhere. "For zoning": egress
-    /// still reads the Toposolid as the finished ground near windows and doors (GroundReader), so what is shaped into it
-    /// is seen there, as ground (the wording skeptic, 2026-12-25).</summary>
+    /// way to have it measured; what drawn on its own is left out, the pane already says elsewhere. "As part of the
+    /// building", not "for zoning": shown with zoning off too (shipped builds, ZoningSwitch), and Table 504.3's height
+    /// reads the same buildings (building_height._top); egress still reads the Toposolid as the finished ground near
+    /// windows and doors (GroundReader), never said to ignore it (the wording skeptic, 2026-12-25).</summary>
     public static string GroundWords(bool toposolid, string? type, long? id)
     {
         var said = string.Join(", ", new[] { type is { Length: > 0 } t ? $"type {t}" : null,
@@ -146,7 +147,7 @@ public static class ResultText
                                          .Where(x => x is not null));
         return $"The {(toposolid ? "Toposolid" : "topography surface")}{(said.Length > 0 ? $" ({said})" : "")} covers the " +
                "lot, so Gordium doesn't count it as a building. To confirm: anything shaped into it, such as a podium or " +
-               "plinth, isn't measured for zoning. Model that with walls, or with floors under the house's walls or roof, so " +
+               "plinth, isn't measured as part of the building. Model that with walls, or with floors under the house's walls or roof, so " +
                "it's measured with the building.";
     }
 
