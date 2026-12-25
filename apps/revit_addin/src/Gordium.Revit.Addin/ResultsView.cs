@@ -18,7 +18,7 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// <param name="Missing">What to fill in before anything is checked.</param>
 /// <param name="MarksAdded">How many of Gordium's marks this run added to the project.</param>
 /// <param name="Labels">Each element's label ("Windows id 341207"), by UniqueId; one not in the model is absent.</param>
-/// <param name="Files">Where every row and the request and the answer are kept.</param>
+/// <param name="Files">Where every row, the request and the answer are kept (the answer in its own file when it was kept in one, GOD-187).</param>
 /// <param name="ClearWords">What happened to the makers' clear openings this run (<c>ClearPrefills.Head</c>: filled as
 /// drafts, or why they couldn't be written), "" when nothing.</param>
 /// <param name="Ids">Each element's Revit id by UniqueId (a result's detail shows it in Show's tooltip, for Select by ID).</param>
