@@ -198,7 +198,7 @@ internal sealed class CodeBooksStep : ISetupStep
         var canClick = added || (r.Ticked ? CodeBookRows.CanUntick(rows, r) : true);
         // a book that waits on a blank fact never looks decided: its tick drawn half-set, "needs an answer" beside it
         var waits = CodeBookRows.NeedsAnswer(_screen, _draft, r);
-        var tick = new C.CheckBox
+        var tick = new ClickTick
         {
             IsChecked = waits ? null : r.Ticked || added, Tag = TickTag, IsEnabled = canClick, Margin = new W.Thickness(0, 2, 8, 0),
             VerticalAlignment = W.VerticalAlignment.Top,
