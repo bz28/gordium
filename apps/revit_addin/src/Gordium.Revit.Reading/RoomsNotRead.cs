@@ -156,9 +156,11 @@ public static class RoomsNotRead
                         : shown.Tagged == 0 ? ""
                         : $" {shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}.") +
                        elsewhere +
-                       (shown.Tagged >= shown.OnLevel ? (rest <= 0 ? "" : $" See {(rest == 1 ? "it" : "them")} in Properties.")
+                       // with tags selected too, Properties shows the rooms under Rooms; both groups named where both need it
+                       (shown.Tagged >= shown.OnLevel ? (rest <= 0 ? "" : $" See {(rest == 1 ? "it" : "them")} in Properties, under Rooms.")
                         : shown.Tagged == 0 ? $" See {(rest <= 0 ? all : "them all")} in Properties."
-                        : " See the rest in Properties, under Rooms.");
+                        : rest <= 0 ? " See the rest in Properties, under Rooms."
+                        : $" See the {shown.OnLevel - shown.Tagged} without a tag and the {rest} on {(rest == 1 ? "another level" : "other levels")} in Properties, under Rooms.");
             else if (!shown.Drawn)
                 // no plan of the level draws them (another phase): zoomed to where they are placed, said so
             {

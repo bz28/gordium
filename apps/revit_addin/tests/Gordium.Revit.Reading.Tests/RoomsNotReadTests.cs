@@ -69,14 +69,14 @@ public class RoomsNotReadTests
         Assert.Equal("Selected 2 rooms and opened the plan on Level 1, but Revit couldn't zoom to them. See them in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", true, false, false, true), 0));
         // the tags selected said too, and the rooms on other levels (cold review of #719)
-        Assert.Equal("Selected 3 rooms and opened the plan on Level 1, but Revit couldn't zoom to the 2 on Level 1. Their tags are selected with them. 1 room is on another level. See it in Properties.",
+        Assert.Equal("Selected 3 rooms and opened the plan on Level 1, but Revit couldn't zoom to the 2 on Level 1. Their tags are selected with them. 1 room is on another level. See it in Properties, under Rooms.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 2, 2, "Level 1", true, false, false, true), 0));
         // some tagged, not zoomed: never "their tags" for all, the rest under Rooms in Properties (cold review 2 of #719)
         Assert.Equal("Selected 3 rooms and opened the plan on Level 1, but Revit couldn't zoom to them. 2 have their tags selected with them. See the rest in Properties, under Rooms.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 3, 2, "Level 1", true, false, false, true), 0));
         // some tagged and some on other levels: counted, never "the other" (one of the plan's), one place for the rest
         // (wording skeptic on the rewrite of #719)
-        Assert.Equal("Selected 3 rooms and opened the plan on Level 1, but Revit couldn't zoom to the 2 on Level 1. 1 has its tag selected with it. 1 room is on another level. See the rest in Properties, under Rooms.",
+        Assert.Equal("Selected 3 rooms and opened the plan on Level 1, but Revit couldn't zoom to the 2 on Level 1. 1 has its tag selected with it. 1 room is on another level. See the 1 without a tag and the 1 on another level in Properties, under Rooms.",
                      RoomsNotRead.ShownLine(new RoomsShown(3, 2, 1, "Level 1", true, false, false, true), 0));
         // a plan that draws none of them (another phase): never "its tag shows where it is"
         Assert.Equal("Selected 1 room and zoomed to where it is placed on Level 2, but the plan opened doesn't draw it (its phase may differ). See it in Properties.",
