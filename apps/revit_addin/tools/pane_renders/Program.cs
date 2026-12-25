@@ -3129,6 +3129,12 @@ internal static class Program
                                 && (t.IndexOf("didn't apply", StringComparison.Ordinal) is var d && (d < 0 || b < d));
                             Check(past.Count > 0 && past.All(t => BeforeSettled(t) && !t.Contains("wasn't checked yet", StringComparison.Ordinal)),
                                   $"27z: out of date, the past counts name zoning not checked, never \"1 wasn't checked yet\" ({string.Join(" | ", past)})");
+                            // and the book's own line under the count line says why, never a count of "1 rule" (as
+                            // ResultViews.CodeTree says a whole book not checked)
+                            var bookLines = said.Where(t => t.Contains("Gordium doesn't check zoning for now", StringComparison.Ordinal)).ToList();
+                            Check(bookLines.Count > 0 && !said.Any(t => t.StartsWith("City of Ithaca", StringComparison.Ordinal)
+                                                                          && System.Text.RegularExpressions.Regex.IsMatch(t, @"\b1 rule\b|not checked yet ·")),
+                                  $"27z: the zoning book's line says why it wasn't checked, never \"1 rule\" ({string.Join(" | ", said.Where(t => t.StartsWith("City of Ithaca", StringComparison.Ordinal)))})");
                         });
                     }
                     // GOD-12 item 5: scrolled to the list's end, the strip pinned under the header still says the model changed
@@ -4968,12 +4974,30 @@ internal static class Program
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!;
         var view = node["result"]!["view"]!;
+        // zoning turned off, the check runs the state law alone (check.py: _check_state_law), so no zoning result is in
+        // the answer beside the book's own line (review of #723: the render had both, a screen no real check draws)
+        var items = view["items"]!.AsArray();
+        var zoning = items.Where(i => i!["law_key"] is null).Select(i => (string)i!["id"]!).ToHashSet();
+        foreach (var i in items.Where(i => zoning.Contains((string)i!["id"]!)).ToList())
+            items.Remove(i);
+        var groups = view["groups"]!.AsArray();
+        foreach (var g in groups.ToList())
+        {
+            var ids = g!["items"]!.AsArray();
+            foreach (var id in ids.Where(x => zoning.Contains((string)x!)).ToList())
+                ids.Remove(id);
+            if (ids.Count == 0 && (string?)g["key"] != "not_checked")
+                groups.Remove(g);
+        }
         view["items"]!.AsArray().Add(new System.Text.Json.Nodes.JsonObject
         {
             ["id"] = "code_books.zoning", ["rule"] = null, ["name"] = ZoningSwitch.NotChecked, ["group"] = "not_checked",
             ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
             ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["code_not_checked"] = true,
-            ["reason"] = "Zoning is turned off for this project, so its rules weren't checked. This is not a pass",
+            // the checker's own words (code_books.ZONING_OFF_WHY): what a real zoning-off check says
+            ["reason"] = "Gordium doesn't check zoning for now: this check covers the building codes only, so the design "
+                         + "isn't said to comply with zoning. Review zoning against the local zoning code yourself",
+            ["code_book"] = "zoning",
             ["detail"] = new System.Text.Json.Nodes.JsonObject
             {
                 ["line"] = "", ["quotes"] = new System.Text.Json.Nodes.JsonArray(), ["citation"] = "",

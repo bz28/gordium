@@ -541,6 +541,13 @@ public sealed class CalmPaneTests
         // its book's line says why, never "1 rule not checked yet" (review round 1)
         Assert.Equal("Gordium has no zoning rulebook for this address's town or city",
                      Assert.Single(m.Views.Code, n => n.Title == ResultViews.LocalZoningTitle).Line);
+        // out of date, Details' book lines under the count line say the same, never "1 rule not checked yet" (#723:
+        // the count line names the book, so the line under it does too)
+        var stale = ResultRows.Stale(m, At);
+        var lines = CalmPane.Coverage(stale.Views!);
+        Assert.Contains($"{ResultViews.LocalZoningTitle}: Gordium has no zoning rulebook for this address's town or city", lines);
+        Assert.DoesNotContain(lines, l => l.StartsWith(ResultViews.LocalZoningTitle, StringComparison.Ordinal)
+                                          && (l.Contains("1 rule", StringComparison.Ordinal) || l.Contains("not checked yet", StringComparison.Ordinal)));
     }
 
     [Fact]
