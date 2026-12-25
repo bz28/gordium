@@ -3402,6 +3402,43 @@ internal static class Program
                                     Settle(p.View);
                                 }
                             });
+                        // GOD-215: an escape window's area well rows standing on Gordium's reading of its room's floor (the
+                        // twelve-unit's casements, no maker's clear opening confirmed): the tree opened down to the first,
+                        // its card saying the reading and the mark that settles it
+                        static bool OnFloor(string? why) => why is not null && why.Contains("isn't below grade", StringComparison.Ordinal);
+                        static bool Holds(CodeNode n) => n.Rows.Any(r => OnFloor(r.Reason)) || n.Children.Any(Holds);
+                        // required on the twelve-unit (its casements give no maker's clear opening): never quietly skipped
+                        if (tag == "twelve_unit" || views.Code.Any(n => Holds(n)))
+                            Step(make(theme, []), $"40w_area_well_reading_{tag}", 900, dark, p =>
+                            {
+                                Check(views.Code.Any(n => Holds(n)), $"40w {tag}: an escape window's area well row stands on the floor reading");
+                                p.Show(title, when, rows, labels);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));          // the whole tree, as All shows it
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                bool Shown(ListBox l) => l.Items.OfType<RowItem>().Any(r => OnFloor(r.Row.Row.Reason))
+                                                         || l.Items.OfType<IssueGroupItem>().Any(g => g.Entry.Open && g.Entry.Group.Rows.Any(r => OnFloor(r.Reason)));
+                                var opened = new List<string>();
+                                for (var i = 0; i < 60 && !Shown(list); i++)
+                                {
+                                    var group = list.Items.OfType<IssueGroupItem>().FirstOrDefault(g => !g.Entry.Open && g.Entry.Group.Rows.Any(r => OnFloor(r.Reason)));
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(x => x.Entry.CanOpen && !x.Entry.Open && Holds(x.Entry.Node));
+                                    // a rule's line, its places folded under it (many escape windows, one rule)
+                                    var line = list.Items.OfType<RuleLineItem>().FirstOrDefault(l => !l.Entry.Open && l.Entry.Places.Any(r => OnFloor(r.Reason)));
+                                    var key = group?.Entry.Key ?? line?.Entry.Key ?? shut?.Entry.Key;
+                                    if (key is null)
+                                        break;
+                                    opened.Add(line?.Entry.Name ?? shut?.Entry.Node.Title ?? key);
+                                    p.Toggle(key);
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                }
+                                Check(Shown(list), $"40w {tag}: an escape window's area well row on the floor reading is shown (opened {string.Join(" > ", opened)}; {list.Items.Count} lines: {string.Join(", ", list.Items.Cast<object>().Select(x => x.GetType().Name).Distinct())})");
+                                ScrollToItem(p.View, x => x is RowItem r && OnFloor(r.Row.Row.Reason)
+                                                          || x is IssueGroupItem g && g.Entry.Group.Rows.Any(r => OnFloor(r.Reason)));
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Gordium: Below", StringComparison.Ordinal)),
+                                      $"40w {tag}: its card names the mark that settles it (Gordium: Below grade)");
+                            });
                         // GOD-20 (Gordium's default, 2026-12-19): under Architect review each law section's rules to
                         // check by hand have one "I checked the by-hand rules here"; clicked, every open place of exactly its rules
                         // is ticked (each row still Architect review, never a pass), and no count moves (GOD-30)
