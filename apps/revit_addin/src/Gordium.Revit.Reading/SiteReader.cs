@@ -93,8 +93,8 @@ public static class SiteReader
             problems.Add(Problem("lot_block", ("layer", LotReader.LotLayer)));
         // the lot's ground (a Toposolid or older topography surface covering it) is no candidate (GOD-242), as Rhino's
         // picked terrain isn't; only when one alone covers the lot: two that do lie one over the other (a podium
-        // drawn over the ground, an existing ground kept under the regraded one), so which is the ground isn't known
-        // and both stay left out (review round 1)
+        // drawn over the ground, an existing ground kept under the regraded one; a subdivision, a lawn, covering it
+        // on its host), so which is the ground isn't known and both stay left out (review round 1)
         if (lot is not null && read.Candidates.Where(c => IsTheGround(c, read.Buildings, lot.Ring)).ToList() is [var ground])
             read.Candidates.Remove(ground);
         var leftOut = new JsonArray();

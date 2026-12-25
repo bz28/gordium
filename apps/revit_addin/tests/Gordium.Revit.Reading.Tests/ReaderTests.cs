@@ -684,10 +684,22 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
     }
 
     [Fact]
-    public async Task A_toposolid_marked_context_stays_left_out()
+    public async Task A_ground_marked_context_stays_left_out()
     {
-        var topo = Topo("topo", Rect(-5, -5, 65, 125)) with { Mark = GordiumMark.Context };
-        Assert.Equal(["topo"], Ids(await Site(House(topo)), "left_out"));
+        // an older topography surface (it carries its faces through Ordinary, as a context object does): the context
+        // mark alone keeps it (review round 2: a Toposolid marked context never carried its faces, so pinned nothing)
+        var mesh = FakeRevit.Part("mesh", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Mark = GordiumMark.Context };
+        Assert.Equal(["mesh"], Ids(await Site(House(mesh)), "left_out"));
+    }
+
+    [Fact]
+    public async Task A_topography_element_holding_more_than_one_open_mesh_stays_left_out()
+    {
+        // an import in the Topography category: a terrain mesh and a shed beside it; the shed would go with it
+        // (review round 2)
+        var shed = F.Grid((48, 100), (56, 110), 0, 2) with { IsClosed = true };
+        var both = FakeRevit.Part("import", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10), shed]);
+        Assert.Equal(["import"], Ids(await Site(House(both)), "left_out"));
     }
 
     [Fact]

@@ -300,9 +300,10 @@ internal sealed class Read(RevitModel model)
         // a nested family that gave nothing: no box covers all of it, so its place can't be told (touching: null)
         var box = g.MissingPart ? null : Union(g.Box.Box, RevitBox(e, ToShared));
         var c = Marked(e, Make(e, g, box, null, context, g.AnyMesh && !g.AnySolid ? "Mesh" : "Brep", g.AllClosed));
-        // an older topography surface (an open mesh only) may be the lot's ground, by the Toposolid's own test
-        // (SiteReader.IsTheGround, GOD-242)
-        if (e.BuiltInCategory == Topography && g.AnyMesh && !g.AnySolid && !g.AllClosed)
+        // an older topography surface (one open mesh and nothing else, as Revit gives a TopographySurface) may be the
+        // lot's ground, by the Toposolid's own test (SiteReader.IsTheGround, GOD-242); an import in the category holding
+        // more (a terrain mesh with a shed beside it) never is: the shed would go with it (review round 2)
+        if (e.BuiltInCategory == Topography && e.Geometry is [MeshItem { IsClosed: not true }])
             c = c with { Ground = g.Faces };
         Candidates.Add(c);
     }
