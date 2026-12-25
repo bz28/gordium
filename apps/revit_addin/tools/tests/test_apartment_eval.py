@@ -39,7 +39,15 @@ def test_every_room_is_marked_as_the_building_says():
             (r["name"], want["use"], want["lockable"], want["pass_through"])
     made = marks_tool.request(marks, "built.rvt", "marked.rvt")
     assert {e["mark"] for e in made["marks"] if "room" in e} == {"Gordium: Sleeping room", "Gordium: Use",
-                                                                 "Gordium: Can be locked", "Gordium: Pass through"}
+                                                                 "Gordium: Can be locked", "Gordium: Pass through",
+                                                                 "Gordium: Function"}
+    # each room's Table 1004.5 function as apartment.yaml states it (the Python eval's interior_of sends the same),
+    # the add-in's word for it: a careful architect's (live eval 2026-12-25: without it 1006.2.1.1 needed review)
+    words = dict(re.findall(r'\("([^"]+)", "([a-z_]+)"\)', MARKS_CS))
+    for m, r in zip(marks["rooms"], data["rooms"]):
+        want = by_id[r["house_id"][2:]].get("function")
+        said = (m.get("marks") or {}).get("Gordium: Function")
+        assert (words.get(said) if said else None) == want, m["number"]
 
 
 def test_the_exits_are_the_stair_enclosure_doors_and_their_doors_out():
