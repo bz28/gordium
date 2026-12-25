@@ -167,7 +167,8 @@ public static class ResultText
     /// <summary>The Revit elements a row is about: a zoning row's <c>objects</c> (the lot and the buildings), an
     /// egress row's <c>part.id</c> as the element's own UniqueId (<see cref="ElementFacts.UidOf"/>: the checker names a
     /// window's part "&lt;uid&gt; (window)", an escape opening's "&lt;uid&gt; (escape opening)", a sleeping room's
-    /// "&lt;uid&gt; (sleeping room)", a sketched stair's run "&lt;uid&gt;:run2"; GOD-230: none of those is a UniqueId, so
+    /// "&lt;uid&gt; (sleeping room)", a corridor's further dead end "&lt;uid&gt; (dead end 2)", a sketched stair's run
+    /// "&lt;uid&gt;:run2"; GOD-230: none of those is a UniqueId, so
     /// Show, Select and the selection strip found nothing for them).</summary>
     public static IReadOnlyList<string> Elements(JsonElement raw)
     {

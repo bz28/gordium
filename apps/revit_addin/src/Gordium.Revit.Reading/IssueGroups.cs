@@ -295,7 +295,8 @@ public static class IssueGroups
     public static GroupSplit? SplitOf(ResultRow row, IReadOnlyDictionary<string, ElementFacts>? facts)
     {
         ArgumentNullException.ThrowIfNull(row);
-        // by the element's own UniqueId (a window's result names it "<uid> (window)": ElementFacts.UidOf)
+        // by the element's own UniqueId: a row's elements already are (ResultText.Elements, GOD-230); UidOf again
+        // leaves one as it is, and still maps a part id given here as the checker names it ("<uid> (window)")
         ElementFacts? Of(string uid) => facts is not null && facts.TryGetValue(ElementFacts.UidOf(uid), out var f) ? f : null;
         switch (row.FixedOn)
         {
