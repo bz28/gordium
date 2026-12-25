@@ -92,6 +92,16 @@ public static class ProjectCheck
         }
         // the site reader's whole time, its wait for the worker's answer included (ended on whichever thread the answer
         // came back on, while the caller waits for it)
+        // finished spot grade markers take the Toposolid's height under them; the architect saying the Toposolid isn't the
+        // finished ground contradicts that, and its height would be the existing ground's (a cut lot: too high, so the
+        // height measured too low): never read (skeptic, 2026-12-25; GroundReader.Of treats a contradiction alike)
+        if (read.Facts["grade_from"]?.GetValue<string>() == "finished_spots"
+            && Marks.YesNo(inside.ProjectMarks.GetValueOrDefault(Marks.ToposolidFinished.Guid)) is false)
+            throw new ReadRefusedException(
+                $"Ground from is Finished spot grades, and each finished spot grade is read at the Toposolid's height under it, but " +
+                $"\"{Marks.ToposolidFinished.Name}\" is No on Project Information: the Toposolid isn't the finished ground, so the " +
+                "finished spot grades on it can't be: set the mark Yes if the Toposolid is the finished ground, or draw the finished " +
+                "ground as a Toposolid and place the finished spot grades on it");
         ReadResult site;
         using (timed?.Invoke("prepare.site_reader"))
             // the grounds (with the links and coordination models) are read with the inside: each spot grade marker's
