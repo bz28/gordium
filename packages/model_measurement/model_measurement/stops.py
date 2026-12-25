@@ -95,9 +95,9 @@ STOPS = {
     "existing_grade":"measured from existing grade; the code's grade plane is finished ground level (§325-3): tick "
                       "No regrading near the house, or set the finished ground",
     "spots_not_finished": "measured from ground not stated as finished (spot grades or terrain as it is); the "
-                          "code's grade plane is finished ground level (§325-3): if it is the finished ground, say "
-                          "so; in Revit, place Gordium's finished spot grade markers where the finished ground will "
-                          "be, then set Gordium: Ground from (Project Information) to Finished spot grades",
+                          "code's grade plane is finished ground level (§325-3): in Revit, place Gordium's "
+                          "finished spot grade markers where the finished ground will be, then set Gordium: Ground "
+                          "from (Project Information) to Finished spot grades",
     # facts a massing model doesn't show, until they are entered
     "no_use": "choose the use",
     "no_district": "enter the lot's zoning district (zone)",

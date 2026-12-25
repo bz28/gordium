@@ -366,17 +366,30 @@ def test_the_106_design_checked_by_the_real_worker_differs_from_the_architects_o
     (tmp_path / "a.json").write_text(json.dumps(got), encoding="utf-8")
     made = compare.compare_106(compare.result_of(tmp_path / "a.json"))
     assert made["ok"], made["summary"]
-    assert made["summary"]["same"] == 10
-    assert made["summary"]["expected_differences"] == ["Minimum parking"]
-    # the stated 3 stands within the 1 to 5 the walls allow, as the architect's statement, and complies with R-1b's 3
-    assert {r["row"]: r["gordium"] for r in made["rows"]}["Maximum stories"] == "complies"
+    assert made["summary"]["same"] == 8
+    # GOD-206: the build's plain spot grades aren't stated finished, and Revit can't yet say so (GOD-218): height and
+    # stories need review, never a pass
+    assert sorted(made["summary"]["expected_differences"]) == ["Maximum height", "Maximum stories", "Minimum parking"]
+    status = {r["row"]: r["gordium"] for r in made["rows"]}
+    assert status["Maximum height"] == status["Maximum stories"] == "needs_review"
+    stories = next(i for i in got["result"]["view"]["items"] if i["id"] == "R-1b.stories")
+    assert "measured from ground not stated as finished" in stories["reason"]
+    # the same spots read as Finished spot grades (the eval once GOD-218 lets the build place them): the stated 3
+    # stands within the 1 to 5 the walls allow, as the architect's statement, and height and stories comply
+    as_finished = {**site, "grade": {**site["grade"], "source": "finished_spots"}}
+    done = _answer(as_finished, {**facts, "grade_from": "finished_spots"})
+    (tmp_path / "f.json").write_text(json.dumps(done), encoding="utf-8")
+    finished = compare.compare_106(compare.result_of(tmp_path / "f.json"))
+    assert finished["summary"]["same"] == 10, finished["summary"]
+    rows = {r["row"]: r["gordium"] for r in finished["rows"]}
+    assert rows["Maximum height"] == rows["Maximum stories"] == "complies"
     # the architect's statement, as the worker records it (the Revit panel shows "3 stated by the architect": its
     # CheckItem.Stated reads this record)
-    assert got["result"]["measurements"]["stories"]["how"].startswith("stated by the architect for the whole building")
-    assert got["result"]["measurements"]["stories"]["value"] == 3
+    assert done["result"]["measurements"]["stories"]["how"].startswith("stated by the architect for the whole building")
+    assert done["result"]["measurements"]["stories"]["value"] == 3
     # never kinder without it: no count stated, the row needs review ("draw its floors or enter the count"), never a
     # pass on the count the spreadsheet types
-    bare = _answer(site, {k: v for k, v in facts.items() if k != "stories"})
+    bare = _answer(as_finished, {k: v for k, v in {**facts, "grade_from": "finished_spots"}.items() if k != "stories"})
     (tmp_path / "b.json").write_text(json.dumps(bare), encoding="utf-8")
     rows = {r["row"]: r for r in compare.compare_106(compare.result_of(tmp_path / "b.json"))["rows"]}
     assert rows["Maximum stories"]["gordium"] == "needs_review"
