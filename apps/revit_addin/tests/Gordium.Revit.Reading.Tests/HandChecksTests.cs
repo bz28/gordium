@@ -213,27 +213,27 @@ public sealed class HandChecksTests
         var m = Small();
         // no ticks: as before
         var none = CalmPane.Verdict(m, At);
-        Assert.Equal((CalmPane.NeedsReview, "2 rules to review"), (none.Title, none.Line));
+        Assert.Equal((CalmPane.NeedsReview, "2 rules for architect review"), (none.Title, none.Line));
         Assert.Equal(none, CalmPane.Verdict(m, At, HandChecks.None));
         // one rule of two done (H): needs review, one left
         var h = HandChecks.None.With(Row(m, "general.h@-/s1"), true);
-        Assert.Equal((CalmPane.NeedsReview, "2 rules to review (1 reviewed by you)"), (CalmPane.Verdict(m, At, h).Title, CalmPane.Verdict(m, At, h).Line));
+        Assert.Equal((CalmPane.NeedsReview, "2 rules for architect review (1 reviewed by you)"), (CalmPane.Verdict(m, At, h).Title, CalmPane.Verdict(m, At, h).Line));
         // L ticked at one door of two: L is not done
         var half = h.With(Row(m, "general.l@-/d1"), true);
         Assert.Equal(new[] { "H" }, HandChecks.DoneRules(m.Views!.Work, half));
-        Assert.Equal("2 rules to review (1 reviewed by you)", CalmPane.Verdict(m, At, half).Line);
+        Assert.Equal("2 rules for architect review (1 reviewed by you)", CalmPane.Verdict(m, At, half).Line);
         // every one ticked: still "Needs review", the same as the Summary's (Ben, 2026-12-14: never Complies while
         // anything is open, one verdict everywhere); the line says they are all done, by the architect
         var all = TickAll(m.Views!);
         var v = CalmPane.Verdict(m, At, all);
         Assert.Equal((CalmPane.NeedsReview, PanelStatus.Review), (v.Title, v.Status));
-        Assert.Equal("2 rules to review (2 reviewed by you)", v.Line);
+        Assert.Equal("2 rules for architect review (2 reviewed by you)", v.Line);
         foreach (var ticks in new[] { HandChecks.None, h, half, all })
             AssertSameVerdict(m, ticks, "small");
         // one rule, ticked: "done by you"
         var one = Model(Answer("needs_review", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W")),
                                In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")));
-        Assert.Equal("1 rule to review (1 reviewed by you)", CalmPane.Verdict(one, At, TickAll(one.Views!)).Line);
+        Assert.Equal("1 rule for architect review (1 reviewed by you)", CalmPane.Verdict(one, At, TickAll(one.Views!)).Line);
     }
 
     [Fact]
@@ -248,11 +248,11 @@ public sealed class HandChecksTests
         };
         // a question: the line says it waits, and the hand checks done
         var q = Small(question: true);
-        Assert.Equal("1 rule waits on you · 2 to review (2 reviewed by you)", CalmPane.Verdict(q, At, TickAll(q.Views!)).Line);
+        Assert.Equal("1 rule needs input · 2 for architect review (2 reviewed by you)", CalmPane.Verdict(q, At, TickAll(q.Views!)).Line);
         // the checker's "does not comply" with no failing row: its own words, the hand checks still counted open
         var dnc = Small(state: "does_not_comply");
         Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Title);
-        Assert.Contains("2 rules to review (2 reviewed by you)", CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line, StringComparison.Ordinal);
+        Assert.Contains("2 rules for architect review (2 reviewed by you)", CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line, StringComparison.Ordinal);
         // stale, zoning only, a use detail, an unknown status word, a law with nothing counted, zoning beside a law, a
         // law the answer doesn't list, nothing complying: each the same verdict, ticked or not
         var m = Small();
@@ -344,11 +344,11 @@ public sealed class HandChecksTests
             ? int.Parse(x.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         var printed = CalmPane.Verdict(m, At);
         var pane = CalmPane.Verdict(m, At, checks);
-        Assert.Equal(work.ByHand.Count, Said(printed.Line, "to review"));
+        Assert.Equal(work.ForReview.Count, Said(printed.Line, "for architect review"));
         // GOD-30: the pane's line keeps the whole count, the ticks said beside it (a tick never changes a count)
-        Assert.Equal(work.ByHand.Count, Said(pane.Line, "to review"));
+        Assert.Equal(work.ForReview.Count, Said(pane.Line, "for architect review"));
         if (buttons.Done > 0)
-            Assert.Equal(buttons.Done, int.Parse(System.Text.RegularExpressions.Regex.Match(pane.Line, @"to review \((\d+) reviewed by you\)").Groups[1].Value,
+            Assert.Equal(buttons.Done, int.Parse(System.Text.RegularExpressions.Regex.Match(pane.Line, @"for architect review \((\d+) reviewed by you\)").Groups[1].Value,
                                                  System.Globalization.CultureInfo.InvariantCulture));
         // the verdict never takes the ticks: the word and status the Summary and Excel say
         Assert.Equal((printed.Title, printed.Status), (pane.Title, pane.Status));
@@ -515,7 +515,7 @@ public sealed class HandChecksTests
         // read with every check, passed to the pane's verdict and tree alone
         Assert.Contains("Ticks = HandChecksMark.Read(doc),", File.ReadAllText(Path.Combine(addin, "CheckProject.cs"), Encoding.UTF8), StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"), Encoding.UTF8);
-        Assert.Contains("CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true)", view, StringComparison.Ordinal);
+        Assert.Contains("CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks)", view, StringComparison.Ordinal);
         // review round 1: a double-click on the box keeps to the box (never opens the row, never ticks twice); Tab reaches
         // the box from its row; a save Revit didn't take puts the tick back, so "click again" ticks it again
         Assert.Contains("if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null)\n                return;", view, StringComparison.Ordinal);
