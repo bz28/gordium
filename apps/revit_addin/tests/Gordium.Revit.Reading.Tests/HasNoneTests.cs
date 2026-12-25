@@ -142,20 +142,35 @@ public sealed class HasNoneTests
     [Theory]
     [InlineData("generic model")]
     [InlineData("closed workset")]
+    [InlineData("multistory stair")]
+    [InlineData("linked stairs")]
     public void A_ramp_or_ladder_tick_held_back_says_why_in_its_own_words_and_is_listed_as_not_read(string what)
     {
         var house = FakeHouse.Draw("1_ranch_compliant");
         house.ProjectMarks[Marks.NoRamps.Guid] = Yes;
         house.ProjectMarks[Marks.NoShipLadders.Guid] = Yes;
-        if (what == "generic model")
-            house.StairCandidates.Add(new("gm", "OST_GenericModel", "Ramp Box", "an in-place family"));
-        else
-            house.Worksets.Add(new WorksetRecord("w9", "Site", false));
+        house.ProjectMarks[Marks.NoAlternatingTreadDevices.Guid] = Yes;
+        switch (what)
+        {
+            case "generic model": house.StairCandidates.Add(new("gm", "OST_GenericModel", "Ramp Box", "an in-place family")); break;
+            case "multistory stair": house.StairCandidates.Add(new("ms", "OST_MultistoryStairs", "Core", "a multistory stair")); break;
+            case "linked stairs": house.Links.Add(new InteriorLink("l", "Core.rvt", true, null, 0, 0, false, Stairs: 2)); break;
+            default: house.Worksets.Add(new WorksetRecord("w9", "Site", false)); break;
+        }
         var read = InteriorReader.Read(house.Model());
         var ramp = Tick(read, HasNone.All.First(k => k.Kind == "ramp"));
         var ladder = Tick(read, HasNone.All.First(k => k.Kind == "ships_ladder"));
         Assert.False(ramp.Sent);
         Assert.NotEmpty(ramp.Blockers);
+        var device = Tick(read, HasNone.All.First(k => k.Kind == "alternating_tread_device"));
+        // every line ends in its own kind's words: what Gordium can't tell, or where one could be
+        foreach (var (t, w) in new[] { (ramp, "ramp"), (ladder, "ship's ladder"), (device, "alternating tread device") })
+        {
+            Assert.NotEmpty(t.Blockers);
+            Assert.All(t.Blockers, b => Assert.True(b.EndsWith($"so Gordium can't tell there's no {w}", StringComparison.Ordinal)
+                                                    || b.Contains($" {w} could be", StringComparison.Ordinal), b));
+        }
+        Assert.All(device.Blockers, b => Assert.DoesNotContain("a alternating", b));
         Assert.All(ramp.Blockers.Concat(ladder.Blockers), b => Assert.DoesNotContain("stair could be", b));
         Assert.All(ramp.Blockers.Concat(ladder.Blockers), b => Assert.DoesNotContain(StairReader.EveryStairUnknown, b));
         if (what == "generic model")
@@ -163,7 +178,7 @@ public sealed class HasNoneTests
             Assert.Contains(ramp.Blockers, b => b.EndsWith("so Gordium can't tell there's no ramp", StringComparison.Ordinal));
             Assert.Contains(ladder.Blockers, b => b.EndsWith("so Gordium can't tell there's no ship's ladder", StringComparison.Ordinal));
         }
-        else
+        else if (what == "closed workset")
             Assert.Contains(ramp.Blockers, b => b.Contains("a ramp could be in it", StringComparison.Ordinal));
         // the stairs' own tick keeps the stairs' words
         if (what == "generic model")

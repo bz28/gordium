@@ -244,14 +244,26 @@ public static class HasNone
         return out_;
     }
 
-    /// <summary>The stair reader's blockers (<see cref="StairReader.Blockers"/>) said of what the tick is about: a
-    /// generic model that may be a stair may as well be a ramp, a ship's ladder or a device, so it holds that tick back
-    /// too, in its words ("…so Gordium can't tell there's no ramp"), never the stairs' ("…every stair is read"; Revit
-    /// eval of #695).</summary>
-    public static IEnumerable<string> Hides(IEnumerable<string> stairBlockers, string what) =>
-        stairBlockers.Select(b => b.Replace(StairReader.StairOrRailing, $"a {what}", StringComparison.Ordinal)
-                                   .Replace(StairReader.EveryStairUnknown, $"Gordium can't tell there's no {what}", StringComparison.Ordinal)
-                                   .Replace(StairReader.StairCouldBe, $"a {what} could be", StringComparison.Ordinal));
+    /// <summary>The stair reader's blockers (<see cref="StairReader.Blockers"/>) said of what the tick is about
+    /// (<paramref name="what"/>: "ramp", "ship's ladder", "alternating tread device"): what may be drawn as a stair may
+    /// as well be one of these, so it holds that tick back too, in its words, never the stairs' (Revit eval of #695).
+    /// Every line ends saying what Gordium can't tell ("…so Gordium can't tell there's no ramp"), but one already
+    /// saying where one could be ("…a ramp could be in it (open it)").</summary>
+    public static IEnumerable<string> Hides(IEnumerable<string> stairBlockers, string what)
+    {
+        var one = $"{("aeiou".Contains(what[0], StringComparison.Ordinal) ? "an" : "a")} {what}";
+        var cantTell = $"Gordium can't tell there's no {what}";
+        foreach (var b in stairBlockers)
+        {
+            var s = b.Replace(StairReader.StairOrRailing, $"a stair, {what} or railing", StringComparison.Ordinal)
+                     .Replace(StairReader.StairCouldBe, $"{one} could be", StringComparison.Ordinal);
+            if (s.Contains(StairReader.EveryStairUnknown, StringComparison.Ordinal))
+                s = s.Replace(StairReader.EveryStairUnknown, cantTell, StringComparison.Ordinal);
+            else if (!s.Contains($"{one} could be", StringComparison.Ordinal))
+                s += $", so {cantTell}";
+            yield return s;
+        }
+    }
 
     /// <summary>Why a tick set Yes isn't sent, the plainest reason alone, then how many more (what is drawn against it
     /// first, then what could hide one); null when it is sent, or isn't Yes.</summary>
