@@ -888,7 +888,7 @@ public sealed class InteriorTests
         var (bed1, bed2) = (FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2"));
         // the shared edge at x 12 ft pulled back half the gap on each side
         var half = inches / 24;
-        RoomOutlines Pulled(RoomOutlines r)
+        InteriorReader.RoomOutlines Pulled(InteriorReader.RoomOutlines r)
         {
             foreach (var (id, dx) in new[] { (bed1, -half), (bed2, half) })
             {
