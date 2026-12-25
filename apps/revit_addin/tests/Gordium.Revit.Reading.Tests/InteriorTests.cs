@@ -839,6 +839,41 @@ public sealed class InteriorTests
         Assert.Contains(bed1, near!);
     }
 
+    /// <summary>GOD-220 review round 1: both bedrooms held 3 in off the wall's face (a lining wall joined to it), two
+    /// porches outside covering the outer face, Revit's room a porch: both bedrooms are still rooms the window may be
+    /// in (never dropped, so neither fails 1031.2 where it needs review).</summary>
+    [Fact]
+    public void Rooms_held_off_the_wall_by_a_lining_are_still_ones_an_unsure_window_may_be_in()
+    {
+        var house = PartitionMidWidth();
+        var f = house.Fake;
+        BoundarySegmentRecord Seg(double ax, double ay, double bx, double by) => new(f.Place(ax, ay, 0), f.Place(bx, by, 0), true, "porch-wall");
+        void Porch(string key, double x0, double x1)
+        {
+            var uid = FakeHouse.Uid(key);
+            house.Marked.Add(new MarkedElement { UniqueId = uid, BuiltInCategory = Marks.Rooms, Name = "Porch " + key, Number = key,
+                PhaseCreated = FakeHouse.LastPhase, Placement = RoomPlacement.Placed });
+            house.Rooms.Add(new RoomRecord { UniqueId = uid, Level = "Level 0", LevelElevation = f.Place(0, 0, 0).Z, BaseOffset = 0,
+                Boundary = [[Seg(x0, -6, x1, -6), Seg(x1, -6, x1, -0.5), Seg(x1, -0.5, x0, -0.5), Seg(x0, -0.5, x0, -6)]],
+                Inside = [], Under = [], Over = [] });
+        }
+        Porch("p1", 3, 12);
+        Porch("p2", 12, 20);
+        var model = house.Model();
+        var outlines = InteriorReader.Outlines(model);
+        foreach (var b in new[] { FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2") })
+        {
+            var o = outlines.Read[b];
+            var low = o.Outer.Min(q => q.Y);
+            outlines.Read[b] = o with { Outer = [.. o.Outer.Select(q => Math.Abs(q.Y - low) < 1e-6 ? new P2(q.X, q.Y + 0.25) : q)] };
+        }
+        var rec = model.Interior!.Openings.Single(r => r.UniqueId == FakeHouse.Uid("w1"));
+        var near = InteriorReader.MayBeRooms(model, rec, FakeHouse.Uid("p1"), "window", outlines);
+        Assert.NotNull(near);
+        Assert.Contains(FakeHouse.Uid("bed1"), near!);
+        Assert.Contains(FakeHouse.Uid("bed2"), near!);
+    }
+
     /// <summary>Window 1 moved 6 ft along its wall, a partition (Bedroom 1 | Bedroom 2, x 12) meeting it mid-width.</summary>
     private static FakeHouse PartitionMidWidth()
     {

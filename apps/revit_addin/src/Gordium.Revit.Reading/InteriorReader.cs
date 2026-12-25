@@ -2089,6 +2089,13 @@ public static class InteriorReader
 
     private static double Cross(P2 a, P2 b, P2 q) => (b.X - a.X) * (q.Y - a.Y) - (b.Y - a.Y) * (q.X - a.X);
 
+    /// <summary>How far past each face of its wall a room counts as one an unsure opening may be in (ft): far past the
+    /// inch the coverage is proven over, so a room held off the wall's face by a lining wall or furring joined to it (a
+    /// few inches) is never left out (GOD-220 review round 1: two bedrooms 3 in off the face, the porch side roomed,
+    /// were dropped and failed 1031.2 where they need review). A room met that the opening isn't in only adds a needs
+    /// review, never a pass; a room left out could fail wrongly, so the reach errs wide.</summary>
+    internal const double MayBeReach = 2.0;
+
     /// <summary>Less than this (sq ft, about 1/7 sq in) shared with a strip beside an opening is no room met there.</summary>
     internal const double MetArea = 1e-3;
 
@@ -2098,7 +2105,7 @@ public static class InteriorReader
     /// <summary>Every room an opening whose room isn't known may be the escape opening of, where that can be shown
     /// (GOD-220), else null (then any sleeping room may be its, as before: never a narrowing on a guess). An opening
     /// opens from a room its wall bounds, so its room is one whose outline meets its wall beside it: every room whose
-    /// outline shares area with the strip from the wall's middle out to an inch past either face (GroundReader.Adjoin),
+    /// outline shares area with the strip from the wall's middle out to 2 ft past either face (MayBeReach),
     /// along its whole rough opening, on any level (a room above or below it in plan counts: a two-story room is never
     /// left out). Shown only where nothing beside it can be a room left unread: the opening is in a wall, where it
     /// stands in it is read, every room of the model is read on the plan (none unplaced, not enclosed, redundant or
@@ -2129,7 +2136,7 @@ public static class InteriorReader
         var covered = false;
         foreach (var s in new[] { 1, -1 })
         {
-            var half = Box(0, s * (face + GroundReader.Adjoin));
+            var half = Box(0, s * (face + MayBeReach));
             met.AddRange(plans.Where(kv => !met.Contains(kv.Key) && Shared(kv.Value.Outer, half) > MetArea).Select(kv => kv.Key));
             var past = Box(s * face, s * (face + GroundReader.Adjoin));
             var roomed = plans.Values.Where(r => LevelOf(r) == level)
