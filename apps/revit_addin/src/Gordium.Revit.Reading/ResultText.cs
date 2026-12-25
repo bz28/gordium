@@ -75,7 +75,7 @@ public static class ResultText
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(options);
         var headline = Headline(result);
-        var checkedWords = CheckedWords(phase, options, street, phaseWhy);
+        var checkedWords = CheckedWords(phase, options, street, phaseWhy, result.AfterRestart);
         var rows = result.Items.ToDictionary(i => i.Id, StringComparer.Ordinal);
         var budget = maxOtherRows;
         var main = new StringBuilder();
@@ -114,14 +114,16 @@ public static class ResultText
             ? $"\"{phase}\"" : $"the {phase} phase";
 
     /// <summary>What was checked: the phase (with why it is that one: PhaseChecked), the design options and the street
-    /// line.</summary>
-    public static string CheckedWords(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy = null)
+    /// line; and, for an answer from a checker restarted for this check (<paramref name="restarted"/>: Gordium's files
+    /// changed on disk, GOD-189), <see cref="CheckerRestart.Done"/>.</summary>
+    public static string CheckedWords(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy = null,
+                                      bool restarted = false)
     {
         ArgumentNullException.ThrowIfNull(options);
         return "Checked: " + (phase is null ? "the model (it has no phases)"
                               : PhaseWords(phase) + (phaseWhy is null ? "" : $" ({phaseWhy})")) + "; design options: " +
                (options.Count == 0 ? "the main model (no design options)" : "the main model and " + string.Join(", ", options)) +
-               (street is null ? "" : $"; street line: {street}") + ".";
+               (street is null ? "" : $"; street line: {street}") + "." + (restarted ? " " + CheckerRestart.Done : "");
     }
 
     private static void List(StringBuilder s, IEnumerable<CheckItem> items, string indent, ref int budget, Func<string, string?>? element)
