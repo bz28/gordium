@@ -1428,7 +1428,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             rest.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Text);
             words.Inlines.Add(rest);
         }
-        words.ToolTip = CalmPane.VerdictMean;
+        words.ToolTip = verdict.Mean;      // a line that counts says what (round 4, F7); one with no counts, nothing
         box.Children.Add(WithGlyph(verdict.Status, words, size: stale ? 16 : 18));
         // which codes were checked, and which in force Gordium doesn't check, under the line, always shown (review round 3:
         // folded under Details, a Complies named none of the codes in force it never checked, which the line's "N not
@@ -1487,7 +1487,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             top.Children.Add(_headline);
             top.Children.Add(ProportionBarView(model, stale));
             var counted = Small(CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When), bottom: 2);
-            counted.ToolTip = CalmPane.DetailsMean;
+            counted.ToolTip = CalmPane.DetailsMeanOf(model);
             top.Children.Add(counted);
         }
         else
