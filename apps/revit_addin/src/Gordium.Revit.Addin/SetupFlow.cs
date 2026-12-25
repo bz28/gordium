@@ -574,6 +574,7 @@ internal static class SetupRun
         Redraw: Redraw)
     {
         SelectHere = (uids, done) => Select(uids, say: false, done),
+        ShowRoomsHere = ShowRooms,
         // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
         // refused) back to step 3, which says what was saved; refused, the page stays and the pane says why
         // its own answers not saved written with it (walkthrough test16), then forgotten from the draft
@@ -1013,6 +1014,16 @@ internal static class SetupRun
         }
         var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
         uidoc.Selection.SetElementIds(ids);
+        var opened = PropertiesShown(ui);
+        if (say)
+            ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
+        done?.Invoke(ids.Count);
+    });
+
+    /// <summary>Properties opened when it is reported closed, and the form kept in front (as <see cref="Select(IReadOnlyList{string})"/>
+    /// says why): whether it was opened.</summary>
+    private static bool PropertiesShown(UIApplication ui)
+    {
         var opened = false;
         try
         {
@@ -1028,9 +1039,67 @@ internal static class SetupRun
             ResultsPane.BringToFront(ui);                                  // Properties shown in front of it: the form back in front
         else
             ResultsPane.Reveal(ui);
-        if (say)
-            ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
-        done?.Invoke(ids.Count);
+        return opened;
+    }
+
+    /// <summary>How far past the rooms (and their tags) the plan is zoomed to, each way (ft): a bedroom's width, about
+    /// 10 ft, so the walls around it are in view, which is where an enclosure's gap is found (a wall off Room Bounding,
+    /// a missing separation line) (GOD-236).</summary>
+    internal const double RoomsZoomMargin = 10.0;
+
+    /// <summary>The rooms Gordium can't read shown (GOD-236). A room not enclosed or redundant has no outline, so selecting
+    /// it highlights nothing (its fill and reference lines are off by default): the plan of the level most of them are
+    /// on is opened, they are selected with their room tags in it (a tag shows where its room is), and the plan is
+    /// zoomed to a box around their placement points and tags, <see cref="RoomsZoomMargin"/> past them; Properties as
+    /// Select. Nothing in the model changes.</summary>
+    private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done) => ResultsPane.Post("Show them", ui =>
+    {
+        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
+        {
+            ResultsPane.Say("Switch to the project being set up to select its elements.");
+            return;
+        }
+        var rooms = uids.Select(u => doc.GetElement(u)).OfType<Autodesk.Revit.DB.Architecture.Room>().ToList();
+        if (rooms.Count == 0)
+        {
+            uidoc.Selection.SetElementIds(new List<ElementId>());
+            done(new RoomsShown(0, 0, 0, null, false));
+            return;
+        }
+        var level = ShowView.LevelOf(rooms.Select(r => r.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
+        var here = rooms.Where(r => level is { } lv && r.LevelId?.Value == lv).ToList();
+        var plan = level is { } on ? ResultsPane.OpenPlanOf(uidoc, doc, on) : null;
+        var tags = new List<Autodesk.Revit.DB.Architecture.RoomTag>();
+        if (plan is not null)
+        {
+            var mine = here.Select(r => r.Id).ToHashSet();
+            tags = [.. new FilteredElementCollector(doc, plan.Id).OfCategory(BuiltInCategory.OST_RoomTags).WhereElementIsNotElementType()
+                .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
+        }
+        uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
+        var zoomed = false;
+        if (plan is not null)
+        {
+            var points = here.Select(r => (r.Location as LocationPoint)?.Point)
+                .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
+            try
+            {
+                if (points.Count > 0 && uidoc.GetOpenUIViews().FirstOrDefault(v => v.ViewId == plan.Id) is { } view)
+                {
+                    var m = RoomsZoomMargin;
+                    view.ZoomAndCenterRectangle(new XYZ(points.Min(p => p.X) - m, points.Min(p => p.Y) - m, points[0].Z),
+                                                new XYZ(points.Max(p => p.X) + m, points.Max(p => p.Y) + m, points[0].Z));
+                    zoomed = true;
+                }
+            }
+            catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+            {
+                // Revit wouldn't zoom: the selection stands, and the line says to see them in Properties
+            }
+        }
+        PropertiesShown(ui);
+        var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
+        done(new RoomsShown(rooms.Count, here.Count, here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id)), name, zoomed));
     });
 
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the

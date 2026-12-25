@@ -769,15 +769,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             if (ids.Any(id => Shows(doc, uidoc.ActiveView, id)))
                 return;
             var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id)?.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
-            var views = new FilteredElementCollector(doc).OfClass(typeof(Autodesk.Revit.DB.View)).Cast<Autodesk.Revit.DB.View>()
-                .Where(v => !v.IsTemplate && v.CanBePrinted)
-                .Select(v => new ShowView.ViewCandidate(v.Id.Value,
-                                                    v is ViewPlan { ViewType: ViewType.FloorPlan } ? ShowView.ViewKind.FloorPlan
-                                                    : v is View3D ? ShowView.ViewKind.ThreeD : ShowView.ViewKind.Other,
-                                                    v is ViewPlan p && p.GenLevel is { } g ? g.Id.Value : null, v.Name,
-                                                    v is View3D { IsPerspective: true }))
-                .ToList();
-            foreach (var id in ShowView.Order(views, level))
+            foreach (var id in ShowView.Order(Candidates(doc), level))
                 if (doc.GetElement(new ElementId(id)) is Autodesk.Revit.DB.View view && ids.Any(e => Shows(doc, view, e)))
                 {
                     uidoc.ActiveView = view;
@@ -789,6 +781,40 @@ internal sealed class ResultsPane : IDockablePaneProvider
             // a view Revit won't open from here: its own search then, as before (never a failed Show)
         }
     }
+
+    /// <summary>A floor plan of <paramref name="level"/> made the active view (GOD-236: the rooms Gordium can't read, zoomed
+    /// to there): the active view kept when it is one, else the first in ShowView.Order; null when none can be opened.
+    /// Never changes the model.</summary>
+    internal static ViewPlan? OpenPlanOf(UIDocument uidoc, Document doc, long level)
+    {
+        try
+        {
+            if (uidoc.ActiveView is ViewPlan { ViewType: ViewType.FloorPlan, IsTemplate: false } active && active.GenLevel?.Id.Value == level)
+                return active;
+            foreach (var id in ShowView.Order(Candidates(doc), level))
+                if (doc.GetElement(new ElementId(id)) is ViewPlan { ViewType: ViewType.FloorPlan } plan && plan.GenLevel?.Id.Value == level)
+                {
+                    uidoc.ActiveView = plan;
+                    return plan;
+                }
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            // a view Revit won't open from here: none
+        }
+        return null;
+    }
+
+    /// <summary>The views the add-in could open, for ShowView.Order.</summary>
+    private static List<ShowView.ViewCandidate> Candidates(Document doc) =>
+        new FilteredElementCollector(doc).OfClass(typeof(Autodesk.Revit.DB.View)).Cast<Autodesk.Revit.DB.View>()
+            .Where(v => !v.IsTemplate && v.CanBePrinted)
+            .Select(v => new ShowView.ViewCandidate(v.Id.Value,
+                                                v is ViewPlan { ViewType: ViewType.FloorPlan } ? ShowView.ViewKind.FloorPlan
+                                                : v is View3D ? ShowView.ViewKind.ThreeD : ShowView.ViewKind.Other,
+                                                v is ViewPlan p && p.GenLevel is { } g ? g.Id.Value : null, v.Name,
+                                                v is View3D { IsPerspective: true }))
+            .ToList();
 
     /// <summary>What Edit type says when the active view doesn't show the element: its type isn't opened (the view's would
     /// be), and how to get there.</summary>
