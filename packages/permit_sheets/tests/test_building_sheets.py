@@ -799,7 +799,7 @@ def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_o
     """Review round 2 of GOD-214: the escape openings the model may leave out (a stand-in where the model doesn't say
     its openings are every window and door) were printed on A-601 as an opening, its name as the Mark, every cell
     empty and its own reason lost. One statement in its words instead, needing review; none where they are all, nor
-    where 1031 asks the building nothing (Group R-1: every 1031 row not applicable, review round 4)."""
+    where 1031 asks the building nothing (Group R-1: its rows not applicable, so no item, review round 4)."""
     from model_measurement.interior import OPENINGS_LEFT_OUT, OPENINGS_LEFT_OUT_WHY
     orig = goldens.building_inputs
 
@@ -822,7 +822,8 @@ def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_o
         return site, facts, interior
 
     monkeypatch.setattr(goldens, "building_inputs", with_a_bedroom)
-    rows, _ = tables.schedule_rows(goldens.gathered(FOUR))
+    got_ = goldens.gathered(FOUR)
+    rows, _ = tables.schedule_rows(got_)
     assert not [r for r in rows if r.get("Part id") == OPENINGS_LEFT_OUT or "LEAVE OUT" in str(r.get("Mark"))], rows
     said = [r for r in rows if r.get("statement") and "leaves out isn't checked" in r["Why"]]
     assert [r["Mark"] for r in rows if not r.get("statement")] == ["W1 (ESCAPE OPENING)"]
@@ -831,3 +832,18 @@ def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_o
     else:
         assert [(r["Why"], r["status"]) for r in said] == \
             [(OPENINGS_LEFT_OUT_WHY[:1].upper() + OPENINGS_LEFT_OUT_WHY[1:], present.REVIEW)]
+    if complete or groups:
+        return
+    # review round 5: the statement's result is its items' (fails where one fails, else needs review, never complies
+    # nor met), and there is none where every item is not applicable
+    mine = [x for law in got_["laws"] for x in law["items"]
+            if ((x["item"].get("part") or {}).get("id")) == OPENINGS_LEFT_OUT]
+    assert mine
+    for statuses, wanted in (([present.COMPLIES], present.REVIEW), ([present.MET], present.REVIEW),
+                             ([present.REVIEW, present.FAILS], present.FAILS),
+                             ([present.NOT_APPLICABLE], None)):
+        for n, x in enumerate(mine):
+            x["status"] = statuses[n % len(statuses)]
+        got = [r["status"] for r in tables.schedule_rows(got_)[0]
+               if r.get("statement") and "leaves out isn't checked" in r["Why"]]
+        assert got == ([wanted] if wanted else []), (statuses, got)
