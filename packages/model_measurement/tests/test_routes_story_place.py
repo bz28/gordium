@@ -32,7 +32,8 @@ PLACE_KEYS = {"no_ground", "ground_existing", "ground_assumed", "ground_spots_no
               "ground_wall_bare", "place_no_rooms", "place_story_no_rooms", "place_floor_not_read",
               "place_level_not_read", "place_split_level", "place_either", "place_either_levels",
               "place_too_many_levels", "ground_buildings_apart", "place_levels_not_all", "place_description",
-              "ground_spots_not_finished", "ground_disagrees", "ground_openings_not_read", "ground_disagrees_spots",
+              "ground_spots_not_finished", "ground_given_not_finished", "ground_disagrees", "ground_openings_not_read",
+              "ground_disagrees_spots",
               "place_story_spread", "place_level_inside_story", "place_under_lowest", "place_levels_disagree",
               "place_not_a_story_not_read", "place_not_a_story_has_rooms"}    # the level mark: tests at the end
 
@@ -291,7 +292,8 @@ def test_each_reason_a_place_isnt_measured():
 
     said("no_ground", _reason(placed([[0], [10]], ground_of({}))))
     said("ground_existing", ground_of({"grade_is": "existing"})["none"])
-    said("ground_spots_not_finished", ground_of({"grade_points": [[0, 0, 1]]})["none"])
+    said("ground_spots_not_finished", ground_of({"grade_points": [[0, 0, 1]], "grade_from": "spot"})["none"])
+    said("ground_given_not_finished", ground_of({"grade_points": [[0, 0, 1]]})["none"])
     desc, stories = building([[0], [10]])
     desc["openings"] = [{"id": "w", "ground_outside": 2}]
     said("ground_disagrees", _reason(places(desc, Reader("ft"), {"L0": "", "L1": ""}, stories, {"flat": 0})))
@@ -749,4 +751,25 @@ def test_an_area_well_whose_floor_cant_be_read_leaves_the_place_not_known(well):
     got = places(desc, Reader("ft"), {"L0": ""}, stories, {"flat": 0})
     assert FIRST not in got["L0"]["measures"]
     assert _reason(got).startswith(STOPS["ground_openings_not_read"].split("{")[0])
+
+
+@pytest.mark.parametrize("source", [{"grade_from": "spot"}, {"grade_from": "terrain"}, {}])
+def test_ground_not_stated_finished_places_no_story_and_says_so_by_its_source(source):
+    """GOD-206 round 5: spot grades or terrain not stated finished never place a story (no grade plane: "none"), and
+    the words follow the source, as the zoning reason's: Revit's plain spot grades say the add-in can't place finished
+    ones yet (never an action nobody can take, such as setting Ground from to markers nothing places); terrain or a
+    source not said names no spot grades or add-in."""
+    got = ground_of({"grade_points": [[x, y, 0] for x, y in WALL_SPOTS], **source})
+    assert set(got) == {"none"}, got
+    for lid, level in placed([[0], [10]], got).items():                    # no story placed on any level
+        assert level["measures"] == {} and set(level["not_measured"]) == {FIRST, SECOND, FOURTH}, (lid, level)
+        assert set(level["not_measured"].values()) == {got["none"]}
+    words = got["none"]
+    if source.get("grade_from") == "spot":
+        assert "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished " \
+               "spot grades yet" in words
+    else:
+        assert "Gordium can't tell this ground is the finished ground" in words
+        assert "spot grades" not in words and "add-in" not in words
+    assert "Ground from" not in words and "GOD-" not in words
 
