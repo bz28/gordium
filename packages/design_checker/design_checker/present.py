@@ -3366,6 +3366,9 @@ def grade_label(facts: dict) -> str:
     if facts.get("ground_is_flat") and facts.get("grade_elevation") is not None:          # (flat: say which kind)
         # flat ground stated with its elevation is the architect's own grade plane (measure.ground_not_finished)
         return f"flat at elevation {feet_inches(facts['grade_elevation'])}" + (" (existing)" if kind == "existing" else "")
+    if facts.get("grade_from") == "spot" and kind == "existing":
+        # Revit's plain spot grades answered not finished: no heights sent (GOD-218), the ground still stated
+        return "spot grades (existing)"
     return "not set"
 
 

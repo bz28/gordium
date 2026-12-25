@@ -2290,7 +2290,14 @@ def _measure(site: dict, facts: dict) -> dict[str, dict]:
     if why_ground:
         for name in ("building_height", "stories"):
             if out[name].get("value") is None and not out[name].get("readings"):
-                continue                       # nothing measured: its own reason (no ground, ...) says why
+                # nothing measured: its own reason (no building, ...) says why; but ground stated existing with no
+                # heights sent (Revit's plain spot grades answered not finished, GOD-218: their heights would be the
+                # design's ground, so none go) is no missing ground: the existing-ground stop says what to do (only
+                # where spot grades were placed: existing ground with no level given at all keeps "isn't given", PR #18)
+                if (facts.get("grade_is") == "existing" and facts.get("grade_from") == "spot"
+                        and out[name].get("reason") == stop("no_ground")):
+                    out[name] = _missing(name, why_ground)
+                continue
             as_is = out[name].get("value")     # what the ground as it is gives: shown, never decides (no reading)
             as_is_readings = sorted({r["value"] for r in out[name].get("readings") or [] if r.get("value") is not None})
             out[name] = _missing(name, why_ground)

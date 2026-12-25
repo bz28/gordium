@@ -323,7 +323,13 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var (prepared, existing) = await Check(no, o2);
         Assert.Empty(prepared.Request!.Site["grade"]!["points"]!.AsArray());
         foreach (var id in new[] { "R-1b.height", "R-1b.stories" })
-            Assert.Equal(Verdict.NeedsReview, existing.Items.Single(i => i.Id == id).Status);
+        {
+            // the existing-ground stop's words, never "the ground level isn't given" (skeptics, 2026-12-25)
+            var row = existing.Items.Single(i => i.Id == id);
+            Assert.Equal(Verdict.NeedsReview, row.Status);
+            Assert.Contains("spot grades stated not the finished ground", row.Reason, StringComparison.Ordinal);
+            Assert.DoesNotContain("ground level isn't given", row.Reason, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

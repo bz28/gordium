@@ -76,6 +76,22 @@ def test_existing_ground_keeps_its_own_reason():
     assert ground_not_finished(rhino) == stop("existing_grade")
 
 
+def test_spot_grades_stated_existing_with_no_heights_sent_say_so_never_no_ground():
+    """GOD-218 (skeptics on #713, 2026-12-25): Revit's plain spot grades answered not finished send no heights (each
+    would be the design's ground, never the existing one), so nothing is measured; the existing-ground stop says what
+    to do, never "the ground level isn't given" to an architect who placed spot grades and answered. A missing ground
+    with nothing stated keeps its own words."""
+    f = {**FACTS, "grade_points": None, "ground_is_flat": None, "grade_elevation": None,
+         "grade_from": "spot", "grade_is": "existing"}
+    m = measure(site(RECT, box(10, 25, 35, 65, 0, 30)), f)
+    for name in ("building_height", "stories"):
+        assert m[name]["value"] is None and not m[name].get("readings"), (name, m[name])
+        assert m[name]["reason"] == stop("existing_spots"), m[name]["reason"]
+    for other in ({"grade_is": None}, {"grade_from": None}, {"grade_from": "terrain"}):     # nothing placed: its own
+        bare = measure(site(RECT, box(10, 25, 35, 65, 0, 30)), {**f, **other})
+        assert bare["building_height"]["reason"] == stop("no_ground"), other
+
+
 # each tick, question or mark is named whole, in quotes, as the host shows it (#661, GOD-164)
 REVIT_QUESTION = '"Spot grades are the finished ground (no regrading near the house)"'
 REVIT_MARK = '"Gordium: Spot grades are finished ground"'

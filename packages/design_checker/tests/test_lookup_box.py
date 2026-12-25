@@ -1461,6 +1461,9 @@ def test_spot_grades_are_labelled_finished_only_where_the_host_says_so():
         "4 finished spot grades you placed (your statement of the finished ground)"
     assert present.grade_label({"grade_points": points, "grade_from": "terrain"}) == "terrain (not stated as finished)"
     assert present.grade_label({"ground_is_flat": True, "grade_elevation": 0}) == "flat at elevation 0'-0\""
+    # Revit's plain spot grades answered not finished send no heights (GOD-218): still said, never "not set"
+    assert present.grade_label({"grade_from": "spot", "grade_is": "existing"}) == "spot grades (existing)"
+    assert present.grade_label({"grade_from": "spot"}) == "not set"
 
 
 def test_finished_spot_grades_read_as_the_architects_statement():
