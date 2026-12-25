@@ -147,8 +147,13 @@ public static class RoomsNotRead
                         : $"{shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}; see the rest in Properties, under Rooms.");
             else if (!shown.Drawn)
                 // no plan of the level draws them (another phase): zoomed to where they are placed, said so
-                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {to} {(one ? "is" : "are")} placed {where}{others}, but no plan of that level draws {it} " +
-                       $"(its phase may differ). See {it} in Properties.";
+            {
+                // the subject of "is placed" (never "where them are"), and the other levels after the plan's, so "that level" is
+                // the plan's (cold review 4 of #719)
+                var they = shown.Selected == shown.OnLevel ? (one ? "it" : "they") : to;
+                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} {(one ? "is" : "are")} placed {where}, but no plan of that level draws {it} " +
+                       $"({(one ? "its" : "their")} phase may differ){others}. See {it} in Properties.";
+            }
             else
             {
                 var see = shown.Tagged >= shown.OnLevel ? (one ? "its tag shows where it is." : "their tags show where they are.")

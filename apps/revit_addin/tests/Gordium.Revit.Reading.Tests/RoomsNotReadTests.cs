@@ -77,6 +77,11 @@ public class RoomsNotReadTests
         // a plan that draws none of them (another phase): never "its tag shows where it is"
         Assert.Equal("Selected 1 room and zoomed to where it is placed on Level 2, but no plan of that level draws it (its phase may differ). See it in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(1, 1, 0, "Level 2", true, true, false, false), 0));
+        // several: "where they are", "their phase", the other levels after the plan's (cold review 4 of #719)
+        Assert.Equal("Selected 2 rooms and zoomed to where they are placed on Level 1, but no plan of that level draws them (their phase may differ). See them in Properties.",
+                     RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", true, true, false, false), 0));
+        Assert.Equal("Selected 3 rooms and zoomed to where the 2 are placed on Level 1, but no plan of that level draws them (their phase may differ); the other is on another level. See them in Properties.",
+                     RoomsNotRead.ShownLine(new RoomsShown(3, 2, 0, "Level 1", true, true, false, false), 0));
         Assert.Equal("Selected 2 rooms; no plan of their level could be opened. See them in Properties.",
                      RoomsNotRead.ShownLine(new RoomsShown(2, 2, 0, "Level 1", false, false, false, true), 0));
         Assert.Equal(RoomsMarks.NoneFound + " 1 isn't placed, so Revit can't show it.", RoomsNotRead.ShownLine(new RoomsShown(0, 0, 0, null, false, false, false, true), 1));
