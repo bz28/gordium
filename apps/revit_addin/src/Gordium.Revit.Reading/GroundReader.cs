@@ -412,25 +412,36 @@ public static class GroundReader
         return (highest.Z, highest.T);
     }
 
-    /// <summary>Why a spot grade can't be placed at <paramref name="at"/> (internal coordinates), or null: two grounds of
-    /// the design checked lie there (a survey Toposolid kept under a regrade, higher where the site is cut; a subdivision
-    /// on its own host aside), so which is the finished ground isn't known, by <see cref="Top"/>'s own rule; or a ground of the design
-    /// couldn't be read where there are more than one, so whether another lies there isn't known (review round 5).</summary>
-    internal static string? TwoAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, P2 at)
+    /// <summary>The ground's elevation at <paramref name="at"/> (internal coordinates) for a spot grade placed there,
+    /// by <see cref="Top"/>'s own rule over every ground of the design checked (the highest; a subdivision's top over its
+    /// host), or null with why: the grounds couldn't be listed, a ground of the design couldn't be read (whether it lies
+    /// there isn't known), none lies there, or two do (a survey Toposolid kept under a regrade, higher where the site is
+    /// cut; a subdivision on its own host aside), so which is the finished ground isn't known (review round 5; the
+    /// clicked ground's own top alone sat below a subdivision on it: skeptic, after the live check of 2026-12-25).</summary>
+    internal static double? SpotAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, P2 at, out string? why)
     {
         ArgumentNullException.ThrowIfNull(model);
+        why = null;
         if (grounds is null)
-            return "the grounds of the model couldn't be listed, so whether two lie here isn't known";
-        var drawn = grounds.Where(g => SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption)).ToList();
-        if (drawn.Count < 2)
+        {
+            why = "the grounds of the model couldn't be listed";
             return null;
+        }
+        var drawn = grounds.Where(g => SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption)).ToList();
         if (drawn.FirstOrDefault(g => g.Triangles is not { Count: > 0 }) is { } unread)
-            return $"the geometry of the ground {Named(unread)} couldn't be read, so whether another ground lies here isn't known";
+        {
+            why = $"the shape of the ground {Named(unread)} couldn't be read, so the ground there isn't known";
+            return null;
+        }
         var set = new Grounds();
         foreach (var g in drawn)
             set.Each.Add((g, g.Triangles!.Select(x => (x.A, x.B, x.C)).ToList()));
-        return Top(set, at, "where you clicked", out _, out var why) is null
-               && set.Each.Any(e => e.Triangles.Any(t => Height(t.A, t.B, t.C, at) is not null)) ? why : null;
+        if (!set.Each.Any(e => e.Triangles.Any(t => Height(t.A, t.B, t.C, at) is not null)))
+        {
+            why = "no ground is drawn where you clicked (past the Toposolid's edge, or cut out of it)";
+            return null;
+        }
+        return Top(set, at, "where you clicked", out _, out why)?.Z;
     }
 
     /// <summary>Whether <paramref name="host"/> is <paramref name="sub"/>'s host, or its host's, and so on.</summary>

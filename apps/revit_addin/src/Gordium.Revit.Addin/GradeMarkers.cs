@@ -42,7 +42,7 @@ internal static class GradeMarkers
                                       && new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Any(e => !e.ViewSpecific));
 
     /// <summary>Revit's pick of the ground until Esc, each click a marker of <paramref name="kind"/> at the plan point
-    /// clicked, at the top of the clicked ground there (its own triangles: SpotGrades.TopAt), drawn at once in its own transaction inside one group,
+    /// clicked, at the ground there as the reader reads it (SpotGrades.GroundAt), drawn at once in its own transaction inside one group,
     /// assimilated at the end: one undo step for the session. How many were placed (0: the group rolled back, nothing
     /// changed). The pane's picking card says what Revit waits for.</summary>
     internal static int PlaceByPicks(UIDocument ui, SpotKind kind, Dictionary<string, object?> log)
@@ -53,6 +53,7 @@ internal static class GradeMarkers
         var filter = new GroundOnly(checkedModel);
         List<GroundRecord>? grounds = null;     // read at the first click, once a session
         var refused = new List<string>();
+        var groundsRead = new List<string>();   // how the grounds were read, for the log
         using var group = new TransactionGroup(doc, SpotGrades.UndoName(kind, 1));
         group.Start();
         ResultsPane.Picking(true, SpotGrades.PickCard(kind));
@@ -84,22 +85,16 @@ internal static class GradeMarkers
                     ResultsPane.Say(SpotGrades.NotChecked);
                     continue;
                 }
-                // never on one of two grounds of the design lying there at different heights (review round 5: a survey
-                // kept under a regrade is higher where the site is cut); the openings' reader refuses the same layout
-                if (SpotGrades.TwoGrounds(checkedModel, grounds ??= RevitInterior.GroundsOf(doc, []), at.X, at.Y) is { } two)
+                // the ground's elevation by the reader's own rule over every ground of the design (its highest; a
+                // subdivision's top over its host), from their own triangles: never the click's Z (live check
+                // 2026-12-25: the clicked face wasn't found from the reference, so every click was refused; a plan
+                // click's Z may be the view's cut height); refused where two grounds lie there (review round 5: a survey
+                // kept under a regrade is higher where the site is cut), as the openings' reader refuses them
+                grounds ??= RevitInterior.GroundsOf(doc, groundsRead);
+                if (SpotGrades.GroundAt(checkedModel, grounds, at.X, at.Y, out var why) is not { } top)
                 {
-                    ResultsPane.Say(two);
-                    continue;
-                }
-                // the ground's elevation from its own triangles, the ones the check reads (live check, 2026-12-25: the
-                // clicked face wasn't found from the reference, so every click was refused; a plan click's Z may be the
-                // view's cut height, never the ground): the top of the clicked ground over the plan point clicked, so a
-                // side, cut face or underside click is placed at the top above it, never low
-                var record = grounds?.FirstOrDefault(g => g.UniqueId == on?.UniqueId);
-                if (SpotGrades.TopAt(record, at.X, at.Y) is not { } top)
-                {
-                    refused.Add(FormattableString.Invariant($"({at.X:0.###}, {at.Y:0.###}, {at.Z:0.###}) on {on?.UniqueId}: {(record is null ? "ground not read" : record.Triangles is null ? "ground's triangles not read" : "no triangle there")}"));
-                    ResultsPane.Say(SpotGrades.NoTop);
+                    refused.Add(FormattableString.Invariant($"({at.X:0.###}, {at.Y:0.###}, {at.Z:0.###}) on {on?.UniqueId}: {why}"));
+                    ResultsPane.Say(why!);
                     continue;
                 }
                 var spot = new XYZ(at.X, at.Y, top);
@@ -123,6 +118,7 @@ internal static class GradeMarkers
         }
         log["spots_placed"] = placed;
         log["clicks_refused"] = refused;
+        log["grounds_read"] = groundsRead;
         return placed.Count;
     }
 
