@@ -3335,7 +3335,8 @@ def grouped(items: list[dict]) -> list[dict]:
 
 
 def grade_label(facts: dict) -> str:
-    """Where the grade comes from, in words: "6 spot grades (finished)", "terrain (finished)", "flat at
+    """Where the grade comes from, in words: "4 finished spot grades you placed (your statement of the finished
+    ground)", "6 spot grades (finished)", "terrain (finished)", "flat at
     elevation 0'-0"", or "not set"."""
     kind = "existing" if facts.get("grade_is") == "existing" else "finished"
     if facts.get("ground_assumed") == "flat":                 # the MVP's assumption, said wherever the grade is
@@ -3351,6 +3352,11 @@ def grade_label(facts: dict) -> str:
         return f"assumed flat (elevation {feet_inches(facts.get('grade_elevation') or 0)})"   # the team's words
     points = facts.get("grade_points") or []
     if points:
+        if facts.get("grade_from") == "finished_spots" and kind == "finished":
+            # the architect's own statement of the finished ground, never something Gordium measured (Ben's call,
+            # default chosen, GOD-218: placing finished spot grades declares the ground clicked the finished ground)
+            n = len(points)
+            return f"{n} finished spot grade{'' if n == 1 else 's'} you placed (your statement of the finished ground)"
         source = "terrain" if facts.get("grade_from") == "terrain" else f"{len(points)} spot grades"
         return f"{source} ({kind})"
     if facts.get("ground_is_flat") and facts.get("grade_elevation") is not None:          # (flat: say which kind)

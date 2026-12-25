@@ -1447,3 +1447,16 @@ def test_the_place_is_passed_on_only_with_the_lot_found_at_a_sure_address_point(
     assert answer("found", "suggested")["place"] == city
     assert "place" not in answer("found", "needs_review")
     assert "place" not in answer("outside_city", "suggested")
+
+
+def test_finished_spot_grades_read_as_the_architects_statement():
+    """Ben's call, default chosen (GOD-218): placing finished spot grades declares the ground clicked the finished
+    ground, so the grade line says whose statement it is, never a ground Gordium measured as finished."""
+    spots = [[0, 0, 1], [10, 0, 1], [10, 10, 1], [0, 10, 1]]
+    assert present.grade_label({"grade_points": spots, "grade_from": "finished_spots", "grade_is": "finished"}) == \
+        "4 finished spot grades you placed (your statement of the finished ground)"
+    assert present.grade_label({"grade_points": spots[:1], "grade_from": "finished_spots"}) == \
+        "1 finished spot grade you placed (your statement of the finished ground)"
+    # plain spot grades and terrain keep their own words
+    assert present.grade_label({"grade_points": spots, "grade_from": "spot", "grade_is": "finished"}) == "4 spot grades (finished)"
+    assert present.grade_label({"grade_points": spots, "grade_from": "terrain"}).startswith("terrain (")

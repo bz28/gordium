@@ -84,6 +84,11 @@ public sealed class SpotGradesTests
     public void The_picking_card_never_says_cancel_for_markers_it_keeps()
     {
         var card = SpotGrades.PickCard(SpotKind.Finished);
+        // Ben's call, default chosen: placing finished spot grades is the architect's declaration, said first, before any
+        // click; never on the plain set's card (the ground as it is)
+        Assert.StartsWith("Placing finished spot grades declares that the ground you click is the finished ground: " +
+                          "Gordium measures height and stories from it and doesn't check it further.", card.Words, StringComparison.Ordinal);
+        Assert.DoesNotContain("declares", SpotGrades.PickCard(SpotKind.Plain).Words, StringComparison.Ordinal);
         Assert.Equal("Done", card.Stop);
         Assert.Contains("stay", card.Esc, StringComparison.Ordinal);
         Assert.Contains("Undo", card.Esc, StringComparison.Ordinal);

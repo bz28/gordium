@@ -139,7 +139,13 @@ public static class SpotGrades
     public const string PickStop = "Done";
 
     /// <summary>The picking card while spot grades are placed.</summary>
-    public static PickCardWords PickCard(SpotKind kind) => new(PickTitle(kind), PickWords, PickEsc, PickStop);
+    public static PickCardWords PickCard(SpotKind kind) =>
+        new(PickTitle(kind), kind == SpotKind.Finished ? Declares + " " + PickWords : PickWords, PickEsc, PickStop);
+
+    /// <summary>What placing finished spot grades says, on the card before any click (Ben's call, default chosen,
+    /// GOD-218): the architect's statement, as "No regrading near the house" is; Gordium takes the clicked ground's
+    /// height there, never checks that it is the finished ground (docs/decisions/2026-12-25_placing_spot_grades.md).</summary>
+    public const string Declares = "Placing finished spot grades declares that the ground you click is the finished ground: Gordium measures height and stories from it and doesn't check it further.";
 
     /// <summary>The undo step one placing session makes (Ben's call, default chosen: placed at once, each session one undo
     /// step, a proposed exception to the Setup flow's decision 2, docs/decisions/2026-12-25_placing_spot_grades.md).</summary>
