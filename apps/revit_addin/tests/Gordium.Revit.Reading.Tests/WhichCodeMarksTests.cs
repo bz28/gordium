@@ -180,7 +180,7 @@ public sealed class WhichCodeMarksTests(RealWorker worker) : IClassFixture<RealW
         Mark(h, Marks.Use, new(true, Text: "one_family_detached"));
         Mark(h, Marks.LotSurveyed, new(true, 1));
         Mark(h, Marks.CornerLot, new(true, 0));
-        Mark(h, Marks.GroundFrom, new(true, Text: "Spot grades"));
+        Mark(h, Marks.GroundFrom, new(true, Text: ProjectCheckTests.Finished));
         Mark(h, Marks.StreetEdge, new(true, Text: ProjectCheckTests.SouthEdge(outside)));
         return (h, outside);
     }

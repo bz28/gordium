@@ -461,10 +461,15 @@ arrow beside a changed answer drops it too, writing nothing (a saved answer is u
 saved in Project Information, clicked again, changes nothing (Revit can't empty a saved Yes / No from here), and its
 hover says so. Any other single answer is a "Choose… ▾" menu with "Clear answer". The rules are `YesNoSwitchState`,
 `YesNoAnswer` and `ChooseMenu` (Revit-free, `AnswerInPlaceTests.cs`); `YesNoSwitch.cs` and `AnswerSwitch.cs` only draw
-them. In the
+them. In More facts, the switch of a fact under one of its topics, or of a checklist line, shows its click at once (the
+fold for topics that are off, and the other steps, draw as before) (GOD-52): the draft changes, then the switch, its undo arrow, its topic's
+"N answered" and the footer change in place, and the form is drawn again whole only after the pane has painted (the
+dispatcher's Loaded priority: before any further click), so nothing waits on a rebuild of every row; what the draft
+holds and what Save writes are unchanged (pane renders `InstantTaps.cs`). In the
 results, a question card and its result's page both ask the question with that control, into one draft; the pane's
 foot then shows one "Save N answers and check" (one undo), which writes through `SetupDraft.Writes`, the same writes
-the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`), the building
+the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`; it filters 120 ms after typing pauses, or at
+once on Enter, Tab, a click in the step (spent on the search) or leaving the box, so the box never lags the typing: GOD-53), the building
 checklist as "What's in the building". The four setup screens draw no question heading (the step line says what each
 is), Code books says why each book applies on screen, and the Summary has one check button and says the rules are
 drafts.
@@ -1032,7 +1037,15 @@ valid PNG at both sizes in both themes, never the pass green).
   from `design_checker.conformance` in Python, never copied into C#. The worker stops when Revit closes.
 
 Each button appends one JSON line to `%LOCALAPPDATA%\Gordium\trial\results.jsonl` (timings, the worker's
-`about`, every row that differs), so the trial's numbers are read from a file, not off the screen.
+`about`, every row that differs), so the trial's numbers are read from a file, not off the screen. The log is kept
+to a size (GOD-187: it once grew to 16 GB): past 64 MB it starts afresh, the file before it kept as
+`results.previous.jsonl` (one only; a log already bigger than that when it first rolls, as every log written before
+the cap is, keeps only its last 64 MB there), and no line is ever dropped (a move that fails is said once in a
+`log_roll_failed` line). A check's whole answer is not in its log line: **the full answer is kept for the last 5
+checks**, in `%LOCALAPPDATA%\Gordium\reports\check_<time>.answer.json` beside that check's workbook (a check
+asked for by file, which has no workbook, takes one of the 5 places too), and the
+`check_project` line names it (`answer_file`); the answer is in the line itself (`answer`) only when that file couldn't
+be written. The eval tools (`compare_check_result.py`, `permit_model_eval.py`) read either.
 
 To install it for the current Windows user (from the clone, PowerShell):
 

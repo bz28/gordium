@@ -577,7 +577,14 @@ public sealed class SetupTests
     {
         var view = Env.SetupUi;
         Assert.Contains("text.TextChanged += (_, _) =>\n                {\n                    _do.Type(f.Mark, text.Text);\n                    SaveWords();", view, StringComparison.Ordinal);
-        Assert.DoesNotContain("LostKeyboardFocus", view, StringComparison.Ordinal);
+        // no box that types a value waits for the keyboard to leave it. The one LostKeyboardFocus is the facts' search
+        // (GOD-53): it types no value, only shows and hides lines, and applies its waiting search as the keyboard leaves
+        var search = view[view.IndexOf("private W.UIElement SearchBox()", StringComparison.Ordinal)..];
+        search = search[..search.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Equal(1, view.Split("LostKeyboardFocus").Length - 1);
+        Assert.Contains("box.LostKeyboardFocus += (_, _) =>", search, StringComparison.Ordinal);
+        foreach (var writes in new[] { "_do.", "_draft.", "_c." })           // the flow, the draft, the controls: no value
+            Assert.DoesNotContain(writes, search, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         var type = flow[flow.IndexOf("Type: (mark, value) =>", StringComparison.Ordinal)..];
         type = type[..type.IndexOf('\n', StringComparison.Ordinal)];

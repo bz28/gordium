@@ -2,7 +2,6 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using System.Text;
 using System.Text.Json;
 using Gordium.Revit.Reading;
 using Gordium.Worker;
@@ -158,7 +157,8 @@ internal static class Trial
     internal static string Runtime() => $"{RuntimeInformation.FrameworkDescription} ({Environment.Version})";
 
     /// <summary>The results log: one JSON line per event, in the user's local app data, so whoever runs the trial
-    /// (a person or a script) can read each button's numbers without reading them off the screen.</summary>
+    /// (a person or a script) can read each button's numbers without reading them off the screen. Kept under
+    /// <see cref="TrialLog.MaxBytes"/>, with the file before it as <c>results.previous.jsonl</c> (GOD-187).</summary>
     internal static string LogPath()
     {
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gordium", "trial");
@@ -171,7 +171,7 @@ internal static class Trial
         var line = new Dictionary<string, object?> { ["at"] = DateTimeOffset.Now.ToString("o"), ["what"] = what };
         foreach (var (k, v) in fields)
             line[k] = v;
-        File.AppendAllText(LogPath(), JsonSerializer.Serialize(line) + "\n", new UTF8Encoding(false));
+        TrialLog.Append(LogPath(), JsonSerializer.Serialize(line));        // rolled over at its cap (GOD-187)
     }
 
     /// <summary>Runs the clone's Python once and gives its output (for the conformance scene's facts and verdicts,
