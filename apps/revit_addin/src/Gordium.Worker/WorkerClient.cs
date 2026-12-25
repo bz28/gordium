@@ -73,6 +73,9 @@ public sealed class WorkerClient : IDisposable
             info.ArgumentList.Add(a);
         foreach (var (k, v) in options.Environment)
             info.Environment[k] = v;
+        // its output and its log (stderr) are read as UTF-8: Python on Windows would write its log in the console's
+        // code page (cp1252), so a path or name past ASCII came back as U+FFFD (GOD-239; as PythonOnce)
+        info.Environment["PYTHONIOENCODING"] = "utf-8";
         _process = new Process { StartInfo = info };
     }
 
