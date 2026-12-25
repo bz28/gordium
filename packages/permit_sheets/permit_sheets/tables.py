@@ -6,6 +6,7 @@ import json
 import re
 
 from design_checker import egress, grouping, present
+from rule_format.parts import LEFT_OUT
 
 from . import words
 from .words import NOT_MEASURED, result_words, worst
@@ -189,6 +190,10 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
         notes.append("escape openings not read from the drawing")
     openings_read = openings is not None
     rooms, openings = rooms or [], openings or []
+    # a stand-in for what the model may leave out (the escape openings the model may leave out, GOD-214) is no
+    # opening: never a line with a mark, one statement in its own words (review round 2)
+    left_out = list(dict.fromkeys(o[LEFT_OUT] for o in openings if isinstance(o.get(LEFT_OUT), str)))
+    openings = [o for o in openings if not isinstance(o.get(LEFT_OUT), str)]
     room_name = {r["id"]: r.get("name") or r["id"] for r in rooms}
 
     lines = {r["Item id"]: r["Line"] for r in code_rows(got)}
@@ -257,7 +262,8 @@ def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
                     "Part id": s.get("id") or "", "Room id": src.get("room") or "",
                     "Interior sha256": got["interior_sha256"] or "",
                     "cell_status": {h: present.REVIEW for _, h, _ in COLUMNS}})
-    out = [statement(got, present.REVIEW, n) for n in notes] + out
+    out = [statement(got, present.REVIEW, n) for n in notes] + \
+        [statement(got, present.REVIEW, w[:1].upper() + w[1:]) for w in left_out] + out
     if not out:
         out.append(statement(got, present.REVIEW, "no sleeping room and no escape opening in the drawing"))
     return out, notes

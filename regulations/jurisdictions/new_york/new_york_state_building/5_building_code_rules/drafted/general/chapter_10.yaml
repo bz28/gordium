@@ -21985,6 +21985,15 @@ rules:
     by: Claude for Ben (escape openings left out, GOD-214)
     date: 2026-12-24
     why: 'Each band''s "not (<limit>)" follows the new limit (see its revision); the conditions and reasons are unchanged.'
+  - field: examples
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'A window example added (a casement, not a door): not applicable, as 1031.4 asks only "where a door is provided"
+      (see the applies_when revision).'
+  - field: notes
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'The notes say why a window doesn''t take the rule (1031.4''s "Where a door is provided", as R319.3 reads).'
 - id: general.bc_1031_5_area_well_required
   kind: rule
   topic: means_of_egress
