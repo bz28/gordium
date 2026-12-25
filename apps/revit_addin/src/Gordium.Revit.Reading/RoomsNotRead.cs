@@ -129,6 +129,8 @@ public static class RoomsNotRead
         var all = shown.Selected == 1 ? "it" : "them";
         var one = shown.OnLevel == 1;
         var where = shown.Level is { Length: > 0 } level ? $"on {level}" : one ? "on its plan" : "on their plan";
+        // a level with no name read: "the plan of its level", never "the plan on its plan" (wording skeptic of #719)
+        var plan = shown.Level is { Length: > 0 } named ? $"the plan on {named}" : $"the plan of {(one ? "its" : "their")} level";
         var rest = shown.Selected - shown.OnLevel;
         var others = rest <= 0 ? "" : rest == 1 ? "; the other is on another level" : $"; the other {rest} are on other levels";
         string said;
@@ -141,7 +143,7 @@ public static class RoomsNotRead
             var it = one ? "it" : "them";
             if (!shown.Zoomed)
                 // the plan is open and the tags selected: said so, never only Properties (cold review of #719)
-                said = $"Selected {Rooms(shown.Selected)} and opened the plan {where}{others}, but Revit couldn't zoom to {it}. " +
+                said = $"Selected {Rooms(shown.Selected)} and opened {plan}{others}, but Revit couldn't zoom to {it}. " +
                        (shown.Tagged >= shown.OnLevel ? (one ? "Its tag is selected with it." : "Their tags are selected with them.")
                         : shown.Tagged == 0 ? $"See {it} in Properties."
                         : $"{shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}; see the rest in Properties, under Rooms.");
@@ -151,8 +153,8 @@ public static class RoomsNotRead
                 // the subject of "is placed" (never "where them are"), and the other levels after the plan's, so "that level" is
                 // the plan's (cold review 4 of #719)
                 var they = shown.Selected == shown.OnLevel ? (one ? "it" : "they") : to;
-                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} {(one ? "is" : "are")} placed {where}, but no plan of that level draws {it} " +
-                       $"({(one ? "its" : "their")} phase may differ){others}. See {it} in Properties.";
+                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} {(one ? "is" : "are")} placed {(shown.Level is { Length: > 0 } ? where : "on " + plan)}, but no plan of that level draws {it} " +
+                       $"({(one ? "its" : "their")} phase may differ){others}. See {all} in Properties.";
             }
             else
             {
