@@ -55,5 +55,19 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
     model = site / "spreadsheet_design_model.3dm"
     plain = start(model, {**facts, "grade_from": "spot", "grade_points": spots})
     assert plain["floors"] and any("not stated as finished" in n for n in plain["notes"]), plain["notes"]
+    # round 2: Revit's finished spot grades are markers of their own, not a word on the existing ones
+    assert any(MARKERS in n for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
     stated = start(model, {**facts, "grade_from": "spot", "grade_is": "finished", "grade_points": spots})
     assert stated["floors"] and not any("not stated as finished" in n for n in stated["notes"]), stated["notes"]
+
+
+MARKERS = "place Gordium's finished spot grade markers where the finished ground will be, then set Gordium: Ground from"
+
+
+def test_the_advice_says_to_place_the_finished_markers_not_only_to_switch_ground_from():
+    """Round 2: the advice said only "set Ground from to Finished spot grades", as if that relabelled the spot grades
+    already placed; in Revit it reads the finished-grade markers (SiteReader: read.FinishedGrades), a set of their
+    own, so switching alone reads none (or other points) and the existing spots stay unused."""
+    from model_measurement.stops import stop
+    assert MARKERS in stop("spots_not_finished")
+

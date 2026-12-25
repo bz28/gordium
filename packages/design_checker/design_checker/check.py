@@ -2261,7 +2261,8 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
                             "No regrading near the house (or set the finished ground)")
     if unstated and out.get("floors"):
         out["notes"].append("drawn on ground not stated as finished: building height and stories need review until "
-                            "it is (in Revit, Ground from: Finished spot grades)")
+                            "it is (in Revit, place Gordium's finished spot grade markers where the finished ground will be, "
+                            "then set Gordium: Ground from to Finished spot grades)")
     out["preview"] = _start_preview(out, measured)
     if unsafe_flat and out.get("floors"):
         out["notes"].append("drawn as if the ground were flat, at the lot's level: building height and stories need "
