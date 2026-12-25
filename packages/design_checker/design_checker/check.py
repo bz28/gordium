@@ -2261,7 +2261,8 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
         out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
                             "\"No regrading near the house\" (Rhino), or answer \"Spot grades are the finished ground "
                             "(no regrading near the house)\" Yes in Project details (Revit), or set the finished ground "
-                            "(Rhino: \"I'll regrade: set finished ground…\"; Revit: \"Finished spot grades\")"
+                            "(Rhino: click \"I'll regrade: set finished ground…\"; Revit: choose \"Finished spot grades\" and place "
+                            "them, \"Place finished spot grades\")"
                             if facts.get("grade_from") == "spot" else
                             "drawn on the ground as it is: building height and stories need review until you tick "
                             "\"No regrading near the house\" (or set the finished ground)")

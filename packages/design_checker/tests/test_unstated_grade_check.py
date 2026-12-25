@@ -64,6 +64,8 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
     existing = start(model, {**facts, "grade_from": "spot", "grade_is": "existing", "grade_points": spots})
     said = [n for n in existing["notes"] if "drawn on the ground as it is" in n]
     assert said and all('tick "No regrading near the house" (Rhino)' in n and
+                        '(Rhino: click "I\'ll regrade: set finished ground…"; Revit: choose "Finished spot grades" and '
+                        'place them, "Place finished spot grades")' in n and
                         'answer "Spot grades are the finished ground (no regrading near the house)" Yes' in n
                         for n in said), existing["notes"]
     stated = start(model, {**facts, "grade_from": "spot", "grade_is": "finished", "grade_points": spots})
