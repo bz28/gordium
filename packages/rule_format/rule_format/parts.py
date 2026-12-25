@@ -645,6 +645,11 @@ def _combinations(rule: dict, part: dict, own: set, mine: dict):
 # docs/decisions/2026-11-20_route_measurement.md, by number) and what each answer means. A test checks every tag the
 # measuring gives is here; a tag that isn't is still said in words, never as "tag = answer".
 READING_QUESTIONS = {
+    "space_ratio_area_served": {
+        "question": "whether the area a room's exit access doorways serve takes in the rooms whose way out may pass "
+                    "through it (BCNYS 1007.1.1's diagonal)",
+        "answers": {"room_alone": "the room's own area only", "with_rooms_passing_through":
+                    "the room with the rooms whose way out may pass through it"}},
     "door_ends_dead_end": {
         "question": "whether a door into a room with another way out ends a dead end", "number": 7,
         "answers": {"with_door": "the door ends the dead end", "without_door": "the door doesn't end it"}},
@@ -675,6 +680,14 @@ READING_QUESTIONS = {
                                        "their least, and no one from another story",
                     "with_other_stories_most": "every room of its story that may pass it uses it, at their most, with "
                                                "the people of the other stories that may come to it"}},
+    # a story's net floor area (model_measurement/routes/areas.py net_floor_area, GOD-129): no question for the
+    # architects, the least (none) and the most its rooms give, said in words
+    "net_area_rooms": {
+        "question": "which of the story's rooms are its net floor area (202 FLOOR AREA, NET: the actual occupied area)",
+        "shows": {"measure": "story_net_floor_area", "words": "{v} sf net", "down": ("none_proved",)},
+        "answers": {"none_proved": "none of the story's area is proved occupied (a room may hold a closet, a toilet or "
+                                   "a mechanical space), at the least",
+                    "every_area_that_may_be_occupied": "every area that may be occupied counts, at the most"}},
     # a room others pass through (design_checker/occupant_load.py _passed_loads, GOD-130): its cumulative load's two
     # ends, said in words, no question for the architects
     "room_occupants_passing": {

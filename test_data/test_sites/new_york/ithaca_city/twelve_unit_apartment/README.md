@@ -18,8 +18,9 @@ and again on 2026-12-21 ("Re-saved 2026-12-21" below).
 
 `apps/revit_addin/tools/tests/test_twelve_unit_building.py` checks the plan draws what it says (every opening in its
 wall, every bit of floor in one room, the stairs in their enclosures). `test_twelve_unit_eval.py` checks the answer
-against `expected.yaml`: no false pass among its hand-worked rules, each rule as recorded, and the planted mistakes caught once the stair
-rooms are read (the dead ends once the stairs are traced too: finding 12).
+against `expected.yaml`: no false pass among its hand-worked rules, each rule as recorded, and the planted door and riser
+mistakes caught once the stair rooms are read (the planted 30.75 ft dead ends stay at needs review: 1020.5 binds only where
+more than one exit is required, and Table 1006.3.4(1) may allow one here, the citation audit, GOD-156).
 
 To build it again (Revit closed, `revit.lock` taken): the Building Code eval's steps in
 [the runbook, section 8](../../../../../docs/revit/windows_trial_runbook.md#8-the-new-york-eval), with
@@ -81,8 +82,10 @@ treads, 45 in flights); an entrance at each end of the Level 1 corridor. Ratings
 corridor walls 1 hr; stair doors 60 min; unit entry doors 20 min. Every bedroom has a 36 x 60 in casement at a 24 in
 sill. Lot: 25,152 sq ft in R-3a (12 units need 12,750), coverage 17%, every yard met with 2 ft to spare.
 
-**Three planted mistakes:** (1) Stair 2 sits 30.75 ft from the corridor's east end, a dead end on Levels 2 and 3
-(1020.5: 20 ft; 50 ft only with NFPA 13, not 13R); (2) Stair 2's Level 3 door is a 32 in leaf, 29.5 in clear
+**Three mistakes were planted; two remain:** (1) Stair 2 sits 30.75 ft from the corridor's east end, a dead end on Levels 2 and 3
+(1020.5: 20 ft; 50 ft only with NFPA 13, not 13R; but the citation audit, GOD-156, found it isn't a mistake: 1020.5 limits
+dead ends only where more than one exit is required, and with 4 units a story, 13R and escape openings Table 1006.3.4(1)
+permits a single exit, so Gordium says needs review there, never a fail); (2) Stair 2's Level 3 door is a 32 in leaf, 29.5 in clear
 (1010.1.1: 32 in); (3) Stair 2 from Level 2 to Level 3 has 7.5 in risers (1011.5.2: 7 in). No door swings the wrong
 way for the code: every door here serves fewer than 50 people, so 1010.1.2.1 doesn't ask any to swing with egress.
 **One mistake we didn't plant**, found in review: Stair 2's Level 1 door swings into the 5 ft corridor and, open 90
@@ -112,8 +115,8 @@ railing). Nothing a careful architect wouldn't know.
 **Since the stair rooms are read** (finding 1, fixed; the model checked again in Revit 2027.4 on 2026-11-29, the
 committed request that check's): the check's summary line reads **Egress: 4 do not comply · 565 to review · 403
 comply** (Zoning unchanged: 13 need review · 3 comply · 1 not checked in this release). The four that don't comply are
-the three planted mistakes (the dead end on Levels 2 and 3, the 29.5 in door, the 7.5 in risers of the planted flight's
-second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
+the three mistakes planted then (the dead end on Levels 2 and 3, since found not to be a 1020.5 violation, GOD-156; the 29.5 in
+door, the 7.5 in risers of the planted flight's second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
 diagonal on Levels 2 and 3, as hand-worked), and so is the travel on Levels 2 and 3 (57.6 ft). The check took about 3
 minutes on the trial laptop, every silence of the checker 15 s. (Since merge train 2, the same request's dead ends,
 exit separation and travel need review: no stair is traced to its door out, finding 12.)
@@ -139,7 +142,7 @@ doors' swings (1010.1.2.1) comply, and on Level 1, Stair 1 traced to its door ou
 (1006.3.4.1, 1007.1.1), the corridor's dead ends (1020.5) and the bedrooms' escape opening rule (1031.2) comply; its
 travel (1017.2, finding 1) and its other spaces' common paths (Table 1006.2.1: an assembly use not ruled out, some
 occupant loads left to a person) need review. On Levels 2 and 3 all of those need review while Stair 2 isn't traced
-(finding 12; they complied, the planted dead ends failed, before merge train 2).
+(finding 12; they complied, the planted dead ends failed, before merge train 2; they are since found not to be a 1020.5 violation, GOD-156).
 **No false pass**
 among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
@@ -153,7 +156,7 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    isn't a sleeping room is the room's own stair: its footprint in the room's 80 in band a fixed obstruction (as a
    wall standing in a room is), the opening in an upper floor the stair comes up through confirmed as a stairwell and
    taken out of the floor, the room's ceilings left out (a flight's underside is no room's ceiling). All three planted
-   mistakes fail with the hand-worked figures (dead end 30.75 ft, 29.5 in, 7.5 in; separation 0.389 and 0.391 of the
+   mistakes fail with the hand-worked figures (dead end 30.75 ft, since found not to be a 1020.5 violation, GOD-156; 29.5 in, 7.5 in; separation 0.389 and 0.391 of the
    diagonal; travel 57.6 ft by Gordium, about 55 by hand), the figures the stand-in (the six floors given by hand)
    gave before. Level 1's travel figure still isn't measured: behind each stair's landing (3 ft 9 in deep, Revit's
    automatic landing) a 3 in slot runs down to the floor, closed in by the landing and the walls, and no walk reaches
@@ -247,7 +250,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    story the exit count, the travel, the exit separation, the common paths and the bedrooms' reach to two exits are
    withheld, and no corridor's dead ends are worked out (an untraced stair's door ends none): 1006.3.4.1, 1007.1.1,
    1017.2, 1020.5, Table 1006.2.1 (all but the 5 stair rooms) and 1031.2 need review. The planted 30.75 ft dead ends
-   need review, never a pass, and fail again once the stairs trace: Stair 1 traces on every level once D22 is marked
+   need review, never a pass, and stay at needs review once the stairs trace (1020.5 binds only where more than one exit
+   is required, and Table 1006.3.4(1) may allow one here: the citation audit, GOD-156): Stair 1 traces on every level once D22 is marked
    Gordium: Exit (or derived: #357 asks the stated ground within 1/2 in of the stair room's floor, and here the ground
    is 6 in lower), which brings Level 1's figures back; Stair 2, and so Levels 2 and 3's, waits on crediting 1028.2
    exception 1 (checked by the merge's review: with D22 marked, only Levels 2 and 3 stay at needs review). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read

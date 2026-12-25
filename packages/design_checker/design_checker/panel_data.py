@@ -63,7 +63,12 @@ UNIT_WORDS = {"ft": "ft", "in": "in", "sf": "sq ft"}
 # a ratio of two lengths the measuring gives beside the ratio (`more`): the measure, its numerator and denominator
 # keys, and how the row says them. Only where the ratio is exactly their quotient (checked) is a length worked out.
 RATIO_LENGTHS = {"exit_remoteness_ratio": ("nearest_edges", "diagonal", "exits {measured} apart",
-                                           "of the {of} diagonal")}
+                                           "of the {of} diagonal"),
+                 "space_exit_remoteness_ratio": ("apart", "diagonal", "doorways {measured} apart",   # a room's own
+                                                 # (GOD-136): the room's outline grown all round by the
+                                                 # thickest door wall on its story, never its own walls' faces
+                                                 "of the room's {of} diagonal, grown by the thickest wall read on "
+                                                 "its story (Gordium's reading)")}
 FLAG_WORDS = "a flag rule: a person decides, even once it is measured"
 REVIEW_WHEN_WORDS = "the law asks a person to decide here (its review condition holds)"
 NO_ROUTE = ("no_route", "no_route_host_blocked", "no_route_via_host", "no_exit_access")
@@ -1417,8 +1422,10 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # review is said, not the question: review round 3)
         tags = sorted({t for m in missing if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
-        add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
-             "questions": tags})
+        if tags:      # no measure it waits on is given as readings: no question to decide (a story's 508.2.3 row
+            #           waiting on its accessory area alone: #596's review round 1)
+            add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
+                 "questions": tags})
     elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always and \
             not (always and parts.is_reading_words(row["reason"])):
         # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)
