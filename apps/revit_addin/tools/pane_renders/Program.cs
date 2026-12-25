@@ -431,11 +431,16 @@ internal static class Program
                             bool HiddenSaid() => card is not null && FindAll<TextBlock>(card).Any(t => t.IsVisible && TextOf(t) == FactTopics.UseHiddenWords);
                             var search = FindAll<TextBox>(form).Single(b => Equals(b.Tag, MoreFactsStep.SearchTag));
                             var before = UseShown();
-                            search.Text = "glazing";
-                            Settle(p.View);
+                            // typed, then Enter: the search applies at once (GOD-53: else 120 ms after typing pauses)
+                            void Search(string words)
+                            {
+                                search.Text = words;
+                                search.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(search)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+                                Settle(p.View);
+                            }
+                            Search("glazing");
                             var searching = (UseShown(), HiddenSaid());
-                            search.Text = "";
-                            Settle(p.View);
+                            Search("");
                             Check(before && searching == (false, true) && UseShown() && !HiddenSaid(),
                                   $"03g: Use what the model shows hides while a search hides lines (shown {before}, searching {searching})");
                             scrollTo(p, card);
@@ -4177,6 +4182,8 @@ internal static class Program
             Toggles.BothKinds();
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
             Switches.ScreenReaderToggle();
+            // GOD-53: the facts' search never filters in a keystroke, and ends on the latest text (SearchTyping.cs)
+            SearchTyping.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // GOD-52: a Yes / No tap in More facts shows at once, the form drawn whole only after the paint (InstantTaps.cs)
             InstantTaps.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
