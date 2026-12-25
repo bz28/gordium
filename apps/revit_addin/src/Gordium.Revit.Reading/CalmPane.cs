@@ -501,23 +501,38 @@ public static class CalmPane
         return string.Join(" · ", new[] { open }.Where(w => w.Length > 0).Concat(settled));
     }
 
-    /// <summary>What Details' counts count, on hover, for the whole check: rules, the verdict line's and the buttons' counts
-    /// then the rules settled (GOD-121; the results and parts the checker's line counted are gone from it).</summary>
-    public const string DetailsMean = "Rules, each counted once at its worst result: the verdict line's and the filter buttons' counts, then the rules settled.";
+    /// <summary>What Details' counts count, on hover, for the whole check where the verdict line counts: rules, the
+    /// buttons' counts (fail, needs input, architect review) then the rules settled; what has no button said apart
+    /// (GOD-121; orchestrator round 5, F8: "not checked yet" has no button).</summary>
+    public const string DetailsMean = "Rules, each counted once at its worst result: the fail, needs input and architect review counts are the " +
+                                      "verdict line's and the filter buttons', then the rules settled; rules not checked yet, a law that didn't run " +
+                                      "and a book not checked are said apart.";
 
     /// <summary>What Details' counts count with some check sets off (orchestrator round 4, F7): the rules of the topics
     /// shown, which aren't the buttons' and the verdict line's (they count every rule).</summary>
     public const string PartDetailsMean = "Rules of the topics shown, each counted once; the filter buttons and the verdict line count every rule.";
 
-    /// <summary>Details' hover for this model: <see cref="DetailsMean"/> for the whole check, else <see cref="PartDetailsMean"/>.</summary>
-    public static string DetailsMeanOf(ResultModel model) =>
-        (model ?? throw new ArgumentNullException(nameof(model))).Views is { } v && !Whole(v) ? PartDetailsMean : DetailsMean;
+    /// <summary>What Details' counts count for the whole check where the verdict line says no counts (nothing open: round 5,
+    /// F9): the rules settled, with any not checked yet.</summary>
+    public const string SettledDetailsMean = "Rules, each counted once: the rules settled, and any not checked yet.";
+
+    /// <summary>Details' hover for this model: <see cref="PartDetailsMean"/> with sets off; for the whole check,
+    /// <see cref="DetailsMean"/> where the verdict line counts (its <see cref="PaneVerdict.Mean"/> is <see cref="VerdictMean"/>),
+    /// else <see cref="SettledDetailsMean"/> (round 5, F9: never "the verdict line's counts" beside a line with none).</summary>
+    public static string DetailsMeanOf(ResultModel model, DateTime checkedAt)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.Views is { } v && !Whole(v))
+            return PartDetailsMean;
+        return Verdict(model, checkedAt).Mean == VerdictMean ? DetailsMean : SettledDetailsMean;
+    }
 
     /// <summary>The verdict line's hover where it is a count line (<see cref="CountLine"/>): rules over the whole check, the
     /// buttons' counts (orchestrator round 3, F5: it said the old parts and results; round 4, F7: never "and Details", whose
-    /// counts differ with sets off or stale, and only on a line that counts).</summary>
-    public const string VerdictMean = "Rules, each counted once at its worst result, over the whole check: the same counts as the filter buttons; " +
-                                      "a law that didn't run, or a book not checked, is named apart.";
+    /// counts differ with sets off or stale, and only on a line that counts; round 5, F8: "not checked yet" has no button,
+    /// said apart).</summary>
+    public const string VerdictMean = "Rules, each counted once at its worst result, over the whole check: the fail, needs input and architect " +
+                                      "review counts are the filter buttons'; rules not checked yet, a law that didn't run and a book not checked are said apart.";
 
     /// <summary>The Complies line's hover: the rules settled (only Pass of them has a button).</summary>
     public const string SettledMean = "Rules settled, each counted once.";
