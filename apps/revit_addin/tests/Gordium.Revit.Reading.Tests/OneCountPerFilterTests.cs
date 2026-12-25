@@ -311,7 +311,7 @@ sys.stdout.write(present.export_line(view))
         Assert.DoesNotContain("PaneWords.CountsMean", body, StringComparison.Ordinal);
         Assert.Contains("counted.ToolTip = CalmPane.DetailsMeanOf(model, _content.When);", pane, StringComparison.Ordinal);
         Assert.StartsWith("Rules, each counted once", CalmPane.VerdictMean, StringComparison.Ordinal);
-        foreach (var mean in new[] { CalmPane.VerdictMean, CalmPane.SettledMean, CalmPane.DetailsMean, CalmPane.PartDetailsMean, CalmPane.SettledDetailsMean })
+        foreach (var mean in new[] { CalmPane.VerdictMean, CalmPane.SettledMean, CalmPane.DetailsMean, CalmPane.PartDetailsMean, CalmPane.SettledDetailsMean, CalmPane.PartSettledDetailsMean })
             Assert.False(Regex.IsMatch(mean, @"\bparts?\b|\bresults\b|A result is"), mean);
         // round 4, F7: the verdict line's hover never says Details has its counts (they differ with sets off, or stale)
         Assert.DoesNotContain("Details", CalmPane.VerdictMean, StringComparison.Ordinal);
@@ -382,5 +382,13 @@ sys.stdout.write(present.export_line(view))
         var partSaid = CalmPane.Verdict(partNone, at);
         Assert.Equal(CalmPane.NeedsReview, partSaid.Title);
         Assert.Null(partSaid.Mean);
+        // round 6, F12: Details beside it never says the verdict line counts (it has none); F13: nor anything not checked
+        Assert.Equal(CalmPane.PartSettledDetailsMean, CalmPane.DetailsMeanOf(partNone, at));
+        Assert.DoesNotContain("verdict line", CalmPane.PartSettledDetailsMean, StringComparison.Ordinal);
+        var partFails = partNone with { State = Verdict.DoesNotComply };
+        Assert.Equal(CalmPane.CheckerFails, CalmPane.Verdict(partFails, at).Line);
+        Assert.Equal(CalmPane.PartSettledDetailsMean, CalmPane.DetailsMeanOf(partFails, at));
+        foreach (var settled in new[] { CalmPane.SettledDetailsMean, CalmPane.PartSettledDetailsMean })
+            Assert.DoesNotContain("not checked", settled, StringComparison.Ordinal);
     }
 }
