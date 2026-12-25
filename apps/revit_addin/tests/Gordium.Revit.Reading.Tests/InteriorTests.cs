@@ -581,9 +581,8 @@ public sealed class InteriorTests
         Assert.Contains("Bedroom 1", said);
     }
 
-    /// <summary>A room on the plan whose outline can't be read (a curved segment) and is bounded by the window's wall may
-    /// be beside it: the window has no room, naming it, never Revit's room taken; a room so read elsewhere, not bounded
-    /// by that wall, changes nothing.</summary>
+    /// <summary>A room on the plan whose outline can't be read (a curved segment) whose boundary reaches the window may
+    /// be beside it: the window has no room, naming it, never Revit's room taken.</summary>
     [Fact]
     public void A_room_whose_outline_isnt_read_beside_a_window_leaves_it_no_room()
     {
@@ -609,6 +608,32 @@ public sealed class InteriorTests
         var said = w1["room_unsure"]!.GetValue<string>();
         Assert.Contains("may stand beside it too", said);
         Assert.Contains("Bedroom 2", said);
+    }
+
+    /// <summary>Review round 2: Revit's own room with its outline unread (a curved piece), or a placed room with no
+    /// record at all, leaves the window no room, saying why.</summary>
+    [Theory]
+    [InlineData("curved")]
+    [InlineData("no record")]
+    public void Revits_room_unread_or_a_room_unrecorded_leaves_the_window_no_room(string how)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        string expect;
+        if (how == "curved")
+        {
+            var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid("bed1"));
+            var loop = house.Rooms[i].Boundary![0];
+            house.Rooms[i] = house.Rooms[i] with { Boundary = [loop.Select((x, n) => n == 1 ? x with { IsLine = false } : x).ToList()] };
+            expect = "outline on the plan isn't read, so whether it is beside";
+        }
+        else
+        {
+            house.Rooms.RemoveAll(r => r.UniqueId == FakeHouse.Uid("living"));
+            expect = "may stand beside it too";
+        }
+        var w1 = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        Assert.Null(w1["room"]);
+        Assert.Contains(expect, w1["room_unsure"]!.GetValue<string>());
     }
 
     /// <summary>Review round 2: a room across the window's wall (a sunroom) whose piece along its face is bounded by
