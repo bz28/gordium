@@ -2770,6 +2770,18 @@ internal static class Program
                                 Settle(p.View);
                                 Check(FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
                                       "16c: Escape in the question's open menu leaves the result's page shown");
+                                // live eval of #666, check 1 and check 8: the open list fits the pane; Tab leaves it closed, the
+                                // answer as it was
+                                menu.IsDropDownOpen = true;
+                                Settle(p.View);
+                                var room = Window.GetWindow(menu)?.ActualHeight ?? double.MaxValue;
+                                Check(menu.MaxDropDownHeight <= room, $"16c: the open list is no taller than the pane ({menu.MaxDropDownHeight:0} ≤ {room:0} px)");
+                                var tabWas = menu.SelectedIndex;
+                                menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, Key.Tab) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                Settle(p.View);
+                                Check(!menu.IsDropDownOpen && menu.SelectedIndex == tabWas
+                                      && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
+                                      "16c: Tab in the open list closes it, the answer as it was, the page kept");
                                 // Space on the closed menu opens its list, the page still shown (the button it replaced did)
                                 menu.IsDropDownOpen = false;
                                 Settle(p.View);

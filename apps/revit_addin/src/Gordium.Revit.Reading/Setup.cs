@@ -892,6 +892,16 @@ public static class SetupFacts
     /// twelfth type, cut at the list's foot), at least the 280 the other lists have.</summary>
     public static double DropDownHeight(int choices) => Math.Max(280, choices * 26 + 8);
 
+    /// <summary>The least a list is drawn when the pane is short (a few lines, scrolled inside).</summary>
+    public const double DropDownLeast = 120;
+
+    /// <summary>The height of a choice's list in the room the pane gives it (live eval of #666, 2026-12-25: with Revit
+    /// at 640 px tall, a 15-line list ran past the pane and the window and never scrolled): <see cref="DropDownHeight"/>,
+    /// but no taller than the larger of the room below and above the dropdown, inside the pane (less a margin), so a
+    /// long list scrolls inside itself; never under <see cref="DropDownLeast"/>.</summary>
+    public static double DropDownHeightIn(int choices, double below, double above) =>
+        Math.Min(DropDownHeight(choices), Math.Max(DropDownLeast, Math.Max(below, above) - 8));
+
     /// <summary>What a project mark holds, or null.</summary>
     public static MarkValue? Value(RevitModel model, MarkDefinition m)
     {
