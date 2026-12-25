@@ -1036,3 +1036,78 @@ def test_the_live_command_s_linked_file_advice_can_never_stop_a_check():
     guarded = [n for n in ast.walk(extras) if isinstance(n, ast.Call) and getattr(n.func, "attr", None) == "guard"
                and any(c in ast.walk(n) for c in calls)]
     assert len(calls) == 1 and len(guarded) == 1
+
+
+# ---- a fact a host can't state (GOD-206 round 2) ------------------------------------------------------------------
+
+def test_revit_is_checked_without_the_facts_it_cannot_send():
+    """Scene 07's spot grades are stated finished (the Rhino reference: "No regrading near the house"); Revit has no
+    way to say that of its plain Spot grades (no grade_is anywhere in the add-in), so its recording is checked without
+    it, and its height and stories wait with the reason naming the finished markers: never passed on the scene's
+    word for a fact Revit can't send."""
+    from design_checker.check import check_description
+    from model_measurement.stops import stop
+    scene = SCENES["07_spot_grades_on_a_slope"]
+    assert c.facts(scene)["grade_is"] == "finished" and "grade_is" not in c.facts(scene, "revit")
+    rec = c.recordings()["revit"]["07_spot_grades_on_a_slope"]
+    doc = rec["steps"][c.STEPS[0]]
+    rows = {i["id"]: i for i in check_description(doc, c.facts(scene, "revit"))["view"]["items"]}
+    assert rows["R-1b.height"]["status"] == "needs_review"
+    assert rows["R-1b.height"]["reason"] == stop("spots_not_finished")
+    assert c.conformance(scene, doc, rec["ids"], c.STEPS[0], "revit") == []
+    # the same recording with the reference's facts and rows: what the suite would wrongly have passed
+    assert c.verdicts(doc, c.facts(scene))["R-1b.height"] == "complies"
+    plain = copy.deepcopy(scene)
+    plain.pop("by_host")
+    assert "verdict R-1b.height: needs_review, expected complies" in c.conformance(plain, doc, rec["ids"], c.STEPS[0],
+                                                                                    "revit")
+
+
+def test_a_hosts_own_rows_only_where_it_cant_state_a_fact_the_scene_states():
+    """by_host can't be a way round a host that gets a verdict wrong: rows for a host that can state every fact
+    the scene states are a failure of their own."""
+    scene = copy.deepcopy(SCENES["07_spot_grades_on_a_slope"])
+    assert c.by_host_problems(scene) == []
+    scene["by_host"]["rhino3dm"] = {"R-1b.height": "needs_review"}
+    assert c.by_host_problems(scene) == [
+        "07_spot_grades_on_a_slope: by_host rows for rhino3dm, which can state every fact the scene states"]
+    unstated = copy.deepcopy(SCENES["07_spot_grades_on_a_slope"])
+    unstated.pop("facts")
+    assert c.by_host_problems(unstated) == [
+        "07_spot_grades_on_a_slope: by_host rows for revit, which can state every fact the scene states"]
+    kinder = copy.deepcopy(SCENES["07_spot_grades_on_a_slope"])
+    kinder["by_host"]["revit"]["R-1b.front_yard"] = "complies"
+    assert c.by_host_problems(kinder) == [
+        "07_spot_grades_on_a_slope: by_host row R-1b.front_yard for revit is complies, kinder than a fact left out can "
+        "make it"]
+    rec = c.recordings()["revit"]["07_spot_grades_on_a_slope"]
+    assert any("by_host rows for rhino3dm" in d for d in
+               c.conformance(scene, rec["steps"][c.STEPS[0]], rec["ids"], c.STEPS[0], "revit"))
+
+
+def test_the_facts_revit_cannot_send_are_those_the_add_in_never_writes():
+    """UNSENDABLE is read from the add-in: Revit's facts never name grade_is. If the add-in learns to send it, this
+    fails and the list (and scene 07's Revit rows) change with it."""
+    src = c.REPO / "apps" / "revit_addin" / "src"
+    text = "\n".join(p.read_text(encoding="utf-8") for p in src.rglob("*.cs"))
+    assert text, src
+    for key in c.UNSENDABLE["revit"]:
+        assert key not in text, key
+
+
+def test_the_revit_readers_own_tests_count_as_revit():
+    """Round 3: the Revit reader's C# tests record as revit_fake and revit_fake_turned (ConformanceTests.cs) and
+    draw from scene_data.py; both are checked as Revit, never with scene 07's grade_is, which the add-in can't send."""
+    import subprocess
+    import sys
+    scene = SCENES["07_spot_grades_on_a_slope"]
+    for host in ("revit", "revit_fake", "revit_fake_turned"):
+        assert "grade_is" not in c.facts(scene, host)
+        assert c.expected_verdicts(scene, c.STEPS[0], host=host)["R-1b.height"] == "needs_review"
+    assert c.expected_verdicts(scene, c.STEPS[0], host="rhino3dm")["R-1b.height"] == "complies"
+    script = c.REPO / "apps" / "revit_addin" / "tests" / "Gordium.Revit.Reading.Tests" / "scene_data.py"
+    lines = subprocess.run([sys.executable, str(script)], capture_output=True, encoding="utf-8", check=True).stdout
+    drawn = {d["name"]: d for d in map(json.loads, lines.splitlines())}["07_spot_grades_on_a_slope"]
+    assert "grade_is" not in drawn["facts"]
+    assert drawn["steps"][c.STEPS[0]]["verdicts"]["R-1b.height"] == "needs_review"
+

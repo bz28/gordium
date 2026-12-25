@@ -164,7 +164,7 @@ public sealed class FailLetterTests
             Assert.True(m.Views!.Work.Fails.SetEquals(rules), $"{name}: {string.Join(", ", rules)} vs {string.Join(", ", m.Views.Work.Fails)}");
             Assert.All(letter, f => Assert.All(f.Rows, r => Assert.Equal(Verdict.DoesNotComply, r.Verdict)));
             if (m.Views.Work.Fails.Count > 0)
-                Assert.StartsWith(m.Views.Work.Fails.Count == 1 ? "1 fail" : $"{m.Views.Work.Fails.Count} fail", CalmPane.Verdict(m, At, jobs: true).Line, StringComparison.Ordinal);
+                Assert.StartsWith(m.Views.Work.Fails.Count == 1 ? "1 rule fails" : $"{m.Views.Work.Fails.Count} rules fail", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);
             failing += letter.Count;
         }
         Assert.True(failing > 0, "no real answer with a fail");
@@ -287,24 +287,28 @@ public sealed class FailLetterTests
 
     // ---- the one-line verdict --------------------------------------------------------------------------------
 
-    /// <summary>Ben, 2026-12-20: "✕ Does not comply · 2 fail · 227 to do · 8 not checked", one line, its title then its
-    /// counts: "N to do" the Needs input and Architect review buttons added, and what isn't checked always said.</summary>
+    /// <summary>Ben, 2026-12-20: the verdict on one line, its title then its counts; GOD-121: each count the button's, in
+    /// rules ("Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet"), and what
+    /// isn't checked always said.</summary>
     [Fact]
-    public void The_verdict_is_one_line_its_to_do_the_two_buttons_added_and_its_not_checked_always_said()
+    public void The_verdict_is_one_line_its_counts_the_buttons_and_its_not_checked_always_said()
     {
         foreach (var (name, m) in Real())
         {
-            var verdict = CalmPane.Verdict(m, At, jobs: true);
+            var verdict = CalmPane.Verdict(m, At);
             var line = CalmPane.OneLine(verdict, CalmPane.Showing(m, verdict));
             Assert.StartsWith(verdict.Title + " · ", line, StringComparison.Ordinal);
             Assert.DoesNotContain("\n", line, StringComparison.Ordinal);
             var work = m.Views!.Work;
-            var jobs = PaneJobs.Of(m.Views).Counts;
-            if (work.Told && jobs.ToDo > 0)
-                Assert.Contains($" · {PaneTree.JobCount(PaneFilter.NeedsInput, jobs) + PaneTree.JobCount(PaneFilter.Review, jobs)} to do", line, StringComparison.Ordinal);
+            var buttons = PaneTree.Buttons(work);
+            if (work.Told && buttons.NeedsYou > 0)
+                Assert.Matches($@" ({buttons.NeedsYou}|{RuleCounts.RulesWords(buttons.NeedsYou)}) needs? input", line);
+            if (work.Told && buttons.ByHand > 0)
+                Assert.Matches($@" ({buttons.ByHand}|{RuleCounts.RulesWords(buttons.ByHand)}) for architect review", line);
+            Assert.DoesNotContain(" to do", line, StringComparison.Ordinal);
             var notChecked = work.NotChecked.Count - work.NotCheckedBooks.Count;
             if (notChecked > 0)
-                Assert.Contains($" · {notChecked} not checked", line, StringComparison.Ordinal);
+                Assert.Contains($"{notChecked} not checked yet", line, StringComparison.Ordinal);
             foreach (var book in work.NotCheckedBooks)
                 Assert.Contains(book, line, StringComparison.Ordinal);
             // never Complies while anything is open, unchecked or left out
@@ -312,10 +316,10 @@ public sealed class FailLetterTests
                 Assert.DoesNotContain(CalmPane.ComplyTitle, line, StringComparison.Ordinal);
             Output($"{name}: {line}");
         }
-        Assert.Equal("Does not comply · 2 fail · 227 to do · 8 not checked",
-                     CalmPane.OneLine(new PaneVerdict(CalmPane.DoesNotComply, "2 fail · 227 to do · 8 not checked", PanelStatus.Fails)));
-        Assert.Equal("Needs review · 1 to do · Showing zoning only",
-                     CalmPane.OneLine(new PaneVerdict(CalmPane.NeedsReview, "1 to do", PanelStatus.Review), CalmPane.ShowingZoningOnly));
+        Assert.Equal("Does not comply · 2 rules fail · 253 need input · 253 for architect review",
+                     CalmPane.OneLine(new PaneVerdict(CalmPane.DoesNotComply, "2 rules fail · 253 need input · 253 for architect review", PanelStatus.Fails)));
+        Assert.Equal("Needs review · 1 rule needs input · Showing zoning only",
+                     CalmPane.OneLine(new PaneVerdict(CalmPane.NeedsReview, "1 rule needs input", PanelStatus.Review), CalmPane.ShowingZoningOnly));
         Assert.Equal("Needs review", CalmPane.OneLine(new PaneVerdict(CalmPane.NeedsReview, "", PanelStatus.Review)));
     }
 
@@ -326,9 +330,10 @@ public sealed class FailLetterTests
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string>(), new HashSet<string> { "n1", "n2", "n3" },
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
         Assert.True(work.Open > 0);
-        Assert.Equal("3 not checked", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }));
-        Assert.Equal("1 fail · 4 to do · 3 not checked",
-                     PaneJobs.Line(work with { Fails = new HashSet<string> { "f" } }, JobCounts.Zero with { Fail = 1, Questions = 1, Review = 3, Pass = 11 }));
+        Assert.Equal("3 rules not checked yet", CalmPane.CountLine(work));
+        Assert.Equal("1 rule fails · 1 needs input · 2 for architect review · 3 not checked yet",
+                     CalmPane.CountLine(work with { Fails = new HashSet<string> { "f" }, FromYou = new HashSet<string> { "q" },
+                                                    ByHand = new HashSet<string> { "r1", "r2" } }));
     }
 
     // ---- the foot --------------------------------------------------------------------------------------------
