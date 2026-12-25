@@ -18,7 +18,12 @@ public sealed record ReadResult(JsonObject Site, string? PhaseChecked, IReadOnly
 
 /// <summary>A model the reader won't describe (a grade marker with no place, the terrain asked for): no
 /// description, so no verdicts, never a guess.</summary>
-public sealed class ReadRefusedException(string message) : Exception(message);
+public sealed class ReadRefusedException(string message) : Exception(message)
+{
+    /// <summary>What the pane's card says to do (CheckFailures.Refused), or null: "Fix what it says, then run the check
+    /// again", the message naming what to change in the model. Set where there is nothing in the model to fix.</summary>
+    public string? Next { get; init; }
+}
 
 /// <summary>
 /// The Revit reader: a model (<see cref="RevitModel"/>, filled from the Revit API by the Revit layer) turned into
@@ -413,20 +418,25 @@ public static class SiteReader
                 continue;
             }
             var shared = model.InternalToShared.Apply(at);
-            // advice only where moving the marker helps: off the ground, or where two grounds lie; else the reason alone
+            // each reason with what to do about it (skeptic on the card's words, 2026-12-25: every one says it)
             var advice = two ? ": demolish the ground that isn't finished, or make the pad a subdivision of the terrain (Toposolid, Subdivide)"
-                : why is not null && why.StartsWith("no ground is drawn", StringComparison.Ordinal)
-                    ? ": move it onto the Toposolid, or delete it" : "";
-            refused.Add(($"{why ?? "the ground there isn't known"}{advice}",
-                         string.Create(CultureInfo.InvariantCulture, $"({shared.X:0.##}, {shared.Y:0.##}) [{id}]")));
+                : why is null ? ""
+                : why.StartsWith("no ground is drawn", StringComparison.Ordinal) ? ": move it onto the Toposolid, or delete it"
+                : why.StartsWith("a coordination model", StringComparison.Ordinal) ? ": unload the coordination model (Manage Links), then check"
+                : why.StartsWith("the linked model", StringComparison.Ordinal) ? ": move the marker clear of the link, or unload the link (Manage Links), then check"
+                : ": send the details to support";
+            var number = NotAStairReadings.RevitId(id) is { } n ? $"element id {n.ToString(CultureInfo.InvariantCulture)}" : id;
+            refused.Add(($"{why ?? "the ground there isn't known: send the details to support"}{advice}",
+                         string.Create(CultureInfo.InvariantCulture, $"({shared.X:0.##}, {shared.Y:0.##}; {number})")));
         }
         if (refused.Count > 0)      // each reason once, with the markers it holds for (a reason of the whole model once)
             throw new ReadRefusedException(
-                "a grade marker's height is always the ground's under it, never the marker's own (a marker copied or moved " +
-                "keeps the height it was placed at), and here the ground isn't known: " +
+                $"{(refused.Count == 1 ? "a grade marker stands" : $"{refused.Count} grade markers stand")} where the ground's height isn't known: " +
                 string.Join("; ", refused.GroupBy(r => r.Why).Select(g =>
-                    $"{(g.Count() == 1 ? "the grade marker at " : $"the {g.Count()} grade markers at ")}{string.Join(", ", g.Select(r => r.Where))} " +
-                    $"(ft, shared coordinates): {g.Key}")));
+                    $"{(g.Count() == 1 ? "the one at " : $"the {g.Count()} at ")}{string.Join(", ", g.Select(r => r.Where))} " +
+                    $"(ft, shared coordinates): {g.Key}")) +
+                ". Each marker's height is read from the ground under it, never its own (a marker copied or moved keeps the " +
+                "height it was placed at)");
         return points;
     }
 

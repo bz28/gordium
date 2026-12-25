@@ -347,8 +347,10 @@ def _box(x0, y0, x1, y1, z0, z1) -> list:
     return [{"points": [[x, y, z0] for x, y in ring], "holes": []}, {"points": [[x, y, z1] for x, y in ring], "holes": []}, *sides]
 
 
+@pytest.mark.parametrize("toposolid", [False, True], ids=["no ground drawn", "the build's Toposolid"])
 @pytest.mark.parametrize("reading", ["the box", "the Revit parts"])
-def test_the_106_design_checked_by_the_real_worker_differs_from_the_architects_only_where_expected(tmp_path, reading):
+def test_the_106_design_checked_by_the_real_worker_differs_from_the_architects_only_where_expected(tmp_path, reading,
+                                                                                                    toposolid):
     # the spreadsheet's box as a host reads it (the Rhino reading of the same design), and as the Revit build's parts
     # (four walls and the roof slab, one building each), with the facts the eval's Project Information marks state
     # and the build's spot grades
@@ -363,6 +365,11 @@ def test_the_106_design_checked_by_the_real_worker_differs_from_the_architects_o
     marks = marks_tool.check_request(load(SITE, "eval_marks.yaml"), "m")["marks"]
     grade_from = dict(GROUND_WORDS)[marks["Gordium: Ground from"]]
     assert grade_from == "finished_spots"
+    if toposolid:     # the build's Toposolid, as the reader sends it (live eval 2026-12-25): left out, touching
+        topo = build(SITE)["toposolid"]["points"]
+        site["left_out"] = [*(site.get("left_out") or []), {
+            "id": "toposolid", "layer": "Toposolid", "could_be_building": True, "touching": True, "ground_like": False,
+            "context": False, "outline": [[p[0], p[1]] for p in topo]}]
     facts = {"jurisdiction": "regulations/jurisdictions/new_york/ithaca_city", "zone": marks["Gordium: Zone"],
              "use": marks["Gordium: Use"], "lot_surveyed": marks["Gordium: Lot surveyed"],
              "corner_lot": marks["Gordium: Corner lot"], "grade_from": grade_from,
@@ -371,13 +378,22 @@ def test_the_106_design_checked_by_the_real_worker_differs_from_the_architects_o
     done = _answer(site, facts)
     (tmp_path / "f.json").write_text(json.dumps(done), encoding="utf-8")
     finished = compare.compare_106(compare.result_of(tmp_path / "f.json"))
+    rows = {r["row"]: r["gordium"] for r in finished["rows"]}
+    waits = ["Maximum height", "Maximum stories", "Minimum front yard (offset)", "Minimum left side yard (offset)",
+             "Minimum right side yard (offset)", "Minimum rear yard (offset)"]
+    if toposolid:     # Revit's case: the left-out Toposolid keeps those rows in review, each an expected difference
+        assert finished["ok"], finished["summary"]
+        assert finished["summary"]["same"] == 4, finished["summary"]
+        assert sorted(finished["summary"]["expected_differences"]) == sorted(waits + ["Minimum parking"])
+        assert all(rows[w] == "needs_review" for w in waits)
+        return
+    # with nothing left out: the stated 3 stands within the 1 to 5 the walls allow, as the architect's statement, and
+    # height, stories and the yards comply, as the architects' rows do: only parking differs
     assert finished["ok"], finished["summary"]
-    # the stated 3 stands within the 1 to 5 the walls allow, as the architect's statement, and height and stories
-    # comply: only parking differs, as expected
     assert finished["summary"]["same"] == 10, finished["summary"]
     assert sorted(finished["summary"]["expected_differences"]) == ["Minimum parking"]
-    rows = {r["row"]: r["gordium"] for r in finished["rows"]}
     assert rows["Maximum height"] == rows["Maximum stories"] == "complies"
+    assert all(rows[w] == "complies" for w in waits)
     # GOD-206 kept: the same markers read as plain Spot grades (the ground as it is, not stated finished) never pass
     plain = _answer({**site, "grade": {**site["grade"], "source": "spot"}}, {**facts, "grade_from": "spot"})
     (tmp_path / "a.json").write_text(json.dumps(plain), encoding="utf-8")

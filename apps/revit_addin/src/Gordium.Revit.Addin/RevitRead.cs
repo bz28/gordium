@@ -125,8 +125,9 @@ internal static class RevitRead
             if (points.All(p => t.OfPoint(p.Position).DistanceTo(p.SharedPosition) < 1e-6))
                 return T(t);
         throw new ReadRefusedException(
-            "Revit's shared coordinates couldn't be told apart from its internal ones (the survey point and the project " +
-            "base point don't agree with either way of the project location's transform): no description is sent");
+            "Gordium couldn't work out the model's shared coordinates: the survey point and the project base point don't " +
+            "agree with the project's location (Manage, Location), so nothing was sent")
+        { Next = "Check the survey point, the project base point and the project's location; if they look right, send the details to support." };
     }
 
     internal static IReadOnlyList<OptionSet> OptionSets(Document doc)
