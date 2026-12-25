@@ -183,9 +183,13 @@ public sealed class AnswerInPlaceTests
     {
         string Addin(string file) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file)).Replace("\r\n", "\n", StringComparison.Ordinal);
         var setup = Addin("SetupControls.cs");
+        // a switch drawn again in the click, and More facts' rows' switch, whose tap shows in place first (GOD-52): the
+        // same choose and forget either way
         Assert.Contains("""
+        if (!inPlace && YesNoSwitchState.Fits(choices))
+            return YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark));
         return YesNoSwitchState.Fits(choices)
-            ? YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark))
+            ? YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => Tapped(() => ChooseFrom(c, f.Mark, v)), c => Tapped(() => ForgetFrom(c, f.Mark)),
 """, setup, StringComparison.Ordinal);
         var results = Addin("ResultsList.cs");
         Assert.Contains("""
@@ -193,13 +197,13 @@ public sealed class AnswerInPlaceTests
                 ? YesNoSwitch.Answer(name, f.Choices, chosen, held, Choose, Forget)
 """, results, StringComparison.Ordinal);
         var yesNo = Addin("YesNoSwitch.cs");
-        Assert.Contains("var frame = Make(name, YesNoSwitchState.Sides(choices), chosen, held, choose, forget, stretch: false);", yesNo, StringComparison.Ordinal);
+        Assert.Contains("var (frame, set) = Built(name, YesNoSwitchState.Sides(choices), chosen, held, choose, forget, stretch: false, current, Changed);", yesNo, StringComparison.Ordinal);
         Assert.Contains("var canUndo = YesNoSwitchState.CanUndo(chosen, held);", yesNo, StringComparison.Ordinal);
         Assert.Contains("Visibility = canUndo ? W.Visibility.Visible : W.Visibility.Hidden,", yesNo, StringComparison.Ordinal);
         Assert.Contains("            if (!canUndo)\n                return;", yesNo, StringComparison.Ordinal);
         Assert.Contains("            forget(side);", yesNo, StringComparison.Ordinal);
         // the arrow only forgets: it never chooses
-        var arrow = yesNo[yesNo.IndexOf("var canUndo = YesNoSwitchState.CanUndo(chosen, held);", StringComparison.Ordinal)..yesNo.IndexOf("row.Children.Add(frame);", StringComparison.Ordinal)];
+        var arrow = yesNo[yesNo.IndexOf("undo.Click += (_, _) =>", StringComparison.Ordinal)..yesNo.IndexOf("row.Children.Add(frame);", StringComparison.Ordinal)];
         Assert.DoesNotContain("choose(", arrow, StringComparison.Ordinal);
         foreach (var file in Directory.GetFiles(Path.Combine(Env.Repo, "apps", "revit_addin", "src"), "*.cs", SearchOption.AllDirectories))
         {
