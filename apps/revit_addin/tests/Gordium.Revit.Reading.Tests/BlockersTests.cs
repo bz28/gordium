@@ -81,8 +81,8 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
             PaneTree.Choose(o, f);
             Assert.Empty(Lay(m, o).OfType<BlockerEntry>());
         }
-        // the counts and the jobs, the same as the checker's own (nothing here counts a blocker)
-        Assert.Equal(PaneJobs.Of(v).Counts, Assert.IsType<FilterBarEntry>(tree[0]).Jobs);
+        // the counts, the rules' (GOD-121: nothing here counts a blocker)
+        Assert.Equal(PaneTree.Buttons(v.Work), Assert.IsType<FilterBarEntry>(tree[0]).Counts);
         // a row waiting on it alone says "Gordium can't measure this yet", never "Your fix"
         var jobs = PaneJobs.Of(v);
         Assert.All(limit.Waiting.Where(r => PaneTree.AskOf(jobs, r.Id) == Job.Fix), r => Assert.Contains(r.Id, jobs.GordiumFix));
