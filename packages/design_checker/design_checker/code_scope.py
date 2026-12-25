@@ -1063,13 +1063,16 @@ REFUSED = "refused"           # stories_connected_ask: a tick stated but not tak
 # levels aren't offered here: they count one more story than they hold (levels_with_rooms), and the card says them
 STORIES_CONNECTED_WAITS = "stories an exit stairway may connect not worked out yet: {what}"
 NO_BASEMENTS_TICK, NO_ATTICS_TICK = "Gordium: This house has no basements", "Gordium: This house has no habitable attics"
-STORIES_CONNECTED_ASKS = {
-    "building.stories_above_grade_plane": f"state the stories above grade plane, and tick {NO_BASEMENTS_TICK} (a cellar "
-                                          f"counts as one) and {NO_ATTICS_TICK} Yes on Project Information, unless "
-                                          "already ticked, if the building has none",
-    "has_none: basement": f"tick {NO_BASEMENTS_TICK} Yes on Project Information if the building has none (a cellar counts "
-                          f"as one), and {NO_ATTICS_TICK} too unless already ticked",
-    "has_none: habitable_attic": f"tick {NO_ATTICS_TICK} Yes on Project Information if the building has none",
+STORIES_CONNECTED_ASKS = {      # each condition first, said of every tick it asks (a wrong "no attics" tick would leave
+    # a story out of the count: wording review round 2)
+    "building.stories_above_grade_plane": "state the stories above grade plane, and if the building has no basement (a "
+                                          f"cellar counts as one) and no habitable attic, tick {NO_BASEMENTS_TICK} and "
+                                          f"{NO_ATTICS_TICK} Yes on Project Information, unless already ticked",
+    "has_none: basement": "if the building has no basement (a cellar counts as one), tick "
+                          f"{NO_BASEMENTS_TICK} Yes on Project Information, and if it has no habitable attic, "
+                          f"{NO_ATTICS_TICK} too, unless already ticked",
+    "has_none: habitable_attic": f"if the building has no habitable attic, tick {NO_ATTICS_TICK} Yes on Project "
+                                 "Information",
 }
 
 

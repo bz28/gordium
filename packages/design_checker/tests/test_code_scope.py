@@ -952,7 +952,7 @@ def test_a_floor_below_the_way_in_is_said_and_no_basements_is_refused_with_why()
 @pytest.mark.parametrize("values, asked", [
     ({}, ["state the stories above grade plane", "no basements", "no habitable attics"]),
     ({"stories_above_grade_plane": 3, "stories_connected_ask": "has_none: basement"},
-     ["tick Gordium: This house has no basements Yes", "no habitable attics too"]),
+     ["tick Gordium: This house has no basements Yes", "if it has no habitable attic, Gordium: This house has no habitable attics too"]),
     ({"stories_above_grade_plane": 3, "stories_connected_ask": "has_none: habitable_attic"},
      ["tick Gordium: This house has no habitable attics Yes"]),
 ])
@@ -964,6 +964,9 @@ def test_the_stair_story_count_names_what_it_still_waits_on_as_its_card_asks(val
     from design_checker import each_part
     told = each_part._told(values)
     assert all(a in told["stories_connected_most"] for a in asked), told
+    # each tick asked under its condition, said before it (wording review round 2: the attics' had none)
+    said = told["stories_connected_most"]
+    assert said.index("if the building has no") < said.index("This house has no"), said
     assert "Not a story" not in told["stories_connected_most"]
     if values.get("stories_connected_ask") == "has_none: habitable_attic":
         assert "basements" not in told["stories_connected_most"]          # ticked and taken: never asked again
