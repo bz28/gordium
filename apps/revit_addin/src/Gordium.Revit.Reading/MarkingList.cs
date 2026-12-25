@@ -348,7 +348,7 @@ public static class MarkingList
         var proposal = t.Found is not null && t.Conflicts.Count == 0 && t.Blockers.Count == 0
             ? $" Gordium found {t.Found}: tick Yes if the house has none (Gordium never ticks it for you)."
             : t.Found is not null && t.Conflicts.Count == 0
-                ? $" Gordium found {t.Found}, but doesn't propose it while {Count(t.Blockers.Count)} could hide one: " +
+                ? $" Gordium found {t.Found}, but doesn't suggest ticking Yes while {Count(t.Blockers.Count)} could hide one: " +
                   string.Join("; ", t.Blockers) + "."
                 : "";
         return t.Ticked is false

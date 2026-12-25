@@ -601,7 +601,7 @@ get no tick (`rooms: []` is a house not drawn; a missed escape opening or door c
   reading of none for those ticks either (`NoneReadings.Takeable`: never a reading the add-in would hold back). An
   element its own family's geometry clears (nothing solid, too small to stand on), one nested in a window or door, and
   a grade marker still clear every kind. On those ticks a line whose name only suggests no stair says that confirming
-  it isn't a stair settles the stairs, not them (`StairReader.BlockersFor`), never a fix that can't work there.
+  it isn't a stair settles the stairs, not them, so Gordium can't tell there's none of that kind (`StairReader.BlockersFor`), never a fix that can't work there.
 
 **A later check (review round 1):** a "no basements" tick on a house that draws a level of rooms below the
 ground is caught only where the ground outside is read (`ground_outside`, from a Toposolid stated to be the finished
@@ -611,8 +611,10 @@ is below it. With no ground read it still compares nothing.
 The marking list (built by Mark for egress from the model with its inside read, `RevitInterior.Model`, so its ticks
 are the reader's own) shows a line per tick: sent; not sent and why; or not set, with what the reader found as a proposal
 ("Gordium found no Ramp elements in the model: tick Yes if the house has none"), never sent without the tick. A tick
-something could be hidden from is not proposed: the line says what could hide one, as the Setup form offers no
-reading for it (`NoneReadings.Takeable`; GOD-231). Every
+that something drawn contradicts, or that something could hide, is never proposed, by the same rule the Setup form
+uses (`NoneReadings.Takeable`; GOD-231); where the reader found something, the line says what could hide one instead
+("Gordium found no Ramp elements in the model, but doesn't suggest ticking Yes while 1 thing could hide one: ...").
+Every
 tick's reading is kept in the evidence (`evidence.has_none`).
 
 ## 5. Sending it: the worker takes an `interior`
