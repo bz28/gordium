@@ -305,6 +305,7 @@ python apps\revit_addin\tools\evals\permit_model_eval.py extract 365_connecticut
 ```
 
 Then the same for `after_setup`. Things to know:
+- The check's answer is read from the file its `check_project` line names (`answer_file`): the full answer is kept for the last 5 checks only, so extract each pass before checking five more. The log starts afresh past 64 MB (the file before it is `results.previous.jsonl`); an offset taken before that is read on from the previous file.
 - Revit raises its Idling event, where the add-in reads request files, only after something happens on screen. A request can sit untaken on the Home screen until the window gets a mouse-move message.
 - The upgrade notices above must be answered (Close, then OK).
 - The `*_check_*.json` files are the small request inputs (150 to 520 bytes, which a file listing rounds to "0 KB" or "1 KB"). The results are in the trial log, and every grade comes from the requests recorded here, replayed in the repo.
