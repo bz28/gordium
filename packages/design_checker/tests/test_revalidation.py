@@ -812,3 +812,16 @@ def test_the_revit_tests_and_renders_feed_the_pane_the_words_egress_says():
                  "apps/revit_addin/tools/pane_renders/Program.cs"):
         text = (REPO / path).read_text(encoding="utf-8")
         assert all(f'"{w}"' in text for w in words), path
+
+
+def test_a_law_being_re_validated_keeps_its_books_own_title_never_its_file_name(monkeypatch, tmp_path, house, worker):
+    """GOD-213 (#657's live check: "– Hidden  gov.ny.building.2025.pdf: not checked"): a law whose rules didn't run has
+    no documents from its certificate; its book is still listed by its sources.yaml title, never its file name."""
+    disk = _Disk(monkeypatch, tmp_path)
+    titles = {d["file"]: d["title"] for d in yaml.safe_load(
+        (disk.folder / "1_source_documents/sources.yaml").read_text(encoding="utf-8"))["documents"]}
+    during = check_site(_site(), dict(FACTS), interior=house)
+    assert [i["name"] for i in _mine(during)] == ["Egress rules: being re-validated"]
+    mine = [d for d in during["view"]["contents"] if d["key"] == RESIDENTIAL]
+    assert mine and all(d["document"] == titles[d["file"]] != d["file"] for d in mine), mine
+    disk.go.set()

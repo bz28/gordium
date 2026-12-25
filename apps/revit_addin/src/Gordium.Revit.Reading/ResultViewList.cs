@@ -1093,6 +1093,7 @@ public static class ResultViewList
         NoFailsEntry n => (n.Stale ? "Last check: " : "") + n.Words,
         OverlineEntry o => o.Words,
         HiddenBookEntry { ZoningOff: true } z => (z.Stale ? "Last check: " : "") + z.Words,
+        HiddenBookEntry { LawDown: true } d => (d.Stale ? "Last check: " : "") + d.Words,
         HiddenBookEntry h => (h.Stale ? "Last check: " : "") + "Hidden by the filter: " + h.Words,
 
         _ => null,

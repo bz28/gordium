@@ -2259,6 +2259,25 @@ internal static class Program
                                   && !said.Contains(CodeBookRun.RulesNotUsed, StringComparison.Ordinal),
                                   $"{scene}: the line under the verdict says what to do ({said})");
                         });
+                        // GOD-213 (#657's live check: "– Hidden  gov.ny.building.2025.pdf: not checked"): under a filter,
+                        // the book whose law didn't run is one "Not checked" line saying why, by its own name, never "Hidden"
+                        Step(make(theme, []), scene.Replace("_apartment", "_filtered_apartment", StringComparison.Ordinal), 900, dark, p =>
+                        {
+                            p.Show(title, when, model, Labels(answer), coverage: line);
+                            Settle(p.View);
+                            if (!p.IsOpen(PaneTree.FilterKey(PaneFilter.Pass)))
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.Pass));
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var bc = list.Items.OfType<HiddenBookItem>().Where(h => h.Entry.LawDown).ToList();
+                            var chips = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Console.WriteLine($"{scene} filtered: {string.Join(" | ", bc.Select(h => h.Entry.Words))}");
+                            Check(bc.Count == 1 && bc[0].Entry.Book == "BCNYS" && bc[0].Entry.Words == $"BCNYS: not checked · {down}",
+                                  $"{scene} filtered: the down book's one line says it isn't checked and why ({string.Join(" | ", bc.Select(h => h.Entry.Words))})");
+                            Check(chips.Contains(PaneTree.NotCheckedMark + " " + FailLetter.NotCheckedChip) && chips.Contains($"BCNYS · {down}")
+                                  && !chips.Any(c => c.Contains(".pdf", StringComparison.Ordinal)),
+                                  $"{scene} filtered: its chip says Not checked, and no book is named by its file");
+                        });
                     }
                     // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
                     // review, and the pane asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared

@@ -252,6 +252,13 @@ public sealed class FailLetterTests
         // a book never checked says so, never "no fails" (review round 2)
         Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Pass, 0));
         Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0));
+        // a book whose law didn't run says why (GOD-213), else that its law didn't run; a book partly checked as before
+        Assert.Equal("BCNYS: not checked · its rules are being re-validated", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0, 0, 1, "its rules are being re-validated"));
+        Assert.Equal("BCNYS: not checked · its rules didn't run on this check", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0, 0, 1));
+        // drawn beside its "Not checked" chip, never said twice (wording review); any other line drawn as said
+        Assert.Equal("BCNYS · why", FailLetter.DrawnWords(new HiddenBookEntry("BCNYS", "BCNYS: not checked · why", false) { LawDown = true }));
+        Assert.Equal("BCNYS: not checked", FailLetter.DrawnWords(new HiddenBookEntry("BCNYS", "BCNYS: not checked", false)));
+        Assert.Equal("BCNYS: no fails · 3 rules under other filters · 1 law didn't run", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 0, 1, "why"));
         // a book partly checked says its rules not checked too: no filter shows them (review round 4)
         Assert.Equal("BCNYS: no fails · 3 rules under other filters · 40 not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 40));
         Assert.Equal("BCNYS: no fails · 3 rules under other filters · 1 law didn't run", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 0, 1));

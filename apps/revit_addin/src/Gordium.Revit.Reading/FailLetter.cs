@@ -78,10 +78,21 @@ public sealed record HiddenBookEntry(string Book, string Words, bool Stale) : Li
     /// <summary>Zoning while it is off (GOD-109, <see cref="ZoningSwitch"/>): said as its one plain line, never as a book
     /// "Hidden" by the filter (nothing of it was checked).</summary>
     public bool ZoningOff { get; init; }
+
+    /// <summary>Its law didn't run and nothing of it was checked (GOD-213): said "Not checked" with why, never "Hidden"
+    /// (the filter hides nothing of it).</summary>
+    public bool LawDown { get; init; }
 }
 
 public static class FailLetter
 {
+    /// <summary>Why a book's law didn't run where no line of it in the book says why (<see cref="PaneTree"/> finds
+    /// none of the book's rows in <see cref="RuleWork.LawsDownWhy"/>).</summary>
+    public const string LawDidntRun = "its rules didn't run on this check";
+
+    /// <summary>The chip of a book's line whose law didn't run and nothing of it was checked (GOD-213).</summary>
+    public const string NotCheckedChip = "Not checked";
+
     /// <summary>The letter each kind of code book's numbers carry when two books fail: the first of these words in a
     /// book's title, by its first letter ("Zoning" Z, "Building" B). The kinds of code book Gordium reads (the code books
     /// screen's, codes_in_force.py); a book of none of them is lettered by its place in the list (A, B, C…).</summary>
@@ -259,11 +270,20 @@ public static class FailLetter
 
     /// <summary>"City of Ithaca Zoning: no fails · 14 rules under other filters": a hidden book's grey line, its count the
     /// book's rules the filters count (the tree's, by rule), or "nothing checked here" where it has none.</summary>
-    public static string HiddenWords(string book, PaneFilter filter, int rules, int notChecked = 0, int lawsDown = 0) =>
-        // a book with no rule checked says only that (review round 2: "no fails" over a book never checked reassured);
-        // its rules not checked said too, no filter showing them (review round 4: "3 rules under other filters" over a
-        // book of 40 rules not checked read as clean)
-        rules == 0 ? $"{book}: not checked"
+    /// <summary>A grey line's words as drawn beside its chip: a book whose law didn't run says "BCNYS · why", its chip
+    /// saying "Not checked" (wording review of GOD-213: never "Not checked  BCNYS: not checked"); spoken, the whole words.</summary>
+    public static string DrawnWords(HiddenBookEntry entry) =>
+        (entry ?? throw new ArgumentNullException(nameof(entry))).LawDown && entry.Words.StartsWith(entry.Book + ": not checked", StringComparison.Ordinal)
+            ? entry.Book + entry.Words[(entry.Book + ": not checked").Length..]
+            : entry.Words;
+
+    public static string HiddenWords(string book, PaneFilter filter, int rules, int notChecked = 0, int lawsDown = 0,
+                                     string? downWhy = null) =>
+        // a book with no rule checked says only that (review round 2: "no fails" over a book never checked reassured),
+        // and why where its law didn't run (GOD-213: "not checked" alone while its rules were re-validated); its rules
+        // not checked said too, no filter showing them (review round 4: "3 rules under other filters" over a book of 40
+        // rules not checked read as clean)
+        rules == 0 ? $"{book}: not checked" + (lawsDown > 0 ? $" · {downWhy ?? LawDidntRun}" : "")
             : $"{book}: {NoneWords(filter)} · {RuleCounts.RulesWords(rules)} under other filters" + (notChecked > 0 ? $" · {notChecked} not checked" : "")
               + (lawsDown > 0 ? $" · {(lawsDown == 1 ? "1 law" : $"{lawsDown} laws")} didn't run" : "");
 }
