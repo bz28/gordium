@@ -90,16 +90,17 @@ RESTART = "{words}. None of the {title} rules was used in this check, so review 
 # why the law didn't run, in a few words, for the pane's line under the verdict ("Not checked: NY Building Code 2025
 # (egress didn't run: …)", Revit CodeBookRun.DownOf): what to do, where it isn't the rules that are wrong (live check
 # of #653: "its rules couldn't be used" read like a broken install, the restart hidden in the law's own row)
-REVALIDATING_DOWN = "its rules are being re-validated, run the check again in a few minutes"
+REVALIDATING_DOWN = "its rules are being re-validated; run the check again in a few minutes"
 
 
 def _down_of(restart: str) -> str:
     """The restart words as the pane's line under the verdict, inside its own brackets ("egress didn't run: ..."):
-    a comma for the colon and no brackets of their own. Raises if the words no longer read as expected."""
+    a semicolon for the colon (two clauses: never a comma splice, GOD-222) and no brackets of their own. Raises if the
+    words no longer read as expected."""
     lead, sep, rest = restart.partition(": close and reopen Revit (or Rhino)")
     if not sep:
         raise ValueError(f"restart words not as the pane line expects: {restart!r}")
-    return f"{lead}, close and reopen Revit or Rhino{rest}"
+    return f"{lead}; close and reopen Revit or Rhino{rest}"
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "

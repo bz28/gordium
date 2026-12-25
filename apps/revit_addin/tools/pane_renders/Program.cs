@@ -1652,6 +1652,71 @@ internal static class Program
                             Check(nos == 1, $"05b: the den, unticked by the architect, shows No; the office, ticked over its saved No, none ({nos})");
                         });
                     }
+                    // GOD-221: a bedroom whose facade wall isn't Room Bounding (not enclosed), and one only in a schedule: step 3
+                    // lists them first on a card of their own (never done, never a pass), its page names each with its level and
+                    // what to do, and the Sleeping rooms page says they aren't listed there (before: they vanished)
+                    {
+                        var twoStorey = God6Data.RoomsModel();
+                        var open = twoStorey with
+                        {
+                            Marked = [.. twoStorey.Marked.Select(e => e.UniqueId == "bed2" ? e with { Placement = RoomPlacement.NotEnclosed } : e),
+                                      new MarkedElement { UniqueId = "guest", BuiltInCategory = Marks.Rooms, Name = "Guest bedroom", Number = "206",
+                                                          LevelName = "Level 2", Placement = RoomPlacement.Unplaced, Instance = new Dictionary<Guid, MarkValue>() }],
+                        };
+                        var seen = new SetupDraft();
+                        seen.SeeRooms(SleepingRooms.Rows(open, seen));
+                        var screen = SetupScreen.Build(open, [], real, seen);
+                        Step(make(theme, []), "05u_setup_rooms_not_read_cards_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var cards = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ReviewTag)).ToList();
+                            var first = cards.Select(c => string.Join(" | ", FindAll<TextBlock>(c).Select(TextOf))).FirstOrDefault();
+                            Check(cards.Count > 1 && FindAll<TextBlock>(cards[0]).Any(t => TextOf(t) == RoomsNotRead.Name),
+                                  $"05u: the rooms Gordium can't read are step 3's first card ({first})");
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("2 rooms to review · 1 not enclosed · 1 not placed"), "05u: the card counts them to review, by why");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.SetTag)
+                                                                   && FindAll<TextBlock>(b).Any(t => TextOf(t) == RoomsNotRead.Name)),
+                                  "05u: never under ALL SET");
+                        });
+                        Step(make(theme, []), "05v_setup_rooms_not_read_page_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsNotRead.Key)]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("BR 2 (202) · Level 2") && said.Contains(RoomsNotRead.Line(RoomPlacement.NotEnclosed))
+                                  && said.Contains("Guest bedroom (206) · Level 2") && said.Contains(RoomsNotRead.Line(RoomPlacement.Unplaced)),
+                                  $"05v: each room by its name and level, with what to do ({string.Join(" | ", said)})");
+                            Check(FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string) == RoomsStep.ShowInModel),
+                                  "05v: Show in model in the foot");
+                            Check(!said.Any(t => t.Contains("All answered", StringComparison.Ordinal) || t.Contains("check by hand", StringComparison.OrdinalIgnoreCase)),
+                                  "05v: never \"All answered\", never \"check by hand\"");
+                        });
+                        Step(make(theme, []), "05w_setup_sleeping_rooms_not_read_note_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
+                            Settle(p.View);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.NotReadNoteTag) && TextOf(t) == RoomsNotRead.SleepingNote(2)),
+                                  "05w: the Sleeping rooms page says 2 rooms aren't listed, and why");
+                        });
+                        // every room one Gordium can't read: the Sleeping rooms page says so, never "No rooms are drawn yet"
+                        var allOpen = open with { Marked = [.. open.Marked.Select(e => e with { Placement = RoomPlacement.NotEnclosed })] };
+                        var noneSeen = new SetupDraft();
+                        var noneRead = SetupScreen.Build(allOpen, [], real, noneSeen);
+                        Step(make(theme, []), "05x_setup_sleeping_rooms_none_read_house", 700, dark, p =>
+                        {
+                            p.Setup(title, noneRead, noneSeen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.NotReadNoteTag)
+                                                                     && TextOf(t) == RoomsNotRead.SleepingNote(noneRead.RoomsNotRead.Count))
+                                  && !said.Any(t => t.StartsWith("No rooms are drawn yet", StringComparison.Ordinal) || t == "All answered")
+                                  && said.Contains(RoomsNotRead.NothingToAnswer)
+                                  && !FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string) == "Done"),
+                                  $"05x: every room unreadable: the note, never \"No rooms are drawn yet\", \"All answered\" or Done ({string.Join(" | ", said)})");
+                        });
+                    }
                     // the code books (GOD-21): each book Gordium checks ticked from the facts with its reason, the books in force
                     // it doesn't check yet listed apart in grey (Ben, 2026-12-19, replacing GOD-7's "only those it checks")
                     {
@@ -2244,8 +2309,8 @@ internal static class Program
                     // used" (Gordium's files changed after it started; its rules being re-validated)
                     foreach (var (scene, down) in new (string, string)[]
                              {
-                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them"),
-                                 ("46e_coverage_revalidating_apartment", "its rules are being re-validated, run the check again in a few minutes"),
+                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started; close and reopen Revit or Rhino to check with them"),
+                                 ("46e_coverage_revalidating_apartment", "its rules are being re-validated; run the check again in a few minutes"),
                              })
                     {
                         var answer = LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), [BuildingCode], down);
