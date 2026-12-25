@@ -3402,6 +3402,9 @@ def test_a_corridor_and_an_other_storys_door_say_the_words_the_storys_load_rests
         {"rests_on": {"story_occupant_load": count + "; " + words}},
         {"rests_on": {"story_occupant_load": two + "; " + words}}])
     assert shared["rests_on"]["moe_door_occupant_load"] == "; ".join([count, words, two]), shared
+    other = {"id": "t", "rests_on": {"moe_door_occupant_load": "X; Y"}}     # words no reading knows: still once
+    occupant_load._carry_words(other, "moe_door_occupant_load", [{"rests_on": {"story_occupant_load": "Y"}}])
+    assert other["rests_on"]["moe_door_occupant_load"] == "X; Y", other
     # below, by one way, and a level beside it (one story with the door's own): the largest group below and the
     # level beside always (review round 2)
     low_door = {"id": "u", "measures": {}, "not_measured": {},

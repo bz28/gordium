@@ -1232,8 +1232,8 @@ def _carry_words(part: dict, name: str, stories: list) -> None:
     # each reading once, never cut where its own words hold "; ": taken apart into the stories' readings (every
     # occupant-load reading a story's words can be, each alone), then said once (review rounds 1, 2 of GOD-203)
     known = [part_rules.question_words([t]) for t in STORY_READINGS]
-    have[name] = "; ".join(dict.fromkeys(r for v in ([have[name]] if have.get(name) else []) + said
-                                         for r in part_rules.readings_in(v, known)))
+    pieces = [r for v in ([have[name]] if have.get(name) else []) + said for r in part_rules.readings_in(v, known)]
+    have[name] = "; ".join(part_rules.said_once(pieces))     # (other words, learned from each other: round 3)
 
 
 def _others_through(corridors: list, doors: list, spaces: list, passages: list, names: dict) -> dict:
