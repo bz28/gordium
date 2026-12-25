@@ -283,6 +283,24 @@ ANYWHERE = object()      # an unreadable part that doesn't say where it is: it c
 UNREAD = "unread"
 
 
+# the parts of one kind a part with no `within` may be within, every one the measuring could find
+# ({"kind": "sleeping_room", "ids": [...]}: an escape opening whose room isn't known, the rooms beside it in its wall,
+# GOD-220): only those parts are never "none" for it; without it, or unreadable, it may be within any (ANYWHERE)
+MAY_BE_WITHIN = "may_be_within"
+
+
+def may_be_within(part, kind):
+    """The ids of the parts of `kind` the part, within none, may be within (MAY_BE_WITHIN), or None: not said, said
+    of another kind, or not readable (then it may be within any, never a narrowing on a guess)."""
+    got = part.get(MAY_BE_WITHIN) if isinstance(part, dict) and part.get("within") is None else None
+    if not isinstance(got, dict) or got.get("kind") != kind or not isinstance(got.get("ids"), list):
+        return None
+    ids = got["ids"]
+    if not all(isinstance(i, str) and i.strip() for i in ids):
+        return None
+    return set(ids)
+
+
 def _unread_words(part: dict, kind: str) -> str:
     """Why an unread part's rows need review: its own words, else that it wasn't read (never an empty reason)."""
     why = part.get(UNREAD)
@@ -565,7 +583,9 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
                 and everywhere.get(where) == 1:
             continue
         else:                            # nowhere, or an id two parts share: never dropped
-            doubtful.add(ANYWHERE)           # it could be any room's (a mistyped id): no room is "none"
+            # it could be any room's (a mistyped id), or one of those it stands beside (MAY_BE_WITHIN): never "none"
+            near = may_be_within(c, parent)
+            doubtful.update({ANYWHERE} if near is None else near)
             unsure = (c.get("more") or {}).get("room_unsure") if isinstance(c.get("more"), dict) else None
             out.append(_row(rule, "needs_review", c,
                             reason=f"{_words(kind)} {_name(c)} isn't within any {_words(parent)} that was read"

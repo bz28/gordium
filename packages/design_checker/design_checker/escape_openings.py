@@ -89,23 +89,29 @@ def _rests_on(part, story, theirs, mine) -> None:
     if said:
         _own_map(part, "rests_on")[mine] = said
 
-def _stray(parts, openings) -> bool:
-    """An opening that may be any room's, as rule_format.parts.rows reads it: one that can't be read (not a mapping,
-    no id, an id two parts share), or one within no part of a kind it may sit in (no `within`, a mistyped room, an id
-    two parts share); one within a part of another such kind (a basement) is that part's."""
+def _stray(parts, openings):
+    """The sleeping rooms an opening may be within that rule_format.parts.rows can't place: None where every opening is
+    placed; ANYWHERE where one may be any room's (one that can't be read: not a mapping, no id, an id two parts share;
+    or one within no part of a kind it may sit in: no `within`, a mistyped room, an id two parts share), else the ids
+    of the sleeping rooms its MAY_BE_WITHIN names (the rooms beside it in its wall, every one: GOD-220). One within a
+    part of another such kind (a basement) is that part's."""
     from rule_format import parts as part_rules
     ids = part_rules._ids(parts)
     kind_of = {p["id"]: k for k, given in parts.items() if isinstance(given, list)
                for p in given if isinstance(p, dict) and isinstance(p.get("id"), str)}
     may = part_rules.registry()[OPENINGS].get("within", [])
+    near = None
     for o in openings:
         if not (isinstance(o, dict) and isinstance(o.get("id"), str) and o["id"].strip() and ids.get(o["id"]) == 1
                 and isinstance(o.get("measures", {}), dict)):
-            return True
+            return part_rules.ANYWHERE
         where = o.get("within")
         if not isinstance(where, str) or ids.get(where) != 1 or kind_of.get(where) not in may:
-            return True
-    return False
+            these = part_rules.may_be_within(o, KIND)
+            if these is None:
+                return part_rules.ANYWHERE
+            near = (near or set()) | these
+    return near
 
 
 def _count(v) -> bool:
@@ -139,7 +145,7 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
             spaces.setdefault((s["id"], s["within"]), []).append(s)
     openings = parts.get(OPENINGS)
     doors = parts.get("means_of_egress_door")
-    stray = isinstance(openings, list) and _stray(parts, openings)
+    stray = _stray(parts, openings) if isinstance(openings, list) else None
     block = description.get("building") if isinstance(description, dict) else None
     separation = (_separation_check(rules), facts if isinstance(facts, dict) else block,
                   kinds if isinstance(kinds, dict) else {})
@@ -166,10 +172,11 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
         # the openings marked in it (none counted where the id is more than one room's: review round 1)
         if len(same) > 1:
             why["sleeping_room_escape_openings"] = WHY["room_id_shared"].format(name=name)
-        elif stray:
+        elif stray is part_rules.ANYWHERE or (stray is not None and pid in stray):
             # the host's words naming the rooms a window may be (GOD-202: its Revit room isn't the one beside it)
             said = [f"{o.get('name') or o.get('id')}: {o['more']['room_unsure']}" for o in openings
                     if isinstance(o, dict) and isinstance(o.get("more"), dict)
+                    and pid in (part_rules.may_be_within(o, KIND) or {pid})
                     and isinstance(o["more"].get("room_unsure"), str) and o["more"]["room_unsure"].strip()]
             why["sleeping_room_escape_openings"] = WHY["opening_stray"] + "".join(f" ({s})" for s in said)
         elif isinstance(openings, list):
@@ -319,8 +326,9 @@ def _compliance(parts, rooms: list, openings, rules) -> None:
     by_room, unread = {}, set()
     good, _, doubtful = part_rules._read(parts, OPENINGS, part_rules._ids(parts)) if isinstance(openings, list) \
         else ([], [], set())
-    anywhere = any(d is part_rules.ANYWHERE for d in doubtful) or _stray(parts, good or [])
-    unread = {d for d in doubtful if isinstance(d, str)}
+    stray = _stray(parts, good or [])
+    anywhere = any(d is part_rules.ANYWHERE for d in doubtful) or stray is part_rules.ANYWHERE
+    unread = {d for d in doubtful if isinstance(d, str)} | (stray if isinstance(stray, set) else set())
     for o in good or []:
         by_room.setdefault(o.get("within"), []).append(o)
     good_ids = {id(o) for o in good or []}

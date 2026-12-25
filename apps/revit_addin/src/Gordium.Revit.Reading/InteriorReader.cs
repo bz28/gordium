@@ -230,10 +230,12 @@ public static class InteriorReader
         {
             var marked = MarkReading.InDesign(model).ToDictionary(e => e.UniqueId, StringComparer.Ordinal);
             // the ground outside each window, only where a ground is drawn in the design checked (GroundReader)
+            // every room of the model read on the plan: only then can the rooms beside an opening be all of them
+            var outlines = roomsNotRead.Count == 0 ? Outlines(model) : null;
             var ground = GroundReader.Of(model) is { } grounds ? (grounds, UnknownSpaceList(model)) : ((GroundReader.Grounds, List<(EnclosedArea, string, List<P2>?)>)?)null;
             foreach (var o in MarkReading.Openings(model))
                 openings.Add(ReadOpening(model, records, marked[o.Id], o, notes, evidence, plans, ground,
-                                         room => marked.TryGetValue(room, out var m) ? RoomName(m) : room));
+                                         room => marked.TryGetValue(room, out var m) ? RoomName(m) : room, outlines));
         }
         if (openingsNotRead.Count == 0 && openings.Count == 0)
             openingsNotRead = ["No windows or doors are drawn: no escape opening is read (never read as a house with none)"];
@@ -1975,6 +1977,7 @@ public static class InteriorReader
         var reach = p.Thickness / 2 + GroundReader.Adjoin;
         int? side = null;
         var beside = new List<string>();
+        var seen = false;                        // Revit's room found beside it somewhere along it
         var ok = true;
         foreach (var a in new[] { lo + inset, (lo + hi) / 2, hi - inset })
         {
@@ -1988,7 +1991,12 @@ public static class InteriorReader
                     if (!OnLevel(r) || !In(r, q))
                         continue;
                     if (id == room)
+                    {
                         mineAt.Add(s);
+                        if (!seen)
+                            beside.Add(id);
+                        seen = true;
+                    }
                     else if (!beside.Contains(id))
                         beside.Add(id);
                 }
@@ -1997,19 +2005,135 @@ public static class InteriorReader
                 ok = false;
             side ??= mineAt.Count == 1 ? mineAt[0] : null;
         }
-        if (ok && beside.Count == 0)
+        var others = beside.Where(b => b != room).ToList();
+        if (ok && others.Count == 0)
             return true;
-        var others = string.Join(" and ", beside.Select(roomName));
-        unsure = beside.Count > 0
-            ? $"Revit puts it in {named}, but it stands beside {others} in its wall{(ok ? "" : $", not {named} along all of it")}: which room it is the escape opening of isn't known"
+        // the rooms in the order met along its wall: neither leaned towards where Revit's is among them (GOD-220: a
+        // partition meeting the wall within its width puts it beside both), Revit's pick said apart
+        unsure = others.Count > 0 && seen
+            ? $"it stands beside {string.Join(" and ", beside.Select(roomName))} in its wall (Revit puts it in {named}): which room it is the escape opening of isn't known"
+            : others.Count > 0
+            ? $"Revit puts it in {named}, but it stands beside {string.Join(" and ", others.Select(roomName))} in its wall: which room it is the escape opening of isn't known"
             : $"Revit puts it in {named}, but {named} isn't found on one side of its wall, the same side, at its middle and near each end (it is on neither side somewhere, or on both): which room it is the escape opening of isn't known";
         return false;
+    }
+
+    /// <summary>The area a room's outline (its <paramref name="outer"/> loop) shares with a convex quadrilateral
+    /// <paramref name="box"/> (sq ft): the loop clipped to it, edge by edge (Sutherland and Hodgman, whose result for a
+    /// concave loop may hold edges run there and back, which add no area).</summary>
+    internal static double Shared(IReadOnlyList<P2> outer, IReadOnlyList<P2> box)
+    {
+        var got = outer.ToList();
+        var turn = Math.Sign(Cross(box[0], box[1], box[2]));
+        for (var i = 0; i < box.Count && got.Count > 0; i++)
+        {
+            var (a, b) = (box[i], box[(i + 1) % box.Count]);
+            bool Inside(P2 q) => turn * Cross(a, b, q) >= 0;
+            var next = new List<P2>();
+            for (var j = 0; j < got.Count; j++)
+            {
+                var (c, d) = (got[j], got[(j + 1) % got.Count]);
+                if (Inside(c))
+                    next.Add(c);
+                if (Inside(c) != Inside(d))
+                {
+                    var (u, v) = (Cross(a, b, c), Cross(a, b, d));
+                    var t = u / (u - v);
+                    next.Add(new P2(c.X + t * (d.X - c.X), c.Y + t * (d.Y - c.Y)));
+                }
+            }
+            got = next;
+        }
+        var area = 0.0;
+        for (var j = 0; j < got.Count; j++)
+            area += got[j].X * got[(j + 1) % got.Count].Y - got[(j + 1) % got.Count].X * got[j].Y;
+        return Math.Abs(area) / 2;
+    }
+
+    private static double Cross(P2 a, P2 b, P2 q) => (b.X - a.X) * (q.Y - a.Y) - (b.Y - a.Y) * (q.X - a.X);
+
+    /// <summary>Less than this (sq ft, about 1/7 sq in) shared with a strip beside an opening is no room met there.</summary>
+    internal const double MetArea = 1e-3;
+
+    /// <summary>A strip beside an opening left unroomed by less than this (sq ft, about 1/70 sq in): float error, no gap.</summary>
+    internal const double GapArea = 1e-4;
+
+    /// <summary>Every room an opening whose room isn't known may be the escape opening of, where that can be shown
+    /// (GOD-220), else null (then any sleeping room may be its, as before: never a narrowing on a guess). An opening
+    /// opens from a room its wall bounds, so its room is one whose outline meets its wall beside it: every room whose
+    /// outline shares area with the strip from the wall's middle out to an inch past either face (GroundReader.Adjoin),
+    /// along its whole rough opening, on any level (a room above or below it in plan counts: a two-story room is never
+    /// left out). Shown only where nothing beside it can be a room left unread: the opening is in a wall, where it
+    /// stands in it is read, every room of the model is read on the plan (none unplaced, not enclosed, redundant or
+    /// with nothing read), no model is linked in (its rooms aren't read), and on one side the inch past the face is
+    /// rooms all along it (Revit's rooms on its level, which never overlap, sharing all of it): an unroomed area there
+    /// may be where it opens from. Room outlines are read at the walls' finish faces whatever the model's own
+    /// boundary setting (RevitInterior: SpatialElementBoundaryLocation.Finish), the strip reaching the wall's middle
+    /// so a room read to its centre or core still meets it.</summary>
+    internal static List<string>? MayBeRooms(RevitModel model, OpeningRecord rec, string room, string what,
+                                             Dictionary<string, Outline>? outlines)
+    {
+        if (!rec.HostIsWall || outlines is null || model.Interior is not { } records || records.Links.Count > 0
+            || !outlines.TryGetValue(room, out var mine))
+            return null;
+        if (RouteReader.Place(model, rec, out _, what: what, whereOnly: true) is not { } p
+            || !double.IsFinite(p.Lo) || !double.IsFinite(p.Hi) || p.Hi - p.Lo <= 0 || !(p.Thickness > 0))
+            return null;
+        var level = mine.Level;
+        var plans = outlines;
+        var uc = p.Centre.X * p.Along.X + p.Centre.Y * p.Along.Y;
+        P2 At(double a, double n) => new(p.Centre.X + (a - uc) * p.Along.X + n * p.Normal.X,
+                                         p.Centre.Y + (a - uc) * p.Along.Y + n * p.Normal.Y);
+        List<P2> Box(double n0, double n1) => [At(p.Lo, n0), At(p.Hi, n0), At(p.Hi, n1), At(p.Lo, n1)];
+        var face = p.Thickness / 2;
+        var met = new List<string>();
+        var covered = false;
+        foreach (var s in new[] { 1, -1 })
+        {
+            var half = Box(0, s * (face + GroundReader.Adjoin));
+            met.AddRange(plans.Where(kv => !met.Contains(kv.Key) && Shared(kv.Value.Outer, half) > MetArea).Select(kv => kv.Key));
+            var past = Box(s * face, s * (face + GroundReader.Adjoin));
+            var roomed = plans.Values.Where(r => r.Level == level)
+                              .Sum(r => Shared(r.Outer, past) - r.Holes.Sum(h => Shared(h, past)));
+            covered |= roomed >= (p.Hi - p.Lo) * GroundReader.Adjoin - GapArea;
+        }
+        return covered && met.Count > 0 ? met : null;
+    }
+
+    /// <summary>A room's outline on the plan, at its walls' finish faces in shared coordinates: its largest loop, the
+    /// others its holes, and its level (its id, else its name).</summary>
+    internal sealed record Outline(List<P2> Outer, List<List<P2>> Holes, string Level);
+
+    /// <summary>Every room of the model's outline (<see cref="Outline"/>), or null where any room isn't read on the plan
+    /// (not placed or enclosed, redundant, nothing read for it, a curved or tangled boundary, no level): then the rooms
+    /// beside an opening can't be shown to be all of them (<see cref="MayBeRooms"/>). Read from the boundary alone, so a
+    /// room whose floor isn't walked (something standing in it) still counts.</summary>
+    internal static Dictionary<string, Outline>? Outlines(RevitModel model)
+    {
+        if (MarkReading.Rooms(model) is not { } marks || model.Interior is not { } records)
+            return null;
+        var marked = MarkReading.InDesign(model).ToDictionary(e => e.UniqueId, StringComparer.Ordinal);
+        var got = new Dictionary<string, Outline>(StringComparer.Ordinal);
+        foreach (var r in marks)
+        {
+            if (!marked.TryGetValue(r.Id, out var m) || m.Placement is not RoomPlacement.Placed
+                || records.Rooms.FirstOrDefault(x => x.UniqueId == r.Id) is not { } rec
+                || rec.Boundary is not { Count: > 0 } loops || loops.Any(l => l.Count < 3 || l.Any(x => !x.IsLine))
+                || (rec.LevelId ?? rec.Level) is not { } level)
+                return null;
+            var cleaned = loops.Select(l => PlanGeometry.Clean(l.Select(x => model.InternalToShared.Apply(x.Start)).Select(q => new P2(q.X, q.Y)).ToList())).ToList();
+            if (cleaned.Any(c => c is null || !PlanGeometry.IsSimple(c)))
+                return null;
+            var outer = cleaned.OrderByDescending(c => PlanGeometry.Area(c!)).First()!;
+            got[r.Id] = new(outer, cleaned.Where(c => !ReferenceEquals(c, outer)).Select(c => c!).ToList(), level);
+        }
+        return got;
     }
 
     private static JsonObject ReadOpening(RevitModel model, InteriorRecords records, MarkedElement e, OpeningMarks o,
                                           List<InteriorNote> notes, JsonObject evidence, Dictionary<string, RoomPlan> plans,
                                           (GroundReader.Grounds Set, List<(EnclosedArea Area, string Id, List<P2>? Outline)> Unknown)? ground,
-                                          Func<string, string>? roomName = null)
+                                          Func<string, string>? roomName = null, Dictionary<string, Outline>? outlines = null)
     {
         var id = o.Id;
         void Out(string field, string why) => notes.Add(new(id, field, why));
@@ -2036,6 +2160,10 @@ public static class InteriorReader
             // a bedroom with no window of its own passed 1031.2 on the closet's)
             Out("room", unsure!);
             opening["room_unsure"] = unsure;
+            // the rooms it stands beside, every one, where that is shown: only theirs is its doubt (GOD-220)
+            if (MayBeRooms(model, rec, (rec.FromRoom ?? rec.ToRoom)!, o.Kind == MarkedKind.Door ? "door" : "window",
+                           outlines) is { } near)
+                opening["room_candidates"] = new JsonArray(near.Select(r => (JsonNode?)r).ToArray());
         }
         if (o.Escape is { } escape)
             opening["escape"] = escape;

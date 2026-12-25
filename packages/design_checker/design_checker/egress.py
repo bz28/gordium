@@ -744,6 +744,10 @@ def _escape_openings(interior, stated_stories=None) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
+                near = part.get(part_rules.MAY_BE_WITHIN)
+                if isinstance(near, dict) and isinstance(near.get("ids"), list):    # the rooms beside it, as the rooms'
+                    part[part_rules.MAY_BE_WITHIN] = {**near, "ids": [f"{i} (sleeping room)" if isinstance(i, str) else i
+                                                                     for i in near["ids"]]}    # ids are (GOD-220)
     windows = measure_windows(whole, stated_stories)        # 1015.8: every window, its own kind (review round 4)
     for part in windows["parts"] or []:
         if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows

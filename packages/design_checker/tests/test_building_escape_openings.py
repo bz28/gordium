@@ -903,3 +903,55 @@ def test_an_opening_naming_its_room_and_saying_its_room_isnt_known_is_refused(ex
     assert any("names the room it opens from and also says" in p for p in got["problems"]), got["problems"]
     _, rows = _rows_1031(_bedroom_and_closet(room="bed", **extra))
     assert [r["outcome"] for r in rows["general.bc_1031_2_escape_opening_where_required"]] == ["needs_review"]
+
+
+# ---- GOD-220: the doubt of an opening whose room isn't known, only on the rooms beside it --------------------------------
+
+def _two_bedrooms(**opening):
+    """`_bedroom_and_closet` and a second windowless bedroom far off (another apartment): the window's doubt is the
+    rooms beside it (`room_candidates`), never Bedroom F's."""
+    d = _bedroom_and_closet(room_unsure=_UNSURE, **opening)
+    d["rooms"].append({"id": "far", "name": "Bedroom F", "sleeping": True, "level": "L1",
+                       "floor": [[600, 0], [720, 0], [720, 120], [600, 120]], "floor_elevation": 0,
+                       "ceiling_height": 96})
+    return d
+
+
+def _rows_1031_of(desc, room_id):
+    from rule_format import parts as part_rules
+    rules, allowed = _rules_by_id()
+    got = egress._escape_openings(copy.deepcopy(desc))
+    p = got["parts"]
+    p["story"] = [{"id": "L1", "measures": {"story_exit_count": 1, "story_fourth_or_higher_above_grade_plane": False}}]
+    p["means_of_egress_door"] = [{"id": "d", "more": {"sides": ["bed (sleeping room)", "clo"]}},
+                                 {"id": "d2", "more": {"sides": ["far (sleeping room)", "out"]}}]
+    escape_openings.link(p, desc, list(rules.values()))
+    given = {"occupancy_group": "R-3", **{f"sprinklered_903_3_1_{n}": False for n in (1, 2, 3)}}
+    rows = part_rules.rows(rules["general.bc_1031_2_escape_opening_where_required"], p, given, allowed)
+    return [r["outcome"] for r in rows if (r.get("within") or {}).get("id") == f"{room_id} (sleeping room)"
+            or r.get("id") == f"{room_id} (sleeping room)"]
+
+
+def test_an_unsure_opening_with_the_rooms_beside_it_leaves_only_those_at_needs_review():
+    """The window stands beside Bedroom B and Closet C (`room_candidates`): Bedroom B's 1031.2 needs review, and Bedroom
+    F, which it can't be the escape opening of, fails (it has none: proven, never a pass)."""
+    d = _two_bedrooms(room_candidates=["bed", "clo"])
+    assert set(_rows_1031_of(d, "bed")) == {"needs_review"}
+    assert "fail" in _rows_1031_of(d, "far") and "pass" not in _rows_1031_of(d, "far")
+
+
+@pytest.mark.parametrize("given", [None, [], ["bed", "nowhere"], ["bed", 5], "bed", [["bed"]], ["bed", "bed2x"]])
+def test_an_unsure_opening_whose_rooms_beside_it_cant_be_read_is_any_bedrooms(given):
+    """No candidates, none, a room not given, not a list or not ids: the doubt stays on every sleeping room, as before
+    (never a narrowing on a guess): Bedroom F needs review too."""
+    d = _two_bedrooms(**({} if given is None else {"room_candidates": given}))
+    assert set(_rows_1031_of(d, "bed")) == {"needs_review"}
+    assert set(_rows_1031_of(d, "far")) == {"needs_review"}
+
+
+def test_the_rooms_beside_it_are_read_as_the_building_measures_them():
+    """The candidates take the parts' ids (egress: "bed (sleeping room)"); a closet, said not to sleep, is left out."""
+    got = egress._escape_openings(_two_bedrooms(room_candidates=["bed", "clo"]))
+    [o] = got["parts"]["emergency_escape_opening"]
+    assert o["may_be_within"] == {"kind": "sleeping_room", "ids": ["bed (sleeping room)"]}
+    assert "within" not in o or o["within"] is None
