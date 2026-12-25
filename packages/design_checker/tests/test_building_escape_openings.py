@@ -761,7 +761,9 @@ def test_an_r2_room_reaching_two_exits_asks_no_opening_and_never_passes_on_a_rea
     assert where == "pass" and rows == {"w": {"pass", "not_applicable"}} and count == 0
     for openings in ([], [{"id": "w", "measures": dict(SMALL)}], [{"id": "w", "measures": dict(GOOD)}]):
         where, rows, _ = _reach_check(openings, reading="Gordium's reading: Bedroom through Closet")
-        assert where == "needs_review" and all(o == {"needs_review"} for o in rows.values()), (openings, rows)
+        # (a window's 1031.4 row is not applicable whatever the reach: it asks only a door, GOD-214)
+        assert where == "needs_review" and all("needs_review" in o and o <= {"needs_review", "not_applicable"}
+                                               for o in rows.values()), (openings, rows)
 
 
 def test_an_opening_arriving_with_a_confirm_that_isnt_a_mapping_never_counts_compliant():
