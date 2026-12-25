@@ -154,6 +154,8 @@ public sealed class SetupMenusTests
         Assert.False(SetupFacts.DropDownIn(15, 900, 100).Up);           // every line fits below
         Assert.False(SetupFacts.DropDownIn(15, 300, 120).Up);           // more room below
         Assert.False(SetupFacts.DropDownIn(3, 200, 400).Up);            // a short list fits below: down, though above is larger
+        Assert.Equal(398, SetupFacts.DropDownRows(15));                 // one row height for both the fit and the cap
+        Assert.Equal(Math.Max(280, SetupFacts.DropDownRows(15)), SetupFacts.DropDownHeight(15));
         Assert.False(SetupFacts.DropDownIn(15, 500, 900).Up);           // 15 lines (398 px) fit in 492 below
         Assert.Equal((292.0, true), SetupFacts.DropDownIn(15, 60, 300)); // little below, more above: up, held to above
         Assert.Contains("popup.Placement = up ? C.Primitives.PlacementMode.Top : C.Primitives.PlacementMode.Bottom;", menu, StringComparison.Ordinal);
