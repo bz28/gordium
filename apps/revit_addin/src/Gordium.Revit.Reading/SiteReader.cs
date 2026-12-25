@@ -91,6 +91,10 @@ public static class SiteReader
 
         if (read.LotInLink)
             problems.Add(Problem("lot_block", ("layer", LotReader.LotLayer)));
+        // the lot's ground (a Toposolid or older topography surface covering it) is no candidate (GOD-242), as Rhino's
+        // picked terrain isn't
+        if (lot is not null)
+            read.Candidates.RemoveAll(c => IsTheGround(c, read.Buildings, lot.Ring));
         var leftOut = new JsonArray();
         if (read.Candidates.Count > 0)
         {
@@ -388,6 +392,15 @@ public static class SiteReader
             ["points"] = new JsonArray(points.Select(p => (JsonNode)new JsonArray(p.X, p.Y, p.Z)).ToArray()),
         };
     }
+
+    /// <summary>Whether a left-out candidate is the lot's ground, so it is sent as no candidate (GOD-242): a Toposolid or
+    /// an older topography surface (<see cref="Candidate.Ground"/>) of the design checked, in the host model (the
+    /// elements read are on the lot now, <see cref="OnLotNow"/>, the rule GroundReader keeps its grounds by; a linked
+    /// model's contents are its own candidate), never marked context, read whole (a box), whose flat faces cover the
+    /// open lot (<see cref="GroundCover.Covers"/>). Anything doubtful stays left out.</summary>
+    internal static bool IsTheGround(Candidate c, IEnumerable<JsonObject> buildings, List<(double X, double Y)> ring) =>
+        c is { Ground: { Count: > 0 } faces, Box: not null, Context: false }
+        && GroundCover.Covers(faces, buildings, ring);
 
     /// <summary><c>rhino_logic.looks_like_ground</c>, copied: an open mesh or surface (never a closed solid, a family,
     /// a link) whose plan box spans the lot's, give or take <see cref="GroundReach"/>. Only a label for the panel's
