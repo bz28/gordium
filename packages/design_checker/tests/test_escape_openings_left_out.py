@@ -174,6 +174,16 @@ def test_the_openings_left_out_never_change_a_rooms_count_or_a_neighbours_compli
     assert _result(rule, passed)[0] == "pass"          # a window sent known to comply: no opening left out undoes it
 
 
+
+def test_a_stand_in_within_a_room_is_never_its_counted_or_compliant_opening():
+    """One within a room (the house's, GOD-217), even claiming figures that comply, is no opening of it: never counted,
+    never compliant, so 1031.2 never passes on it (a skeptic's note on GOD-214's live-eval fix)."""
+    stand_in = {**openings_left_out(_description()), "within": "b", "measures": dict(GOOD)}
+    parts = _linked([stand_in])
+    room = parts["sleeping_room"][0]["measures"]
+    assert room["sleeping_room_escape_openings"] == 0 and room["sleeping_room_compliant_openings"] == 0
+    assert _result(_rules()[ROOM_RULE], parts)[0] != "pass"
+
 # ---- 1031.4 asks only a door ---------------------------------------------------------------------------------------
 @pytest.mark.parametrize("measures, outcome", [
     ({"opening_is_door": False}, "not_applicable"),                                   # a window: not asked
@@ -247,3 +257,7 @@ def test_the_pane_asks_one_review_for_it_never_a_card_per_measure(rid):
     assert [(c["kind"], c["words"], c["elements"]) for c in mine[0]["causes"]] == \
         [(panel_data.DECIDE, OPENINGS_LEFT_OUT_WHY, [])]
     assert OPENINGS_LEFT_OUT not in repr([c.get("elements") for i in got["items"] for c in i.get("causes") or []])
+    # its item says it names no element (the live eval: "Show in model" on it said its elements aren't in the model);
+    # a real opening's never does
+    assert mine[0]["part"].get("no_element") is True
+    assert all(not (i.get("part") or {}).get("no_element") for i in got["items"] if i not in mine)

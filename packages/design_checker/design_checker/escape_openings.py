@@ -180,7 +180,8 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
         elif stray:
             why["sleeping_room_escape_openings"] = WHY["opening_stray"]
         elif isinstance(openings, list):
-            m["sleeping_room_escape_openings"] = sum(1 for o in openings if isinstance(o, dict) and o.get("within") == pid)
+            m["sleeping_room_escape_openings"] = sum(1 for o in openings if isinstance(o, dict) and o.get("within") == pid
+                                                     and not _left_out(o))     # (never the openings left out)
         else:
             why["sleeping_room_escape_openings"] = WHY["openings_not_read"]
         # its story's place and exits
@@ -338,7 +339,8 @@ def _compliance(parts, rooms: list, openings, rules) -> None:
     anywhere = any(d is part_rules.ANYWHERE for d in doubtful) or _stray(parts, good or [])
     unread = {d for d in doubtful if isinstance(d, str)}
     for o in good or []:
-        by_room.setdefault(o.get("within"), []).append(o)
+        if not _left_out(o):                     # the openings left out are no room's (GOD-217: one within a room)
+            by_room.setdefault(o.get("within"), []).append(o)
     good_ids = {id(o) for o in good or []}
     for r in rooms:
         if not isinstance(r, dict) or r.get("maybe") or not isinstance(r.get("measures"), dict) \
