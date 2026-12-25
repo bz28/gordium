@@ -435,4 +435,3 @@ def test_the_docs_no_longer_count_the_dead_end_a_planted_mistake():
     assert named >= 2, named                           # the heading's paragraph and the 2026-11-29 check's at least
     assert "three planted\nmistakes fail" not in __doc__ and "the three planted mistakes fail" not in __doc__
     assert all(f["rule"] != "general.bc_1020_5_dead_end_other_groups" for f in EXPECTED["planted"]["fails"])
-
