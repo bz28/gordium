@@ -2590,6 +2590,15 @@ internal static class Program
                             Click(false);
                             Check(Tick() is { IsChecked: false } && saves.Count == 2 && !saves[1].Done && saves[1].Key == saves[0].Key,
                                   $"17e: unticked on the same page, that saved too ({string.Join(", ", saves.Select(s => s.Done))})");
+                            // GOD-182: a screen reader's Toggle ticks and saves as the click does, then unticks and saves
+                            for (var i = 0; i < 2; i++)
+                            {
+                                if (Tick() is { } t)
+                                    Toggles.Toggle(t);
+                                Settle(p.View);
+                            }
+                            Check(saves.Count == 4 && saves[2] == (saves[0].Key, true) && saves[3] == (saves[0].Key, false) && Tick() is { IsChecked: false },
+                                  $"17e: a screen reader's Toggle ticks and unticks it, each saved as a click's ({string.Join(", ", saves.Select(s => s.Done))})");
                             asked.Clear();
                             p.StepDetail(1);
                             p.StepDetail(-1);
@@ -4160,8 +4169,16 @@ internal static class Program
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
+            // the same ticks by a screen reader's Toggle (GOD-182: Toggles.cs), from no group chosen again
+            var noGroupsAgain = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
+            noGroupsAgain.Forget(Marks.OccupancyGroups);
+            Interaction.GroupTicks(im, isides, options, noGroupsAgain, screenReader: true);
+            // a tick and a chip themselves: a screen reader's Toggle is a click (GOD-182)
+            Toggles.BothKinds();
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
             Switches.ScreenReaderToggle();
+            // GOD-52: a Yes / No tap in More facts shows at once, the form drawn whole only after the paint (InstantTaps.cs)
+            InstantTaps.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
         // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
         foreach (var dark in new[] { false, true })
@@ -4592,6 +4609,7 @@ internal static class Program
         act(pane);
         Settle(pane.View);
         var file = $"{name}_built{(height == 430 ? "" : "_" + height)}{(dark ? "_dark" : "")}.png";
+        Toggles.EveryOnePressesAsClick(pane.View, file);      // GOD-182: every tick and chip on this screen
         Render(pane.View, Path.Combine(_out, file));
         // an open drop-down (step 3's lists, GOD-21) is its own window: drawn to its own picture beside the pane's
         foreach (var (popup, i) in FindAll<System.Windows.Controls.Primitives.Popup>(pane.View).Where(x => x.IsOpen && x.Child is FrameworkElement).Select((x, i) => (x, i)))
