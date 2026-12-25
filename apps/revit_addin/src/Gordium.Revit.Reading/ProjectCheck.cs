@@ -94,7 +94,11 @@ public static class ProjectCheck
         // came back on, while the caller waits for it)
         ReadResult site;
         using (timed?.Invoke("prepare.site_reader"))
-            site = await SiteReader.DescribeAsync(outside, read.Facts, asker, cancel).ConfigureAwait(false);
+            // the grounds (with the links and coordination models) are read with the inside: each spot grade marker's
+            // height is taken from them (SiteReader.MarkerHeights, GOD-218), so the outside is read with the inside's
+            // records where it has none of its own (the outside read never fills them; the same design, SameDesign)
+            site = await SiteReader.DescribeAsync(outside.Interior is null ? outside with { Interior = inside.Interior } : outside,
+                                                  read.Facts, asker, cancel).ConfigureAwait(false);
         var match = read.StreetEdges is { } kept ? StreetEdges.Match(kept, site.Site["lot"] as JsonObject, outside.InternalToShared) : null;
         // a kept edge no longer on the lot is asked for again, anyway too: anyway leaves out only what isn't set
         if (match is not null && match.StreetLine is null)

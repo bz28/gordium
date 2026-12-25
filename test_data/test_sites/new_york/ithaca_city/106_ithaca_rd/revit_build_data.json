@@ -187,6 +187,31 @@
    "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked 1 ft outside the middle of each wall (the reader takes a wall's spot grade within 2 ft of it)"
   }
  ],
+ "toposolid": {
+  "points": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    73,
+    0,
+    0
+   ],
+   [
+    73,
+    90,
+    0
+   ],
+   [
+    0,
+    90,
+    0
+   ]
+  ],
+  "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) over the whole lot, under the spot grades"
+ },
  "plan": "x east along the street from the lot's left (west) corner, y north from the street, feet",
  "made_from": {
   "tool": "apps/revit_addin/tools/evals/make_ny_build_data.py",
@@ -217,9 +242,9 @@
    "effect": "none: the height is measured to the top"
   },
   {
-   "what": "The flat ground drawn as four finished spot grades at 0, 1 ft outside each wall",
-   "why": "the Revit reader reads the ground only from spot-grade markers (Gordium: Ground from); spreadsheet_design_model_facts.yaml states the ground flat at 0",
-   "effect": "none: every marker is at 0"
+   "what": "The flat ground drawn as a flat Toposolid at 0 over the lot, with four finished spot grades on it, 1 ft outside each wall",
+   "why": "the Revit reader reads the ground from spot-grade markers (Gordium: Ground from), each at the ground's height under it; spreadsheet_design_model_facts.yaml states the ground flat at 0",
+   "effect": "none: the ground is at 0 under every marker"
   }
  ],
  "stats": {
