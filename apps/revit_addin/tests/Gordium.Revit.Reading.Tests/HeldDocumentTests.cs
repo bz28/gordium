@@ -68,7 +68,11 @@ public class HeldDocumentTests
         closing = closing[..closing.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.Contains("SetupRun.Forget(e.Document);", closing, StringComparison.Ordinal);
         Assert.Contains("if (!Held.LetGo(_checked, e.Document))", closing, StringComparison.Ordinal);
-        Assert.Contains("Failed(CheckFailures.OnClose(checking, results: _view?.Held is not null));", closing, StringComparison.Ordinal);
+        // "these results" only with rows on screen: the Setup form, first-time and "Not checked yet" screens hold a
+        // placeholder with no model, and Held is set for them too (review round 2)
+        Assert.Contains("Failed(CheckFailures.OnClose(checking, results: _view?.HasResults == true));", closing, StringComparison.Ordinal);
+        var view = Addin("ResultsView.cs");
+        Assert.Contains("internal bool HasResults => _content?.Model is not null && !_failed;", view, StringComparison.Ordinal);
         var forget = setup[setup.IndexOf("    internal static void Forget(Document closing)", StringComparison.Ordinal)..];
         forget = forget[..forget.IndexOf("\n    }\n", StringComparison.Ordinal)];
         foreach (var cleared in new[] { "_doc = null;", "_model = null;", "_shown = null;", "_lookup = null;", "Draft.Clear();" })

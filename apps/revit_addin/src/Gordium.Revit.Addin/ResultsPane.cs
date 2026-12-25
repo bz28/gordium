@@ -686,7 +686,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             _checked = null;
             if (shown)
                 // "before the check finished" only while one ran for it; its results otherwise (GOD-227)
-                Failed(CheckFailures.OnClose(checking, results: _view?.Held is not null));
+                Failed(CheckFailures.OnClose(checking, results: _view?.HasResults == true));
         }
         catch (Exception x)       // never out of Revit's event
         {
