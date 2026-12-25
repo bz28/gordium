@@ -142,7 +142,7 @@ stair:
     stair_top_door_swings_over: {unit: yes_no, meaning: "The door at the top of the flight swings over the stairs"}
     stair_top_door_exterior: {unit: yes_no, meaning: "The door at the top of the flight is an exterior door of the building"}
     stair_at_enclosed_garage: {unit: yes_no, meaning: "The flight is at an enclosed garage (the door at its top is between the garage and the house)"}
-    stair_top_landing_drop: {unit: in, meaning: "How far the floor or landing at the top of the flight is below the top of the threshold of the door there"}
+    stair_top_landing_drop: {unit: in, meaning: "How far the floor or landing at the top of the flight is below the top of the threshold of the door there; 0 where there is no door at the top of the flight"}
     stair_to_grade_serving_deck: {unit: yes_no, meaning: "The flight is an exterior stairway to grade serving a deck, porch or patio"}
     stair_egress_door_access: {unit: yes_no, meaning: "The flight is the required access to grade serving the required egress door (R318.3.1)"}
     stair_walkline_radius: {unit: in, meaning: "For a spiral stairway: radius of its walkline (the line 12 inches from the inside of the turn, R318.7.4), from the center of the stairway"}

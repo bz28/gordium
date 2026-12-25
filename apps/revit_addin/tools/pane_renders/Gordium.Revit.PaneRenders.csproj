@@ -51,6 +51,7 @@
     <Compile Include="../../src/Gordium.Revit.Addin/SetupView.cs" Link="Addin/SetupView.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/SetupControls.cs" Link="Addin/SetupControls.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/YesNoSwitch.cs" Link="Addin/YesNoSwitch.cs" />
+    <Compile Include="../../src/Gordium.Revit.Addin/ClickToggles.cs" Link="Addin/ClickToggles.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/AnswerSwitch.cs" Link="Addin/AnswerSwitch.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/SetupFrame.cs" Link="Addin/SetupFrame.cs" />
     <!-- the Setup flow's step contract and each screen's own file (GOD-21): ISetupStep, ProjectStep, CodeBooksStep... -->
