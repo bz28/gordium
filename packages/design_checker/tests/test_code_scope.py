@@ -947,3 +947,57 @@ def test_a_floor_below_the_way_in_is_said_and_no_basements_is_refused_with_why()
     got = egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, ALLOWED)
     assert got["basement_shown"]["elevation"] == -8 and got["basement_shown"]["rooms"] == 1
     assert got["has_none_not_used"]["basement"].startswith("the model says the house has no basements, yet")
+
+
+@pytest.mark.parametrize("values, asked", [
+    ({}, ["state the stories above grade plane", "no basements", "no habitable attics"]),
+    ({"stories_above_grade_plane": 3, "stories_connected_ask": "has_none: basement"},
+     ["tick Gordium: This house has no basements Yes", "no habitable attics too"]),
+    ({"stories_above_grade_plane": 3, "stories_connected_ask": "has_none: habitable_attic"},
+     ["tick Gordium: This house has no habitable attics Yes"]),
+])
+def test_the_stair_story_count_names_what_it_still_waits_on_as_its_card_asks(values, asked):
+    """GOD-216 (live check of 2026-12-24: 1023.2's rows read "stories an exit stairway may connect ... not measured (or
+    not usable)" once no basements was ticked): a row's line names the fact or tick 1023.2's count waits on, the one
+    its card asks (code_scope.field_of), with every tick the stated count still needs (wording review: the basement's
+    alone read as enough); never the levels, which count one more story than they hold."""
+    from design_checker import each_part
+    told = each_part._told(values)
+    assert all(a in told["stories_connected_most"] for a in asked), told
+    assert "Not a story" not in told["stories_connected_most"]
+    if values.get("stories_connected_ask") == "has_none: habitable_attic":
+        assert "basements" not in told["stories_connected_most"]          # ticked and taken: never asked again
+    assert code_scope.STORIES_CONNECTED_ASKS[code_scope.field_of("stories_connected_most", values)] in \
+        told["stories_connected_most"]
+    rule = {"for_each": "space", "check": "stories_connected_most < 4"}
+    words = each_part._missing_words(rule, ["stories_connected_most"], {}, told)
+    assert words == told["stories_connected_most"] and "not measured (or not usable)" not in words
+
+
+@pytest.mark.parametrize("values", [{"stories_above_grade_plane": 3, "stories_connected_most": 3},
+                                    {"stories_above_grade_plane": 3, "stories_connected_ask": code_scope.REFUSED},
+                                    # both ticks taken, the count held by the stories (0): no tick asked (review)
+                                    {"stories_above_grade_plane": 0},
+                                    {"stories_above_grade_plane": 3, "stories_connected_ask": ["not", "text"]}])
+def test_the_stair_story_count_says_no_tick_once_known_or_when_its_tick_was_refused(values):
+    """GOD-216, the other way: a count worked out waits on nothing; a tick stated but not taken asks no tick (its own
+    line says why the tick wasn't taken), so the row says the count as before, never asks a tick already ticked."""
+    from design_checker import each_part
+    assert "stories_connected_most" not in each_part._told(values)
+
+
+def test_the_stair_story_count_asks_the_basement_tick_where_no_tick_is_stated_and_none_once_both_are():
+    """GOD-216 review: building_measures says which tick is left (the basement's where none is stated), and nothing
+    once both are taken, so a row's line never asks a tick already ticked."""
+    from design_checker import each_part
+    none = {"levels": [], "rooms": []}
+    both = {**none, "has_none": [{"kind": "basement", "source": "Gordium: This house has no basements", "reading": False},
+                                 {"kind": "habitable_attic", "source": "Gordium: This house has no habitable attics",
+                                  "reading": False}]}
+    asked = code_scope.building_measures({"stories_above_grade_plane": 3}, none)
+    assert asked.get("stories_connected_ask") == "has_none: basement"
+    assert "no basements Yes" in each_part._told({"stories_above_grade_plane": 3, **asked})["stories_connected_most"]
+    taken = code_scope.building_measures({"stories_above_grade_plane": 0}, both)
+    assert "stories_connected_ask" not in taken
+    assert "stories_connected_most" not in each_part._told({"stories_above_grade_plane": 0, **taken})
+

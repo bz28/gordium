@@ -542,6 +542,9 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
     yet), as its cards don't ask it; whether the row is Gordium's gap is told from every measure missing, as before."""
     if row.get("outcome") != "needs_review":
         return None
+    # a stated measure that waits on something else, as its card says it (GOD-216), where it is something to give
+    # (a stated 13R system no fact settles is a person's check, never "to give": wording review)
+    told = {m: w for m, w in _told(values).items() if w != code_scope.NFPA_13R_BY_HAND}
     unread = _unread(rule, given)
     # a row decided under an open question's readings, waiting on facts beside it (parts._under_readings): the facts
     # are what it waits on, never the measure given as readings nor a fact its formulas never reach; the question, if
@@ -578,8 +581,8 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
         why = why_not or {}
         gone = [m for m in kept if why.get(m) in GORDIUM_GAPS]
         return {"gordium": None, "measures": [_words(rule, m) for m in kept], "gaps": [_words(rule, m) for m in gone],
-                "inputs": [why[m] if m in why else f"{_words(rule, m)} not measured (or not usable)" for m in kept
-                           if m not in gone], "notes": [said] if said else [], "decide": False}
+                "inputs": [why[m] if m in why else told[m] if m in told else f"{_words(rule, m)} not measured (or not usable)"
+                           for m in kept if m not in gone], "notes": [said] if said else [], "decide": False}
     why_not = why_not or {}
     try:
         from rule_format.rulebook import _kinds
@@ -607,7 +610,7 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
     out = {"gordium": None, "measures": [_words(rule, m) for m in shown],
            "gaps": [_words(rule, m) for m in gaps if m not in worked and m not in hidden],
            "worked": [f"{_words(rule, m)} {_n(v)}{_unit(rule, m)}" for m, v in worked.items()],
-           "inputs": [why_not[m] if m in why_not else f"{_words(rule, m)} not measured (or not usable)"
+           "inputs": [why_not[m] if m in why_not else told[m] if m in told else f"{_words(rule, m)} not measured (or not usable)"
                       for m in shown if m not in gaps],
            # every measure that can change it known, still needs review: a person's judgment (review_when, a flag)
            "decide": not shown}
@@ -860,11 +863,26 @@ def _told(values: dict) -> dict:
     """{measure: its words} for a building measure the architect stated whose value waits on something else, said in
     a row's line as its card says it (the #495 eval: a stated NFPA 13R system with the stories not stated read
     "sprinkler system (NFPA 13R) not measured (or not usable)" while its card said which fact it waits on): a stated
-    NFPA 13R system's count (sprinklered_903_3_1_2), which waits on 903.3.1.2's limits (_13r_words)."""
-    m = "sprinklered_903_3_1_2"
-    if not isinstance(values, dict) or values.get("nfpa_13r_stated") is not True or values.get(m) is not None:
+    NFPA 13R system's count (sprinklered_903_3_1_2), which waits on 903.3.1.2's limits (_13r_words); and 1023.2's
+    stories connected (stories_connected_most), which waits on the stories or a "has no" tick (GOD-216)."""
+    if not isinstance(values, dict):
         return {}
-    return {m: _13r_words(values)}
+    out = {}
+    m = "sprinklered_903_3_1_2"
+    if values.get("nfpa_13r_stated") is True and values.get(m) is None:
+        out[m] = _13r_words(values)
+    # 1023.2's count, not worked out: the tick or fact its card asks (GOD-216), never "not measured (or not usable)";
+    # a tick stated but not taken asks none (field_of None): said as before, its own line saying why
+    # a tick only where one is left to tick (stories_connected_ask: absent where both are taken, the count then held by
+    # the stories alone), the stories where they aren't stated
+    field = code_scope.field_of("stories_connected_most", values) if values.get("stories_connected_most") is None \
+        else None
+    if field == "building.stories_above_grade_plane" or isinstance(field, str) and field == values.get(
+            "stories_connected_ask"):
+        asked = code_scope.STORIES_CONNECTED_ASKS.get(field)
+        if asked:
+            out["stories_connected_most"] = code_scope.STORIES_CONNECTED_WAITS.format(what=asked)
+    return out
 
 
 def _13r_words(values: dict) -> str:
