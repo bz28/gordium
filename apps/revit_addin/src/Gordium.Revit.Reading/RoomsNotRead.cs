@@ -131,12 +131,13 @@ public static class RoomsNotRead
         var where = shown.Level is { Length: > 0 } level ? $"on {level}" : one ? "on its plan" : "on their plan";
         var rest = shown.Selected - shown.OnLevel;
         var count = one ? "one" : shown.OnLevel.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        // a level with no name read: "the plan of their level", or of the level some of them are on, never "the plan on
-        // its plan"; a room is placed on its level, never "on the plan of its level" when no plan draws it (wording skeptics of #719)
+        // where Revit couldn't zoom or the plan doesn't draw them: the rooms on the plan named plainly ("the 2 on Level 1",
+        // "2 of them" where the level has no name), the ones on other levels in a sentence of their own, so no pronoun
+        // points at the wrong rooms (wording skeptics of #719)
         var named = shown.Level is { Length: > 0 };
         var plan = named ? $"the plan on {shown.Level}" : rest <= 0 ? $"the plan of {(one ? "its" : "their")} level"
-            : $"the plan of the level {(one ? "one of them is" : $"{count} of them are")} on";
-        var placed = named ? where : one ? "on its level" : "on their level";
+            : $"a plan of the level where {(one ? "one of them is" : $"{count} of them are")}";
+        var elsewhere = rest <= 0 ? "" : rest == 1 ? " The other is on another level." : $" The other {rest} are on other levels.";
         var others = rest <= 0 ? "" : rest == 1 ? "; the other is on another level" : $"; the other {rest} are on other levels";
         string said;
         if (!shown.Opened || shown.OnLevel == 0)
@@ -147,18 +148,19 @@ public static class RoomsNotRead
             var it = one ? "it" : "them";
             if (!shown.Zoomed)
                 // the plan is open and the tags selected: said so, never only Properties (cold review of #719)
-                said = $"Selected {Rooms(shown.Selected)} and opened {plan}{others}, but Revit couldn't zoom to {(rest <= 0 ? it : $"the {count} on it")}. " +
-                       (shown.Tagged >= shown.OnLevel ? (one ? "Its tag is selected with it." : "Their tags are selected with them.")
-                        : shown.Tagged == 0 ? $"See {all} in Properties."
-                        : $"{shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}; see the rest in Properties, under Rooms.");
+                said = $"Selected {Rooms(shown.Selected)} and opened {plan}, but Revit couldn't zoom to " +
+                       $"{(rest <= 0 ? it : named ? $"the {count} on it" : one ? "that one" : $"those {count}")}." +
+                       (shown.Tagged >= shown.OnLevel ? (one ? " Its tag is selected with it." : " Their tags are selected with them.")
+                        : shown.Tagged == 0 ? (rest <= 0 ? $" See {all} in Properties." : "")
+                        : $" {shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}; see the rest in Properties, under Rooms.") +
+                       (rest <= 0 ? "" : $"{elsewhere} See {(shown.Tagged == 0 ? "them all" : rest == 1 ? "it" : "them")} in Properties.");
             else if (!shown.Drawn)
                 // no plan of the level draws them (another phase): zoomed to where they are placed, said so
             {
-                // the subject of "is placed" (never "where them are"), and the other levels after the plan's, so "that level" is
-                // the plan's (cold review 4 of #719)
-                var they = shown.Selected == shown.OnLevel ? (one ? "it" : "they") : to;
-                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} {(one ? "is" : "are")} placed {placed}, but no plan of that level draws {it} " +
-                       $"({(one ? "its" : "their")} phase may differ){others}. See {all} in Properties.";
+                var they = rest <= 0 ? (one ? "it is" : "they are") : named ? $"the {count} {(one ? "is" : "are")}"
+                    : one ? "one of them is" : $"{count} of them are";
+                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} placed{(named ? " " + where : "")}, but the plan opened doesn't draw {it} " +
+                       $"({(one ? "its" : "their")} phase may differ).{elsewhere} See {all} in Properties.";
             }
             else
             {
