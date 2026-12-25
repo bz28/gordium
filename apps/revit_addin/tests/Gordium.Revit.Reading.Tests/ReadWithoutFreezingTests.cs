@@ -77,7 +77,7 @@ public sealed class ReadWithoutFreezingTests
     {
         var read = Addin("CheckRead.cs");
         var slice = Between(read, "    private void Slice(UIApplication ui)", "\n    }\n");
-        Assert.Contains("return (Prepared: CheckProjectCommand.Prepare(outside, inside, worker, anyway), Seconds: took.Elapsed.TotalSeconds);", slice);
+        Assert.Contains("return (Prepared: CheckProjectCommand.Prepare(outside, inside, worker, anyway, place), Seconds: took.Elapsed.TotalSeconds);", slice);
         Assert.Contains("app => Made(app, outside, made), refused: () => _check.Refused(\"the model's read\")", slice);
         var made = Between(read, "    private void Made(UIApplication ui,", "\n    }\n");
         Assert.Contains("CheckProjectCommand.AfterRead(ui, _doc, _check, _before, prepared);", made);

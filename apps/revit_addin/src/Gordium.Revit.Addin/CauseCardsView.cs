@@ -191,7 +191,7 @@ internal static class CauseCardsView
 
     internal static C.CheckBox Tick(TickTag tag, bool ticked, Action<bool> changed, string words = "Looked at")
     {
-        var box = new C.CheckBox { IsChecked = ticked, Tag = tag, ToolTip = LookedAt.Tip, VerticalAlignment = W.VerticalAlignment.Center, Focusable = true };
+        var box = new ClickTick { IsChecked = ticked, Tag = tag, ToolTip = LookedAt.Tip, VerticalAlignment = W.VerticalAlignment.Center, Focusable = true };
         if (words.Length > 0)
             box.Content = words;
         W.Automation.AutomationProperties.SetName(box, words.Length > 0 ? words : "Looked at");

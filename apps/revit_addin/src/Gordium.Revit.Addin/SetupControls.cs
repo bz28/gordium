@@ -62,7 +62,7 @@ internal sealed class SetupControls
     internal W.UIElement RoomRow(SleepingRoomRow r)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 5, 0, 0), Tag = RoomTag };
-        var tick = new C.CheckBox { IsChecked = r.Ticked, Content = Words(r.Name, Body, semibold: r.Ticked), VerticalContentAlignment = W.VerticalAlignment.Center };
+        var tick = new ClickTick { IsChecked = r.Ticked, Content = Words(r.Name, Body, semibold: r.Ticked), VerticalContentAlignment = W.VerticalAlignment.Center };
         W.Automation.AutomationProperties.SetName(tick, $"{r.Name}: sleeping room");
         tick.Click += (_, _) => _do.TickRoom(r.Id, tick.IsChecked == true);
         box.Children.Add(tick);
@@ -258,7 +258,7 @@ internal sealed class SetupControls
         var inside = new C.DockPanel { LastChildFill = true };
         inside.Children.Add(arrow);
         inside.Children.Add(said);
-        var box = new C.Primitives.ToggleButton
+        var box = new ClickToggle
         {
             Content = inside, HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Padding = new W.Thickness(8, 3, 6, 3),
             Margin = new W.Thickness(0, 4, 0, 0), Tag = GroupsTag,
@@ -279,7 +279,7 @@ internal sealed class SetupControls
         var list = new C.Primitives.UniformGrid { Columns = 4, Margin = new W.Thickness(8, 6, 8, 6) };
         foreach (var c in choices)
         {
-            var tick = new C.CheckBox
+            var tick = new ClickTick
             {
                 Content = c.Label, IsChecked = ticked.Contains(c.Value), Tag = GroupTag, Margin = new W.Thickness(0, 3, 6, 3),
                 VerticalContentAlignment = W.VerticalAlignment.Center,
@@ -358,13 +358,48 @@ internal sealed class SetupControls
     /// an undo arrow beside a changed answer (<see cref="YesNoSwitch.Answer"/>, GOD-54), else the "Choose… ▾" menu with
     /// "Clear answer" (Decision 5); no "Not sure". Its choice goes to the draft through the form, which draws it again
     /// with the control kept where it was (<see cref="Used"/>).</summary>
-    internal W.UIElement Answer(SetupField f, IReadOnlyList<FieldChoice> choices, string name)
+    /// <remarks>With <paramref name="inPlace"/> (the facts under More facts' topics and the checklist lines; not the off-topic fold's), a Yes / No tap shows at once (GOD-52, Iwo: the switch took long enough to answer that the click seemed
+    /// lost): the draft changes as any choice does, then the switch, its undo arrow, the caller's count
+    /// (<paramref name="changed"/>: the topic's "N answered") and the footer change in place, and the form is drawn again
+    /// whole only once the pane has shown them (<see cref="InPlace"/>; ResultsView.RedrawSetup), before any other click
+    /// is taken. What the draft holds, and what Save writes, are as before.</remarks>
+    /// <param name="f">The fact.</param>
+    /// <param name="choices">Its answers.</param>
+    /// <param name="name">Its question, as a screen reader says it.</param>
+    /// <param name="inPlace">A Yes / No tap shown at once, the form drawn whole after the paint (GOD-52: More facts' topic
+    /// rows, the ones the pane renders pin, InstantTaps.cs); else drawn again in the click, as before.</param>
+    /// <param name="changed">With <paramref name="inPlace"/>: called after a tap, once the switch shows it (the topic's count).</param>
+    internal W.UIElement Answer(SetupField f, IReadOnlyList<FieldChoice> choices, string name, bool inPlace = false, Action? changed = null)
     {
         var chosen = _draft.Chosen(f.Mark);
         var held = ChooseMenu.Held(f);
+        if (!inPlace && YesNoSwitchState.Fits(choices))
+            return YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark));
         return YesNoSwitchState.Fits(choices)
-            ? YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark))
+            ? YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => Tapped(() => ChooseFrom(c, f.Mark, v)), c => Tapped(() => ForgetFrom(c, f.Mark)),
+                                 () => _draft.Chosen(f.Mark), () =>
+                                 {
+                                     changed?.Invoke();
+                                     _typed();                     // the footer (Save's words, Undo changes) follows the draft
+                                 })
             : AnswerSwitch.Menu(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark));
+    }
+
+    /// <summary>A Yes / No tap being passed on (GOD-52): the form it asks to be drawn again is drawn once the pane has
+    /// shown the tap in place (ResultsView.RedrawSetup reads it), never in the click itself.</summary>
+    internal bool InPlace { get; private set; }
+
+    private void Tapped(Action pass)
+    {
+        InPlace = true;
+        try
+        {
+            pass();
+        }
+        finally
+        {
+            InPlace = false;
+        }
     }
 
     /// <summary>The architect's unsaved choice taken back, with the control it came from kept first (<see cref="Used"/>).</summary>
