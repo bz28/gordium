@@ -205,7 +205,7 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `has_none_held_entry` | entry #{n} of the statements held back (has_none_held) isn't just a kind and a why, both given: it is ignored |
 | `has_none_held_kind` | a statement held back (has_none_held) is of {kind!r}, not a kind the model can say it has none of (one of: {kinds}): it is ignored |
 | `has_none_held_twice` | the "no {words}" statement is held back {count} times (has_none_held): the hold is ignored |
-| `has_none_held_claimed` | the model says there are no {words}, and also that it held that statement back (has_none_held): the hold is ignored and the statement is used as given |
+| `has_none_held_claimed` | the model says there are no {words}, and also that it held that statement back (has_none_held): the hold is ignored and the statement is read as given |
 | `has_none_room_within` | the model says the house has no sleeping lofts, yet {what}: which is right is unclear, so their rules need review |
 | `has_none_unknown_space` | the model says the house has no {words}, yet it gives {count} enclosed space(s) whose use isn't known (no room drawn in them), any of which could be one: it isn't taken, so their rules need review |
 | `stairs_none_several_floors` | the model says there are no stairs, yet {what}: a stair or a ramp joins its floors or leads down to the ground, unless each floor has its own way out at grade, which the model doesn't show, so 'no stairs' isn't taken and the stair rules need review |

@@ -2343,6 +2343,9 @@ internal static class Program
                         var rampRow = rampRows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Id == "egress.general.bc_1012_2_slope");
                         Check(rampRow is not null && rampRow.Verdict == Verdict.NeedsReview,
                               $"{step[..3]}: the ramp slope result (BCNYS 1012.2) is there, in review");
+                        // what the scene is for: the row says the tick isn't used, and why (a revert leaves it out)
+                        Check(rampRow is null || (rampRow.Reason ?? "").Contains("Gordium: This house has no ramps\" is ticked, but", StringComparison.Ordinal),
+                              $"{step[..3]}: the ramp slope result says the \"no ramps\" tick isn't used ({rampRow?.Reason})");
                         if (rampRow is null)
                             continue;
                         Step(make(theme, []), step, 900, dark, p =>

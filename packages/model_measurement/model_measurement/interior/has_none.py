@@ -23,7 +23,7 @@ KEY = "has_none"
 # the statements a host held back (GOD-223): {kind, why} each, words only, never a claim (held)
 HELD_KEY = "has_none_held"
 HELD_ENTRY_KEYS = {"kind", "why"}
-# how a kind's rows say its statement wasn't used (each_part.unused_words; panel_data reads it as a model fix)
+# how a kind's rows say its statement wasn't used (each_part.unused_words): words only, never a card of its own
 NOT_USED = "isn't used"
 # every kind a description may say the house has none of:
 #   words     the plural, as the panel says it ("the description says the house has no <words>")
@@ -431,7 +431,7 @@ def held(description: dict) -> tuple[dict, list[str]]:
     problems, seen = [], {}
     for n, entry in enumerate(given, 1):
         if (not isinstance(entry, dict) or set(entry) != HELD_ENTRY_KEYS or not isinstance(entry.get("kind"), str)
-                or not isinstance(entry.get("why"), str) or not entry["why"].strip()):
+                or not isinstance(entry.get("why"), str) or not entry["why"].strip(" .;:,\t\n")):   # a why with words
             problems.append(Stop("has_none_held_entry", n=n).reason)
             continue
         kind = entry["kind"]
@@ -470,10 +470,16 @@ def unused(description: dict) -> dict:
 TAKEN_TAIL = ": it isn't taken, so their rules need review"
 
 
+def statement_words(part: str) -> str:
+    """The plural a part kind's "has none" statement names (KINDS' `words`: a loft room's is "sleeping lofts", the
+    tick's own), for its rows; the part kind's own words where no kind sets it aside."""
+    return next((v["words"] for v in KINDS.values() if part in (v.get("parts") or ())), part.replace("_", " ") + "s")
+
+
 def short(why: str) -> str:
     """A refusal's words without TAKEN_TAIL: what is wrong with the claim, for a row that already says it isn't used."""
     return why[:-len(TAKEN_TAIL)] if isinstance(why, str) and why.endswith(TAKEN_TAIL) else why
 
 
 __all__ = ["HELD_KEY", "KEY", "KINDS", "LISTED", "NOT_USED", "TAKEN_TAIL", "below_entrance", "held", "not_taken",
-           "read", "short", "unused", "words"]
+           "read", "short", "statement_words", "unused", "words"]

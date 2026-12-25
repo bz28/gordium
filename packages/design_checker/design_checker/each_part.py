@@ -539,7 +539,7 @@ NOT_USED_SAID = f'" statement {has_none_words.NOT_USED}: '
 def unused_words(kind: str, why: str) -> str:
     """A part kind whose "has none" statement isn't used (has_none.unused, GOD-223), in an architect's words, with why:
     'the "no ramps" statement isn't used: <why>'."""
-    return f'the "no {parts._plural(kind).replace("_", " ")}{NOT_USED_SAID}{why}'
+    return f'the "no {has_none_words.statement_words(kind)}{NOT_USED_SAID}{why}'
 
 
 def _unused_reason(row: dict, rule: dict, given, unused: dict) -> str | None:

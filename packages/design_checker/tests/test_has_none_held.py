@@ -110,3 +110,27 @@ def test_a_building_row_waiting_on_the_ramps_says_why_the_tick_isnt_used_and_not
     assert egress._held_words(copy.deepcopy(other), {"ramp": WHY}) == other
     assert egress._held_words(copy.deepcopy(ramp), None) == ramp
     assert egress._held_words(copy.deepcopy(ramp), {"stair": WHY}) == ramp
+
+
+@pytest.mark.parametrize("kind, words", [("basement", "basements"), ("sleeping_loft", "sleeping lofts"),
+                                         ("ships_ladder", "ship's ladders")])
+def test_a_row_also_waiting_on_a_part_not_sent_gains_no_card_and_names_the_ticks_own_kind(found, kind, words):
+    # review round 2: a house sending no openings, a tick held back: its rows wait on the openings too, so their
+    # reason no longer ends "aren't read yet"; still no card of its own (panel_data), and the statement named is the
+    # tick's ("no sleeping lofts", never "no loft rooms")
+    def bare(**more):
+        d = house()
+        d.pop("openings", None)
+        return {**d, **more}
+    held = [{"kind": kind, "why": WHY}]
+    said = f'the "no {words}" statement isn\'t used: {WHY}'
+    plain, got = run(found, bare()), run(found, bare(has_none_held=held))
+    reasons = [i["reason"] for i in got["items"] if said in (i.get("reason") or "")]
+    assert reasons, kind
+    assert _without(got, "; " + said) == _without(plain, "; " + said)
+    assert not any('"no loft rooms"' in r for r in reasons)
+
+
+def test_a_why_with_no_words_is_a_problem_never_said():
+    from model_measurement.interior import has_none
+    assert has_none.held({"has_none_held": [{"kind": "ramp", "why": " . "}]})[0] == {}

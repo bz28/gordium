@@ -83,7 +83,7 @@ STOPS = {
     "has_none_held_twice": "the \"no {words}\" statement is held back {count} times (has_none_held): the hold is "
                            "ignored",
     "has_none_held_claimed": "the model says there are no {words}, and also that it held that statement back "
-                             "(has_none_held): the hold is ignored and the statement is used as given",
+                             "(has_none_held): the hold is ignored and the statement is read as given",
     # "no stairs" (an empty list of stairs) against rooms on more than one floor (_stairs_against_floors)
     "stairs_none_several_floors": "the model says there are no stairs, yet {what}: a stair or a ramp joins its "
                                   "floors or leads down to the ground, unless each floor has its own way out at "
