@@ -74,16 +74,16 @@ STOPS = {
                              "list: which is right is unclear, so their rules need review",
     # the "has none" statements a host held back, with why (has_none.held, GOD-223): words only, never a claim; a
     # malformed entry is said as a problem of the description, never dropped unsaid
-    "has_none_held_not_a_list": "the statements held back (has_none_held) can't be read: it isn't a list, each entry "
-                                "a kind and why: none is said",
-    "has_none_held_entry": "entry #{n} of the statements held back (has_none_held) isn't a kind and why (only those "
-                           "two, each given): it isn't said",
+    "has_none_held_not_a_list": "the statements held back (has_none_held) can't be read, as they "
+                                "should be a list, each entry a kind and a why: all are ignored",
+    "has_none_held_entry": "entry #{n} of the statements held back (has_none_held) isn't just a kind and a why, both "
+                           "given: it is ignored",
     "has_none_held_kind": "a statement held back (has_none_held) is of {kind!r}, not a kind the model can say it has "
-                          "none of (one of: {kinds}): it isn't said",
-    "has_none_held_twice": "the statement that there are no {words} is said {count} times to be held back "
-                           "(has_none_held): it isn't said",
+                          "none of (one of: {kinds}): it is ignored",
+    "has_none_held_twice": "the \"no {words}\" statement is held back {count} times (has_none_held): the hold is "
+                           "ignored",
     "has_none_held_claimed": "the model says there are no {words}, and also that it held that statement back "
-                             "(has_none_held): the hold isn't said (the statement is read as given)",
+                             "(has_none_held): the hold is ignored and the statement is used as given",
     # "no stairs" (an empty list of stairs) against rooms on more than one floor (_stairs_against_floors)
     "stairs_none_several_floors": "the model says there are no stairs, yet {what}: a stair or a ramp joins its "
                                   "floors or leads down to the ground, unless each floor has its own way out at "

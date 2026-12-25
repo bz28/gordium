@@ -1247,9 +1247,16 @@ def _held_words(item: dict, unused: dict | None) -> dict:
     they were."""
     why = (unused or {}).get("ramp") if isinstance(unused, dict) else None
     if why and code_scope.RAMPS in (item.get("waiting_facts") or []):
-        said = each_part.unused_words("ramp", why).rstrip(". ")
-        item["reason"] = f'{item["reason"].rstrip()} {said[:1].upper()}{said[1:]}.'
+        item["reason"] = f'{item["reason"].rstrip()} {HELD_TICK.format(tick=code_scope.RAMPS_TICK, why=why.rstrip(". "))}.'
+        item[HELD_ITEM_KEY] = {code_scope.RAMPS: why.rstrip(". ")}     # its card's words too (present.law_causes)
     return item
+
+
+# a building row's words for the "no ramps" tick held back (_held_words); the item carries the why under
+# HELD_ITEM_KEY for its card, which then says the tick isn't used rather than "not stated"
+HELD_TICK = '"{tick}" is ticked, but isn\'t used: {why}'
+HELD_ITEM_KEY = "has_none_unused"
+HELD_CARD = "{what}: ticked, but isn't used: {why}"
 
 
 def _feature_mark(fact: str) -> str:

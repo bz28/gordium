@@ -440,7 +440,7 @@ def held(description: dict) -> tuple[dict, list[str]]:
                                  kinds=", ".join(k.replace("_", " ") for k in KINDS)).reason)
             continue
         seen.setdefault(kind, []).append(" ".join(entry["why"].split()))
-    claimed = {e.get("kind") for e in description.get(KEY) or [] if isinstance(e, dict)} \
+    claimed = {e.get("kind") for e in description.get(KEY) or [] if isinstance(e, dict) and isinstance(e.get("kind"), str)} \
         if isinstance(description.get(KEY), list) else set()
     out = {}
     for kind, whys in seen.items():
@@ -459,9 +459,21 @@ def unused(description: dict) -> dict:
     (KINDS' `parts`), for the rows of a kind not read to say so. Words only: no row reads it for a verdict."""
     if not isinstance(description, dict):
         return {}
-    got = {**not_taken(description), **held(description)[0]}
-    return {part: why for kind, why in got.items() if kind in KINDS for part in KINDS[kind]["parts"]}
+    got = {**{k: short(w) for k, w in not_taken(description).items()}, **held(description)[0]}
+    # a kind with no part rows of its own (patio covers, porches over an escape opening: KINDS' `openings`) has no row
+    # to say it on: it is said in the host's own words only (the Revit pane's "You changed" line)
+    return {part: why for kind, why in got.items() if kind in KINDS for part in KINDS[kind].get("parts", ())}
 
 
-__all__ = ["HELD_KEY", "KEY", "KINDS", "LISTED", "NOT_USED", "below_entrance", "held", "not_taken", "read", "unused",
-           "words"]
+# the tail every refusal's words end with (stops.py has_none_*): the rows say the statement isn't used, so only what
+# is wrong is repeated after it
+TAKEN_TAIL = ": it isn't taken, so their rules need review"
+
+
+def short(why: str) -> str:
+    """A refusal's words without TAKEN_TAIL: what is wrong with the claim, for a row that already says it isn't used."""
+    return why[:-len(TAKEN_TAIL)] if isinstance(why, str) and why.endswith(TAKEN_TAIL) else why
+
+
+__all__ = ["HELD_KEY", "KEY", "KINDS", "LISTED", "NOT_USED", "TAKEN_TAIL", "below_entrance", "held", "not_taken",
+           "read", "short", "unused", "words"]

@@ -828,9 +828,9 @@ def _ramps(interior, shown: dict) -> tuple:
 
 def _ramp_refused(interior: dict) -> str | None:
     """Why the measuring refuses the "no ramps" claim (has_none.not_taken), or None. Words only."""
-    from model_measurement.interior.has_none import not_taken
+    from model_measurement.interior.has_none import not_taken, short
     try:
-        return not_taken(interior).get("ramp")
+        return short(not_taken(interior).get("ramp"))
     except (TypeError, AttributeError, KeyError, ValueError):
         return None
 
@@ -939,7 +939,7 @@ def building_measures(building: dict | None, interior=None) -> dict:
         # with the measuring's own why where it gives one (has_none.not_taken, GOD-223)
         why = _ramp_refused(interior)
         # (the words keep UNREADABLE: the card is the model's to fix, as before)
-        unread[RAMPS] = (f"{RAMPS_TICK} is ticked, but the tick {UNREADABLE}: {why}" if why else
+        unread[RAMPS] = (f'"{RAMPS_TICK}" is ticked, but the tick {UNREADABLE}: {why}' if why else
                          f"{RAMPS_TICK} is ticked, but the tick {UNREADABLE} (given twice, without a source, or resting "
                          "on a reading)")
     # a tick the host held back (has_none_held) is words only: never here, where it would change what is asked

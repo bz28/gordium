@@ -67,7 +67,7 @@ def test_not_a_list_is_a_problem():
 
 def test_a_kind_held_twice_is_a_problem_and_not_said():
     got = measure(house(has_none_held=[{"kind": "ramp", "why": WHY}, {"kind": "ramp", "why": "another"}]))
-    assert UNUSED not in got and any("said 2 times to be held back" in p for p in got["problems"])
+    assert UNUSED not in got and any("held back 2 times" in p for p in got["problems"])
 
 
 def test_a_kind_held_and_claimed_is_a_problem_and_the_claim_is_read_as_given():
@@ -82,3 +82,25 @@ def test_a_claim_the_measuring_refuses_is_said_as_not_used_too():
     claim = {"kind": "ramp", "source": "none drawn: A-2"}
     got = measure(house(has_none=[claim, copy.deepcopy(claim)]))
     assert got[UNUSED]["ramp"].startswith("the model says 2 times that the house has no ramps")
+
+
+@pytest.mark.parametrize("extra", [
+    {"has_none_held": [{"kind": "patio_cover", "why": "a roof may be one"}]},
+    {"has_none_held": [{"kind": "deck_porch_or_cantilever_over_escape_opening", "why": "a deck may be one"}]},
+    {"has_none": [{"kind": "patio_cover", "source": " "}]},                 # refused, no has_none_held at all
+    {"has_none": [{"kind": ["ramp"], "source": "A-2"}], "has_none_held": [{"kind": "ramp", "why": "x"}]}])
+def test_kinds_with_no_part_rows_and_odd_claims_never_stop_the_measuring(extra):
+    # review round 1 of GOD-223: patio covers and porches have openings, not part rows (KINDS' `parts`), and a claim
+    # whose kind isn't a string is the claim's own problem: each measured, never a crash
+    from model_measurement.interior import measure
+    d = house(**extra)
+    got = measure(d)
+    assert isinstance(got["problems"], list)
+    assert set(got.get("has_none_unused") or {}) <= {"ramp"}
+
+
+def test_a_refusals_words_on_the_rows_drop_the_shared_tail():
+    from model_measurement.interior import has_none
+    d = house(has_none=[{"kind": "ramp", "source": "A-2"}, {"kind": "ramp", "source": "A-4"}])
+    why = has_none.unused(d)["ramp"]
+    assert why and not why.endswith(has_none.TAKEN_TAIL) and "it isn't taken" not in why

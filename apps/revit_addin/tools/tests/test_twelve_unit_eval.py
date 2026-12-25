@@ -439,11 +439,11 @@ def test_a_ramp_tick_held_back_changes_its_rows_words_only_never_a_status_or_a_c
     assert statuses(a) == statuses(b)
     # the whole answer, with the held words taken out, is the plain one's: every status, count, ask, card and what each
     # row waits on (words only, never a claim)
-    said_words = f' The "no ramps" statement isn\'t used: {why}.'
+    said_words = f' "Gordium: This house has no ramps" is ticked, but isn\'t used: {why}.'
 
     def without(x):
-        if isinstance(x, str):
-            return x.replace(said_words, "")
+        if isinstance(x, str):           # the row's words, and its card's (ticked, never "not stated")
+            return x.replace(said_words, "").replace(f": ticked, but isn't used: {why}", ": not stated for the project")
         if isinstance(x, list):
             return [without(v) for v in x]
         if isinstance(x, dict):            # the request's fingerprint, and the held words it carries

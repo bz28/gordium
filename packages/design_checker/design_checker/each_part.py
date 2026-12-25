@@ -44,8 +44,10 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
     them by claim ({kind: [rule key, …]}) for the panel to show (egress.py). refused: the kinds whose "none" the
     measuring refused ({kind: why}): their rows say so, never that the kind wasn't sent. unused: the part kinds whose
     "has none" statement isn't used ({part kind: why}, model_measurement.interior's `has_none_unused`: held back by
-    the host, or refused by the measuring; GOD-223): a row of such a kind not read says so, and why, as the
-    architect's to fix. Words only: its status is parts.rows', never changed here."""
+    the host, or refused by the measuring; GOD-223): a row of such a kind not read says so, and why. Words only: its
+    status, and whose it is to settle (unsettled), are as without it. A held tick's why may be the architect's to
+    fix (a link to load) or Gordium's limit (a ramp drawn, which Gordium doesn't read yet): which is the blockers'
+    own (docs/decisions/2026-12-17_blockers.md), so it is never moved on the words alone."""
     rules = part_rules(rules)
     unused = unused if isinstance(unused, dict) else {}
     if given is None:
@@ -84,7 +86,7 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
             # name the same facts (panel_data.worked_out); never a crash: a problem asks every fact, as before
             worked = _worked(rule, row, given, values, allowed)
             open_[id(row)] = unsettled(row, rule, given, values, allowed, why_not.get((row["part"], row["id"])),
-                                       more.get((row["part"], row["id"])), refused, worked, unused)
+                                       more.get((row["part"], row["id"])), refused, worked)
             if said := _unused_reason(row, rule, given, unused):
                 row["reason"] = said         # words only: "the ramps aren't read yet; the "no ramps" statement ..."
             if (open_[id(row)] or {}).get("gordium") in (NOT_READ, NOT_MEASURED):
@@ -530,7 +532,7 @@ def not_sent_words(kind: str) -> str:
     return f"the {parts._plural(kind).replace('_', ' ')} {NOT_SENT}"
 
 
-# how unused_words marks its words (panel_data reads a row's input so as the architect's model fix)
+# how unused_words marks its words (panel_data never makes a second card of a reason carrying them)
 NOT_USED_SAID = f'" statement {has_none_words.NOT_USED}: '
 
 
@@ -552,8 +554,7 @@ def _unused_reason(row: dict, rule: dict, given, unused: dict) -> str | None:
 
 
 def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not: dict | None,
-              more: dict | None = None, refused: dict | None = None, asks: tuple | None = None,
-              unused: dict | None = None) -> dict | None:
+              more: dict | None = None, refused: dict | None = None, asks: tuple | None = None) -> dict | None:
     """Why a needs-review row isn't settled, for grouping the results (docs/decisions/2026-11-16_results_grouping.md);
     None for any other row. Words only: the row's status is parts.rows', never changed here.
 
@@ -590,12 +591,6 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
             stood = _stand_ins(rule, unread, given, allowed)
             if stood is not None:    # measured under another kind (a guard for an open side): never a gap
                 return stood
-            held = [k for k in unread if isinstance((unused or {}).get(k), str)]
-            if held:                 # a "has none" statement not used, and why: the architect's to fix (GOD-223),
-                return {"gordium": None, "measures": [], "gaps": [], "notes": [],    # never Gordium's gap
-                        "inputs": [unused_words(k, unused[k]) for k in held] +
-                                  [not_taken_words(k) if k in (refused if isinstance(refused, dict) else {})
-                                   else not_sent_words(k) for k in drawn if k not in held], "decide": False}
             if not drawn:            # kinds Gordium has no way to read yet: its gap
                 return {"gordium": NOT_READ, "kinds": unread}
             # a kind the description can give but left out (no `stairs` list): the drawing's to give, never a gap

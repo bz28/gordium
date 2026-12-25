@@ -1,6 +1,6 @@
 """A "has none" statement not used (GOD-223), through the whole egress check: held back by the host
-(`has_none_held`) or refused by the measuring, its kind's rows say so and why, as the architect's model fix, never
-"Gordium doesn't read this yet". Words only: every rule's status and every count is the same with or without it.
+(`has_none_held`) or refused by the measuring, its kind's rows say so and why. Words only: every status, count and card is the same with or
+without it (whose a row is to settle stays the blockers' own).
 
 The rules are New York State's own rulebook, loaded the only way the checker loads it (through Ithaca)."""
 
@@ -31,15 +31,30 @@ def _statuses(got):
     return got["results"], sorted((i["id"], i["status"]) for i in got["items"])
 
 
-def test_a_statement_held_back_is_said_on_its_rows_as_the_architects_fix(found):
-    got = run(found, {**house(), "has_none_held": HELD})
-    items = _ramp_items(got)
+SAID = f'; the "no ramps" statement isn\'t used: {WHY}'
+
+
+def _without(x, said):
+    """The answer with a held statement's words taken out (and the description's fingerprint, another request's)."""
+    if isinstance(x, str):
+        return x.replace(said, "")
+    if isinstance(x, list):
+        return [_without(v, said) for v in x]
+    if isinstance(x, dict):
+        return {k: _without(v, said) for k, v in x.items() if k not in ("interior_sha256", "has_none_unused")}
+    return x
+
+
+def test_a_statement_held_back_is_said_on_its_rows_and_they_stay_whose_they_were(found):
+    got, plain = run(found, {**house(), "has_none_held": HELD}), run(found, house())
+    items, before = _ramp_items(got), {i["id"]: i for i in _ramp_items(plain)}
     assert items and all(i["status"] == "needs_review" for i in items)
     for i in items:
-        assert i["reason"] == f'Ramps: the ramps aren\'t read yet; the "no ramps" statement isn\'t used: {WHY}', i
-        assert [c["kind"] for c in i["causes"]] == ["fix_model"], i["causes"]     # its one fix, never a card per measure
-        assert WHY in i["causes"][0]["words"]
-        assert i["open"]["gordium"] is None                                      # never folded as Gordium's gap
+        assert i["reason"] == f"Ramps: the ramps aren't read yet{SAID}", i
+        # whose it is to settle is the blockers' (a ramp drawn is Gordium's to read, a link the architect's to load):
+        # never moved on the words alone (review round 1: never "fix the model" where the model is fine)
+        assert i["open"] == before[i["id"]]["open"] == {"gordium": "not_read", "kinds": ["ramp"]}
+        assert [c["kind"] for c in i["causes"]] == [c["kind"] for c in before[i["id"]]["causes"]]
     for r in (r for r in got["rows"] if r["rule"] in RAMP_RULES):
         assert r["outcome"] == "needs_review" and WHY in r["reason"]
 
@@ -51,11 +66,11 @@ def test_without_it_the_rows_are_as_before(found):
         assert i["open"] == {"gordium": "not_read", "kinds": ["ramp"]}
 
 
-def test_held_back_changes_words_only_never_a_status_or_a_count(found):
+def test_held_back_changes_words_only_never_a_status_a_count_or_a_card(found):
+    # the whole answer, the held words taken out, is the plain one's: every status, count, summary line and card
     plain, held = run(found, house()), run(found, {**house(), "has_none_held": HELD})
     assert _statuses(held) == _statuses(plain)
-    assert len(held["rows"]) == len(plain["rows"])
-    assert [(r["rule"], r["outcome"]) for r in held["rows"]] == [(r["rule"], r["outcome"]) for r in plain["rows"]]
+    assert _without(held, SAID) == _without(plain, SAID)
 
 
 def test_a_claim_the_measuring_refuses_is_said_on_its_rows_too(found):
@@ -63,9 +78,9 @@ def test_a_claim_the_measuring_refuses_is_said_on_its_rows_too(found):
     got = run(found, house(claim, copy.deepcopy(claim)))
     for i in _ramp_items(got):
         assert i["status"] == "needs_review"
-        assert i["reason"].startswith('Ramps: the ramps aren\'t read yet; the "no ramps" statement isn\'t used: '
-                                      "the model says 2 times that the house has no ramps"), i["reason"]
-        assert [c["kind"] for c in i["causes"]] == ["fix_model"]
+        assert i["reason"] == ('Ramps: the ramps aren\'t read yet; the "no ramps" statement isn\'t used: '
+                               "the model says 2 times that the house has no ramps"), i["reason"]
+        assert i["open"] == {"gordium": "not_read", "kinds": ["ramp"]}
 
 
 def test_a_malformed_entry_is_said_as_the_interior_drawing_needing_review(found):
@@ -83,7 +98,15 @@ def test_a_building_row_waiting_on_the_ramps_says_why_the_tick_isnt_used_and_not
     ramp = {"id": "r", "status": "needs_review", "reason": "A person checks this.", "waiting_facts": [code_scope.RAMPS]}
     other = {"id": "o", "status": "needs_review", "reason": "A person checks this.", "waiting_facts": ["elevators"]}
     got = egress._held_words(copy.deepcopy(ramp), {"ramp": WHY + "."})
-    assert got == {**ramp, "reason": f'A person checks this. The "no ramps" statement isn\'t used: {WHY}.'}
+    assert got == {**ramp, "reason": f'A person checks this. "{code_scope.RAMPS_TICK}" is ticked, but isn\'t used: {WHY}.',
+                   egress.HELD_ITEM_KEY: {code_scope.RAMPS: WHY}}
+    # its card says the tick isn't used, never "not stated for the project" (it is ticked)
+    from design_checker import present
+    card = present.law_causes({**got, "group": present.LAW_GROUP})
+    assert [c["key"] for c in card] == [f"fact:{code_scope.RAMPS}"] and card[0]["kind"] == "mark"
+    assert card[0]["words"].endswith(f": ticked, but isn't used: {WHY}") and "not stated" not in card[0]["words"]
+    plain = present.law_causes({**ramp, "group": present.LAW_GROUP})
+    assert plain[0]["words"].endswith(": not stated for the project")
     assert egress._held_words(copy.deepcopy(other), {"ramp": WHY}) == other
     assert egress._held_words(copy.deepcopy(ramp), None) == ramp
     assert egress._held_words(copy.deepcopy(ramp), {"stair": WHY}) == ramp
