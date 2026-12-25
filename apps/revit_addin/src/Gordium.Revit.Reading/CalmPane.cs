@@ -22,7 +22,7 @@ namespace Gordium.Revit.Reading;
 
 /// <summary>The verdict at the top of the pane: its title ("Does not comply", "Needs review", "Complies"), its one count
 /// line ("2 rules fail · 253 need input · 253 for architect review · 8 not checked yet": <see cref="CalmPane.CountLine"/>) and its glyph.</summary>
-public sealed record PaneVerdict(string Title, string Line, PanelStatus Status);
+public sealed record PaneVerdict(string Title, string Line, PanelStatus Status, string? Mean = null);
 
 /// <summary>"› Details: counts and facts", folded; opened: <see cref="DetailsTopEntry"/> (GOD-7: no phase, no topics).</summary>
 public sealed record DetailsEntry(string Key, bool Open) : ListEntry
@@ -213,14 +213,15 @@ public static class CalmPane
         // (review round 1: the line read as current under the stamped title while the badge showed only the clock)
         string Counted(string line) => stale ? $"{char.ToUpperInvariant(StaleWhen(model)[0])}{StaleWhen(model)[1..]}: {line}" : line;
         if (work.Fails.Count > 0)
-            return new PaneVerdict(Stamp(DoesNotComply), Counted(CountLine(work, done)), stale ? PanelStatus.Stale : PanelStatus.Fails);
+            return new PaneVerdict(Stamp(DoesNotComply), Counted(CountLine(work, done)), stale ? PanelStatus.Stale : PanelStatus.Fails, VerdictMean);
         // the checker's own "does not comply" is never softened, even with no failing row the add-in can show
         // (review round 1)
         if (model.State == Gordium.Worker.Verdict.DoesNotComply)
-            return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open > 0 ? CountLine(work, done) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails);
+            return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open > 0 ? CountLine(work, done) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails,
+                                   work.Open > 0 ? VerdictMean : null);
         // a rule to check by hand ticked done is still open (HandChecks rule 2): the tick is said in the line alone
         if (work.Open > 0)
-            return new PaneVerdict(Stamp(NeedsReview), Counted(CountLine(work, done)), status);
+            return new PaneVerdict(Stamp(NeedsReview), Counted(CountLine(work, done)), status, VerdictMean);
         // nothing open: still never "Complies" while the model changed, a topic is off, the checker doesn't say the
         // design complies, or no rule complies (what doesn't apply or is met as you stated alone is no pass)
         if (stale)
@@ -238,7 +239,7 @@ public static class CalmPane
         if (model.State != Gordium.Worker.Verdict.Complies || work.Complies == 0)
             return new PaneVerdict(NeedsReview, NotWhole, status);
         // what it rests on said with it (review round 1: the caveat stood only under the folded Details)
-        return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled) + ". " + ComplyCaveat, PanelStatus.Complies);
+        return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled) + ". " + ComplyCaveat, PanelStatus.Complies, SettledMean);
     }
 
     /// <summary>The verdict as the Results tab says it, ONE line (Ben, 2026-12-20): "Does not comply · 2 rules fail · 253 need
@@ -500,13 +501,26 @@ public static class CalmPane
         return string.Join(" · ", new[] { open }.Where(w => w.Length > 0).Concat(settled));
     }
 
-    /// <summary>What Details' counts count, on hover: rules, as the filter buttons (GOD-121; the results and parts the
-    /// checker's line counted are gone from it).</summary>
-    public const string DetailsMean = "Rules, each counted once at its worst result: the same counts as the filter buttons and the verdict line.";
+    /// <summary>What Details' counts count, on hover, for the whole check: rules, the verdict line's and the buttons' counts
+    /// then the rules settled (GOD-121; the results and parts the checker's line counted are gone from it).</summary>
+    public const string DetailsMean = "Rules, each counted once at its worst result: the verdict line's and the filter buttons' counts, then the rules settled.";
 
-    /// <summary>The verdict line's hover: what its counts are (rules, as the filter buttons count them; orchestrator round 3,
-    /// F5: it said the old parts and results).</summary>
-    public const string VerdictMean = "Rules, each counted once at its worst result: the same counts as the filter buttons and Details.";
+    /// <summary>What Details' counts count with some check sets off (orchestrator round 4, F7): the rules of the topics
+    /// shown, which aren't the buttons' and the verdict line's (they count every rule).</summary>
+    public const string PartDetailsMean = "Rules of the topics shown, each counted once; the filter buttons and the verdict line count every rule.";
+
+    /// <summary>Details' hover for this model: <see cref="DetailsMean"/> for the whole check, else <see cref="PartDetailsMean"/>.</summary>
+    public static string DetailsMeanOf(ResultModel model) =>
+        (model ?? throw new ArgumentNullException(nameof(model))).Views is { } v && !Whole(v) ? PartDetailsMean : DetailsMean;
+
+    /// <summary>The verdict line's hover where it is a count line (<see cref="CountLine"/>): rules over the whole check, the
+    /// buttons' counts (orchestrator round 3, F5: it said the old parts and results; round 4, F7: never "and Details", whose
+    /// counts differ with sets off or stale, and only on a line that counts).</summary>
+    public const string VerdictMean = "Rules, each counted once at its worst result, over the whole check: the same counts as the filter buttons; " +
+                                      "a law that didn't run, or a book not checked, is named apart.";
+
+    /// <summary>The Complies line's hover: the rules settled (only Pass of them has a button).</summary>
+    public const string SettledMean = "Rules settled, each counted once.";
 
     /// <summary>Details' count line of the topics shown (the pane's summary line), in the calm pane's words.</summary>
     public static string DetailsCounts(ResultModel model, string line, DateTime checkedAt)

@@ -307,10 +307,48 @@ sys.stdout.write(present.export_line(view))
         Assert.True(at >= 0);
         var body = pane[at..];
         body = body[..body.IndexOf("\n    }\n", StringComparison.Ordinal)];
-        Assert.Contains("words.ToolTip = CalmPane.VerdictMean;", body, StringComparison.Ordinal);
+        Assert.Contains("words.ToolTip = verdict.Mean;", body, StringComparison.Ordinal);
         Assert.DoesNotContain("PaneWords.CountsMean", body, StringComparison.Ordinal);
+        Assert.Contains("counted.ToolTip = CalmPane.DetailsMeanOf(model);", pane, StringComparison.Ordinal);
         Assert.StartsWith("Rules, each counted once", CalmPane.VerdictMean, StringComparison.Ordinal);
-        foreach (var word in new[] { "part", "result is" })
-            Assert.DoesNotContain(word, CalmPane.VerdictMean, StringComparison.OrdinalIgnoreCase);
+        foreach (var mean in new[] { CalmPane.VerdictMean, CalmPane.SettledMean, CalmPane.DetailsMean, CalmPane.PartDetailsMean })
+            Assert.False(Regex.IsMatch(mean, @"\bparts?\b|\bresults\b|A result is"), mean);
+        // round 4, F7: the verdict line's hover never says Details has its counts (they differ with sets off, or stale)
+        Assert.DoesNotContain("Details", CalmPane.VerdictMean, StringComparison.Ordinal);
+    }
+
+    /// <summary>Orchestrator round 4, F7: each line gets the hover that is true of it. A count line (fresh or stale, every set
+    /// on or zoning only) says the buttons' counts over the whole check; a line with no counts (the model changed, part of the
+    /// check, no results) says nothing; Complies says the rules settled. Details says the buttons' counts only for the whole
+    /// check; with sets off, the topics shown's.</summary>
+    [Fact]
+    public void Each_line_says_only_what_its_counts_are()
+    {
+        var at = new DateTime(2026, 12, 21, 9, 30, 0);
+        foreach (var (name, _, m) in Apartments())
+        {
+            var fresh = CalmPane.Verdict(m, at);
+            Assert.True(m.Views!.Work.Open > 0 || m.Views.Work.Fails.Count > 0, name);
+            Assert.Equal(CalmPane.VerdictMean, fresh.Mean);
+            Assert.Equal(CalmPane.DetailsMean, CalmPane.DetailsMeanOf(m));
+            // stale: the count line in the past still counts the buttons' rules; Details (said in the past) has no hover
+            var stale = CalmPane.Verdict(ResultRows.Stale(m, at), at);
+            Assert.StartsWith("Before the model changed: ", stale.Line, StringComparison.Ordinal);
+            Assert.Equal(CalmPane.VerdictMean, stale.Mean);
+            // zoning only: the verdict line still counts every rule (the buttons'); Details the topics shown
+            var only = ResultViews.Filtered(m.Views, CheckSetChoice.All.Only(FiveFacts.ZoningSet, m.Views.Sets!.Catalog));
+            if (only.Sets is { IsAll: false })
+            {
+                var part = m with { Views = only };
+                Assert.Equal(CalmPane.PartDetailsMean, CalmPane.DetailsMeanOf(part));
+                var said = CalmPane.Verdict(part, at);
+                Assert.Equal(said.Line.Contains(" rule", StringComparison.Ordinal) ? CalmPane.VerdictMean : null, said.Mean);
+            }
+        }
+        // a line with no counts gets no hover: nothing open, the model changed; and part of the check; Complies its own
+        var calm = Apartments().First().Model;
+        var none = calm with { Views = calm.Views! with { Work = RuleWork.None } };
+        Assert.Null(CalmPane.Verdict(ResultRows.Stale(none, at), at).Mean);
+        Assert.Null(CalmPane.Verdict(none, at).Mean);
     }
 }

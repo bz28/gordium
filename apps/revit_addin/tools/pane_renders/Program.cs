@@ -2947,6 +2947,13 @@ internal static class Program
                               "27: counts in the past tense");
                         NoComplies(p.View, "27 stale slim");
                         OutOfDate(p.View, "27 stale slim");
+                        // its hover never says Details has the same counts (Details says the past split: round 4, F7)
+                        var staleLine = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, ResultsView.VerdictLineTag));
+                        var staleTip = staleLine?.ToolTip as string;
+                        Check(staleLine is not null && (staleTip is null || (TextOf(staleLine).Contains("Before the model changed: ", StringComparison.Ordinal)
+                                                                             ? staleTip == CalmPane.VerdictMean : staleTip != CalmPane.VerdictMean))
+                              && staleTip?.Contains("Details", StringComparison.Ordinal) != true,
+                              $"27: the stale verdict line's hover says the counts only where it has them, never Details ({staleTip ?? "none"})");
                     });
                     // GOD-12 item 5: scrolled to the list's end, the strip pinned under the header still says the model changed
                     Step(make(theme, []), "27b_stale_scrolled_apartment", 430, dark, p =>
@@ -3965,6 +3972,25 @@ internal static class Program
                                   && coverage.Any(c => c.Contains("not checked yet", StringComparison.Ordinal)),
                                   $"40c {tag}: each code book's coverage under Details ({coverage.Count} of {views.Code.Count}: {string.Join(" | ", coverage.Take(2))})");
                         });
+                        // round 4, F7: zoning only (Setup's Check zoning only), Details opened: the verdict line still counts
+                        // every rule, the buttons' counts, and says so; Details counts the topics shown and says that
+                        var zoningOnly = ResultViews.Filtered(views, CheckSetChoice.All.Only(FiveFacts.ZoningSet, views.Sets!.Catalog));
+                        if (zoningOnly.Sets is { IsAll: false })
+                            Step(make(theme, []), $"40o_zoning_only_details_{tag}", 900, dark, p =>
+                            {
+                                var part = rows with { Views = zoningOnly };
+                                p.Show(title, when, part, labels);
+                                p.Toggle(CalmPane.DetailsKey);
+                                Settle(p.View);
+                                var said = CalmPane.Verdict(part, when);
+                                var line = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, ResultsView.VerdictLineTag));
+                                Check(line is not null && line.ToolTip as string == said.Mean
+                                      && (said.Mean is null || !said.Mean.Contains("Details", StringComparison.Ordinal)),
+                                      $"40o {tag}: the verdict line's hover, never that Details has its counts ({line?.ToolTip ?? "none"})");
+                                var tips = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(t => t.ToolTip as string).ToList();
+                                Check(tips.Contains(CalmPane.PartDetailsMean) && !tips.Contains(CalmPane.DetailsMean),
+                                      $"40o {tag}: Details' count line says it counts the topics shown, not the buttons' counts");
+                            });
                     }
                     // the chapters (retired from the switch where topics exist: decision 4); drawn here while their code
                     // stays, opened as UseView opens them
@@ -4541,7 +4567,7 @@ internal static class Program
               && !TextOf(drawnLine).Contains(" to do", StringComparison.Ordinal),
               $"{tag}: the verdict's line says each filter's rules, the buttons' counts");
         // its hover says the counts are rules, as the buttons count them, never the old parts and results (round 3, F5)
-        Check(drawnLine?.ToolTip as string == CalmPane.VerdictMean,
+        Check(drawnLine?.ToolTip as string == verdict.Mean && (verdict.Mean is null || !verdict.Mean.Contains("Details", StringComparison.Ordinal)),
               $"{tag}: the verdict line's hover says its counts are rules ({drawnLine?.ToolTip})");
         // a fail shown at first exactly when something fails: the numbered letter's items (the Fail filter's list)
         var shownList = FindAll<ListBox>(p.View).First(l => l.IsVisible);
