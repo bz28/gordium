@@ -559,6 +559,75 @@ public sealed class InteriorTests
         Assert.Equal(said, Note(moved, "w1", "room"));
     }
 
+    /// <summary>GOD-202 follow-up: a room whose floor isn't walked (a partition set not to bound rooms stands in it) is
+    /// still on the plan, so the rooms beside a window are read from every room's outline, never only those whose floor
+    /// is read: Revit putting Bedroom 1's window in Bedroom 2 (a moved calculation point), Bedroom 2's floor unread,
+    /// gave it to Bedroom 2; and Bedroom 1's floor unread, a window Revit gave Bedroom 2 within Bedroom 1's width wasn't
+    /// seen beside Bedroom 1.</summary>
+    [Theory]
+    [InlineData("bed2")]
+    [InlineData("bed1")]
+    public void A_window_is_beside_a_room_whose_floor_isnt_read(string unread)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid(unread));
+        house.Rooms[i] = house.Rooms[i] with { Inside = [new NearbyElement("wall-x", "OST_Walls", "Partition")] };
+        var w = house.OpeningIndex("w1");
+        house.Openings[w] = house.Openings[w] with { ToRoom = FakeHouse.Uid("bed2"), FromRoom = null };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Null(Room(read, unread)!["floor"]);                 // its floor not read, as the case asks
+        Assert.Null(Opening(read, "w1")!["room"]);
+        var said = Opening(read, "w1")!["room_unsure"]!.GetValue<string>();
+        Assert.Contains("Bedroom 1", said);
+    }
+
+    /// <summary>A room on the plan whose outline can't be read (a curved segment) and is bounded by the window's wall may
+    /// be beside it: the window has no room, naming it, never Revit's room taken; a room so read elsewhere, not bounded
+    /// by that wall, changes nothing.</summary>
+    [Fact]
+    public void A_room_whose_outline_isnt_read_beside_a_window_leaves_it_no_room()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        var host = house.Openings[w].Host;
+        // Window 1 moved 6 ft along its wall to the partition (x 12): its far end along Bedroom 2's stretch of it
+        Xyz Moved(Xyz p) => p with { X = p.X + 6 };
+        var o = house.Openings[w];
+        house.Openings[w] = o with
+        {
+            Location = Moved(o.Location!.Value), Placed = o.Placed!.Select(Moved).ToList(), WallOpening = o.WallOpening!.Select(Moved).ToList(),
+            WallSides = o.WallSides!.Select(f => f with { Point = Moved(f.Point) }).ToList(),
+        };
+        // Bedroom 2's outline unread (a curve on a piece of it not along that wall)
+        var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid("bed2"));
+        var loop = house.Rooms[i].Boundary![0];
+        Assert.Contains(loop, x => x.Element == host);
+        var k = loop.ToList().FindIndex(x => x.Element != host);
+        house.Rooms[i] = house.Rooms[i] with { Boundary = [loop.Select((x, n) => n == k ? x with { IsLine = false } : x).ToList()] };
+        var w1 = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        Assert.Null(w1["room"]);
+        var said = w1["room_unsure"]!.GetValue<string>();
+        Assert.Contains("may stand beside it too", said);
+        Assert.Contains("Bedroom 2", said);
+    }
+
+    /// <summary>A room whose outline isn't read leaves no room only to the windows its boundary may reach along their
+    /// wall: one far along the same wall (Bedroom 1's window, Bedroom 2 curved past x 12) keeps its room (review: one
+    /// round bay made every window on its facade unsure).</summary>
+    [Fact]
+    public void A_room_whose_outline_isnt_read_far_along_the_wall_changes_nothing()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var host = house.Openings[house.OpeningIndex("w1")].Host;
+        var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid("bed2"));
+        // the curve put on a piece of Bedroom 2's boundary not along w1's wall, its pieces along it kept straight
+        var loop = house.Rooms[i].Boundary![0];
+        var k = loop.ToList().FindIndex(x => x.Element != host);
+        house.Rooms[i] = house.Rooms[i] with { Boundary = [loop.Select((x, n) => n == k ? x with { IsLine = false } : x).ToList()] };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Equal(FakeHouse.Uid("bed1"), Opening(read, "w1")!["room"]?.GetValue<string>());
+    }
+
     /// <summary>Review round 1: where a window stands in its wall is read without its type's width or its placement
     /// point (asked only of a door's clear opening): an instance-width family, a rough opening wider than the window and
     /// a frame, or a cut off its placement point, in its own room's wall, keeps its room.</summary>
