@@ -1218,7 +1218,9 @@ public static class Marks
     /// longer stops the stairs (and guards) being read, and each one cleared is listed in the marking list and the Read
     /// inside log. Bound to every category whose other elements could be a stair (Generic Models, Stairs, Railings),
     /// but it never clears a Revit Stair, Railing or multistory stair: Yes on one is a conflict, listed first, and the
-    /// element is read as what it is. Blank or No: not stated, so it still stops the stairs being read.</summary>
+    /// element is read as what it is. Blank or No: not stated, so it still stops the stairs being read. It clears the
+    /// stairs and guards only: an element so cleared still holds back "no ramps", "no alternating tread devices" and
+    /// "no ship ladders" (GOD-231: not a stair never says not a ramp or a ladder; StairReader.ClearedAsNoStairOnly).</summary>
     public static readonly MarkDefinition NotAStair = new(
         "Gordium: Not a stair", new("6f527562-6b18-467b-9e86-5a2c5489dbc2"), MarkValueKind.YesNo, MarkBinding.Instance,
         [GenericModels, StairsCategory, Railings], "stairs and guards (a cleared element doesn't stop them being read)",

@@ -236,6 +236,29 @@ public static class StairReader
             .OrderBy(g => g.Key.Cat, StringComparer.Ordinal).ThenBy(g => g.Key.Name, StringComparer.Ordinal)
             .Select(g => $"Not a stair (architect): {g.Key.Cat} \"{g.Key.Name}\" x {g.Count()}, ids in the log").ToList();
 
+    /// <summary>What still stops "no <paramref name="what"/>" being read as none (GOD-231): each element in the design
+    /// checked cleared only by the architect's <c>Gordium: Not a stair</c> Yes, one line per category and name. That mark
+    /// says the element is not a stair, a stair's part or a guard; it never says it is not a ramp, an alternating tread
+    /// device or a ship's ladder (the code defines a ramp and an alternating tread device apart from a stair, BCNYS 202, and
+    /// gives ship's ladders their own section, 1011.15), so it clears the stairs alone and
+    /// the ramp and ladder ticks stay held back. Clearing those needs a mark or word that says so; none exists yet.
+    /// Empty when nothing was cleared so.</summary>
+    public static List<string> ClearedAsNoStairOnly(RevitModel model, string what, string whats) =>
+        model.Interior is not { } records ? []
+        : records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
+                                             && !InsideWindowOrDoor(c) && !c.GradeMarker && ClearedByArchitect(c)
+                                             && NotAStairByItsFamily(c) is null)    // its geometry clears it for every kind
+            .GroupBy(c => (Cat: c.BuiltInCategory.Replace("OST_", ""), Name: c.Name ?? "(no name)"))
+            .OrderBy(g => g.Key.Cat, StringComparer.Ordinal).ThenBy(g => g.Key.Name, StringComparer.Ordinal)
+            .Select(g => g.Count() == 1
+                ? $"{g.Key.Cat} \"{g.Key.Name}\" is marked \"{Marks.NotAStair.Name}\" Yes, which says it isn't a stair, " +
+                  $"not that it isn't {Article(what)} {what}, so Gordium can't tell there's no {what}"
+                : $"{g.Key.Cat} \"{g.Key.Name}\" x {g.Count()} are marked \"{Marks.NotAStair.Name}\" Yes, which says they " +
+                  $"aren't stairs, not that they aren't {whats}, so Gordium can't tell there's no {what}")
+            .ToList();
+
+    private static string Article(string what) => "aeiou".Contains(what[0], StringComparison.Ordinal) ? "an" : "a";
+
     // ---- what a generic family's own family says (the live eval on real permit models, 2026-12-08) ----------------
 
     /// <summary>Along all three of its own axes (its own Z lies flat in a family placed on a wall's face), an element
