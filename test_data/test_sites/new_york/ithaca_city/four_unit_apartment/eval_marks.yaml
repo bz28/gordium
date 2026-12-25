@@ -15,16 +15,16 @@ date: "2026-11-22"
 # with the route marks apartment.yaml gives each (Gordium: Use, Can be locked, Pass through)
 room_defaults: {sleeping: false}
 rooms:
-  - {number: "1", name: Apartment South L1, use: Other, lockable: true, pass_through: false, why: "apartment.yaml rooms[S]: a dwelling unit, locked against people passing through"}
+  - {number: "1", name: Apartment South L1, use: Other, lockable: true, pass_through: false, marks: {"Gordium: Function": Residential}, why: "apartment.yaml rooms[S]: a dwelling unit, locked against people passing through; its function residential (Table 1004.5, BCNYS 1004.5), the Gordium: Function mark"}
   - {number: "2", name: Stair West L1, use: Other, lockable: false, pass_through: false, why: "apartment.yaml rooms[SW]: the west exit stair enclosure"}
   - {number: "3", name: Corridor L1, use: Corridor, lockable: false, pass_through: true, why: "apartment.yaml rooms[C]: the corridor the apartments open onto"}
   - {number: "4", name: Stair East L1, use: Other, lockable: false, pass_through: false, why: "apartment.yaml rooms[SE]: the east exit stair enclosure"}
-  - {number: "5", name: Apartment North L1, use: Other, lockable: true, pass_through: false, why: "apartment.yaml rooms[N]"}
-  - {number: "6", name: Apartment South L2, use: Other, lockable: true, pass_through: false, why: "apartment.yaml rooms[S]"}
+  - {number: "5", name: Apartment North L1, use: Other, lockable: true, pass_through: false, marks: {"Gordium: Function": Residential}, why: "apartment.yaml rooms[N]"}
+  - {number: "6", name: Apartment South L2, use: Other, lockable: true, pass_through: false, marks: {"Gordium: Function": Residential}, why: "apartment.yaml rooms[S]"}
   - {number: "7", name: Stair West L2, use: Other, lockable: false, pass_through: false, why: "apartment.yaml rooms[SW]"}
   - {number: "8", name: Corridor L2, use: Corridor, lockable: false, pass_through: true, why: "apartment.yaml rooms[C]"}
   - {number: "9", name: Stair East L2, use: Other, lockable: false, pass_through: false, why: "apartment.yaml rooms[SE]"}
-  - {number: "10", name: Apartment North L2, use: Other, lockable: true, pass_through: false, why: "apartment.yaml rooms[N]"}
+  - {number: "10", name: Apartment North L2, use: Other, lockable: true, pass_through: false, marks: {"Gordium: Function": Residential}, why: "apartment.yaml rooms[N]"}
 
 # Every door's type (the build makes one, "Door 36\" x 84\"", for all ten): its maker's clear opening, stamped on the
 # type (Gordium: Clear width, Clear height, Clear source, Clear confirmed) with its operation. The Revit reader sends a
