@@ -271,6 +271,12 @@ public static class StairReader
                                                   // Shelving", "Wide Span Shelving Mezzanine", "Catwalk Shelving")
                                                   "mezz", "walk", "gallery", "spiral", "rung", "climb", "tier", "balcony", "bridge"];
 
+    /// <summary>How a stair blocker ends: what Gordium can't tell while it is there (HasNone.Hides says it of a ramp or
+    /// a ladder instead), and what it says may be drawn that way.</summary>
+    public const string EveryStairUnknown = "Gordium can't tell every stair is read";
+    public const string StairOrRailing = "a stair or its railing";
+    public const string StairCouldBe = "a stair could be";
+
     /// <summary>What a blocker whose name suggests no stair asks (<see cref="NotAStairSuggestions"/>).</summary>
     public const string SuggestionAsk = "confirm it isn't a stair (the button Is this a stair? on a stair result's page in the pane, or " +
                                         "Gordium: Not a stair Yes on it); until then Gordium can't tell every stair is read";
