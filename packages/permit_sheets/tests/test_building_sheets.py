@@ -794,11 +794,12 @@ def test_a_discharging_exit_among_the_passers_is_not_who_differs():
     assert "every room whose way out may" in r["footnote"]
 
 
-@pytest.mark.parametrize("complete", [False, True])
-def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_opening(monkeypatch, complete):
+@pytest.mark.parametrize("complete, groups", [(False, None), (True, None), (False, ["R-1"])])
+def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_opening(monkeypatch, complete, groups):
     """Review round 2 of GOD-214: the escape openings the model may leave out (a stand-in where the model doesn't say
     its openings are every window and door) were printed on A-601 as an opening, its name as the Mark, every cell
-    empty and its own reason lost. One statement in its words instead, needing review; none where they are all."""
+    empty and its own reason lost. One statement in its words instead, needing review; none where they are all, nor
+    where 1031 asks the building nothing (Group R-1: every 1031 row not applicable, review round 4)."""
     from model_measurement.interior import OPENINGS_LEFT_OUT, OPENINGS_LEFT_OUT_WHY
     orig = goldens.building_inputs
 
@@ -816,6 +817,8 @@ def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_o
                        "hinge_offset": 0}, "ground_outside": 0}]
         if complete:
             interior["openings_complete"] = True
+        if groups:
+            interior["building"]["occupancy_groups"] = groups
         return site, facts, interior
 
     monkeypatch.setattr(goldens, "building_inputs", with_a_bedroom)
@@ -823,7 +826,7 @@ def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_o
     assert not [r for r in rows if r.get("Part id") == OPENINGS_LEFT_OUT or "LEAVE OUT" in str(r.get("Mark"))], rows
     said = [r for r in rows if r.get("statement") and "leaves out isn't checked" in r["Why"]]
     assert [r["Mark"] for r in rows if not r.get("statement")] == ["W1 (ESCAPE OPENING)"]
-    if complete:
+    if complete or groups:
         assert said == []
     else:
         assert [(r["Why"], r["status"]) for r in said] == \
