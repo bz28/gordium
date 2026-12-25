@@ -772,6 +772,10 @@ def test_an_r2_room_reaching_two_exits_asks_no_opening_and_never_passes_on_a_rea
         unknown_where, _, _ = _reach_check(openings(), ratio=0.05, by_rule=unknown)
         assert {k for k, o in on_reading.items() if o == "pass"} <= {k for k, o in unknown.items() if o == "pass"}
         assert where == unknown_where == expected
+        # nothing fails on a reading, and a window's 1031.4 row is not applicable whatever the reach: it asks only a door
+        # (GOD-214; kept from main's side of the merge)
+        assert "fail" not in on_reading.values(), on_reading
+        assert {o for k, o in on_reading.items() if "1031_4" in str(k)} <= {"not_applicable"}, on_reading
         if size is SMALL:
             assert "needs_review" in rows["w"], rows
 
