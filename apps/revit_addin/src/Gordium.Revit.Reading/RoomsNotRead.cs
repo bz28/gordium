@@ -158,7 +158,7 @@ public static class RoomsNotRead
                        elsewhere +
                        // with tags selected too, Properties shows the rooms under Rooms; both groups named where both need it
                        (shown.Tagged >= shown.OnLevel ? (rest <= 0 ? "" : $" See {(rest == 1 ? "it" : "them")} in Properties, under Rooms.")
-                        : shown.Tagged == 0 ? $" See {(rest <= 0 ? all : $"all {shown.Selected}")} in Properties."
+                        : shown.Tagged == 0 ? $" See {(rest <= 0 ? all : shown.Selected == 2 ? "both" : $"all {shown.Selected}")} in Properties."
                         : rest <= 0 ? " See the rest in Properties, under Rooms."
                         : $" See the {shown.OnLevel - shown.Tagged} without a tag and the {rest} on {(rest == 1 ? "another level" : "other levels")} in Properties, under Rooms.");
             else if (!shown.Drawn)
@@ -168,7 +168,7 @@ public static class RoomsNotRead
                 var they = rest <= 0 ? (one ? "it is" : "they are") : named ? $"the {count} on {shown.Level} {(one ? "is" : "are")}"
                     : one ? "one of them is" : $"{count} of them are";
                 said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} placed{(named && rest <= 0 ? " " + where : "")}, but the plan opened doesn't draw {it} " +
-                       $"({(one ? "its" : "their")} phase may differ).{elsewhere} See {(rest <= 0 ? all : $"all {shown.Selected}")} in Properties.";
+                       $"({(one ? "its" : "their")} phase may differ).{elsewhere} See {(rest <= 0 ? all : shown.Selected == 2 ? "both" : $"all {shown.Selected}")} in Properties.";
             }
             else
             {

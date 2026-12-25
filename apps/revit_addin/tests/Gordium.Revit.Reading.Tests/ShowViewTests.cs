@@ -70,6 +70,8 @@ public sealed class ShowViewTests
     [InlineData("moved off the box", 30, 0, 50, 10, false)]
     [InlineData("zoomed in closer than the box", 5, 2, 15, 8, false)]
     [InlineData("not read", double.NaN, 0, 20, 10, false)]
+    [InlineData("padded 1.4 times on its tighter side", -14, -2, 34, 12, true)]
+    [InlineData("padded 1.6 times on its tighter side: a wider zoom than asked", -16, -3, 36, 13, false)]
     public void The_rooms_zoom_holds_only_where_the_view_shows_the_box(string why, double zx0, double zy0, double zx1, double zy1, bool holds) =>
         Assert.True(ZoomHolds(0, 0, 20, 10, zx0, zy0, zx1, zy1) == holds, why);
 

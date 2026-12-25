@@ -1063,6 +1063,7 @@ internal static class SetupRun
     /// Select. Nothing in the model changes.</summary>
     private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done) => ResultsPane.Post("Show them", ui =>
     {
+        var press = ++_roomsShown;            // a later press's line is never overwritten by an earlier one's (cold review of #719)
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
         {
             ResultsPane.Say("Switch to the project being set up to select its elements.");
@@ -1095,7 +1096,11 @@ internal static class SetupRun
         var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
         var drawn = plan is not null && Draws(plan);
         var tagged = here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id));
-        void Say(bool zoomed) => done(new RoomsShown(rooms.Count, here.Count, tagged, name, plan is not null, zoomed, opened, drawn));
+        void Say(bool zoomed)
+        {
+            if (press == _roomsShown)
+                done(new RoomsShown(rooms.Count, here.Count, tagged, name, plan is not null, zoomed, opened, drawn));
+        }
         if (plan is null || points.Count == 0)
         {
             Say(false);
@@ -1110,6 +1115,9 @@ internal static class SetupRun
     /// again where the zoom didn't hold, the second reads it (GOD-236).</summary>
     internal const int ZoomPasses = 2;
 
+    /// <summary>The rooms' Show presses so far: only the latest press's line is said.</summary>
+    private static int _roomsShown;
+
     /// <summary>The plan zoomed to the box, and <paramref name="said"/> told whether it holds. A plan opened in the same
     /// call as the zoom takes Revit's own saved zoom after it (live eval of #719, 2026-12-25, session 7: 2 of 2 tries; a
     /// second press zoomed), so the zoom is tried now, then on Revit's next idle pass again where it didn't hold, and the
@@ -1117,8 +1125,18 @@ internal static class SetupRun
     private static void ZoomThenSay(UIApplication ui, UIDocument uidoc, ElementId planId, XYZ lo, XYZ hi, Action<bool> said)
     {
         UIView? View() => uidoc.GetOpenUIViews().FirstOrDefault(v => v.ViewId == planId);
-        bool Holds() => View()?.GetZoomCorners() is { Count: >= 2 } c
-                        && ShowView.ZoomHolds(lo.X, lo.Y, hi.X, hi.Y, c[0].X, c[0].Y, c[1].X, c[1].Y);
+        // compared along the plan's own axes: a plan turned to true north, or with a turned crop, has its zoom corners
+        // diagonal in model X and Y (cold review of #719); the box's four corners and the zoom's two, in the view's frame
+        bool Holds()
+        {
+            if (View()?.GetZoomCorners() is not { Count: >= 2 } c || uidoc.Document.GetElement(planId) is not Autodesk.Revit.DB.View plan)
+                return false;
+            var (right, up) = (plan.RightDirection, plan.UpDirection);
+            XYZ[] box = [lo, new XYZ(hi.X, lo.Y, lo.Z), hi, new XYZ(lo.X, hi.Y, lo.Z)];
+            double R(XYZ p) => p.DotProduct(right);
+            double U(XYZ p) => p.DotProduct(up);
+            return ShowView.ZoomHolds(box.Min(R), box.Min(U), box.Max(R), box.Max(U), R(c[0]), U(c[0]), R(c[1]), U(c[1]));
+        }
         void Zoom() => View()?.ZoomAndCenterRectangle(lo, hi);
         try
         {
@@ -1144,9 +1162,9 @@ internal static class SetupRun
                 else
                     zoomed = Holds();
             }
-            catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
-            {
-                zoomed = false;               // the view closed, or Revit wouldn't read it: never said zoomed
+            catch (Exception)                 // the view or project closed, or Revit wouldn't read it: never said zoomed, and
+            {                                 // the handler always taken off (nothing escapes Revit's Idling event, as App's)
+                zoomed = false;
             }
             if (zoomed is { } z)
             {

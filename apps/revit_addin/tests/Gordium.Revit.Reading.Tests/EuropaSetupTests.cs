@@ -230,6 +230,9 @@ public sealed class EuropaSetupTests
         Assert.Contains("zoomed = Holds();", zoom, StringComparison.Ordinal);
         Assert.Contains("ShowView.ZoomHolds(lo.X, lo.Y, hi.X, hi.Y, c[0].X, c[0].Y, c[1].X, c[1].Y)", zoom, StringComparison.Ordinal);
         Assert.Contains("zoomed = false;", zoom, StringComparison.Ordinal);
+        Assert.Contains("catch (Exception)                 // the view or project closed", zoom, StringComparison.Ordinal);   // always taken off
+        Assert.Contains("p.DotProduct(right)", zoom, StringComparison.Ordinal);       // in the plan's own axes
+        Assert.Contains("if (press == _roomsShown)", rooms, StringComparison.Ordinal);  // only the latest press says its line
         Assert.DoesNotContain("zoomed = true", zoom, StringComparison.Ordinal);
         Assert.True(zoom.IndexOf("ui.Idling -= OnIdle;", StringComparison.Ordinal) is var off && off > 0
                     && zoom.IndexOf("said(z);", StringComparison.Ordinal) > off, "the handler is taken off before the line is said");
