@@ -14,7 +14,8 @@ namespace Gordium.Worker;
 /// <para>Requests go one at a time, each with the next id. Any answer that can't be trusted to be this request's
 /// (not JSON, another id, a field missing) stops the worker, as does a timeout, a cancel or a crash: its later lines
 /// might belong to an earlier request, and an earlier check shown as this one's would be a false pass. After that
-/// every call throws <see cref="WorkerStoppedException"/> (<see cref="IsStopped"/> says so): start a new client; the
+/// every call throws <see cref="WorkerStoppedException"/> (<see cref="IsStopped"/> says so), as it does once
+/// <see cref="StopBetweenRequestsAsync"/> stopped a worker on purpose (to restart it): start a new client; the
 /// worker keeps nothing between requests, so nothing is lost. <see cref="WorkerRefusedException"/>,
 /// <see cref="PartRefusedException"/> and <see cref="AnswerMissingException"/> leave the worker serving.</para>
 /// <para>What it throws: a <see cref="WorkerException"/> for anything the worker did or didn't answer;
@@ -33,17 +34,28 @@ public sealed class WorkerClient : IDisposable
     private readonly Queue<string> _log = new();
     private readonly SemaphoreSlim _one = new(1, 1);
     private long _nextId;
+    private int _id;                     // the worker's process id, kept once it started (readable after Dispose)
     private string? _stopped;            // why the worker was stopped; null while it serves
+    private string? _stopping;           // why it is to be stopped between requests: no request waiting is sent
     private Exception? _readFailure;     // what ended the reader, when it wasn't the worker closing its output
 
     /// <summary>What the worker said about itself at <c>hello</c>.</summary>
     public WorkerAbout About { get; private set; } = null!;
 
-    /// <summary>The worker's process id.</summary>
-    public int ProcessId => _process.Id;
+    /// <summary>The worker's process id (still given once the worker was stopped and disposed).</summary>
+    public int ProcessId => _id;
+
+    /// <summary>Why the worker was stopped (after a failure, <see cref="Dispose"/> or
+    /// <see cref="StopBetweenRequestsAsync"/>), or null while it serves.</summary>
+    public string? StoppedBecause => _stopped ?? Volatile.Read(ref _stopping);
+
+    /// <summary>Whether a stop between requests was asked for <paramref name="why"/>, or the worker was stopped for it:
+    /// true even where the request in flight then failed for its own reason first (a time-out, a cancel), whose reason
+    /// <see cref="StoppedBecause"/> then gives (GOD-189 round 5: a check waiting behind it missed its restart).</summary>
+    public bool StopAskedFor(string why) => StoppedBecause == why || Volatile.Read(ref _stopping) == why;
 
     /// <summary>Whether the worker was stopped (after a failure, or <see cref="Dispose"/>).</summary>
-    public bool IsStopped => _stopped is not null;
+    public bool IsStopped => StoppedBecause is not null;
 
     private WorkerClient(WorkerOptions options)
     {
@@ -74,6 +86,7 @@ public sealed class WorkerClient : IDisposable
         {
             if (!client._process.Start())
                 throw new WorkerUnavailableException("The Gordium checker didn't start");
+            client._id = client._process.Id;
         }
         catch (System.ComponentModel.Win32Exception e)
         {
@@ -337,8 +350,8 @@ public sealed class WorkerClient : IDisposable
         await _one.WaitAsync(cancel).ConfigureAwait(false);
         try
         {
-            if (_stopped is not null)
-                throw new WorkerStoppedException($"The Gordium checker was stopped ({_stopped}); start it again");
+            if (StoppedBecause is { } stopped)    // a request waiting when a stop between requests came too
+                throw new WorkerStoppedException($"The Gordium checker was stopped ({stopped}); start it again");
             var id = ++_nextId;
             // an older command names no protocol (it is answered as before protocol 1, without about)
             var request = legacy ? new JsonObject { ["id"] = id, ["cmd"] = command }
@@ -488,7 +501,10 @@ public sealed class WorkerClient : IDisposable
             if (!answer.TryGetProperty("error", out var error) || error.ValueKind != JsonValueKind.String)
                 throw Untrusted($"{command}: the Gordium checker refused without saying why (no \"error\" words)");
             string? trace = answer.TryGetProperty("trace", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-            throw new WorkerRefusedException(command, error.GetString()!, trace);
+            // Gordium's files changed since this worker started (GOD-189): a host may start a fresh one and ask again
+            var changed = answer.TryGetProperty("restart", out var r) && r.ValueKind == JsonValueKind.String &&
+                          r.GetString() == Protocol.FilesChanged;
+            throw new WorkerRefusedException(command, error.GetString()!, trace, changed);
         }
         return Guard(() =>
         {
@@ -544,6 +560,40 @@ public sealed class WorkerClient : IDisposable
                 _process.Kill(entireProcessTree: true);
         }
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+    }
+
+    /// <summary>Stops the worker between requests (GOD-189: Gordium's files changed on disk, and a fresh worker reads
+    /// them): once the request it is answering, if any, has its answer (however long: that request's own limits stop a
+    /// worker that hangs), the worker and the processes it started are stopped, so it never answers again; every other
+    /// request, waiting already or asked later, is refused with <see cref="WorkerStoppedException"/> (<see cref="StoppedBecause"/> is
+    /// <paramref name="why"/>). Behind Windows' venv launcher a law's compile under way (rule_format/published.py
+    /// fresh) can't be reached and runs on to its end, writing nothing: the worker writes a certificate, and the
+    /// publishing lock it held is taken at once, its owner gone. Never throws.</summary>
+    public async Task StopBetweenRequestsAsync(string why)
+    {
+        Interlocked.CompareExchange(ref _stopping, why, null);   // first: a request already waiting is never sent
+        var mine = false;
+        try
+        {
+            await _one.WaitAsync().ConfigureAwait(false);
+            mine = true;
+        }
+        catch (ObjectDisposedException) { }
+        try
+        {
+            Stop(why);                                // its whole tree where it can be walked
+        }
+        catch (AggregateException) { }                // a process of its tree that couldn't be stopped: never thrown
+        finally
+        {
+            if (mine)
+                _one.Release();
+        }
+        try
+        {
+            Dispose();
+        }
+        catch (AggregateException) { }
     }
 
     /// <summary>Stops the worker: closes its input (it ends on its own), then kills it if it hasn't within 2 s.</summary>

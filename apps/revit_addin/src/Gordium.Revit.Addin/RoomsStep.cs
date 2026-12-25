@@ -367,7 +367,7 @@ internal sealed class RoomsStep : ISetupStep
         var line = new C.DockPanel { LastChildFill = true, Margin = new W.Thickness(0, 8, 0, 0) };
         if (total > ListPages.FilterAbove && (need > 0 || _open.Contains(ListPages.NeedsOnlyKey)))
         {
-            var only = new C.CheckBox
+            var only = new ClickTick
             {
                 Content = Words(ListPages.NeedsOnly, Caption), IsChecked = _open.Contains(ListPages.NeedsOnlyKey), Tag = NeedsOnlyTag,
                 VerticalAlignment = W.VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand,
@@ -1010,7 +1010,7 @@ internal sealed class RoomsStep : ISetupStep
     private W.UIElement FlatRowView(ChecklistLine l, FlatRow r)
     {
         var row = new C.DockPanel { LastChildFill = true, MinHeight = RowHeight };
-        var box = new C.CheckBox
+        var box = new ClickTick
         {
             IsChecked = r.Ticked, Tag = FlatBoxTag, VerticalAlignment = W.VerticalAlignment.Center, Margin = new W.Thickness(0, 0, 8, 0),
             Cursor = System.Windows.Input.Cursors.Hand,
@@ -1408,7 +1408,7 @@ internal sealed class RoomsStep : ISetupStep
     /// the draft as it is now; the chip is drawn again from it. A click, Space and a screen reader's Toggle are the one
     /// press (<see cref="Pressed"/>, a plain click: never a No); a click no longer also toggles (OnClick doesn't call
     /// OnToggle), so the screen reader's Toggle, which calls OnToggle alone, is never lost (review round 1 of GOD-76).</summary>
-    private sealed class ChipBox : C.CheckBox
+    private sealed class ChipBox : C.CheckBox, IPressesAsClick
     {
         internal Action? Pressed { get; set; }
 

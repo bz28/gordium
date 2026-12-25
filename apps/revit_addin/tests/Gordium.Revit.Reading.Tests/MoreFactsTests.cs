@@ -129,11 +129,11 @@ public sealed class MoreFactsTests
         Assert.Contains("if (!_countsLaterSaid && BuildingChecklist.CountsLaterWords(_screen, items) is { } later)", ui, StringComparison.Ordinal);
         // the note is said over the topics, before the building checklist's topic draws it (GOD-29: step 4 by topic)
         Assert.True(ui.IndexOf("_countsLaterSaid = true;", StringComparison.Ordinal) is var said and > 0
-                    && said < ui.IndexOf("Checklist(inside, fold, checklist);", StringComparison.Ordinal));
+                    && said < ui.IndexOf("Checklist(inside, fold, checklist, recount);", StringComparison.Ordinal));
         Assert.Contains("var count = Muted(rules, wrap: true);", ui, StringComparison.Ordinal);   // round 3: the count wraps
         // round 4: the note only over facts; GOD-29 (Decision 5): a yes/no fact is the toggle that starts blank, named by
         // its question (its state said as its status), the survey's own words kept (SetupSteps.Choices)
-        Assert.Contains("_c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title)", ui, StringComparison.Ordinal);
+        Assert.Contains("_c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title, inPlace: true, recount)", ui, StringComparison.Ordinal);
     }
 
     /// <summary>Review round 1: with nothing to ask the screen draws no card (never the note promising rules to settle
