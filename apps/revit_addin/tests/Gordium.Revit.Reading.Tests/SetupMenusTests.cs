@@ -77,6 +77,23 @@ public sealed class SetupMenusTests
     }
 
     [Fact]
+    public void Two_saved_groups_count_as_answered_as_they_did_before_Save()
+    {
+        // orchestrator review round 5 of #666 (live check 3): ticked B and R-3 read "3 answered", saved "2 answered" — the
+        // saved list matched no single choice. It is read as the groups it is; words that aren't groups still don't count
+        var saved = Model(new(Change) { [Marks.PreviousOccupancyGroups.Guid] = Text("B, R-3") });
+        var empty = new SetupDraft();
+        Assert.True(FactTopics.Answered(Previous(saved, empty), empty));
+        var ticked = new SetupDraft();
+        ticked.Choose(Marks.PreviousOccupancyGroups, "B, R-3");
+        Assert.Equal(MoreFacts.Asked(SetupScreen.Build(Model(Change), [], null, ticked), ticked).Answered(ticked),
+                     MoreFacts.Asked(SetupScreen.Build(saved, [], null, empty), empty).Answered(empty));
+        var words = Model(new(Change) { [Marks.PreviousOccupancyGroups.Guid] = Text("garage") });
+        Assert.False(FactTopics.Answered(Previous(words, empty), empty));
+        Assert.True(FactTopics.Answered(Previous(Model(new(Change) { [Marks.PreviousOccupancyGroups.Guid] = Text("B") }), empty), empty));
+    }
+
+    [Fact]
     public void Every_group_unticked_leaves_the_answer_open_never_a_group()
     {
         // groups held, all unticked: cleared (not stated), so the rules it settles need review; never a group kept
@@ -142,9 +159,15 @@ public sealed class SetupMenusTests
         tab = tab[..tab.IndexOf("e.Handled = true;", StringComparison.Ordinal)];
         Assert.Contains("combo.IsDropDownOpen = false;", tab, StringComparison.Ordinal);
         Assert.Contains("combo.MoveFocus(", tab, StringComparison.Ordinal);
+        // Shift+Tab goes back, Tab forward (orchestrator review round 5: only MoveFocus( was pinned)
+        Assert.Contains("back ? W.Input.FocusNavigationDirection.Previous : W.Input.FocusNavigationDirection.Next", tab, StringComparison.Ordinal);
         Assert.DoesNotContain("committing = true", tab, StringComparison.Ordinal);    // never a pick
         // check 1's caveat: the list held to the room the pane gives it (above or below), never past it
-        Assert.Contains("combo.DropDownOpened += (_, _) => FitList(combo, choices.Count + 1);", menu, StringComparison.Ordinal);
+        // every row the list holds when it opens (round 5: a held value off the list and the separator were left out)
+        Assert.Contains("combo.DropDownOpened += (_, _) => FitList(combo, combo.Items.Count);", menu, StringComparison.Ordinal);
+        // the groups' ticks popup fitted the same way, before it opens
+        Assert.Contains("AnswerSwitch.FitPopup(box, popup, frame, (choices.Count + 3) / 4);\n            popup.IsOpen = box.IsChecked == true;", Src("SetupControls.cs"), StringComparison.Ordinal);
+        Assert.Contains("frame.MaxHeight = height;", menu, StringComparison.Ordinal);
         Assert.Equal(SetupFacts.DropDownHeight(15), SetupFacts.DropDownHeightIn(15, 900, 100));          // room enough: every line
         Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 300, 120));                                    // the larger room, less 8
         Assert.Equal(292, SetupFacts.DropDownHeightIn(15, 120, 300));                                    // above, when that is larger (and opens up)
