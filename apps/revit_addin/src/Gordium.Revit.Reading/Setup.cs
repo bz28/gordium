@@ -890,7 +890,10 @@ public static class SetupFacts
 
     /// <summary>The height of a choice's list: every choice shown, never the last cut off (live eval of #493: VB, the
     /// twelfth type, cut at the list's foot), at least the 280 the other lists have.</summary>
-    public static double DropDownHeight(int choices) => Math.Max(280, choices * 26 + 8);
+    public static double DropDownHeight(int choices) => Math.Max(280, DropDownRows(choices));
+
+    /// <summary>How tall a choice's lines are, all shown (26 px each, and the list's padding).</summary>
+    public static double DropDownRows(int choices) => choices * 26 + 8;
 
     /// <summary>The least a list is drawn when the pane is short (a few lines, scrolled inside).</summary>
     public const double DropDownLeast = 120;
@@ -908,7 +911,7 @@ public static class SetupFacts
     {
         // whether every line fits below is the rows' own height, never the 280 px floor (focused review: a short list
         // opened up although it fitted below)
-        var rows = choices * 26 + 8;
+        var rows = DropDownRows(choices);
         var up = !(rows <= below - 8 || below >= above);
         return (Math.Min(DropDownHeight(choices), Math.Max(DropDownLeast, (up ? above : below) - 8)), up);
     }
