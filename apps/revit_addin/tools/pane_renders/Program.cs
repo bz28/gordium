@@ -3120,10 +3120,14 @@ internal static class Program
                             Settle(p.View);
                             p.Toggle(CalmPane.DetailsKey);                   // Details opened: its count line
                             Settle(p.View);
+                            ScrollToItem(p.View, i => i is DetailsTopItem);
+                            Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             var past = said.Where(t => t.Contains("needed review", StringComparison.Ordinal)).ToList();
-                            Check(past.Count > 0 && past.All(t => t.Contains(ZoningSwitch.NotChecked, StringComparison.Ordinal)
-                                                                  && !t.Contains("wasn't checked yet", StringComparison.Ordinal)),
+                            static bool BeforeSettled(string t) => t.IndexOf(ZoningSwitch.NotChecked, StringComparison.Ordinal) is var b and >= 0
+                                && (t.IndexOf("complied", StringComparison.Ordinal) is var c && (c < 0 || b < c))
+                                && (t.IndexOf("didn't apply", StringComparison.Ordinal) is var d && (d < 0 || b < d));
+                            Check(past.Count > 0 && past.All(t => BeforeSettled(t) && !t.Contains("wasn't checked yet", StringComparison.Ordinal)),
                                   $"27z: out of date, the past counts name zoning not checked, never \"1 wasn't checked yet\" ({string.Join(" | ", past)})");
                         });
                     }

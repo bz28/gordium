@@ -788,8 +788,12 @@ public static class ResultViews
         var tallies = RuleCounts.Of(rows)
             .Select(t => t.Verdict == Verdict.NotChecked ? t with { Rules = t.Rules - notCheckedBooks.Count } : t)
             .Where(t => t.Rules > 0).ToList();
-        var counted = tallies.Count == 0 ? [] : new[] { RuleCounts.Line(tallies, past: true) };
-        return string.Join(" · ", counted.Concat(notCheckedBooks));
+        // the books right after the open counts (fails, review, not checked), before the settled ones, as the verdict line
+        // and the up-to-date Details line put them (review round 1)
+        var said = tallies.Select((t, i) => RuleCounts.Words(t, first: i == 0, past: true)).ToList();
+        var at = tallies.FindLastIndex(t => t.Verdict is Verdict.DoesNotComply or Verdict.NeedsReview or Verdict.NotChecked) + 1;
+        said.InsertRange(at, notCheckedBooks);
+        return string.Join(" · ", said);
     }
 
     /// <summary>The headline sentence (change 19): what fails first; else that nothing fails yet and how many rules

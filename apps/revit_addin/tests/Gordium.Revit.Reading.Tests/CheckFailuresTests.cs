@@ -196,6 +196,11 @@ public sealed class CheckFailuresTests
         Assert.Equal("1 rule failed · 1 wasn't checked yet · Zoning: not checked",
                      ResultViews.SummaryPast(UxAnswers.Each([Verdict.DoesNotComply, Verdict.NotChecked, Verdict.NotChecked]), books));
         Assert.Equal("Zoning: not checked", ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked]), books));
+        // review round 1: the book beside the open counts, before the settled ones (as CalmPane.CountLine and DetailsLine)
+        Assert.Equal("1 rule needed review · Zoning: not checked · 1 complied · 1 didn't apply",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.NeedsReview, Verdict.NotChecked, Verdict.Complies, Verdict.NotApplicable]), books));
+        Assert.Equal("Zoning: not checked · 1 rule complied",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked, Verdict.Complies]), books));
         // no book not checked: as before
         Assert.Equal("1 rule wasn't checked yet · 2 didn't apply",
                      ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked, Verdict.NotApplicable, Verdict.NotApplicable]), []));
