@@ -94,7 +94,7 @@ STOPS = {
                        "against your survey",
     "existing_grade":"measured from existing grade; the code's grade plane is finished ground level (§325-3): tick "
                       "No regrading near the house, or set the finished ground",
-    "spots_not_finished": "measured from ground not stated as finished (spot grades or terrain as it is); the "
+    "spots_not_finished": "measured from ground not stated as finished (spot grades as they are); the "
                           "code's grade plane is finished ground level (§325-3): Gordium can't tell these spot grades "
                           "are the finished ground, and the add-in can't place finished spot grades yet, so height "
                           "and stories need review",

@@ -43,6 +43,7 @@ def test_the_words_for_ground_not_from_spot_grades_name_no_spot_grades_or_add_in
     assert "Gordium can't tell this ground is the finished ground, so height and stories need review" in words
     assert "spot grades are" not in words and "add-in" not in words
     spots = stop("spots_not_finished")
+    assert "terrain" not in spots                      # reached only from spot grades (round 5)
     assert "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot " \
            "grades yet, so height and stories need review" in spots
 

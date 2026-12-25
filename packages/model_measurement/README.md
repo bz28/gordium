@@ -217,7 +217,7 @@ Every reason the code gives today comes from the table:
   grade; the code's grade plane is finished ground level (§325-3): tick No regrading near the house, or set the
   finished ground" (height and stories). Spot grades or terrain not stated as finished (Revit's plain "Spot grades",
   which send no `grade_is`: the ground as it is, GOD-206), the same way: "measured from ground not stated as
-  finished (spot grades or terrain as it is); the code's grade plane is finished ground level (§325-3): Gordium can't tell
+  finished (spot grades as they are); the code's grade plane is finished ground level (§325-3): Gordium can't tell
   these spot grades are the finished ground, and the add-in can't place finished spot grades yet, so height and
   stories need review" (it says only what is true today: no Revit command places Gordium's finished spot grade
   markers, a set of their own, not a word on the existing ones). Terrain, or ground whose source isn't said (facts
