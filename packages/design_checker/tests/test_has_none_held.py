@@ -134,3 +134,54 @@ def test_a_row_also_waiting_on_a_part_not_sent_gains_no_card_and_names_the_ticks
 def test_a_why_with_no_words_is_a_problem_never_said():
     from model_measurement.interior import has_none
     assert has_none.held({"has_none_held": [{"kind": "ramp", "why": " . "}]})[0] == {}
+
+
+# ---- the Building Code's ramp rows, through the whole worker (GOD-223; moved from the twelve-unit eval, which checked
+# the real building twice, 256 s on CI): a three-unit multiple dwelling is held to the Building Code (BCNYS 101.2), whose
+# 1012 ramp rows wait on the "no ramps" tick. Zoning off: the check here is egress's alone.
+
+BUILDING_WHY = 'generic model "Ramp Box" may be a stair, ramp or ladder'
+BUILDING_SAID = f' "Gordium: This house has no ramps" is ticked, but isn\'t used: {BUILDING_WHY}.'
+
+
+@pytest.fixture(scope="module")
+def building_answers():
+    """The plain and the held answers of one small Building Code building, as the Revit add-in sends them."""
+    from design_checker.__main__ import answer
+    import test_worker_interior as worker
+    facts = {**worker.FACTS, "use": "multiple_family", "dwelling_units": 3, "zoning_off": True}
+
+    def check(interior):
+        reply = answer(json.loads(json.dumps({"id": 1, "cmd": "check_site", "protocol": "1.5", "site": worker.SITE,
+                                              "facts": facts, "interior": interior})))
+        assert reply["ok"], json.dumps(reply)[:2000]
+        return reply["result"]
+    return check(house()), check({**house(), "has_none_held": [{"kind": "ramp", "why": BUILDING_WHY}]})
+
+
+def test_a_building_code_ramp_tick_held_back_is_said_on_its_rows_and_nowhere_else(building_answers):
+    plain, held = building_answers
+    assert any(s["key"] == "new_york/new_york_state_building" for s in held["sections"])   # the Building Code's
+    said = [i for i in held["view"]["items"] if BUILDING_WHY in (i.get("reason") or "")]
+    assert said and all(i["status"] == "needs_review" for i in said)
+    assert all("1012" in i["id"] for i in said), [i["id"] for i in said]
+    assert not any(BUILDING_WHY in (i.get("reason") or "") for i in plain["view"]["items"])
+
+
+def test_a_building_code_ramp_tick_held_back_changes_words_only_never_a_status_a_count_or_a_card(building_answers):
+    # the whole answer, with the held words taken out, is the plain one's: every status, count, ask, card and what each
+    # row waits on (its card says ticked, never "not stated")
+    plain, held = building_answers
+    assert sorted((i["id"], i.get("status")) for i in held["view"]["items"]) == \
+        sorted((i["id"], i.get("status")) for i in plain["view"]["items"])
+
+    def without(x):
+        if isinstance(x, str):
+            return x.replace(BUILDING_SAID, "").replace(f": ticked, but isn't used: {BUILDING_WHY}",
+                                                        ": not stated for the project")
+        if isinstance(x, list):
+            return [without(v) for v in x]
+        if isinstance(x, dict):            # the request's fingerprint, and the held words it carries
+            return {k: without(v) for k, v in x.items() if k not in ("interior_sha256", "has_none_unused")}
+        return x
+    assert without(held) == without(plain)
