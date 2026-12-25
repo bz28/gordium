@@ -40,11 +40,33 @@ internal static class SetupRun
 
     private static string Key(Document doc) => DocKeys.Of(doc);       // identity, never a title or path (a Save As changes them)
 
+    /// <summary>Revit's DocumentClosing (through ResultsPane.OnDocumentClosing): the form's project, its screen, draft
+    /// and lookup let go as it closes, or if it closed already (GOD-227: the closed Document kept here made Project
+    /// details and Check throw on every other project until Revit restarted). What is kept per project by its key
+    /// (Anyway, SentFor) stays, as before.</summary>
+    internal static void Forget(Document closing)
+    {
+        if (!Held.LetGo(_doc, closing))
+            return;
+        _doc = null;
+        _model = null;
+        _sides = null;
+        _shown = null;
+        _lookup = null;
+        _notice = null;
+        _noticeFor = null;
+        _streetWords = null;
+        _streetOnLot = null;
+        _chipBefore = null;
+        Draft.Clear();
+        Open.Clear();
+    }
+
     /// <summary>The form's screen for <paramref name="doc"/>, read now (Revit's thread): its marks, and the openings'
     /// sides once per project shown.</summary>
     private static SetupScreen Read(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc))
+        if (!Held.Is(_doc, doc))
         {
             _doc = doc;
             _sides = null;
@@ -135,7 +157,7 @@ internal static class SetupRun
     /// <summary>Whether this session's lookup of <paramref name="doc"/> doubts the district <paramref name="request"/>
     /// sends (or sent) and the architect hasn't confirmed it: never a check sent on it, never its answer shown as current.</summary>
     internal static bool Doubts(Document doc, ProjectRequest? request) =>
-        request is not null && _doc is not null && _doc.Equals(doc) && ScreenOne.SentDoubted(_lookup, SentDistrict.Of(request.Facts), Draft);
+        request is not null && Held.Is(_doc, doc) && ScreenOne.SentDoubted(_lookup, SentDistrict.Of(request.Facts), Draft);
 
     /// <summary>The facts already filled in by itself from a lookup, by the lookup (a new lookup fills again).</summary>
     private static readonly HashSet<(AddressLookupState Lookup, MarkDefinition Mark)> Filled = [];
@@ -278,7 +300,7 @@ internal static class SetupRun
     /// the 0 with the form showing the box blank); null: check as ever.</summary>
     internal static string? Unsaved(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _model is null)
+        if (!Held.Is(_doc, doc) || _model is null)
             return null;
         // the form not on screen: only code books ticked or unticked and not saved stop the check, since Check
         // project's gate asks with them (zoning unticked: no district asked) while the check reads the books saved
@@ -314,7 +336,7 @@ internal static class SetupRun
     /// <summary>Whether the results shown for <paramref name="doc"/> rest on a district this session's lookup doubts and
     /// the architect hasn't confirmed: the district they were checked with, as recorded (<see cref="Sent"/>).</summary>
     internal static bool ResultsDoubted(Document doc) =>
-        _doc is not null && _doc.Equals(doc) && SentFor.TryGetValue(Key(doc), out var sent) && ScreenOne.SentDoubted(_lookup, sent, Draft);
+        Held.Is(_doc, doc) && SentFor.TryGetValue(Key(doc), out var sent) && ScreenOne.SentDoubted(_lookup, sent, Draft);
 
     /// <summary>The form's screen for <paramref name="doc"/> when the district it holds is one this session's address
     /// lookup isn't sure of and the architect hasn't confirmed or changed (ScreenOne.Doubt): no check is sent then, anyway
@@ -322,7 +344,7 @@ internal static class SetupRun
     /// project with a doubted district: nothing read).</summary>
     internal static SetupScreen? ZoneDoubted(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _lookup is not { Finding: { Found: true, Zone: not null } found } || found.Sure("zone"))
+        if (!Held.Is(_doc, doc) || _lookup is not { Finding: { Found: true, Zone: not null } found } || found.Sure("zone"))
             return null;
         var screen = Read(doc);
         // the form showing the doubted district; the district the request actually sends is judged once it is read
@@ -348,7 +370,7 @@ internal static class SetupRun
     /// afresh. Nothing is written or checked.</summary>
     internal static bool Resume(UIApplication ui, Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _shown is null)
+        if (!Held.Is(_doc, doc) || _shown is null)
             return false;
         ShowKept(ui, doc, Read(doc), _notice);
         return true;
@@ -403,7 +425,7 @@ internal static class SetupRun
     /// check run by itself when that set the last fact needed.</summary>
     internal static void Changed(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _shown is null || !ResultsPane.ShowsSetup() || _reading)
+        if (!Held.Is(_doc, doc) || _shown is null || !ResultsPane.ShowsSetup() || _reading)
             return;
         _reading = true;
         ResultsPane.Post("Read the facts again", ui =>

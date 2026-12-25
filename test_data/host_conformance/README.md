@@ -52,6 +52,10 @@ For each scene (and its step after the edit), a host's description must:
    `placed` rows (a yard the object stands clear of no longer waits on it), and each outline must cover where its
    object stands (`conformance.outline_differences`: a smaller one could clear a yard the object is in, a false pass);
    one that sends none gets the cautious verdicts.
+   A host is checked with only the facts it can state (`conformance.UNSENDABLE`: Revit never sends `grade_is`, as
+   it has no "No regrading near the house" tick, so its plain Spot grades are ground not stated as finished). A
+   scene that states such a fact gives that host its own rows (`by_host`, scene 07: its height and stories wait in
+   Revit); rows for a host that can state every fact the scene states are a failure of their own.
 
 **A host that sends fewer problems than expected fails**, even when the verdicts happen to come out the same. That
 is the false-pass guard: a host that doesn't report a curved wall, here, would measure a curved wall as straight

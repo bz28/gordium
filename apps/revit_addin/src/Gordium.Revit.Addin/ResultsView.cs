@@ -1795,6 +1795,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
+    /// <summary>Whether the pane shows a check's results: rows read from an answer, not the Setup form's, the first-time
+    /// screen's or "Not checked yet"'s placeholder (no model), nor a failure's card (GOD-227: the closed card's words).</summary>
+    internal bool HasResults => _content?.Model is not null && !_failed;
+
     /// <summary>The results this pane holds, for Check's KeptCheck (FollowedStale is the caller's), or null with none.</summary>
     internal PaneHolds? Held => _content is { } c && !_failed
         ? new PaneHolds(c.Key, c.When, c.Model is not null && c.Missing.Count == 0, c.Model?.Stale is not null, c.NotStated?.Count ?? 0, false)
