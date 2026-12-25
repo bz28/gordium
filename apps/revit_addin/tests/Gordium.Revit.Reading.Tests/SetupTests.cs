@@ -623,6 +623,17 @@ public sealed class SetupTests
         Assert.True(SpotGrades.FinishedNotReadNow(screen, draft));
         Assert.Equal(SpotGrades.FinishedQuestion, SetupSteps.Question(screen.Fields.Single(f => f.Mark == Marks.SpotGradesFinished)));
         Assert.Equal(FactTopics.Lot, FactTopics.Of(Marks.SpotGradesFinished));
+        // the Ground row's words follow the answer: stated finished, read as the finished set; No, the existing ground
+        Assert.Equal(finished, SpotGrades.PlainStated(screen, new SetupDraft()));
+        var state = SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0), finished);
+        if (finished == true)
+            Assert.Equal("4 placed", state);
+        else
+            Assert.Contains("height and stories need review", state, StringComparison.Ordinal);
+        Assert.Equal(finished == false, state.Contains("the existing ground", StringComparison.Ordinal));
+        var answered = new SetupDraft();
+        answered.Choose(Marks.SpotGradesFinished, "Yes");
+        Assert.True(SpotGrades.PlainStated(screen, answered));
     }
 
     // ---- review round 2 -------------------------------------------------------------------------------------------

@@ -89,17 +89,19 @@ public static class SpotGrades
     /// <summary>What the Ground row says of the markers placed: the set Ground from names ("4 placed", "None placed
     /// yet: height and stories need review until there is one at each wall"), and the other set's markers where there
     /// are any, which the check doesn't read (never mixed: an architect who placed the wrong set sees it).</summary>
-    public static string State(SpotKind kind, SpotCounts counts)
+    public static string State(SpotKind kind, SpotCounts counts, bool? plainFinished = null)
     {
         ArgumentNullException.ThrowIfNull(counts);
         var n = counts.Of(kind);
         var other = kind == SpotKind.Plain ? SpotKind.Finished : SpotKind.Plain;
         // plain spot grades are the ground as it is: height and stories need review however many are placed (GOD-206,
         // measure.ground_not_finished), so their row never says a count settles it (review round 1)
-        var said = kind == SpotKind.Plain
-            ? (n == 0 ? "None placed yet" : $"{N(n)} placed") + PlainNote
-            : n == 0 ? "None placed yet: height and stories need review until they surround the building"
-                     : $"{N(n)} placed";
+        // PR 2: the plain set stated finished (Spot grades are the finished ground: Yes) is read as the finished set;
+        // stated No, it is the existing ground; not stated, the ground as it is
+        var finished = kind == SpotKind.Finished || plainFinished == true;
+        var said = finished
+            ? n == 0 ? "None placed yet: height and stories need review until they surround the building" : $"{N(n)} placed"
+            : (n == 0 ? "None placed yet" : $"{N(n)} placed") + (plainFinished == false ? ExistingNote : PlainNote);
         var m = counts.Of(other);
         return m == 0 ? said : $"{said}. {N(m)} {Noun(other, m)} also placed, not read with {GroundWord(kind)}";
     }
@@ -124,8 +126,23 @@ public static class SpotGrades
     }
 
     /// <summary>What the plain set's row adds: what spot grades are, and that height and stories stay to review.</summary>
-    public const string PlainNote = ": the ground as it is, so height and stories need review; where the ground will be " +
-                                    "graded, choose Finished spot grades and place those";
+    public const string PlainNote = ": the ground as it is, so height and stories need review until you say they are the " +
+                                    "finished ground (below), or choose Finished spot grades and place those";
+
+    /// <summary>What the plain set's row adds where they are stated not finished (No): the existing ground.</summary>
+    public const string ExistingNote = ": the existing ground (Spot grades are the finished ground: No), so height and " +
+                                       "stories need review until the finished ground is given (Finished spot grades)";
+
+    /// <summary>What the project says of the plain spot grades (the answer not saved yet, else the one saved): Yes, No,
+    /// or null (not stated).</summary>
+    public static bool? PlainStated(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        var field = screen.Fields.FirstOrDefault(f => f.Mark == Marks.SpotGradesFinished);
+        var word = draft.Chosen(Marks.SpotGradesFinished) ?? field?.CurrentChoice?.Value ?? field?.Current;
+        return word == "Yes" ? true : word == "No" ? false : null;     // a Yes/No field's own words (SetupScreen.Build)
+    }
 
     private static string GroundWord(SpotKind kind) => kind == SpotKind.Plain ? "Spot grades" : "Finished spot grades";
 
