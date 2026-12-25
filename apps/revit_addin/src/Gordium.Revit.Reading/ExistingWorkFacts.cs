@@ -52,7 +52,9 @@ public static class ExistingWorkFacts
     public static string SettleWords(SetupField field)
     {
         ArgumentNullException.ThrowIfNull(field);
-        return field.Mark == Marks.PreviousOccupancyGroups ? GroupsSettleWords
+        // the groups typed here and not yet saved are settled here (blank words over nothing saved: none held); saved,
+        // only in Project Information (review round 2)
+        return field.Mark == Marks.PreviousOccupancyGroups ? Saved(field) ? GroupsSettleWords : "clear it"
              : field.Kind == FieldKind.YesNo ? "choose No" : "choose Not stated";
     }
 
@@ -117,9 +119,11 @@ public static class ExistingWorkFacts
     }
 
     /// <summary>Whether a new building's Existing building work topic is drawn first (GOD-232): a fact of it blocks the
-    /// check (<see cref="BlocksBesideNew"/>), or did in this draft and one of its facts is still chosen in the form
-    /// (<see cref="SetupDraft.ExistingTopicRaised"/>), so the topic never jumps away while being settled; once Save
-    /// writes the choices (or they are taken back), it goes back last.</summary>
+    /// check (<see cref="BlocksBesideNew"/>), or did in this draft and one of its facts still holds a choice Save would
+    /// write (<see cref="SetupDraft.ExistingTopicRaised"/>, <see cref="SetupDraft.Changes"/>), so the topic never jumps
+    /// away while a saved fact is being cleared; once Save writes the choices, or they are taken back (a fact chosen and
+    /// then set back to what Revit holds), it goes back last. It moves first as a fact starts to block: by design, a
+    /// fact that blocks the check is never left last and folded.</summary>
     private static bool Raised(SetupScreen screen, SetupDraft? draft)
     {
         if (BlocksBesideNew(screen, draft))
@@ -130,7 +134,9 @@ public static class ExistingWorkFacts
         }
         if (draft is null || !draft.ExistingTopicRaised)
             return false;
-        if (Signs.Any(m => FactTopics.Of(m) == FactTopics.Existing && draft.Chosen(m) is not null))
+        // a choice Save would write (SetupDraft.Changes): a "Not stated" over nothing saved is none, so it never holds
+        // the topic first after Save (review round 2)
+        if (screen.Fields.Any(f => Signs.Contains(f.Mark) && FactTopics.Of(f.Mark) == FactTopics.Existing && draft.Changes(f)))
             return true;
         draft.ExistingTopicRaised = false;
         return false;

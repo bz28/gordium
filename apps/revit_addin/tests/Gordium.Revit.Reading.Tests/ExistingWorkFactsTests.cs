@@ -221,22 +221,43 @@ public sealed class ExistingWorkFactsTests
             [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0),
         });
         Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(settled, new SetupDraft()), new SetupDraft())[^1]);
-        // review round 1: a fact chosen in the form (nothing saved blocks) raises the topic, and taking it back to Not
-        // stated keeps it first while the choice stands (no jump back); once forgotten (Save wrote it, or taken back), last
+        // review round 1: a fact chosen in the form (nothing saved blocks) raises the topic; another Existing fact still
+        // being changed keeps it first (no jump while it is settled); once nothing is left to write, last
         var held = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0) });
         var editing = new SetupDraft();
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[^1]);
+        var bare = Model(new() { [Marks.ProjectWork.Guid] = Text("New building") });
+        editing.Choose(Marks.ChangeOfOccupancy, "Yes");
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(bare, editing), editing)[0]);
+        editing.Choose(Marks.ChangeOfOccupancy, "No");                 // blocks nothing, but Save would still write it
+        Assert.Empty(ExistingWorkFacts.HeldBesideNew(Screen(bare, editing), editing));
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(bare, editing), editing)[0]);
+        editing.Forget(Marks.ChangeOfOccupancy);                       // Save wrote it, or it was taken back
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(bare, editing), editing)[^1]);
+        // review round 2: "Not stated" chosen over nothing saved is no change Save writes (so never forgotten by it): the
+        // topic goes back last, never held first after Save
         Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[^1]);
         editing.Choose(Marks.ExistingBuildingMethod, "Prescriptive");
         Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[0]);
         editing.Choose(Marks.ExistingBuildingMethod, SetupFacts.LeaveBlank);
-        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[0]);
-        editing.Forget(Marks.ExistingBuildingMethod);
+        Assert.False(editing.Changes(Screen(held, editing).Fields.Single(f => f.Mark == Marks.ExistingBuildingMethod)));
         Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[^1]);
+        // a saved method being cleared: a change, so first until Save
+        var clearing = new SetupDraft();
+        clearing.Choose(Marks.ExistingBuildingMethod, SetupFacts.LeaveBlank);
+        var savedMethod = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ExistingBuildingMethod.Guid] = Text("Prescriptive") });
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(savedMethod, clearing), clearing)[0]);
         // a No chosen with nothing blocking first: never raised
         var harmless = new SetupDraft();
         harmless.Choose(Marks.ChangeOfOccupancy, "No");
         Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, harmless), harmless)[^1]);
-        // the groups before a change: settled in Revit's Project Information, as Save's warning says
+        // the groups typed here, not saved: cleared here
+        var typed = new SetupDraft();
+        typed.Choose(Marks.PreviousOccupancyGroups, "R-3");
+        var newOnly = Model(new() { [Marks.ProjectWork.Guid] = Text("New building") });
+        var typedNote = Items(newOnly, typed).Single(i => i.Field.Mark == Marks.PreviousOccupancyGroups).Note;
+        Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, ExistingWorkFacts.BesideNewWords, "clear it"), typedNote);
+        // the groups before a change: saved, settled in Revit's Project Information, as Save's warning says
         var groups = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.PreviousOccupancyGroups.Guid] = Text("R-3") });
         var groupsItem = Items(groups, new SetupDraft()).Single(i => i.Field.Mark == Marks.PreviousOccupancyGroups);
         Assert.Contains(ExistingWorkFacts.GroupsSettleWords, groupsItem.Note, StringComparison.Ordinal);
