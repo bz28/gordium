@@ -346,7 +346,14 @@ internal sealed class SetupControls
                 choose(box, now);
             }
         };
-        box.Click += (_, _) => popup.IsOpen = box.IsChecked == true;
+        box.Click += (_, _) =>
+        {
+            // fitted before it opens, toward the side with room (orchestrator review round 5 of #666: it opened down
+            // past a short pane); its rows: four ticks a row
+            if (box.IsChecked == true)
+                AnswerSwitch.FitPopup(box, popup, frame, (choices.Count + 3) / 4);
+            popup.IsOpen = box.IsChecked == true;
+        };
         // seen before the ticks (a tick takes Enter as a click and marks it handled)
         frame.PreviewKeyDown += (_, e) =>
         {
