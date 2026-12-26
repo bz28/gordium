@@ -26,7 +26,7 @@ public static class NotAStairReadings
     /// <summary>What the confirm says above the list.</summary>
     public const string Intro = "Is this a stair? Gordium can't tell from these elements' shape, and their names (or " +
                                 "classes) suggest no one walks up them. A name never clears one on its own: until you " +
-                                "confirm, each keeps the stair rules needing review. Confirming writes Gordium: Not a stair " +
+                                "confirm, each keeps the stair rules needing review. Confirming writes \"Gordium: Not a stair\" " +
                                 "Yes on each one ticked, as if you had set it, and checks again. Untick any that is a stair " +
                                 "or part of one.";
 
@@ -102,7 +102,7 @@ public static class NotAStairReadings
         var done = applied > 0 && status == "Committed";
         var why = refused.Count > 0 ? string.Join("; ", refused) : $"Revit didn't take the change ({status})";
         var fix = refused.Any(r => r.Contains(UseReadings.NoParameter, StringComparison.Ordinal))
-            ? " Gordium: Not a stair isn't on those elements in this project: click Mark for egress, then confirm again." : "";
+            ? " \"Gordium: Not a stair\" isn't on those elements in this project: click Mark for egress, then confirm again." : "";
         return done
             ? $"{Done(applied)[..^1]}; these weren't written: {why}. Nothing was checked.{fix}"
             : $"Nothing was confirmed not a stair, so nothing was checked: {why}.{fix}";

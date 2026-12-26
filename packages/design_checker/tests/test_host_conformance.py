@@ -136,6 +136,7 @@ def test_the_scenes_cover_what_the_suite_promises():
     assert any(o.get("block") for s in SCENES.values() for o in s.get("others") or [])      # a block left out
     assert any(e["curved"] for d in want.values() if d["lot"] for e in d["lot"]["edges"])
     assert any(d["grade"]["source"] == "spot" for d in want.values())
+    assert any(d["grade"]["source"] == "finished_spots" and c.spot_grades(SCENES[n]) for n, d in want.items())
     assert any(d["grade"]["source"] == "none" and "elevation" not in (SCENES[n].get("grade") or {})
                for n, d in want.items())
     assert any((s.get("model") or {}).get("units") == "Millimeters" for s in SCENES.values())
@@ -185,6 +186,28 @@ def test_a_curved_wall_sent_as_if_straight_fails_on_its_faces_its_problems_and_i
     assert any("FEWER problems" in d and "curved_surface" in d for d in found)
     assert any("face(s) sent that aren't expected" in d for d in found)
     assert any(d.startswith("verdict R-1b.rear_yard: complies, expected needs_review") for d in found)
+
+
+def test_a_host_that_sends_the_plain_spot_grades_or_both_for_the_finished_ones_fails():
+    """Scene 27 (GOD-218): plain spot grades at 4 and finished ones at 0 beside them (the ground cut down), Ground
+    from: Finished spot grades. Measured from the finished ground the house is 36 ft and does not comply; a host that
+    sent the ground as it is in its place (32 ft), or both sets mixed (34 ft), would give a false pass: the suite
+    catches either."""
+    scene = SCENES["27_finished_and_plain_spot_grades"]
+    want = c.expected_site(scene)
+    assert want["grade"]["source"] == "finished_spots" and {p[2] for p in want["grade"]["points"]} == {0.0}
+    assert c.facts(scene)["grade_from"] == "finished_spots"
+    assert c.verdicts(want, c.facts(scene))["R-1b.height"] == "does_not_comply"
+    for points in (c.spot_grades(scene), c.spot_grades(scene) + c.finished_spot_grades(scene)):
+        doc = copy.deepcopy(want)
+        doc["grade"]["points"] = copy.deepcopy(points)
+        assert c.verdicts(doc, c.facts(scene))["R-1b.height"] == "complies", points
+        assert any(d.startswith("verdict R-1b.height: complies, expected does_not_comply")
+                   for d in c.conformance(scene, doc))
+    # the reference adapter reads the finished layer only, never Gordium::Grade beside it
+    got, _ = _host_doc("27_finished_and_plain_spot_grades")
+    assert got["grade"] == want["grade"]
+    assert cr.describe(scene)["grade"]["source"] == "finished_spots"
 
 
 def test_a_left_out_object_not_listed_fails():
@@ -884,7 +907,8 @@ def test_the_reference_adapter_places_a_block_whose_box_covers_no_ground_by_its_
 # ---- the scenes from the Revit reading note (18 on: its section 7, the cases Rhino can draw) ---------------------
 
 NOTE = c.REPO / "docs" / "revit" / "revit_reading_design.md"
-FROM_THE_NOTE = sorted(n for n in SCENES if int(n.split("_")[0]) >= 18)
+LATER = {"27_finished_and_plain_spot_grades"}   # not from the note: GOD-218's spot grades
+FROM_THE_NOTE = sorted(n for n in SCENES if int(n.split("_")[0]) >= 18 and n not in LATER)
 
 
 def _lot_edges(ring, closed=True):

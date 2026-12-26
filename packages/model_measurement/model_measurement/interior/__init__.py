@@ -24,6 +24,7 @@ still checked and a rule over every sleeping room never passes while one may be 
 """
 
 import math
+import re
 
 from model_measurement.interior.doors import measure_door
 from model_measurement.interior import has_none as none_of
@@ -573,9 +574,10 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
 
 
 STAIRS_LEFT_OUT = "stairs the model may leave out"
-# the host's mark saying the stairs are all (Revit: a reason "Gordium: These are all the stairs is not set ..." or "is
-# No ..."), and the left-out part's `more` key saying it is among the reasons (the pane's card asks for it)
-ALL_STAIRS_TICK = "These are all the stairs is "
+# the host's mark saying the stairs are all (Revit: a reason '"Gordium: These are all the stairs" is not set ...' or
+# 'is No ...', its name in quotes since GOD-256; a model recorded before then says it bare), and the left-out part's
+# `more` key saying it is among the reasons (the pane's card asks for it)
+ALL_STAIRS_TICK = re.compile(r'These are all the stairs"? is ')
 TICK_ASKED = "stairs_tick_asked"
 
 
@@ -599,7 +601,7 @@ def _left_out_part(description: dict) -> dict:
     reason = Stop("stairs_left_out", why=why).reason
     # the architect's tick is what's missing (Revit's "Gordium: These are all the stairs" not Yes), or the host gave no
     # reason: the tick is asked; else the tick is set and only the model's own reasons are left (a blocker, a link...)
-    asked = not said or any(ALL_STAIRS_TICK in w for w in said)
+    asked = not said or any(ALL_STAIRS_TICK.search(w) for w in said)
     return {"id": STAIRS_LEFT_OUT, "name": "Stairs the model may leave out", "measures": {},
             "more": {TICK_ASKED: asked}, "not_measured": {m: reason for m in measure_kinds("stair")}}
 

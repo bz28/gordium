@@ -62,6 +62,10 @@ public sealed record ResultDetail(string Position, PanelStatus Status, string Ve
     /// <summary>The worker's row id (what its tick is kept by).</summary>
     public string Id { get; init; } = "";
 
+    /// <summary>Gordium's readings that decide the result, the worker's words (<see cref="ResultRow.Readings"/>):
+    /// under the law's words, never in the headline (GOD-184).</summary>
+    public IReadOnlyList<string> Readings { get; init; } = [];
+
     /// <summary>The page as the UI polish lays it out (changes 28 to 32), or null for an answer without the two views
     /// (an older checker: the page as before).</summary>
     public DetailPage? Page { get; init; }
@@ -108,6 +112,7 @@ public sealed record ResultDetail(string Position, PanelStatus Status, string Ve
             s.Add("  " + NoQuote);
         s.AddRange(Quotes.Select(q => $"  \"{q.Text}\"" + (q.Where is null ? "" : $" ({q.Where})")));
         s.AddRange(Links.Select(l => $"  OPEN THE LAW: {l.Citation} <{l.Url}>"));
+        s.AddRange(Readings.Select(x => "  READING: " + x));
         if (Elements.Count > 0)
             s.Add("ELEMENTS:");
         s.AddRange(Elements.Select(e => "  " + e.Name + (e.InModel ? "" : " (not in this model now)")));
@@ -147,7 +152,7 @@ public static class Details
             r.Quotes.Count == 0 ? "The checker sent no quote with this row" + (r.Section is null ? "." : $": see {r.Section}.") : null,
             r.Links, elements)
         {
-            Bar = r.Bar, Tickable = LookedAt.Tickable(row), Id = r.Id,
+            Bar = r.Bar, Tickable = LookedAt.Tickable(row), Id = r.Id, Readings = r.Readings,
         };
     }
 

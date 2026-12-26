@@ -48,8 +48,8 @@ public sealed class HardwareAndWellMarksTests
         foreach (var id in new[] { "dS", "dE", "dS2" })                                 // dS2: no mark at all
             Assert.Null(FakeFloor.Part(read, "doors", id)!["hardware"]);
         var notes = read.Notes.Where(n => n.Field == "doors.hardware").ToDictionary(n => n.Part, n => n.Why);
-        Assert.Equal("Gordium: Hardware is \"Panic bar\", not one of: " + HardwareWords.Table.Listed, notes[FakeFloor.Uid("dS")]);
-        Assert.Equal("Gordium: Hardware is not set", notes[FakeFloor.Uid("dE")]);
+        Assert.Equal("\"Gordium: Hardware\" is \"Panic bar\", not one of: " + HardwareWords.Table.Listed, notes[FakeFloor.Uid("dS")]);
+        Assert.Equal("\"Gordium: Hardware\" is not set", notes[FakeFloor.Uid("dE")]);
         Assert.False(notes.ContainsKey(FakeFloor.Uid("dA")));
     }
 
@@ -145,7 +145,7 @@ public sealed class HardwareAndWellMarksTests
         // each blank one of an escape opening said by its mark; another window's or door's blanks aren't noise
         var notes = read.Notes.Where(n => n.Part == FakeHouse.Uid("we1") && n.Field.StartsWith("stated_well.", StringComparison.Ordinal))
             .ToDictionary(n => n.Field, n => n.Why);
-        Assert.Equal("Gordium: Well projection is not set", notes["stated_well.projection"]);
+        Assert.Equal("\"Gordium: Well projection\" is not set", notes["stated_well.projection"]);
         Assert.Equal(7, notes.Count);
         Assert.DoesNotContain(read.Notes, n => n.Part != FakeHouse.Uid("we1") && n.Part != FakeHouse.Uid("we2") && n.Field.StartsWith("stated_well.", StringComparison.Ordinal));
         // every opening says what it states, even nothing, so the measuring names each blank mark
@@ -160,7 +160,7 @@ public sealed class HardwareAndWellMarksTests
         SetMark(house, "we1", Marks.WellLadder, new(true, Text: "Rungs"));
         var read = InteriorReader.Read(house.Model());
         Assert.Null(Opening(read, "we1")["stated_well"]!["ladder"]);
-        Assert.Equal("Gordium: Well ladder or steps is \"Rungs\", not one of: " + WellLadderWords.Listed,
+        Assert.Equal("\"Gordium: Well ladder or steps\" is \"Rungs\", not one of: " + WellLadderWords.Listed,
                      read.Notes.Single(n => n.Part == FakeHouse.Uid("we1") && n.Field == "stated_well.ladder").Why);
     }
 

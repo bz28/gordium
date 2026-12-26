@@ -24,6 +24,7 @@ from pathlib import Path
 import yaml
 
 from rule_format import parts
+from rule_format.readings import formula_only
 
 from .book import SCOPE
 from rule_format.rulebook import REPO, Context, load, outcome, rules_folder, utf8_console
@@ -84,7 +85,7 @@ def verdicts(rules: list[dict], ex: dict, allowed: dict) -> dict[tuple, str]:
     and for a rule about the whole building (over the example's given values): the worst result any of the rules
     gives it}. A part is the same part whatever the rule groups it by."""
     out: dict[tuple, str] = {}
-    for rule in rules:
+    for rule in map(formula_only, rules):     # the formula as written: an answer never changes an example (GOD-198)
         if not parts.is_part_rule(rule):                     # a rule for the whole building: the building's row
             got = outcome(rule, ex.get("given") or {}, allowed)
             out[("", "")] = got if ("", "") not in out else min(out[("", "")], got, key=WORST.index)

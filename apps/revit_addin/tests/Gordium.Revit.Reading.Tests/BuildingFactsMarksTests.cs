@@ -48,7 +48,7 @@ public sealed class BuildingFactsMarksTests
         var held = BuildingFacts.Read(Model(new() { [m.Guid] = new(true, 2) }));
         Assert.Equal([m], held.NotRead);                                     // neither Yes nor No: asked again
         Assert.Equal("{\"" + key + "\":2}", held.Building!.ToJsonString());  // sent as held: the check says it can't read it
-        Assert.Contains(held.Missing, w => w.StartsWith(m.Name, StringComparison.Ordinal));
+        Assert.Contains(held.Missing, w => w.StartsWith(m.Quoted, StringComparison.Ordinal));
         var field = SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == m);
         Assert.Equal((FieldKind.YesNo, SetupFacts.CodeGroup, false), (field.Kind, field.Group, field.Required));
         var card = new CauseCard($"field:building.{key}", CauseKind.Mark, "Say whether", [], ["r"], null, "review") { Fields = [$"building.{key}"] };

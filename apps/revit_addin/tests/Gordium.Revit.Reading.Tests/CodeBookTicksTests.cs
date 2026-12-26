@@ -248,7 +248,7 @@ public sealed class CodeBookTicksTests
         var place = Ithaca with { Books = [CodeBookTicks.Zoning, RC, BC, EB] };
         var read = ProjectFacts.Read(model, place);
         Assert.False(read.Zoning);
-        Assert.DoesNotContain(read.Missing, m => m.StartsWith(Marks.Zone.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(read.Missing, m => m.StartsWith(Marks.Zone.Quoted, StringComparison.Ordinal));
         Assert.DoesNotContain(Marks.Zone, SetupFacts.NotSent(model, read));
         Assert.DoesNotContain(Marks.LotSurveyed, SetupFacts.NotSent(model, read));
         var screen = SetupScreen.Build(model, [], Options(Ithaca, IthacaCodes), new SetupDraft());

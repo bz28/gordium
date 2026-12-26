@@ -41,6 +41,7 @@ NOT_BY_THE_MODEL = {
     ("design_checker.host_core.streets", "_STREETS"): "the place's street data",
     ("design_checker.present", "_LINES"): "a law's text files (SHA-256)",
     ("design_checker.egress", "_WORDS"): "a law's loaded rules (the very list, by identity; 8 at most)",
+    ("design_checker.egress", "_READINGS"): "a law's loaded rules (the very list, by identity; 8 at most)",
     ("design_checker.present", "_CELLS"): "a law's chart files (SHA-256)",
     ("design_checker.setup_facts", "_SEEN"): "one settling_detail() call (cleared at its start)",
     ("rule_format.check_sets", "_KEPT"): "a law's sections files (size and time)",
