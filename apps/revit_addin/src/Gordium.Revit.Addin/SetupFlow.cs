@@ -1182,13 +1182,13 @@ internal static class SetupRun
         ui.Idling += OnIdle;
     }
 
-    /// <summary>Said when Show ends with no view showing what it was asked to show (the element stays selected): Gordium
-    /// tried every plan of its level and every 3D view, and Revit's own search found none, so it is most likely hidden
-    /// in each (narrow review of #659: "no open view … open a plan of its level" sent the architect back to views tried).</summary>
-    internal const string NoViewShows = "Selected, but no view in the model shows it (it may be hidden in each: Visibility/Graphics, view range, or a 3D section box). Unhide it, or make a 3D view, then Show again.";
+    /// <summary>Said when Show ends with no view showing what it was asked to show (the element stays selected). Only what
+    /// is known: no plan of its level or 3D view shows it (Gordium tried those), and Revit's own search found none or was
+    /// stopped (its "search the closed views?" answered No), so an elevation or a section may still (quick check of #659).</summary>
+    internal const string NoViewShows = "Selected, but no plan of its level or 3D view shows it, and Revit's search found none or was stopped. It may be hidden in each (for example by Visibility/Graphics, its phase, the view range or a 3D section box), or Show again and let Revit search.";
 
-    /// <summary>The same, when its level wasn't read (so no plan of its level was tried).</summary>
-    internal const string NoViewShowsNoLevel = "Selected, but no view in the model shows it, and Gordium couldn't read its level. Open a plan of its level, or make a 3D view, then Show again.";
+    /// <summary>The same, when its level wasn't read (so no plan of its level was tried, only the 3D views).</summary>
+    internal const string NoViewShowsNoLevel = "Selected, but no 3D view shows it, Gordium couldn't read its level, and Revit's search found none or was stopped. Open a plan of its level and Show again, or Show again and let Revit search.";
 
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
     /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and

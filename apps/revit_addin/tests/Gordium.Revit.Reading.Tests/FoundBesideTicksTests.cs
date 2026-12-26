@@ -176,7 +176,11 @@ public sealed class FoundBesideTicksTests
         Assert.Contains("var opened = ResultsPane.OpenViewShowing(uidoc, doc, ids);", flow, StringComparison.Ordinal);
         Assert.Contains("uidoc.ShowElements(ids);\n            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)\n                                    ? NoViewShows : NoViewShowsNoLevel);", flow, StringComparison.Ordinal);
         // and it says what is most likely so: hidden in each view (its level's plans and the 3D views were all tried)
-        Assert.Contains("no view in the model shows it (it may be hidden in each", flow, StringComparison.Ordinal);
+        // only what is known (quick check of #659): Gordium tried its level's plans and the 3D views, and Revit's search
+        // found none or was stopped, so an elevation or a section may still show it
+        Assert.Contains("internal const string NoViewShows = \"Selected, but no plan of its level or 3D view shows it, and Revit's search found none or was stopped. It may be hidden in each (for example by Visibility/Graphics, its phase, the view range or a 3D section box), or Show again and let Revit search.\";", flow, StringComparison.Ordinal);
+        Assert.Contains("internal const string NoViewShowsNoLevel = \"Selected, but no 3D view shows it, Gordium couldn't read its level, and Revit's search found none or was stopped. Open a plan of its level and Show again, or Show again and let Revit search.\";", flow, StringComparison.Ordinal);
+        Assert.DoesNotContain("no view in the model shows it", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("no open view shows it", flow, StringComparison.Ordinal);
         // each doc comment sits on its own member
         Assert.Contains("Revit's own search. Never changes the model.</summary>\n    internal static bool OpenViewShowing(", pane, StringComparison.Ordinal);
