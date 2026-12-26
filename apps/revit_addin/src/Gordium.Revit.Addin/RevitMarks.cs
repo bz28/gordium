@@ -95,28 +95,43 @@ internal static class RevitMarks
     /// as a guard. Each with its phase, design option and level (a stair's base level, as the stair read takes it, and
     /// for a multistory stair the highest level it repeats to; a railing's own, else its stair's). Null when they can't be listed: then every tick is asked, as before, and
     /// the form says the list couldn't be made (GOD-82).</summary>
+    /// <summary>An element's level, as Setup lists it and Show opens its plan (live check of #659, session 9: Show read
+    /// Element.LevelId, invalid for a stair, so it found no plan and Revit asked to search its closed views): a stair's
+    /// base level (STAIRS_BASE_LEVEL_PARAM), a railing's own base level, else the element's LevelId, else, for a railing
+    /// on a host, its host's. Invalid when none is read.</summary>
+    internal static ElementId LevelIdOf(Document doc, Element e)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        ArgumentNullException.ThrowIfNull(e);
+        static bool Set(ElementId? id) => id is not null && id != ElementId.InvalidElementId;
+        var id = e.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs
+            ? e.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId()
+            : e.get_Parameter(BuiltInParameter.STAIRS_RAILING_BASE_LEVEL_PARAM)?.AsElementId();
+        if (!Set(id))
+            id = e.LevelId;
+        if (!Set(id) && e is Railing { HasHost: true } r && doc.GetElement(r.HostId) is { } host && host.Id != e.Id)
+            id = LevelIdOf(doc, host);
+        return id ?? ElementId.InvalidElementId;
+    }
+
+    /// <summary>The name of an element's type, or null.</summary>
+    private static string? TypeName(Document doc, Element e) =>
+        e.GetTypeId() is { } t && t != ElementId.InvalidElementId && doc.GetElement(t)?.Name is { Length: > 0 } n ? n : null;
+
     private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)
     {
         // named as the rest of Setup names an element (ElementNames: "Stair S1-1" by its Mark), each told apart: one with
         // no Mark by its type and Revit's id, which Select by ID finds (live check of #659: four stairs all "Stair")
-        static string FoundName(Element e) =>
+        // with no Mark, by its type's name (live check of #659, session 9: a Stairs instance's own name is just "Stair",
+        // so every stair read "Stair: Stair, id N"; its type, "Gordium stair 6.667\" x 11\"", tells them apart)
+        string FoundName(Element e) =>
             e.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() is { } mark && mark.Trim().Length > 0
                 ? ElementNames.Of(e.Category?.Name, e.Name, null, mark, e.Id.Value)
-                : $"{ElementNames.Of(e.Category?.Name, e.Name, null, null, e.Id.Value)}, id {e.Id.Value.ToString(CultureInfo.InvariantCulture)}";
+                : $"{ElementNames.Of(e.Category?.Name, TypeName(doc, e) ?? e.Name, null, null, e.Id.Value)}, id {e.Id.Value.ToString(CultureInfo.InvariantCulture)}";
         try
         {
             static bool Set(ElementId? id) => id is not null && id != ElementId.InvalidElementId;
-            ElementId LevelId(Element e)
-            {
-                var id = e.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs
-                    ? e.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId()
-                    : e.get_Parameter(BuiltInParameter.STAIRS_RAILING_BASE_LEVEL_PARAM)?.AsElementId();
-                if (!Set(id))
-                    id = e.LevelId;
-                if (!Set(id) && e is Railing { HasHost: true } r && doc.GetElement(r.HostId) is { } host)
-                    id = LevelId(host);
-                return id ?? ElementId.InvalidElementId;
-            }
+            ElementId LevelId(Element e) => LevelIdOf(doc, e);
             var stairs = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Stairs).WhereElementIsNotElementType()
                 .Where(e => !e.ViewSpecific).ToList();
             // a stair's own railings (Revit's associated railings), as the stair read lists them (StairReader.OnStair)

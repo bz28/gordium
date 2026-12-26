@@ -160,11 +160,28 @@ public sealed class FoundBesideTicksTests
         // a stair sketched the old way is measured (RevitInterior.LegacySketched), so never said "not measured"
         Assert.Contains("notRevit: e is not Stairs && !RevitInterior.LegacySketched(doc, e)", marks, StringComparison.Ordinal);
         Assert.Contains("BuiltInParameter.STAIRS_BASE_LEVEL_PARAM", marks, StringComparison.Ordinal);
+        // Show opens a stair's own level plan (live check of #659, session 9: Show read Element.LevelId, invalid for a stair,
+        // so no plan was tried and Revit asked to search its closed views): one shared reading of an element's level
+        var pane = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsPane.cs"));
+        Assert.Contains("RevitMarks.LevelIdOf(doc, el)", pane, StringComparison.Ordinal);
+        Assert.DoesNotContain("doc.GetElement(id)?.LevelId", pane, StringComparison.Ordinal);
+        Assert.Contains("ElementId LevelId(Element e) => LevelIdOf(doc, e);", marks, StringComparison.Ordinal);
+        var levelOf = marks[marks.IndexOf("internal static ElementId LevelIdOf(", StringComparison.Ordinal)..];
+        Assert.Contains("e.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)", levelOf[..levelOf.IndexOf("\n    }\n", StringComparison.Ordinal)], StringComparison.Ordinal);
+        // with that level, its plan comes first among the views tried (a 3D view only after)
+        Assert.Equal([2L, 9L], ShowView.Order([new ShowView.ViewCandidate(9, ShowView.ViewKind.ThreeD, null, "{3D}", false),
+                                               new ShowView.ViewCandidate(1, ShowView.ViewKind.FloorPlan, 100, "Level 1", false),
+                                               new ShowView.ViewCandidate(2, ShowView.ViewKind.FloorPlan, 200, "Level 2", false)],
+                                              ShowView.LevelOf([200L])).Where(v => v != 1));
+        // no view found: the element selected, the pane says so, and Revit's own slow search isn't started
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        Assert.Contains("if (!ResultsPane.OpenViewShowing(uidoc, doc, ids))\n        {\n            uidoc.Selection.SetElementIds(ids);\n            ResultsPane.Say(NoViewShows);", flow, StringComparison.Ordinal);
         // each named as Setup names an element, by its Mark, else its type and id: never four stairs all "Stair" (live check)
         Assert.Contains("FoundName(e), e.Category?.Name", marks, StringComparison.Ordinal);
         Assert.Contains("? ElementNames.Of(e.Category?.Name, e.Name, null, mark, e.Id.Value)", marks, StringComparison.Ordinal);
         // no Mark: its type and Revit's id, so two of one type are told apart (review round 2: the branch was unpinned)
-        Assert.Contains(": $\"{ElementNames.Of(e.Category?.Name, e.Name, null, null, e.Id.Value)}, id {e.Id.Value.ToString(CultureInfo.InvariantCulture)}\";", marks, StringComparison.Ordinal);
+        // no Mark: its type's name (a Stairs instance's own name is just "Stair": live check, session 9) and Revit's id
+        Assert.Contains(": $\"{ElementNames.Of(e.Category?.Name, TypeName(doc, e) ?? e.Name, null, null, e.Id.Value)}, id {e.Id.Value.ToString(CultureInfo.InvariantCulture)}\";", marks, StringComparison.Ordinal);
         Assert.Equal("Stair: Stair", ElementNames.Of("Stairs", "Stair", null, null, 341207));
         Assert.Equal("Stair S1-1", ElementNames.Of("Stairs", "Stair", null, "S1-1", 341207));
         // a multistory stair's reach as the stair read finds it (review round 3): never a one-storey stair's own top

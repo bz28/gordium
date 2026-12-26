@@ -762,24 +762,27 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// floor plans of the level most of them are on, then the 3D views, the first one that shows an element), so Revit's
     /// ShowElements zooms there at once instead of asking to search its closed views. The active view kept when it shows
     /// one, or when no view does (Revit's own search then, as before). Never changes the model.</summary>
-    internal static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
+    internal static bool OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
     {
         try
         {
             if (ids.Any(id => Shows(doc, uidoc.ActiveView, id)))
-                return;
-            var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id)?.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
+                return true;
+            // the level as Setup reads it (a stair's base level: its LevelId is invalid), so its plan is tried first
+            var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) is { } l
+                                                                && l != ElementId.InvalidElementId ? l.Value : (long?)null));
             foreach (var id in ShowView.Order(Candidates(doc), level))
                 if (doc.GetElement(new ElementId(id)) is Autodesk.Revit.DB.View view && ids.Any(e => Shows(doc, view, e)))
                 {
                     uidoc.ActiveView = view;
-                    return;
+                    return true;
                 }
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
             // a view Revit won't open from here: its own search then, as before (never a failed Show)
         }
+        return false;
     }
 
     /// <summary>A floor plan of <paramref name="level"/> made the active view (GOD-236: the rooms Gordium can't read, zoomed
