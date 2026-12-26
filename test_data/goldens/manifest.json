@@ -1230,11 +1230,11 @@
   },
   "stress/design_003": {
    "parts": {
-    "check": "c9867f3202c789759fdb6d0656e6249280a556054d7ea6f13170cb5d2e8e09d1",
+    "check": "f848b1c75bc38a4f01b1a4430c9fee0c380fa554877a7aad674b5a0f848417dc",
     "edits": "a04fd6cff31db481fa316df5ff7007c27426d715086f9b7e318ccfc930e588a1",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "89977ae671709917054227919c84b13013a12e756771177f17bceb370e870e08"
+   "sha256": "51e070c1ae69d082a8ee85b2def3b43f8595bf01e76ac7c388276d3a18c6f056"
   },
   "stress/design_004": {
    "parts": {
@@ -1262,11 +1262,11 @@
   },
   "stress/design_007": {
    "parts": {
-    "check": "b3aac7e175615149d0fcc4fd1a97ae4294d1352b7cf81640805d27df919e3eb6",
+    "check": "67bfdc06947a1990ff848ad171bdd2aa2304bb990e9ed2c0964ed75e7513dfdf",
     "edits": "bb14694ff777f5b8d7b3322a6edebbb2f63671995e02ecc6b7e38cb724c65f2f",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "3e994f338f5d20b2c8430833fe6f2e6b2b460b7b51ca9ecc19f8fdbf8cd5db89"
+   "sha256": "b0bb6b36368057cf7561e72c11422129c65db6daeca4dab7483f704f75f04625"
   },
   "stress/design_008": {
    "parts": {
@@ -1366,11 +1366,11 @@
   },
   "stress/design_020": {
    "parts": {
-    "check": "44e0c3e31c2790fcb9e73a890a1df408a97f0e64060398f6c8a31f3b056a81c8",
+    "check": "1488c250a8a244c27a0e38deab3d497483fb72c7ae9d474d3f6f062e7cfeb860",
     "edits": "eff8903a10a39f8d37375e08076923d1d392638a0068c0a8f4d06092516f3cb1",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "6bc61051eaafc02906e624b8096545e42a91c2874b8f3926d6b589829b5f124d"
+   "sha256": "6c28f17125eefdd770679ce0f97e4c56e9608b5c6fc5f3e94d3869bd454c10b2"
   },
   "stress/design_021": {
    "parts": {
@@ -1590,11 +1590,11 @@
   },
   "stress/design_048": {
    "parts": {
-    "check": "5cd9b03d6b94e4ed550c5b51a216cb18d84d75766cb71babf741d1ea36212fef",
+    "check": "8a7a5d0e9de72d0c58f8e23860cd47d25e16cbf7ba24ba6cb161b99fb56297b7",
     "edits": "4e8eae62d519f898e9423e31cebb6941871b6dcb6959c1edd62216d5ae59b014",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "dd792c1da2445c53a14a431db8eff5b416f678fdd195bc4c0c0ceb2f012e648a"
+   "sha256": "c7dabb5d12e2e475852aa17b0828607dc5573bd5e345ef5011f051565561f133"
   },
   "stress/design_049": {
    "parts": {
@@ -2046,11 +2046,11 @@
   },
   "stress/design_105": {
    "parts": {
-    "check": "2a176bbc29f3a8fc91fe13989addf4675f68e990df8f0c4c91b29a4c753d6255",
+    "check": "8b0352d80035c15e03e3f8bcfd945f014582edb95371002f1832910de460ba58",
     "edits": "e97110b5172a39cff581bf994cc28b606cd8da79449121c953f16eeb367ad13f",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "34b7ba73d892ae1edffa4d7731b10a5d3ab6c19e63f5bebd3238b2f3f0b59737"
+   "sha256": "1c58eb2fe0213bde38ee4b92c39f6c54f325fae8b0c00c0051b52bdeada25644"
   },
   "stress/design_106": {
    "parts": {
@@ -2134,11 +2134,11 @@
   },
   "stress/design_116": {
    "parts": {
-    "check": "a461689c503a5bbccebefa05ac2f29f4b480258ffec0127c2d5f2c8a663d3e12",
+    "check": "7fb541d33c70ccde299b0a3a7ca6b8d29c9e8ef9309d80105c89f3b1ae1c5d25",
     "edits": "963968dc819bca505c71b6f1b2605098f2a2a9ab9a6583f6d4c2c176f04c4294",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "42651154932e028e5b35511cc353356ae069779880e6116fb08f7adb814edbd6"
+   "sha256": "af5bfcd6200261ecdb1435bbda6c1df01654eb02ed5391e044e4a1a18abfd0cf"
   },
   "stress/design_117": {
    "parts": {
@@ -2302,11 +2302,11 @@
   },
   "stress/design_137": {
    "parts": {
-    "check": "27f31ff90eaee97b544f15559433b00b9a8f34d6e63091633e4e22f7829dbb8a",
+    "check": "e60c085cd3bee25e406b007b5adea45d86e44f065706b33f490fb2896c4f2bea",
     "edits": "6f5aa29d72370fb4b454bae96e23745fd79b30a5844753ac38143fb491f3109d",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "271fcdc3d76c75ebb92aea6027e259d00ebd473614e6e7a098ba280774a543de"
+   "sha256": "b2cbe8f85e2cb5fad33fb05c9d026b62c9eb869686688d00c59776fe769c22f3"
   },
   "stress/design_138": {
    "parts": {

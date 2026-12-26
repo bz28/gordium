@@ -279,7 +279,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         {
             var row = result.Items.Single(i => i.Id == id);
             Assert.Equal(Verdict.NeedsReview, row.Status);
-            Assert.Contains("the add-in can't place finished spot grades yet", row.Reason, StringComparison.Ordinal);
+            Assert.Contains("answer \"Spot grades are the finished ground (no regrading near the house)\" Yes", row.Reason, StringComparison.Ordinal);
         }
         var (fh, fo) = Project("1_ranch_compliant");
         var (_, finished) = await Check(fh, fo);
@@ -310,6 +310,54 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
                         "or draw the finished ground as a new Toposolid and set the survey's Phase Demolished (or delete it), then " +
                         "set the mark Yes.", said.Message, StringComparison.Ordinal);
         await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o2 with { Interior = null }, bare.Model(), new WorkerLeftOut(client), place: Here));
+    }
+
+    /// <summary>GOD-218 (skeptics, 2026-12-25), through the check as live, the outside and inside read apart: plain spot
+    /// grades stated finished are read where "Gordium: Toposolid is finished ground" is Yes on the inside's Project
+    /// Information (the outside's marks are never read), refused where it is No; stated existing ground, the check runs
+    /// with no heights sent, and height and stories wait on the existing-ground stop, never refused whole.</summary>
+    [Fact]
+    public async Task Plain_spot_grades_stated_finished_go_by_the_insides_toposolid_mark()
+    {
+        FakeHouse Plain(bool? spotsFinished, bool? toposolid, out RevitModel outside)
+        {
+            var h = FakeHouse.Draw("1_ranch_compliant");
+            outside = Outside(h.Model(), GordiumMark.SpotGrade);
+            h.Grounds = [.. outside.Interior!.Grounds!];
+            outside = outside with { Interior = null };
+            Mark(h, Marks.Zone, new(true, Text: "R-1b"));
+            Mark(h, Marks.Use, new(true, Text: "one_family_detached"));
+            Mark(h, Marks.LotSurveyed, new(true, 1));
+            Mark(h, Marks.CornerLot, new(true, 0));
+            Mark(h, Marks.GroundFrom, new(true, Text: "Spot grades"));
+            Mark(h, Marks.StreetEdge, new(true, Text: SouthEdge(outside)));
+            if (spotsFinished is { } s)
+                Mark(h, Marks.SpotGradesFinished, new(true, s ? 1 : 0));
+            if (toposolid is { } t)
+                Mark(h, Marks.ToposolidFinished, new(true, t ? 1 : 0));
+            return h;
+        }
+        var yes = Plain(true, true, out var o1);
+        var (_, result) = await Check(yes, o1);
+        Assert.Equal(Verdict.Complies, result.Items.Single(i => i.Id == "R-1b.height").Status);
+        var client = await worker.RunningAsync();
+        foreach (var topo in new bool?[] { false, null })
+        {
+            var h = Plain(true, topo, out var o);
+            var said = await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o, h.Model(), new WorkerLeftOut(client), place: Here));
+            Assert.Contains("\"Gordium: Spot grades are finished ground\" is Yes, but Gordium: Toposolid is finished ground", said.Message, StringComparison.Ordinal);
+        }
+        var no = Plain(false, true, out var o2);
+        var (prepared, existing) = await Check(no, o2);
+        Assert.Empty(prepared.Request!.Site["grade"]!["points"]!.AsArray());
+        foreach (var id in new[] { "R-1b.height", "R-1b.stories" })
+        {
+            // the existing-ground stop's words, never "the ground level isn't given" (skeptics, 2026-12-25)
+            var row = existing.Items.Single(i => i.Id == id);
+            Assert.Equal(Verdict.NeedsReview, row.Status);
+            Assert.Contains("not measured: the spot grades are taken as the existing ground", row.Reason, StringComparison.Ordinal);
+            Assert.DoesNotContain("ground level isn't given", row.Reason, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

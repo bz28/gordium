@@ -205,11 +205,10 @@ def spot_grades(scene: dict) -> list[list]:
 
 
 # The facts a host has no way to state: its recordings are checked without them, and a scene that states one gives
-# that host its own rows (`by_host`, by_host_problems). Revit says its ground only by which of Gordium's markers
-# give it (Project Information's Ground from, Marks.GroundWords: grade_from spot or finished_spots); it has no
-# "No regrading near the house" tick, so it never sends grade_is (ProjectCheck.cs's facts), and its plain Spot
-# grades are ground not stated as finished (§325-3B GRADE PLANE: finished ground level; measure.ground_not_finished).
-UNSENDABLE = {"revit": ("grade_is",)}
+# that host its own rows (`by_host`, by_host_problems). None today: Revit says its plain spot grades are finished with
+# Project Information's "Gordium: Spot grades are finished ground" (Marks.SpotGradesFinished, sent as grade_is with
+# Ground from: Spot grades; GOD-218 PR 2), as Rhino does with "No regrading near the house".
+UNSENDABLE: dict[str, tuple[str, ...]] = {"revit": ()}
 # the statuses a host's own rows may give: a fact it can't state only ever leaves a verdict less known
 CAUTIOUS = ("needs_review", "not_checked")
 

@@ -639,7 +639,8 @@ internal sealed class MoreFactsStep : ISetupStep
         place.HorizontalAlignment = W.HorizontalAlignment.Left;
         place.Tag = SpotsButtonTag;
         line.Children.Add(place);
-        var state = Muted(SpotGrades.State(kind, _screen.Spots), top: 2, wrap: true);
+        var state = Muted(SpotGrades.State(kind, _screen.Spots, SpotGrades.PlainStated(_screen, _draft),
+                                                SpotGrades.ToposolidStated(_screen, _draft)), top: 2, wrap: true);
         state.Tag = SpotsStateTag;
         line.Children.Add(_screen.Spots.Of(kind) == 0 ? Ink(state, PanelTokens.StatusReview) : state);
         return line;
