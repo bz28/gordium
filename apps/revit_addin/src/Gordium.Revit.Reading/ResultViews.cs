@@ -771,6 +771,31 @@ public static class ResultViews
     /// <summary>The past-tense line of result rows, by their rules.</summary>
     public static string SummaryPast(IEnumerable<ResultRow> rows) => RuleCounts.Line(RuleCounts.Of(rows), past: true);
 
+    /// <summary>The past-tense line of result rows, a whole code book not checked named by its own line, as the verdict
+    /// line names it (<see cref="RuleWork.NotCheckedBooks"/>, <see cref="CalmPane.CountLine"/>: "1 rule failed · Zoning:
+    /// not checked"), never counted as "1 wasn't checked yet" (live eval of #592, 2026-12-25: Details said that beside the
+    /// verdict line's "Zoning: not checked"). The other rules not checked are counted as before.</summary>
+    public static string SummaryPast(IEnumerable<ResultRow> rows, IReadOnlyList<string> notCheckedBooks) =>
+        SummaryPast((rows ?? throw new ArgumentNullException(nameof(rows))).Select(r => (r.Verdict, r.RuleKey)), notCheckedBooks);
+
+    /// <summary>The same, of (verdict, rule) pairs.</summary>
+    public static string SummaryPast(IEnumerable<(Verdict Verdict, string Rule)> rows, IReadOnlyList<string> notCheckedBooks)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(notCheckedBooks);
+        if (notCheckedBooks.Count == 0)
+            return SummaryPast(rows);
+        var tallies = RuleCounts.Of(rows)
+            .Select(t => t.Verdict == Verdict.NotChecked ? t with { Rules = t.Rules - notCheckedBooks.Count } : t)
+            .Where(t => t.Rules > 0).ToList();
+        // the books right after the open counts (fails, review, not checked), before the settled ones, as the verdict line
+        // and the up-to-date Details line put them (review round 1)
+        var said = tallies.Select((t, i) => RuleCounts.Words(t, first: i == 0, past: true)).ToList();
+        var at = tallies.FindLastIndex(t => t.Verdict is Verdict.DoesNotComply or Verdict.NeedsReview or Verdict.NotChecked) + 1;
+        said.InsertRange(at, notCheckedBooks);
+        return string.Join(" · ", said);
+    }
+
     /// <summary>The headline sentence (change 19): what fails first; else that nothing fails yet and how many rules
     /// wait on the architect; never that the design complies (a check where everything Gordium checked complies still
     /// says Gordium doesn't check everything). <paramref name="onQuestions"/>: how many of the rules in review wait on
