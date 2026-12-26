@@ -118,9 +118,12 @@ public sealed record RevitModel
     /// read them (then nothing is suggested or said).</summary>
     public IReadOnlyList<DrawnFeature>? Drawn { get; init; }
 
-    /// <summary>The stairs and the railings no stair hosts that this model draws (<see cref="NoneTicksDrawn.Stair"/>,
-    /// <see cref="NoneTicksDrawn.Guard"/>; each with its phase and design option), read for the Setup form (GOD-88: a
-    /// blank "no stairs" tick isn't asked while stairs are drawn); null when not read (every tick then asked).</summary>
+    /// <summary>The stairs and the railings this model draws (<see cref="NoneTicksDrawn.Stair"/>,
+    /// <see cref="NoneTicksDrawn.Guard"/> for a railing on no stair, <see cref="NoneTicksDrawn.StairRailing"/> for one on a
+    /// stair, <see cref="NoneTicksDrawn.UnreadRailing"/> for one in Railings that isn't a Revit Railing, listed apart and
+    /// never a guard; each with its phase, design option and level), read for the Setup form (GOD-88: a blank "no stairs" tick
+    /// isn't asked while stairs are drawn; GOD-82: listed beside "These are all …"); null when not read (every tick then
+    /// asked). This model's own only: a linked model's aren't read.</summary>
     public IReadOnlyList<DrawnFeature>? StairsAndRailings { get; init; }
 
     /// <summary>What that read couldn't see (eval 2026-12-15, S1: a linked model not loaded or unreadable, a floor whose
@@ -157,6 +160,26 @@ public sealed record DrawnFeature(string Kind, string UniqueId, string Name, str
 
     /// <summary>The linked model it is drawn in (its name), or null: this model (S1).</summary>
     public string? Linked { get; init; }
+
+    /// <summary>The level it stands on (a stair's base level; a railing's own, or its stair's), by name, or null: not
+    /// read (GOD-82: the Setup form lists the stairs and railings found by level).</summary>
+    public string? Level { get; init; }
+
+    /// <summary>That level's elevation (Revit's internal feet), to list the levels bottom up; null: not read.</summary>
+    public double? LevelElevation { get; init; }
+
+    /// <summary>A multistory stair (a sketched one repeated up, or one of a Revit multistory stair), or a railing on one:
+    /// its copies aren't read yet (StairReader's blockers), so it is said not measured.</summary>
+    public bool Multistory { get; init; }
+
+    /// <summary>The level a multistory stair's highest copy reaches (its base is <see cref="Level"/>; for a railing on one,
+    /// its stair's), or null: a stair of one storey, or one whose reach wasn't read.</summary>
+    public string? TopLevel { get; init; }
+
+    /// <summary>A stair or railing Gordium's read doesn't measure (GOD-82): in Stairs, neither a Revit Stair nor one
+    /// sketched the old way (an in-place or loaded family: <see cref="Marks.AllStairs"/>, "drawn as a Revit stair"); in
+    /// Railings, not a Revit Railing. Listed, said so; never counted as a guard.</summary>
+    public bool NotRevit { get; init; }
 }
 
 /// <summary>A bed drawn in a room: the room's <c>UniqueId</c>, and the family and type names that say it is a bed.</summary>
