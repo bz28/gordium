@@ -1975,14 +1975,15 @@ public static class InteriorReader
             string? why = g.Set.Why;
             JsonArray? between = null;
             // the ground's own reason first (not stated, nor shown, finished: review round 3), then a door's bounds
+            if (evidence[id] is not JsonObject seen)
+                evidence[id] = seen = new JsonObject();
             if (why is not null || (o.Kind == MarkedKind.Door && (between = DoorBottom(model, e, rec, out why)) is null))
             {
                 if (o.Escape is true)
                     Out("ground_outside", why!);
+                seen[GroundNotRead] = why;
                 return opening;
             }
-            if (evidence[id] is not JsonObject seen)
-                evidence[id] = seen = new JsonObject();
             var noun = o.Kind == MarkedKind.Door ? "door" : "window";
             if (GroundReader.Outside(model, g.Set, rec, opening["room"]?.GetValue<string>(), noun, plans, g.Unknown, seen, out why, out var landing) is { } at)
             {
@@ -1994,11 +1995,26 @@ public static class InteriorReader
                 if (landing is { } low)
                     opening["landing_low"] = low;
             }
-            else if (o.Escape is true)
-                Out("ground_outside", why!);
+            else
+            {
+                if (o.Escape is true)
+                    Out("ground_outside", why!);
+                seen[GroundNotRead] = why;
+            }
         }
         return opening;
     }
+
+    /// <summary>The evidence key holding why an opening's ground outside wasn't read, for every opening with a ground
+    /// drawn, an escape opening or not (GOD-262: a stair door's refusal was said nowhere; the check's log line says
+    /// each, <see cref="GroundsNotRead"/>).</summary>
+    public const string GroundNotRead = "ground_not_read";
+
+    /// <summary>Each opening whose ground outside wasn't read, by its UniqueId, with why (<see cref="GroundNotRead"/>):
+    /// the check's trace of the refusals (CheckProject's log line).</summary>
+    public static IReadOnlyDictionary<string, string> GroundsNotRead(InteriorReadResult read) =>
+        read.Evidence.Where(kv => kv.Value is JsonObject o && o[GroundNotRead] is JsonValue v && v.TryGetValue<string>(out _))
+            .ToDictionary(kv => kv.Key, kv => kv.Value![GroundNotRead]!.GetValue<string>(), StringComparer.Ordinal);
 
     /// <summary>The lowest and highest a door's clear opening's bottom could be (shared, ft; <c>clear_bottom_between</c>):
     /// its threshold isn't drawn (door families don't model it consistently), but its clear opening lies within the

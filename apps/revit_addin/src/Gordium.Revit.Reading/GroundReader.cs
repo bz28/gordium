@@ -248,9 +248,10 @@ public static class GroundReader
             why = "what stands outside it couldn't be looked for, so the ground there isn't read";
             return null;
         }
-        // what may stand over the ground outside it: never the opening itself, its own wall or a ground; an element with
-        // no box can't be placed, so it may stand anywhere
-        var around = rec.Around.Where(e => e.UniqueId != rec.UniqueId && e.UniqueId != rec.Host
+        // what may stand over the ground outside it: never the opening itself, its own wall, a ground or one of
+        // Gordium's grade markers (an annotation of the ground placed on it, GOD-262); an element with no box can't be
+        // placed, so it may stand anywhere
+        var around = rec.Around.Where(e => e.UniqueId != rec.UniqueId && e.UniqueId != rec.Host && !e.GradeMarker
                                            && set.Each.All(g => g.Record.UniqueId != e.UniqueId)
                                            && !NotStanding.Contains(e.BuiltInCategory)
                                            && InteriorReader.InDesign(model, e)).ToList();

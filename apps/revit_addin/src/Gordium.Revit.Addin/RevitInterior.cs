@@ -1802,7 +1802,8 @@ internal static class RevitInterior
             var hits = Collect(doc, Padded(solid, 1.0), new ElementIntersectsSolidFilter(solid))
                 .Where(e => e.Id != room.Id)
                 .Select(e => new NearbyElement(e.UniqueId, Category(e), e.Name, (e as FamilyInstance)?.Host?.UniqueId,
-                                               PhaseDemolished: Id(e.DemolishedPhaseId), DesignOption: Id(e.DesignOption?.Id)))
+                                               PhaseDemolished: Id(e.DemolishedPhaseId), DesignOption: Id(e.DesignOption?.Id))
+                             { GradeMarker = GradeMarkers.Is(e) })
                 .ToList();
             ReadSteps.Count("inside.room.inside_hits", hits.Count);
             ReadSteps.Max("inside.room.inside_hits_per_room", hits.Count);
@@ -2058,6 +2059,7 @@ internal static class RevitInterior
                     {
                         // any element divided into parts (a structural foundation's slab too: the foot's landing PR)
                         HasParts = PartUtils.HasAssociatedParts(doc, e.Id),
+                        GradeMarker = GradeMarkers.Is(e),
                     };
                 });
                 if (band is not null)
@@ -2712,7 +2714,8 @@ internal static class RevitInterior
                     continue;
                 var category = e.Category is { } c ? c.BuiltInCategory.ToString() : e is RevitLinkInstance ? "OST_RvtLinks" : "OST_ImportObjectStyles";
                 list.Add(new NearbyElement(e.UniqueId, category, e.Name, (e as FamilyInstance)?.Host?.UniqueId,
-                                           Box: BoxOf(e), PhaseDemolished: Id(e.DemolishedPhaseId), DesignOption: Id(e.DesignOption?.Id)));
+                                           Box: BoxOf(e), PhaseDemolished: Id(e.DemolishedPhaseId), DesignOption: Id(e.DesignOption?.Id))
+                         { GradeMarker = GradeMarkers.Is(e) });
             }
             return list;
         }
