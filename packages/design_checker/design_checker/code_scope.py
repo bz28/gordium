@@ -1447,6 +1447,10 @@ GROUP_CONFLICTS = frozenset({UNITS_GROUP_CONFLICT, USE_GROUP_CONFLICT, USE_UNITS
                              ADU_COUNT_CONFLICT, GROUP_UNITS_CONFLICT})
 
 
+# the Revit marks of lot facts the code decision doesn't read but its holds may name (Marks.cs)
+_LOT_MARK = {"primary_buildings": "Gordium: Primary buildings"}
+
+
 def _r3_beside(groups, units: int, said: str, used: dict, source=("dwelling_units",)) -> dict | None:
     """Needs review where Group R-3 is stated (no Group R-2 with it) beside `units` dwelling units in one building,
     more than two (BCNYS 310.3: Group R-2; 310.4: R-3 "Buildings that do not contain more than two dwelling units"),
@@ -1456,7 +1460,7 @@ def _r3_beside(groups, units: int, said: str, used: dict, source=("dwelling_unit
     return _answer(None, f"{_groups_words(groups)} {'is' if len(groups) == 1 else 'are'} stated, but {said}: a building "
                    "with more than two dwelling units is Group R-2 (BCNYS 310.3); Group R-3 holds at most two (BCNYS "
                    "310.4)", ["310.3", "310.4"], used,
-                   f"correct {MARK['occupancy_groups']} or " + " or ".join(MARK[k] for k in source),
+                   f"correct {MARK['occupancy_groups']} or " + " or ".join(MARK.get(k) or _LOT_MARK[k] for k in source),
                    headline=GROUP_UNITS_CONFLICT)
 
 
@@ -1662,9 +1666,14 @@ def stated_building_units(values: dict) -> tuple[int, str, tuple] | None:
         found.append((units + attached_adu, f"{value_words(units)} units in the whole attached building are "
                       f"stated{more}", ("attached_units_in_building",) + adu))
     stated, many = values.get("dwelling_units"), values.get("primary_buildings")
-    if type(stated) in (int, float) and not (type(many) in (int, float) and many > 1):
-        found.append((stated + attached_adu, f"{value_words(stated)} dwelling units are stated on the lot, its only "
-                      f"primary building{more}", ("dwelling_units",) + adu))
+    # one primary building unless more are stated: a count Gordium can't read (text, NaN) may be one, so it holds too,
+    # naming that mark (review round 4)
+    readable = type(many) in (int, float) and 0 <= many < float("inf")
+    if type(stated) in (int, float) and not (readable and many > 1):
+        unsure = many is not None and not readable
+        found.append((stated + attached_adu, f"{value_words(stated)} dwelling units are stated on the lot, "
+                      + ("whose primary buildings Gordium can't read" if unsure else "its only primary building")
+                      + more, ("dwelling_units",) + (("primary_buildings",) if unsure else ()) + adu))
     use = values.get("use")
     if use in HOUSES or use == BED_AND_BREAKFAST:
         own = (HOUSES[use] if use in HOUSES else BNB_DWELLING)[2]
@@ -1737,20 +1746,8 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
         return _answer(None, f"the use {value_words(use)} isn't one Gordium knows: correct {MARK['use']}",
                        ["R101.2"], used, f"correct the use ({MARK['use']})")
     groups = facts.get("occupancy_groups") or []
-    # Group R-2 agrees with a house use only where every stated count puts 3 or more dwelling units in one building
-    # (review rounds 3 and 4): attached units stated not townhouse units (a townhouse is the Residential Code's,
-    # R101.2 item 3), the lot's own one dwelling unit; or a two-family dwelling and its one attached ADU
-    du, au = values.get("dwelling_units"), values.get("attached_units_in_building")
-    r2_agrees = "R-2" in groups and (
-        (use == ATTACHED and facts.get("townhouse_units") is False and type(au) in (int, float) and au >= 3
-         and du in (None, 1)) or
-        (use == "two_family" and values.get("accessory_dwelling_unit") is True and values.get("adu_detached") is False
-         and values.get("adus_on_parcel") in (None, 1) and du in (None, 2) and au in (None, 3)))
     if any(g != "R-3" for g in groups):
-        # Group R-2 beside a house use whose stated units put 3 or more in one building (attached units that are not
-        # townhouse units, a two-family dwelling and its attached ADU) is what BCNYS 310.3 asks: no conflict (review
-        # round 3); the decision goes on to read those units
-        if (use in HOUSES or use == ATTACHED) and not r2_agrees:
+        if use in HOUSES or use == ATTACHED:
             return _answer(None, f"the use is a dwelling the Residential Code can cover, but the occupancy groups "
                            f"stated ({', '.join(groups)}) are the Building Code's", ["R101.2", "101.2"], used,
                            f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})",

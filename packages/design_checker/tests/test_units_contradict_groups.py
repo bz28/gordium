@@ -539,30 +539,29 @@ def test_the_ask_names_the_mark_the_count_came_from():
     assert "Gordium: Accessory dwelling unit" in adu["ask"] and "Gordium: Dwelling units" not in adu["ask"]
 
 
-def test_r2_beside_a_house_use_with_three_or_more_units_in_one_building_is_not_a_conflict():
-    # review round 3 (a false hold the stripping made worse): R-2 is what BCNYS 310.3 asks for these
+def test_r2_beside_a_house_use_stays_the_use_against_the_group():
+    """Group R-2 beside a house use is the use against the group, as on main, even where the stated units put 3 or more
+    in one building: review round 3 skipped it there, and round 4 found the skip passed over every later hold (care,
+    rooms let, the units against the use). Held, never the Building Code (simple and safe)."""
     rows = [({"use": "one_family_attached", "attached_units_in_building": 4}, {"townhouse_units": False}),
-            ({"use": "two_family", "separate_means_of_egress": True, **ADU_ATTACHED}, {})]
+            ({"use": "two_family", "separate_means_of_egress": True, **ADU_ATTACHED}, {}),
+            ({"use": "two_family", "separate_means_of_egress": True, **ADU_ATTACHED, "care_facility": True}, {}),
+            ({"use": "two_family", "separate_means_of_egress": True, **ADU_ATTACHED, "rooms_let_for_profit": 3}, {}),
+            ({"use": "one_family_detached", "attached_units_in_building": 4}, {"townhouse_units": True})]
     for values, more in rows:
-        got = decide(values, {**R3, **more, "occupancy_groups": ["R-2"]}, _interior())
-        assert got["code"] == code_scope.BUILDING, got["why"]
-    # townhouse units stated R-2, or attached units whose kind isn't stated: the use against the group, as before
-    for more in ({"townhouse_units": True}, {}):
-        got = decide({"use": "one_family_attached", "attached_units_in_building": 4},
-                     {**R3, **more, "occupancy_groups": ["R-2"]}, _interior())
-        assert got["ask_headline"] == code_scope.USE_GROUP_CONFLICT, (more, got["why"])
-    # a house of another use with 4 attached units stated, or counts that disagree: the use against the group, as
-    # before (review round 4)
-    for values, more in (({"use": "one_family_detached", "attached_units_in_building": 4}, {"townhouse_units": True}),
-                         ({"use": "one_family_semi_detached", "attached_units_in_building": 4}, {}),
-                         ({"use": "two_family", "dwelling_units": 5, **ADU_ATTACHED}, {}),
-                         ({"use": "one_family_attached", "attached_units_in_building": 4, "dwelling_units": 4},
-                          {"townhouse_units": False})):
-        got = decide(values, {**R3, **more, "occupancy_groups": ["R-2"]}, _interior())
-        assert got["ask_headline"] == code_scope.USE_GROUP_CONFLICT, (values, got["why"])
-    # a one-family dwelling stated R-2 is still the use against the group
-    got = decide({"use": "one_family_detached"}, {**R3, "occupancy_groups": ["R-2"]}, _interior())
-    assert got["ask_headline"] == code_scope.USE_GROUP_CONFLICT
+        for groups in (["R-2"], ["R-2", "I-1"]):
+            got = decide(values, {**R3, **more, "occupancy_groups": groups}, _interior())
+            assert got["code"] is None and got["ask_headline"] == code_scope.USE_GROUP_CONFLICT, (values, got["why"])
+
+
+def test_primary_buildings_that_cant_be_read_hold_and_name_the_mark():
+    # review round 4: "two" or NaN primary buildings may be one: held, the ask naming Gordium: Primary buildings
+    for many in ("two", float("nan")):
+        got = decide({"use": "multiple_family", "dwelling_units": 4, "primary_buildings": many}, R3, _interior())
+        assert got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT, got["why"]
+        assert "Gordium: Primary buildings" in got["ask"]
+    got = decide({"use": "multiple_family", "dwelling_units": 4, "primary_buildings": 2}, R3, _interior())
+    assert got.get("ask_headline") != code_scope.GROUP_UNITS_CONFLICT
 
 
 def test_the_existing_building_code_says_why_the_groups_are_held():
