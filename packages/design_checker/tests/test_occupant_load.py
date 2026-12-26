@@ -627,6 +627,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "EXIT_FUNCTION": (ol.EXIT_FUNCTION.format(name="s", f="business"), model),
         "CORRIDOR_FUNCTION": (ol.CORRIDOR_FUNCTION.format(name="c", f="business"), model),
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
+        "NO_FLOOR_AT_SEVEN": (ol.NO_FLOOR_AT_SEVEN, model),        # GOD-197: the story's outline is the model's to draw
+        "NO_FLOOR_AT_SEVEN_TAKEN": (ol.NO_FLOOR_AT_SEVEN_TAKEN, model),
         # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
         "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
         "ROOMS_OUTSIDE_NET_WORDS": (ol._outside_words(["k"], net_only=True), model),
@@ -1710,6 +1712,31 @@ def _vestibule_story(**marks):
         door("kc", (25, 6.25), (1, 0), ("k", "c"))])
 
 
+def _only_its_floor_unknown(story):
+    """GOD-197: this story has no outline and the 1004.5.1 increase isn't ruled out, so its whole floor at 7 sq ft
+    isn't known: no count and no readings, its lower reading only (the library's 95 sq ft / 50 net = 1.9), for that
+    reason alone, never for the vestibule's sake."""
+    why = story["not_measured"].get("story_occupant_load", "")
+    assert "story_occupant_load" not in story["measures"], story["measures"]
+    assert not story.get("readings", {}).get("story_occupant_load"), story.get("readings")
+    assert why.startswith(occupant_load.NO_FLOOR_AT_SEVEN) and why.endswith("give 1.9, the lower reading)"), why
+    assert "vestibule" not in why, why
+
+
+def _outlined(desc):
+    """The same story with its outline drawn (0 to 40 by 0 to 21 ft inside its walls): its floor is known."""
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [40.5, -0.5], [40.5, 21.5], [-0.5, 21.5]],
+                               "inner": [[0, 0], [40, 0], [40, 21], [0, 21]]}]
+    return desc
+
+
+def _counted(story):
+    """The story's load worked out (the library's, with the whole floor at 7 sq ft as a reading), never left open
+    for the vestibule's sake."""
+    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
+        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+
+
 def test_a_vestibule_holds_no_load_of_its_own():
     """The coordinator (after #360): a room whose function is vestibule (Gordium: Function Vestibule) is a way out
     only, holding no occupant load of its own, as a corridor holds none; never an unknown function leaving the story's
@@ -1722,8 +1749,12 @@ def test_a_vestibule_holds_no_load_of_its_own():
     # theirs (summed as a door's; here waiting on the mezzanine fact): never 0 for want of its own
     assert "a vestibule" in said or said.startswith("other rooms' egress passes through it (1004.2")
     (story,) = parts["story"]                     # the story's load worked out (the kitchen's), never left open
-    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
-        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+    # for want of the vestibule's function
+    _only_its_floor_unknown(story)
+    desc = _outlined(_vestibule_story())
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    _counted(parts["story"][0])                   # with its outline drawn, its load is worked out
 
 
 def test_a_vestibule_neither_seats_nor_lifts_the_storys_ceiling():
@@ -1770,8 +1801,11 @@ def test_a_clean_vestibule_holds_no_load_only_behind_an_exit_within_its_size():
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, None)
     (story,) = parts["story"]
-    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
-        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+    _only_its_floor_unknown(story)
+    outlined = _outlined(_vestibule_story())
+    parts = measure(outlined)["parts"]
+    occupant_load.apply(parts, outlined, FACTORS, None)
+    _counted(parts["story"][0])
     for change, why in (("no door out", "no exterior exit door of its own"),
                         ("no stair door", "no door from an exit stair"), ("big", "at most 300 sq ft")):
         desc = _vestibule_story()
@@ -2930,6 +2964,77 @@ def test_a_room_on_no_story_beside_measured_routes_still_gives_no_share_nor_coun
         sp = _space(parts, rid)
         assert not (sp.get("measures") or {}).get("space_occupant_load"), (rid, sp.get("measures"))
         assert not (sp.get("readings") or {}).get("space_occupant_load"), (rid, sp.get("readings"))
+
+
+
+# --- GOD-197: a story with no outline, 1004.5.1's increase not ruled out ------------------------------------------
+
+def _two_rooms_on_a_floor(outline: bool, fn="library_reading_room"):
+    """Two rooms (50 by 60 ft each: 6000 sq ft) on a floor 100 by 70 ft inside its walls (7000 sq ft), the outline
+    drawn or not."""
+    desc = description([room("A", rect(0, 0, 50, 60), use="other", lockable=False, function=fn),
+                        room("B", rect(50, 0, 100, 60), use="other", lockable=False, function=fn)],
+                       [door("x", (-0.25, 30), (0, 1), ("A", "outside"), exit_id="A"),
+                        door("y", (100.25, 30), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    if outline:
+        desc["story_outlines"] = [{"level": "L1",
+                                   "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                                   "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    return desc
+
+
+@pytest.mark.parametrize("increased", [None, True])
+def test_with_no_outline_the_increase_not_ruled_out_gives_no_upper_reading_of_the_story(increased):
+    """GOD-197: with no outline the story's floor isn't known, so its reading at 7 sq ft per occupant (1004.5.1) isn't
+    either: before, the story was given up to 857 (its rooms' 6000 sq ft at 7), under the whole floor's 1000. Now its
+    upper reading isn't worked out (needs review), its lower one (the rooms at 50 net: 120) said; the rooms' own
+    readings stand (each room's floor is known)."""
+    building = dict(NO_MEZZANINE_OR_OUTDOORS, occupant_load_increased=increased)
+    if increased is None:
+        building.pop("occupant_load_increased")
+    parts = _overlap_loads(_two_rooms_on_a_floor(False), building)
+    story = parts["story"][0]
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    why = story["not_measured"]["story_occupant_load"]
+    said = occupant_load.NO_FLOOR_AT_SEVEN_TAKEN if increased else occupant_load.NO_FLOOR_AT_SEVEN   # (review round 1:
+    assert why.startswith(said) and _said_least(story) == pytest.approx(120), why                  # the building's words)
+    assert ("states it takes" in why) is bool(increased), why
+    assert max(_values(_space(parts, "A"), "space_occupant_load")) == pytest.approx(3000 / 7)
+
+
+def test_with_its_outline_drawn_the_storys_increase_reads_the_whole_floor():
+    """GOD-197's other side, unchanged: the outline drawn, the story's upper reading is the whole floor at 7 (1000)."""
+    building = dict(NO_MEZZANINE_OR_OUTDOORS)
+    building.pop("occupant_load_increased")
+    story = _overlap_loads(_two_rooms_on_a_floor(True), building)["story"][0]
+    assert max(_values(story, "story_occupant_load")) == pytest.approx(1000), _values(story, "story_occupant_load")
+
+
+def test_with_no_outline_and_the_increase_ruled_out_the_story_keeps_its_count():
+    """GOD-197: the increase ruled out, no floor at 7 is read: the story keeps its Table 1004.5 count (6000 / 50)."""
+    story = _overlap_loads(_two_rooms_on_a_floor(False))["story"][0]
+    assert _values(story, "story_occupant_load") == [pytest.approx(120)], story["not_measured"]
+
+
+
+def test_a_story_with_no_outline_asks_whether_the_design_takes_the_increase():
+    """GOD-197 review round 2 of #674: a story with no outline whose 1004.5.1 increase isn't ruled out is settled by
+    the building's fact (not taken: its count), so the panel offers that fact's card beside the model's fix; where
+    the building states it takes the increase, only the outline settles it, so no card."""
+    from design_checker import ui_data
+    why = occupant_load.NO_FLOOR_AT_SEVEN + " (" + occupant_load.LOWER_ONLY.format(low=120, whose="x") + ")"
+    heads = _asked(why)
+    assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] in heads, heads
+    assert any(h.startswith("Fix the model") for h in heads), heads
+    from design_checker import panel_data       # (review round 3: an outline drawn but not read, too)
+    assert "isn't drawn or isn't read" in panel_data.INCREASE_WHY, panel_data.INCREASE_WHY
+    # (round 5: only "doesn't take it" settles it; never "say whether ..., or draw", as though either answer did)
+    assert "if the design doesn't take the increase, say so" in panel_data.INCREASE_WHY
+    assert "say whether" not in panel_data.INCREASE_WHY
+    taken = _asked(occupant_load.NO_FLOOR_AT_SEVEN_TAKEN)
+    assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] not in taken, taken
 
 
 def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_passes_differs():

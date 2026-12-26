@@ -21,7 +21,8 @@ area is the room's inside its walls (`space_floor_area`):
   net-factor rooms only adds none.
 1004.5.1 lets a design take more occupants, up to one per 7 sq ft: unless the building states it takes no increase
 (`occupant_load_increased: false`), a room's upper reading is at least the area / 7, and a story's load is two
-readings, the law's count and the increased one (`occupant_load_increase`).
+readings, the law's count and the increased one (`occupant_load_increase`): its whole floor at 7, so where the
+story's gross floor area isn't measured (no outline drawn or read) only its lower reading is given (GOD-197).
 
 A room that is itself an exit, a corridor, or a closet or toilet with no function stated holds no occupant load of
 its own (202 FLOOR AREA, NET leaves closets and toilet rooms out; a gross factor's own area takes them in). An
@@ -177,6 +178,11 @@ NO_STORY_OVERLAP = ("{what} {names}, which no story holds, may lie on this one, 
 NO_STORY_WHAT = {1: ("the room or enclosed space", "it is"), 2: ("the rooms or enclosed spaces", "they are")}
 OVERLAP_SHARE = " and the gross-function rooms' share of its floor"   # (where a room on the story has a gross factor)
 LEAST = "occupant_load_least"   # a `more` key: an overlapping room's least, its area less the floor it shares (GOD-194)
+# GOD-197: a story whose gross floor area isn't measured, where 1004.5.1's increase isn't ruled out: the whole floor's
+# reading at 7 sq ft isn't known (the rooms' areas leave out the corridors, stairs and walls)
+NO_FLOOR_AT_SEVEN = ("the story's gross floor area isn't measured, so the whole floor's reading at one occupant per 7 sq "
+                     "ft (1004.5.1's increase, which the building doesn't state it doesn't take) can't be worked out")
+NO_FLOOR_AT_SEVEN_TAKEN = NO_FLOOR_AT_SEVEN.replace("doesn't state it doesn't take", "states it takes")  # (review 1)
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
 # a corridor's load (section group 4): the story's bounds it only where no other level's occupants reach it
@@ -757,6 +763,14 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 _give(story, "story_occupant_load", low, None, no_share)
                 story["not_measured"]["story_occupant_load"] += LOWER_ONLY.format(low=_tenth(low, "down"), whose=(
                     "its rooms' own areas, less the floor they share, give" if shared else "its rooms' own areas alone give"))
+            elif not increase_ruled_out and gross is None:
+                # GOD-197: 1004.5.1's increase, not ruled out, reads the whole floor at 7 sq ft per occupant, and with no
+                # gross floor area measured that floor isn't known (the rooms' areas alone at 7 can be far under it:
+                # 857 for 6000 sq ft of rooms on a 7000 sq ft floor, whose reading is 1000): the lower reading only
+                _give(story, "story_occupant_load", law, None, NO_FLOOR_AT_SEVEN_TAKEN if isinstance(building, dict)
+                      and building.get("occupant_load_increased") is True else NO_FLOOR_AT_SEVEN)
+                story["not_measured"]["story_occupant_load"] += LOWER_ONLY.format(
+                    low=_tenth(law, "down"), whose="its rooms' own areas, as Table 1004.5 counts them, give")
             else:
                 high = law
                 if not increase_ruled_out:            # 1004.5.1's increase, unless stated not taken: its own reading
