@@ -430,7 +430,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             mine.append(_own_item(law, f"{law['short'].lower()}.{UNITS_CONFIRMED_ID}", UNITS_CONFIRMED_NAME,
                                   present.NOT_APPLICABLE, sure["words"]))
         if sure:                                # and on every row whose rule reads them
-            mine = _cite_confirmation(mine, law, sure)
+            mine = _cite_confirmation(mine, law, sure, rows)
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
             mine += existing_work.level_items(law, building, interior,
                                               lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
@@ -1205,11 +1205,16 @@ def _reads_groups(rule, names=GROUP_MEASURES) -> bool:
     return False
 
 
-def _cite_confirmation(items: list[dict], law: dict, sure: dict) -> list[dict]:
-    """Each row whose rule reads the groups, with the confirmation it rests on (CONFIRMED_ROW) after its own words."""
+def _cite_confirmation(items: list[dict], law: dict, sure: dict, rows: list[dict] | None = None) -> list[dict]:
+    """Each item whose rule reads the groups, with the confirmation it rests on (CONFIRMED_ROW) after its own words;
+    and each of those rules' rows marked `groups_confirmed` too (a row with no line of its own, a not-applicable one
+    folded away, still says it: the invariant test_groups_confirmed_cited)."""
     names = sure.get("reads", GROUP_MEASURES)
     reading = {r["id"] for r in law["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str)
                and _reads_groups(r, names)}
+    for row in rows or []:
+        if row.get("rule") in reading:
+            row["groups_confirmed"] = True
     said = CONFIRMED_ROW.format(groups=", ".join(sure["groups"]), by=sure["by"], at=sure["at"], mark=sure["mark"])
     out = []
     for i in items:

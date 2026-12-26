@@ -58,7 +58,8 @@ card while the first check runs (2026-12-06); an older worker ignores the field 
   stories unknown to Setup, those a tall or a low building gives, `sure` only where both do, and Check project waits
   only while `blocking`, a sure one). "Check as stated" writes `building.groups_confirmed`, `{"format": "gordium.groups_confirmed/1",
   key, groups, against, by, at}`; the check reads the groups on it only while `key` still matches what disagrees and
-  every hold it gives is one `against` names.
+  every hold it gives is one `against` names. Then each pane item and each egress row of a rule that reads the
+  groups carries `groups_confirmed: true` (the item's reason says whose confirmation).
 
 ## Session commands
 
