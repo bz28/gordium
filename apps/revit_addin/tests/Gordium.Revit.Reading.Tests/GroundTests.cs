@@ -377,6 +377,259 @@ public sealed class GroundTests
         Assert.Null(Opening(InteriorReader.Read(house.Model()), "d1")["clear_bottom_between"]);
     }
 
+    // ---- a door's landing (GOD-246) -----------------------------------------------------------------------------------
+
+    /// <summary>House 1's d1 (its clear height confirmed, its outside face at y 25.5, outside toward +y, its type 2.85 ft wide about
+    /// x 7.67) on the ground <paramref name="z"/>, its wall faces placed as the doors' test above.</summary>
+    private static InteriorReadResult DoorOn(Func<double, double, double> z, double[]? xs = null, double[]? ys = null,
+                                             Action<FakeHouse>? also = null)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant", by: "Fake Architect");
+        house.Grounds = [house.Toposolid(z, xs: xs, ys: ys)];
+        house.FinishedGround(true);
+        var i = house.OpeningIndex("d1");
+        house.Openings[i] = house.Openings[i] with
+        {
+            WallSides = [new WallFace(house.Fake.Place(7.666666666666666, 25.5, 0), house.Fake.Place(0, 1, 0) - house.Fake.Place(0, 0, 0)),
+                         new WallFace(house.Fake.Place(7.666666666666666, 25, 0), house.Fake.Place(0, -1, 0) - house.Fake.Place(0, 0, 0))],
+            Around = [],
+        };
+        also?.Invoke(house);
+        return InteriorReader.Read(house.Model());
+    }
+
+    private static double? LandingLow(InteriorReadResult read) => Opening(read, "d1")["landing_low"]?.GetValue<double>();
+
+    /// <summary>Flat ground at 0: the landing's lowest is 0, raised by the 2 percent fall allowed 1 in out (its nearest
+    /// place); a window gets none (a landing is a door's).</summary>
+    [Fact]
+    public void A_doors_landing_on_flat_ground_is_at_the_ground()
+    {
+        var read = DoorOn((_, _) => 0);
+        Assert.NotNull(Ground(read, "d1"));
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
+        Assert.Null(Opening(read, "w1")["landing_low"]);
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope,
+                     read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<double>(), 9);
+    }
+
+    /// <summary>Ground graded away from the house at 2 percent (BCNYS 1010.1.4's exterior landing) is a landing at
+    /// grade (its lowest, raised by the fall allowed, 0); at 4 percent its far edge stands 0.84 in under what the fall
+    /// allows, so the routes (`landing_low` more than 1/2 in under the floor) don't take the door to be at grade.</summary>
+    [Theory]
+    [InlineData(1.0 / 48, 0.0)]
+    [InlineData(0.04, -(0.04 - 1.0 / 48) * 44 / 12)]
+    public void Ground_falling_away_is_read_with_the_fall_a_landing_may_have(double fall, double want)
+    {
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5]);
+        Assert.Equal(want, LandingLow(read)!.Value, 9);
+    }
+
+    /// <summary>The gap GOD-246 closes: a strip at grade 2 ft deep, then a drop of 6 in (the ground just outside and
+    /// every place the ground is read out to 6 ft, at 1 ft steps, saw no rise, so the ground was read at grade); and a
+    /// pit 2 ft down between the places read (x 7.4 to 7.9, y 28 to 28.4). The landing's lowest sees each, exactly.</summary>
+    [Fact]
+    public void A_strip_at_grade_then_a_drop_or_a_pit_within_the_landing_is_its_lowest()
+    {
+        var strip = DoorOn((_, y) => y <= 27.5 ? 0 : -0.5, ys: [27.5, 27.6]);
+        Assert.Equal([0.0, 0.0, 0.0], Ground(strip, "d1")!.Select(z => Math.Round(z, 9)));   // at grade just outside
+        Assert.Equal(-0.5 + 2.1 * GroundReader.LandingSlope, LandingLow(strip)!.Value, 9);
+        var pit = DoorOn((x, y) => x is >= 7.4 and <= 7.9 && y is >= 28 and <= 28.4 ? -2 : 0,
+                         xs: [7.3, 7.4, 7.9, 8.0], ys: [27.9, 28, 28.4, 28.5]);
+        Assert.Equal([0.0, 0.0, 0.0], Ground(pit, "d1")!.Select(z => Math.Round(z, 9)));
+        Assert.Equal(-2 + 2.5 * GroundReader.LandingSlope, LandingLow(pit)!.Value, 9);
+    }
+
+    /// <summary>Its lowest at a corner of the ground's triangles inside the landing, not on its edges: a dimple whose
+    /// lowest point (x 7.67, y 27) is a vertex of the mesh, 3 in down.</summary>
+    [Fact]
+    public void The_landings_lowest_is_found_at_a_triangle_corner_inside_it()
+    {
+        var read = DoorOn((x, y) => Math.Abs(x - 7.666666666666666) < 1e-9 && Math.Abs(y - 27) < 1e-9 ? -0.25 : 0,
+                          xs: [7.166666666666666, 7.666666666666666, 8.166666666666666], ys: [26.5, 27, 27.5]);
+        Assert.Equal(-0.25 + 1.5 * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
+    }
+
+    /// <summary>A second ground over part of the landing, between the places the ground is read out from the face (a
+    /// pad at x 5 to 10, y 26.6 to 27.4, not hosted on the Toposolid): which is the ground there isn't known, so no
+    /// landing is sent (the door then never taken to be at grade), its ground still is, and why is kept.</summary>
+    [Fact]
+    public void Two_grounds_over_the_landing_leave_it_unread()
+    {
+        var read = DoorOn((_, _) => 0, also: h =>
+        {
+            Xyz P(double x, double y) => h.Fake.Place(x, y, 0.2);
+            h.Grounds = [.. h.Grounds!, new GroundRecord("topo-2", "Toposolid", "Patio pad",
+                [new GroundTriangle(P(5, 26.6), P(10, 26.6), P(10, 27.4)), new GroundTriangle(P(5, 26.6), P(10, 27.4), P(5, 27.4))])];
+        });
+        Assert.NotNull(Ground(read, "d1"));
+        Assert.Null(LandingLow(read));
+        Assert.Contains("two grounds are drawn over its landing",
+                        read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        // a patio drawn as a subdivision of the Toposolid, 2.4 in up from the face out to y 27.4, the host beyond: its top
+        // is the ground there, and the landing is read (review round 1: never refused as two grounds); the same
+        // patio starting 1.1 ft out is a step up within the landing, never one at grade
+        static GroundRecord patio(FakeHouse h, double from)
+        {
+            Xyz P(double x, double y) => h.Fake.Place(x, y, 0.2);
+            return new GroundRecord("topo-2", "Toposolid", "Patio", [new GroundTriangle(P(5, from), P(10, from), P(10, 27.4)),
+                                                                     new GroundTriangle(P(5, from), P(10, 27.4), P(5, 27.4))], Host: "topo-1");
+        }
+        read = DoorOn((_, _) => 0, also: h => h.Grounds = [.. h.Grounds!, patio(h, 25.5)]);
+        Assert.Equal(0.2, Ground(read, "d1")!.Max(), 9);
+        // a lower bound (review round 4): the host's triangle runs under the patio to the face, so its ground 1 in out
+        // is taken, not the exact lowest 1.9 ft out; never above it (a raised patio reads as the lawn under it: safe)
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(read)!.Value, 9);
+        Assert.True(LandingLow(read)!.Value <= 1.9 * GroundReader.LandingSlope);
+        read = DoorOn((_, _) => 0, also: h => h.Grounds = [.. h.Grounds!, patio(h, 26.6)]);
+        Assert.Null(LandingLow(read));
+        Assert.StartsWith("the ground over its landing rises 2.4 in above the ground at its face",
+                          read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+    }
+
+    /// <summary>Review round 1: what the places read out to 6 ft (at 1 ft steps, at each end of the door and its middle)
+    /// don't see, the landing does. A mound 1 ft high at x 7.3, y 28 (between the places read): the ground rises over
+    /// the landing, so it isn't one at grade. A hole cut through the Toposolid there: no ground over all of it. Under
+    /// the Toposolid's top, its bottom (a solid's) is never its ground. With the phases deciding, an existing ground
+    /// with that hole leaves the landing unread. Each leaves the door's ground just outside it read.</summary>
+    [Fact]
+    public void A_mound_a_hole_or_no_existing_ground_within_the_landing_leaves_it_unread()
+    {
+        double[] xs = [7.0, 7.3, 7.6], ys = [27.7, 28.0, 28.3];
+        var mound = DoorOn((x, y) => Math.Abs(x - 7.3) < 1e-9 && Math.Abs(y - 28) < 1e-9 ? 1 : 0, xs: xs, ys: ys);
+        Assert.Equal([0.0, 0.0, 0.0], Ground(mound, "d1")!.Select(z => Math.Round(z, 9)));
+        Assert.Null(LandingLow(mound));
+        Assert.StartsWith("the ground over its landing rises 12 in above the ground at its face",
+                          mound.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        static bool InHole(FakeHouse h, GroundTriangle t) => new[] { t.A, t.B, t.C }.Select(h.Fake.InternalToShared.Apply)
+            .All(q => q.X is >= 7.0 - 1e-9 and <= 7.3 + 1e-9 && q.Y is >= 27.7 - 1e-9 and <= 28.0 + 1e-9);
+        var hole = DoorOn((_, _) => 0, xs: xs, ys: ys, also: h =>
+            h.Grounds = [h.Grounds![0] with { Triangles = h.Grounds[0].Triangles!.Where(t => !InHole(h, t)).ToList() }]);
+        Assert.NotNull(Ground(hole, "d1"));
+        Assert.Null(LandingLow(hole));
+        Assert.StartsWith("no finished ground is drawn over its landing",
+                          hole.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        // the hole, and a triangle over the landing drawn twice (review round 3: counted twice, it made up the hole's area)
+        var twice = DoorOn((_, _) => 0, xs: xs, ys: ys, also: h =>
+        {
+            var kept = h.Grounds![0].Triangles!.Where(t => !InHole(h, t)).ToList();
+            var over = kept.First(t => new[] { t.A, t.B, t.C }.Select(h.Fake.InternalToShared.Apply)
+                                        .All(q => q.X is >= 7.3 - 1e-9 and <= 7.6 + 1e-9 && q.Y is >= 28.0 - 1e-9 and <= 28.3 + 1e-9));
+            // drawn twice more: as much again as the hole (0.3 by 0.3 ft)
+            h.Grounds = [h.Grounds[0] with { Triangles = [.. kept, over, over] }];
+        });
+        Assert.Null(LandingLow(twice));
+        var solid = DoorOn((_, _) => 0, also: h => h.Grounds = [h.Grounds![0] with
+        {
+            Triangles = [.. h.Grounds[0].Triangles!, .. h.Grounds[0].Triangles!.Select(t =>
+                new GroundTriangle(t.A with { Z = t.A.Z - 10 }, t.C with { Z = t.C.Z - 10 }, t.B with { Z = t.B.Z - 10 }))],
+        }]);
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(solid)!.Value, 9);
+        // review round 4: the usual bottom, two big triangles 5 ft down, under a top in 2 ft triangles; each bottom
+        // triangle's own middle is far off, with nothing over it near the landing: never taken (it read 5 ft low)
+        var fine = Enumerable.Range(0, 15).Select(i => i * 2.0).ToArray();
+        var slab = DoorOn((_, _) => 0, xs: fine, ys: fine.Select(y => y + 20).ToArray(), also: h =>
+        {
+            Xyz P(double x, double y) => h.Fake.Place(x, y, -5);
+            h.Grounds = [h.Grounds![0] with
+            {
+                Triangles = [.. h.Grounds[0].Triangles!, new GroundTriangle(P(-100, -100), P(100, 100), P(100, -100)),
+                             new GroundTriangle(P(-100, -100), P(-100, 100), P(100, 100))],
+            }];
+        });
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(slab)!.Value, 9);
+        var phased = DoorOn((_, _) => 0, xs: xs, ys: ys, also: h =>
+        {
+            var old = h.Toposolid((_, _) => 0.3, "topo-old", "Existing grade", xs: xs, ys: ys);
+            h.Grounds = [old with { PhaseCreated = "phase-1", PhaseDemolished = FakeHouse.LastPhase,
+                                    Triangles = old.Triangles!.Where(t => !InHole(h, t)).ToList() },
+                         h.Grounds![0] with { PhaseCreated = FakeHouse.LastPhase }];
+            h.FinishedGround(null);
+        });
+        Assert.NotNull(Ground(phased, "d1"));
+        Assert.Null(LandingLow(phased));
+        Assert.StartsWith("the phases show a finished ground only where it replaces the existing ground",
+                          phased.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+    }
+
+    /// <summary>Review round 4: a walk drawn as a subdivision lying on its host's surface (the same plane, its own
+    /// triangles), at a real elevation (702.3 ft, tilted), where which of the two is the higher is drawing noise: the
+    /// landing is read, its lowest the plane's.</summary>
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(702.3)]
+    [InlineData(1234.5)]
+    public void A_walk_on_its_hosts_surface_is_read_at_any_elevation(double z0)
+    {
+        double Z(double x, double y) => z0 + 0.01 * (x - 7.666666666666666) - 0.02 * (y - 25.5);
+        var read = DoorOn((x, y) => Z(x, y), also: h =>
+        {
+            Xyz P(double x, double y) => h.Fake.Place(x, y, Z(x, y));
+            h.Grounds = [.. h.Grounds!, new GroundRecord("topo-2", "Toposolid", "Walk",
+                [new GroundTriangle(P(6, 26.5), P(7.5, 26.5), P(7.5, 27.7)), new GroundTriangle(P(6, 26.5), P(7.5, 27.7), P(6, 27.7)),
+                 new GroundTriangle(P(7.5, 26.5), P(9.5, 26.5), P(9.5, 27.7)), new GroundTriangle(P(7.5, 26.5), P(9.5, 27.7), P(7.5, 27.7))], Host: "topo-1")];
+        });
+        Assert.NotNull(Ground(read, "d1"));
+        var low = LandingLow(read);
+        Assert.NotNull(low);
+        // the plane plus the fall (1 in 48, steeper than the ground's 1 in 50) is lowest at the landing's near corner on
+        // the low side: x 6.24, 1 in out
+        var exact = Z(7.666666666666666 - 2.8541666666666665 / 2, 25.5 + GroundReader.Adjoin) + GroundReader.Adjoin * GroundReader.LandingSlope;
+        Assert.Equal(exact, low!.Value, 6);
+    }
+
+    /// <summary>Review round 4: ground falling 5 percent sideways one way past the door's end and level the other, on a
+    /// mesh whose triangles reach well past the door's ends and out from the landing: read, never refused as a rise (a
+    /// triangle's corners past the door's ends, or its plane past its own edges, are never read), and exactly.</summary>
+    [Fact]
+    public void A_crowned_slope_past_the_doors_ends_is_read_exactly()
+    {
+        double Z(double x, double y) => x > 7.666666666666666 ? -0.05 * (x - 7.666666666666666) : 0;
+        var read = DoorOn((x, y) => Z(x, y), xs: [3.0, 7.666666666666666, 13.0], ys: [24.0, 31.0]);
+        Assert.NotNull(Ground(read, "d1"));
+        var low = LandingLow(read);
+        Assert.NotNull(low);
+        Assert.Equal(-0.05 * 2.8541666666666665 / 2 + GroundReader.Adjoin * GroundReader.LandingSlope, low!.Value, 6);
+    }
+
+    /// <summary>Review round 4: a jittered sloped mesh (the smallest of the reviewer's brute-forced sites refused, six
+    /// triangles, in the landing's own frame: 3 ft wide) whose triangles reach past the door's ends and under the house.
+    /// Its highest over the landing is the face's (-0.019632), never a triangle's corner past the door's end nor its
+    /// plane past its edges (that read 0.00025, a rise of 0.24 in, and refused it); its lowest -0.192633, as brute force.</summary>
+    [Fact]
+    public void A_sloped_mesh_reaching_past_the_landing_is_read_only_over_it()
+    {
+        static Xyz P(double u, double v, double z) => new(u, v, z);
+        GroundTriangle T(Xyz a, Xyz b, Xyz c) => new(a, b, c);
+        Xyz a = P(3.2324, -2.1614, -0.17848), b = P(4.597, 0.5475, -0.27667), c = P(1.2328, 3.2906, -0.11568),
+            d = P(-0.605, 0.1963, 0.01278), e = P(-0.4773, 4.4502, -0.11414), f = P(6.3034, 2.7125, -0.50075),
+            g = P(3.1938, 5.5154, -0.34573);
+        List<GroundTriangle> mesh = [T(a, b, c), T(a, c, d), T(d, c, e), T(b, f, c), T(f, g, c), T(c, g, e)];
+        var set = new GroundReader.Grounds { By = "stated" };
+        set.Each.Add((new GroundRecord("topo-1", "Toposolid", "Finished grade", mesh), mesh.Select(t => (t.A, t.B, t.C)).ToList()));
+        var low = GroundReader.LandingLow(set, new P2(0, 0), new P2(1, 0), new P2(0, 1), 3.0, out var why, out var high);
+        Assert.Null(why);
+        Assert.Equal(-0.192633, low!.Value, 5);
+        Assert.Equal(-0.019632, high, 5);
+    }
+
+    /// <summary>Review round 2: ground sloping sideways along the wall (1 in 100) is a landing at grade, the rise over it
+    /// never more than at its face; a Toposolid drawn so finely over the landing (a 0.03 ft mesh, some 23,000 triangles
+    /// there) that reading it exactly would take too long leaves it unread, and says so.</summary>
+    [Fact]
+    public void Ground_sloping_along_the_wall_is_read_and_a_mesh_too_fine_is_not()
+    {
+        var sideways = DoorOn((x, _) => (x - 7.666666666666666) * 0.01);
+        Assert.Equal(-0.01 * 2.8541666666666665 / 2 + GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow(sideways)!.Value, 6);
+        var fine = Enumerable.Range(0, 110).Select(i => 6.1 + i * 0.03).ToArray();
+        var deep = Enumerable.Range(0, 130).Select(i => 25.4 + i * 0.03).ToArray();
+        var dense = DoorOn((_, _) => 0, xs: fine, ys: deep);
+        Assert.NotNull(Ground(dense, "d1"));
+        Assert.Null(LandingLow(dense));
+        Assert.StartsWith("the ground is drawn too finely near its landing",
+                          dense.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+    }
+
     /// <summary>The bounds as DoorBottom makes them (review round 1): house 1's d1 drawn 3 in taller than its confirmed
     /// clear height (head trim) has its bottom between 0 and 3 in, so a ground 1.2 in up settles nothing; the opening it
     /// cuts in its wall starting 1 in up raises the lowest to 1 in; drawn 3 in shorter than its clear height, it gives no

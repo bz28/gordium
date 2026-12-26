@@ -101,7 +101,7 @@ public static class CauseCards
                     continue;
                 keys.Add(key);
                 int? rules = c.TryGetProperty("rules", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt32(out var n) && n > 0 ? n : null;
-                cards.Add(new CauseCard(key, KindOf(ResultRows.Text(c, "kind")), words, Strings(c, "elements"), items, rules, groupKey)
+                cards.Add(new CauseCard(key, KindOf(ResultRows.Text(c, "kind")), words, Uids(Strings(c, "elements")), items, rules, groupKey)
                 {
                     Rooms = RoomsOf(key, items.Select(id => rows[id].Raw)),
                     Fields = FieldsOf(c),
@@ -144,9 +144,10 @@ public static class CauseCards
     }
 
     /// <summary>The elements a card's Show (or Show and open Properties) sends to Revit: exactly the ones its button
-    /// promised (<see cref="InModel"/>: named when the check read the project), never the worker's raw list, which can
-    /// hold a measured part's own id ("&lt;corridor&gt; (dead end 2)") that is no element: those would be said "not in this
-    /// model now", as if deleted. An element deleted since the check still has its name, so a real deletion is still said.</summary>
+    /// promised (<see cref="InModel"/>: named when the check read the project), never an id that is no element, which
+    /// would be said "not in this model now", as if deleted (a measured part's own id, such as "&lt;corridor&gt; (dead end
+    /// 2)", is its element's: <see cref="Uids"/>). An element deleted since the check still has its name, so a real
+    /// deletion is still said.</summary>
     public static IReadOnlyList<string> ShowIds(CauseCard card, IReadOnlyDictionary<string, string>? labels) => InModel(card, labels);
 
     /// <summary>What the card's button does: fix the model, Show its elements (select and zoom); a mark, bring up
@@ -195,7 +196,7 @@ public static class CauseCards
         ArgumentNullException.ThrowIfNull(card);
         var action = Action(card, labels);
         var marks = MarksOf(card);
-        var names = string.Join(" and ", marks.Select(m => m.Name));
+        var names = string.Join(" and ", marks.Select(Marks.Said));
         return card.Kind switch
         {
             CauseKind.Mark when action == CardAction.ProjectInformation => $"Set {names} on Project Information.",
@@ -213,7 +214,7 @@ public static class CauseCards
     {
         ArgumentNullException.ThrowIfNull(card);
         var marks = MarksOf(card);
-        var names = string.Join(" and ", marks.Select(m => m.Name));
+        var names = string.Join(" and ", marks.Select(Marks.Said));
         return $"Selected {selected} element{(selected == 1 ? "" : "s")}; Properties is open: set {names} there{OnType(marks)}, then {CheckWords.RunAgain}{CheckWords.AtTop}.";
     }
 
@@ -319,6 +320,12 @@ public static class CauseCards
         }
         return rooms;
     }
+
+    /// <summary>A card's elements as their own UniqueIds (<see cref="ElementFacts.UidOf"/>), each once: the checker names
+    /// a window, escape opening, sleeping room or a corridor's further dead end by its part id ("&lt;uid&gt; (window)"),
+    /// which is no element, so the card's Show found nothing to select (GOD-230). Any other id stays as it is (and is
+    /// shown only when the check named it).</summary>
+    internal static List<string> Uids(IEnumerable<string> ids) => [.. ids.Select(ElementFacts.UidOf).Distinct(StringComparer.Ordinal)];
 
     private static List<string> Strings(JsonElement e, string name)
     {

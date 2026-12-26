@@ -49,6 +49,7 @@ from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.interior import has_none, moot, none_readings, openings_left_out, openings_left_out_in
+from model_measurement.building_words import noun as building_noun, of_building
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -456,8 +457,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # tick ("stated, but not used"). Words only: the rows read the claims as the measuring takes them
             **({"basement_shown": shown} if isinstance(interior, dict)
                and (shown := has_none.below_entrance(interior)) else {}),
-            **({"has_none_not_used": refused} if isinstance(interior, dict)
-               and (refused := has_none.not_taken(interior)) else {}),
+            # said of the building checked, as the Setup form says it ("the model says the building has no
+            # basements" on an apartment building; GOD-164)
+            **({"has_none_not_used": {k: of_building(v, building_noun(values.get("use")))
+                                      for k, v in refused.items()}}
+               if isinstance(interior, dict) and (refused := has_none.not_taken(interior)) else {}),
             # what the model shows none of, where nothing is claimed (none_readings.py; GOD-97): readings the Revit
             # checklist offers beside each tick, stated only by the architect's click. Words only: no row reads them
             **({"none_readings": offered} if isinstance(interior, dict)
@@ -960,7 +964,9 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 # 8d: the law's limits, which comply; 1007.1.1's separation with the law's own kinds (Chapter 9)
                 escape_openings.link(parts, interior, law.get("rules"), law.get("kinds"), facts)
             readings[kind] = {"parts": parts, "problems": problems, "not_checked": [], "has_none": {},
-                              "refused": refused, "building": got.get("building"), "set_aside": aside}
+                              "refused": refused, "building": got.get("building"), "set_aside": aside,
+                              # a statement held back or refused, with why: words only, for the rows (GOD-223)
+                              **({"has_none_unused": unused} if (unused := has_none.unused(interior)) else {})}
             if factors.exists() and isinstance(interior, dict):
                 readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
@@ -1159,7 +1165,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
                           words.format(title=law["title"], why=why, words=restart),
                           **({"down": down} if down else {}))]
     claims = measured.get("has_none") or {}
-    got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"))
+    got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"),
+                                measured.get("has_none_unused"))
     rows += got["rows"]
     for key, answer in got["results"].items():   # one rule id in two laws: the more cautious answer, never kinder
         results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}]
@@ -1169,8 +1176,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
-            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated,
-                                  _measured_building(measured)))
+            out.append(_held_words(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated,
+                                              _measured_building(measured)), measured.get("has_none_unused")))
         elif isinstance(rule, dict) and not part_rules.is_part_rule(rule):
             key = each_part._key(rule, n)
             results[key] = part_rules.rule_result([{"outcome": "needs_review"}] + ([{"outcome": results[key]}]
@@ -1326,9 +1333,27 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
                if clashes else {})}
 
 
+def _held_words(item: dict, unused: dict | None) -> dict:
+    """A building row waiting on the "no ramps" tick, where the host held that tick back (has_none_held): its reason
+    says the statement isn't used and why. Words only (GOD-223): its status, its asks and what it waits on are as
+    they were."""
+    why = (unused or {}).get("ramp") if isinstance(unused, dict) else None
+    if why and code_scope.RAMPS in (item.get("waiting_facts") or []):
+        item["reason"] = f'{item["reason"].rstrip()} {HELD_TICK.format(tick=code_scope.RAMPS_TICK, why=why.rstrip(". "))}.'
+        item[HELD_ITEM_KEY] = {code_scope.RAMPS: why.rstrip(". ")}     # its card's words too (present.law_causes)
+    return item
+
+
+# a building row's words for the "no ramps" tick held back (_held_words); the item carries the why under
+# HELD_ITEM_KEY for its card, which then says the tick isn't used rather than "not stated"
+HELD_TICK = '"{tick}" is ticked, but isn\'t used: {why}'
+HELD_ITEM_KEY = "has_none_unused"
+HELD_CARD = "{what}: ticked, but isn't used: {why}"
+
+
 def _feature_mark(fact: str) -> str:
     """The mark a where-provided fact is answered with (the "no ramps" tick for the ramps)."""
-    return code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK[fact]
+    return code_scope.RAMPS_TICK_SAID if fact == code_scope.RAMPS else code_scope.MARK[fact]
 
 
 def _features_none(rule: dict, values: dict, allowed: dict) -> str | None:
@@ -1344,7 +1369,7 @@ def _features_none(rule: dict, values: dict, allowed: dict) -> str | None:
              and values.get(n) is False]
     if not feats or _outcome(rule, {k: v for k, v in values.items() if k not in feats}, allowed) == "not_applicable":
         return None
-    said = [RAMPS_SAID.format(none=code_scope.RAMPS_NONE, tick=code_scope.RAMPS_TICK) if n == code_scope.RAMPS else
+    said = [RAMPS_SAID.format(none=code_scope.RAMPS_NONE, tick=code_scope.RAMPS_TICK_SAID) if n == code_scope.RAMPS else
             FEATURE_SAID.format(none=code_scope.WHERE_PROVIDED[n], mark=code_scope.MARK[n]) for n in feats]
     return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
 
