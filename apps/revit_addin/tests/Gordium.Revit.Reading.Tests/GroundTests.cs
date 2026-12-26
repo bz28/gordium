@@ -432,7 +432,7 @@ public sealed class GroundTests
         InteriorReadResult Hole(double y0, double y1) => DoorOn((_, _) => 0, xs: [7.4, 7.9], ys: [y0, y1], also: h =>
             h.Grounds = [h.Grounds![0] with { Triangles = h.Grounds[0].Triangles!.Where(t => !new[] { t.A, t.B, t.C }
                 .Select(h.Fake.InternalToShared.Apply)
-                .All(q => q.X is >= 7.4 - 1e-9 and <= 7.9 + 1e-9 && q.Y is >= y0 - 1e-9 and <= y1 + 1e-9)).ToList() }]);
+                .All(q => q.X is >= 7.4 - 1e-9 and <= 7.9 + 1e-9 && q.Y >= y0 - 1e-9 && q.Y <= y1 + 1e-9)).ToList() }]);
         var far = Hole(28.7, 29.0);       // 38.4 to 42 in out from the face (y 25.5)
         var near = Hole(27.0, 27.3);      // 18 to 21.6 in out
         Assert.Null(LandingLow(far));
