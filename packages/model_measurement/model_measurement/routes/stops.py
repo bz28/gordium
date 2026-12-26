@@ -312,8 +312,8 @@ STOPS = {
     # control quoted whole, as the zoning stop's (model_measurement/stops.py existing_spots; GOD-218 round 6)
     "ground_existing_spots": "the spot grades are taken as the existing ground, not the finished ground the grade "
                              "plane is measured from (the Building Code's grade plane, 202), so which story is above "
-                             "or below the grade plane isn't known. Where nothing will be regraded near the house, say "
-                             "so: in Rhino, tick \"No regrading near the house\"; in Revit, answer \"Spot grades are "
+                             "or below the grade plane isn't known. Where nothing will be regraded near the building, "
+                             "say so: in Rhino, tick \"No regrading near the house\"; in Revit, answer \"Spot grades are "
                              "the finished ground (no regrading near the house)\" Yes in Project details (the mark "
                              "\"Gordium: Spot grades are finished ground\"). Else set the finished ground (in Rhino, "
                              "click \"I'll regrade: set finished ground…\"; in Revit, choose \"Finished spot "
