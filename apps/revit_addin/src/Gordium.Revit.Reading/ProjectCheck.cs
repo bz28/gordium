@@ -100,10 +100,11 @@ public static class ProjectCheck
             && Marks.YesNo(inside.ProjectMarks.GetValueOrDefault(Marks.ToposolidFinished.Guid)) is false)
             throw new ReadRefusedException(
                 $"Ground from is Finished spot grades, and each finished spot grade is read at the Toposolid's height under it, but " +
-                $"\"{Marks.ToposolidFinished.Name}\" is No on Project Information: the Toposolid isn't the finished ground, so the " +
-                "finished spot grades on it can't be: set the mark Yes if the Toposolid is the finished ground (a survey's ground " +
-                "is only if no part of the lot is regraded: the code's finished grade is the natural surface or the ground after any change " +
-                "in contour, §325-3B), or draw the finished ground as a Toposolid and place the finished spot grades on it");
+                $"\"{Marks.ToposolidFinished.Name}\" is No on Project Information, so neither the Toposolid nor the spot grades on " +
+                "it are the finished ground: if it is the finished ground, set the mark Yes (a survey's existing ground is only if " +
+                "none of the lot is regraded: §325-3B's finished grade is the natural surface or the ground after any change in " +
+                "contour); if not, edit it to the finished ground, or draw the finished ground as a new Toposolid and delete the " +
+                "survey's or set its Phase Demolished, then set the mark Yes");
         ReadResult site;
         using (timed?.Invoke("prepare.site_reader"))
             // the grounds (with the links and coordination models) are read with the inside: each spot grade marker's
