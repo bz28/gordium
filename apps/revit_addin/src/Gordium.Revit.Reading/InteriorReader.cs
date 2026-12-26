@@ -1968,7 +1968,8 @@ public static class InteriorReader
         opening["stated_well"] = StatedWell(e, o, Out);
         // the ground just outside it, from a Toposolid stated to show the finished ground (GroundReader): below grade
         // and the well's least depth are then measured; only an escape opening's reason why not is said (its rules
-        // read it), and nothing at all where no ground is drawn. A door's only beside the bounds of its clear bottom
+        // read it), and nothing at all where no ground is drawn; every opening's refusal is kept in its evidence and the
+        // check's log line all the same (GroundNotRead, GOD-262). A door's only beside the bounds of its clear bottom
         // (DoorBottom: its threshold isn't drawn); without them its ground could only unsettle its Below grade mark
         if (ground is { } g && rec is not null)
         {

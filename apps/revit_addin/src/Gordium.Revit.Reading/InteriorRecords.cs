@@ -341,7 +341,8 @@ public sealed record NearbyElement(string UniqueId, string BuiltInCategory, stri
     /// <summary>One of Gordium's own grade markers (<see cref="StairCandidate.GradeMarker"/>: a point and its lines in
     /// Generic Models, placed on the ground by Gordium itself, GOD-218): an annotation of the ground, never something
     /// standing over it (GOD-262: a marker just outside a door, the ground falling away below it, read as standing
-    /// over the ground there, so the door's ground was never read).</summary>
+    /// over the ground there, so the door's ground was never read). Read by the ground outside an opening alone
+    /// (<see cref="GroundReader"/>); the readers round a room keep a marker as they find it, only ever toward review.</summary>
     public bool GradeMarker { get; init; }
 
     /// <summary>Over a room (<see cref="RoomRecord.Over"/>): the faces of what of the element lies in the room's band, from

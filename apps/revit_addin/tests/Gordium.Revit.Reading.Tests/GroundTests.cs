@@ -467,6 +467,20 @@ public sealed class GroundTests
         Assert.Equal(why, read.Evidence[FakeHouse.Uid("d1")]![InteriorReader.GroundNotRead]!.GetValue<string>());
     }
 
+    /// <summary>A refusal before the ground outside is looked at is traced too (review round 1 of #743): the ground not
+    /// stated to be the finished ground, so the set's own why, for an escape window and for d1, a door no escape opening
+    /// (no note is said for it).</summary>
+    [Fact]
+    public void A_ground_not_stated_finished_is_traced_for_every_opening()
+    {
+        var read = InteriorReader.Read(Drawn("1_ranch_compliant", (_, _) => 0, finished: null).Model());
+        var refused = InteriorReader.GroundsNotRead(read);
+        Assert.Null(Ground(read, "d1"));
+        Assert.Equal(Why(read, "w1"), refused[FakeHouse.Uid("w1")]);
+        Assert.False(string.IsNullOrEmpty(refused[FakeHouse.Uid("d1")]));
+        Assert.Null(Why(read, "d1"));
+    }
+
     /// <summary>Ground graded away from the house at 2 percent (BCNYS 1010.1.4's exterior landing) is a landing at
     /// grade (its lowest, raised by the fall allowed, 0); at 4 percent its far edge stands 0.84 in under what the fall
     /// allows, so the routes (`landing_low` more than 1/2 in under the floor) don't take the door to be at grade.</summary>
