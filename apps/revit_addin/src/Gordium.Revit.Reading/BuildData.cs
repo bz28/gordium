@@ -70,8 +70,13 @@ public sealed record BuildCeiling(string Name, IReadOnlyList<PlanPoint> Outline,
 public sealed record BuildSeparation(string Level, PlanPoint Start, PlanPoint End);
 
 /// <summary>A point of the ground (<c>spot_grades</c>), drawn as Gordium's spot-grade marker (read when
-/// <c>Gordium: Ground from</c> says "Spot grades").</summary>
-public sealed record BuildSpot(double X, double Y, double Z);
+/// <c>Gordium: Ground from</c> says "Spot grades"), or, <see cref="Finished"/>, its finished spot-grade marker (read when it
+/// says "Finished spot grades"; GOD-218: the evals' finished ground was drawn as plain markers, so it was never read).</summary>
+public sealed record BuildSpot(double X, double Y, double Z)
+{
+    /// <summary>The finished ground (<c>"finished": true</c>): drawn as a finished spot grade, never a plain one.</summary>
+    public bool Finished { get; init; }
+}
 
 /// <summary>A building to draw in a new Revit project (apps/revit_addin/tools/extract_build_data.py writes it from a
 /// drawing script's DATA): one level, its walls, the doors and windows in them, its rooms and the floor under its
@@ -641,7 +646,14 @@ public static class BuildData
         foreach (var (s, k) in Optional("spot_grades").Select((s, k) => (s, k)))
         {
             if (s["at"] is JsonArray { Count: 3 } at && Num(at[0], out var x) && Num(at[1], out var y) && Num(at[2], out var z))
-                spots.Add(new BuildSpot(x, y, z));
+            {
+                // finished or not, said only as true or false: anything else is refused, never read as plain ground
+                var given = s.TryGetPropertyValue("finished", out var finished);
+                if (given && finished?.GetValueKind() is not (System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False))
+                    p.Add($"spot grade {k + 1}: finished isn't true or false");
+                else
+                    spots.Add(new BuildSpot(x, y, z) { Finished = given && finished!.GetValue<bool>() });
+            }
             else
                 p.Add($"spot grade {k + 1}: at isn't a point [x, y, z]");
         }

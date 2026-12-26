@@ -15,6 +15,8 @@ from model_measurement.routes.stops import STAIRS_TO_DO, STAIRS_TO_DO_MARKS, STO
 
 CASES = json.loads((Path(__file__).resolve().parents[3] / "test_data/building_words_cases.json").read_text(encoding="utf-8"))
 HOUSE = re.compile(r"\bhouse\b", re.IGNORECASE)
+# each host's ground tick as the host names it: Rhino's tick, and Revit's question (SpotGrades.FinishedQuestion)
+HOST_TICKS = ("No regrading near the house", "Spot grades are the finished ground (no regrading near the house)")
 
 
 @pytest.mark.parametrize("case", CASES["nouns"], ids=lambda c: str(c["use"]))
@@ -59,9 +61,16 @@ def test_the_ways_and_the_stairs_to_do_name_each_tick_in_quotes():
 
 @pytest.mark.parametrize("key", sorted(ROUTE_STOPS))
 def test_a_host_s_tick_is_named_as_the_host_names_it(key):
-    """Rhino's ground tick, wherever a reason names it, is quoted whole, never reworded into a box that isn't there
-    (review round 3). Main's GOD-212 wording of ground_spots_not_finished no longer names it; the rule still holds."""
+    """A host's ground tick, wherever a reason names it, is quoted whole, never reworded into a box that isn't there
+    (review round 3): Rhino's "No regrading near the house", or Revit's question in Project details (the add-in's
+    SpotGrades.FinishedQuestion, GOD-218 PR 2), which a Revit-only reason (ground_spots_not_finished: Revit's plain
+    spot grades) names alone. "regrading" is never said outside a host's quoted name."""
     words = ROUTE_STOPS[key]
     if re.search(r"regrading", words, re.IGNORECASE):
-        assert named("No regrading near the house") in words, key
+        assert any(named(tick) in words for tick in HOST_TICKS), key
+        # each host a reason sends the architect to has its own tick named whole (skeptic, this round)
+        if "Rhino" in words:
+            assert named(HOST_TICKS[0]) in words, key
+        if "Project details" in words:
+            assert named(HOST_TICKS[1]) in words, key
         assert not re.search(r"regrading", outside_quotes(words), re.IGNORECASE), key

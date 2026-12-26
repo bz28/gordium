@@ -329,6 +329,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// layer could say it; null otherwise.</summary>
     public string? StreetWords { get; init; }
 
+    /// <summary>How many of Gordium's spot-grade markers the project holds, of each set (the Ground row says them:
+    /// SpotGrades.State, GOD-218); none when the Revit layer didn't count them.</summary>
+    public SpotCounts Spots { get; init; } = SpotCounts.None;
+
     /// <summary>The numbered steps (<see cref="SetupSteps.Of"/>), with the draft as it was when the screen was made.</summary>
     public IReadOnlyList<SetupTask> Steps { get; init; } = [];
 
