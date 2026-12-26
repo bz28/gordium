@@ -157,10 +157,11 @@ public sealed class SetupFrameTests
         Assert.Contains("Draft.Choose(mark, value, SetupSources.Model);", flow, StringComparison.Ordinal);
         var pane = Src("ResultsView.cs");
         Assert.Contains("_setup.Page == SetupPages.Of(open)", pane, StringComparison.Ordinal);   // same screen: kept where it was
-        // another screen opens at its top (review round 1 of part 1: Continue kept the step before's scroll)
-        Assert.Contains("offset = 0;", pane, StringComparison.Ordinal);
+        // another screen never takes the step before's scroll (review round 1 of part 1): it opens where it was itself
+        // left, else at its top (GOD-58, SetupPageScroll)
+        Assert.Contains("offset = _pageScroll.Open(SetupPageScroll.Key(_setup.Page, _setup.ListKey));", pane, StringComparison.Ordinal);
         Assert.Contains("anchor = null;", pane, StringComparison.Ordinal);
-        // the summary stays usable while a check runs (its Edit only goes to a screen)
+        // the summary stays usable while a check runs (a row only opens its screen: GOD-57)
         Assert.Contains("Children.Add(_tabs = SetupFrame.Summary(", Src("SetupView.cs"), StringComparison.Ordinal);
         // waiting only for the books, the footer says so
         Assert.Contains("confirm && SetupSteps.CanStart(_screen, _draft) ? PaneWords.ConfirmBooksWhy", Src("SetupView.cs"), StringComparison.Ordinal);

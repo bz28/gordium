@@ -76,12 +76,30 @@ internal sealed class MoreFactsStep : ISetupStep
     private string Search => _open.FirstOrDefault(k => k.StartsWith(SearchKey, StringComparison.Ordinal))?[SearchKey.Length..] ?? "";
 
     /// <summary>Every row a search can hide, with its words, and the topic it sits in.</summary>
-    private readonly List<(W.FrameworkElement Row, string Title, C.Expander Topic)> _rows = [];
-    private readonly List<(C.Expander Topic, string Key, bool Default)> _topics = [];
+    private readonly List<(W.FrameworkElement Row, string Title, C.Expander Topic, SetupField Field)> _rows = [];
+    private readonly List<(C.Expander Topic, string Key, bool Default, C.TextBlock Count, string Words)> _topics = [];
+
+    /// <summary>"Unanswered only" ticked (GOD-60), kept in the form's open set across redraws.</summary>
+    internal const string UnansweredKey = "facts.unanswered";
+    internal const string UnansweredTag = "setup.facts.unanswered";
+
+    private bool UnansweredOnly => _open.Contains(UnansweredKey);
+
+    /// <summary>The facts answered when "Unanswered only" was ticked, kept in the open set (one key each) so a fact
+    /// answered after stays in place across the redraw its answer makes (review round 1 of PR 4); the snapshot's own
+    /// key says one was taken (none: the box drawn ticked by its key alone, every answer hiding its fact).</summary>
+    private const string HideKey = "facts.unanswered.hide:";
+    private const string SnapKey = "facts.unanswered.snap";
+
+    private bool Hidden(SetupField f) =>
+        UnansweredOnly && FactTopics.HiddenByFilter(f, _draft, _open.Contains(SnapKey)
+            ? _open.Where(k => k.StartsWith(HideKey, StringComparison.Ordinal)).Select(k => Guid.ParseExact(k[HideKey.Length..], "N")).ToHashSet()
+            : null);
     private readonly List<W.UIElement> _noneParts = [];
     // "Use what the model shows" when it answers a reading of none, and what's said in its place while a search hides
     // lines (GOD-97 review round 3)
-    private W.UIElement? _useNone, _useHidden;
+    private W.UIElement? _useNone;
+    private C.TextBlock? _useHidden;
     private C.Expander? _checklistFold;
     private C.TextBlock? _noneHidden, _noMatch;
     private bool _filtering;
@@ -132,7 +150,7 @@ internal sealed class MoreFactsStep : ISetupStep
             {
                 var row = (W.FrameworkElement)FactRow(f, count);
                 body.Children.Add(row);
-                _rows.Add((row, f.Title, topic));
+                _rows.Add((row, f.Title, topic, f.Field));
             }
             first = false;
         }
@@ -178,12 +196,14 @@ internal sealed class MoreFactsStep : ISetupStep
             _open.Remove(TopicKey(name));
             _open.Add(TopicShutKey(name));
         });
-        _topics.Add((fold, name, first));
+        _topics.Add((fold, name, first, count, FactTopics.CountWords(answered, facts)));
         Children.Add(Card(fold, top: 10));
         void Recount()
         {
             var now = answeredNow();
-            count.Text = FactTopics.CountWords(now, facts);
+            // while a search or "Unanswered only" hides facts, the count says what is shown (GOD-60), left as Filter set it
+            if (Search.Trim().Length == 0 && !UnansweredOnly)
+                count.Text = FactTopics.CountWords(now, facts);
             W.Automation.AutomationProperties.SetName(fold, Named(name, now, facts));
         }
         return (fold, inside, Recount);
@@ -276,7 +296,32 @@ internal sealed class MoreFactsStep : ISetupStep
         var grid = new C.Grid();
         grid.Children.Add(box);
         grid.Children.Add(hint);
-        return grid;
+        // "Unanswered only" beside the search (GOD-60, Ben's review of Dec 21: a filter, not bookmarks): the facts not
+        // answered yet, the topics' counts following what is shown; nothing drawn again
+        var only = new ClickTick
+        {
+            Content = FactTopics.UnansweredOnlyWords, IsChecked = UnansweredOnly, Margin = new W.Thickness(0, 6, 0, 0), Tag = UnansweredTag,
+            HorizontalAlignment = W.HorizontalAlignment.Left,
+        };
+        only.Click += (_, _) =>
+        {
+            _open.RemoveWhere(k => k.StartsWith(HideKey, StringComparison.Ordinal) || k == SnapKey);
+            if (only.IsChecked == true)
+            {
+                _open.Add(UnansweredKey);
+                // what is answered now hides; what is answered from here on stays where it is until ticked again
+                _open.Add(SnapKey);
+                foreach (var g in FactTopics.AnsweredWhenTicked(_rows.Select(r => r.Field), _draft))
+                    _open.Add(HideKey + g.ToString("N"));
+            }
+            else
+                _open.Remove(UnansweredKey);
+            Filter();
+        };
+        var both = new C.StackPanel();
+        both.Children.Add(grid);
+        both.Children.Add(only);
+        return both;
     }
 
     /// <summary>The search applied: a row shows when its question matches; a topic shows (open) when any of its rows
@@ -286,17 +331,30 @@ internal sealed class MoreFactsStep : ISetupStep
     {
         FilterPasses++;
         var search = Search;
-        var any = search.Trim().Length > 0;
+        var only = UnansweredOnly;
+        // a search typed, or "Unanswered only": lines hidden, so what states lines on screen only hides too (GOD-60)
+        var any = search.Trim().Length > 0 || only;
         _filtering = true;
         try
         {
-            foreach (var (row, title, _) in _rows)
-                row.Visibility = FactTopics.Matches(title, search) ? W.Visibility.Visible : W.Visibility.Collapsed;
+            // a fact in the snapshot blank now leaves it for good (review round 3 of PR 4): answered again, it stays put
+            if (only && _open.Contains(SnapKey))
+            {
+                var snapshot = _open.Where(k => k.StartsWith(HideKey, StringComparison.Ordinal)).Select(k => Guid.ParseExact(k[HideKey.Length..], "N")).ToHashSet();
+                var still = FactTopics.StillAnswered(snapshot, _rows.Select(r => r.Field), _draft);
+                foreach (var g in snapshot.Where(g => !still.Contains(g)))
+                    _open.Remove(HideKey + g.ToString("N"));
+            }
+            // the question and the law it answers, with the words an architect may use for it (GOD-61)
+            foreach (var (row, title, _, field) in _rows)
+                row.Visibility = FactTopics.Shown(field, title, search, Hidden(field)) ? W.Visibility.Visible : W.Visibility.Collapsed;
             var shown = 0;
-            foreach (var (topic, name, first) in _topics)
+            foreach (var (topic, name, first, count, words) in _topics)
             {
                 var hits = _rows.Count(r => ReferenceEquals(r.Topic, topic) && r.Row.Visibility == W.Visibility.Visible);
                 shown += hits;
+                // the count follows what is shown (GOD-60): "2 of 5 shown" while lines are hidden, else the topic's own
+                count.Text = any ? FactTopics.ShownWords(hits, _rows.Count(r => ReferenceEquals(r.Topic, topic))) : words;
                 ((W.FrameworkElement)topic.Parent).Visibility = !any || hits > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
                 topic.IsExpanded = any ? hits > 0 : first ? !_open.Contains(TopicShutKey(name)) : _open.Contains(TopicKey(name));
             }
@@ -306,13 +364,19 @@ internal sealed class MoreFactsStep : ISetupStep
                 p.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
             if (_useNone is not null && _useHidden is not null)
             {
+                _useHidden.Text = FactTopics.HiddenWords("what the model shows", search.Trim().Length > 0, only);
                 _useNone.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
                 _useHidden.Visibility = any ? W.Visibility.Visible : W.Visibility.Collapsed;
             }
             if (_noneHidden is not null)
+                _noneHidden.Text = FactTopics.HiddenWords("\"None of the others\"", search.Trim().Length > 0, only);
+            if (_noneHidden is not null)
                 _noneHidden.Visibility = any && _noneParts.Count > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
             if (_noMatch is not null)
+            {
+                _noMatch.Text = only && search.Trim().Length == 0 ? FactTopics.AllAnsweredWords : FactTopics.NoMatchWords;
                 _noMatch.Visibility = any && shown == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+            }
         }
         finally
         {
@@ -368,7 +432,7 @@ internal sealed class MoreFactsStep : ISetupStep
         {
             var row = (W.FrameworkElement)ChecklistRow(i, recount);
             card.Children.Add(row);
-            _rows.Add((row, i.Title, topic));
+            _rows.Add((row, i.Title, topic, i.Field));
         }
         if (items.Count > BuildingChecklist.Shown)
         {
@@ -377,7 +441,7 @@ internal sealed class MoreFactsStep : ISetupStep
             {
                 var row = (W.FrameworkElement)ChecklistRow(i, recount);
                 rest.Children.Add(row);
-                _rows.Add((row, i.Title, topic));
+                _rows.Add((row, i.Title, topic, i.Field));
             }
             var more = items.Count - BuildingChecklist.Shown;
             var fold = new C.Expander
@@ -616,7 +680,39 @@ internal sealed class MoreFactsStep : ISetupStep
             stack.Children.Add(_c.Control(f, shown, chosen));
             row.Children.Add(stack);
         }
-        return row;                                // no problem line: SetupSteps.MoreFields asks only fields without one
+        // an unfamiliar question's "What's this?" fold under it (GOD-56): what it asks, an example, how to answer
+        if (FactHelp.Of(f.Mark) is not { } help)
+            return row;                            // no problem line: SetupSteps.MoreFields asks only fields without one
+        var withHelp = new C.StackPanel();
+        withHelp.Children.Add(row);
+        withHelp.Children.Add(HelpFold(f.Mark, help));
+        return withHelp;
+    }
+
+    /// <summary>A help fold's open key: closed until opened, kept across redraws.</summary>
+    internal static string HelpKey(MarkDefinition mark) => "facts.help:" + mark.Guid.ToString("N");
+
+    internal const string HelpTag = "setup.more_facts.help";
+
+    /// <summary>"What's this?" under a question (GOD-56): what it asks, an example, how to answer it as the checker
+    /// reads each answer, and the section it comes from (<see cref="FactHelp"/>). Folded until opened.</summary>
+    private W.UIElement HelpFold(MarkDefinition mark, FactHelpText help)
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
+        inside.Children.Add(Muted(help.Asks, top: 2, wrap: true));
+        inside.Children.Add(Muted("Example: " + help.Example, top: 4, wrap: true));
+        inside.Children.Add(Words(help.Answer, Caption, wrap: true, top: 4));
+        inside.Children.Add(Muted(help.Law, top: 4, wrap: true));
+        var key = HelpKey(mark);
+        var fold = new C.Expander
+        {
+            Header = Words(FactHelp.Heading, Caption, semibold: true), Content = inside, IsExpanded = _open.Contains(key),
+            Margin = new W.Thickness(0, 4, 0, 0), Tag = HelpTag,
+        };
+        W.Automation.AutomationProperties.SetName(fold, $"{FactHelp.Heading} {mark.Name}");
+        fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(key));
+        fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(key));
+        return fold;
     }
 
     /// <summary>The screen's tags (the renders find them by them).</summary>

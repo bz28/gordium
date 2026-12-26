@@ -2284,6 +2284,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// moves when rows below it went away with the view scrolled to the end; none when the form is shown anew.</summary>
     private double _setupBelow;
 
+    /// <summary>Where each Setup page was left (GOD-58): a page shown again opens there.</summary>
+    private readonly SetupPageScroll _pageScroll = new();
+
     /// <summary>The Setup form in place of the results: "what to fill in" for a cancelled check to go back to (its
     /// content has no rows, as the missing state's: CheckFlow.Had says Missing).</summary>
     internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open,
@@ -2301,6 +2304,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                        && _setup.Page == SetupPages.Of(open);
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
                                          PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
+        // opened afresh (another project, or a check refused: SetupFlow.Show's fresh): every page at its top again (GOD-58)
+        if (fresh || (_content is { } had ? had.Key ?? had.Project : null) != (key ?? project))
+            _pageScroll.Forget();
         _setupNotice = notice;
         _formBehind = null;
         // the results stay behind the form for the Results tab (GOD-21 idea 3), only this project's
@@ -2424,10 +2430,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var otherPage = tab is { } was && (was != _setup.Page || list != _setup.ListKey);
         if (otherPage)
         {
-            _setupPad = 0;                                      // another screen: its page starts at the top, no gap
+            // GOD-58 (its scroll part, Ben 2026-12-21): the page left keeps its place, and the page shown opens where it was
+            // left; one never seen yet at its top, its step line and question in view (GOD-21: Continue and Back are in
+            // the footer, never in the form)
+            _pageScroll.Leave(SetupPageScroll.Key(tab!.Value, list), PaneScroll.Release(offset, _setupPad));
+            _setupPad = 0;                                      // another screen: no gap kept from the one left
             _setupBelow = 0;
-            offset = 0;                                         // at its top, its step line and question in view (GOD-21:
-            anchor = null;                                      // Continue and Back are in the footer, never in the form)
+            offset = _pageScroll.Open(SetupPageScroll.Key(_setup.Page, _setup.ListKey));
+            anchor = null;
         }
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
         _setup.BottomGap = _setupBelow;

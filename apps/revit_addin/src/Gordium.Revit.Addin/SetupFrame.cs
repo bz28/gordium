@@ -3,13 +3,14 @@ using static Gordium.Revit.Addin.SetupControls;
 using static Gordium.Revit.Addin.SetupView;
 using W = System.Windows;
 using C = System.Windows.Controls;
+using M = System.Windows.Media;
 
 namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// The frame every Setup screen shares (Linear GOD-21, Ben approved 2026-12-19; docs/decisions/2026-12-19_setup_flow.md):
 /// a four-part progress bar and "Step N of 4 · Name" (no question heading: Ben, 2026-12-20); and the summary screen a
-/// project already set up opens on, one row per screen with its answers and an Edit link, the code books' row
+/// project already set up opens on, one row per screen with its answers, the whole row opening its screen (GOD-57), the code books' row
 /// highlighted while they must be confirmed again. Back / Continue are in the form's footer (SetupView.MakeFooter).
 /// What each says comes from <see cref="SetupPages"/> and <see cref="SetupSummary"/>; plain WPF in the panel's tokens.
 /// </summary>
@@ -24,9 +25,8 @@ internal static class SetupFrame
     /// <summary>"Project details · Step 1 of 4".</summary>
     internal const string StepTag = "setup.frame.step";
 
-    /// <summary>A summary row, its Edit link, and the code books row while it must be confirmed again.</summary>
+    /// <summary>A summary row (the whole row opens its step: GOD-57), and the code books row while it must be confirmed again.</summary>
     internal const string SummaryRowTag = "setup.summary.row";
-    internal const string EditTag = "setup.summary.edit";
     internal const string ConfirmRowTag = "setup.summary.confirm";
 
     /// <summary>A summary row's dot: filled when its step is done, hollow when partly (the design pass, screen 6).</summary>
@@ -99,9 +99,9 @@ internal static class SetupFrame
         return new C.ControlTemplate(typeof(C.Button)) { VisualTree = box };
     }
 
-    /// <summary>The summary screen: "Project details", its lead, and one row per step (its name, what it holds, Edit); a step that
-    /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the marked colour with why, its link
-    /// "Confirm". <paramref name="edit"/> opens a step from the summary.</summary>
+    /// <summary>The summary screen: "Project details", its lead, and one row per step (its name, what it holds; the row opens it); a step that
+    /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the marked colour with why, the
+    /// row opening the step to confirm it. <paramref name="edit"/> opens a step from the summary.</summary>
     internal static C.StackPanel Summary(IReadOnlyList<(SetupPage Page, ISetupStep Step)> steps, Action<SetupPage> edit)
     {
         ArgumentNullException.ThrowIfNull(steps);
@@ -144,17 +144,24 @@ internal static class SetupFrame
         return chip;
     }
 
-    private static C.Border Row(SetupPage page, ISetupStep step, Action<SetupPage> edit)
+    /// <summary>A summary row's whole-row button (GOD-57): a click anywhere on it, Enter or Space opens its step.</summary>
+    internal const string OpenRowTag = "setup.summary.open";
+
+    /// <summary>One step's row (GOD-57, Ben's review of Dec 21): the whole row opens its step, by a click anywhere on it
+    /// or Enter or Space, with no separate Edit link; a row that needs confirming only opens its step, never confirms
+    /// it there. A chevron at its right says it opens.</summary>
+    private static C.Button Row(SetupPage page, ISetupStep step, Action<SetupPage> edit)
     {
         var confirm = step.NeedsConfirm;
         var line = new C.DockPanel();
-        var link = CauseCardsView.Link(confirm ? "Confirm" : "Edit", () => edit(page));
-        link.Tag = EditTag;
-        link.VerticalAlignment = W.VerticalAlignment.Top;
-        link.Margin = new W.Thickness(10, 0, 0, 0);
-        W.Automation.AutomationProperties.SetName(link, (confirm ? "Confirm " : "Edit ") + step.Name);
-        C.DockPanel.SetDock(link, C.Dock.Right);
-        line.Children.Add(link);
+        var chevron = new W.Shapes.Path
+        {
+            Data = M.Geometry.Parse("M 0 0 L 4 4 L 0 8"), StrokeThickness = 1.5, VerticalAlignment = W.VerticalAlignment.Center,
+            Margin = new W.Thickness(10, 0, 2, 0),
+        };
+        chevron.SetResourceReference(W.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);
+        C.DockPanel.SetDock(chevron, C.Dock.Right);
+        line.Children.Add(chevron);
         // a dot per row, neutral (the design pass, screen 6): filled in the accent when the step is done, a hollow ring when
         // partly; never green or a ✓, a step done is no pass
         var dot = new W.Shapes.Ellipse { Width = 8, Height = 8, Margin = new W.Thickness(0, 4, 8, 0), VerticalAlignment = W.VerticalAlignment.Top,
@@ -187,7 +194,25 @@ internal static class SetupFrame
             row.CornerRadius = new W.CornerRadius(0);
             row.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         }
-        W.Automation.AutomationProperties.SetName(row, step.Name + (step.Done ? ", done: " : ", partly done: ") + step.SummaryLine + (confirm ? ". " + SetupSummary.ConfirmWords : ""));
-        return row;
+        var said = step.Name + (step.Done ? ", done: " : ", partly done: ") + step.SummaryLine + (confirm ? ". " + SetupSummary.ConfirmWords : "");
+        W.Automation.AutomationProperties.SetName(row, said);
+        // the whole row a button: no look of its own (the row's), the keyboard's ring round it, the row lit on hover
+        var template = new C.ControlTemplate(typeof(C.Button)) { VisualTree = new W.FrameworkElementFactory(typeof(C.ContentPresenter)) };
+        var open = new C.Button
+        {
+            Content = row, Template = template, Tag = OpenRowTag, Cursor = W.Input.Cursors.Hand,
+            HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Margin = new W.Thickness(0),
+        };
+        open.SetResourceReference(W.FrameworkElement.FocusVisualStyleProperty, "focus.ring");
+        W.Automation.AutomationProperties.SetName(open, "Open " + said);
+        if (!confirm)
+        {
+            // hit-testable everywhere (its padding, the chevron's side), not only over its words (review round 1 of PR 4)
+            row.Background = M.Brushes.Transparent;
+            open.MouseEnter += (_, _) => row.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
+            open.MouseLeave += (_, _) => row.Background = M.Brushes.Transparent;
+        }
+        open.Click += (_, _) => edit(page);
+        return open;
     }
 }

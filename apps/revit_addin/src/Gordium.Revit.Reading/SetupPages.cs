@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading;
 /// <summary>A screen of the Setup flow: the four steps, in order, and the summary a project already set up opens on.</summary>
 public enum SetupPage
 {
-    /// <summary>One row per step with its answers and an Edit link (a project already set up).</summary>
+    /// <summary>One row per step with its answers, the whole row opening its step (GOD-57; a project already set up).</summary>
     Summary = 0,
 
     /// <summary>Step 1: the address, then the building's five facts.</summary>
@@ -53,7 +53,7 @@ public static class SetupPages
     public const string MoreFactsKey = "tab:more";
     public const string SummaryKey = "tab:summary";
 
-    /// <summary>Kept beside a step's key while it was opened by the summary's Edit: Back and Continue return there.</summary>
+    /// <summary>Kept beside a step's key while it was opened by a summary row: Back and Continue return there.</summary>
     public const string FromSummaryKey = "tab:from_summary";
 
     /// <summary>The screens' own name, on the ribbon button that opens them, over every step and as the summary's title
@@ -115,7 +115,7 @@ public static class SetupPages
             : SetupPage.Project;
     }
 
-    /// <summary>Whether the step shown was opened by the summary's Edit.</summary>
+    /// <summary>Whether the step shown was opened by a summary row.</summary>
     public static bool FromSummary(IReadOnlyCollection<string> open)
     {
         ArgumentNullException.ThrowIfNull(open);
@@ -123,7 +123,7 @@ public static class SetupPages
     }
 
     /// <summary>Keeps <paramref name="page"/> as the screen shown: every other screen's key taken out, so one at most is
-    /// kept; <paramref name="fromSummary"/>: opened by the summary's Edit.</summary>
+    /// kept; <paramref name="fromSummary"/>: opened by a summary row.</summary>
     public static void Show(ISet<string> open, SetupPage page, bool fromSummary = false)
     {
         ArgumentNullException.ThrowIfNull(open);

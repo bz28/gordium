@@ -122,6 +122,99 @@ public static class FactTopics
         return (draft.Chosen(field.Mark) ?? held) is { Length: > 0 };
     }
 
+    /// <summary>Words an architect may search by that the law says otherwise (GOD-61, Ben's review of Dec 21: "B&amp;B",
+    /// "lodging", "alteration"): a word typed matches a fact that holds it or any of its other words. Data: a word
+    /// added is one line.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> Synonyms { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["b&b"] = ["bed and breakfast", "bed-and-breakfast"],
+        ["bnb"] = ["bed and breakfast", "bed-and-breakfast"],
+        ["lodging"] = ["bed and breakfast", "bed-and-breakfast", "rooms let", "boarding", "sleeping unit", "transient"],
+        ["inn"] = ["bed and breakfast", "bed-and-breakfast"],
+        ["alteration"] = ["alteration", "existing building", "work area"],
+        ["renovation"] = ["alteration", "existing building", "work area"],
+        ["sprinkler"] = ["sprinkler", "nfpa 13"],
+        ["handrail"] = ["handrail", "guard", "railing"],
+        ["railing"] = ["handrail", "guard", "railing"],
+        ["adu"] = ["accessory dwelling unit"],
+    };
+
+    /// <summary>What a fact's search reads (GOD-61): its question and the law it answers (the mark's description), so
+    /// "1004.5" or "lodging" finds it, not only words of the question.</summary>
+    public static string SearchText(SetupField field, string title)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(title);
+        return title + "\n" + field.Law;
+    }
+
+    /// <summary>Whether a fact's search text matches: every word typed found in it, or one of that word's other words
+    /// (<see cref="Synonyms"/>); case ignored; an empty search matches every fact.</summary>
+    public static bool MatchesText(string text, string? search)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (string.IsNullOrWhiteSpace(search))
+            return true;
+        return search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                     .All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase)
+                               || Synonyms.TryGetValue(w, out var others) && others.Any(o => text.Contains(o, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>Whether a fact is shown under the search and "Unanswered only" (GOD-60): it matches, and the filter
+    /// doesn't hide it (<paramref name="hiddenByFilter"/>: answered when the box was ticked, <see cref="AnsweredWhenTicked"/>).</summary>
+    public static bool Shown(SetupField field, string title, string? search, bool hiddenByFilter) =>
+        MatchesText(SearchText(field ?? throw new ArgumentNullException(nameof(field)), title), search) && !hiddenByFilter;
+
+    /// <summary>The facts "Unanswered only" hides: those answered when it was ticked (review round 1 of PR 4). A fact
+    /// answered after stays in place until the box is ticked again, so answering never takes a row away under the
+    /// pointer (the rows below would move up, and a quick second click land on the next fact: RedrawSetup's own
+    /// 2026-11-29 report), and a wrong answer stays in view to correct.</summary>
+    public static IReadOnlySet<Guid> AnsweredWhenTicked(IEnumerable<SetupField> fields, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(draft);
+        return fields.Where(f => Answered(f, draft)).Select(f => f.Mark.Guid).ToHashSet();
+    }
+
+    /// <summary>Whether "Unanswered only" hides a fact: answered when the box was ticked (<paramref name="snapshot"/>, see
+    /// <see cref="AnsweredWhenTicked"/>) and still answered now, so one blank again (Undo changes, a value cleared in
+    /// Project Information) shows again (review round 2 of PR 4); with no snapshot taken, any fact answered.</summary>
+    public static bool HiddenByFilter(SetupField field, SetupDraft draft, IReadOnlySet<Guid>? snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(draft);
+        return Answered(field, draft) && (snapshot is null || snapshot.Contains(field.Mark.Guid));
+    }
+
+    /// <summary>The snapshot less the facts blank now (review round 3 of PR 4): a fact once blank again leaves it for
+    /// good, so answering it again keeps its row in place, until the box is ticked again.</summary>
+    public static IReadOnlySet<Guid> StillAnswered(IReadOnlySet<Guid> snapshot, IEnumerable<SetupField> fields, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(draft);
+        var blank = fields.Where(f => !Answered(f, draft)).Select(f => f.Mark.Guid).ToHashSet();
+        return snapshot.Where(g => !blank.Contains(g)).ToHashSet();
+    }
+
+    /// <summary>What is said in place of a part that states only lines on screen ("None of the others", "Use what the
+    /// model shows") while lines are hidden, by what hides them: the search, "Unanswered only", or both (review round 1
+    /// of PR 4: "Clear the search" was said with no search typed).</summary>
+    public static string HiddenWords(string what, bool searchTyped, bool unansweredOnly) =>
+        searchTyped && unansweredOnly ? $"Clear the search and untick \"{UnansweredOnlyWords}\" to use {what}."
+        : unansweredOnly ? $"Untick \"{UnansweredOnlyWords}\" to use {what}."
+        : $"Clear the search to use {what}.";
+
+    /// <summary>The "Unanswered only" box's words.</summary>
+    public const string UnansweredOnlyWords = "Unanswered only";
+
+    /// <summary>Said when "Unanswered only" hides every fact the search matches.</summary>
+    public const string AllAnsweredWords = "Every fact here is answered.";
+
+    /// <summary>A topic's line while a search or "Unanswered only" hides some of its facts (GOD-60: counts follow what
+    /// is shown): "2 of 5 shown", never the whole topic's count over a part of it.</summary>
+    public static string ShownWords(int shown, int facts) => $"{shown} of {facts} shown";
+
     /// <summary>The search box's hint.</summary>
     public const string SearchHint = "Search the facts";
 

@@ -404,6 +404,38 @@ internal static class Program
                             }
                         });
                     }
+                    // GOD-56, GOD-60 (GOD-126 PR 4): "Unanswered only" ticked, the topics' counts following what is shown;
+                    // Occupant load increased's "What's this?" open, its advice as the checker reads a blank
+                    {
+                        var onlyDraft = Filled(blank, "apartment");
+                        onlyDraft.Choose(Marks.CornerLot, "No");
+                        var onlyScreen = SetupScreen.Build(model, sides, options, onlyDraft);
+                        Step(make(theme, []), "03s_setup_more_facts_unanswered_only_help_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, onlyScreen, onlyDraft, [SetupPages.MoreFactsKey, MoreFactsStep.UnansweredKey, MoreFactsStep.TopicKey(FactTopics.Egress),
+                                                                   MoreFactsStep.TopicKey(FactTopics.Lot), MoreFactsStep.HelpKey(Marks.OccupantLoadIncreased)]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var only = FindAll<CheckBox>(form).SingleOrDefault(c => Equals(c.Tag, MoreFactsStep.UnansweredTag));
+                            Check(only is { IsChecked: true }, "03s: \"Unanswered only\" is ticked");
+                            var rows = FindAll<DockPanel>(form).Where(d => d.IsVisible && Equals(d.Tag, MoreFactsStep.MoreFactTag)).ToList();
+                            var cornerTitle = SetupSteps.Question(onlyScreen.Fields.Single(f => f.Mark == Marks.CornerLot)) ?? "";
+                            Check(rows.Count > 0 && !rows.Any(r => FindAll<TextBlock>(r).Any(t => TextOf(t) == cornerTitle)),
+                                  "03s: the answered corner-lot fact is hidden, the unanswered ones shown");
+                            var counts = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.TopicCountTag)).Select(TextOf).ToList();
+                            Check(counts.Count > 0 && counts.All(c => c.EndsWith(" shown", StringComparison.Ordinal)),
+                                  $"03s: each topic's count follows what is shown ({string.Join(" | ", counts)})");
+                            var help = FindAll<Expander>(form).FirstOrDefault(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.HelpTag));
+                            var said = help is null ? [] : FindAll<TextBlock>(help).Select(TextOf).ToList();
+                            Check(help is { IsExpanded: true } && said.Any(t => t.StartsWith("Answer No if you design to Table 1004.5's count", StringComparison.Ordinal)),
+                                  "03s: Occupant load increased's What's this? says to answer No for Table 1004.5's count");
+                            if (help is not null)
+                            {
+                                var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                                scroll.ScrollToVerticalOffset(Math.Max(0, help.TranslatePoint(new Point(0, 0), form).Y - 200));
+                            }
+                        });
+                    }
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
@@ -2043,7 +2075,7 @@ internal static class Program
                                 Settle(p.View);
                                 Check(!p.ShowsFirstCard && !PhaseAsked(p), "02l: a first check's results open on the list, no phase card (GOD-7)");
                             });
-                            // GOD-21 part 1: the summary a project already set up opens on, one row per step with Edit; the
+                            // GOD-21 part 1: the summary a project already set up opens on, one row per step, the whole row opening it (GOD-57); the
                             // code books row highlighted while a fact deciding them changed since the last check (here the
                             // five chosen and not saved on a project checked before), and Save waits for their Continue
                             var returning = started with { CheckedBefore = true };
@@ -2056,7 +2088,14 @@ internal static class Program
                                 Check(rows.Count(b => Equals(b.Tag, SetupFrame.ConfirmRowTag)) == 1
                                       && System.Windows.Automation.AutomationProperties.GetName(rows.Single(b => Equals(b.Tag, SetupFrame.ConfirmRowTag))).StartsWith(SetupPages.Name(SetupPage.CodeBooks), StringComparison.Ordinal),
                                       "02m: only the code books row is highlighted");
-                                Check(FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, SetupFrame.EditTag)) == SetupPages.Count, "02m: an Edit (or Confirm) per row");
+                                // GOD-57: the whole row opens its step (no Edit or Confirm link); the row to confirm only opens
+                                var opens = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, SetupFrame.OpenRowTag)).ToList();
+                                Check(opens.Count == SetupPages.Count && opens.All(b => b.Content is Border { Tag: var t } && (Equals(t, SetupFrame.SummaryRowTag) || Equals(t, SetupFrame.ConfirmRowTag)))
+                                      && !FindAll<Button>(p.View).Any(b => b.IsVisible && b.Content is TextBlock { Text: "Edit" or "Confirm" }),
+                                      $"02m: each whole row is the button that opens its step, no Edit or Confirm link ({opens.Count})");
+                                // a click on the code books row opens its step, never confirms it
+                                var booksRow = opens.FirstOrDefault(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Open " + SetupPages.Name(SetupPage.CodeBooks), StringComparison.Ordinal));
+                                Check(booksRow is not null && booksRow.Focusable && booksRow.IsTabStop, "02m: the code books row takes the keyboard (Enter or Space opens it)");
                                 var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
                                 Check(save.IsVisible && !save.IsEnabled && (save.Content as string) == PaneWords.ConfirmBooksFirst, $"02m: Save waits for the books ({save.Content})");
                             });
@@ -4719,6 +4758,8 @@ internal static class Program
             Toggles.BothKinds();
             // GOD-208: Setup's own closed dropdowns never answer on a key or a move
             Interaction.ClosedDropdownsNeverAnswer(im, isides, options);
+            // GOD-58: each page opens where it was left
+            Interaction.PageScrollKept(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // GOD-49: a fold inside a topic folds only itself
             Interaction.NestedFoldKeepsTopic(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)

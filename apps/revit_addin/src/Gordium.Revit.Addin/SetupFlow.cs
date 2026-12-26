@@ -632,7 +632,7 @@ internal static class SetupRun
             ShowTab(tab);
             Redraw();
         },
-        // a screen of the flow (GOD-21): Back, Continue, a progress bar part, the summary's Edit; nothing written
+        // a screen of the flow (GOD-21): Back, Continue, a progress bar part, a summary row; nothing written
         Page = (page, fromSummary) =>
         {
             SetupPages.Show(Open, page, fromSummary);
