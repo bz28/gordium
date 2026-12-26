@@ -412,7 +412,7 @@ public static class Marks
         "finished ground (“Gordium: Toposolid is finished ground” Yes, or the phases show it; else the check is refused, " +
         "naming the markers). No: they are the existing ground, and " +
         "building height and the zoning story count (“Gordium: Stories”, typed or not) need review until the finished ground is given (“Finished spot grades”). Blank: not stated, and " +
-        "the same need review. Either way, a count typed in “Gordium: Stories above grade plane” still stands for the State's codes. Not read with “Finished spot grades”.");
+        "those need review too. Whatever the answer, a count typed in “Gordium: Stories above grade plane” still stands for the State's codes. Not read with “Finished spot grades”.");
 
     /// <summary>The number of stories the architect states for the whole building (<c>facts.stories</c>): optional,
     /// never required, a whole number 1 or more, sent as the architect's statement. The measuring keeps it only within

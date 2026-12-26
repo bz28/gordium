@@ -100,12 +100,16 @@ public static class SpotGrades
         // stated No, it is the existing ground; not stated, the ground as it is
         var finished = kind == SpotKind.Finished || plainFinished == true;
         var said = finished
-            ? n == 0 ? "None placed yet: " + Waits + " until they surround the building" + Stands : $"{N(n)} placed"
+            ? n == 0 ? "None placed yet: " + Waits + " until they surround the building" : $"{N(n)} placed"
             : (n == 0 ? "None placed yet" : $"{N(n)} placed") + (plainFinished == false ? ExistingNote : PlainNote);
         // round 6: the plain set stated finished is read only where the Toposolid under it is read as finished
         // (SiteReader.MarkerHeights, GroundReader.FinishedAt), which the form can say only of the mark, not the phases
         if (kind == SpotKind.Plain && plainFinished == true && toposolidFinished != true)
             said += toposolidFinished == false ? ToposolidNoNote : ToposolidNote;
+        // the State's count after everything said of the ground, never before the Toposolid's note (round 2: it would
+        // read as if the State's count waited on the Toposolid)
+        if (finished && n == 0)
+            said += Stands;
         var m = counts.Of(other);
         return m == 0 ? said : $"{said}. {N(m)} {Noun(other, m)} also placed, not read with {GroundWord(kind)}";
     }
@@ -146,14 +150,14 @@ public static class SpotGrades
                                        " until the finished ground is given (\"Finished spot grades\")" + Stands;
 
     /// <summary>What waits on the finished ground (GOD-260, verified in the code): building height, and the zoning
-    /// story count "Gordium: Stories", typed or not (places/ithaca_city/measure.py: _stories_whole returns missing on
+    /// story count "Gordium: Stories" (the form's "Stories"), typed or not (places/ithaca_city/measure.py: _stories_whole returns missing on
     /// no grade before it reads a typed count; ground_not_finished replaces a typed value). Never the State's count:
     /// "Gordium: Stories above grade plane" is taken as stated (code_scope.stories_bound) for which code governs and
     /// its story limits, so <see cref="Stands"/> says so.</summary>
-    public const string Waits = "building height and the zoning story count (\"Gordium: Stories\", typed or not) need review";
+    public const string Waits = "building height and the zoning story count (\"Stories\", typed or not) need review";
 
     /// <summary>What still stands without the finished ground (<see cref="Waits"/>).</summary>
-    public const string Stands = ". A count typed in \"Gordium: Stories above grade plane\" still stands for the State's codes";
+    public const string Stands = ". A count typed in \"Stories above grade plane\" still stands for the State's codes";
 
     /// <summary>The Toposolid mark's question as the form shows it (its field's label).</summary>
     public const string ToposolidQuestion = "Toposolid is finished ground";
