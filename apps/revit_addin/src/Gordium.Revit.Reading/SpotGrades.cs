@@ -125,9 +125,14 @@ public static class SpotGrades
         return new SpotCounts(plain, finished);
     }
 
-    /// <summary>What the plain set's row adds: what spot grades are, and that height and stories stay to review.</summary>
+    /// <summary>What the plain set's row adds: what spot grades are, that height and stories stay to review, and the way
+    /// on for every lot: the answer Yes, or finished spot grades on the finished ground, the regraded ground or, where
+    /// nothing changes it, the ground as it is (§325-3B "GRADE, FINISHED": "the natural surface of the ground or the
+    /// surface of the ground after completion of any change in contour"; GOD-241's skeptic: "where the ground will be
+    /// graded" left a lot not being regraded no way on).</summary>
     public const string PlainNote = ": the ground as it is, so height and stories need review until you answer \"" +
-                                    FinishedQuestion + "\" Yes, or choose \"Finished spot grades\" and place those";
+                                    FinishedQuestion + "\" Yes, or choose \"Finished spot grades\" and place those on " +
+                                    "the finished ground (as it will be after any regrading, or as it is where nothing changes)";
 
     /// <summary>What the plain set's row adds where they are stated not finished (No): the existing ground.</summary>
     public const string ExistingNote = ": the existing ground (\"" + FinishedQuestion + "\" is No), so height and " +
