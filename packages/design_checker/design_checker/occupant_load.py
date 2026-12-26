@@ -53,6 +53,7 @@ import math
 import re
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
+from design_checker.outline_areas import MANY_OUTSIDE, ONE_OUTSIDE, named   # one naming of the rooms outside (GOD-173)
 from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED, STORIES_FLOOR_UNREAD, \
     STORIES_PENTHOUSE, STORIES_SHORT, UNLISTED_LEVEL, WAY_IN_BELOW, WAY_IN_GROUND_REFUSED, WAY_IN_UNPROVEN
 from model_measurement.routes.floor import function_of
@@ -155,13 +156,13 @@ STORY_EMPTY = "no indoor room is drawn on the story, so no occupant load of its 
 GROSS_NOT_MEASURED = "the story's gross floor area isn't measured, so the gross-function rooms' share of it can't be"
 # GOD-172: a room the story's inner outline doesn't hold isn't in its gross floor area, so the area left outside every
 # room reads too small (a door's most, and the gross rooms' share, would undercount): neither is worked out
-ROOMS_OUTSIDE_WORDS = ("{names} {lie} partly or wholly outside the story's inner outline (its exterior walls' inside "
-                       "faces), so the story's gross floor area doesn't take {them} in and the gross-function rooms' "
+ROOMS_OUTSIDE_WORDS = ("{who} ({names}) {lie} partly or wholly outside the story's inner outline (its exterior walls' "
+                       "inside faces), so the story's gross floor area doesn't take {them} in and the gross-function rooms' "
                        "share of it can't be worked out")
 # the same where no room on the story has a gross factor (classrooms: net): what isn't worked out is the reading of the
 # whole floor at 1004.5.1's 7 sq ft per occupant, from that area (#629's review round 1)
-ROOMS_OUTSIDE_NET_WORDS = ("{names} {lie} partly or wholly outside the story's inner outline (its exterior walls' inside "
-                           "faces), so the story's gross floor area doesn't take {them} in and the whole floor's "
+ROOMS_OUTSIDE_NET_WORDS = ("{who} ({names}) {lie} partly or wholly outside the story's inner outline (its exterior "
+                           "walls' inside faces), so the story's gross floor area doesn't take {them} in and the whole floor's "
                            "reading at one occupant per 7 sq ft (1004.5.1's increase, where it isn't ruled out) can't "
                            "be worked out from it")
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
@@ -745,11 +746,10 @@ def _outside_words(outside, net_only: bool = False) -> str:
         return outside + (", so the whole floor's reading at one occupant per 7 sq ft (1004.5.1) can't be worked out"
                           if net_only else
                           ", so the gross-function rooms' share of the story's gross floor area can't be worked out")
-    names = list(outside)
-    said = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
-    many = len(names) > 1
+    said, many = named(outside), len(outside) > 1
     words = ROOMS_OUTSIDE_NET_WORDS if net_only else ROOMS_OUTSIDE_WORDS
-    return words.format(names=said, lie="lie" if many else "lies", them="them" if many else "it")
+    return words.format(names=said, who=MANY_OUTSIDE if many else ONE_OUTSIDE, lie="lie" if many else "lies",
+                        them="them" if many else "it")
 
 
 def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building, why_of, gross_share,

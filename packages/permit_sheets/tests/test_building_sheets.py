@@ -702,6 +702,43 @@ def test_g001_gives_the_construction_type_only_as_stated_and_one_of_602s(kind, s
     assert ("Construction type", shown, status) in rows
 
 
+def test_g001_says_why_a_storys_gross_floor_area_isnt_measured():
+    """GOD-173: a story whose gross floor area the check withholds (a room outside its outline) is said not measured
+    with the check's own reason, naming the room, and NEEDS REVIEW; the stories measured keep their figures. Stories
+    not measured for one reason are named together, the reason said once (Europa: none of its six has an outline)."""
+    g = got(FOUR)
+    stories = [s for s in g["measured"]["parts"]["story"] if isinstance(s, dict)]
+    first = stories[0]
+    why = "a room or enclosed space (Apartment North L1) lies partly or wholly outside the story's inner outline"
+    first["measures"].pop("story_gross_floor_area")
+    first.setdefault("not_measured", {})["story_gross_floor_area"] = why
+    rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
+    label, value, status = next(r for r in rows if r[0] == "Gross floor area")
+    said = value.split("; ")
+    assert said[0] == f"{first.get('name')} not measured ({why})" and status == building.NR, value
+    assert len(said) == len(stories) and all(x.startswith(f"{s.get('name')} ") and x.endswith("(measured)")
+                                             for x, s in zip(said[1:], stories[1:])), value
+    for s in stories:
+        s["measures"].pop("story_gross_floor_area", None)
+        s.setdefault("not_measured", {})["story_gross_floor_area"] = why
+    rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
+    value = next(r for r in rows if r[0] == "Gross floor area")[1]
+    assert value == ", ".join(s.get("name") for s in stories) + f" not measured ({why})", value
+
+
+def test_g001_reads_a_withheld_gross_floor_area_for_the_increase_note():
+    """GOD-173 review round 2: where the check withholds a story's gross floor area from the rules, the occupant loads
+    were still worked from it, so G-001's note that the upper load is 1004.5.1's 7 sq ft reads it from the check's
+    `more` (outline_areas.WITHHELD); a measured one still comes first."""
+    from design_checker import outline_areas
+    assert building._gross({"measures": {}, "more": {outline_areas.WITHHELD: {"story_gross_floor_area": 1800.0}}}) == 1800.0
+    assert building._gross({"measures": {"story_gross_floor_area": 900.0},
+                            "more": {outline_areas.WITHHELD: {"story_gross_floor_area": 1800.0}}}) == 900.0
+    assert building._gross({"measures": {}, "more": {}}) is None
+    assert building._increased(1800.0 / 7, building._gross(
+        {"measures": {}, "more": {outline_areas.WITHHELD: {"story_gross_floor_area": 1800.0}}}))
+
+
 def test_a_sampled_common_path_is_shown_only_where_the_rules_read_it_as_at_most():
     """GOD-152: "at most X (sampled Y)" where a ceiling is sent; "Y sampled, not proved" where none is; and nothing
     where the figure was withheld for another reason (exits joined, merging below, untraced: its figure is wrong),
@@ -847,6 +884,30 @@ def test_a_discharging_exit_among_the_passers_is_not_who_differs():
     more[occupant_load.PASSED_OWN]["who"] = True
     building._passed_own(r, more)
     assert "every room whose way out may" in r["footnote"]
+
+
+@pytest.mark.parametrize("outside, names", [(["k2"], "(k2)"), (["k2", "k3", "k4", "k5"], "(k2, k3, k4 and 1 more)")])
+def test_the_sheet_names_the_rooms_outside_the_outline_as_the_checks_reason_does(outside, names):
+    """GOD-173: where no load is worked out because rooms lie outside the story's inner outline, the check's reason
+    names them in brackets ("a room or enclosed space (k2) lies ..."). That bracket is no aside: the sheet's note
+    keeps it, so it says which room to fix, while the reason's asides ("(its exterior walls' inside faces)") still go."""
+    why = occupant_load._outside_words(outside)
+    r = building.room_load(_space(not_measured={"space_occupant_load": why}))
+    assert r["load"] is None and r["status"] == present.REVIEW
+    assert names in r["note"], r["note"]
+    assert "inside faces" not in r["note"], r["note"]
+    assert building._plain(f"x (an aside) and {why}").startswith("x and " + (
+        "a room or enclosed space" if len(outside) == 1 else "rooms or enclosed spaces") + f" {names} ")
+
+
+def test_a_room_outside_the_outline_named_with_brackets_of_its_own_keeps_its_whole_name():
+    """The Revit reader names a space with no Room by its level, size and place in brackets; the sheet keeps that
+    whole name, never a cut one (review of #634's sheet note), and the reason's asides still go."""
+    name = "An enclosed area on L1 has no Room (12.0 sq ft, around x 1, y 2)"
+    why = occupant_load._outside_words([name, "Kitchen (k2)"])
+    note = building._plain(why)
+    assert f"rooms or enclosed spaces ({name}, Kitchen (k2)) lie" in note, note
+    assert "inside faces" not in note, note
 
 
 def test_an_overruled_rows_formula_limit_is_never_printed():

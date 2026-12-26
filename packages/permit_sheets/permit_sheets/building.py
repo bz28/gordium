@@ -20,6 +20,7 @@ import re
 from collections import Counter
 
 from design_checker import code_scope, egress, occupant_load, present
+from design_checker.outline_areas import MANY_OUTSIDE, ONE_OUTSIDE, WITHHELD
 from model_measurement.routes.floor import function_of
 from rule_format import formula, parts as part_rules
 from rule_format.rulebook import REPO, _kinds, load
@@ -154,13 +155,21 @@ def project_data(got: dict, project: dict, schedule: tuple[bool, str]) -> list[t
     out.append(("Stories", f"{len(stories)} read as stories by the check: " + ", ".join(s.get("name") or s["id"]
                                                                                        for s in stories)
                 if stories else "no story read", None if stories else NR))
-    areas = []
-    for s in stories:
+    areas, unmeasured = [], {}       # the stories not measured, together by the check's reason (GOD-173: a room
+    for s in stories:                # outside the outline; most often one reason for every story), each said once
         a = (s.get("measures") or {}).get("story_gross_floor_area")
-        areas.append(f"{s.get('name')} {words.area(a, 'up')} (measured)" if type(a) in (int, float)
-                     else f"{s.get('name')} not measured")
+        if type(a) in (int, float):
+            areas.append(f"{s.get('name')} {words.area(a, 'up')} (measured)")
+            continue
+        why = (s.get("not_measured") or {}).get("story_gross_floor_area") or ""
+        if why not in unmeasured:
+            unmeasured[why] = []
+            areas.append((why,))     # its place, filled below
+        unmeasured[why].append(s.get("name") or s["id"])
+    areas = [f"{', '.join(unmeasured[a[0]])} not measured" + (f" ({a[0]})" if a[0] else "") if isinstance(a, tuple)
+             else a for a in areas]
     if areas:
-        out.append(("Gross floor area", "; ".join(areas), None if all("measured)" in a for a in areas) else NR))
+        out.append(("Gross floor area", "; ".join(areas), NR if unmeasured else None))
     wanted, why = schedule
     out.append(("Sheets", "G-001 code analysis; LS-101 life-safety plans" + ("; A-601 escape-window schedule" if wanted
                                                                          else f". No A-601 escape-window schedule: {why}"),
@@ -213,6 +222,14 @@ INCREASED_OWN = ("{low} by Table 1004.5 from the room's own area ({area} / {fact
                  "where the design takes no increase, mark Gordium: Occupant load increased: No; its own load is then "
                  "at least {low}, and anyone whose way out passes through it would add (1004.2)")
 SEVEN = "at 1 per 7 sq ft"
+
+
+def _gross(story: dict):
+    """The story's gross floor area the occupant loads were worked from: its measure, or the outline's figure the check
+    withheld from the rules (outline_areas.WITHHELD, GOD-173: a room outside the outline or not read), which the
+    loads still read."""
+    got = (story.get("measures") or {}).get("story_gross_floor_area")
+    return got if got is not None else ((story.get("more") or {}).get(WITHHELD) or {}).get("story_gross_floor_area")
 
 
 def _increased(hi_value: float, area) -> bool:
@@ -329,9 +346,22 @@ def _passed_own(r: dict, more: dict) -> None:
     r["seven"] = False                   # (the load is a sum: 1004.5.1's marker is said in the words, never on the sum)
 
 
+# a bracket that names the rooms a reason is about, never an aside: the rooms outside a story's outline (GOD-173,
+# outline_areas: "a room or enclosed space (k2) lies ..."), kept so the sheet names them as the check does
+NAMING = (ONE_OUTSIDE, MANY_OUTSIDE)
+
+
 def _plain(why: str) -> str:
-    """The check's reason with its asides in brackets taken out, so its one line says why (never cut mid-aside)."""
-    return re.sub(r" \([^()]*\)", "", " ".join(str(why or "").split()))
+    """The check's reason with its asides in brackets taken out, so its one line says why (never cut mid-aside). A
+    bracket naming the rooms it is about (NAMING) is no aside and stays whole, the brackets in a room's own name too
+    (the Revit reader's "An enclosed area on L1 has no Room (12.0 sq ft, ...)": review of #634's sheet note)."""
+    text = " ".join(str(why or "").split())
+    kept = re.compile("(?:" + "|".join(map(re.escape, NAMING)) + r") \((?:[^()]|\([^()]*\))*\)")
+    out, at = [], 0
+    for m in kept.finditer(text):
+        out += [re.sub(r" \([^()]*\)", "", text[at:m.start()]), m.group(0)]
+        at = m.end()
+    return "".join(out + [re.sub(r" \([^()]*\)", "", text[at:])])
 
 
 def load_words(r: dict) -> str:
@@ -394,7 +424,7 @@ def occupant_loads(got: dict) -> list[dict]:
                     (STORY_READ if read else "") + ")"
             else:
                 two = len(readings) > 1 and min(readings) != max(readings)
-                seven = two and _increased(max(readings), (s.get("measures") or {}).get("story_gross_floor_area"))
+                seven = two and _increased(max(readings), _gross(s))
                 words_ = str(total) + (STORY_READ if read else "") + (
                                        f" (the higher of the check's two readings, {persons(min(readings))} and "
                                        f"{own}" + (": one occupant per 7 sq ft, 1004.5.1's increased load, which "

@@ -56,431 +56,432 @@
 <text x="71" y="202.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Stories</text>
 <text x="163.6" y="202.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">6 read as stories by the check: Basement Floor, 1st floor, Kitchen Crawl Space, banquet, 2nd Floor, 3rd Floor</text>
 <text x="534" y="202.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Gross floor area</text>
-<polygon points="623.6,194.1 994,194.1 994,215.1 623.6,215.1" fill="#fff1d6"/>
-<text x="626.6" y="202.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Basement Floor not measured; 1st floor not measured; Kitchen Crawl Space not measured; banquet not measured;</text>
-<text x="626.6" y="211.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">2nd Floor not measured; 3rd Floor not measured</text>
-<line x1="68" y1="215.1" x2="994" y2="215.1" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="160.6" y1="194.1" x2="160.6" y2="215.1" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="531" y1="194.1" x2="531" y2="215.1" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="623.6" y1="194.1" x2="623.6" y2="215.1" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="194.1" x2="68" y2="215.1" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="194.1" x2="994" y2="215.1" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="223.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Sheets</text>
-<text x="163.6" y="223.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">G-001 code analysis; LS-101 life-safety plans. No A-601 escape-window schedule: every Room says it is not a sleeping room,</text>
-<text x="163.6" y="232.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">and the groups stated (A-2, F-1, S-2) hold no sleeping rooms or dwellings; 5 enclosed area groups with no Room may still hold</text>
-<text x="163.6" y="240.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">one: their escape-opening rows (1031) are in the summary below, NEEDS REVIEW</text>
-<text x="534" y="223.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<text x="626.6" y="223.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<line x1="68" y1="244.6" x2="994" y2="244.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="160.6" y1="215.1" x2="160.6" y2="244.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="531" y1="215.1" x2="531" y2="244.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="623.6" y1="215.1" x2="623.6" y2="244.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="215.1" x2="68" y2="244.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="215.1" x2="994" y2="244.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="68" y1="244.6" x2="994" y2="244.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="68" y="264.6" font-size="9" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">B  OCCUPANT LOAD BY ROOM (BCNYS 1004.5, TABLE 1004.5)</text>
-<polygon points="68,270.6 994,270.6 994,292.6 68,292.6" fill="#e6e6e6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="279.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Room</text>
-<text x="208.52" y="279.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Area (as measured)</text>
-<text x="272.7" y="279.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Function (Table 1004.5)</text>
-<text x="446.9" y="279.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Factor (sq ft per</text>
-<text x="446.9" y="287.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">occupant)</text>
-<text x="506.5" y="279.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Occupant load (persons,</text>
-<text x="506.5" y="287.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">rounded up)</text>
-<text x="598.18" y="279.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Note</text>
-<polygon points="68,292.6 994,292.6 994,306.6 68,306.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="301.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Basement Floor · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 340)</text>
-<text x="71" y="314.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unexcavated (24)</text>
-<text x="208.52" y="314.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1,623.62 sq ft</text>
-<text x="272.7" y="314.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="314.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,306.6 595.18,306.6 595.18,326.6 503.5,326.6" fill="#fff1d6"/>
-<text x="506.5" y="314.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="314.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="322.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 162)</text>
-<line x1="68" y1="326.6" x2="994" y2="326.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="306.6" x2="205.52" y2="326.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="306.6" x2="269.7" y2="326.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="306.6" x2="443.9" y2="326.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="306.6" x2="503.5" y2="326.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="306.6" x2="595.18" y2="326.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="306.6" x2="68" y2="326.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="306.6" x2="994" y2="326.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="334.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unexcavated (25)</text>
-<text x="208.52" y="334.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="272.7" y="334.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="334.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,326.6 595.18,326.6 595.18,346.6 503.5,346.6" fill="#fff1d6"/>
-<text x="506.5" y="334.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="334.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="342.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 163)</text>
-<line x1="68" y1="346.6" x2="994" y2="346.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="326.6" x2="205.52" y2="346.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="326.6" x2="269.7" y2="346.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="326.6" x2="443.9" y2="346.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="326.6" x2="503.5" y2="346.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="326.6" x2="595.18" y2="346.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="326.6" x2="68" y2="346.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="326.6" x2="994" y2="346.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="354.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Existing Basement (26)</text>
-<text x="208.52" y="354.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="272.7" y="354.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
-<text x="446.9" y="354.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
-<polygon points="503.5,346.6 595.18,346.6 595.18,366.6 503.5,366.6" fill="#fff1d6"/>
-<text x="506.5" y="354.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="354.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">the room's floor area isn't measured: the room Existing Basement gives no outline its floor area can be measured from, so its floor area isn't</text>
-<text x="598.18" y="362.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured</text>
-<line x1="68" y1="366.6" x2="994" y2="366.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="346.6" x2="205.52" y2="366.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="346.6" x2="269.7" y2="366.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="346.6" x2="443.9" y2="366.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="346.6" x2="503.5" y2="366.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="346.6" x2="595.18" y2="366.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="346.6" x2="68" y2="366.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="346.6" x2="994" y2="366.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="374.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unexcavated (27)</text>
-<text x="208.52" y="374.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="272.7" y="374.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="374.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,366.6 595.18,366.6 595.18,386.6 503.5,386.6" fill="#fff1d6"/>
-<text x="506.5" y="374.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="374.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="382.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 165)</text>
-<line x1="68" y1="386.6" x2="994" y2="386.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="366.6" x2="205.52" y2="386.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="366.6" x2="269.7" y2="386.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="366.6" x2="443.9" y2="386.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="366.6" x2="503.5" y2="386.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="366.6" x2="595.18" y2="386.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="366.6" x2="68" y2="386.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="366.6" x2="994" y2="386.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="394.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5 enclosed areas with no Room on Basement</text>
-<text x="71" y="402.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Floor</text>
-<text x="208.52" y="394.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="272.7" y="394.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="394.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,386.6 595.18,386.6 595.18,406.6 503.5,406.6" fill="#fff1d6"/>
-<text x="506.5" y="394.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="394.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">the room's floor area isn't measured</text>
-<line x1="68" y1="406.6" x2="994" y2="406.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="386.6" x2="205.52" y2="406.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="386.6" x2="269.7" y2="406.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="386.6" x2="443.9" y2="406.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="386.6" x2="503.5" y2="406.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="386.6" x2="595.18" y2="406.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="386.6" x2="68" y2="406.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="386.6" x2="994" y2="406.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<polygon points="68,406.6 994,406.6 994,420.6 68,420.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="415.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">1st floor · story occupant load at least 153: NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 338)</text>
-<text x="71" y="428.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Vegetables (12)</text>
-<text x="208.52" y="428.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">93.74 sq ft</text>
-<text x="272.7" y="428.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
-<text x="446.9" y="428.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
-<polygon points="503.5,420.6 595.18,420.6 595.18,432.6 503.5,432.6" fill="#fff1d6"/>
-<text x="506.5" y="428.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
-<text x="598.18" y="428.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="432.6" x2="994" y2="432.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="420.6" x2="205.52" y2="432.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="420.6" x2="269.7" y2="432.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="420.6" x2="443.9" y2="432.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="420.6" x2="503.5" y2="432.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="420.6" x2="595.18" y2="432.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="420.6" x2="68" y2="432.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="420.6" x2="994" y2="432.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="440.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Meat (13)</text>
-<text x="208.52" y="440.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">93.74 sq ft</text>
-<text x="272.7" y="440.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
-<text x="446.9" y="440.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
-<polygon points="503.5,432.6 595.18,432.6 595.18,444.6 503.5,444.6" fill="#fff1d6"/>
-<text x="506.5" y="440.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
-<text x="598.18" y="440.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="444.6" x2="994" y2="444.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="432.6" x2="205.52" y2="444.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="432.6" x2="269.7" y2="444.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="432.6" x2="443.9" y2="444.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="432.6" x2="503.5" y2="444.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="432.6" x2="595.18" y2="444.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="432.6" x2="68" y2="444.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="432.6" x2="994" y2="444.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="452.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Cold Cuts (14)</text>
-<text x="208.52" y="452.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">94.87 sq ft</text>
-<text x="272.7" y="452.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
-<text x="446.9" y="452.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
-<polygon points="503.5,444.6 595.18,444.6 595.18,456.6 503.5,456.6" fill="#fff1d6"/>
-<text x="506.5" y="452.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
-<text x="598.18" y="452.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="456.6" x2="994" y2="456.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="444.6" x2="205.52" y2="456.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="444.6" x2="269.7" y2="456.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="444.6" x2="443.9" y2="456.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="444.6" x2="503.5" y2="456.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="444.6" x2="595.18" y2="456.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="444.6" x2="68" y2="456.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="444.6" x2="994" y2="456.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="464.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Men (16)</text>
-<text x="208.52" y="464.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">81.18 sq ft</text>
-<text x="272.7" y="464.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="464.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,456.6 595.18,456.6 595.18,468.6 503.5,468.6" fill="#fff1d6"/>
-<text x="506.5" y="464.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">0 own: NEEDS REVIEW</text>
-<text x="598.18" y="464.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
-<line x1="68" y1="468.6" x2="994" y2="468.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="456.6" x2="205.52" y2="468.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="456.6" x2="269.7" y2="468.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="456.6" x2="443.9" y2="468.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="456.6" x2="503.5" y2="468.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="456.6" x2="595.18" y2="468.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="456.6" x2="68" y2="468.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="456.6" x2="994" y2="468.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="476.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Women (17)</text>
-<text x="208.52" y="476.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">110.82 sq ft</text>
-<text x="272.7" y="476.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="476.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,468.6 595.18,468.6 595.18,480.6 503.5,480.6" fill="#fff1d6"/>
-<text x="506.5" y="476.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">0 own: NEEDS REVIEW</text>
-<text x="598.18" y="476.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
-<line x1="68" y1="480.6" x2="994" y2="480.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="468.6" x2="205.52" y2="480.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="468.6" x2="269.7" y2="480.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="468.6" x2="443.9" y2="480.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="468.6" x2="503.5" y2="480.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="468.6" x2="595.18" y2="480.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="468.6" x2="68" y2="480.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="468.6" x2="994" y2="480.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="488.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Bar (18)</text>
-<text x="208.52" y="488.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">451.07 sq ft</text>
-<text x="272.7" y="488.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Standing space (stated)</text>
-<text x="446.9" y="488.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5 net</text>
-<polygon points="503.5,480.6 595.18,480.6 595.18,492.6 503.5,492.6" fill="#fff1d6"/>
-<text x="506.5" y="488.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">91 own: NEEDS REVIEW</text>
-<text x="598.18" y="488.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
-<line x1="68" y1="492.6" x2="994" y2="492.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="480.6" x2="205.52" y2="492.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="480.6" x2="269.7" y2="492.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="480.6" x2="443.9" y2="492.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="480.6" x2="503.5" y2="492.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="480.6" x2="595.18" y2="492.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="480.6" x2="68" y2="492.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="480.6" x2="994" y2="492.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="500.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Closet (36)</text>
-<text x="208.52" y="500.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">20.76 sq ft</text>
-<text x="272.7" y="500.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="500.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,492.6 595.18,492.6 595.18,504.6 503.5,504.6" fill="#fff1d6"/>
-<text x="506.5" y="500.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">0 own: NEEDS REVIEW</text>
-<text x="598.18" y="500.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
-<line x1="68" y1="504.6" x2="994" y2="504.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="492.6" x2="205.52" y2="504.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="492.6" x2="269.7" y2="504.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="492.6" x2="443.9" y2="504.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="492.6" x2="503.5" y2="504.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="492.6" x2="595.18" y2="504.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="492.6" x2="68" y2="504.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="492.6" x2="994" y2="504.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="512.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Stairway (37)</text>
-<text x="208.52" y="512.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">75.6 sq ft</text>
-<text x="272.7" y="512.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="512.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,504.6 595.18,504.6 595.18,524.6 503.5,524.6" fill="#fff1d6"/>
-<text x="506.5" y="512.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="512.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="520.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 150)</text>
-<line x1="68" y1="524.6" x2="994" y2="524.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="504.6" x2="205.52" y2="524.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="504.6" x2="269.7" y2="524.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="504.6" x2="443.9" y2="524.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="504.6" x2="503.5" y2="524.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="504.6" x2="595.18" y2="524.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="504.6" x2="68" y2="524.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="504.6" x2="994" y2="524.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="532.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Commercial Kitchen (7)</text>
-<text x="208.52" y="532.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">591.19 sq ft</text>
-<text x="272.7" y="532.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Kitchens, commercial (stated)</text>
-<text x="446.9" y="532.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">200 gross</text>
-<polygon points="503.5,524.6 595.18,524.6 595.18,536.6 503.5,536.6" fill="#fff1d6"/>
-<text x="506.5" y="532.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 3: NEEDS REVIEW</text>
-<text x="598.18" y="532.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 3 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="536.6" x2="994" y2="536.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="524.6" x2="205.52" y2="536.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="524.6" x2="269.7" y2="536.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="524.6" x2="443.9" y2="536.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="524.6" x2="503.5" y2="536.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="524.6" x2="595.18" y2="536.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="524.6" x2="68" y2="536.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="524.6" x2="994" y2="536.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="544.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Dry Storage (8)</text>
-<text x="208.52" y="544.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">60.67 sq ft</text>
-<text x="272.7" y="544.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
-<text x="446.9" y="544.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
-<polygon points="503.5,536.6 595.18,536.6 595.18,548.6 503.5,548.6" fill="#fff1d6"/>
-<text x="506.5" y="544.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
-<text x="598.18" y="544.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="548.6" x2="994" y2="548.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="536.6" x2="205.52" y2="548.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="536.6" x2="269.7" y2="548.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="536.6" x2="443.9" y2="548.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="536.6" x2="503.5" y2="548.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="536.6" x2="595.18" y2="548.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="536.6" x2="68" y2="548.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="536.6" x2="994" y2="548.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="556.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Employee (9)</text>
-<text x="208.52" y="556.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">22.05 sq ft</text>
-<text x="272.7" y="556.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Business areas (stated)</text>
-<text x="446.9" y="556.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">150 gross</text>
-<polygon points="503.5,548.6 595.18,548.6 595.18,560.6 503.5,560.6" fill="#fff1d6"/>
-<text x="506.5" y="556.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
-<text x="598.18" y="556.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="560.6" x2="994" y2="560.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="548.6" x2="205.52" y2="560.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="548.6" x2="269.7" y2="560.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="548.6" x2="443.9" y2="560.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="548.6" x2="503.5" y2="560.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="548.6" x2="595.18" y2="560.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="548.6" x2="68" y2="560.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="548.6" x2="994" y2="560.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="568.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Dining (19)</text>
-<text x="208.52" y="568.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">340.28 sq ft</text>
-<text x="272.7" y="568.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unconcentrated (tables and chairs) (stated)</text>
-<text x="446.9" y="568.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">15 net</text>
-<polygon points="503.5,560.6 595.18,560.6 595.18,580.6 503.5,580.6" fill="#fff1d6"/>
-<text x="506.5" y="568.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">49 at 1 per 7 sq ft own:</text>
-<text x="506.5" y="576.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW (1)</text>
-<text x="598.18" y="568.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
-<line x1="68" y1="580.6" x2="994" y2="580.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="560.6" x2="205.52" y2="580.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="560.6" x2="269.7" y2="580.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="560.6" x2="443.9" y2="580.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="560.6" x2="503.5" y2="580.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="560.6" x2="595.18" y2="580.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="560.6" x2="68" y2="580.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="560.6" x2="994" y2="580.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="588.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Mercantile Storage (28)</text>
-<text x="208.52" y="588.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">91.62 sq ft</text>
-<text x="272.7" y="588.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Storage, stock, shipping areas (stated)</text>
-<text x="446.9" y="588.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
-<polygon points="503.5,580.6 595.18,580.6 595.18,592.6 503.5,592.6" fill="#fff1d6"/>
-<text x="506.5" y="588.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
-<text x="598.18" y="588.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="592.6" x2="994" y2="592.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="580.6" x2="205.52" y2="592.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="580.6" x2="269.7" y2="592.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="580.6" x2="443.9" y2="592.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="580.6" x2="503.5" y2="592.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="580.6" x2="595.18" y2="592.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="580.6" x2="68" y2="592.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="580.6" x2="994" y2="592.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="600.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Mercantile Showroom (29)</text>
-<text x="208.52" y="600.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">326.98 sq ft</text>
-<text x="272.7" y="600.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Mercantile (stated)</text>
-<text x="446.9" y="600.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">60 gross</text>
-<polygon points="503.5,592.6 595.18,592.6 595.18,604.6 503.5,604.6" fill="#fff1d6"/>
-<text x="506.5" y="600.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 6: NEEDS REVIEW</text>
-<text x="598.18" y="600.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 6 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="604.6" x2="994" y2="604.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="592.6" x2="205.52" y2="604.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="592.6" x2="269.7" y2="604.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="592.6" x2="443.9" y2="604.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="592.6" x2="503.5" y2="604.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="592.6" x2="595.18" y2="604.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="592.6" x2="68" y2="604.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="592.6" x2="994" y2="604.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="612.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Furnace (30)</text>
-<text x="208.52" y="612.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">8.5 sq ft</text>
-<text x="272.7" y="612.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
-<text x="446.9" y="612.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
-<polygon points="503.5,604.6 595.18,604.6 595.18,616.6 503.5,616.6" fill="#fff1d6"/>
-<text x="506.5" y="612.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
-<text x="598.18" y="612.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
-<line x1="68" y1="616.6" x2="994" y2="616.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="604.6" x2="205.52" y2="616.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="604.6" x2="269.7" y2="616.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="604.6" x2="443.9" y2="616.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="604.6" x2="503.5" y2="616.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="604.6" x2="595.18" y2="616.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="604.6" x2="68" y2="616.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="604.6" x2="994" y2="616.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="624.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">New Dining (11)</text>
-<text x="208.52" y="624.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">330.31 sq ft</text>
-<text x="272.7" y="624.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unconcentrated (tables and chairs) (stated)</text>
-<text x="446.9" y="624.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">15 net</text>
-<polygon points="503.5,616.6 595.18,616.6 595.18,636.6 503.5,636.6" fill="#fff1d6"/>
-<text x="506.5" y="624.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">48 at 1 per 7 sq ft own:</text>
-<text x="506.5" y="632.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW (2)</text>
-<text x="598.18" y="624.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
-<line x1="68" y1="636.6" x2="994" y2="636.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="616.6" x2="205.52" y2="636.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="616.6" x2="269.7" y2="636.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="616.6" x2="443.9" y2="636.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="616.6" x2="503.5" y2="636.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="616.6" x2="595.18" y2="636.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="616.6" x2="68" y2="636.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="616.6" x2="994" y2="636.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="644.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Vestibule (35)</text>
-<text x="208.52" y="644.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">39.27 sq ft</text>
-<text x="272.7" y="644.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="644.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,636.6 595.18,636.6 595.18,656.6 503.5,656.6" fill="#fff1d6"/>
-<text x="506.5" y="644.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="644.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="652.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 159)</text>
-<line x1="68" y1="656.6" x2="994" y2="656.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="636.6" x2="205.52" y2="656.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="636.6" x2="269.7" y2="656.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="636.6" x2="443.9" y2="656.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="636.6" x2="503.5" y2="656.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="636.6" x2="595.18" y2="656.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="636.6" x2="68" y2="656.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="636.6" x2="994" y2="656.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="664.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">7 enclosed areas with no Room on 1st floor</text>
-<text x="208.52" y="664.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="272.7" y="664.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="664.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,656.6 595.18,656.6 595.18,668.6 503.5,668.6" fill="#fff1d6"/>
-<text x="506.5" y="664.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="664.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">the room's floor area isn't measured</text>
-<line x1="68" y1="668.6" x2="994" y2="668.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="656.6" x2="205.52" y2="668.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="656.6" x2="269.7" y2="668.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="656.6" x2="443.9" y2="668.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="656.6" x2="503.5" y2="668.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="656.6" x2="595.18" y2="668.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="656.6" x2="68" y2="668.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="656.6" x2="994" y2="668.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<polygon points="68,668.6 994,668.6 994,682.6 68,682.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="677.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Kitchen Crawl Space · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 342)</text>
-<polygon points="68,682.6 994,682.6 994,696.6 68,696.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="691.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">banquet · story occupant load at least 40: NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 341)</text>
-<text x="71" y="704.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">future banquet (41)</text>
-<text x="208.52" y="704.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">595.07 sq ft</text>
-<text x="272.7" y="704.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unconcentrated (tables and chairs) (stated)</text>
-<text x="446.9" y="704.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">15 net</text>
-<polygon points="503.5,696.6 595.18,696.6 595.18,716.6 503.5,716.6" fill="#fff1d6"/>
-<text x="506.5" y="704.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">86 at 1 per 7 sq ft own:</text>
-<text x="506.5" y="712.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW (3)</text>
-<text x="598.18" y="704.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
-<line x1="68" y1="716.6" x2="994" y2="716.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="696.6" x2="205.52" y2="716.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="696.6" x2="269.7" y2="716.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="696.6" x2="443.9" y2="716.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="696.6" x2="503.5" y2="716.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="696.6" x2="595.18" y2="716.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="696.6" x2="68" y2="716.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="696.6" x2="994" y2="716.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="71" y="724.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">6 enclosed areas with no Room on banquet</text>
-<text x="208.52" y="724.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
-<text x="272.7" y="724.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
-<text x="446.9" y="724.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
-<polygon points="503.5,716.6 595.18,716.6 595.18,728.6 503.5,728.6" fill="#fff1d6"/>
-<text x="506.5" y="724.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="598.18" y="724.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">the room's floor area isn't measured</text>
-<line x1="68" y1="728.6" x2="994" y2="728.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="205.52" y1="716.6" x2="205.52" y2="728.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="269.7" y1="716.6" x2="269.7" y2="728.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="443.9" y1="716.6" x2="443.9" y2="728.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="503.5" y1="716.6" x2="503.5" y2="728.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="595.18" y1="716.6" x2="595.18" y2="728.6" stroke="#8c8c8c" stroke-width="0.3"/>
-<line x1="68" y1="716.6" x2="68" y2="728.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<line x1="994" y1="716.6" x2="994" y2="728.6" stroke="#1a1a1a" stroke-width="0.6"/>
+<polygon points="623.6,194.1 994,194.1 994,223.6 623.6,223.6" fill="#fff1d6"/>
+<text x="626.6" y="202.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Basement Floor, 1st floor, Kitchen Crawl Space, banquet, 2nd Floor, 3rd Floor not measured (the story's outline isn't</text>
+<text x="626.6" y="211.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">read, so its diagonal and areas aren't measured: the model doesn't give its story outlines: the diagonal and the</text>
+<text x="626.6" y="219.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">story's area aren't measured)</text>
+<line x1="68" y1="223.6" x2="994" y2="223.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="160.6" y1="194.1" x2="160.6" y2="223.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="531" y1="194.1" x2="531" y2="223.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="623.6" y1="194.1" x2="623.6" y2="223.6" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="194.1" x2="68" y2="223.6" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="194.1" x2="994" y2="223.6" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="232.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Sheets</text>
+<text x="163.6" y="232.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">G-001 code analysis; LS-101 life-safety plans. No A-601 escape-window schedule: every Room says it is not a sleeping room,</text>
+<text x="163.6" y="240.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">and the groups stated (A-2, F-1, S-2) hold no sleeping rooms or dwellings; 5 enclosed area groups with no Room may still hold</text>
+<text x="163.6" y="249.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">one: their escape-opening rows (1031) are in the summary below, NEEDS REVIEW</text>
+<text x="534" y="232.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<text x="626.6" y="232.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<line x1="68" y1="253.1" x2="994" y2="253.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="160.6" y1="223.6" x2="160.6" y2="253.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="531" y1="223.6" x2="531" y2="253.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="623.6" y1="223.6" x2="623.6" y2="253.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="223.6" x2="68" y2="253.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="223.6" x2="994" y2="253.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="68" y1="253.1" x2="994" y2="253.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="68" y="273.1" font-size="9" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">B  OCCUPANT LOAD BY ROOM (BCNYS 1004.5, TABLE 1004.5)</text>
+<polygon points="68,279.1 994,279.1 994,301.1 68,301.1" fill="#e6e6e6" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="288.1" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Room</text>
+<text x="208.52" y="288.1" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Area (as measured)</text>
+<text x="272.7" y="288.1" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Function (Table 1004.5)</text>
+<text x="446.9" y="288.1" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Factor (sq ft per</text>
+<text x="446.9" y="296.1" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">occupant)</text>
+<text x="506.5" y="288.1" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Occupant load (persons,</text>
+<text x="506.5" y="296.1" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">rounded up)</text>
+<text x="598.18" y="288.1" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Note</text>
+<polygon points="68,301.1 994,301.1 994,315.1 68,315.1" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
+<text x="71" y="310.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Basement Floor · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 340)</text>
+<text x="71" y="323.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unexcavated (24)</text>
+<text x="208.52" y="323.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1,623.62 sq ft</text>
+<text x="272.7" y="323.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="323.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,315.1 595.18,315.1 595.18,335.1 503.5,335.1" fill="#fff1d6"/>
+<text x="506.5" y="323.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="323.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
+<text x="598.18" y="331.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 162)</text>
+<line x1="68" y1="335.1" x2="994" y2="335.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="315.1" x2="205.52" y2="335.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="315.1" x2="269.7" y2="335.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="315.1" x2="443.9" y2="335.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="315.1" x2="503.5" y2="335.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="315.1" x2="595.18" y2="335.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="315.1" x2="68" y2="335.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="315.1" x2="994" y2="335.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="343.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unexcavated (25)</text>
+<text x="208.52" y="343.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="272.7" y="343.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="343.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,335.1 595.18,335.1 595.18,355.1 503.5,355.1" fill="#fff1d6"/>
+<text x="506.5" y="343.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="343.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
+<text x="598.18" y="351.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 163)</text>
+<line x1="68" y1="355.1" x2="994" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="335.1" x2="205.52" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="335.1" x2="269.7" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="335.1" x2="443.9" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="335.1" x2="503.5" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="335.1" x2="595.18" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="335.1" x2="68" y2="355.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="335.1" x2="994" y2="355.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="363.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Existing Basement (26)</text>
+<text x="208.52" y="363.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="272.7" y="363.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
+<text x="446.9" y="363.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
+<polygon points="503.5,355.1 595.18,355.1 595.18,375.1 503.5,375.1" fill="#fff1d6"/>
+<text x="506.5" y="363.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="363.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">the room's floor area isn't measured: the room Existing Basement gives no outline its floor area can be measured from, so its floor area isn't</text>
+<text x="598.18" y="371.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured</text>
+<line x1="68" y1="375.1" x2="994" y2="375.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="355.1" x2="205.52" y2="375.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="355.1" x2="269.7" y2="375.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="355.1" x2="443.9" y2="375.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="355.1" x2="503.5" y2="375.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="355.1" x2="595.18" y2="375.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="355.1" x2="68" y2="375.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="355.1" x2="994" y2="375.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="383.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unexcavated (27)</text>
+<text x="208.52" y="383.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="272.7" y="383.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="383.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,375.1 595.18,375.1 595.18,395.1 503.5,395.1" fill="#fff1d6"/>
+<text x="506.5" y="383.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="383.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
+<text x="598.18" y="391.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 165)</text>
+<line x1="68" y1="395.1" x2="994" y2="395.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="375.1" x2="205.52" y2="395.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="375.1" x2="269.7" y2="395.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="375.1" x2="443.9" y2="395.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="375.1" x2="503.5" y2="395.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="375.1" x2="595.18" y2="395.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="375.1" x2="68" y2="395.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="375.1" x2="994" y2="395.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="403.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5 enclosed areas with no Room on Basement</text>
+<text x="71" y="411.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Floor</text>
+<text x="208.52" y="403.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="272.7" y="403.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="403.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,395.1 595.18,395.1 595.18,415.1 503.5,415.1" fill="#fff1d6"/>
+<text x="506.5" y="403.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="403.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">the room's floor area isn't measured</text>
+<line x1="68" y1="415.1" x2="994" y2="415.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="395.1" x2="205.52" y2="415.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="395.1" x2="269.7" y2="415.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="395.1" x2="443.9" y2="415.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="395.1" x2="503.5" y2="415.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="395.1" x2="595.18" y2="415.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="395.1" x2="68" y2="415.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="395.1" x2="994" y2="415.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<polygon points="68,415.1 994,415.1 994,429.1 68,429.1" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
+<text x="71" y="424.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">1st floor · story occupant load at least 153: NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 338)</text>
+<text x="71" y="437.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Vegetables (12)</text>
+<text x="208.52" y="437.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">93.74 sq ft</text>
+<text x="272.7" y="437.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
+<text x="446.9" y="437.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
+<polygon points="503.5,429.1 595.18,429.1 595.18,441.1 503.5,441.1" fill="#fff1d6"/>
+<text x="506.5" y="437.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
+<text x="598.18" y="437.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="441.1" x2="994" y2="441.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="429.1" x2="205.52" y2="441.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="429.1" x2="269.7" y2="441.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="429.1" x2="443.9" y2="441.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="429.1" x2="503.5" y2="441.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="429.1" x2="595.18" y2="441.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="429.1" x2="68" y2="441.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="429.1" x2="994" y2="441.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="449.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Meat (13)</text>
+<text x="208.52" y="449.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">93.74 sq ft</text>
+<text x="272.7" y="449.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
+<text x="446.9" y="449.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
+<polygon points="503.5,441.1 595.18,441.1 595.18,453.1 503.5,453.1" fill="#fff1d6"/>
+<text x="506.5" y="449.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
+<text x="598.18" y="449.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="453.1" x2="994" y2="453.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="441.1" x2="205.52" y2="453.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="441.1" x2="269.7" y2="453.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="441.1" x2="443.9" y2="453.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="441.1" x2="503.5" y2="453.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="441.1" x2="595.18" y2="453.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="441.1" x2="68" y2="453.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="441.1" x2="994" y2="453.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="461.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Cold Cuts (14)</text>
+<text x="208.52" y="461.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">94.87 sq ft</text>
+<text x="272.7" y="461.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
+<text x="446.9" y="461.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
+<polygon points="503.5,453.1 595.18,453.1 595.18,465.1 503.5,465.1" fill="#fff1d6"/>
+<text x="506.5" y="461.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
+<text x="598.18" y="461.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="465.1" x2="994" y2="465.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="453.1" x2="205.52" y2="465.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="453.1" x2="269.7" y2="465.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="453.1" x2="443.9" y2="465.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="453.1" x2="503.5" y2="465.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="453.1" x2="595.18" y2="465.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="453.1" x2="68" y2="465.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="453.1" x2="994" y2="465.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="473.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Men (16)</text>
+<text x="208.52" y="473.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">81.18 sq ft</text>
+<text x="272.7" y="473.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="473.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,465.1 595.18,465.1 595.18,477.1 503.5,477.1" fill="#fff1d6"/>
+<text x="506.5" y="473.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">0 own: NEEDS REVIEW</text>
+<text x="598.18" y="473.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
+<line x1="68" y1="477.1" x2="994" y2="477.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="465.1" x2="205.52" y2="477.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="465.1" x2="269.7" y2="477.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="465.1" x2="443.9" y2="477.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="465.1" x2="503.5" y2="477.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="465.1" x2="595.18" y2="477.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="465.1" x2="68" y2="477.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="465.1" x2="994" y2="477.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="485.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Women (17)</text>
+<text x="208.52" y="485.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">110.82 sq ft</text>
+<text x="272.7" y="485.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="485.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,477.1 595.18,477.1 595.18,489.1 503.5,489.1" fill="#fff1d6"/>
+<text x="506.5" y="485.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">0 own: NEEDS REVIEW</text>
+<text x="598.18" y="485.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
+<line x1="68" y1="489.1" x2="994" y2="489.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="477.1" x2="205.52" y2="489.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="477.1" x2="269.7" y2="489.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="477.1" x2="443.9" y2="489.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="477.1" x2="503.5" y2="489.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="477.1" x2="595.18" y2="489.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="477.1" x2="68" y2="489.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="477.1" x2="994" y2="489.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="497.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Bar (18)</text>
+<text x="208.52" y="497.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">451.07 sq ft</text>
+<text x="272.7" y="497.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Standing space (stated)</text>
+<text x="446.9" y="497.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5 net</text>
+<polygon points="503.5,489.1 595.18,489.1 595.18,501.1 503.5,501.1" fill="#fff1d6"/>
+<text x="506.5" y="497.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">91 own: NEEDS REVIEW</text>
+<text x="598.18" y="497.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
+<line x1="68" y1="501.1" x2="994" y2="501.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="489.1" x2="205.52" y2="501.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="489.1" x2="269.7" y2="501.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="489.1" x2="443.9" y2="501.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="489.1" x2="503.5" y2="501.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="489.1" x2="595.18" y2="501.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="489.1" x2="68" y2="501.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="489.1" x2="994" y2="501.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="509.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Closet (36)</text>
+<text x="208.52" y="509.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">20.76 sq ft</text>
+<text x="272.7" y="509.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="509.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,501.1 595.18,501.1 595.18,513.1 503.5,513.1" fill="#fff1d6"/>
+<text x="506.5" y="509.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">0 own: NEEDS REVIEW</text>
+<text x="598.18" y="509.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
+<line x1="68" y1="513.1" x2="994" y2="513.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="501.1" x2="205.52" y2="513.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="501.1" x2="269.7" y2="513.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="501.1" x2="443.9" y2="513.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="501.1" x2="503.5" y2="513.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="501.1" x2="595.18" y2="513.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="501.1" x2="68" y2="513.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="501.1" x2="994" y2="513.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="521.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Stairway (37)</text>
+<text x="208.52" y="521.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">75.6 sq ft</text>
+<text x="272.7" y="521.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="521.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,513.1 595.18,513.1 595.18,533.1 503.5,533.1" fill="#fff1d6"/>
+<text x="506.5" y="521.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="521.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
+<text x="598.18" y="529.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 150)</text>
+<line x1="68" y1="533.1" x2="994" y2="533.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="513.1" x2="205.52" y2="533.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="513.1" x2="269.7" y2="533.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="513.1" x2="443.9" y2="533.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="513.1" x2="503.5" y2="533.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="513.1" x2="595.18" y2="533.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="513.1" x2="68" y2="533.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="513.1" x2="994" y2="533.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="541.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Commercial Kitchen (7)</text>
+<text x="208.52" y="541.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">591.19 sq ft</text>
+<text x="272.7" y="541.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Kitchens, commercial (stated)</text>
+<text x="446.9" y="541.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">200 gross</text>
+<polygon points="503.5,533.1 595.18,533.1 595.18,545.1 503.5,545.1" fill="#fff1d6"/>
+<text x="506.5" y="541.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 3: NEEDS REVIEW</text>
+<text x="598.18" y="541.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 3 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="545.1" x2="994" y2="545.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="533.1" x2="205.52" y2="545.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="533.1" x2="269.7" y2="545.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="533.1" x2="443.9" y2="545.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="533.1" x2="503.5" y2="545.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="533.1" x2="595.18" y2="545.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="533.1" x2="68" y2="545.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="533.1" x2="994" y2="545.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="553.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Dry Storage (8)</text>
+<text x="208.52" y="553.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">60.67 sq ft</text>
+<text x="272.7" y="553.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
+<text x="446.9" y="553.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
+<polygon points="503.5,545.1 595.18,545.1 595.18,557.1 503.5,557.1" fill="#fff1d6"/>
+<text x="506.5" y="553.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
+<text x="598.18" y="553.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="557.1" x2="994" y2="557.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="545.1" x2="205.52" y2="557.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="545.1" x2="269.7" y2="557.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="545.1" x2="443.9" y2="557.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="545.1" x2="503.5" y2="557.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="545.1" x2="595.18" y2="557.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="545.1" x2="68" y2="557.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="545.1" x2="994" y2="557.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="565.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Employee (9)</text>
+<text x="208.52" y="565.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">22.05 sq ft</text>
+<text x="272.7" y="565.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Business areas (stated)</text>
+<text x="446.9" y="565.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">150 gross</text>
+<polygon points="503.5,557.1 595.18,557.1 595.18,569.1 503.5,569.1" fill="#fff1d6"/>
+<text x="506.5" y="565.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
+<text x="598.18" y="565.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="569.1" x2="994" y2="569.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="557.1" x2="205.52" y2="569.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="557.1" x2="269.7" y2="569.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="557.1" x2="443.9" y2="569.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="557.1" x2="503.5" y2="569.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="557.1" x2="595.18" y2="569.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="557.1" x2="68" y2="569.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="557.1" x2="994" y2="569.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="577.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Dining (19)</text>
+<text x="208.52" y="577.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">340.28 sq ft</text>
+<text x="272.7" y="577.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unconcentrated (tables and chairs) (stated)</text>
+<text x="446.9" y="577.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">15 net</text>
+<polygon points="503.5,569.1 595.18,569.1 595.18,589.1 503.5,589.1" fill="#fff1d6"/>
+<text x="506.5" y="577.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">49 at 1 per 7 sq ft own:</text>
+<text x="506.5" y="585.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW (1)</text>
+<text x="598.18" y="577.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
+<line x1="68" y1="589.1" x2="994" y2="589.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="569.1" x2="205.52" y2="589.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="569.1" x2="269.7" y2="589.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="569.1" x2="443.9" y2="589.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="569.1" x2="503.5" y2="589.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="569.1" x2="595.18" y2="589.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="569.1" x2="68" y2="589.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="569.1" x2="994" y2="589.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="597.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Mercantile Storage (28)</text>
+<text x="208.52" y="597.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">91.62 sq ft</text>
+<text x="272.7" y="597.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Storage, stock, shipping areas (stated)</text>
+<text x="446.9" y="597.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
+<polygon points="503.5,589.1 595.18,589.1 595.18,601.1 503.5,601.1" fill="#fff1d6"/>
+<text x="506.5" y="597.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
+<text x="598.18" y="597.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="601.1" x2="994" y2="601.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="589.1" x2="205.52" y2="601.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="589.1" x2="269.7" y2="601.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="589.1" x2="443.9" y2="601.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="589.1" x2="503.5" y2="601.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="589.1" x2="595.18" y2="601.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="589.1" x2="68" y2="601.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="589.1" x2="994" y2="601.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="609.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Mercantile Showroom (29)</text>
+<text x="208.52" y="609.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">326.98 sq ft</text>
+<text x="272.7" y="609.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Mercantile (stated)</text>
+<text x="446.9" y="609.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">60 gross</text>
+<polygon points="503.5,601.1 595.18,601.1 595.18,613.1 503.5,613.1" fill="#fff1d6"/>
+<text x="506.5" y="609.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 6: NEEDS REVIEW</text>
+<text x="598.18" y="609.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 6 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="613.1" x2="994" y2="613.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="601.1" x2="205.52" y2="613.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="601.1" x2="269.7" y2="613.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="601.1" x2="443.9" y2="613.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="601.1" x2="503.5" y2="613.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="601.1" x2="595.18" y2="613.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="601.1" x2="68" y2="613.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="601.1" x2="994" y2="613.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="621.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Furnace (30)</text>
+<text x="208.52" y="621.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">8.5 sq ft</text>
+<text x="272.7" y="621.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
+<text x="446.9" y="621.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">300 gross</text>
+<polygon points="503.5,613.1 595.18,613.1 595.18,625.1 503.5,625.1" fill="#fff1d6"/>
+<text x="506.5" y="621.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">at least 1: NEEDS REVIEW</text>
+<text x="598.18" y="621.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured</text>
+<line x1="68" y1="625.1" x2="994" y2="625.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="613.1" x2="205.52" y2="625.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="613.1" x2="269.7" y2="625.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="613.1" x2="443.9" y2="625.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="613.1" x2="503.5" y2="625.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="613.1" x2="595.18" y2="625.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="613.1" x2="68" y2="625.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="613.1" x2="994" y2="625.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="633.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">New Dining (11)</text>
+<text x="208.52" y="633.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">330.31 sq ft</text>
+<text x="272.7" y="633.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unconcentrated (tables and chairs) (stated)</text>
+<text x="446.9" y="633.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">15 net</text>
+<polygon points="503.5,625.1 595.18,625.1 595.18,645.1 503.5,645.1" fill="#fff1d6"/>
+<text x="506.5" y="633.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">48 at 1 per 7 sq ft own:</text>
+<text x="506.5" y="641.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW (2)</text>
+<text x="598.18" y="633.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
+<line x1="68" y1="645.1" x2="994" y2="645.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="625.1" x2="205.52" y2="645.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="625.1" x2="269.7" y2="645.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="625.1" x2="443.9" y2="645.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="625.1" x2="503.5" y2="645.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="625.1" x2="595.18" y2="645.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="625.1" x2="68" y2="645.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="625.1" x2="994" y2="645.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="653.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Vestibule (35)</text>
+<text x="208.52" y="653.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">39.27 sq ft</text>
+<text x="272.7" y="653.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="653.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,645.1 595.18,645.1 595.18,665.1 503.5,665.1" fill="#fff1d6"/>
+<text x="506.5" y="653.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="653.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
+<text x="598.18" y="661.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 159)</text>
+<line x1="68" y1="665.1" x2="994" y2="665.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="645.1" x2="205.52" y2="665.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="645.1" x2="269.7" y2="665.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="645.1" x2="443.9" y2="665.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="645.1" x2="503.5" y2="665.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="645.1" x2="595.18" y2="665.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="645.1" x2="68" y2="665.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="645.1" x2="994" y2="665.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="673.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">7 enclosed areas with no Room on 1st floor</text>
+<text x="208.52" y="673.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="272.7" y="673.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="673.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,665.1 595.18,665.1 595.18,677.1 503.5,677.1" fill="#fff1d6"/>
+<text x="506.5" y="673.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="673.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">the room's floor area isn't measured</text>
+<line x1="68" y1="677.1" x2="994" y2="677.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="665.1" x2="205.52" y2="677.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="665.1" x2="269.7" y2="677.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="665.1" x2="443.9" y2="677.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="665.1" x2="503.5" y2="677.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="665.1" x2="595.18" y2="677.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="665.1" x2="68" y2="677.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="665.1" x2="994" y2="677.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<polygon points="68,677.1 994,677.1 994,691.1 68,691.1" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
+<text x="71" y="686.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Kitchen Crawl Space · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 342)</text>
+<polygon points="68,691.1 994,691.1 994,705.1 68,705.1" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
+<text x="71" y="700.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">banquet · story occupant load at least 40: NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 341)</text>
+<text x="71" y="713.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">future banquet (41)</text>
+<text x="208.52" y="713.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">595.07 sq ft</text>
+<text x="272.7" y="713.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unconcentrated (tables and chairs) (stated)</text>
+<text x="446.9" y="713.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">15 net</text>
+<polygon points="503.5,705.1 595.18,705.1 595.18,725.1 503.5,725.1" fill="#fff1d6"/>
+<text x="506.5" y="713.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">86 at 1 per 7 sq ft own:</text>
+<text x="506.5" y="721.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW (3)</text>
+<text x="598.18" y="713.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes aren't measured</text>
+<line x1="68" y1="725.1" x2="994" y2="725.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="705.1" x2="205.52" y2="725.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="705.1" x2="269.7" y2="725.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="705.1" x2="443.9" y2="725.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="705.1" x2="503.5" y2="725.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="705.1" x2="595.18" y2="725.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="705.1" x2="68" y2="725.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="705.1" x2="994" y2="725.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="71" y="733.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">6 enclosed areas with no Room on banquet</text>
+<text x="208.52" y="733.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
+<text x="272.7" y="733.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
+<text x="446.9" y="733.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
+<polygon points="503.5,725.1 595.18,725.1 595.18,737.1 503.5,737.1" fill="#fff1d6"/>
+<text x="506.5" y="733.1" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
+<text x="598.18" y="733.1" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">the room's floor area isn't measured</text>
+<line x1="68" y1="737.1" x2="994" y2="737.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="205.52" y1="725.1" x2="205.52" y2="737.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="269.7" y1="725.1" x2="269.7" y2="737.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="443.9" y1="725.1" x2="443.9" y2="737.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="503.5" y1="725.1" x2="503.5" y2="737.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="595.18" y1="725.1" x2="595.18" y2="737.1" stroke="#8c8c8c" stroke-width="0.3"/>
+<line x1="68" y1="725.1" x2="68" y2="737.1" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="994" y1="725.1" x2="994" y2="737.1" stroke="#1a1a1a" stroke-width="0.6"/>
 <polygon points="54,21.6 1202.4,21.6 1202.4,770.4 54,770.4" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>
 <line x1="1008" y1="21.6" x2="1008" y2="770.4" stroke="#1a1a1a" stroke-width="1.2"/>
 <polygon points="1016,29.6 1194.4,29.6 1194.4,63.6 1016,63.6" fill="#fbe3e1" stroke="#b3261e" stroke-width="1"/>
@@ -520,8 +521,8 @@
 <text x="1016" y="362.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0fa9</text>
 <line x1="1008" y1="372.1" x2="1202.4" y2="372.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="380.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="389.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad</text>
-<text x="1016" y="397.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0766f</text>
+<text x="1016" y="389.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c</text>
+<text x="1016" y="397.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">e6d2</text>
 <line x1="1008" y1="407.1" x2="1202.4" y2="407.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="415.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="424.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

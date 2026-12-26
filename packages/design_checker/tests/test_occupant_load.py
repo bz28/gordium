@@ -671,6 +671,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED", "ROOMS_OUTSIDE",   # `more` keys; the lower reading's words
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
                  "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER",   # a story's count readings' names (rounds 5, 6 of #602)
+                 "ONE_OUTSIDE", "MANY_OUTSIDE",          # ROOMS_OUTSIDE_WORDS' subject (outline_areas, GOD-173)
                  "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
                  "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY",   # and names
                  "PASSED_SAME_READINGS",                         # GOD-190: the same rooms at either end: words
@@ -1379,7 +1380,7 @@ def test_a_room_outside_the_storys_outline_leaves_no_door_bound_and_no_share():
     x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
     assert not _values(x, "moe_door_occupant_load"), x
     why = x["not_measured"]["moe_door_occupant_load"]
-    assert why.startswith("k2 lies partly or wholly outside the story's inner outline"), why
+    assert why.startswith("a room or enclosed space (k2) lies partly or wholly outside the story's inner outline"), why
     spaces = {s["id"]: s for s in parts["space"]}
     for k in ("k1", "k2"):
         assert "space_occupant_load" not in spaces[k]["measures"], k
@@ -2425,7 +2426,7 @@ def test_a_room_others_pass_through_on_a_story_with_a_room_outside_its_outline_g
         assert k1["more"]["passed_by"]["must"] == ["kb"], k1["more"]
         assert bool(_values(k1, "space_occupant_load")) is given, (top, k1)
         if not given:
-            assert "k2 lies partly or wholly outside the story's inner outline" in \
+            assert "a room or enclosed space (k2) lies partly or wholly outside the story's inner outline" in \
                 k1["not_measured"]["space_occupant_load"], k1["not_measured"]
 
 
@@ -2509,7 +2510,7 @@ def test_a_doors_other_story_held_back_is_told_by_that_storys_own_reason_never_n
     why = occupant_load._story_why(story)
     assert "the lower reading" not in why and why in story["not_measured"]["story_occupant_load"], why
     if words:
-        assert "k2 lies partly or wholly outside the story's inner outline" in why and words in why, why
+        assert "(k2) lies partly or wholly outside the story's inner outline" in why and words in why, why   # GOD-173
     else:
         assert "inner outline" not in why, why
     for roof in (False, True):

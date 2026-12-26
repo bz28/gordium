@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 38842 >>
+<< /Length 39000 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -97,674 +97,675 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 71 589.4 Td (Stories) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 163.6 589.4 Td (6 read as stories by the check: Basement Floor, 1st floor, Kitchen Crawl Space, banquet, 2nd Floor, 3rd Floor) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 534 589.4 Td (Gross floor area) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 623.6 597.9 m 994 597.9 l 994 576.9 l 623.6 576.9 l h f
-BT /F2 6.5 Tf 0.54 0.33 0 rg 626.6 589.4 Td (Basement Floor not measured; 1st floor not measured; Kitchen Crawl Space not measured; banquet not measured;) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 626.6 580.9 Td (2nd Floor not measured; 3rd Floor not measured) Tj ET
+1 0.95 0.84 rg 623.6 597.9 m 994 597.9 l 994 568.4 l 623.6 568.4 l h f
+BT /F2 6.5 Tf 0.54 0.33 0 rg 626.6 589.4 Td (Basement Floor, 1st floor, Kitchen Crawl Space, banquet, 2nd Floor, 3rd Floor not measured \(the story's outline isn't) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 626.6 580.9 Td (read, so its diagonal and areas aren't measured: the model doesn't give its story outlines: the diagonal and the) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 626.6 572.4 Td (story's area aren't measured\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 576.9 m 994 576.9 l S
+0.55 0.55 0.55 RG 68 568.4 m 994 568.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 160.6 597.9 m 160.6 576.9 l S
+0.55 0.55 0.55 RG 160.6 597.9 m 160.6 568.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 531 597.9 m 531 576.9 l S
+0.55 0.55 0.55 RG 531 597.9 m 531 568.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 623.6 597.9 m 623.6 576.9 l S
+0.55 0.55 0.55 RG 623.6 597.9 m 623.6 568.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 597.9 m 68 576.9 l S
+0.1 0.1 0.1 RG 68 597.9 m 68 568.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 597.9 m 994 576.9 l S
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 71 568.4 Td (Sheets) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 163.6 568.4 Td (G-001 code analysis; LS-101 life-safety plans. No A-601 escape-window schedule: every Room says it is not a sleeping room,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 163.6 559.9 Td (and the groups stated \(A-2, F-1, S-2\) hold no sleeping rooms or dwellings; 5 enclosed area groups with no Room may still hold) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 163.6 551.4 Td (one: their escape-opening rows \(1031\) are in the summary below, NEEDS REVIEW) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 534 568.4 Td () Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 626.6 568.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 597.9 m 994 568.4 l S
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 71 559.9 Td (Sheets) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 163.6 559.9 Td (G-001 code analysis; LS-101 life-safety plans. No A-601 escape-window schedule: every Room says it is not a sleeping room,) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 163.6 551.4 Td (and the groups stated \(A-2, F-1, S-2\) hold no sleeping rooms or dwellings; 5 enclosed area groups with no Room may still hold) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 163.6 542.9 Td (one: their escape-opening rows \(1031\) are in the summary below, NEEDS REVIEW) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 534 559.9 Td () Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 626.6 559.9 Td () Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 547.4 m 994 547.4 l S
+0.55 0.55 0.55 RG 68 538.9 m 994 538.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 160.6 576.9 m 160.6 547.4 l S
+0.55 0.55 0.55 RG 160.6 568.4 m 160.6 538.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 531 576.9 m 531 547.4 l S
+0.55 0.55 0.55 RG 531 568.4 m 531 538.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 623.6 576.9 m 623.6 547.4 l S
+0.55 0.55 0.55 RG 623.6 568.4 m 623.6 538.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 576.9 m 68 547.4 l S
+0.1 0.1 0.1 RG 68 568.4 m 68 538.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 576.9 m 994 547.4 l S
+0.1 0.1 0.1 RG 994 568.4 m 994 538.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 547.4 m 994 547.4 l S
-BT /F2 9 Tf 0 0 0 rg 68 527.4 Td (B  OCCUPANT LOAD BY ROOM \(BCNYS 1004.5, TABLE 1004.5\)) Tj ET
+0.1 0.1 0.1 RG 68 538.9 m 994 538.9 l S
+BT /F2 9 Tf 0 0 0 rg 68 518.9 Td (B  OCCUPANT LOAD BY ROOM \(BCNYS 1004.5, TABLE 1004.5\)) Tj ET
 0.6 w [] 0 d
-0.9 0.9 0.9 rg 0.1 0.1 0.1 RG 68 521.4 m 994 521.4 l 994 499.4 l 68 499.4 l h B
-BT /F2 6 Tf 0 0 0 rg 71 512.4 Td (Room) Tj ET
-BT /F2 6 Tf 0 0 0 rg 208.52 512.4 Td (Area \(as measured\)) Tj ET
-BT /F2 6 Tf 0 0 0 rg 272.7 512.4 Td (Function \(Table 1004.5\)) Tj ET
-BT /F2 6 Tf 0 0 0 rg 446.9 512.4 Td (Factor \(sq ft per) Tj ET
-BT /F2 6 Tf 0 0 0 rg 446.9 504.4 Td (occupant\)) Tj ET
-BT /F2 6 Tf 0 0 0 rg 506.5 512.4 Td (Occupant load \(persons,) Tj ET
-BT /F2 6 Tf 0 0 0 rg 506.5 504.4 Td (rounded up\)) Tj ET
-BT /F2 6 Tf 0 0 0 rg 598.18 512.4 Td (Note) Tj ET
+0.9 0.9 0.9 rg 0.1 0.1 0.1 RG 68 512.9 m 994 512.9 l 994 490.9 l 68 490.9 l h B
+BT /F2 6 Tf 0 0 0 rg 71 503.9 Td (Room) Tj ET
+BT /F2 6 Tf 0 0 0 rg 208.52 503.9 Td (Area \(as measured\)) Tj ET
+BT /F2 6 Tf 0 0 0 rg 272.7 503.9 Td (Function \(Table 1004.5\)) Tj ET
+BT /F2 6 Tf 0 0 0 rg 446.9 503.9 Td (Factor \(sq ft per) Tj ET
+BT /F2 6 Tf 0 0 0 rg 446.9 495.9 Td (occupant\)) Tj ET
+BT /F2 6 Tf 0 0 0 rg 506.5 503.9 Td (Occupant load \(persons,) Tj ET
+BT /F2 6 Tf 0 0 0 rg 506.5 495.9 Td (rounded up\)) Tj ET
+BT /F2 6 Tf 0 0 0 rg 598.18 503.9 Td (Note) Tj ET
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 499.4 m 994 499.4 l 994 485.4 l 68 485.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 490.4 Td (Basement Floor � story occupant load NEEDS REVIEW: the check doesn't work the story's load out \(why: workbook line 340\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 477.4 Td (Unexcavated \(24\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 477.4 Td (1,623.62 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 477.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 477.4 Td () Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 490.9 m 994 490.9 l 994 476.9 l 68 476.9 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 481.9 Td (Basement Floor � story occupant load NEEDS REVIEW: the check doesn't work the story's load out \(why: workbook line 340\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 468.9 Td (Unexcavated \(24\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 468.9 Td (1,623.62 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 468.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 468.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 485.4 m 595.18 485.4 l 595.18 465.4 l 503.5 465.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 477.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 477.4 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 469.4 Td (measured \(why: workbook line 162\)) Tj ET
+1 0.95 0.84 rg 503.5 476.9 m 595.18 476.9 l 595.18 456.9 l 503.5 456.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 468.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 468.9 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 460.9 Td (measured \(why: workbook line 162\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 465.4 m 994 465.4 l S
+0.55 0.55 0.55 RG 68 456.9 m 994 456.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 485.4 m 205.52 465.4 l S
+0.55 0.55 0.55 RG 205.52 476.9 m 205.52 456.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 485.4 m 269.7 465.4 l S
+0.55 0.55 0.55 RG 269.7 476.9 m 269.7 456.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 485.4 m 443.9 465.4 l S
+0.55 0.55 0.55 RG 443.9 476.9 m 443.9 456.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 485.4 m 503.5 465.4 l S
+0.55 0.55 0.55 RG 503.5 476.9 m 503.5 456.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 485.4 m 595.18 465.4 l S
+0.55 0.55 0.55 RG 595.18 476.9 m 595.18 456.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 485.4 m 68 465.4 l S
+0.1 0.1 0.1 RG 68 476.9 m 68 456.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 485.4 m 994 465.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 457.4 Td (Unexcavated \(25\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 457.4 Td (not measured) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 457.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 457.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 476.9 m 994 456.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 448.9 Td (Unexcavated \(25\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 448.9 Td (not measured) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 448.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 448.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 465.4 m 595.18 465.4 l 595.18 445.4 l 503.5 445.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 457.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 457.4 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 449.4 Td (measured \(why: workbook line 163\)) Tj ET
+1 0.95 0.84 rg 503.5 456.9 m 595.18 456.9 l 595.18 436.9 l 503.5 436.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 448.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 448.9 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 440.9 Td (measured \(why: workbook line 163\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 445.4 m 994 445.4 l S
+0.55 0.55 0.55 RG 68 436.9 m 994 436.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 465.4 m 205.52 445.4 l S
+0.55 0.55 0.55 RG 205.52 456.9 m 205.52 436.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 465.4 m 269.7 445.4 l S
+0.55 0.55 0.55 RG 269.7 456.9 m 269.7 436.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 465.4 m 443.9 445.4 l S
+0.55 0.55 0.55 RG 443.9 456.9 m 443.9 436.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 465.4 m 503.5 445.4 l S
+0.55 0.55 0.55 RG 503.5 456.9 m 503.5 436.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 465.4 m 595.18 445.4 l S
+0.55 0.55 0.55 RG 595.18 456.9 m 595.18 436.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 465.4 m 68 445.4 l S
+0.1 0.1 0.1 RG 68 456.9 m 68 436.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 465.4 m 994 445.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 437.4 Td (Existing Basement \(26\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 437.4 Td (not measured) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 437.4 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 437.4 Td (300 gross) Tj ET
+0.1 0.1 0.1 RG 994 456.9 m 994 436.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 428.9 Td (Existing Basement \(26\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 428.9 Td (not measured) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 428.9 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 428.9 Td (300 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 445.4 m 595.18 445.4 l 595.18 425.4 l 503.5 425.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 437.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 437.4 Td (the room's floor area isn't measured: the room Existing Basement gives no outline its floor area can be measured from, so its floor area isn't) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 429.4 Td (measured) Tj ET
+1 0.95 0.84 rg 503.5 436.9 m 595.18 436.9 l 595.18 416.9 l 503.5 416.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 428.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 428.9 Td (the room's floor area isn't measured: the room Existing Basement gives no outline its floor area can be measured from, so its floor area isn't) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 420.9 Td (measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 425.4 m 994 425.4 l S
+0.55 0.55 0.55 RG 68 416.9 m 994 416.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 445.4 m 205.52 425.4 l S
+0.55 0.55 0.55 RG 205.52 436.9 m 205.52 416.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 445.4 m 269.7 425.4 l S
+0.55 0.55 0.55 RG 269.7 436.9 m 269.7 416.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 445.4 m 443.9 425.4 l S
+0.55 0.55 0.55 RG 443.9 436.9 m 443.9 416.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 445.4 m 503.5 425.4 l S
+0.55 0.55 0.55 RG 503.5 436.9 m 503.5 416.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 445.4 m 595.18 425.4 l S
+0.55 0.55 0.55 RG 595.18 436.9 m 595.18 416.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 445.4 m 68 425.4 l S
+0.1 0.1 0.1 RG 68 436.9 m 68 416.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 445.4 m 994 425.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 417.4 Td (Unexcavated \(27\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 417.4 Td (not measured) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 417.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 417.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 436.9 m 994 416.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 408.9 Td (Unexcavated \(27\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 408.9 Td (not measured) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 408.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 408.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 425.4 m 595.18 425.4 l 595.18 405.4 l 503.5 405.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 417.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 417.4 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 409.4 Td (measured \(why: workbook line 165\)) Tj ET
+1 0.95 0.84 rg 503.5 416.9 m 595.18 416.9 l 595.18 396.9 l 503.5 396.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 408.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 408.9 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 400.9 Td (measured \(why: workbook line 165\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 405.4 m 994 405.4 l S
+0.55 0.55 0.55 RG 68 396.9 m 994 396.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 425.4 m 205.52 405.4 l S
+0.55 0.55 0.55 RG 205.52 416.9 m 205.52 396.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 425.4 m 269.7 405.4 l S
+0.55 0.55 0.55 RG 269.7 416.9 m 269.7 396.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 425.4 m 443.9 405.4 l S
+0.55 0.55 0.55 RG 443.9 416.9 m 443.9 396.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 425.4 m 503.5 405.4 l S
+0.55 0.55 0.55 RG 503.5 416.9 m 503.5 396.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 425.4 m 595.18 405.4 l S
+0.55 0.55 0.55 RG 595.18 416.9 m 595.18 396.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 425.4 m 68 405.4 l S
+0.1 0.1 0.1 RG 68 416.9 m 68 396.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 425.4 m 994 405.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 397.4 Td (5 enclosed areas with no Room on Basement) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 389.4 Td (Floor) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 397.4 Td (not measured) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 397.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 397.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 416.9 m 994 396.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 388.9 Td (5 enclosed areas with no Room on Basement) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 380.9 Td (Floor) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 388.9 Td (not measured) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 388.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 388.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 405.4 m 595.18 405.4 l 595.18 385.4 l 503.5 385.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 397.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 397.4 Td (the room's floor area isn't measured) Tj ET
+1 0.95 0.84 rg 503.5 396.9 m 595.18 396.9 l 595.18 376.9 l 503.5 376.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 388.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 388.9 Td (the room's floor area isn't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 385.4 m 994 385.4 l S
+0.55 0.55 0.55 RG 68 376.9 m 994 376.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 405.4 m 205.52 385.4 l S
+0.55 0.55 0.55 RG 205.52 396.9 m 205.52 376.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 405.4 m 269.7 385.4 l S
+0.55 0.55 0.55 RG 269.7 396.9 m 269.7 376.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 405.4 m 443.9 385.4 l S
+0.55 0.55 0.55 RG 443.9 396.9 m 443.9 376.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 405.4 m 503.5 385.4 l S
+0.55 0.55 0.55 RG 503.5 396.9 m 503.5 376.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 405.4 m 595.18 385.4 l S
+0.55 0.55 0.55 RG 595.18 396.9 m 595.18 376.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 405.4 m 68 385.4 l S
+0.1 0.1 0.1 RG 68 396.9 m 68 376.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 405.4 m 994 385.4 l S
+0.1 0.1 0.1 RG 994 396.9 m 994 376.9 l S
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 385.4 m 994 385.4 l 994 371.4 l 68 371.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 376.4 Td (1st floor � story occupant load at least 153: NEEDS REVIEW: the check doesn't work the story's load out \(why: workbook line 338\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 363.4 Td (Vegetables \(12\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 363.4 Td (93.74 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 363.4 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 363.4 Td (300 gross) Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 376.9 m 994 376.9 l 994 362.9 l 68 362.9 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 367.9 Td (1st floor � story occupant load at least 153: NEEDS REVIEW: the check doesn't work the story's load out \(why: workbook line 338\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 354.9 Td (Vegetables \(12\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 354.9 Td (93.74 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 354.9 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 354.9 Td (300 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 371.4 m 595.18 371.4 l 595.18 359.4 l 503.5 359.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 363.4 Td (at least 1: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 363.4 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 362.9 m 595.18 362.9 l 595.18 350.9 l 503.5 350.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 354.9 Td (at least 1: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 354.9 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 359.4 m 994 359.4 l S
+0.55 0.55 0.55 RG 68 350.9 m 994 350.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 371.4 m 205.52 359.4 l S
+0.55 0.55 0.55 RG 205.52 362.9 m 205.52 350.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 371.4 m 269.7 359.4 l S
+0.55 0.55 0.55 RG 269.7 362.9 m 269.7 350.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 371.4 m 443.9 359.4 l S
+0.55 0.55 0.55 RG 443.9 362.9 m 443.9 350.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 371.4 m 503.5 359.4 l S
+0.55 0.55 0.55 RG 503.5 362.9 m 503.5 350.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 371.4 m 595.18 359.4 l S
+0.55 0.55 0.55 RG 595.18 362.9 m 595.18 350.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 371.4 m 68 359.4 l S
+0.1 0.1 0.1 RG 68 362.9 m 68 350.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 371.4 m 994 359.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 351.4 Td (Meat \(13\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 351.4 Td (93.74 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 351.4 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 351.4 Td (300 gross) Tj ET
+0.1 0.1 0.1 RG 994 362.9 m 994 350.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 342.9 Td (Meat \(13\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 342.9 Td (93.74 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 342.9 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 342.9 Td (300 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 359.4 m 595.18 359.4 l 595.18 347.4 l 503.5 347.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 351.4 Td (at least 1: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 351.4 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 350.9 m 595.18 350.9 l 595.18 338.9 l 503.5 338.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 342.9 Td (at least 1: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 342.9 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 347.4 m 994 347.4 l S
+0.55 0.55 0.55 RG 68 338.9 m 994 338.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 359.4 m 205.52 347.4 l S
+0.55 0.55 0.55 RG 205.52 350.9 m 205.52 338.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 359.4 m 269.7 347.4 l S
+0.55 0.55 0.55 RG 269.7 350.9 m 269.7 338.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 359.4 m 443.9 347.4 l S
+0.55 0.55 0.55 RG 443.9 350.9 m 443.9 338.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 359.4 m 503.5 347.4 l S
+0.55 0.55 0.55 RG 503.5 350.9 m 503.5 338.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 359.4 m 595.18 347.4 l S
+0.55 0.55 0.55 RG 595.18 350.9 m 595.18 338.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 359.4 m 68 347.4 l S
+0.1 0.1 0.1 RG 68 350.9 m 68 338.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 359.4 m 994 347.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 339.4 Td (Cold Cuts \(14\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 339.4 Td (94.87 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 339.4 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 339.4 Td (300 gross) Tj ET
+0.1 0.1 0.1 RG 994 350.9 m 994 338.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 330.9 Td (Cold Cuts \(14\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 330.9 Td (94.87 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 330.9 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 330.9 Td (300 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 347.4 m 595.18 347.4 l 595.18 335.4 l 503.5 335.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 339.4 Td (at least 1: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 339.4 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 338.9 m 595.18 338.9 l 595.18 326.9 l 503.5 326.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 330.9 Td (at least 1: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 330.9 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 335.4 m 994 335.4 l S
+0.55 0.55 0.55 RG 68 326.9 m 994 326.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 347.4 m 205.52 335.4 l S
+0.55 0.55 0.55 RG 205.52 338.9 m 205.52 326.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 347.4 m 269.7 335.4 l S
+0.55 0.55 0.55 RG 269.7 338.9 m 269.7 326.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 347.4 m 443.9 335.4 l S
+0.55 0.55 0.55 RG 443.9 338.9 m 443.9 326.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 347.4 m 503.5 335.4 l S
+0.55 0.55 0.55 RG 503.5 338.9 m 503.5 326.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 347.4 m 595.18 335.4 l S
+0.55 0.55 0.55 RG 595.18 338.9 m 595.18 326.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 347.4 m 68 335.4 l S
+0.1 0.1 0.1 RG 68 338.9 m 68 326.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 347.4 m 994 335.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 327.4 Td (Men \(16\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 327.4 Td (81.18 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 327.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 327.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 338.9 m 994 326.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 318.9 Td (Men \(16\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 318.9 Td (81.18 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 318.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 318.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 335.4 m 595.18 335.4 l 595.18 323.4 l 503.5 323.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 327.4 Td (0 own: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 327.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
+1 0.95 0.84 rg 503.5 326.9 m 595.18 326.9 l 595.18 314.9 l 503.5 314.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 318.9 Td (0 own: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 318.9 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 323.4 m 994 323.4 l S
+0.55 0.55 0.55 RG 68 314.9 m 994 314.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 335.4 m 205.52 323.4 l S
+0.55 0.55 0.55 RG 205.52 326.9 m 205.52 314.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 335.4 m 269.7 323.4 l S
+0.55 0.55 0.55 RG 269.7 326.9 m 269.7 314.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 335.4 m 443.9 323.4 l S
+0.55 0.55 0.55 RG 443.9 326.9 m 443.9 314.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 335.4 m 503.5 323.4 l S
+0.55 0.55 0.55 RG 503.5 326.9 m 503.5 314.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 335.4 m 595.18 323.4 l S
+0.55 0.55 0.55 RG 595.18 326.9 m 595.18 314.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 335.4 m 68 323.4 l S
+0.1 0.1 0.1 RG 68 326.9 m 68 314.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 335.4 m 994 323.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 315.4 Td (Women \(17\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 315.4 Td (110.82 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 315.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 315.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 326.9 m 994 314.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 306.9 Td (Women \(17\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 306.9 Td (110.82 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 306.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 306.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 323.4 m 595.18 323.4 l 595.18 311.4 l 503.5 311.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 315.4 Td (0 own: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 315.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
+1 0.95 0.84 rg 503.5 314.9 m 595.18 314.9 l 595.18 302.9 l 503.5 302.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 306.9 Td (0 own: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 306.9 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 311.4 m 994 311.4 l S
+0.55 0.55 0.55 RG 68 302.9 m 994 302.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 323.4 m 205.52 311.4 l S
+0.55 0.55 0.55 RG 205.52 314.9 m 205.52 302.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 323.4 m 269.7 311.4 l S
+0.55 0.55 0.55 RG 269.7 314.9 m 269.7 302.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 323.4 m 443.9 311.4 l S
+0.55 0.55 0.55 RG 443.9 314.9 m 443.9 302.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 323.4 m 503.5 311.4 l S
+0.55 0.55 0.55 RG 503.5 314.9 m 503.5 302.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 323.4 m 595.18 311.4 l S
+0.55 0.55 0.55 RG 595.18 314.9 m 595.18 302.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 323.4 m 68 311.4 l S
+0.1 0.1 0.1 RG 68 314.9 m 68 302.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 323.4 m 994 311.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 303.4 Td (Bar \(18\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 303.4 Td (451.07 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 303.4 Td (Standing space \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 303.4 Td (5 net) Tj ET
+0.1 0.1 0.1 RG 994 314.9 m 994 302.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 294.9 Td (Bar \(18\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 294.9 Td (451.07 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 294.9 Td (Standing space \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 294.9 Td (5 net) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 311.4 m 595.18 311.4 l 595.18 299.4 l 503.5 299.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 303.4 Td (91 own: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 303.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
+1 0.95 0.84 rg 503.5 302.9 m 595.18 302.9 l 595.18 290.9 l 503.5 290.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 294.9 Td (91 own: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 294.9 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 299.4 m 994 299.4 l S
+0.55 0.55 0.55 RG 68 290.9 m 994 290.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 311.4 m 205.52 299.4 l S
+0.55 0.55 0.55 RG 205.52 302.9 m 205.52 290.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 311.4 m 269.7 299.4 l S
+0.55 0.55 0.55 RG 269.7 302.9 m 269.7 290.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 311.4 m 443.9 299.4 l S
+0.55 0.55 0.55 RG 443.9 302.9 m 443.9 290.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 311.4 m 503.5 299.4 l S
+0.55 0.55 0.55 RG 503.5 302.9 m 503.5 290.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 311.4 m 595.18 299.4 l S
+0.55 0.55 0.55 RG 595.18 302.9 m 595.18 290.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 311.4 m 68 299.4 l S
+0.1 0.1 0.1 RG 68 302.9 m 68 290.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 311.4 m 994 299.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 291.4 Td (Closet \(36\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 291.4 Td (20.76 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 291.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 291.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 302.9 m 994 290.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 282.9 Td (Closet \(36\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 282.9 Td (20.76 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 282.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 282.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 299.4 m 595.18 299.4 l 595.18 287.4 l 503.5 287.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 291.4 Td (0 own: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 291.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
+1 0.95 0.84 rg 503.5 290.9 m 595.18 290.9 l 595.18 278.9 l 503.5 278.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 282.9 Td (0 own: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 282.9 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 287.4 m 994 287.4 l S
+0.55 0.55 0.55 RG 68 278.9 m 994 278.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 299.4 m 205.52 287.4 l S
+0.55 0.55 0.55 RG 205.52 290.9 m 205.52 278.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 299.4 m 269.7 287.4 l S
+0.55 0.55 0.55 RG 269.7 290.9 m 269.7 278.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 299.4 m 443.9 287.4 l S
+0.55 0.55 0.55 RG 443.9 290.9 m 443.9 278.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 299.4 m 503.5 287.4 l S
+0.55 0.55 0.55 RG 503.5 290.9 m 503.5 278.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 299.4 m 595.18 287.4 l S
+0.55 0.55 0.55 RG 595.18 290.9 m 595.18 278.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 299.4 m 68 287.4 l S
+0.1 0.1 0.1 RG 68 290.9 m 68 278.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 299.4 m 994 287.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 279.4 Td (Stairway \(37\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 279.4 Td (75.6 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 279.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 279.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 290.9 m 994 278.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 270.9 Td (Stairway \(37\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 270.9 Td (75.6 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 270.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 270.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 287.4 m 595.18 287.4 l 595.18 267.4 l 503.5 267.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 279.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 279.4 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 271.4 Td (measured \(why: workbook line 150\)) Tj ET
+1 0.95 0.84 rg 503.5 278.9 m 595.18 278.9 l 595.18 258.9 l 503.5 258.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 270.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 270.9 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 262.9 Td (measured \(why: workbook line 150\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 267.4 m 994 267.4 l S
+0.55 0.55 0.55 RG 68 258.9 m 994 258.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 287.4 m 205.52 267.4 l S
+0.55 0.55 0.55 RG 205.52 278.9 m 205.52 258.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 287.4 m 269.7 267.4 l S
+0.55 0.55 0.55 RG 269.7 278.9 m 269.7 258.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 287.4 m 443.9 267.4 l S
+0.55 0.55 0.55 RG 443.9 278.9 m 443.9 258.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 287.4 m 503.5 267.4 l S
+0.55 0.55 0.55 RG 503.5 278.9 m 503.5 258.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 287.4 m 595.18 267.4 l S
+0.55 0.55 0.55 RG 595.18 278.9 m 595.18 258.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 287.4 m 68 267.4 l S
+0.1 0.1 0.1 RG 68 278.9 m 68 258.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 287.4 m 994 267.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 259.4 Td (Commercial Kitchen \(7\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 259.4 Td (591.19 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 259.4 Td (Kitchens, commercial \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 259.4 Td (200 gross) Tj ET
+0.1 0.1 0.1 RG 994 278.9 m 994 258.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 250.9 Td (Commercial Kitchen \(7\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 250.9 Td (591.19 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 250.9 Td (Kitchens, commercial \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 250.9 Td (200 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 267.4 m 595.18 267.4 l 595.18 255.4 l 503.5 255.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 259.4 Td (at least 3: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 259.4 Td (at least 3 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 258.9 m 595.18 258.9 l 595.18 246.9 l 503.5 246.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 250.9 Td (at least 3: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 250.9 Td (at least 3 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 255.4 m 994 255.4 l S
+0.55 0.55 0.55 RG 68 246.9 m 994 246.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 267.4 m 205.52 255.4 l S
+0.55 0.55 0.55 RG 205.52 258.9 m 205.52 246.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 267.4 m 269.7 255.4 l S
+0.55 0.55 0.55 RG 269.7 258.9 m 269.7 246.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 267.4 m 443.9 255.4 l S
+0.55 0.55 0.55 RG 443.9 258.9 m 443.9 246.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 267.4 m 503.5 255.4 l S
+0.55 0.55 0.55 RG 503.5 258.9 m 503.5 246.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 267.4 m 595.18 255.4 l S
+0.55 0.55 0.55 RG 595.18 258.9 m 595.18 246.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 267.4 m 68 255.4 l S
+0.1 0.1 0.1 RG 68 258.9 m 68 246.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 267.4 m 994 255.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 247.4 Td (Dry Storage \(8\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 247.4 Td (60.67 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 247.4 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 247.4 Td (300 gross) Tj ET
+0.1 0.1 0.1 RG 994 258.9 m 994 246.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 238.9 Td (Dry Storage \(8\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 238.9 Td (60.67 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 238.9 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 238.9 Td (300 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 255.4 m 595.18 255.4 l 595.18 243.4 l 503.5 243.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 247.4 Td (at least 1: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 247.4 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 246.9 m 595.18 246.9 l 595.18 234.9 l 503.5 234.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 238.9 Td (at least 1: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 238.9 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 243.4 m 994 243.4 l S
+0.55 0.55 0.55 RG 68 234.9 m 994 234.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 255.4 m 205.52 243.4 l S
+0.55 0.55 0.55 RG 205.52 246.9 m 205.52 234.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 255.4 m 269.7 243.4 l S
+0.55 0.55 0.55 RG 269.7 246.9 m 269.7 234.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 255.4 m 443.9 243.4 l S
+0.55 0.55 0.55 RG 443.9 246.9 m 443.9 234.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 255.4 m 503.5 243.4 l S
+0.55 0.55 0.55 RG 503.5 246.9 m 503.5 234.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 255.4 m 595.18 243.4 l S
+0.55 0.55 0.55 RG 595.18 246.9 m 595.18 234.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 255.4 m 68 243.4 l S
+0.1 0.1 0.1 RG 68 246.9 m 68 234.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 255.4 m 994 243.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 235.4 Td (Employee \(9\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 235.4 Td (22.05 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 235.4 Td (Business areas \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 235.4 Td (150 gross) Tj ET
+0.1 0.1 0.1 RG 994 246.9 m 994 234.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 226.9 Td (Employee \(9\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 226.9 Td (22.05 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 226.9 Td (Business areas \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 226.9 Td (150 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 243.4 m 595.18 243.4 l 595.18 231.4 l 503.5 231.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 235.4 Td (at least 1: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 235.4 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 234.9 m 595.18 234.9 l 595.18 222.9 l 503.5 222.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 226.9 Td (at least 1: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 226.9 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 231.4 m 994 231.4 l S
+0.55 0.55 0.55 RG 68 222.9 m 994 222.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 243.4 m 205.52 231.4 l S
+0.55 0.55 0.55 RG 205.52 234.9 m 205.52 222.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 243.4 m 269.7 231.4 l S
+0.55 0.55 0.55 RG 269.7 234.9 m 269.7 222.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 243.4 m 443.9 231.4 l S
+0.55 0.55 0.55 RG 443.9 234.9 m 443.9 222.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 243.4 m 503.5 231.4 l S
+0.55 0.55 0.55 RG 503.5 234.9 m 503.5 222.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 243.4 m 595.18 231.4 l S
+0.55 0.55 0.55 RG 595.18 234.9 m 595.18 222.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 243.4 m 68 231.4 l S
+0.1 0.1 0.1 RG 68 234.9 m 68 222.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 243.4 m 994 231.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 223.4 Td (Dining \(19\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 223.4 Td (340.28 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 223.4 Td (Unconcentrated \(tables and chairs\) \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 223.4 Td (15 net) Tj ET
+0.1 0.1 0.1 RG 994 234.9 m 994 222.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 214.9 Td (Dining \(19\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 214.9 Td (340.28 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 214.9 Td (Unconcentrated \(tables and chairs\) \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 214.9 Td (15 net) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 231.4 m 595.18 231.4 l 595.18 211.4 l 503.5 211.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 223.4 Td (49 at 1 per 7 sq ft own:) Tj ET
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 215.4 Td (NEEDS REVIEW \(1\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 223.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
+1 0.95 0.84 rg 503.5 222.9 m 595.18 222.9 l 595.18 202.9 l 503.5 202.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 214.9 Td (49 at 1 per 7 sq ft own:) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 206.9 Td (NEEDS REVIEW \(1\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 214.9 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 211.4 m 994 211.4 l S
+0.55 0.55 0.55 RG 68 202.9 m 994 202.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 231.4 m 205.52 211.4 l S
+0.55 0.55 0.55 RG 205.52 222.9 m 205.52 202.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 231.4 m 269.7 211.4 l S
+0.55 0.55 0.55 RG 269.7 222.9 m 269.7 202.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 231.4 m 443.9 211.4 l S
+0.55 0.55 0.55 RG 443.9 222.9 m 443.9 202.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 231.4 m 503.5 211.4 l S
+0.55 0.55 0.55 RG 503.5 222.9 m 503.5 202.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 231.4 m 595.18 211.4 l S
+0.55 0.55 0.55 RG 595.18 222.9 m 595.18 202.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 231.4 m 68 211.4 l S
+0.1 0.1 0.1 RG 68 222.9 m 68 202.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 231.4 m 994 211.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 203.4 Td (Mercantile Storage \(28\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 203.4 Td (91.62 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 203.4 Td (Storage, stock, shipping areas \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 203.4 Td (300 gross) Tj ET
+0.1 0.1 0.1 RG 994 222.9 m 994 202.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 194.9 Td (Mercantile Storage \(28\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 194.9 Td (91.62 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 194.9 Td (Storage, stock, shipping areas \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 194.9 Td (300 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 211.4 m 595.18 211.4 l 595.18 199.4 l 503.5 199.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 203.4 Td (at least 1: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 203.4 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 202.9 m 595.18 202.9 l 595.18 190.9 l 503.5 190.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 194.9 Td (at least 1: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 194.9 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 199.4 m 994 199.4 l S
+0.55 0.55 0.55 RG 68 190.9 m 994 190.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 211.4 m 205.52 199.4 l S
+0.55 0.55 0.55 RG 205.52 202.9 m 205.52 190.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 211.4 m 269.7 199.4 l S
+0.55 0.55 0.55 RG 269.7 202.9 m 269.7 190.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 211.4 m 443.9 199.4 l S
+0.55 0.55 0.55 RG 443.9 202.9 m 443.9 190.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 211.4 m 503.5 199.4 l S
+0.55 0.55 0.55 RG 503.5 202.9 m 503.5 190.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 211.4 m 595.18 199.4 l S
+0.55 0.55 0.55 RG 595.18 202.9 m 595.18 190.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 211.4 m 68 199.4 l S
+0.1 0.1 0.1 RG 68 202.9 m 68 190.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 211.4 m 994 199.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 191.4 Td (Mercantile Showroom \(29\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 191.4 Td (326.98 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 191.4 Td (Mercantile \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 191.4 Td (60 gross) Tj ET
+0.1 0.1 0.1 RG 994 202.9 m 994 190.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 182.9 Td (Mercantile Showroom \(29\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 182.9 Td (326.98 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 182.9 Td (Mercantile \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 182.9 Td (60 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 199.4 m 595.18 199.4 l 595.18 187.4 l 503.5 187.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 191.4 Td (at least 6: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 191.4 Td (at least 6 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 190.9 m 595.18 190.9 l 595.18 178.9 l 503.5 178.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 182.9 Td (at least 6: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 182.9 Td (at least 6 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 187.4 m 994 187.4 l S
+0.55 0.55 0.55 RG 68 178.9 m 994 178.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 199.4 m 205.52 187.4 l S
+0.55 0.55 0.55 RG 205.52 190.9 m 205.52 178.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 199.4 m 269.7 187.4 l S
+0.55 0.55 0.55 RG 269.7 190.9 m 269.7 178.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 199.4 m 443.9 187.4 l S
+0.55 0.55 0.55 RG 443.9 190.9 m 443.9 178.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 199.4 m 503.5 187.4 l S
+0.55 0.55 0.55 RG 503.5 190.9 m 503.5 178.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 199.4 m 595.18 187.4 l S
+0.55 0.55 0.55 RG 595.18 190.9 m 595.18 178.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 199.4 m 68 187.4 l S
+0.1 0.1 0.1 RG 68 190.9 m 68 178.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 199.4 m 994 187.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 179.4 Td (Furnace \(30\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 179.4 Td (8.5 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 179.4 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 179.4 Td (300 gross) Tj ET
+0.1 0.1 0.1 RG 994 190.9 m 994 178.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 170.9 Td (Furnace \(30\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 170.9 Td (8.5 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 170.9 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 170.9 Td (300 gross) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 187.4 m 595.18 187.4 l 595.18 175.4 l 503.5 175.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 179.4 Td (at least 1: NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 179.4 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
+1 0.95 0.84 rg 503.5 178.9 m 595.18 178.9 l 595.18 166.9 l 503.5 166.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 170.9 Td (at least 1: NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 170.9 Td (at least 1 from its own area; its grossed-up reading needs the story's gross area, not measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 175.4 m 994 175.4 l S
+0.55 0.55 0.55 RG 68 166.9 m 994 166.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 187.4 m 205.52 175.4 l S
+0.55 0.55 0.55 RG 205.52 178.9 m 205.52 166.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 187.4 m 269.7 175.4 l S
+0.55 0.55 0.55 RG 269.7 178.9 m 269.7 166.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 187.4 m 443.9 175.4 l S
+0.55 0.55 0.55 RG 443.9 178.9 m 443.9 166.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 187.4 m 503.5 175.4 l S
+0.55 0.55 0.55 RG 503.5 178.9 m 503.5 166.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 187.4 m 595.18 175.4 l S
+0.55 0.55 0.55 RG 595.18 178.9 m 595.18 166.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 187.4 m 68 175.4 l S
+0.1 0.1 0.1 RG 68 178.9 m 68 166.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 187.4 m 994 175.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 167.4 Td (New Dining \(11\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 167.4 Td (330.31 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 167.4 Td (Unconcentrated \(tables and chairs\) \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 167.4 Td (15 net) Tj ET
+0.1 0.1 0.1 RG 994 178.9 m 994 166.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 158.9 Td (New Dining \(11\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 158.9 Td (330.31 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 158.9 Td (Unconcentrated \(tables and chairs\) \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 158.9 Td (15 net) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 175.4 m 595.18 175.4 l 595.18 155.4 l 503.5 155.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 167.4 Td (48 at 1 per 7 sq ft own:) Tj ET
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 159.4 Td (NEEDS REVIEW \(2\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 167.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
+1 0.95 0.84 rg 503.5 166.9 m 595.18 166.9 l 595.18 146.9 l 503.5 146.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 158.9 Td (48 at 1 per 7 sq ft own:) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 150.9 Td (NEEDS REVIEW \(2\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 158.9 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 155.4 m 994 155.4 l S
+0.55 0.55 0.55 RG 68 146.9 m 994 146.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 175.4 m 205.52 155.4 l S
+0.55 0.55 0.55 RG 205.52 166.9 m 205.52 146.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 175.4 m 269.7 155.4 l S
+0.55 0.55 0.55 RG 269.7 166.9 m 269.7 146.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 175.4 m 443.9 155.4 l S
+0.55 0.55 0.55 RG 443.9 166.9 m 443.9 146.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 175.4 m 503.5 155.4 l S
+0.55 0.55 0.55 RG 503.5 166.9 m 503.5 146.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 175.4 m 595.18 155.4 l S
+0.55 0.55 0.55 RG 595.18 166.9 m 595.18 146.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 175.4 m 68 155.4 l S
+0.1 0.1 0.1 RG 68 166.9 m 68 146.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 175.4 m 994 155.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 147.4 Td (Vestibule \(35\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 147.4 Td (39.27 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 147.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 147.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 166.9 m 994 146.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 138.9 Td (Vestibule \(35\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 138.9 Td (39.27 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 138.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 138.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 155.4 m 595.18 155.4 l 595.18 135.4 l 503.5 135.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 147.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 147.4 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 139.4 Td (measured \(why: workbook line 159\)) Tj ET
+1 0.95 0.84 rg 503.5 146.9 m 595.18 146.9 l 595.18 126.9 l 503.5 126.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 138.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 138.9 Td (whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 130.9 Td (measured \(why: workbook line 159\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 135.4 m 994 135.4 l S
+0.55 0.55 0.55 RG 68 126.9 m 994 126.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 155.4 m 205.52 135.4 l S
+0.55 0.55 0.55 RG 205.52 146.9 m 205.52 126.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 155.4 m 269.7 135.4 l S
+0.55 0.55 0.55 RG 269.7 146.9 m 269.7 126.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 155.4 m 443.9 135.4 l S
+0.55 0.55 0.55 RG 443.9 146.9 m 443.9 126.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 155.4 m 503.5 135.4 l S
+0.55 0.55 0.55 RG 503.5 146.9 m 503.5 126.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 155.4 m 595.18 135.4 l S
+0.55 0.55 0.55 RG 595.18 146.9 m 595.18 126.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 155.4 m 68 135.4 l S
+0.1 0.1 0.1 RG 68 146.9 m 68 126.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 155.4 m 994 135.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 127.4 Td (7 enclosed areas with no Room on 1st floor) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 127.4 Td (not measured) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 127.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 127.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 146.9 m 994 126.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 118.9 Td (7 enclosed areas with no Room on 1st floor) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 118.9 Td (not measured) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 118.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 118.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 135.4 m 595.18 135.4 l 595.18 123.4 l 503.5 123.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 127.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 127.4 Td (the room's floor area isn't measured) Tj ET
+1 0.95 0.84 rg 503.5 126.9 m 595.18 126.9 l 595.18 114.9 l 503.5 114.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 118.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 118.9 Td (the room's floor area isn't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 123.4 m 994 123.4 l S
+0.55 0.55 0.55 RG 68 114.9 m 994 114.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 135.4 m 205.52 123.4 l S
+0.55 0.55 0.55 RG 205.52 126.9 m 205.52 114.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 135.4 m 269.7 123.4 l S
+0.55 0.55 0.55 RG 269.7 126.9 m 269.7 114.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 135.4 m 443.9 123.4 l S
+0.55 0.55 0.55 RG 443.9 126.9 m 443.9 114.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 135.4 m 503.5 123.4 l S
+0.55 0.55 0.55 RG 503.5 126.9 m 503.5 114.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 135.4 m 595.18 123.4 l S
+0.55 0.55 0.55 RG 595.18 126.9 m 595.18 114.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 135.4 m 68 123.4 l S
+0.1 0.1 0.1 RG 68 126.9 m 68 114.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 135.4 m 994 123.4 l S
+0.1 0.1 0.1 RG 994 126.9 m 994 114.9 l S
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 123.4 m 994 123.4 l 994 109.4 l 68 109.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 114.4 Td (Kitchen Crawl Space � story occupant load NEEDS REVIEW: the check doesn't work the story's load out \(why: workbook line 342\)) Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 114.9 m 994 114.9 l 994 100.9 l 68 100.9 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 105.9 Td (Kitchen Crawl Space � story occupant load NEEDS REVIEW: the check doesn't work the story's load out \(why: workbook line 342\)) Tj ET
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 109.4 m 994 109.4 l 994 95.4 l 68 95.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 100.4 Td (banquet � story occupant load at least 40: NEEDS REVIEW: the check doesn't work the story's load out \(why: workbook line 341\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 87.4 Td (future banquet \(41\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 87.4 Td (595.07 sq ft) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 87.4 Td (Unconcentrated \(tables and chairs\) \(stated\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 87.4 Td (15 net) Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 100.9 m 994 100.9 l 994 86.9 l 68 86.9 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 91.9 Td (banquet � story occupant load at least 40: NEEDS REVIEW: the check doesn't work the story's load out \(why: workbook line 341\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 78.9 Td (future banquet \(41\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 78.9 Td (595.07 sq ft) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 78.9 Td (Unconcentrated \(tables and chairs\) \(stated\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 78.9 Td (15 net) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 95.4 m 595.18 95.4 l 595.18 75.4 l 503.5 75.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 87.4 Td (86 at 1 per 7 sq ft own:) Tj ET
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 79.4 Td (NEEDS REVIEW \(3\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 87.4 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
+1 0.95 0.84 rg 503.5 86.9 m 595.18 86.9 l 595.18 66.9 l 503.5 66.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 78.9 Td (86 at 1 per 7 sq ft own:) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 70.9 Td (NEEDS REVIEW \(3\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 78.9 Td (its own load only: anyone whose way out passes through it would add \(1004.2\), and the story's routes aren't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 75.4 m 994 75.4 l S
+0.55 0.55 0.55 RG 68 66.9 m 994 66.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 95.4 m 205.52 75.4 l S
+0.55 0.55 0.55 RG 205.52 86.9 m 205.52 66.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 95.4 m 269.7 75.4 l S
+0.55 0.55 0.55 RG 269.7 86.9 m 269.7 66.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 95.4 m 443.9 75.4 l S
+0.55 0.55 0.55 RG 443.9 86.9 m 443.9 66.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 95.4 m 503.5 75.4 l S
+0.55 0.55 0.55 RG 503.5 86.9 m 503.5 66.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 95.4 m 595.18 75.4 l S
+0.55 0.55 0.55 RG 595.18 86.9 m 595.18 66.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 95.4 m 68 75.4 l S
+0.1 0.1 0.1 RG 68 86.9 m 68 66.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 95.4 m 994 75.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 67.4 Td (6 enclosed areas with no Room on banquet) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 67.4 Td (not measured) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 67.4 Td (not stated) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 67.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 86.9 m 994 66.9 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 58.9 Td (6 enclosed areas with no Room on banquet) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 208.52 58.9 Td (not measured) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 272.7 58.9 Td (not stated) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 446.9 58.9 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 503.5 75.4 m 595.18 75.4 l 595.18 63.4 l 503.5 63.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 506.5 67.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 67.4 Td (the room's floor area isn't measured) Tj ET
+1 0.95 0.84 rg 503.5 66.9 m 595.18 66.9 l 595.18 54.9 l 503.5 54.9 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 506.5 58.9 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 58.9 Td (the room's floor area isn't measured) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 63.4 m 994 63.4 l S
+0.55 0.55 0.55 RG 68 54.9 m 994 54.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 205.52 75.4 m 205.52 63.4 l S
+0.55 0.55 0.55 RG 205.52 66.9 m 205.52 54.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 269.7 75.4 m 269.7 63.4 l S
+0.55 0.55 0.55 RG 269.7 66.9 m 269.7 54.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 443.9 75.4 m 443.9 63.4 l S
+0.55 0.55 0.55 RG 443.9 66.9 m 443.9 54.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 503.5 75.4 m 503.5 63.4 l S
+0.55 0.55 0.55 RG 503.5 66.9 m 503.5 54.9 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 595.18 75.4 m 595.18 63.4 l S
+0.55 0.55 0.55 RG 595.18 66.9 m 595.18 54.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 75.4 m 68 63.4 l S
+0.1 0.1 0.1 RG 68 66.9 m 68 54.9 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 75.4 m 994 63.4 l S
+0.1 0.1 0.1 RG 994 66.9 m 994 54.9 l S
 1.2 w [] 0 d
 0.1 0.1 0.1 RG 54 770.4 m 1202.4 770.4 l 1202.4 21.6 l 54 21.6 l h S
 1.2 w [] 0 d
@@ -814,8 +815,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1502,8 +1503,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2171,8 +2172,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2402,8 +2403,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2527,8 +2528,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2740,8 +2741,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2852,8 +2853,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2990,8 +2991,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3102,8 +3103,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3232,8 +3233,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (0fa9) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (0766f) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e6d2) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3266,28 +3267,28 @@ xref
 0000000184 00000 n 
 0000000281 00000 n 
 0000000383 00000 n 
-0000039277 00000 n 
-0000039414 00000 n 
-0000078350 00000 n 
-0000078487 00000 n 
-0000113536 00000 n 
-0000113674 00000 n 
-0000127428 00000 n 
-0000127567 00000 n 
-0000136887 00000 n 
-0000137026 00000 n 
-0000152365 00000 n 
-0000152504 00000 n 
-0000160788 00000 n 
-0000160927 00000 n 
-0000171809 00000 n 
-0000171948 00000 n 
-0000180207 00000 n 
-0000180346 00000 n 
-0000189999 00000 n 
-0000190138 00000 n 
+0000039435 00000 n 
+0000039572 00000 n 
+0000078508 00000 n 
+0000078645 00000 n 
+0000113694 00000 n 
+0000113832 00000 n 
+0000127586 00000 n 
+0000127725 00000 n 
+0000137045 00000 n 
+0000137184 00000 n 
+0000152523 00000 n 
+0000152662 00000 n 
+0000160946 00000 n 
+0000161085 00000 n 
+0000171967 00000 n 
+0000172106 00000 n 
+0000180365 00000 n 
+0000180504 00000 n 
+0000190157 00000 n 
+0000190296 00000 n 
 trailer
 << /Size 26 /Root 1 0 R /Info 25 0 R >>
 startxref
-190296
+190454
 %%EOF
