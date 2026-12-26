@@ -34,7 +34,7 @@ public sealed class ResultRowsTests(RealWorker worker) : IClassFixture<RealWorke
     {
         var view = View(new JsonArray(Zoning("R-1b.front", "complies", null)), new JsonArray(Group("building", "Building", "R-1b.front")));
         Assert.Null(ResultRows.Build(Answer(view), null, [], null).Grade);
-        const string said = "Grade: 4 spot grades (not stated as finished: height and stories need review)";
+        const string said = "Grade: 4 spot grades (not stated as finished)";
         view["header"] = new JsonObject { ["grade"] = said };
         Assert.Equal(said, ResultRows.Build(Answer(view), null, [], null).Grade);
         Assert.Equal(said, ResultRows.Stale(ResultRows.Build(Answer(view), null, [], null), DateTime.Now).Grade);

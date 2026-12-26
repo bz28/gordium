@@ -2257,14 +2257,21 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
                             "assumed flat, and ground at the walls a few inches off level would raise the height by "
                             "as much")
     if existing and out.get("floors"):
+        # Rhino's unticked spot ground and Revit's No send the same facts: the note names each host's control
         out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
-                            "No regrading near the house (or set the finished ground)")
+                            "\"No regrading near the house\" (Rhino), or answer \"Spot grades are the finished ground "
+                            "(no regrading near the house)\" Yes in Project details (Revit), or set the finished ground "
+                            "(Rhino: click \"I'll regrade: set finished ground…\"; Revit: choose \"Finished spot grades\" and place "
+                            "them, \"Place finished spot grades\")"
+                            if facts.get("grade_from") == "spot" else
+                            "drawn on the ground as it is: building height and stories need review until you tick "
+                            "\"No regrading near the house\" (or set the finished ground)")
     if unstated and out.get("floors"):              # the words follow where the ground came from, as the stop's
         out["notes"].append("drawn on ground not stated as finished: Gordium can't tell these spot grades are the "
-                            "finished ground, so building height and stories need review: in Project details, choose "
-                            "\"Finished spot grades\" for \"Ground from\", then \"Place finished spot grades\" "
-                            "on the finished ground around the building, as it will be when the work is done, or as it "
-                            "is where nothing changes" if facts.get("grade_from") == "spot" else
+                            "finished ground, so building height and stories need review until you answer "
+                            "\"Spot grades are the finished ground (no regrading near the house)\" Yes in Project details, or "
+                            "choose \"Finished spot grades\" and place them (\"Place finished spot grades\")"
+                            if facts.get("grade_from") == "spot" else
                             "drawn on ground not stated as finished: Gordium can't tell this ground is the finished "
                             "ground, so building height and stories need review")
     out["preview"] = _start_preview(out, measured)

@@ -176,6 +176,10 @@ you:
   - ground_assumed
   - ground_spots_not_finished         # Revit's plain spot grades: the architect places finished ones (GOD-218, GOD-241)
   - ground_given_not_finished         # terrain or a source not said: the architect states it finished
+  - ground_existing_spots             # spot grades stated not finished: the architect answers, or sets the finished
+                                      # ground (GOD-218 round 6)
+  - ground_spots_not_finished         # Revit's plain spot grades not stated finished: the architect answers whether
+                                      # they are (GOD-218; till then Gordium couldn't, GOD-206)
   - ground_disagrees
   - ground_disagrees_spots
   - ground_openings_not_read

@@ -509,7 +509,9 @@ def test_every_wrong_value_in_every_slot_is_said_plainly_and_truly():
     found = [f for f in found if f[4] is not None]
     for slot, reader, value, naming, r in found:
         problems = []
-        if slot == "room name" and not re.search(r"(?:^| )room [br](?: |$)", r):
+        # a room whose name isn't text is said by its id: "the room r ...", or a door's side "is 'r', which is a room"
+        # (GOD-188: a door's side names its room, by its name where it has one, so a name gone shows there too)
+        if slot == "room name" and not re.search(r"(?:^| )room [br](?: |$)|(?:^| )is '[br]', which is a room", r):
             problems.append("the room not named by its id")
         if re.search(r"gives \d+, not", r) and not isinstance(value, list):
             problems.append("a number given read as a count")
@@ -551,6 +553,86 @@ def test_a_room_name_that_isnt_text_is_said_by_the_rooms_id():
         said = _route_reasons(d)
         assert any(r.startswith("the room r isn't read:") for r in said), said
         assert not any(re.search(r"\bTrue\b|\[|\{", r) for r in said), said
+
+
+# a Revit element's UniqueId: a GUID, then its element id in 8 hex digits (GOD-188: the add-in sends it as a room's id)
+UNIQUE_ID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-[0-9a-f]{8}\b")
+LIVING = "7c40392f-02f3-40e2-b590-04a828ceea02-0005bb03"     # the twelve-unit sample's LIVING (101-5), as sent
+CORRIDOR = "7c40392f-02f3-40e2-b590-04a828ceea02-0005bb04"
+
+
+def _revit_ids(d, ids):
+    """The description with its rooms' ids (and every door's sides naming them) Revit's UniqueIds instead."""
+    for r in d["rooms"]:
+        r["id"] = ids.get(r["id"], r["id"])
+    for door in d["doors"]:
+        door["sides"] = [ids.get(s, s) for s in door["sides"]]
+    return d
+
+
+def test_a_door_onto_a_room_not_read_names_the_room_never_its_revit_id():
+    """GOD-188 (the Dec 24 live eval, twelve-unit): LIVING (101-5) marked Can be locked on an exit route isn't
+    read, and each door onto it said "is '7c40392f-...-0005bb03', which is a room that isn't read"."""
+    from routes_layouts import room_on_corridor
+    d = _revit_ids(room_on_corridor(), {"r": LIVING, "c": CORRIDOR})
+    d["rooms"][0].update(name="LIVING (101-5)", sleeping="maybe")
+    said = _route_reasons(d)
+    assert any("a side of the door d is 'LIVING (101-5)', which is a room that isn't read" in r for r in said), said
+    assert not [r for r in said if UNIQUE_ID.search(r)], said
+
+
+def test_a_story_area_with_a_room_not_read_names_the_room_never_its_revit_id():
+    """GOD-188: the accessory and day care areas' stop named the room not read by its UniqueId (areas._rooms_known)."""
+    from model_measurement.routes import areas
+    from model_measurement.routes.floor import read
+    from model_measurement.routes.stops import Stop as RouteStop
+    from test_routes_straight_areas import USES, storage_story
+    d = _revit_ids(storage_story(), {"d2": LIVING})
+    d["rooms"][2].update(name="LIVING (101-5)")
+    d["rooms"][2].pop("floor")
+    for name, shown in (("LIVING (101-5)", "LIVING (101-5)"), (True, LIVING)):   # no text name: its id, as ever
+        d["rooms"][2]["name"] = name
+        with pytest.raises(RouteStop) as stop:
+            areas.accessory_area(read(d).stories["L1"], {**USES, LIVING: "day_care"}, [])
+        assert stop.value.key == "area_room_not_read"
+        assert stop.value.reason.startswith(f"the room {shown} isn't read, so what it adds"), stop.value.reason
+
+
+def test_a_door_onto_an_enclosed_space_sharing_a_rooms_id_never_says_the_rooms_name():
+    """Review round 2 of GOD-188: an enclosed space with no room drawn whose id a room also carries (said on its own
+    stop) is said by its id, never by the room's name beside "no room drawn in it"."""
+    from routes_layouts import room_on_corridor
+    d = room_on_corridor()
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    d["rooms"][0].update(name="LIVING (101-5)", level="L2")             # the room r on another story
+    d["unknown_spaces"] = [{"id": "r", "name": "Space", "level": "L1", "outline": [list(p) for p in
+                                                                                   [(0, 0), (20, 0), (20, 15), (0, 15)]]}]
+    said = _route_reasons(d)
+    assert not [r for r in said if "'LIVING (101-5)', which is an enclosed space" in r], said
+    assert any("is 'r', which is an enclosed space with no room drawn in it" in r for r in said), said
+
+
+def test_a_door_onto_a_room_on_another_story_names_the_room_never_its_revit_id():
+    """Review round 3 of GOD-188: a door's side that is a room of another story says the room's name."""
+    from routes_layouts import room_on_corridor
+    d = _revit_ids(room_on_corridor(), {"r": LIVING, "c": CORRIDOR})
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    d["rooms"][0].update(name="LIVING (101-5)", level="L2")
+    said = _route_reasons(d)
+    assert any("a side of the door d is 'LIVING (101-5)', which is a room on another story" in r for r in said), said
+    assert not [r for r in said if UNIQUE_ID.search(r)], said
+
+
+def test_no_route_reason_says_a_revit_unique_id_for_a_named_room():
+    """Every reason the routes give on a layout whose rooms carry Revit UniqueIds and names, each room in turn not
+    read: none says a raw UniqueId (each room is named by its name)."""
+    from routes_layouts import room_on_corridor
+    for bad in (0, 1):
+        d = _revit_ids(room_on_corridor(), {"r": LIVING, "c": CORRIDOR})
+        d["rooms"][0]["name"], d["rooms"][1]["name"] = "LIVING (101-5)", "CORRIDOR (100)"
+        d["rooms"][bad]["sleeping"] = "maybe"
+        said = _route_reasons(d)
+        assert said and not [r for r in said if UNIQUE_ID.search(r)], said
 
 
 def test_a_number_given_where_a_list_belongs_is_said_as_a_number_never_a_count():

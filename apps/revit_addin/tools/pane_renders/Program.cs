@@ -772,6 +772,11 @@ internal static class Program
                               $"04d: the Ground row places the set Ground from names (“{button?.Content}”)");
                         Check(state is not null && TextOf(state) == SpotGrades.State(SpotKind.Finished, new SpotCounts(4, 0)),
                               $"04d: the row says none of the set placed and the other set's apart, not read (“{(state is null ? null : TextOf(state))}”)");
+                        // GOD-218 PR 2: the plain spot grades' finished question in the same topic, said not read while
+                        // Ground from says Finished spot grades (never sent then)
+                        var asked = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(asked.Contains(SpotGrades.FinishedQuestion) && asked.Contains(SpotGrades.FinishedNotRead),
+                              "04d: \"Spot grades are the finished ground (no regrading near the house)\" asked under Lot and site, said not read with Finished spot grades");
                         // the line under the whole Ground row, never beside its menu
                         var groundRow = (line?.Parent as StackPanel)?.Children[0] as DockPanel;
                         Check(groundRow is not null && Equals(groundRow.Tag, MoreFactsStep.MoreFactTag) && !FindAll<StackPanel>(groundRow).Contains(line!),
@@ -3614,7 +3619,7 @@ internal static class Program
                 // and none placed (make_apartment_answer.py twelve_unit_finished_spots, twelve_unit_plain_spots)
                 foreach (var (gtag, file, says) in new[] {
                              ("finished_spots", "twelve_unit_apartment_finished_spots_check_answer.json", "finished spot grades you placed (your statement of the finished ground)"),
-                             ("plain_spots", "twelve_unit_apartment_plain_spots_check_answer.json", "spot grades (not stated as finished: height and stories need review)"),
+                             ("plain_spots", "twelve_unit_apartment_plain_spots_check_answer.json", "spot grades (not stated as finished)"),
                              ("none", "twelve_unit_apartment_check_answer.json", "Grade: not set") })
                 {
                     var gpath = Path.Combine(answers, file);

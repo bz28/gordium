@@ -412,7 +412,14 @@ public static class SiteReader
         };
         if (markers is null || markers.Count == 0)
             return new JsonObject { ["source"] = "none", ["points"] = new JsonArray() };
-        var points = MarkerHeights(model, markers).Select(read.ToShared.Apply).ToList();
+        var stated = facts["grade_is"]?.GetValue<string>();
+        // plain spot grades stated existing ground: each is read at the ground of the design checked, never the existing
+        // ground (demolished, so never read), so their heights aren't the existing ground's: none sent (no points go
+        // with source none, the site format's rule), and the facts' grade_is existing keeps the measuring's stop for
+        // existing ground (GOD-218: never a finished height labelled existing)
+        if (from == "spot" && stated == "existing")
+            return new JsonObject { ["source"] = "none", ["points"] = new JsonArray() };
+        var points = MarkerHeights(model, markers, finished: from == "spot" && stated == "finished").Select(read.ToShared.Apply).ToList();
         return new JsonObject
         {
             ["source"] = from,
@@ -420,29 +427,43 @@ public static class SiteReader
         };
     }
 
+    private static string NotFinishedLead => $"\"{Marks.SpotGradesFinished.Name}\" is Yes, but ";
+
     /// <summary>Each marker where it stands in plan, at the ground's height there (internal coordinates): the ground of
     /// the design checked, by the rule the pick places by (<see cref="GroundReader.SpotAt"/>, which <see cref="SpotGrades.GroundAt"/>
     /// places by). A marker where that height isn't known (no ground drawn there, two grounds, a ground not read, a linked
     /// or coordination model reaching there, the grounds not read at all) refuses the read, naming it: never its own
     /// height in the ground's place, and never left out alone, since leaving out the lowest marker would raise the grade
     /// as surely as a marker set too high.</summary>
-    internal static List<Xyz> MarkerHeights(RevitModel model, IReadOnlyList<(string Id, Xyz At)> markers)
+    /// <para><paramref name="finished"/>: plain spot grades the architect states are the finished ground ("Gordium: Spot
+    /// grades are finished ground" Yes). Each is also held to the ground under it being read as the finished ground, by
+    /// the openings' own rule (<see cref="GroundReader.FinishedAt"/>: the Toposolid mark Yes, or the phases showing it):
+    /// a Toposolid not known to be the finished ground (the mark No, or blank with no phases that show it) may be the
+    /// survey's, too high on a cut lot, so the height measured too low (skeptics, 2026-12-25).</para>
+    internal static List<Xyz> MarkerHeights(RevitModel model, IReadOnlyList<(string Id, Xyz At)> markers, bool finished = false)
     {
         var interior = model.Interior;
         var refused = new List<(string Why, string Where)>();
         var points = new List<Xyz>();
+        var grounds = finished ? GroundReader.Of(model) : null;
         foreach (var (id, at) in markers)
         {
+            var shared = model.InternalToShared.Apply(at);
             if (GroundReader.SpotAt(model, interior?.Grounds, new P2(at.X, at.Y), out var why, out var two, interior?.Links,
                                     interior?.CoordinationModels ?? 0, "where the marker stands") is { } z)
             {
-                points.Add(new Xyz(at.X, at.Y, z));
-                continue;
+                if (!finished || GroundReader.FinishedAt(grounds, new P2(shared.X, shared.Y), "where the marker stands", out _, out var notFinished) is not null)
+                {
+                    points.Add(new Xyz(at.X, at.Y, z));
+                    continue;
+                }
+                why = $"{NotFinishedLead}{notFinished}";
             }
-            var shared = model.InternalToShared.Apply(at);
             // each reason with what to do about it (skeptic on the card's words, 2026-12-25: every one says it)
             var advice = two ? ": demolish the ground that isn't finished, or make the pad a subdivision of the terrain (Toposolid, Subdivide)"
                 : why is null ? ""
+                : why.StartsWith($"\"{Marks.SpotGradesFinished.Name}\"", StringComparison.Ordinal)
+                    ? $": set \"{Marks.ToposolidFinished.Name}\" Yes on Project Information if the Toposolid is the finished ground, or answer \"{Marks.SpotGradesFinished.Name}\" No"
                 : why.StartsWith("no ground is drawn", StringComparison.Ordinal) ? ": move it onto the Toposolid, or delete it"
                 : why.StartsWith("a coordination model", StringComparison.Ordinal) ? ": unload the coordination model (Manage Links), then check"
                 : why.StartsWith("the linked model", StringComparison.Ordinal) ? ": move the marker clear of the link, or unload the link (Manage Links), then check"
@@ -451,9 +472,15 @@ public static class SiteReader
             refused.Add(($"{why ?? "the ground there isn't known: send the details to support"}{advice}",
                          string.Create(CultureInfo.InvariantCulture, $"({shared.X:0.##}, {shared.Y:0.##}; {number})")));
         }
+        // the lead says what is wrong: the height not known, or (all of them read, the ground not known to be finished)
+        // the ground not the finished ground's (skeptic on the words, 2026-12-25)
+        // (round 6: some not finished and some not known: the finished ground's height isn't known at any of them)
+        var notFinishedCount = refused.Count(r => r.Why.StartsWith(NotFinishedLead, StringComparison.Ordinal));
+        var lead = notFinishedCount == refused.Count ? "on ground not read as the finished ground"
+                 : notFinishedCount > 0 ? "where the finished ground's height isn't known" : "where the ground's height isn't known";
         if (refused.Count > 0)      // each reason once, with the markers it holds for (a reason of the whole model once)
             throw new ReadRefusedException(
-                $"{(refused.Count == 1 ? "a grade marker stands" : $"{refused.Count} grade markers stand")} where the ground's height isn't known: " +
+                $"{(refused.Count == 1 ? "a grade marker stands" : $"{refused.Count} grade markers stand")} {lead}: " +
                 string.Join("; ", refused.GroupBy(r => r.Why).Select(g =>
                     $"{(g.Count() == 1 ? "the one at " : $"the {g.Count()} at ")}{string.Join(", ", g.Select(r => r.Where))} " +
                     $"(ft, shared coordinates): {g.Key}")) +

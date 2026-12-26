@@ -87,7 +87,7 @@ public sealed class SpotGradesTests
         Assert.DoesNotContain("until there is one at each wall", said, StringComparison.Ordinal);
         // a way on for a lot not being regraded too (§325-3B: the natural surface is the finished grade where nothing
         // changes it; GOD-241's skeptic), never only "where the ground will be graded"
-        Assert.Contains("choose Finished spot grades and place those on the finished ground (as it will be after any " +
+        Assert.Contains("choose \"Finished spot grades\" and place those on the finished ground (as it will be after any " +
                         "regrading, or as it is where nothing changes)", said, StringComparison.Ordinal);
         Assert.DoesNotContain("where the ground will be graded", said, StringComparison.Ordinal);
     }
