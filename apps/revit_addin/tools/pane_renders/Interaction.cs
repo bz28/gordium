@@ -458,7 +458,18 @@ internal static class Interaction
             Program.Settle(view);
             var popup = Program.FindAll<Popup>((SetupView)scroll.Content).Single(p => ReferenceEquals(p.PlacementTarget, b));
             Program.Check(popup.IsOpen, $"{how}: the box opens the list of groups");
-            var ticks = ((UniformGrid)((Border)popup.Child).Child).Children.OfType<CheckBox>().ToList();
+            // fitted to the pane before it opened (orchestrator review round 6 of #666, F9): toward the side DropDownIn
+            // chooses for its rows, no taller than that side's room
+            var paneRoot = (FrameworkElement)PresentationSource.FromVisual(b)!.RootVisual;
+            var boxTop = b.TransformToAncestor(paneRoot).Transform(new Point(0, 0)).Y;
+            var boxBelow = paneRoot.ActualHeight - (boxTop + b.ActualHeight);
+            var fit = SetupFacts.DropDownIn((OccupancyGroupWords.Words.Count + 3) / 4, boxBelow, boxTop);
+            var frameHeight = ((Border)popup.Child).MaxHeight;
+            var opensUp = popup.Placement == PlacementMode.Top;
+            Program.Check(opensUp == fit.Up && (frameHeight <= (opensUp ? boxTop : boxBelow) - 8 || frameHeight <= SetupFacts.DropDownLeast)
+                          && Math.Abs(frameHeight - fit.Height) < 0.5,
+                          $"{how}: the list of groups opens {(opensUp ? "up" : "down")} as its room says, held to {frameHeight:0} px (room {(opensUp ? boxTop : boxBelow):0})");
+            var ticks = ((UniformGrid)((ScrollViewer)((Border)popup.Child).Child).Content).Children.OfType<CheckBox>().ToList();
             Program.Check(ticks.Count == OccupancyGroupWords.Words.Count && ticks.All(t => Equals(t.Tag, SetupView.GroupTag)),
                           $"{how}: a tick for each of the book's {OccupancyGroupWords.Words.Count} groups ({ticks.Count})");
             var before = scroll.Content;
@@ -498,6 +509,87 @@ internal static class Interaction
         Program.Check(draft.Chosen(Marks.OccupancyGroups) == "" && said == SetupView.NoGroups && !SetupSteps.Done(field, draft)
                       && (field.Current is not null || draft.Writes([field]).Writes.Count == 0),
                       $"{how}: all unticked is not stated (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{said}”), never a default group");
+        // a short pane, the box near its foot (orchestrator review round 7 of #666, F11: at 740 px the list opened down at
+        // its default height, so a lost fit passed): it must open up, held under the default, or the check says so
+        scroll.ScrollToVerticalOffset(0);
+        Program.Settle(view);
+        var low = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        var root = (FrameworkElement)PresentationSource.FromVisual(low)!.RootVisual;
+        // the box scrolled to about 220 px from the pane's top, then the window cut to end 48 px under it: little room
+        // below, and less above than the list's default height (CI at 60a39ce: at 366 px above it was held to its default)
+        var natural = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
+        window.Height = 220 + low.ActualHeight + 48;
+        Program.Settle(view);
+        scroll.ScrollToVerticalOffset(Math.Max(0, natural - 220));
+        Program.Settle(view);
+        low = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        var lowTop = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
+        var lowBelow = root.ActualHeight - (lowTop + low.ActualHeight);
+        var want = SetupFacts.DropDownIn((OccupancyGroupWords.Words.Count + 3) / 4, lowBelow, lowTop);
+        Program.Check(want.Up && want.Height < SetupFacts.DropDownHeight((OccupancyGroupWords.Words.Count + 3) / 4),
+                      $"{how}: the short-pane case puts the box low enough that its list must open up, held under the default (below {lowBelow:0}, above {lowTop:0} px)");
+        if (screenReader)
+            Toggles.Toggle(low);
+        else
+        {
+            low.IsChecked = true;
+            low.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, low));
+        }
+        Program.Settle(view);
+        var lowPopup = Program.FindAll<Popup>((SetupView)scroll.Content).Single(p => ReferenceEquals(p.PlacementTarget, low));
+        var lowHeight = ((Border)lowPopup.Child).MaxHeight;
+        Program.Check(lowPopup.IsOpen && lowPopup.Placement == PlacementMode.Top && Math.Abs(lowHeight - want.Height) < 0.5,
+                      $"{how}: on a short pane, the box low in it, its list opens up, held to {lowHeight:0} px (wanted {want.Height:0})");
+        lowPopup.IsOpen = false;
+        Program.Settle(view);
+        window.Close();
+    }
+
+    /// <summary>GOD-49: "16 more" folded in What's in the building closed the whole topic. A fold's Collapsed bubbles up
+    /// to the topic's fold, whose handler kept the topic as closed, and the redraw that folding asks for drew it shut.
+    /// Here, as the architect does it: the topic and its "N more" open, "N more" folded (the form drawn again), then
+    /// opened again; the topic stays open throughout, and only "N more" folds.</summary>
+    internal static void NestedFoldKeepsTopic(RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft)
+    {
+        var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
+        var window = Host(view, 740);
+        var open = new HashSet<string>([SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building), SetupView.ChecklistMoreKey]);
+        SetupHandlers? h = null;
+        var redraws = 0;
+        void Redraw()
+        {
+            redraws++;
+            view.RedrawSetup(SetupScreen.Build(model, sides, options, draft), draft, h!, null, open);
+        }
+        h = new SetupHandlers((m, v) => { draft.Choose(m, v); Redraw(); }, (m, v) => draft.Choose(m, v), () => { }, () => { },
+                              _ => { }, _ => { }, () => { }, () => { }, () => { }, Redraw);
+        view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h, null, open);
+        Program.Settle(view);
+        var scroll = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
+        Expander? Topic() => Program.FindAll<Expander>((SetupView)scroll.Content)
+            .FirstOrDefault(e => Equals(e.Tag, MoreFactsStep.TopicTag) && Program.FindAll<TextBlock>((DependencyObject)e.Header).Any(t => t.Text == FactTopics.Building));
+        Expander? More() => Topic() is { } t
+            ? Program.FindAll<Expander>((DependencyObject)t.Content).FirstOrDefault(e => e.Header is TextBlock { Text: var w } && w.EndsWith(" more", StringComparison.Ordinal))
+            : null;
+        if (Topic() is not { IsExpanded: true } || More() is not { IsExpanded: true } more)
+        {
+            Program.Check(false, $"GOD-49: What's in the building and its \"N more\" are open to start ({Topic()?.IsExpanded}, {More()?.IsExpanded})");
+            window.Close();
+            return;
+        }
+        more.IsExpanded = false;                                          // "N more" folded: the form is drawn again
+        Program.Settle(view);
+        Program.Check(redraws == 1 && Topic() is { IsExpanded: true } && More() is { IsExpanded: false },
+                      $"GOD-49: folding \"N more\" folds only it; What's in the building stays open ({redraws} redraw, topic {Topic()?.IsExpanded}, more {More()?.IsExpanded})");
+        More()!.IsExpanded = true;                                        // and opened again
+        Program.Settle(view);
+        Program.Check(redraws == 2 && Topic() is { IsExpanded: true } && More() is { IsExpanded: true }
+                      && open.Contains(MoreFactsStep.TopicKey(FactTopics.Building)) && !open.Contains(MoreFactsStep.TopicShutKey(FactTopics.Building)),
+                      $"GOD-49: opening \"N more\" again opens only it, the topic kept open ({Topic()?.IsExpanded}, {More()?.IsExpanded})");
+        // the topic's own fold still answers its own click
+        Topic()!.IsExpanded = false;
+        Program.Settle(view);
+        Program.Check(!open.Contains(MoreFactsStep.TopicKey(FactTopics.Building)), "GOD-49: the topic's own fold still closes it");
         window.Close();
     }
 }
