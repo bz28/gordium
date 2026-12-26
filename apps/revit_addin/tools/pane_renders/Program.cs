@@ -772,6 +772,11 @@ internal static class Program
                               $"04d: the Ground row places the set Ground from names (“{button?.Content}”)");
                         Check(state is not null && TextOf(state) == SpotGrades.State(SpotKind.Finished, new SpotCounts(4, 0)),
                               $"04d: the row says none of the set placed and the other set's apart, not read (“{(state is null ? null : TextOf(state))}”)");
+                        // GOD-218 PR 2: the plain spot grades' finished question in the same topic, said not read while
+                        // Ground from says Finished spot grades (never sent then)
+                        var asked = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(asked.Contains(SpotGrades.FinishedQuestion) && asked.Contains(SpotGrades.FinishedNotRead),
+                              "04d: \"Spot grades are the finished ground (no regrading near the house)\" asked under Lot and site, said not read with Finished spot grades");
                         // the line under the whole Ground row, never beside its menu
                         var groundRow = (line?.Parent as StackPanel)?.Children[0] as DockPanel;
                         Check(groundRow is not null && Equals(groundRow.Tag, MoreFactsStep.MoreFactTag) && !FindAll<StackPanel>(groundRow).Contains(line!),
