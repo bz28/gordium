@@ -404,7 +404,9 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "facts.grade_is",
         "Yes when Gordium's spot grades (Ground from: \"Spot grades\") are the finished ground: nothing near the house will be " +
         "regraded. §325-3B: the grade plane is \"the average of finished ground level on each side of the building at " +
-        "exterior walls\". Yes: height and stories are measured from them. No: they are the existing ground, and height " +
+        "exterior walls\". Yes: height and stories are measured from them, where the Toposolid under each is read as the " +
+        "finished ground (\"Gordium: Toposolid is finished ground\" Yes, or the phases show it; else the check is refused, " +
+        "naming the markers). No: they are the existing ground, and height " +
         "and stories need review until the finished ground is given (\"Finished spot grades\"). Blank: not stated, and " +
         "height and stories need review. Not read with \"Finished spot grades\".");
 

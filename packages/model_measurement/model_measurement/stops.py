@@ -95,9 +95,9 @@ STOPS = {
     # each tick or question named whole, in quotes, as the host shows it (#661, GOD-164): Rhino's tick
     "existing_grade":"measured from existing grade; the code's grade plane is finished ground level (§325-3): tick "
                       "\"No regrading near the house\", or set the finished ground",
-    # spot grades stated not finished: Rhino's unticked spot ground and Revit's No send the same facts (grade_from spot,
+    # spot grades taken as the existing ground: Rhino's unticked spot ground and Revit's No send the same facts (grade_from spot,
     # grade_is existing; review round 2), so the words name each host's own control, quoted whole
-    "existing_spots": "measured from existing grade (spot grades stated not the finished ground); the code's grade "
+    "existing_spots": "measured from existing grade (spot grades taken as the existing ground); the code's grade "
                       "plane is finished ground level (§325-3), so height and stories need review. Where nothing will "
                       "be regraded near the house, say so: in Rhino, tick \"No regrading near the house\"; in Revit, "
                       "answer \"Spot grades are the finished ground (no regrading near the house)\" Yes in Project "
@@ -105,7 +105,7 @@ STOPS = {
                       "(in Rhino, click \"I'll regrade: set finished ground…\"; in Revit, choose \"Finished spot grades\" and place them: \"Place finished spot grades\")",
     # the same, nothing measured: no heights sent (Revit's No, GOD-218: they'd be the design's ground) or none read
     # (PR #18: never "measured from" where nothing was)
-    "existing_spots_unread": "not measured: the spot grades are stated not the finished ground, and no heights were "
+    "existing_spots_unread": "not measured: the spot grades are taken as the existing ground, and no heights were "
                              "read from them (the code's grade plane is finished ground level, §325-3), so height and "
                              "stories need review. Where nothing will be regraded near the house, say so: in Rhino, "
                              "tick \"No regrading near the house\"; in Revit, answer \"Spot grades are the finished "
