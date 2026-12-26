@@ -1021,6 +1021,8 @@ internal static class SetupRun
         var opened = PropertiesShown(ui);
         if (say)
             ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
+        else
+            ResultsPane.Unsay(ShowView.NothingShownLines);      // an earlier Show's "no view" line goes (narrow check of #659)
         done?.Invoke(ids.Count);
     });
 
@@ -1094,6 +1096,7 @@ internal static class SetupRun
                 .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
         }
         uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
+        ResultsPane.Unsay(ShowView.NothingShownLines);          // an earlier Show's "no view" line goes (narrow check of #659)
         var points = here.Select(r => (r.Location as LocationPoint)?.Point)
             .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
         var opened = PropertiesShown(ui);
@@ -1189,8 +1192,9 @@ internal static class SetupRun
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
     /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and
     /// zoomed to"; the walkthrough of 19 Dec: Revit's own search of the closed views took seconds), then its elements
-    /// selected and zoomed to (UIDocument.ShowElements), the form kept in front. Said at the pane's top only when they
-    /// can't be shown. The view opened changes nothing in the model.</summary>
+    /// selected and zoomed to (UIDocument.ShowElements, Revit's own search when no view Gordium tries shows them), the
+    /// form kept in front. Said at the pane's top when they can't be shown, a search Revit was cancelled or found nothing
+    /// included (live check of #659, session 9: the pane said nothing). The view opened changes nothing in the model.</summary>
     private static void Zoom(IReadOnlyList<string> uids) => ResultsPane.Post("Show them", ui =>
     {
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
@@ -1204,19 +1208,29 @@ internal static class SetupRun
             ResultsPane.Say(RoomsMarks.NoneFound);
             return;
         }
-        ResultsPane.OpenViewShowing(uidoc, doc, ids);              // the element's level plan first, as the results' Show
+        // the element's level plan first, as the results' Show (a stair's own level now: RevitMarks.LevelIdOf); when no view
+        // Gordium tries shows it, Revit's own search still runs, as before (an elevation or a section may), and if it ends
+        // with nothing shown (cancelled, or "No good view could be found"), the pane says so (review round 9 of #659)
+        var opened = ResultsPane.OpenViewShowing(uidoc, doc, ids);
         uidoc.Selection.SetElementIds(ids);
         try
         {
             uidoc.ShowElements(ids);
+            // shown: an earlier Show's "no view" line goes (live eval of #659, session 13: it stayed through later Shows
+            // that worked, and a step change); not shown: said whole, since it's what to do next (it was cut at three lines)
+            if (opened || ResultsPane.ShowsAny(uidoc, doc, ids))
+                ResultsPane.Unsay(ShowView.NothingShownLines);
+            else
+                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)
+                                    ? ShowView.NoViewShows : ShowView.NoViewShowsNoLevel, whole: true);
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException)
         {
-            ResultsPane.Say("Selected; Revit found no view that shows them.");
+            ResultsPane.Say(ShowView.RevitShowedNone);
         }
         catch (InvalidOperationException)
         {
-            ResultsPane.Say("Selected; Revit found no view that shows them.");
+            ResultsPane.Say(ShowView.RevitShowedNone);
         }
         ResultsPane.Reveal(ui);
     });

@@ -619,7 +619,92 @@ internal sealed class MoreFactsStep : ISetupStep
         // the Ground row's place line under the whole row, its full width (never squeezed beside the menu)
         if (f.Mark == Marks.GroundFrom)
             return new C.StackPanel { Children = { row, PlaceRow(shown) } };
-        return row;                                // no problem line: SetupSteps.MoreFields asks only fields without one
+        // what Gordium found of the kind "These are all the stairs / guards and handrails" states, beside the tick, so it
+        // is never answered blind (GOD-82); the tick stays as it is: blank until clicked
+        if (i.Found is not { } found)
+            return row;                            // no problem line: SetupSteps.MoreFields asks only fields without one
+        var both = new C.StackPanel();
+        both.Children.Add(row);
+        both.Children.Add(FoundPanel(found));
+        return both;
+    }
+
+    /// <summary>A found list's open key: open until closed, kept across redraws.</summary>
+    internal static string FoundShutKey(MarkDefinition tick) => "facts.found.shut:" + tick.Guid.ToString("N");
+
+    /// <summary>The list beside a "These are all …" tick (GOD-82): "Gordium found 3 stairs: 2 on Level 1, 1 on Level 2"
+    /// (folds the list), then each kind (stairs; railings on a stair, other railings, then those not measured) by level, bottom up, each element with Show (it
+    /// is selected and zoomed to in Revit), each level with Show all; then that the answer is the architect's.</summary>
+    private W.UIElement FoundPanel(FoundList found)
+    {
+        var box = new C.Border { CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(10, 6, 10, 8), Margin = new W.Thickness(0, 6, 0, 0), Tag = FoundTag };
+        box.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+        var head = Words(FoundBesideTicks.Words(found), Caption, semibold: true, wrap: true);
+        head.Tag = FoundWordsTag;
+        if (found.Count == 0)
+        {
+            var none = new C.StackPanel();
+            none.Children.Add(head);
+            if (found.Read)
+                none.Children.Add(Muted(FoundBesideTicks.LinksWords, top: 4, wrap: true));
+            none.Children.Add(Muted(FoundBesideTicks.YoursWords, top: 4, wrap: true));
+            box.Child = none;
+            return box;
+        }
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
+        foreach (var g in found.Groups)
+        {
+            if (found.Tick != Marks.AllStairs || found.Groups.Count > 1)
+                inside.Children.Add(Words($"{g.Heading}: {g.Count}", Caption, semibold: true, top: 6));
+            foreach (var level in g.Levels)
+            {
+                var line = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = FoundLevelTag };
+                if (level.Elements.Count > 1)
+                {
+                    var all = ShowLink($"Show all {level.Elements.Count}", $"Show all {level.Elements.Count} {FoundBesideTicks.Noun(g)} on {level.Level}",
+                                       [.. level.Elements.Select(e => e.UniqueId)]);
+                    C.DockPanel.SetDock(all, C.Dock.Right);
+                    line.Children.Add(all);
+                }
+                line.Children.Add(Words(level.Level, Caption, semibold: true));
+                inside.Children.Add(line);
+                foreach (var e in level.Elements)
+                {
+                    var el = new C.DockPanel { Margin = new W.Thickness(12, 2, 0, 0), Tag = FoundElementTag };
+                    var show = ShowLink("Show", $"Show {e.Name} on {level.Level}", [e.UniqueId]);
+                    C.DockPanel.SetDock(show, C.Dock.Right);
+                    el.Children.Add(show);
+                    el.Children.Add(Words(FoundBesideTicks.Line(e, level, stair: g.Heading == FoundBesideTicks.StairsHeading), Caption, wrap: true));
+                    W.Automation.AutomationProperties.SetName(el, $"{e.Name}, {level.Level}");
+                    inside.Children.Add(el);
+                }
+            }
+        }
+        inside.Children.Add(Muted(FoundBesideTicks.LinksWords, top: 8, wrap: true));
+        inside.Children.Add(Muted(FoundBesideTicks.YoursWords, top: 4, wrap: true));
+        var key = FoundShutKey(found.Tick);
+        var fold = new C.Expander
+        {
+            Header = head, Content = inside, IsExpanded = !_open.Contains(key), Tag = FoundFoldTag,
+            HorizontalContentAlignment = W.HorizontalAlignment.Stretch,
+        };
+        W.Automation.AutomationProperties.SetName(fold, FoundBesideTicks.Words(found));
+        fold.Expanded += SetupControls.OwnFold(fold, () => _open.Remove(key));      // its own event only (GOD-49, #666)
+        fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Add(key));
+        box.Child = fold;
+        return box;
+    }
+
+    /// <summary>A Show link: the elements selected and zoomed to in Revit (<see cref="SetupHandlers.Zoom"/>); nothing is
+    /// answered or written.</summary>
+    private C.Button ShowLink(string words, string name, IReadOnlyList<string> ids)
+    {
+        var link = CauseCardsView.Link(words, () => _do.Zoom(ids));
+        W.Automation.AutomationProperties.SetName(link, name);
+        link.Tag = FoundShowTag;
+        link.Margin = new W.Thickness(8, 0, 0, 0);
+        link.VerticalAlignment = W.VerticalAlignment.Center;
+        return link;
     }
 
     /// <summary>The Ground row's place line (GOD-218): a Place button for the set Ground from names (chosen, else held)
@@ -659,6 +744,12 @@ internal sealed class MoreFactsStep : ISetupStep
     internal const string MoreDrawnTag = "setup.more_facts.drawn_against";
     internal const string MoreFoldTag = "setup.more_facts.fold";
     internal const string MoreNoteLineTag = "setup.more_facts.fact_note";
+    internal const string FoundTag = "setup.more_facts.found";
+    internal const string FoundWordsTag = "setup.more_facts.found.words";
+    internal const string FoundFoldTag = "setup.more_facts.found.fold";
+    internal const string FoundLevelTag = "setup.more_facts.found.level";
+    internal const string FoundElementTag = "setup.more_facts.found.element";
+    internal const string FoundShowTag = "setup.more_facts.found.show";
 
     /// <summary>The facts that settle only results of topics turned off (MoreFacts.Asked's OffTopic), folded apart under
     /// "N more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): never dropped, answered as

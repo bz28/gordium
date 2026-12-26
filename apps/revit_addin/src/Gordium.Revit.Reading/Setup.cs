@@ -412,6 +412,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// says a Yes drawn against (GOD-88).</summary>
     public IReadOnlyDictionary<Guid, int> NoneDrawn { get; init; } = new Dictionary<Guid, int>();
 
+    /// <summary>By "these are all the stairs / guards and handrails" tick, what Gordium found, listed beside it by level
+    /// (<see cref="FoundBesideTicks.Of"/>, GOD-82); never an answer.</summary>
+    public IReadOnlyDictionary<Guid, FoundList> Found { get; init; } = new Dictionary<Guid, FoundList>();
+
     /// <summary>How each building fact settles rules as the last check said (its
     /// <c>setup_fact_rules</c>), or null: the building checklist asks the biggest first (plan A3).</summary>
     public SettleCounts? SettleRules { get; init; }
@@ -516,6 +520,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         {
             Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
             Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = drawn, NoneDrawn = NoneTicksDrawn.Of(model),
+            Found = FoundBesideTicks.Of(model),
             DecidingChangedSince = checkedUnder is not null && decidingChangedSince,
             CheckedBefore = checkedUnder is not null,
             // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
