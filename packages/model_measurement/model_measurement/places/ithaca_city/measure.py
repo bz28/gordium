@@ -48,6 +48,9 @@ SAME = 1e-6               # ft: readings closer than this give the same value
 GRID = 1e-6
 FLAT = math.cos(math.radians(2.39))   # a roof face flatter than 1/2 inch per foot (a drainage slope) is level
 MAX_UNCLEAR_EDGES = 6     # more lot lines than this that could be side or rear: too many readings to list
+# the stated facts the measuring reads only against the drawing and the ground (a typed story count: _stories_whole),
+# so a geometry error never lets them stand on their own (measure's GEOSException guard)
+DRAWING_BOUND = frozenset({"stories"})
 STATED = {"use": "text", "stories": "count", "sleeping_rooms": "count", "parking_spaces": "count",
           "dwelling_units": "count", "rooms_let_for_profit": "count", "conversion": "yes_no",
           "occupants": "count", "occupants_most_in_one_unit": "count",
@@ -2066,6 +2069,12 @@ def measure(site: dict, facts: dict) -> dict[str, dict]:
             for r in out.values():          # the flag the rest of the check reads: no overlays drawn from it
                 r["geometry_error"] = why
             for name, unit in STATED.items():           # what the architect stated still stands
+                # but never a count the drawing and the ground bound: a typed story count stands only within what the
+                # drawing allows and only once the ground is known (_stories_whole: missing on no grade, before it
+                # reads the count; ground_not_finished replaces it), neither of which a geometry error can show, so
+                # it keeps the geometry error's review, never a bare stated value (a ground bypass otherwise)
+                if name in DRAWING_BOUND:
+                    continue
                 if facts.get(name) is not None:
                     out[name] = _record(name, unit, facts[name], "stated by the architect (not measured from the model)")
             _set_aside_conflicts(out, facts)

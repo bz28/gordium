@@ -2553,3 +2553,32 @@ def test_the_envelope_grade_is_the_lower_reading():
     from model_measurement.places.ithaca_city.measure import envelope_grade
     grade, why = envelope_grade([_bay_house()], {**SLOPED, "grade_points": BAY_SPOTS})
     assert why is None and grade == pytest.approx(6 * 33 / 138, abs=1e-6)
+
+
+@pytest.mark.parametrize("ground", [
+    {"ground_is_flat": None, "grade_elevation": None},                       # no ground given
+    {"ground_is_flat": None, "grade_elevation": None, "grade_is": "existing", "grade_from": "spot"},  # existing ground
+    {},                                                                      # flat ground given: the drawing still bounds it
+])
+def test_a_geometry_error_never_lets_a_typed_story_count_stand(monkeypatch, ground):
+    """A typed story count stands only within what the drawing allows and once the ground is known (_stories_whole:
+    missing on no grade before it reads the count; ground_not_finished replaces it). A geometry error shows neither,
+    so the count keeps the geometry error's review, never the bare typed value a zoning story limit would pass on (it
+    did: the guard put every stated fact back, stories too, a ground bypass). Facts the drawing doesn't bound still stand."""
+    import shapely
+
+    from model_measurement.places.ithaca_city import measure as m
+
+    def broken(building):
+        raise shapely.errors.GEOSException("TopologyException: side location conflict at 1 2")
+    monkeypatch.setattr(m, "_projection_now", broken)
+    facts = {**{k: v for k, v in FACTS.items()}, **ground, "stories": 2, "dwelling_units": 1}
+    facts = {k: v for k, v in facts.items() if v is not None}
+    got = measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house")), facts)
+    assert got["stories"]["value"] is None
+    assert got["stories"]["geometry_error"] and "geometry couldn't be worked out" in got["stories"]["reason"]
+    assert got["dwelling_units"]["value"] == 1           # a stated fact no drawing bounds still stands
+    # without the geometry error, the same flat-ground facts read the count from the drawing (the guard alone held it)
+    if not ground:
+        monkeypatch.undo()
+        assert measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house")), facts)["stories"]["value"] == 2
