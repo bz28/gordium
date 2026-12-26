@@ -215,7 +215,7 @@ public sealed class BuildDataTests
         Assert.Equal(("Roof", 0.0), (roof.Level, roof.TopOffsetFt));
         Assert.Equal(1855, BuildData.Area(roof.Outline), 9);                             // Inputs!B10
         Assert.All(m.Walls, w => Assert.Equal((35.0, "Level 1"), (w.HeightFt, w.Level)));
-        Assert.Equal(4, m.SpotGrades.Count);
+        Assert.Equal(8, m.SpotGrades.Count);              // 1 ft out from each corner both ways, and by each wall's middle (GOD-258)
         Assert.All(m.SpotGrades, s => Assert.Equal(0, s.Z));
         // the finished ground the house is measured from (GOD-218): drawn as finished markers, read by Finished spot grades
         Assert.All(m.SpotGrades, s => Assert.True(s.Finished));
