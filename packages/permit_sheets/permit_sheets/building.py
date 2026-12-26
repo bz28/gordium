@@ -527,8 +527,8 @@ def exits(got: dict, loads: list[dict]) -> list[dict]:
             v = (s.get("measures") or {}).get(measure) if measure else None
             limits = set()
             for x in xs:
-                if x["row"] is None:
-                    continue
+                if x["row"] is None or x["row"].get("overruled"):   # an answer overrules its reading: no limit
+                    continue                                          # of the formula's is printed (GOD-198)
                 kind = (x["item"].get("part") or {}).get("part") or "story"
                 for m in filter(None, (measure, space_measure)):
                     lim = limit_of(x["rule"], m, x["row"].get("values") or {}, kind)

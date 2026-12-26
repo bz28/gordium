@@ -165,3 +165,19 @@ def test_a_rule_for_each_part_never_shapes_the_envelope():
     # the yard read inside an applies_when counts too
     yard = stair | {"applies_when": "front_yard > 0"}
     assert envelope(site, FACTS, m, R1B + [yard])["outline"] is None
+
+
+def test_no_envelope_is_drawn_past_a_limit_an_answer_overrules():
+    """GOD-198: a yard limit whose reading an answer overrules (the answer doesn't pick it) isn't known, so the
+    largest building is never drawn to it; an answer that picks the reading keeps the envelope."""
+    reading = {"id": "r1", "question": "Is the front yard measured from the street line?", "kind": "reading",
+               "answer": "Gordium reads it so."}
+    answer = {"question": reading["question"], "answer": "No, from the curb.", "answered_by": "jane_doe",
+              "answered_on": "2026-12-24"}
+    site = {"lot": lot([(0, 0), (73, 0), (73, 100), (0, 100)]), "buildings": [box(10, 30, 63, 65)], "problems": []}
+    m = measure(site, FACTS)
+    front = {**R1B[0], "findings": [reading]}
+    over = envelope(site, FACTS, m, [{**front, "answers": [answer]}, *R1B[1:]])
+    assert over["outline"] is None and any(n.startswith("front: an answer overrules") for n in over["notes"])
+    kept = envelope(site, FACTS, m, [{**front, "answers": [{**answer, "reading": "r1"}]}, *R1B[1:]])
+    assert kept["outline"] is not None

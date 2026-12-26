@@ -118,6 +118,11 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// <summary>The worker's links to the law's source at its page (<c>detail.cited</c>), each once.</summary>
     public IReadOnlyList<LawLink> Links { get; init; } = [];
 
+    /// <summary>Gordium's readings of the law that decide this result (the worker's <c>detail.readings[].text</c>:
+    /// "Gordium's reading · yours to confirm: …"), its words exactly, each once. Shown in the detail only, never in
+    /// the row's name or status (GOD-184).</summary>
+    public IReadOnlyList<string> Readings { get; init; } = [];
+
     /// <summary>The figures, each set against its limit, as <see cref="Figures"/> says them (the same words, split).</summary>
     public IReadOnlyList<FigureLine> FigureLines { get; init; } = [];
 
@@ -207,6 +212,11 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// <summary>The phase read, by name ("New Construction": PhaseChecked), shown under the verdict ("Read the New
     /// Construction phase"); null for a model with no phases.</summary>
     public string? PhaseRead { get; init; }
+
+    /// <summary>Where the grade the check measured from came from, the checker's own line (<c>view.header.grade</c>,
+    /// present.grade_label: "Grade: 4 finished spot grades you placed (your statement of the finished ground)"), said
+    /// under Details as on the spreadsheet's Check sheet (GOD-241); null when the answer doesn't say (no line).</summary>
+    public string? Grade { get; init; }
 
     /// <summary>Why the results are stale (<see cref="Stale"/> says it in words), or null while they stand.</summary>
     public StaleReason? StaleKind { get; init; }
@@ -326,7 +336,7 @@ public static class ResultRows
         return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street, phaseWhy, result.AfterRestart, ground),
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
-            PhaseRead = phase,
+            PhaseRead = phase, Grade = GradeLine(result.Raw),
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw), SetupFactSets = SetupSettles.ReadSets(result.Raw),
             SetupFactRules = SetupSettles.ReadRules(result.Raw),
@@ -339,6 +349,15 @@ public static class ResultRows
             LawsNotRun = NotRun(result),
         };
     }
+
+    /// <summary>The checker's grade line (<c>view.header.grade</c>), word for word, or null when the answer has none:
+    /// never words of the pane's own (GOD-241).</summary>
+    public static string? GradeLine(JsonElement raw) =>
+        raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("view", out var v) &&
+        v.ValueKind == JsonValueKind.Object && v.TryGetProperty("header", out var h) &&
+        h.ValueKind == JsonValueKind.Object && h.TryGetProperty("grade", out var g) &&
+        g.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(g.GetString())
+            ? g.GetString() : null;
 
     /// <summary>The laws that didn't run on this check (<see cref="ResultModel.LawsNotRun"/>): each law's own line saying
     /// so, its name the line's <c>law</c> ("Egress (NY State Building Code 2025)"), why its <see cref="CodeBookRun.DownOf"/>
@@ -490,8 +509,20 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Law = Text(raw, "law_key"), LawDownLine = CheckFirst.LawDown(row), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Readings = ReadingsOf(raw), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Law = Text(raw, "law_key"), LawDownLine = CheckFirst.LawDown(row), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
         };
+    }
+
+    // the worker's readings that decide the row (detail.readings[].text), each once, in its order
+    private static List<string> ReadingsOf(JsonElement raw)
+    {
+        var got = new List<string>();
+        if (raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("detail", out var d) && d.ValueKind == JsonValueKind.Object
+            && d.TryGetProperty("readings", out var rs) && rs.ValueKind == JsonValueKind.Array)
+            foreach (var r in rs.EnumerateArray())
+                if (r.ValueKind == JsonValueKind.Object && Text(r, "text") is { Length: > 0 } t && !got.Contains(t))
+                    got.Add(t);
+        return got;
     }
 
     // the kind of part a row of a rule for each part is of: its part's own "part" ({part, id, name}), or null
