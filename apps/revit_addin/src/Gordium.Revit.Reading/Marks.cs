@@ -391,7 +391,8 @@ public static class Marks
         [ProjectInformation], "facts.grade_from",
         "Which of Gordium's spot-grade markers give the ground: " + string.Join(" or ", GroundWords.Select(w => w.Word)) +
         ". Place them from Gordium's Project details (More facts, Lot and site: “Place spot grades” or “Place finished spot grades”), clicking the Toposolid " +
-        "all around the building, 6 ft out from its walls. Spot grades are the ground as it is; say whether they are the finished ground with " +
+        "around the building: one beyond each corner, at least 6 ft out both ways from its outermost edge, roof overhangs " +
+        "and balconies included (for the Building Code's height), and one within 2 ft of each wall (for Ithaca zoning). Spot grades are the ground as it is; say whether they are the finished ground with " +
         "“Gordium: Spot grades are finished ground”. Blank: no ground is sent, so building height and stories need review " +
         "(a Toposolid isn't read for zoning yet).");
 
@@ -403,9 +404,10 @@ public static class Marks
         "Gordium: Spot grades are finished ground", new("ebee472a-ad89-492b-9060-9b2e2d240fc7"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "facts.grade_is",
         "Yes when Gordium's spot grades (Ground from: “Spot grades”) are the finished ground: nothing near the house will be " +
-        "regraded. Height is measured from the grade plane (§325-3B): the average of the finished ground on each side " +
-        "of the building at its exterior walls; where the ground slopes away from a wall, its lowest point between the " +
-        "building and the lot line, or 6 ft out where the lot line is farther. Yes: height and stories are measured from them, where the Toposolid under each is read as the " +
+        "regraded. Height is measured from the grade plane (Building Code 202; Ithaca zoning §325-3B where zoning is " +
+        "checked): the average of the finished ground at the building's exterior walls; where the ground slopes away " +
+        "from a wall, its lowest point between the building and the lot line, or within 6 ft of the building where the " +
+        "lot line is more than 6 ft away. Yes: height and stories are measured from them, where the Toposolid under each is read as the " +
         "finished ground (“Gordium: Toposolid is finished ground” Yes, or the phases show it; else the check is refused, " +
         "naming the markers). No: they are the existing ground, and height " +
         "and stories need review until the finished ground is given (“Finished spot grades”). Blank: not stated, and " +
