@@ -214,13 +214,29 @@ Every reason the code gives today comes from the table:
   layer". A round or finely faceted outline: "the building's walls can't be told
   apart in plan (no wall longer than 1 ft, a round or finely faceted outline): set the grade as flat ground
   instead". Measured from existing ground instead of finished: "measured from existing
-  grade; the code's grade plane is finished ground level (§325-3): tick No regrading near the house, or set the
-  finished ground" (height and stories). Spot grades or terrain not stated as finished (Revit's plain "Spot grades",
-  which send no `grade_is`: the ground as it is, GOD-206), the same way: "measured from ground not stated as
-  finished (spot grades as they are); the code's grade plane is finished ground level (§325-3): Gordium can't tell
-  these spot grades are the finished ground, and the add-in can't place finished spot grades yet, so height and
-  stories need review" (it says only what is true today: no Revit command places Gordium's finished spot grade
-  markers, a set of their own, not a word on the existing ones). Terrain, or ground whose source isn't said (facts
+  grade; the code's grade plane is finished ground level (§325-3): tick "No regrading near the house", or set the
+  finished ground" (height and stories; each tick, question or mark named whole, in quotes, as the host shows it).
+  Spot grades taken as the existing ground (Rhino's unticked spot ground, which states nothing, or Revit's "Gordium:
+  Spot grades are finished ground" No: the same facts), naming each host's control: "measured from existing grade (spot grades taken as the existing
+  ground); the code's grade plane is finished ground level (§325-3), so height and stories need review. Where nothing
+  will be regraded near the house, say so: in Rhino, tick "No regrading near the house"; in Revit, answer "Spot grades
+  are the finished ground (no regrading near the house)" Yes in Project details (the mark "Gordium: Spot grades are
+  finished ground"). Else set the finished ground (in Rhino, click "I'll regrade: set finished ground…"; in
+  Revit, choose "Finished spot grades" and place them: "Place
+  finished spot grades")". The same with nothing measured (no heights sent, as for Revit's No, or none read; never "measured from" where
+  nothing was, PR #18): "not measured: the spot grades are taken as the existing ground, and no heights were read
+  from them (the code's grade plane is finished ground level, §325-3), so height and stories need review. Where
+  nothing will be regraded near the house, say so: in Rhino, tick "No regrading near the house"; in Revit, answer
+  "Spot grades are the finished ground (no regrading near the house)" Yes in Project details (the mark "Gordium: Spot
+  grades are finished ground"). Else set the finished ground (in Rhino, click "I'll regrade: set finished ground…"; in
+  Revit, choose "Finished spot grades" and place them: "Place finished spot grades")". Spot grades or terrain not
+  stated as finished (Revit's plain "Spot grades",
+  with "Gordium: Spot grades are finished ground" not Yes, so no `grade_is finished`: the ground as it is, GOD-206),
+  the same way: "measured from ground not stated as finished (spot grades as they are); the code's grade plane is
+  finished ground level (§325-3): Gordium can't tell these spot grades are the finished ground, so height and stories
+  need review. In Project details, answer "Spot grades are the finished ground (no regrading near the house)" Yes
+  (the mark "Gordium: Spot grades are finished ground"), or choose "Finished spot grades" and place them ("Place
+  finished spot grades")" (the two ways Revit says it, GOD-218). Terrain, or ground whose source isn't said (facts
   files, the API), the same way in words of its own: "measured from ground not stated as finished (terrain or ground
   as it is); the code's grade plane is finished ground level (§325-3): Gordium can't tell this ground is the
   finished ground, so height and stories need review". Flat ground only assumed (the Rhino MVP's switch, `ground_assumed: flat`)

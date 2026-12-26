@@ -290,6 +290,12 @@ CASES = {
     "ground_unknown": _plain(ground_is_flat=None),
     "grade_off_walls": _plain(grade_points=[[22, 24, 0], [22, 66, 0], [9, 45, 0], [60, 45, 0]]),
     "existing_grade": _plain(grade_is="existing"),
+    # Revit's plain spot grades stated No (GOD-218): its own words
+    "existing_spots": _plain(grade_points=[[22, 24, 0], [36, 45, 0], [22, 66, 0], [9, 45, 0]], grade_from="spot",
+                             grade_is="existing", ground_is_flat=None, grade_elevation=None),
+    # the same with no heights sent (Revit's No, GOD-218): nothing measured, so never "measured from"
+    "existing_spots_unread": _plain(grade_points=None, grade_from="spot", grade_is="existing", ground_is_flat=None,
+                                    grade_elevation=None),
     # Revit's plain "Spot grades" (GOD-206): spots at the walls, grade_from spot, no grade_is
     "spots_not_finished": _plain(grade_points=[[22, 24, 0], [36, 45, 0], [22, 66, 0], [9, 45, 0]], grade_from="spot",
                                  ground_is_flat=None, grade_elevation=None),
