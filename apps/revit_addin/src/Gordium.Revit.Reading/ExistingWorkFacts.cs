@@ -237,6 +237,10 @@ public static class ExistingWorkFacts
         {
             if (draft?.Chosen(f.Mark)?.Trim() is { Length: > 0 } chosen)
                 return chosen != SetupFacts.LeaveBlank && !(f.Kind == FieldKind.YesNo && No(chosen));
+            // the groups before a change, every one unticked: Save clears them (GOD-80), unless what Revit holds isn't
+            // groups (a tick and an untick never erase the architect's own text: SetupDraft's rule for the groups)
+            if (f.Many && draft?.Chosen(f.Mark) is { } none && none.Trim().Length == 0 && f.Problem is null)
+                return false;
             if (f.Problem is not null)
                 return true;
             return f.Current is { } held && held.Trim().Length > 0 && !(f.Kind == FieldKind.YesNo && No(held));
@@ -246,8 +250,7 @@ public static class ExistingWorkFacts
 
     /// <summary>Save's warning (GOD-59) while the project shows New building beside facts only existing building work
     /// has, or null: names them, says the check reads them as a contradiction, and how to settle each ("Not stated" for
-    /// the level and the method, No for the yes/no facts, the typed groups before a change cleared in Revit's Project
-    /// Information). A warning, never a
+    /// the level and the method, No for the yes/no facts, every group before a change unticked: GOD-80). A warning, never a
     /// refusal: Save writes and the check runs (its question line says the same), and nothing is cleared.</summary>
     public static string? SaveWarning(SetupScreen screen, SetupDraft? draft)
     {
@@ -255,16 +258,23 @@ public static class ExistingWorkFacts
         if (held.Count == 0)
             return null;
         var names = PaneWords.And([.. held.Select(f => f.Label)]);
-        // how each is settled, as the form can (review of GOD-59: "clear them in More facts" was untrue of the typed
-        // groups, which blank words don't clear, and of the yes/no facts, settled by No)
+        // how each is settled, as the form can (review of GOD-59: "clear them in More facts" was untrue of the yes/no
+        // facts, settled by No; the previous groups, once typed, are now ticks, cleared by unticking them all: GOD-80)
         string Labels(Func<SetupField, bool> which) => PaneWords.And([.. held.Where(which).Select(f => f.Label)]);
         var how = new List<string>();
         if (Labels(f => f.Mark == Marks.AlterationLevel || f.Mark == Marks.ExistingBuildingMethod) is { Length: > 0 } stated)
             how.Add($"choose Not stated for {stated}");
         if (Labels(f => f.Kind == FieldKind.YesNo) is { Length: > 0 } yesNo)
             how.Add($"choose No for {yesNo}");
-        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups) is { Length: > 0 } typed)
-            how.Add($"clear {typed} in Revit's Project Information (blank words typed here aren't saved)");
+        // the groups before a change: unticked, they clear (GOD-80). Words Revit holds that aren't groups, and that Save
+        // leaves as they are (nothing ticked over them), are never erased by unticking, so those are cleared in Revit
+        // (review round 1 of PR 3); groups ticked over them are written in their place, so those are unticked as any
+        // (review round 2: the instruction follows what Revit holds after Save, never the screen before it)
+        bool KeptAsTyped(SetupField f) => f.Problem is not null && !(draft?.Changes(f) ?? false);
+        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups && !KeptAsTyped(f)) is { Length: > 0 } ticked)
+            how.Add($"untick every group in {ticked}");
+        if (Labels(f => f.Mark == Marks.PreviousOccupancyGroups && KeptAsTyped(f)) is { Length: > 0 } typed)
+            how.Add($"clear {typed} in Revit's Project Information (what it holds isn't the Building Code's groups)");
         return $"New building or existing work says New building, but {names} {(held.Count == 1 ? "holds an answer" : "hold answers")} " +
                $"only existing building work has: the check reads that as a contradiction (whether the work is new isn't read) " +
                $"until you {PaneWords.And(how)}, or choose Existing building work.";

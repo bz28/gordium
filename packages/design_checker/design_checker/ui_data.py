@@ -77,9 +77,10 @@ HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figu
 # a row whose occupant load the design increases under 1004.5.1 (stated), its own figure not given (GOD-140)
 INCREASE_TAKEN_HEADLINE = "Review the design's increased occupant load (1004.5.1: at most one per 7 sq ft)"
 FIELD_HEADLINES = {
-    "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
-    "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",
-    "has_none: ramp": "Tick “This building has no ramps” if it has none, inside or out (a walk steeper than 1 in 20 is one, a garage drive people walk out on too)",
+    # a "has none" tick is named exactly as Properties shows it, in quotes (GOD-164's live check 4)
+    "has_none: basement": f"Tick {code_scope.none_tick_said('basements')} if it has none (a cellar counts as one)",
+    "has_none: habitable_attic": f"Tick {code_scope.none_tick_said('habitable attics')} if it has none",
+    code_scope.RAMPS_FIELD: f"Tick {code_scope.RAMPS_TICK_SAID} if it has none, inside or out (a walk steeper than 1 in 20 is one, a garage drive people walk out on too)",
     # the where-provided features (code_scope.WHERE_PROVIDED)
     "building.fire_rated_glazing": "Say whether the building has a fire window, or any glass (rated or not) in a fire door, its sidelights or transom (716)",
     "building.special_fire_protectives": "Say whether the building has a fire shutter, a fire protective curtain, a rolling or sliding fire door, or an oversized fire door (716)",
@@ -323,7 +324,7 @@ def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> d
     kind = c.get("kind")
     if key.startswith("unread:"):        # a where-provided feature Gordium can't tell: the model's to fix, or a person's
         fact = key.split(":", 1)[1]
-        mark = code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the feature")
+        mark = code_scope.RAMPS_TICK_SAID if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the feature")
         if kind == FIX_MODEL:
             return {**base, "kind": FIX_MODEL, "headline": f"Fix the model so Gordium can read it ({mark})"}
         if kind == MARK:                 # the architect's own answer can't be read: answer it again
@@ -369,7 +370,7 @@ def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> d
             return {**base, "kind": MARK, "headline": f"Mark the {_measure_name(measure, rule_kind)} in the model"}
         if key.startswith("clash:"):     # a where-provided No (or the no-ramps tick) the model contradicts
             fact = key.split(":", 1)[1]
-            mark = code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the answer")
+            mark = code_scope.RAMPS_TICK_SAID if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the answer")
             return {**base, "kind": MARK, **({"field": c["field"]} if isinstance(c.get("field"), str) else {}),
                     "headline": f"Correct {mark} or the model: they disagree"}
         out = {**base, "kind": MARK, "headline": _clause_head(words) or "Set the mark this asks for"}

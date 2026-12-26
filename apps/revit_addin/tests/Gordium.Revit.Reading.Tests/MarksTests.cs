@@ -333,7 +333,10 @@ public sealed class MarksTests
         var info = new ProcessStartInfo(Env.Python)
         {
             WorkingDirectory = Env.Repo, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+            StandardOutputEncoding = new System.Text.UTF8Encoding(false),       // as PythonOnce (GOD-239)
+            StandardErrorEncoding = new System.Text.UTF8Encoding(false),
         };
+        info.Environment["PYTHONIOENCODING"] = "utf-8";
         info.ArgumentList.Add("-c");
         info.ArgumentList.Add(code);
         using var p = Process.Start(info)!;
@@ -624,6 +627,6 @@ public sealed class MarksTests
     public void A_model_with_no_rooms_says_so()
     {
         var list = MarkingList.Build(Model(Window("w", true, "Casement")));
-        Assert.Equal("No rooms are drawn: egress waits until the house's Rooms are placed.", list.Summary[0]);
+        Assert.Equal("No rooms are drawn: egress waits until the Rooms are placed.", list.Summary[0]);
     }
 }
