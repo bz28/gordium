@@ -121,15 +121,18 @@ public sealed class ExistingWorkFactsTests
                                                                  && f.Mark != Marks.AlterationLevel && !f.Required && f.Problem is null);
         Assert.True(existingFacts > 0);
         Assert.Equal(all - existingFacts, Total(SetupSummary.MoreLine(Screen(Model(), fresh) with { CodesProblem = "none" }, fresh)));
-        // a new building beside a saved change of occupancy: the topic drawn, last, every fact of it
+        // a new building beside a saved change of occupancy Yes: the topic drawn, every fact of it, and first, as it
+        // blocks the check (GOD-232)
         var kept = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 1) });
         var items = Items(kept, new SetupDraft());
         var topics = FactTopics.Group(items, ExistingWorkFacts.TopicOrder(Screen(kept, new SetupDraft()), new SetupDraft()));
-        Assert.Equal(FactTopics.Existing, topics[^1].Name);
-        Assert.Contains(topics[^1].Facts, f => f.Field.Mark == Marks.ChangeOfOccupancy);
-        // a No is a value too: never hidden
+        Assert.Equal(FactTopics.Existing, topics[0].Name);
+        Assert.Contains(topics[0].Facts, f => f.Field.Mark == Marks.ChangeOfOccupancy);
+        // a No is a value too: never hidden, and drawn last (a No blocks nothing)
         var no = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0) });
         Assert.Contains(Items(no, new SetupDraft()), i => i.Field.Mark == Marks.ChangeOfOccupancy);
+        Assert.Equal(FactTopics.Existing, FactTopics.Group(Items(no, new SetupDraft()),
+                                                           ExistingWorkFacts.TopicOrder(Screen(no, new SetupDraft()), new SetupDraft()))[^1].Name);
     }
 
     /// <summary>GOD-59: Save says, without refusing or clearing anything, that facts only existing work has, kept beside
@@ -177,6 +180,99 @@ public sealed class ExistingWorkFactsTests
         Assert.Null(ExistingWorkFacts.SaveWarning(Screen(unstated, new SetupDraft()), new SetupDraft()));
     }
 
+    /// <summary>GOD-232 (found live on the twelve-unit): Existing building work with a method and a change of occupancy
+    /// answered, then switched back to New building: the facts still block the check (existing_work.py WORK_SIGNS), so
+    /// the topic is drawn first, where it opens, never last and folded (where only search reached it), each such fact
+    /// saying why and how to settle it; nothing cleared. It stays first while a saved one is being cleared in the form
+    /// (no jump), and goes back last once nothing blocks. Fails without the fix (the topic last, no line under the facts).</summary>
+    [Fact]
+    public void Facts_that_block_the_check_beside_new_building_put_their_topic_first_and_say_how_to_settle_them()
+    {
+        var model = Model(new()
+        {
+            [Marks.ProjectWork.Guid] = Text("Existing building work"), [Marks.ExistingBuildingMethod.Guid] = Text("Work area"),
+            [Marks.ChangeOfOccupancy.Guid] = new(true, 1),
+        });
+        var draft = new SetupDraft();
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(model, draft), draft)[0]);
+        draft.Choose(Marks.ProjectWork, "New building");
+        var screen = Screen(model, draft);
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(screen, draft)[0]);
+        Assert.Equal(FactTopics.Existing, FactTopics.Group(Items(model, draft), ExistingWorkFacts.TopicOrder(screen, draft))[0].Name);
+        var method = Items(model, draft).Single(i => i.Field.Mark == Marks.ExistingBuildingMethod);
+        var change = Items(model, draft).Single(i => i.Field.Mark == Marks.ChangeOfOccupancy);
+        Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, ExistingWorkFacts.BesideNewWords, "choose Not stated"), method.Note);
+        Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, ExistingWorkFacts.BesideNewWords, "choose No"), change.Note);
+        Assert.Contains($"{SetupSteps.ProjectWorkLabel} on step 1 says New", method.Note, StringComparison.Ordinal);
+        Assert.Contains($"or choose Existing under {SetupSteps.ProjectWorkLabel} on step 1.", method.Note, StringComparison.Ordinal);
+        // nothing cleared: Save writes the work alone
+        var (writes, problems) = SetupFacts.SaveWrites(model, draft, screen);
+        Assert.Empty(problems);
+        Assert.Equal([Marks.ProjectWork], writes.Select(w => w.Mark));
+        // being settled in the form: still first (no jump), the settled facts' lines gone
+        draft.Choose(Marks.ExistingBuildingMethod, SetupFacts.LeaveBlank);
+        draft.Choose(Marks.ChangeOfOccupancy, "No");
+        Assert.Empty(ExistingWorkFacts.HeldBesideNew(Screen(model, draft), draft));
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(model, draft), draft)[0]);
+        Assert.Null(Items(model, draft).Single(i => i.Field.Mark == Marks.ChangeOfOccupancy).Note);
+        // saved settled: last again (GOD-59)
+        var settled = Model(new()
+        {
+            [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0),
+        });
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(settled, new SetupDraft()), new SetupDraft())[^1]);
+        // review round 1: a fact chosen in the form (nothing saved blocks) raises the topic; another Existing fact still
+        // being changed keeps it first (no jump while it is settled); once nothing is left to write, last
+        var held = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 0) });
+        var editing = new SetupDraft();
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[^1]);
+        var bare = Model(new() { [Marks.ProjectWork.Guid] = Text("New building") });
+        editing.Choose(Marks.ChangeOfOccupancy, "Yes");
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(bare, editing), editing)[0]);
+        editing.Choose(Marks.ChangeOfOccupancy, "No");                 // blocks nothing, but Save would still write it
+        Assert.Empty(ExistingWorkFacts.HeldBesideNew(Screen(bare, editing), editing));
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(bare, editing), editing)[0]);
+        editing.Forget(Marks.ChangeOfOccupancy);                       // Save wrote it, or it was taken back
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(bare, editing), editing)[^1]);
+        // review round 2: "Not stated" chosen over nothing saved is no change Save writes (so never forgotten by it): the
+        // topic goes back last, never held first after Save
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[^1]);
+        editing.Choose(Marks.ExistingBuildingMethod, "Prescriptive");
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[0]);
+        editing.Choose(Marks.ExistingBuildingMethod, SetupFacts.LeaveBlank);
+        Assert.False(editing.Changes(Screen(held, editing).Fields.Single(f => f.Mark == Marks.ExistingBuildingMethod)));
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, editing), editing)[^1]);
+        // a saved method being cleared: a change, so first until Save
+        var clearing = new SetupDraft();
+        clearing.Choose(Marks.ExistingBuildingMethod, SetupFacts.LeaveBlank);
+        var savedMethod = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ExistingBuildingMethod.Guid] = Text("Prescriptive") });
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(savedMethod, clearing), clearing)[0]);
+        // a No chosen with nothing blocking first: never raised
+        var harmless = new SetupDraft();
+        harmless.Choose(Marks.ChangeOfOccupancy, "No");
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(held, harmless), harmless)[^1]);
+        // the groups typed here, not saved: cleared here
+        var typed = new SetupDraft();
+        typed.Choose(Marks.PreviousOccupancyGroups, "R-3");
+        var newOnly = Model(new() { [Marks.ProjectWork.Guid] = Text("New building") });
+        var typedNote = Items(newOnly, typed).Single(i => i.Field.Mark == Marks.PreviousOccupancyGroups).Note;
+        Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, ExistingWorkFacts.BesideNewWords, "clear it"), typedNote);
+        // the groups before a change: saved, settled in Revit's Project Information, as Save's warning says
+        var groups = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.PreviousOccupancyGroups.Guid] = Text("R-3") });
+        var groupsItem = Items(groups, new SetupDraft()).Single(i => i.Field.Mark == Marks.PreviousOccupancyGroups);
+        Assert.Contains(ExistingWorkFacts.GroupsSettleWords, groupsItem.Note, StringComparison.Ordinal);
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(groups, new SetupDraft()), new SetupDraft())[0]);
+        // review round 3: a change of occupancy holding a value Gordium can't read is asked with the form's problems,
+        // not in the topic, so the topic isn't raised for it (it would rise with no line in it); still warned on Save
+        var unread = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 2) });
+        Assert.NotEmpty(ExistingWorkFacts.HeldBesideNew(Screen(unread, new SetupDraft()), new SetupDraft()));
+        Assert.Equal(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(unread, new SetupDraft()), new SetupDraft())[^1]);
+        // a bed and breakfast alone (under Use): its line says so, the Existing topic isn't moved for it
+        var bb = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.BedAndBreakfast.Guid] = new(true, 1) });
+        Assert.NotNull(Items(bb, new SetupDraft()).Single(i => i.Field.Mark == Marks.BedAndBreakfast).Note);
+        Assert.NotEqual(FactTopics.Existing, ExistingWorkFacts.TopicOrder(Screen(bb, new SetupDraft()), new SetupDraft())[0]);
+    }
+
     /// <summary>Review of GOD-59: the occupant load's increase (BCNYS 1004.5.1, read by occupant_load.py for any
     /// building) is no existing-work fact, so a new building never hides it; the Existing building work topic holds only
     /// the work itself and the facts the check reads as signs of existing work (existing_work.py WORK_SIGNS). Fails
@@ -215,8 +311,8 @@ public sealed class ExistingWorkFactsTests
     }
 
     /// <summary>Review of GOD-59: Save's warning says how each fact is settled, as the form can: "Not stated" for the level
-    /// and the method, No for a yes/no fact, and the typed groups before a change cleared in Revit's Project Information
-    /// (blank words typed in the form aren't saved). Fails without the fix ("clear them in More facts" for all).</summary>
+    /// and the method, No for a yes/no fact, and the groups before a change unticked (GOD-80: they were
+    /// typed, and blank words typed in the form weren't saved). Fails without the fix ("clear them in More facts" for all).</summary>
     [Fact]
     public void Save_warning_says_how_each_existing_work_fact_is_settled()
     {
@@ -232,13 +328,34 @@ public sealed class ExistingWorkFactsTests
         var warning = ExistingWorkFacts.SaveWarning(screen, draft)!;
         Assert.Contains($"choose Not stated for {Label(Marks.AlterationLevel)} and {Label(Marks.ExistingBuildingMethod)}", warning, StringComparison.Ordinal);
         Assert.Contains($"choose No for {Label(Marks.ChangeOfOccupancy)} and {Label(Marks.BedAndBreakfast)}", warning, StringComparison.Ordinal);
-        Assert.Contains($"clear {Label(Marks.PreviousOccupancyGroups)} in Revit's Project Information", warning, StringComparison.Ordinal);
+        Assert.Contains($"untick every group in {Label(Marks.PreviousOccupancyGroups)}", warning, StringComparison.Ordinal);
         Assert.DoesNotContain("in More facts", warning, StringComparison.Ordinal);
-        // the groups emptied in the form: not saved, so still warned about
+        // GOD-80: the groups before a change are ticks now; every one unticked in the form is saved as cleared (not
+        // stated), so it is no longer warned about
         var blanked = new SetupDraft();
         blanked.Choose(Marks.PreviousOccupancyGroups, "");
-        Assert.Contains(ExistingWorkFacts.HeldBesideNew(Screen(model, blanked), blanked), f => f.Mark == Marks.PreviousOccupancyGroups);
-        Assert.DoesNotContain(SetupFacts.SaveWrites(model, blanked, Screen(model, blanked)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups);
+        Assert.DoesNotContain(ExistingWorkFacts.HeldBesideNew(Screen(model, blanked), blanked), f => f.Mark == Marks.PreviousOccupancyGroups);
+        Assert.Contains(SetupFacts.SaveWrites(model, blanked, Screen(model, blanked)).Writes,
+                        w => w.Mark == Marks.PreviousOccupancyGroups && w.Value.Text == "");
+        // what Revit holds that isn't groups ("garage") is never erased by unticking: still held, still warned about
+        var typed = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.PreviousOccupancyGroups.Guid] = Text("garage") });
+        var untick = new SetupDraft();
+        untick.Choose(Marks.PreviousOccupancyGroups, "");
+        Assert.Contains(ExistingWorkFacts.HeldBesideNew(Screen(typed, untick), untick), f => f.Mark == Marks.PreviousOccupancyGroups);
+        Assert.DoesNotContain(SetupFacts.SaveWrites(typed, untick, Screen(typed, untick)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups);
+        // and the warning says the way that works for it: cleared in Revit, never "untick", which does nothing there
+        var typedWarning = ExistingWorkFacts.SaveWarning(Screen(typed, untick), untick)!;
+        var typedLabel = Screen(typed, untick).Fields.Single(f => f.Mark == Marks.PreviousOccupancyGroups).Label;
+        Assert.Contains($"clear {typedLabel} in Revit's Project Information", typedWarning, StringComparison.Ordinal);
+        Assert.DoesNotContain($"untick every group in {typedLabel}", typedWarning, StringComparison.Ordinal);
+        // groups ticked over those words are written in their place: then unticking is what clears them (review round 2)
+        var over = new SetupDraft();
+        over.Choose(Marks.PreviousOccupancyGroups, "A-2");
+        // (the warning first, as SaveAndCheck works it out before Save writes)
+        var overWarning = ExistingWorkFacts.SaveWarning(Screen(typed, over), over)!;
+        Assert.Contains($"untick every group in {typedLabel}", overWarning, StringComparison.Ordinal);
+        Assert.DoesNotContain($"clear {typedLabel} in Revit's Project Information", overWarning, StringComparison.Ordinal);
+        Assert.Contains(SetupFacts.SaveWrites(typed, over, Screen(typed, over)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups && w.Value.Text == "A-2");
     }
 
     /// <summary>Review of GOD-81: only "Not stated" clears the level on Save; a blank choice writes nothing, so the level is

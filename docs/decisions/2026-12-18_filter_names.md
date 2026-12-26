@@ -38,7 +38,7 @@ section at the list's foot, "For you to check against the code's words" (the twe
    review round 5) drops its tick, never carried over. A call or an open question the same section lists stays open, and
    the tick's hover says so (review round 5); each result keeps
    its own tick too, and a rule ticked done stays under "Architect review" in its section's "Checked by you".
-4. **Counts.** Needs input counts things to do, each once (a checklist line, a question, a fix by cause, as before);
+4. **Counts** *(superseded 2026-12-21 by [one count per filter](2026-12-21_one_count_per_filter.md): every filter counts rules everywhere; an open question about the law is under "Architect review", by rule, too).* Needs input counts things to do, each once (a checklist line, a question, a fix by cause, as before);
    "Architect review" counts a call or an open question one per rule (as Your call did), and the rules to check by hand
    one per law section, less those ticked done (a section once every place of its rules is ticked). The line under the
    verdict says the two buttons' counts as "N to do" and, the sections among them, "M sections to check by hand" (the

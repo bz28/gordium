@@ -214,8 +214,8 @@ internal sealed class ProjectStep : ISetupStep
                 Header = Ink(Words(ScreenOne.ToCheckLine(check.Count), Caption, semibold: true), PanelTokens.StatusReview),
                 Content = inside, IsExpanded = _c.Open.Contains(ToCheckKey), Margin = new W.Thickness(0, 2, 0, 0), Tag = ToCheckTag,
             };
-            fold.Expanded += (_, _) => _c.Open.Add(ToCheckKey);
-            fold.Collapsed += (_, _) => _c.Open.Remove(ToCheckKey);
+            fold.Expanded += SetupControls.OwnFold(fold, () => _c.Open.Add(ToCheckKey));
+            fold.Collapsed += SetupControls.OwnFold(fold, () => _c.Open.Remove(ToCheckKey));
             lines.Children.Add(fold);
         }
         card.Children.Add(lines);
