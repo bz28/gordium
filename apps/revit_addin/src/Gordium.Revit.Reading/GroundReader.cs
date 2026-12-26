@@ -217,7 +217,12 @@ public static class GroundReader
             return null;
         if (room is null || !plans.TryGetValue(room, out var mine))
         {
-            why = "its room's floor isn't read, so which side of its wall is outside isn't known";
+            // each refusal said as it is (live session 11: doors between two rooms were logged as a floor not read)
+            why = rec.FromRoom is { } from && rec.ToRoom is { } to && from != to
+                ? "it has a room on each side, so no ground outside it is read"
+                : rec.FromRoom is null && rec.ToRoom is null
+                    ? "it opens from no room, so which side of its wall is outside isn't known"
+                    : "its room's floor isn't read, so which side of its wall is outside isn't known";
             return null;
         }
         if (RouteReader.Place(model, rec, out why, what: what) is not { } p)
@@ -256,9 +261,11 @@ public static class GroundReader
             why = "what stands outside it couldn't be looked for, so the ground there isn't read";
             return null;
         }
-        // what may stand over the ground outside it: never the opening itself, its own wall or a ground; an element with
-        // no box can't be placed, so it may stand anywhere
-        var around = rec.Around.Where(e => e.UniqueId != rec.UniqueId && e.UniqueId != rec.Host
+        // what may stand over the ground outside it: never the opening itself, its own wall, a ground, one of Gordium's
+        // grade markers (an annotation of the ground placed on it; the Revit layer's Collect leaves them out already,
+        // this is the second guard, GOD-262) or anything with no body (a model line: nothing to stand on, live session
+        // 11); an element with no box can't be placed, so it may stand anywhere
+        var around = rec.Around.Where(e => e.UniqueId != rec.UniqueId && e.UniqueId != rec.Host && !e.GradeMarker && !e.Bodiless
                                            && set.Each.All(g => g.Record.UniqueId != e.UniqueId)
                                            && !NotStanding.Contains(e.BuiltInCategory)
                                            && InteriorReader.InDesign(model, e)).ToList();
