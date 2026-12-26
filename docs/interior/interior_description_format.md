@@ -427,12 +427,12 @@ building:
   alternative_systems: false           # one checklist (Gordium: Alternative systems or exit signs)
   accessory_occupancies: false         # 508.2
   facts_not_sent: [dwelling_units]     # lot facts the host had a value for but couldn't send
-  groups_confirmed: '{"format": "gordium.groups_confirmed/1", "key": "de69aa0bf447aa68", "groups": ["R-3"], "by": "A. Architect", "at": "2026-12-26"}'
+  groups_confirmed: '{"format": "gordium.groups_confirmed/1", "key": "de69aa0bf447aa68", "groups": ["R-3"], "against": ["Correct the occupancy groups or the dwelling units: they disagree"], "by": "A. Architect", "at": "2026-12-26"}'
 ```
 
 `facts_not_sent` names lot facts whose value the host holds but couldn't send. An example is a count below its least (Gordium: Dwelling units 0), sent with the Revit add-in's Check now anyway. The code decision reads each one as stated but unread, so it needs review and names the fact. It never reads one as not stated. A fact the architect simply left blank is not listed: it is not stated.
 
-`groups_confirmed` is the architect's confirmation that the stated `occupancy_groups` stand though other stated facts contradict them (GOD-264: the Revit Setup form's "Check as stated", kept on Project Information as Gordium: Groups confirmed as stated). It is a stamp, a mapping or its JSON text: the format `gordium.groups_confirmed/1`, the `key` the checker gave (`model_shows`' `contradiction`: a fingerprint of the groups, the use, every count and fact the holds read, and the rooms' unit marks), the `groups`, who (`by`) and the day (`at`, YYYY-MM-DD). The code decision reads the groups on it only while the key matches the facts as they stand; any change, or a stamp that can't be read, is no confirmation, and the decision needs review as before. It is never an error of its own.
+`groups_confirmed` is the architect's confirmation that the stated `occupancy_groups` stand though other stated facts contradict them (GOD-264: the Revit Setup form's "Check as stated", kept on Project Information as Gordium: Groups confirmed as stated). It is a stamp, a mapping or its JSON text: the format `gordium.groups_confirmed/1`, the `key` the checker gave (`model_shows`' `contradiction`: a fingerprint of the groups, the use, every count and fact the holds read, and the rooms' unit marks), the `groups`, the holds it was given against (`against`: the card's headlines), who (`by`) and the day (`at`, YYYY-MM-DD). The code decision reads the groups on it only while the key matches the facts as they stand and every hold it gives is one `against` names; any change, or a stamp that can't be read, is no confirmation, and the decision needs review as before. It is never an error of its own.
 
 ## The walls' and floors' ratings (Table 601)
 

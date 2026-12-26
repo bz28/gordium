@@ -53,10 +53,11 @@ card while the first check runs (2026-12-06); an older worker ignores the field 
   verdict: each only keeps "None of the others" from stating a building checklist line none (a stair through a floor:
   Shafts or floor openings; a level below the rooms with none on it: Basements; a lodging use: Special rooms or uses).
   `contradiction` (GOD-264), only where stated facts contradict the stated occupancy groups: the Setup form's question
-  card, `{headline, conflicts: [{headline, why, ask, cites}], groups, confirmable, risk, key, format, mark, confirmed,
-  stamp_lapsed}` (`code_scope.contradiction`: the very holds the check gives). "Check as stated" writes
-  `building.groups_confirmed`, `{"format": "gordium.groups_confirmed/1", key, groups, by, at}`; the check reads the
-  groups on it only while `key` still matches what disagrees.
+  card, `{headline, conflicts: [{headline, why, ask, cites}], groups, confirmable, risk, key, format, mark, against,
+  confirmed, stamp_lapsed}` (`code_scope.contradiction`: the holds the check gives, only those Setup can know without
+  the drawn stories). "Check as stated" writes `building.groups_confirmed`, `{"format": "gordium.groups_confirmed/1",
+  key, groups, against, by, at}`; the check reads the groups on it only while `key` still matches what disagrees and
+  every hold it gives is one `against` names.
 
 ## Session commands
 

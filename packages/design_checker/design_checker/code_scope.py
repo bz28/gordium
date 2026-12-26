@@ -1527,21 +1527,24 @@ def stamp_of(values, building) -> dict | None:
         ok = isinstance(v, dict) and v.get("format") == CONFIRMED_FORMAT and isinstance(v.get("key"), str) and \
             isinstance(v.get("by"), str) and v["by"].strip() and isinstance(v.get("at"), str) and \
             _DAY.fullmatch(v["at"]) and isinstance(v.get("groups"), list) and \
-            all(isinstance(g, str) for g in v["groups"])
-        return {"key": v["key"], "groups": sorted(v["groups"]), "by": " ".join(v["by"].split()), "at": v["at"]} \
-            if ok else None
+            all(isinstance(g, str) for g in v["groups"]) and isinstance(v.get("against"), list) and \
+            v["against"] and all(isinstance(h, str) for h in v["against"])
+        return {"key": v["key"], "groups": sorted(v["groups"]), "by": " ".join(v["by"].split()), "at": v["at"],
+                "against": sorted(set(v["against"]))} if ok else None
     return None
 
 
-def confirmed(values, building, interior) -> dict | None:
+def confirmed(values, building, interior, held=()) -> dict | None:
     """The architect's confirmation of the stated groups (stamp_of), only where it matches exactly: groups stated and
-    read, the same groups, and the key of the facts as they stand now (confirm_key); else None."""
+    read, the same groups, the key of the facts as they stand now (confirm_key), and every hold the facts give now
+    (`held`, GROUP_CONFLICTS headlines) one the card showed and the stamp names (`against`): a hold a fact outside the
+    key unmasks (care no longer stated...) was never confirmed (review round 1, #750); else None."""
     stamp = stamp_of(values, building)
     if stamp is None:
         return None
     groups = stated_groups(values, building)
     if groups is None or stamp["groups"] != sorted(groups) or \
-            stamp["key"] != confirm_key(values, building, interior):
+            stamp["key"] != confirm_key(values, building, interior) or not set(held) <= set(stamp["against"]):
         return None
     return {**stamp, "groups": groups}
 
@@ -1585,11 +1588,18 @@ def contradiction(values: dict | None, building, uses=None, place=None, interior
     headline, why, cites and what settles it; `confirmable`: groups stated and read (else "Fix it" alone); `risk`: what
     "Check as stated" means (_risk), `key`: the fingerprint the stamp must carry (confirm_key), `confirmed`: who and
     when, where a stamp matches now; `stamp_lapsed`: a stamp stated that no longer matches."""
-    held, through = _conflicts(values or {}, building, uses, place, interior)
+    values = values or {}
+    held, through = _conflicts(values, building, uses, place, interior)
+    if held and stories_bound(values, building if isinstance(building, dict) else {})[0] is None:
+        # Setup can't count the drawn stories (the check can): a hold that a low building wouldn't give (a townhouse's
+        # units under the Residential Code, review round 1, #750) is left to the check, never asked here
+        low = {h["ask_headline"] for h in _conflicts({**values, STORIES_DRAWN: True, "stories": 1}, building, uses,
+                                                     place, interior)[0]}
+        held = [h for h in held if h["ask_headline"] in low]
     if not held:
         return None
     groups = stated_groups(values, building)
-    stamp = confirmed(values, building, interior)
+    stamp = confirmed(values, building, interior, [h["ask_headline"] for h in held])
     return {"headline": held[0]["ask_headline"],
             "conflicts": [{"headline": h["ask_headline"], "why": h["why"], "ask": h["ask"], "cites": h["cites"]}
                           for h in held],
@@ -1597,6 +1607,7 @@ def contradiction(values: dict | None, building, uses=None, place=None, interior
             "risk": _risk(groups, held, through, values) if groups else None,
             "key": confirm_key(values, building, interior) if groups else None,
             "format": CONFIRMED_FORMAT, "mark": MARK[GROUPS_CONFIRMED],
+            "against": sorted({h["ask_headline"] for h in held}),
             "confirmed": {"by": stamp["by"], "at": stamp["at"]} if stamp else None,
             "stamp_lapsed": stamp is None and any(isinstance(d, dict) and d.get(GROUPS_CONFIRMED) is not None
                                                   for d in (building, values))}
@@ -1783,7 +1794,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
     held, through = _conflicts(values, building, uses, place, interior)
     if not held:
         return through
-    stamp = confirmed(values, building, interior)
+    stamp = confirmed(values, building, interior, [h["ask_headline"] for h in held])
     if stamp is None:
         return held[0]
     groups = stamp["groups"]

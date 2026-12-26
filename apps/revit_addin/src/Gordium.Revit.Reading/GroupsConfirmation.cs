@@ -102,7 +102,7 @@ public sealed record GroupsContradiction(string Headline, IReadOnlyList<GroupsCo
     }
 
     /// <summary>What "Check as stated" writes in <see cref="Marks.GroupsConfirmed"/>: the checker's format and key, the
-    /// groups, who (Revit's user name: a shared login records that login) and the day (YYYY-MM-DD). Null where nothing
+    /// groups, the holds it is given against, who (Revit's user name: a shared login records that login) and the day (YYYY-MM-DD). Null where nothing
     /// can be confirmed (no groups stated).</summary>
     public string? Stamp(string by, string day)
     {
@@ -112,6 +112,9 @@ public sealed record GroupsContradiction(string Headline, IReadOnlyList<GroupsCo
         var stamp = new JsonObject
         {
             ["format"] = Format, ["key"] = Key, ["groups"] = new JsonArray([.. Groups.Select(x => (JsonNode)x)]),
+            // what it is given against: each hold the card showed (the checker reads it only while every hold it then
+            // gives is one of these: a hold a fact outside the key unmasks was never confirmed, review round 1 of #750)
+            ["against"] = new JsonArray([.. Conflicts.Select(x => x.Headline).Distinct().Order(StringComparer.Ordinal).Select(x => (JsonNode)x)]),
             ["by"] = who.Length > 0 ? who : "a Revit user (no user name set)", ["at"] = day,
         };
         return stamp.ToJsonString();
@@ -165,8 +168,9 @@ public static class GroupsShown
         return (facts, interior);
     }
 
-    /// <summary>Each room as a check sends its marks (RouteReader.RoomMarks: use, function, unit), with its level by
-    /// name (one per level, as the check's level ids are); none where a room can't be read, as a check then sends none.</summary>
+    /// <summary>Each room as a check sends its marks (RouteReader.RoomMarks: use, function, unit), with its level as
+    /// the check sends it (its UniqueId: RouteReader's room level, from RoomRecord.LevelId, the same Room.Level), so the
+    /// key model_shows gives here is the check's own; none where a room can't be read, as a check then sends none.</summary>
     internal static JsonArray Rooms(RevitModel model)
     {
         var rooms = new JsonArray();
@@ -178,7 +182,7 @@ public static class GroupsShown
         foreach (var r in marks)
         {
             var room = new JsonObject { ["id"] = r.Id, ["name"] = r.Name };
-            if (marked.TryGetValue(r.Id, out var e) && e.Placement is RoomPlacement.Placed && e.LevelName is { } level)
+            if (marked.TryGetValue(r.Id, out var e) && e.LevelId is { } level)
                 room["level"] = level;
             RouteReader.RoomMarks(r, room, notes);
             rooms.Add(room);

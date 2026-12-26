@@ -80,6 +80,8 @@ public sealed class GroupsConfirmationTests
         Assert.Equal("R-3", (string?)stamp["groups"]![0]);
         Assert.Equal("Ben Zhao", (string?)stamp["by"]);
         Assert.Equal("2026-12-26", (string?)stamp["at"]);
+        // given against exactly the holds the card showed (the checker honours it only while every hold is one of them)
+        Assert.Equal([Headline], stamp["against"]!.AsArray().Select(x => (string?)x));
         // a Revit with no user name set: said so, never blank (the checker refuses a stamp with no one)
         Assert.Equal("a Revit user (no user name set)", (string?)JsonNode.Parse(c.Stamp("", "2026-12-26")!)!["by"]);
     }
@@ -192,5 +194,38 @@ public sealed class GroupsConfirmationTests
         Assert.Equal(GroupsShown.Fingerprint(facts, interior), GroupsShown.Fingerprint(again.Facts, again.Interior));
         var other = GroupsShown.Request(Model("x"), null);
         Assert.NotEqual(GroupsShown.Fingerprint(facts, interior), GroupsShown.Fingerprint(other.Facts, other.Interior));
+    }
+    /// <summary>Coordinator, 2026-12-26: Setup's request names each room's level exactly as the check's description does
+    /// (Room.Level.UniqueId, never its name), with the same unit, use and function marks, so the key model_shows gives in
+    /// Setup is the check's own: a model whose level names aren't its ids (two levels, a unit named on each) and an
+    /// unplaced room, its level still sent as the check sends it.</summary>
+    [Fact]
+    public void Setups_rooms_carry_the_checks_own_levels_and_marks()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var model = house.Model();
+        var levels = new[] { new LevelRecord("lvl-a-uid", "Level 1", 0), new LevelRecord("lvl-b-uid", "Level 2", 10) };
+        var records = model.Interior!.Rooms.Select((r, i) => r with { LevelId = levels[i % 2].UniqueId, Level = levels[i % 2].Name }).ToList();
+        var marked = model.Marked.Select(e =>
+        {
+            var at = records.FindIndex(r => r.UniqueId == e.UniqueId);
+            if (at < 0)
+                return e;
+            var marks = new Dictionary<Guid, MarkValue>(e.Instance) { [Marks.RoomUnit.Guid] = new(true, Text: at < 2 ? "Unit A" : "Unit B") };
+            return e with
+            {
+                LevelId = records[at].LevelId, LevelName = records[at].Level, Instance = marks,
+                Placement = at == 0 ? RoomPlacement.Unplaced : e.Placement,
+            };
+        }).ToList();
+        model = model with { Marked = marked, Interior = model.Interior with { Rooms = records, Levels = levels } };
+
+        static Dictionary<string, string> Seen(JsonArray rooms) => rooms.Select(r => r!.AsObject()).ToDictionary(
+            r => r["id"]!.GetValue<string>(),
+            r => string.Join("|", new[] { "level", "unit", "use", "function" }.Select(k => r[k]?.ToJsonString() ?? "-")));
+        var check = Seen(InteriorReader.Read(model).Interior["rooms"]!.AsArray());
+        var setup = Seen(GroupsShown.Rooms(model));
+        Assert.True(check.Count >= 2 && check.Values.All(v => v.Contains("-uid", StringComparison.Ordinal)), string.Join("; ", check));
+        Assert.Equal(check, setup);
     }
 }

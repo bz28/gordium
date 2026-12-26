@@ -58,7 +58,8 @@ def decide(values, building, interior=None):
 def stamp(values, building, interior=None, **change):
     """The stamp the Setup form writes on "Check as stated", from the card's own key (contradiction)."""
     found = code_scope.contradiction({**DRAWN, **values}, building, interior=interior)
-    return {"format": found["format"], "key": found["key"], "groups": found["groups"], "by": WHO, "at": DAY, **change}
+    return {"format": found["format"], "key": found["key"], "groups": found["groups"], "against": found["against"],
+            "by": WHO, "at": DAY, **change}
 
 
 def confirmed_block(values, building, interior=None, as_text=True, **change):
@@ -123,6 +124,9 @@ FORGED = {
     "not a day": {"at": "26/12/2026"},
     "another format": {"format": "gordium.groups_confirmed/0"},
     "groups not a list": {"groups": "R-3"},
+    "confirmed against nothing": {"against": []},
+    "confirmed against something else": {"against": ["Correct something else"]},
+    "against not a list": {"against": "all"},
 }
 
 
@@ -188,7 +192,8 @@ def test_with_no_groups_stated_and_read_nothing_can_be_confirmed(values, buildin
     assert not card["confirmable"] and card["key"] is None and card["risk"] is None
     key = code_scope.confirm_key({**DRAWN, **values}, building, None)
     forged = {**building, code_scope.GROUPS_CONFIRMED: {"format": code_scope.CONFIRMED_FORMAT, "key": key,
-                                                         "groups": [], "by": WHO, "at": DAY}}
+                                                         "groups": [], "against": card["against"], "by": WHO,
+                                                         "at": DAY}}
     assert decide(values, forged) == decide(values, building)
 
 
@@ -253,16 +258,64 @@ def test_over_the_walk_a_contradicted_group_is_read_only_on_a_matching_stamp():
         other = next(k for k in others[i % len(others):] + others if k != card["key"])
         groups = card["groups"] or []
         wrong = {**building, code_scope.GROUPS_CONFIRMED: {"format": card["format"], "key": other, "groups": groups,
-                                                            "by": WHO, "at": DAY}}
+                                                            "against": card["against"], "by": WHO, "at": DAY}}
         assert code_scope.decide(values, wrong) == plain
         if not card["confirmable"]:
             continue
         right = {**building, code_scope.GROUPS_CONFIRMED: {"format": card["format"], "key": card["key"],
-                                                            "groups": groups, "by": WHO, "at": DAY}}
+                                                            "groups": groups, "against": card["against"], "by": WHO,
+                                                            "at": DAY}}
         got = code_scope.decide(values, right)
         assert got.get("ask_headline") not in code_scope.GROUP_CONFLICTS and got["confirmed"]["by"] == WHO
         lifted += 1
     assert walked > 1000 and held > 100 and lifted > 50, (walked, held, lifted)
+
+
+def test_a_hold_a_fact_outside_the_key_unmasks_was_never_confirmed():
+    """Review round 1 (#750): a two-family use with five dwelling units, Group R-3, a care facility stated: the card
+    shows only what the care leaves (the groups against the units), and is confirmed. Care then no longer stated (a
+    fact the key doesn't read): the use against the units is held too, and the stamp, never given against it, holds."""
+    values = {**DRAWN, **HOUSE, "dwelling_units": 5}
+    building = {**R3, "care_facility": True}
+    card = code_scope.contradiction(values, building)
+    block = {**building, code_scope.GROUPS_CONFIRMED: {"format": card["format"], "key": card["key"],
+                                                        "groups": card["groups"], "against": card["against"],
+                                                        "by": WHO, "at": DAY}}
+    assert code_scope.decide(values, block).get("confirmed")
+    after = {**block, "care_facility": False}
+    assert code_scope.confirm_key(values, after, None) == card["key"]          # the key alone can't see it
+    held = code_scope._held(values, {**building, "care_facility": False})
+    got = code_scope.decide(values, after)
+    assert got == held and got["ask_headline"] in code_scope.GROUP_CONFLICTS
+    assert set(h["ask_headline"] for h in code_scope._conflicts(values, after, None, None, None)[0]) - set(card["against"])
+
+
+def test_setup_never_asks_a_hold_only_a_tall_building_gives():
+    """Review round 1 (#750): attached townhouse units, Group R-3 and four unit marks, no stories stated and none drawn
+    in Setup (model_shows can't count them): a low building would be under the Residential Code, no hold, so Setup asks
+    nothing (Check project isn't kept waiting); the check, counting the drawn stories, decides for itself."""
+    values = {"use": "one_family_attached", "attached_units_in_building": 4}
+    building = {"occupancy_groups": ["R-3"], "townhouse_units": True, "separate_means_of_egress": True}
+    assert code_scope._held(values, building, interior=_marked(4)).get("ask_headline") == code_scope.UNITS_GROUP_CONFLICT
+    assert code_scope.contradiction(values, building, interior=_marked(4)) is None
+    assert code_scope.decide({**values, **DRAWN, "stories": 2}, building, interior=_marked(4))["code"] == \
+        code_scope.RESIDENTIAL
+
+
+def test_a_row_reading_the_groups_only_in_a_review_when_or_through_a_measure_they_change_cites_it():
+    """Review round 1 (#750): every formula of a rule counts (a review_when's too), and every measure the groups change
+    in this building (code_scope.building_measures with and without them), not only code_scope.DERIVED's."""
+    from design_checker import egress
+    assert egress._reads_groups({"check": "true", "review_when": [{"when": "'R-2' in occupancy_groups"}]})
+    assert not egress._reads_groups({"check": "width >= 36", "review_when": [{"when": "width < 0"}]})
+    building = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 3,
+                "nfpa_13r_heights_within": True}
+    names = egress._measures_from_groups({}, building, None, ["R-2"])
+    full = code_scope.building_measures(building)
+    bare = code_scope.building_measures(egress._without_groups(building, ["R-2"]))
+    moved = {m for m in set(full) | set(bare) if full.get(m) != bare.get(m)}
+    assert moved and moved <= names and egress.GROUP_MEASURES <= names
+    assert egress._reads_groups({"check": f"{sorted(moved)[0]} == true"}, names)
 
 
 # ---- the check end to end -------------------------------------------------------------------------------------------
@@ -303,9 +356,57 @@ def twelve():
     card = shown["result"]["shown"]["contradiction"]
     stamped = copy.deepcopy(request)
     stamped["interior"]["building"][code_scope.GROUPS_CONFIRMED] = json.dumps(
-        {"format": card["format"], "key": card["key"], "groups": card["groups"], "by": WHO, "at": DAY})
+        {"format": card["format"], "key": card["key"], "groups": card["groups"], "against": card["against"], "by": WHO,
+         "at": DAY})
     return {"card": card, "held": _answer(request), "unheld": _answer(request, strip=False),
             "confirmed": _answer(stamped)}
+
+
+FOUR = REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/revit_check_site_request.json"
+# what the Revit Setup form sends model_shows of each room (GroupsShown.Rooms: its id and name, its level as the check
+# sends it, Room.Level.UniqueId, and the room marks RouteReader.RoomMarks writes), with no geometry read
+SETUP_ROOM = ("id", "name", "level", "use", "function", "unit", "lockable", "pass_through", "not_occupied",
+              "in_addition", "in_work_area", "fire_rating_hours", "walls_smoke_partitions", "previous_occupancy_group")
+
+
+def _setup_view(interior):
+    view = {"format": interior["format"], "units": interior["units"],
+            "rooms": [{k: r[k] for k in SETUP_ROOM if k in r} for r in interior["rooms"]]}
+    if "building" in interior:
+        view["building"] = copy.deepcopy(interior["building"])
+    return view
+
+
+def _restated(path, groups, **facts):
+    request = json.loads(path.read_text(encoding="utf-8"))
+    request["interior"].setdefault("building", {})["occupancy_groups"] = groups
+    request["facts"].update(facts)
+    return request
+
+
+@pytest.mark.parametrize("path, groups, facts", [
+    (TWELVE, ["R-3"], {}),                                   # its unit marks name twelve units
+    (FOUR, ["R-3"], {"dwelling_units": 4}),                  # four dwelling units stated
+    (FOUR, ["R-2"], {"dwelling_units": 2}),                  # two stated beside Group R-2 (no unit marks to read)
+])
+def test_a_stamp_from_setups_view_matches_the_checks_own_key(path, groups, facts):
+    """The real Revit requests: the key Setup's light view gives (model_shows over the rooms' marks and levels alone,
+    as GroupsShown.Rooms sends them) is the very key the check computes over its whole description, and a stamp
+    written from it is honoured by the check (coordinator, 2026-12-26: never a stamp that can't match)."""
+    from design_checker.__main__ import answer
+    request = _restated(path, groups, **facts)
+    shown = answer({"cmd": "model_shows", "id": 1, "protocol": "1.0", "interior": _setup_view(request["interior"]),
+                    "facts": request["facts"]})
+    assert shown["ok"], shown.get("error")
+    card = shown["result"]["shown"].get("contradiction")
+    assert card and card["confirmable"], card
+    assert card["key"] == code_scope.confirm_key(request["facts"], request["interior"]["building"], request["interior"])
+    stamped = copy.deepcopy(request)
+    stamped["interior"]["building"][code_scope.GROUPS_CONFIRMED] = json.dumps(
+        {"format": card["format"], "key": card["key"], "groups": card["groups"], "against": card["against"], "by": WHO,
+         "at": DAY})
+    scope = _answer(stamped)["which_code"]
+    assert scope.get("confirmed") and scope["code"] is not None, scope
 
 
 def test_the_card_before_any_check_is_the_hold_the_check_gives(twelve):
