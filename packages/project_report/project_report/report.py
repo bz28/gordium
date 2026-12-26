@@ -25,9 +25,10 @@ import yaml
 from openpyxl import Workbook
 
 from openpyxl.styles import Border, Font, PatternFill, Side
-from rule_export.workbook import FONT, INK, citer, page_link, title, write_block
+from rule_export.workbook import FONT, INK, citer, page_link, sections_lookup, title, write_block
 from . import plain
 from rule_format import figures, formula
+from rule_format import readings as shown_readings
 from rule_format.formula import EvaluationError, MissingMeasure
 from rule_format.published import PUBLISH, frozen
 from rule_format import revalidation
@@ -38,14 +39,16 @@ INPUTS_TAB, OUTPUT_TAB = "Inputs", "Output"
 INPUTS_TITLE = "Inputs and sources"
 INPUT_HEADERS = ["Model / project input", "Value", "Units / meaning"]
 PARAMETER_HEADERS = ["Table parameters", "Value", "Source: tables PDF"]
+# Gordium's readings that decide the row, each as one to confirm (rule_format.readings, GOD-184), " | " between
+READINGS = "Gordium's readings (to confirm)"
 OUTPUT_HEADERS = ["Requirement", "Table limit", "Proposed", "Units", "Comparison", "PDF page", "Error"]
 # Ours, after theirs.
 INPUT_EXTRA = ["Where the value comes from"]
 PARAMETER_EXTRA = ["Rule", "Link"]
-OUTPUT_EXTRA = ["Rule id", "Formula", "Why it needs review", "Citation", "City's exact words", "Link", "Rulebook"]
+OUTPUT_EXTRA = ["Rule id", "Formula", "Why it needs review", READINGS, "Citation", "City's exact words", "Link", "Rulebook"]
 # What the Output tab shows after the architects' columns (in their words); the rule id, formula and rulebook,
 # for checking the rules themselves, are on their own tab at the end (TRACE_TAB).
-OUTPUT_SHOWN = ["Why it needs review", "Citation", "City's exact words", "Link"]
+OUTPUT_SHOWN = ["Why it needs review", READINGS, "Citation", "City's exact words", "Link"]
 TRACE_TAB = "Rule trace"
 TRACE_HEADERS = ["Requirement", "Rule id", "Formula", "Rulebook"]
 
@@ -60,8 +63,8 @@ RESULT_INK = {"FAIL": "FF0000", "NEEDS REVIEW": "9A6400"}   # their FAIL is red;
 # Column widths: theirs where their file sets one (Inputs A-C; Output A, B, D-G; their Output C has none, so
 # Excel's default, and ours is 14 to fit a list of measurements), then ours.
 INPUT_WIDTHS = [43, 17, 46.375, 40]
-OUTPUT_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [28, 40, 40, 40, 60, 10, 30]
-OUTPUT_SHOWN_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [50, 40, 60, 10]
+OUTPUT_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [28, 40, 40, 40, 40, 60, 10, 30]
+OUTPUT_SHOWN_WIDTHS = [34, 20, 14, 12, 25, 14, 12.625] + [50, 50, 40, 60, 10]
 
 MEASURES = load(MEASURES_FILE)
 SYMBOL = {ast.GtE: "≥", ast.LtE: "≤", ast.Gt: ">", ast.Lt: "<", ast.Eq: "=", ast.NotEq: "≠"}
@@ -398,28 +401,50 @@ def tables(project_path: Path) -> dict:
               for k, m in project["measurements"].items()]
 
     rows, links, params, param_links, later = [], [], [], [], []
+    looked = []                    # the sections, read only when a reading is shown on another rule's row
+
+    def holder_section(r):         # another rule's reading names its rule's section, as the pane's detail does
+        src = next((x for x in r.get("sources") or [] if isinstance(x, dict) and x.get("file")), {})
+        lines = src.get("lines") if isinstance(src.get("lines"), list) else []
+        if lines and not looked:
+            looked.append(sections_lookup(j))
+        return (looked[0](src.get("file"), src.get("page"), lines[0]) if lines else "") or None
+    by_rule = shown_readings.on_rules(book.get("rules") or [], holder_section)
+    crossed = shown_readings.overruled_on(book.get("rules") or [], holder_section)
+    overruled_rows = {}           # {rule id: why}: the rows an answer overrules a reading of (the checker's verdict)
     for rule in book.get("rules") or []:
         result = outcome(rule, values, allowed)
+        # an answer that overrules a reading the result rests on (its own: outcome() says so; another rule's, by its
+        # also_decides): needs review, its reason the answer and the reading (GOD-198)
+        overruled = shown_readings.overruled(rule) or shown_readings.overrules(crossed.get(rule.get("id")), values,
+                                                                                kinds)
+        if overruled:
+            result = "needs_review"
+            overruled_rows[rule.get("id")] = overruled
         sources = rule.get("sources") or [{}]
         first = sources[0]
         link = page_link(j, documents, first.get("file", ""), first.get("page")) if first.get("file") else None
         limit, proposed, units = (limit_and_proposed(rule["check"], values, kinds, use_names) if rule.get("check")
                                   else ("a person decides", "", ""))
+        if overruled:              # an answer overrules its reading: the formula's limit isn't shown (GOD-198 round 3)
+            limit = ""
         row = [rule.get("title", rule.get("id", "")), limit, proposed, units, COMPARISON[result],
                first.get("page", ""), RESULT[result], rule.get("id", ""), rule.get("check", ""),
-               needs_review_reason(rule, values, kinds) if result == "needs_review" else "",
+               overruled or (needs_review_reason(rule, values, kinds) if result == "needs_review" else ""),
+               " | ".join(r["text"] for r in by_rule.get(rule.get("id")) or []),
                cite(first), " ".join(str(first.get("quote", "")).split()),
                f"Open p.{first['page']}" if first.get("file") else "",
                f"{which} ({rule.get('drafted_by', '')}, {rule.get('status', '')})"]
         (later if result == "not_applicable" else rows).append((row, link))
-        if result != "not_applicable" and rule.get("check"):     # the limit as the table writes it
+        if result != "not_applicable" and rule.get("check") and not overruled:  # the limit as the table writes it
+            # (an overruled rule's is the reading the answer rejects, never "the table's" here: GOD-198 round 4)
             params.append([rule.get("title", ""), table_values(rule["check"]),
                            cite(first),
                            rule.get("id", ""), f"Open p.{first['page']}" if first.get("file") else ""])
             param_links.append(link)
     return {"title": project["title"], "use_names": use_names, "inputs": inputs, "parameters": params,
             "rules": book.get("rules") or [], "uses": allowed["use"],      # what the rows were worked out from
-            "parameter_links": param_links,
+            "parameter_links": param_links, "overruled": overruled_rows,
             "output": [r for r, _ in rows], "output_links": [l for _, l in rows],
             "not_applicable": [r for r, _ in later], "not_applicable_links": [l for _, l in later]}
 
@@ -458,7 +483,7 @@ def shown(t: dict, use_names: dict | None = None) -> dict:
         out = [r[col["Requirement"]], plain.limit(lim, unit, names, r[col["Proposed"]]),
                plain.proposed(r[col["Proposed"]], unit, lim, names),
                r[col["Units"]], r[col["Comparison"]], r[col["PDF page"]], r[col["Error"]],
-               plain.names(r[col["Why it needs review"]], names), r[col["Citation"]], r[col["City's exact words"]],
+               plain.names(r[col["Why it needs review"]], names), r[col[READINGS]], r[col["Citation"]], r[col["City's exact words"]],
                r[col["Link"]]]
         return out
 

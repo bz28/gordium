@@ -2538,7 +2538,7 @@ public static class SetupChecklist
                 continue;
             var word = RoomFunctions.Table.WordFor(function);
             var basis = use == "accessory_storage" && function == "accessory_storage_mechanical"
-                ? $"its {Marks.Use.Name} is Accessory storage"
+                ? $"its {Marks.Use.Quoted} is Accessory storage"
                 : (field.Function is not null ? $"{field.Where} is \"{field.Text!.Trim()}\"" : $"named \"{r.Name!.Trim()}\"") + (function == "residential"
                     ? $"; a building of dwelling units ({projectUse!.Replace('_', ' ')}, Group {string.Join(", ", groups!)}), so a room inside a " +
                       "dwelling unit (a shared lounge or dining room is Assembly unconcentrated instead)" : "");
@@ -2567,20 +2567,20 @@ public static class SetupChecklist
         string What(MarkedElement r) => exits.TryGetValue(r.UniqueId, out var kind)
             ? (kind == ExitKinds.Passageway ? "an exit passageway" : "an exit stair enclosure") : "a corridor";
         var clear = counted.Where(Contradicts).Select(r =>
-            $"{RoomName(r)}: clear its {Marks.RoomFunction.Name} ({What(r)} holds no occupant load of its own; with one " +
+            $"{RoomName(r)}: clear its {Marks.RoomFunction.Quoted} ({What(r)} holds no occupant load of its own; with one " +
             "stated, its story's load isn't worked out)").ToList();
         // on a corridor or the exit a word is to clear whatever it is (a listed one would be listed to clear: review round 7)
         bool ClearOnly(MarkedElement r) => exits.ContainsKey(r.UniqueId)
             || RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) == "corridor";
         var notes = clear.Concat(unlisted.Select(r =>
-            $"{RoomName(r)}: its {Marks.RoomFunction.Name} is \"{Typed(r)}\", not one of Table 1004.5's words, so its load " +
+            $"{RoomName(r)}: its {Marks.RoomFunction.Quoted} is \"{Typed(r)}\", not one of Table 1004.5's words, so its load " +
             (ClearOnly(r) ? $"and its story's need review: clear it ({What(r)} holds no occupant load of its own)"
                           : "and its story's need review: choose one from the list, or clear it"))).ToList();
         var done = counted.Count(Done);
         var line = new ChecklistLine("room_function", Marks.RoomFunction, "Room function (occupant loads)", "rooms", done, counted.Count,
                    counted.Where(r => !Done(r)).Select(r => r.UniqueId).ToList(), false, false,
                    "What each room is used for, in Table 1004.5's words, gives its occupant load factor; Revit doesn't record it.",
-                   $"A room whose {Marks.Use.Name} is Corridor, Closet or Toilet, and an exit stair enclosure or exit passageway, " +
+                   $"A room whose {Marks.Use.Quoted} is Corridor, Closet or Toilet, and an exit stair enclosure or exit passageway, " +
                    "stay blank (they aren't counted here unless one holds a function); any other room left blank has its occupant " +
                    "load, and its story's, at needs review.",
                    suggestions, notes);

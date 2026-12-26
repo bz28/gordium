@@ -400,6 +400,67 @@ public sealed class GroundTests
 
     private static double? LandingLow(InteriorReadResult read) => Opening(read, "d1")["landing_low"]?.GetValue<double>();
 
+    private static double? LandingLow36(InteriorReadResult read) => Opening(read, "d1")["landing_low_36"]?.GetValue<double>();
+
+    /// <summary>GOD-249: the landing read out to 36 in too (BCNYS 1010.1.5's exception for Groups R-3 and U), on its own:
+    /// a drop 3.3 ft out (between 36 and 44 in) is in the 44 in landing's lowest, not the 36 in one's; flat ground gives
+    /// both the same; and a lawn at RCNYS R401.3's 5 percent is under either by more than 1/2 in (1.28 in at 44 in, 1.05
+    /// in at 36 in), so neither landing is at grade. Both are in the evidence.</summary>
+    [Fact]
+    public void A_doors_landing_is_read_out_to_36_in_beside_44_in()
+    {
+        var flat = DoorOn((_, _) => 0);
+        Assert.Equal(LandingLow(flat)!.Value, LandingLow36(flat)!.Value, 9);
+        Assert.Null(Opening(flat, "w1")["landing_low_36"]);
+        var drop = DoorOn((_, y) => y <= 28.8 ? 0 : -0.5, ys: [28.8, 28.85]);
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow36(drop)!.Value, 9);
+        Assert.Equal(-0.5 + 3.35 * GroundReader.LandingSlope, LandingLow(drop)!.Value, 9);
+        Assert.Equal(LandingLow36(drop)!.Value,
+                     drop.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low_36"]!.GetValue<double>(), 9);
+        var lawn = DoorOn((_, y) => -(y - 25.5) * 0.05, ys: [25.5]);
+        Assert.Equal(-(0.05 - 1.0 / 48) * 44 / 12, LandingLow(lawn)!.Value, 9);
+        Assert.Equal(-(0.05 - 1.0 / 48) * 36 / 12, LandingLow36(lawn)!.Value, 9);
+        Assert.True(LandingLow36(lawn)!.Value * 12 < -0.5);
+    }
+
+    /// <summary>GOD-249: a hole only between 36 and 44 in out leaves the 44 in landing unread and the 36 in one read;
+    /// one within 36 in leaves both unread (never a landing read over ground not there).</summary>
+    [Fact]
+    public void A_hole_in_the_ground_leaves_only_the_landings_it_is_in_unread()
+    {
+        // a hole cut through the Toposolid: one cell of its mesh left out (as A_mound_a_hole_or_no_existing_ground...)
+        InteriorReadResult Hole(double y0, double y1) => DoorOn((_, _) => 0, xs: [7.4, 7.9], ys: [y0, y1], also: h =>
+            h.Grounds = [h.Grounds![0] with { Triangles = h.Grounds[0].Triangles!.Where(t => !new[] { t.A, t.B, t.C }
+                .Select(h.Fake.InternalToShared.Apply)
+                .All(q => q.X is >= 7.4 - 1e-9 and <= 7.9 + 1e-9 && q.Y >= y0 - 1e-9 && q.Y <= y1 + 1e-9)).ToList() }]);
+        var far = Hole(28.7, 29.0);       // 38.4 to 42 in out from the face (y 25.5)
+        var near = Hole(27.0, 27.3);      // 18 to 21.6 in out
+        Assert.Null(LandingLow(far));
+        Assert.NotNull(LandingLow36(far));
+        Assert.Null(LandingLow(near));
+        Assert.Null(LandingLow36(near));
+        // review round 2: a gap 33 to 34.2 in out, on a row only the 36 in grid has (34.06 in): the 36 in landing is
+        // unread, so the 44 in one is too (never its number with the gap thrown away)
+        var own36 = Hole(25.5 + 33.0 / 12, 25.5 + 34.2 / 12);
+        Assert.Null(LandingLow36(own36));
+        Assert.Null(LandingLow(own36));
+        Assert.StartsWith("no finished ground is drawn over its landing",
+                          own36.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        // and 34.15 to 34.3 in out, on a row only the 44 in grid has (34.23 in): the 36 in landing sees it too
+        var own44 = Hole(25.5 + 34.15 / 12, 25.5 + 34.3 / 12);
+        Assert.Null(LandingLow36(own44));
+    }
+
+    /// <summary>GOD-249: the reasons say the length read.</summary>
+    [Fact]
+    public void A_landings_reason_says_its_length()
+    {
+        var src = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "GroundReader.cs"));
+        Assert.Contains("var there = I($\"over its landing (within {length * 12:0} in of its face)\");", src, StringComparison.Ordinal);
+        Assert.Contains("public const double LandingR3 = 36.0 / 12;", src, StringComparison.Ordinal);
+        Assert.Contains("Rows(Landing).Where(v => v <= length + 1e-9)", src, StringComparison.Ordinal);   // 44 in's rows too
+    }
+
     /// <summary>Flat ground at 0: the landing's lowest is 0, raised by the 2 percent fall allowed 1 in out (its nearest
     /// place); a window gets none (a landing is a door's).</summary>
     [Fact]
@@ -411,6 +472,128 @@ public sealed class GroundTests
         Assert.Null(Opening(read, "w1")["landing_low"]);
         Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope,
                      read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<double>(), 9);
+    }
+
+    /// <summary>GOD-262 (live session 10, a four-unit stoop model): a spot-grade marker placed on the ground 1 ft out from
+    /// d1, the ground falling away 1 in per foot past it. The marker's box (its cross, 1 ft each way, flat at the ground
+    /// under it) stands above the lowest ground out to 6 ft, so it was taken for something standing over the ground and
+    /// d1's ground was never read. Gordium's own marker is an annotation of the ground: the ground and its landing are
+    /// read with it there.</summary>
+    private static NearbyElement MarkerBy(FakeHouse h, double fall, bool gradeMarker)
+    {
+        var z = -1 * fall;                                   // the ground under it, 1 ft out (the face at y 25.5)
+        return new NearbyElement("marker-1", "OST_GenericModel", SpotGrades.MarkerName(SpotKind.Plain),
+                                 Box: new RevitBox(h.Fake.Place(7.67 - SpotGrades.Arm, 26.5 - SpotGrades.Arm, z),
+                                                   h.Fake.Place(7.67 + SpotGrades.Arm, 26.5 + SpotGrades.Arm, z)))
+        { GradeMarker = gradeMarker };
+    }
+
+    [Fact]
+    public void A_grade_marker_beside_a_door_never_stands_over_the_ground_falling_away()
+    {
+        const double fall = 1.0 / 12;
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5], also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            h.Openings[i] = h.Openings[i] with { Around = [MarkerBy(h, fall, gradeMarker: true)] };
+        });
+        Assert.NotNull(Ground(read, "d1"));
+        Assert.NotNull(LandingLow(read));
+        Assert.DoesNotContain(FakeHouse.Uid("d1"), InteriorReader.GroundsNotRead(read).Keys);
+    }
+
+    /// <summary>The same box as anything else (not Gordium's marker) still stands over the ground (the cause, as the
+    /// reader saw it before GOD-262), and so do a wall and a stair there: each refuses the ground, and the refusal is
+    /// traced in the evidence and the check's log line (<see cref="InteriorReader.GroundsNotRead"/>), a door no escape
+    /// opening too (no note is said for one).</summary>
+    [Theory]
+    [InlineData("OST_GenericModel", "Gordium spot grade", 0.0)]
+    [InlineData("OST_Walls", "Garden wall", 3.0)]
+    [InlineData("OST_Stairs", "Stoop stair", 2.5)]
+    public void Something_real_beside_a_door_still_stands_over_the_ground(string category, string name, double height)
+    {
+        const double fall = 1.0 / 12;
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5], also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            var marker = MarkerBy(h, fall, gradeMarker: false);
+            var thing = marker with { UniqueId = "thing-1", BuiltInCategory = category, Name = name,
+                                      Box = new RevitBox(marker.Box!.Min, marker.Box.Max + (h.Fake.Place(0, 0, height) - h.Fake.Place(0, 0, 0))) };
+            h.Openings[i] = h.Openings[i] with { Around = [thing] };
+        });
+        Assert.Null(Ground(read, "d1"));
+        Assert.Null(LandingLow(read));
+        var why = InteriorReader.GroundsNotRead(read)[FakeHouse.Uid("d1")];
+        Assert.Contains($"\"{name}\" stands over the ground outside it", why);
+        Assert.Equal(why, read.Evidence[FakeHouse.Uid("d1")]![InteriorReader.GroundNotRead]!.GetValue<string>());
+    }
+
+    /// <summary>Live session 11: a twelve-unit's sketch lines beside D21 (OST_SketchLines, live session 12), flat at the
+    /// ground 1 ft out, the ground falling away, were taken for something standing over the ground. Every category here
+    /// is outside the ones the readers already pass over (Lines among them, so a plain Model Line can't tell the builds
+    /// apart): a line style's own, sketch lines, and a Generic Model of lines alone, flat at the ground or raised 1 ft
+    /// (above the ground, below the door's top). Anything with no body (the Revit layer's Bodiless: only curves and
+    /// points) never stands over it: d1's ground and landing are read. A 3 ft wall in the same place, a body, still
+    /// refuses. Each line case fails with the Bodiless filter taken out.</summary>
+    [Theory]
+    [InlineData("INVALID", 0.0, true)]
+    [InlineData("OST_SketchLines", 0.0, true)]
+    [InlineData("OST_GenericModel", 0.0, true)]
+    [InlineData("OST_GenericModel", 1.0, true)]
+    [InlineData("OST_Walls", 3.0, false)]
+    public void A_model_line_beside_a_door_never_stands_over_the_ground_a_wall_still_does(string category, double up, bool line)
+    {
+        const double fall = 1.0 / 12;
+        Assert.DoesNotContain(category, SiteReader.NotLookedAt);
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5], also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            var at = MarkerBy(h, fall, gradeMarker: false);
+            var lift = h.Fake.Place(0, 0, up) - h.Fake.Place(0, 0, 0);
+            var thing = line
+                ? at with { UniqueId = "line-1", BuiltInCategory = category, Name = "Lines beside", Bodiless = true,
+                            Box = new RevitBox(at.Box!.Min + lift, at.Box.Max + lift) }
+                : at with { UniqueId = "wall-9", BuiltInCategory = category, Name = "Garden wall",
+                            Box = new RevitBox(at.Box!.Min, at.Box.Max + lift) };
+            h.Openings[i] = h.Openings[i] with { Around = [thing] };
+        });
+        Assert.Equal(line, Ground(read, "d1") is not null);
+        Assert.Equal(line, LandingLow(read) is not null);
+        if (!line)
+            Assert.Contains("\"Garden wall\" stands over the ground outside it", InteriorReader.GroundsNotRead(read)[FakeHouse.Uid("d1")]);
+    }
+
+    /// <summary>Live session 11: a door between two rooms was traced as "its room's floor isn't read". Each refusal for
+    /// want of its room says what it is: a room on each side (a porch or a deck drawn as a Room may be one, so never
+    /// "no outside wall", review), from no room, or its one room's floor not read (a room not read: "r-a" isn't one).</summary>
+    [Theory]
+    [InlineData("r-a", "r-b", "it has a room on each side, so no ground outside it is read")]
+    [InlineData(null, null, "it opens from no room, so which side of its wall is outside isn't known")]
+    [InlineData("r-a", "r-a", "its room's floor isn't read, so which side of its wall is outside isn't known")]
+    [InlineData("r-a", null, "its room's floor isn't read, so which side of its wall is outside isn't known")]
+    public void A_door_with_no_room_of_its_own_is_traced_as_it_is(string? from, string? to, string want)
+    {
+        var read = DoorOn((_, _) => 0, also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            h.Openings[i] = h.Openings[i] with { FromRoom = from, ToRoom = to };
+        });
+        Assert.Null(Ground(read, "d1"));
+        Assert.Equal(want, InteriorReader.GroundsNotRead(read)[FakeHouse.Uid("d1")]);
+    }
+
+    /// <summary>A refusal before the ground outside is looked at is traced too (review round 1 of #743): the ground not
+    /// stated to be the finished ground, so the set's own why, for an escape window and for d1, a door no escape opening
+    /// (no note is said for it).</summary>
+    [Fact]
+    public void A_ground_not_stated_finished_is_traced_for_every_opening()
+    {
+        var read = InteriorReader.Read(Drawn("1_ranch_compliant", (_, _) => 0, finished: null).Model());
+        var refused = InteriorReader.GroundsNotRead(read);
+        Assert.Null(Ground(read, "d1"));
+        Assert.Equal(Why(read, "w1"), refused[FakeHouse.Uid("w1")]);
+        Assert.False(string.IsNullOrEmpty(refused[FakeHouse.Uid("d1")]));
+        Assert.Null(Why(read, "d1"));
     }
 
     /// <summary>Ground graded away from the house at 2 percent (BCNYS 1010.1.4's exterior landing) is a landing at

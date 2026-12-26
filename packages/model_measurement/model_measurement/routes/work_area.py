@@ -211,9 +211,38 @@ SHARED_HALLS = ("Gordium's reading, to confirm: the rooms marked corridor with n
 # over its landing, read at places 2 in apart (GOD-246: GroundReader.Grid, so a narrower gap may be missed; said here so
 # the architect sees the limit, not only the format)
 GROUND_STATED = "the ground stated, stated"
-LANDING_READ = "and over its 44 in landing, checked every 2 in, so a hole or trench narrower than about 3 in may be missed"
-DOOR_GROUND = f"the finished ground the model gives just outside it {LANDING_READ}"
-DOOR_GROUND_WHERE = f"where the model gives one, the finished ground just outside it {LANDING_READ}"
+LANDING_READ = ("and over its {length} in landing, checked every 2 in, so a hole or trench narrower than about 3 in may "
+                "be missed")
+
+
+def door_ground(where: bool, length: int = 44) -> str:
+    """DERIVED_DOORS's {ground} for the doors derived by their own ground: every one (`where` False) or only where the
+    model gives one, its landing `length` in (BCNYS 1010.1.5: 44, or 36 in for Groups R-3 and U, GOD-249)."""
+    read = LANDING_READ.format(length=length)
+    return (f"where the model gives one, the finished ground just outside it {read}" if where
+            else f"the finished ground the model gives just outside it {read}")
+
+
+DOOR_GROUND = door_ground(False)
+DOOR_GROUND_WHERE = door_ground(True)
+
+# a stair's door out its landing alone keeps from being taken to be at grade (GOD-249): the stair's reason, where it
+# stays untraced. A lawn at R401.3's 5 percent is the common case: no compliant landing (1010.1.4's 2 percent; RCNYS
+# R318.3's too), so it stays refused, and the architect is told why and what to do.
+LANDING_FALLS = ("{door} isn't taken to be at grade: the ground over its {length} in landing is more than 1/2 in under "
+                 "its floor or the bottom of its opening once an exterior landing's 2 percent fall is allowed (BCNYS "
+                 "1010.1.4, 1010.1.5): a drop, a pit, or ground graded away faster than 2 percent, such as a lawn at "
+                 "RCNYS R401.3's 5 percent. Draw the landing (sloped 2 percent at most), or mark the door Gordium: Exit, "
+                 "Exterior door at discharge, if it is one")
+# why the 44 in landing is read though every group stated is R-3 or U (GOD-249): the stated groups and the model disagree
+LONG_UNITS = ("Landing read at 44 in, not 36 in: {groups} stated, but the model shows {n} dwelling units, and a "
+              "building with more than two is Group R-2 (BCNYS 310.3, 310.4), whose landings outside a unit are 44 in")
+LONG_MARKS = ("Landing read at 44 in, not 36 in: one unit mark's name is on several stories, so Gordium can't tell "
+              "whether the building holds more than two dwelling units (BCNYS 310.3)")
+LONG_DECIDED = ("Landing read at 44 in, not 36 in: Gordium reads 36 in only where its code decision settles the "
+                "building at two dwelling units or fewer (BCNYS 310.4), and here it says: {why}")
+LONG_ACCESSORY = ("Landing read at 44 in, not 36 in: accessory occupancies are stated, and each is classified by its own group (BCNYS "
+                  "508.2.1), which the occupancy groups listed may not name")
 
 
 DERIVED_DOORS = ("Gordium's reading, to confirm: {names} taken to discharge by {its} worked out from the model, not "

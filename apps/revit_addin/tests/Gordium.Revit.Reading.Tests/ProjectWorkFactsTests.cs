@@ -41,7 +41,7 @@ public sealed class ProjectWorkFactsTests
         {
             var read = BuildingFacts.Read(Model(new() { [mark.Guid] = new(true, Text: "yes") }));
             Assert.Equal([mark], read.NotRead);
-            Assert.StartsWith($"{mark.Name} is \"yes\"", Assert.Single(read.Missing), StringComparison.Ordinal);
+            Assert.StartsWith($"{mark.Quoted} is \"yes\"", Assert.Single(read.Missing), StringComparison.Ordinal);
             Assert.Equal("yes", read.Building![key]!.GetValue<string>());
         }
     }

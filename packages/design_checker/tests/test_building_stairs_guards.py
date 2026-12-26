@@ -125,12 +125,17 @@ TICK_NOT_SET = ("Gordium: These are all the stairs is not set on Project Informa
                 "drawn as one would go unchecked")
 TICK_NO = TICK_NOT_SET.replace("is not set", "is No")
 BLOCKER = 'GenericModel "36" x 84"" is a loadable family: a stair or its railing drawn this way is not read'
+# GOD-256: Revit names the mark in quotes now; a model recorded before then says it bare (both read as the tick)
+TICK_QUOTED = TICK_NOT_SET.replace("Gordium: These are all the stairs", '"Gordium: These are all the stairs"')
+TICK_QUOTED_NO = TICK_QUOTED.replace("is not set", "is No")
 
 
 @pytest.mark.parametrize("reasons, tick", [
     (None, True),                       # no reason given: the tick is asked
     ([TICK_NOT_SET], True),
     ([TICK_NO, BLOCKER], True),
+    ([TICK_QUOTED], True),
+    ([TICK_QUOTED_NO, BLOCKER], True),
     ([BLOCKER], False),                 # the tick set, a blocker left: the model's fix, never the tick (review round 3)
 ])
 def test_stairs_found_make_one_card_the_tick_where_it_is_a_reason(reasons, tick):

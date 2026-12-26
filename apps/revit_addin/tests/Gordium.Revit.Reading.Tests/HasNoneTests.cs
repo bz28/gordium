@@ -93,7 +93,7 @@ public sealed class HasNoneTests
         house.ProjectMarks[Marks.AllStairs.Guid] = No;
         read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["stairs"]);
-        Assert.Contains("These are all the stairs is No", Assert.Single(Tick(read, HasNone.Stairs).Conflicts));
+        Assert.Contains("These are all the stairs\" is No", Assert.Single(Tick(read, HasNone.Stairs).Conflicts));
         // "all the guards and handrails: No" likewise against "no guards"
         house = FakeHouse.Draw("1_ranch_compliant");
         house.ProjectMarks[Marks.AllGuards.Guid] = No;
@@ -465,7 +465,7 @@ public sealed class HasNoneTests
         var line = MarkingList.Build(house.Model()).HasNoneLines[0];
         Assert.DoesNotContain("read as drawn", line);
         Assert.StartsWith("\"Gordium: This house has no stairs\": No (on Project Information): not stated as none, so no stairs are " +
-                          "read for egress (Gordium: These are all the stairs is not set", line);
+                          "read for egress (\"Gordium: These are all the stairs\" is not set", line);
         // house 2 with its stair read: "read as drawn" is true
         house = FakeHouse.Draw("2_two_story_small_window");
         house.ProjectMarks[Marks.NoStairs.Guid] = No;

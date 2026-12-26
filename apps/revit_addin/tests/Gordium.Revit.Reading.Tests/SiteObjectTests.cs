@@ -314,7 +314,7 @@ public sealed class SiteObjectTests(RealWorker worker) : IClassFixture<RealWorke
         Assert.Equal(["deck", "shed"], rows.Keys.Order());
         Assert.Equal(MarkState.Given, rows["deck"].Cells.Single().State);
         Assert.Equal(MarkState.NotUnderstood, rows["shed"].Cells.Single().State);
-        Assert.Contains(list.Summary, s => s.StartsWith("Gordium: Site object is: set on 2 elements, 1 with a word") &&
+        Assert.Contains(list.Summary, s => s.StartsWith("\"Gordium: Site object is\": set on 2 elements, 1 with a word") &&
                                            s.Contains("Not a structure"));
         Assert.Equal(MarkingListResult.NotAllMarked, list.Headline);
     }

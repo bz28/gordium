@@ -79,7 +79,7 @@ public sealed class GroupTwoFactsTests
         var model = Model(new() { [mark.Guid] = mark.Kind == MarkValueKind.Text ? new(true, Text: "mostly dorms") : new(true, 3) });
         var read = BuildingFacts.Read(model);
         Assert.Equal([mark], read.NotRead);
-        Assert.StartsWith($"{mark.Name} ", Assert.Single(read.Missing), StringComparison.Ordinal);
+        Assert.StartsWith($"{mark.Quoted} ", Assert.Single(read.Missing), StringComparison.Ordinal);
         Assert.Contains(mark.Name, SetupScreen.Build(model, [], null, null).Needed);
         // sent anyway as held, so the code decision says it can't read it (never read as not stated or as No)
         Assert.NotNull(read.Building![key]);
