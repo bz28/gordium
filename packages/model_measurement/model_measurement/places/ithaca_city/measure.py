@@ -2642,7 +2642,9 @@ def _adu_building(out: dict, adu: dict | None, why: str | None, buildings: list[
         g, why_g = None, why_grade
     elif spots:                          # the ADU building's own grade plane, from the spot grades at ITS walls
         g, why_g = _grade_from_points([adu], spots, [b for b in buildings if b is not adu])
-        why_g = stop("adu_ground") if why_g else _meets_ground([adu], spots, buildings)
+        if why_g and not any(code in SHAPE_HOLDS for code, _, _ in parts_of(why_g)):
+            why_g = stop("adu_ground")          # (the outline's own shape: said as it is, never "place spots")
+        why_g = why_g or _meets_ground([adu], spots, buildings)
     else:
         g, why_g = grade, None
     if why_g:
