@@ -556,7 +556,7 @@ def test_r2_beside_a_house_use_stays_the_use_against_the_group():
 
 def test_primary_buildings_that_cant_be_read_hold_and_name_the_mark():
     # review round 4: "two" or NaN primary buildings may be one: held, the ask naming Gordium: Primary buildings
-    for many in ("two", float("nan")):
+    for many in ("two", float("nan"), float("inf")):
         got = decide({"use": "multiple_family", "dwelling_units": 4, "primary_buildings": many}, R3, _interior())
         assert got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT, got["why"]
         assert "Gordium: Primary buildings" in got["ask"]
