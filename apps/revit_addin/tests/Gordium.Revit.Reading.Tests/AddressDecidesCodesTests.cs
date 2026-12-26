@@ -48,7 +48,7 @@ public sealed class AddressDecidesCodesTests
         // the City of Ithaca, as its own parcel map found the lot (saved for this address) and the worker said: the
         // district needed, and sent
         var ithaca = ProjectFacts.Read(Model(Placed(Facts(false))), PlaceInfo.Ithaca);
-        Assert.Contains(ithaca.Missing, m => m.StartsWith(Marks.Zone.Name, StringComparison.Ordinal));
+        Assert.Contains(ithaca.Missing, m => m.StartsWith(Marks.Zone.Quoted, StringComparison.Ordinal));
         Assert.Equal(ProjectFacts.Jurisdiction, (string?)ithaca.Facts["jurisdiction"]);
         Assert.Equal("R-3a", (string?)ProjectFacts.Read(Model(Placed(Facts(true))), PlaceInfo.Ithaca).Facts["zone"]);
         // no address: no place assumed (Ben, 2026-12-08), the address asked for: never the City of Ithaca by default
@@ -75,7 +75,7 @@ public sealed class AddressDecidesCodesTests
         Assert.DoesNotContain(Marks.StreetEdge, left);
         // the City of Ithaca: both asked, and listed when sent without them
         var ithaca = ProjectFacts.Read(Model(marks), PlaceInfo.Ithaca);
-        Assert.Contains(ithaca.Missing, m => m.StartsWith(Marks.LotSurveyed.Name, StringComparison.Ordinal));
+        Assert.Contains(ithaca.Missing, m => m.StartsWith(Marks.LotSurveyed.Quoted, StringComparison.Ordinal));
         Assert.Contains(ProjectFacts.StreetNotSet, ithaca.Missing);
         var leftIthaca = SetupFacts.NotSent(Model(marks), ithaca);
         Assert.Contains(Marks.LotSurveyed, leftIthaca);
@@ -100,7 +100,7 @@ public sealed class AddressDecidesCodesTests
             var read = ProjectFacts.Read(Model(Facts(false)), place);
             Assert.Null(read.Facts["jurisdiction"]);
             Assert.Equal("365 Connecticut St, Buffalo, NY", (string?)read.Facts["address"]);
-            Assert.DoesNotContain(read.Missing, m => m.StartsWith(Marks.Zone.Name, StringComparison.Ordinal));
+            Assert.DoesNotContain(read.Missing, m => m.StartsWith(Marks.Zone.Quoted, StringComparison.Ordinal));
             Assert.Equal("R-3a", (string?)ProjectFacts.Read(Model(Facts(true)), place).Facts["zone"]);   // the worker decides
         }
     }

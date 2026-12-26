@@ -93,7 +93,7 @@ public sealed class HasNoneTests
         house.ProjectMarks[Marks.AllStairs.Guid] = No;
         read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["stairs"]);
-        Assert.Contains("These are all the stairs is No", Assert.Single(Tick(read, HasNone.Stairs).Conflicts));
+        Assert.Contains("These are all the stairs\" is No", Assert.Single(Tick(read, HasNone.Stairs).Conflicts));
         // "all the guards and handrails: No" likewise against "no guards"
         house = FakeHouse.Draw("1_ranch_compliant");
         house.ProjectMarks[Marks.AllGuards.Guid] = No;

@@ -378,7 +378,7 @@ public sealed class RoomFunctionTests
         Assert.Equal("Accessory storage or mechanical equipment room", got[FakeFloor.Uid("B")]);
         Assert.DoesNotContain(FakeFloor.Uid("L"), got.Keys);
         Assert.Contains("its \"Gordium: Use\" is Accessory storage", line.Suggestions.Single(s => s.Element == FakeFloor.Uid("A")).Basis, StringComparison.Ordinal);
-        Assert.Equal("Gordium suggests 2 from their names or their Gordium: Use.", SetupSteps.SuggestsLine(line));
+        Assert.Equal("Gordium suggests 2 from their names or their \"Gordium: Use\".", SetupSteps.SuggestsLine(line));
         // a typed word not in the list is not set, but the architect typed it: never suggested over either
         floor.SetMark("L", Marks.RoomFunction, new(true, Text: "dorm"));
         Assert.DoesNotContain(FakeFloor.Uid("L"), Suggested(Line(Model(floor, "R-2"))!).Keys);

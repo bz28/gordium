@@ -206,7 +206,7 @@ public sealed class DoorGuardTests
                 house.ProjectMarks[Marks.AllGuards.Guid] = value;
             var read = Read(house);
             Assert.Null(read.Interior["guards"]);
-            Assert.Contains(read.GuardsNotRead, w => w.StartsWith(Marks.AllGuards.Name, StringComparison.Ordinal));
+            Assert.Contains(read.GuardsNotRead, w => w.StartsWith(Marks.AllGuards.Quoted, StringComparison.Ordinal));
             Assert.Null(Flight(read, "ls")["handrails"]);
             Assert.NotNull(Flight(read, "ls")["sides"]);                                    // the walls are still its sides
             Assert.Contains("a handrail drawn as something else", Note(read, "run-ls", "handrails"));
