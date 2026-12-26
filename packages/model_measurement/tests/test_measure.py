@@ -2670,6 +2670,87 @@ def test_a_round_part_beside_another_with_walls_holds():
     assert _short_stretches(MultiPolygon([box_, post]), walls) is None          # a post 6 in across: no wall at all
 
 
+def _court_house():
+    """A 25 by 40 ft house, 34 ft tall, around a 9 by 20 ft courtyard (x 18 to 27, y 35 to 55): one solid, its floor
+    and roof faces with the courtyard as their hole, its courtyard walls faces of their own."""
+    house = prism([(10, 25), (35, 25), (35, 65), (10, 65)], 0, 34)
+    court = [(18, 35), (27, 35), (27, 55), (18, 55)]
+    for f in house["faces"][:2]:
+        f["holes"] = [[[x, y, f["points"][0][2]] for x, y in court]]
+    house["faces"] += [{"points": [[*court[k], 0], [*court[(k + 1) % 4], 0], [*court[(k + 1) % 4], 34], [*court[k], 34]]}
+                       for k in range(4)]
+    return [house]
+
+
+OUTSIDE = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 45, 0]]
+COURT = [[22.5, 36, 0], [22.5, 54, 0], [19, 45, 0], [26, 45, 0]]     # one by each courtyard wall
+
+
+COURTYARD = ("the building has a courtyard (about 9 by 20 ft, in the building's middle): whether a courtyard's ground "
+             "counts in the grade plane is an open question for the architects, and which spot grades stand for a "
+             "courtyard's walls Gordium can't yet tell, so the grade plane isn't measured")
+
+
+@pytest.mark.parametrize("spots", [OUTSIDE, OUTSIDE + COURT, OUTSIDE + COURT[:3] + [[26, 45, -10]],
+                                   OUTSIDE + [[x, y, 2] for x, y, _ in COURT]],
+                         ids=["outside_only", "every_courtyard_wall", "a_courtyard_spot_lower", "courtyard_higher"])
+def test_a_courtyard_holds_the_grade_plane_whatever_spots_are_given(spots):
+    """GOD-269: the grade plane read the outside walls only, so a courtyard's ground was never asked for, and a
+    courtyard 10 ft lower measured the same 34.0 (a false pass, were the courtyard's walls sides of the building:
+    grade_plane#3). Which spots stand for a courtyard's walls Gordium can't yet tell for certain (review rounds 2 and
+    3 each found a new way to get it wrong: a spot under an eave, one across a thin wing to the next courtyard), so
+    a courtyard holds height and stories at review, however many spots it has and whatever their levels."""
+    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": spots})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and COURTYARD in m[key]["reason"], (key, m[key])
+
+
+def test_a_courtyard_closed_by_separate_solids_is_said_as_a_courtyard():
+    """Round 4: four wings drawn as their own solids round a courtyard. The main wing alone measures; the building of
+    all four holds, and its reason named the courtyard's spots as missing ("place spot grades around every solid"),
+    which no spot can settle. The courtyard is said instead."""
+    wings = [prism(r, 0, 34, id=n) for n, r in (("house", [(10, 25), (35, 25), (35, 35), (10, 35)]),
+                                               ("north", [(10, 55), (35, 55), (35, 65), (10, 65)]),
+                                               ("west", [(10, 35), (18, 35), (18, 55), (10, 55)]),
+                                               ("east", [(27, 35), (35, 35), (35, 55), (27, 55)]))]
+    spots = OUTSIDE + COURT + [[22, 34, 0], [22, 56, 0], [17, 45, 0], [28, 45, 0], [9, 30, 0], [36, 30, 0]]
+    m = measure(site(RECT, *wings), {**SPOTS, "grade_points": spots})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and "the building has a courtyard (about 9 by 20 ft" in m[key]["reason"], (key, m[key])
+        assert "place spot grades around every solid" not in m[key]["reason"], (key, m[key])
+
+
+def test_the_largest_of_several_courtyards_is_named():
+    """GOD-269: two courtyards (9 by 8 and 9 by 10 ft): the larger named, with how many there are."""
+    from model_measurement.places.ithaca_city.measure import _grade_from_points
+    house = prism([(10, 25), (35, 25), (35, 65), (10, 65)], 0, 34)
+    small, large = [(18, 30), (27, 30), (27, 38), (18, 38)], [(18, 50), (27, 50), (27, 60), (18, 60)]
+    for f in house["faces"][:2]:
+        f["holes"] = [[[x, y, f["points"][0][2]] for x, y in c] for c in (small, large)]
+    grade, why = _grade_from_points([house], OUTSIDE)
+    assert grade is None and "a courtyard (about 9 by 10 ft, toward the building's north, the largest of 2)" in why, why
+
+
+def test_flat_ground_and_an_open_sided_courtyard_measure_as_before():
+    """GOD-269: flat ground is flat everywhere, the courtyard too: never held for it. A courtyard open on one side
+    (a U) is no hole: its walls are the outline's own, read from the spots by them as before."""
+    m = measure(site(RECT, *_court_house()), {**FACTS, "main_building": "house"})
+    assert m["building_height"]["value"] == 34.0 and m["stories"]["value"] is not None, m["building_height"]
+    u = prism([(10, 25), (35, 25), (35, 65), (27, 65), (27, 45), (18, 45), (18, 65), (10, 65)], 0, 34, id="house")
+    spots = [[22, 24, 0], [9, 45, 0], [36, 45, 0], [31, 66, 0], [14, 66, 0], [26, 55, 0], [19, 55, 0], [22.5, 46, 0]]
+    m = measure(site(RECT, u), {**SPOTS, "grade_points": spots})
+    assert m["building_height"]["value"] == 34.0, m["building_height"]
+
+
+def test_a_hairline_gap_between_solids_is_no_courtyard():
+    """GOD-269: a hole 1 ft across or less (a gap left between solids drawn apart) is no courtyard: nothing asked."""
+    from model_measurement.places.ithaca_city.measure import _courtyards
+    outer = [(10, 25), (35, 25), (35, 65), (10, 65)]
+    assert _courtyards(Polygon(outer, [[(20, 30), (20.33, 30), (20.33, 58), (20, 58)]])) == []
+    assert _courtyards(Polygon(outer, [[(20, 30), (21, 30), (21, 58), (20, 58)]])) == []
+    assert len(_courtyards(Polygon(outer, [[(20, 30), (21.2, 30), (21.2, 58), (20, 58)]]))) == 1
+
+
 @pytest.mark.parametrize("ground", [
     {"ground_is_flat": None, "grade_elevation": None},                       # no ground given
     {"ground_is_flat": None, "grade_elevation": None, "grade_is": "existing", "grade_from": "spot"},  # existing ground
