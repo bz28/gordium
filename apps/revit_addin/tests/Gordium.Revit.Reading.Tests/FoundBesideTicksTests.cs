@@ -179,6 +179,11 @@ public sealed class FoundBesideTicksTests
         // not shown: said whole, never cut at three lines with the rest in a tooltip (same eval)
         Assert.Contains("if (opened || ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Unsay(ShowView.NothingShownLines);\n            else\n                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)\n                                    ? ShowView.NoViewShows : ShowView.NoViewShowsNoLevel, whole: true);", flow, StringComparison.Ordinal);
         Assert.Equal(2, flow.Split("ResultsPane.Say(ShowView.RevitShowedNone);").Length - 1);
+        // the two Setup actions that select without Zoom clear it too: Select when it says no line of its own, and the
+        // rooms' Show in model once its rooms are selected (narrow check of #659)
+        Assert.Contains("ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));\n        else\n            ResultsPane.Unsay(ShowView.NothingShownLines);", flow, StringComparison.Ordinal);
+        Assert.Contains("uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);\n        ResultsPane.Unsay(ShowView.NothingShownLines);", flow, StringComparison.Ordinal);
+        Assert.Equal(3, flow.Split("ResultsPane.Unsay(ShowView.NothingShownLines);").Length - 1);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
         Assert.Contains("if (ShowView.Without(_status.Text, lines) is { } rest)\n            Say(rest, announce: false);", view, StringComparison.Ordinal);
         Assert.Contains("internal static void Unsay(IReadOnlyList<string> lines) => Ui(() => _view?.Unsay(lines));", pane, StringComparison.Ordinal);

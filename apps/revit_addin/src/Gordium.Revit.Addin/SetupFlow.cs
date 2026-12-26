@@ -1021,6 +1021,8 @@ internal static class SetupRun
         var opened = PropertiesShown(ui);
         if (say)
             ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
+        else
+            ResultsPane.Unsay(ShowView.NothingShownLines);      // an earlier Show's "no view" line goes (narrow check of #659)
         done?.Invoke(ids.Count);
     });
 
@@ -1094,6 +1096,7 @@ internal static class SetupRun
                 .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
         }
         uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
+        ResultsPane.Unsay(ShowView.NothingShownLines);          // an earlier Show's "no view" line goes (narrow check of #659)
         var points = here.Select(r => (r.Location as LocationPoint)?.Point)
             .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
         var opened = PropertiesShown(ui);
