@@ -62,6 +62,12 @@ public static class GroundReader
     /// more). GOD-246: a strip of ground at grade and then a drop or a pit within it isn't a landing at grade.</summary>
     public const double Landing = 44.0 / 12;
 
+    /// <summary>How far out a door's landing is read where 1010.1.5's exception may apply (ft): 36 in, "Landing length in
+    /// the direction of travel in Groups R-3 and U and within individual units of Group R-2 need not exceed 36 inches
+    /// (914 mm)" (GOD-249). Read beside <see cref="Landing"/>, never instead of it: which length the law asks for is
+    /// the building's occupancy, so the checker chooses (routes._door_grounds), never the reader.</summary>
+    public const double LandingR3 = 36.0 / 12;
+
     /// <summary>How much an exterior landing may fall per foot out (ft per ft): BCNYS 1010.1.4 "Landings shall be level
     /// except for exterior landings, which are permitted to have a slope not to exceed 0.25 unit vertical in 12 units
     /// horizontal (2-percent slope)", so ground graded away from the house at 1:48 is still a landing at grade.</summary>
@@ -193,17 +199,19 @@ public static class GroundReader
                                      Dictionary<string, InteriorReader.RoomPlan> plans,
                                      List<(EnclosedArea Area, string Id, List<P2>? Outline)> unknown, JsonObject evidence,
                                      out string? why) =>
-        Outside(model, set, rec, room, what, plans, unknown, evidence, out why, out _);
+        Outside(model, set, rec, room, what, plans, unknown, evidence, out why, out _, out _);
 
     /// <summary><see cref="Outside(RevitModel, Grounds, OpeningRecord, string?, string, Dictionary{string, InteriorReader.RoomPlan}, List{ValueTuple{EnclosedArea, string, List{P2}}}, JsonObject, out string?)"/>,
-    /// and for a door its landing (<see cref="LandingLow"/>; <c>openings[].landing_low</c>), null where it isn't read
-    /// (its ground still sent; why kept in the evidence).</summary>
+    /// and for a door its landing (<see cref="LandingLow"/>; <c>openings[].landing_low</c>, out to <see cref="Landing"/>, and
+    /// <c>openings[].landing_low_36</c>, out to <see cref="LandingR3"/>), each null where it isn't read (its ground still
+    /// sent; why kept in the evidence).</summary>
     internal static JsonArray? Outside(RevitModel model, Grounds set, OpeningRecord rec, string? room, string what,
                                      Dictionary<string, InteriorReader.RoomPlan> plans,
                                      List<(EnclosedArea Area, string Id, List<P2>? Outline)> unknown, JsonObject evidence,
-                                     out string? why, out double? landing)
+                                     out string? why, out double? landing, out double? landing36)
     {
         landing = null;
+        landing36 = null;
         why = set.Why;
         if (why is not null)
             return null;
@@ -345,18 +353,33 @@ public static class GroundReader
                 : $"the linked model \"{link.Name}\" reaches over the ground outside it, and what is in a link isn't read, so what the finished grade is there isn't known";
             return null;
         }
-        // a door's landing, out to 44 in (GOD-246): never refusing its ground, only leaving its landing unread
+        // a door's landing, out to 44 in (GOD-246) and out to 36 in (GOD-249: 1010.1.5's exception), each read on its own:
+        // never refusing its ground, only leaving a landing unread
         if (what == "door")
         {
-            landing = LandingLow(set, At(lo, 0), p.Along, outward, hi - lo, out var no, out var high);
-            // the ground rising anywhere over its landing, between the places read out to 6 ft (review round 1: a mound
-            // 2.5 ft out unseen): never a landing at grade, as the ground rising away from the face isn't read at all
-            if (landing is not null && high > along.High + S)
+            double? Read(double length, string key)
+            {
+                var low = LandingLow(set, At(lo, 0), p.Along, outward, hi - lo, out var no, out var high, length);
+                // the ground rising anywhere over its landing, between the places read out to 6 ft (review round 1: a
+                // mound 2.5 ft out unseen): never a landing at grade, as the ground rising away from the face isn't read
+                if (low is not null && high > along.High + S)
+                {
+                    low = null;
+                    no = I($"the ground over its landing rises {(high - along.High) * 12:0.##} in above the ground at its face, so it isn't a landing at grade");
+                }
+                evidence["ground"]![key] = low is { } l ? l : no;
+                return low;
+            }
+            landing = Read(Landing, "landing_low");
+            landing36 = Read(LandingR3, "landing_low_36");
+            // the 36 in landing lies within the 44 in one: what leaves it unread (a hole, two grounds, a rise, seen on
+            // its own rows) leaves the 44 in one unread too (review round 2: else the checker, given no 36 in reading,
+            // took the 44 in one's number, the hole thrown away)
+            if (landing36 is null && landing is not null)
             {
                 landing = null;
-                no = I($"the ground over its landing rises {(high - along.High) * 12:0.##} in above the ground at its face, so it isn't a landing at grade");
+                evidence["ground"]!["landing_low"] = evidence["ground"]!["landing_low_36"]!.DeepClone();
             }
-            evidence["ground"]!["landing_low"] = landing is { } l ? l : no;
         }
         var sent = new List<double>(faces);
         if (along.High > faces.Max() + 1e-9)
@@ -412,7 +435,7 @@ public static class GroundReader
 
     /// <summary>A lower bound of the door's landing: the lowest its ground, plus the fall a landing may have that far out
     /// (<see cref="LandingSlope"/>), may be over the rectangle <paramref name="width"/> along the wall from
-    /// <paramref name="origin"/> (the face, at one end of the door), from <see cref="Adjoin"/> to <see cref="Landing"/>
+    /// <paramref name="origin"/> (the face, at one end of the door), from <see cref="Adjoin"/> to <paramref name="length"/> (<see cref="Landing"/>, or <see cref="LandingR3"/>)
     /// out. Simple and safe (review round 4: three rounds found flaws in reading it exactly, piece by piece):
     /// <list type="bullet">
     /// <item>the grounds: each triangle near it that is the ground (<see cref="Top"/>) at the middle of its part of it or at a place
@@ -428,11 +451,11 @@ public static class GroundReader
     /// under a subdivision on it is taken too (a raised patio drawn on the lawn may read as the lawn under it).
     /// <paramref name="high"/>: its highest ground, with no fall (the same corners).</summary>
     internal static double? LandingLow(Grounds set, P2 origin, P2 along, P2 outward, double width, out string? why,
-                                       out double high)
+                                       out double high, double length = Landing)
     {
         why = null;
         high = double.NegativeInfinity;
-        const string there = "over its landing (within 44 in of its face)";
+        var there = I($"over its landing (within {length * 12:0} in of its face)");
         if (width <= 1e-9)
         {
             why = "its width isn't known, so its landing isn't read";
@@ -445,7 +468,7 @@ public static class GroundReader
         {
             P2[] t = [Local(tr.A), Local(tr.B), Local(tr.C)];
             double u0 = Math.Max(0, t.Min(q => q.X)), u1 = Math.Min(width, t.Max(q => q.X));
-            double v0 = Math.Max(Adjoin, t.Min(q => q.Y)), v1 = Math.Min(Landing, t.Max(q => q.Y));
+            double v0 = Math.Max(Adjoin, t.Min(q => q.Y)), v1 = Math.Min(length, t.Max(q => q.Y));
             return u0 <= u1 + 1e-9 && v0 <= v1 + 1e-9 ? (u0, v0, Math.Max(u0, u1), Math.Max(v0, v1)) : null;
         }
         // only the triangles near the landing are looked at, each ground's record kept (a subdivision's host is found by it)
@@ -461,17 +484,25 @@ public static class GroundReader
         List<P2> ToLanding((Xyz A, Xyz B, Xyz C) tr)
         {
             List<P2> poly = [Local(tr.A), Local(tr.B), Local(tr.C)];
-            foreach (var (n, c) in new[] { (new P2(1, 0), 0.0), (new P2(-1, 0), -width), (new P2(0, 1), Adjoin), (new P2(0, -1), -Landing) })
+            foreach (var (n, c) in new[] { (new P2(1, 0), 0.0), (new P2(-1, 0), -width), (new P2(0, 1), Adjoin), (new P2(0, -1), -length) })
                 poly = Clip(poly, n, c);
             return poly;
         }
         var grounds = new HashSet<(Xyz A, Xyz B, Xyz C)>();
         // the grid: every place has one ground, and with the phases deciding an existing ground under it
-        int nu = (int)Math.Ceiling(width / Grid), nv = (int)Math.Ceiling((Landing - Adjoin) / Grid);
+        // (a shorter landing, GOD-249 skeptic A: its own rows and every row the 44 in landing's grid has within it, so a
+        // hole the 44 in reading sees within 36 in is never missed by the 36 in one)
+        IEnumerable<double> Rows(double to)
+        {
+            var n = (int)Math.Ceiling((to - Adjoin) / Grid);
+            return Enumerable.Range(0, n + 1).Select(j => Adjoin + (to - Adjoin) * j / n);
+        }
+        var rows = Rows(length).Concat(length < Landing ? Rows(Landing).Where(v => v <= length + 1e-9) : []).Distinct().ToList();
+        int nu = (int)Math.Ceiling(width / Grid);
         for (var i = 0; i <= nu; i++)
-            for (var j = 0; j <= nv; j++)
+            foreach (var v in rows)
             {
-                var at = Plan(new P2(width * i / nu, Adjoin + (Landing - Adjoin) * j / nv));
+                var at = Plan(new P2(width * i / nu, v));
                 if (Top(near, at, there, out _, out why) is not { } top)
                     return null;
                 if (!Replaces(near, at))

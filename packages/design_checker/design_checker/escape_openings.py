@@ -47,6 +47,7 @@ from design_checker import code_scope
 from rule_format import formula
 from rule_format import parts as part_rules
 from rule_format.parts import measure_kinds
+from rule_format.readings import overruled_ids
 
 KIND = "sleeping_room"
 OPENINGS = "emergency_escape_opening"
@@ -283,6 +284,10 @@ def limits(rules) -> list[str]:
         return []                                         # basement's) isn't a sleeping room opening's requirement
     if any(part_rules.rule_problems(r) for r in over + counting):   # review round 3: a rule its own validation
         return []                                                     # refuses (a drifted limit) never counts
+    # an answer overrules a reading one of their formulas is written to (its own, or another rule's also_decides): its
+    # limit is no longer known (GOD-198 review rounds 1 and 2)
+    if {r.get("id") for r in over + counting} & overruled_ids(rules):
+        return []
     split = {id(r): part_rules.applies_split(r) for r in over + counting}
     if any(split[id(r)] is None for r in over + counting) or any(split[id(r)][1] for r in counting):
         return []                                         # applies_when not split so, or 1031.2's asks some rooms only
@@ -487,8 +492,12 @@ def _separation_check(rules):
     `exit_remoteness_ratio`: general.bc_1007_1_1_remoteness, half the diagonal, or a third with an NFPA 13 system or,
     in Group R, an NFPA 13R one the building may count), or None where
     there isn't exactly one such check (merge review of #240: two exits count only where they are placed apart)."""
-    found = {r["check"] for r in rules or [] if isinstance(r, dict) and r.get("for_each") == "story"
-             and isinstance(r.get("check"), str) and RATIO in _names(r["check"])}
+    held = [r for r in rules or [] if isinstance(r, dict) and r.get("for_each") == "story"
+            and isinstance(r.get("check"), str) and RATIO in _names(r["check"])]
+    # an answer overrules a reading its check is written to: two exits are not known apart (GOD-198 rounds 1 and 2)
+    if {r.get("id") for r in held} & overruled_ids(rules or []):
+        return None
+    found = {r["check"] for r in held}
     return next(iter(found)) if len(found) == 1 else None
 
 
