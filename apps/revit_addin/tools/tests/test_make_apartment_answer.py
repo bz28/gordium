@@ -380,9 +380,9 @@ def test_the_renders_spot_grades_refuse_an_outline_with_no_wall_to_stand_beside(
 def test_the_renders_spot_grades_stand_on_the_outer_side_of_a_thin_wing():
     """Round 4: across a wing thinner than 1 ft, a wall's inward point lies beyond the wing's far face, outside the
     building, so only the ring's turn (oriented counter-clockwise) says which side is out: each spot stands on its own
-    wall's outer side. (Shapely's union already gives this ring counter-clockwise; orient keeps it so.)"""
+    wall's outer side. (Shapely's buffered union gives this ring clockwise; orient turns it counter-clockwise.)"""
     from shapely.geometry import LineString, Point
     spots = tool._spots("spot")(_plan_request((0, 0, 20, 10), (0, 10, 0.8, 30)))["site"]["grade"]["points"]
     # the wing's two long walls, x = 0 and x = 0.8, from y = 10 to 30: one spot each, each on its own side
     beside = sorted(q[0] for q in spots if 12 < q[1] < 30 and q[0] < 3)
-    assert len(beside) == 2 and beside[0] < 0 and beside[1] > 0.8, spots
+    assert beside == pytest.approx([-1.0, 1.8]), spots              # each 1 ft out from its own wall
