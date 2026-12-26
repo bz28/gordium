@@ -1963,42 +1963,31 @@ def _short_stretches(outline, walls: list) -> str | None:
 
 def _courtyards(outline) -> list:
     """The outline's courtyards: each hole in it more than 1 ft across somewhere (the 1 ft a wall must pass, so never
-    a hairline gap left between two solids), with its own walls (its sides longer than 1 ft). A courtyard open on a
-    side (a U) is no hole: its walls are the outline's own, read as today. [(the hole, its walls)]."""
+    a hairline gap left between two solids). A courtyard open on a side (a U) is no hole: its walls are the
+    outline's own, read as today. [the hole, as a Polygon]."""
     found = []
     for part in getattr(outline, "geoms", [outline]):
         for ring in getattr(part, "interiors", []):
             hole = Polygon(ring)
-            if hole.buffer(-0.5).is_empty:
-                continue
-            found.append((hole, [LineString([a, b]) for a, b in zip(ring.coords, ring.coords[1:]) if math.dist(a, b) > 1.0]))
+            if not hole.buffer(-0.5).is_empty:
+                found.append(hole)
     return found
 
 
-def _courtyard_held(outline, courts: list, inside: list, grade: float) -> str | None:
+def _courtyard_held(outline, courts: list) -> str:
     """GOD-269. Whether a courtyard's walls are "sides of the building at exterior walls" (§325-3) is an open
-    question (grade_plane#3). Leaving their ground out is the strict side only where none of it is below the grade
-    plane the outside walls give (a lower grade plane gives a greater height, and a basement more likely a story):
-    so held at review while any courtyard wall has no spot grade within SPOT_REACH, or a spot in a courtyard is
-    below that grade plane; otherwise the outside walls' grade plane stands. `inside`: per courtyard, its spots."""
-    c = outline.centroid
-    for (hole, walls), spots in zip(courts, inside):
-        at = hole.centroid
-        side = COMPASS[round(math.degrees(math.atan2(at.y - c.y, at.x - c.x)) / 45) % 8]
-        box = hole.minimum_rotated_rectangle.exterior.coords
-        w, d = sorted(math.dist(box[i], box[i + 1]) for i in (0, 1))
-        where = (f"about {max(1, round(w)):g} by {max(1, round(d)):g} ft, "
-                 + ("in the building's middle" if at.distance(c) < 1.0 else f"toward the building's {side}")
-                 + (f", one of {len(courts)}" if len(courts) > 1 else ""))
-        bare = sum(1 for wall in walls if not any(wall.distance(Point(x, y)) <= SPOT_REACH for x, y, _ in spots))
-        if not walls:                   # a courtyard all of short sides (a round one): GOD-268 holds it first
-            return stop("grade_walls_unclear")
-        if bare:
-            return stop("grade_courtyard_unread", where=where, bare=bare, count=len(walls))
-        low = min(z for _, _, z in spots)
-        if low < grade - SAME:
-            return stop("grade_courtyard_lower", where=where, drop=f"{grade - low:.2f}")
-    return None
+    question (grade_plane#3), and which spot grades stand for a courtyard's walls (under an eave, beside a part
+    standing in it, across a thin wing to the next) Gordium can't yet tell for certain (two review rounds each found a
+    new way to get it wrong): so any courtyard holds the grade plane at review, naming the largest. Measures nothing."""
+    hole = max(courts, key=lambda c: c.area)
+    c, at = outline.centroid, hole.centroid
+    side = COMPASS[round(math.degrees(math.atan2(at.y - c.y, at.x - c.x)) / 45) % 8]
+    box = hole.minimum_rotated_rectangle.exterior.coords
+    w, d = sorted(math.dist(box[i], box[i + 1]) for i in (0, 1))
+    where = (f"about {max(1, round(w)):g} by {max(1, round(d)):g} ft, "
+             + ("in the building's middle" if at.distance(c) < 1.0 else f"toward the building's {side}")
+             + (f", the largest of {len(courts)}" if len(courts) > 1 else ""))
+    return stop("grade_courtyard", where=where)
 
 
 def _grade_from_points(buildings: list[dict], points: list, others: list = ()) -> tuple:
@@ -2024,16 +2013,9 @@ def _grade_from_points(buildings: list[dict], points: list, others: list = ()) -
     short = _short_stretches(outline, walls)   # a curved wall drawn in pieces of 1 ft or less: no wall, so no ground asked
     if short:                           # for along it (GOD-268): held, never measured without it
         return None, short
-    courts = _courtyards(outline)       # a courtyard's spots are its own ground, never an outside wall's (GOD-269)
-    def courts_own(hole, own, p):       # the courtyard's spot: by its walls (within SPOT_REACH, nearer them than any
-        here = Point(p[0], p[1])        # other wall: one at a wall's foot under an eave, or just inside the drawn
-        to_court = min((w.distance(here) for w in own), default=math.inf)      # wall, too, as at an outside wall),
-        to_other = min((w.distance(here) for w in walls), default=math.inf)    # or in its open ground away from every
-        if to_court <= SPOT_REACH and to_court < to_other:                     # other wall (never under or by a part
-            return True                                                        # standing in it: that part's own)
-        return to_other > SPOT_REACH and hole.difference(outline).covers(here)
-    inside = [[p for p in points if courts_own(hole, own, p)] for hole, own in courts]
-    points = [p for p in points if not any(p in spots for spots in inside)]
+    courts = _courtyards(outline)       # a courtyard enclosed by the building: its ground never asked for (GOD-269)
+    if courts:
+        return None, _courtyard_held(outline, courts)
     elsewhere = [_projection(b) for b in others if b.get("faces")]          # filled: a point under one is its own
     elsewhere = ops.unary_union(elsewhere) if elsewhere else None      # the other buildings, in plan
     levels, off = {i: [] for i in range(len(walls))}, 0
@@ -2055,8 +2037,7 @@ def _grade_from_points(buildings: list[dict], points: list, others: list = ()) -
                           "wall_length_weighted": sum(a * n for a, n in zip(each, lengths)) / sum(lengths)})
     if grade is None:
         return None, stop("law_missing", what="how the grade plane is averaged (grade_plane's open question)")
-    held = _courtyard_held(outline, courts, inside, grade) if courts else None
-    return (None, held) if held else (grade, None)
+    return grade, None
 
 
 # §325-3 GRADE PLANE: "the average of finished ground level on each side of the building at exterior walls". How the

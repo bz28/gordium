@@ -87,8 +87,9 @@ grade_plane:
       - 33
       quote: A reference plane representing the average of finished ground level on each side of the building
     - rank: 3
-      cite: ICC, 2012 IBC Handbook, on the grade plane (IBC §202, whose "adjoining the building at its exterior walls"
-        Ithaca writes as "on each side of the building at exterior walls")
+      cite: ICC, 2012 IBC Handbook, on the grade plane (the model code's definition, as New York State adopts it in
+        the Residential Code's R202, reads "adjoining the building at all exterior walls"; Ithaca's "on each side of
+        the building at exterior walls")
       url: https://media.iccsafe.org/news/eNews/2014v11n20/2012_ibc_handbook_p32-34.pdf
       quote: Where the slope is inconsistent or retaining walls are utilized, or where the building footprint is
         complex, the determination of grade plane can be more complicated. In such cases, a more exacting method for
@@ -96,8 +97,8 @@ grade_plane:
     - rank: 4
       cite: 'Des Moines WA: height worksheet averaging the midpoints of the four exterior walls (no courtyard case)'
       url: https://www.desmoineswa.gov/UserFiles/Servers/Server_17385004/File/Departments/Planning and Building/Development Services/Permit Applications & Worksheets/Height Calculations for SFR_201406101030326591.pdf
-    why_open: A courtyard's walls are exterior walls (they face the outdoors), and the model code's "at its exterior
-      walls" would count them, but Ithaca's "each side of the building" may mean the building's outside sides only.
+    why_open: A courtyard's walls are exterior walls (they face the outdoors), and the model code's "at all exterior
+      walls" (New York State's R202) would count them, but Ithaca's "each side of the building" may mean the building's outside sides only.
       The handbook asks only for "a more exacting method" on a complex footprint, the other places' worksheets
       average the outside walls and say nothing of courtyards, and no City record or Board of Zoning Appeals decision
       was found on it.

@@ -82,13 +82,9 @@ STOPS = {
     "grade_walls_short_sides": "a stretch of the building's walls about {length} ft long, {where}, is drawn in sides "
                                "each 1 ft or shorter (a curved wall drawn in pieces): the ground along it isn't read, "
                                "so the grade plane isn't measured",
-    "grade_courtyard_unread": "a courtyard in the building ({where}) has {bare} of its {count} walls without a spot "
-                              "grade within 2 ft: whether a courtyard's ground counts in the grade plane is an open "
-                              "question for the architects, so the grade plane isn't measured until each courtyard "
-                              "wall has one and none is below the ground at the outside walls",
-    "grade_courtyard_lower": "a spot grade in a courtyard ({where}) is {drop} ft below the grade plane the outside "
-                             "walls give: whether a courtyard's ground counts in the grade plane is an open question "
-                             "for the architects, and counting it would lower the grade plane, so it isn't measured",
+    "grade_courtyard": "the building has a courtyard ({where}): whether a courtyard's ground counts in the grade "
+                       "plane is an open question for the architects, and which spot grades stand for a courtyard's "
+                       "walls Gordium can't yet tell, so the grade plane isn't measured",
     "flat_sloped": "the ground falls about {fall} ft across the lot, but Gordium assumes it flat: height is measured "
                    "from the average ground level at the walls (the grade plane, §325-3), which Gordium can't set "
                    "yet: check height and stories against your survey",

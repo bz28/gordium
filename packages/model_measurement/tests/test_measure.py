@@ -2674,58 +2674,34 @@ OUTSIDE = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 45, 0]]
 COURT = [[22.5, 36, 0], [22.5, 54, 0], [19, 45, 0], [26, 45, 0]]     # one by each courtyard wall
 
 
-def test_a_courtyards_ground_is_never_left_out_where_it_could_lower_the_grade_plane():
+COURTYARD = ("the building has a courtyard (about 9 by 20 ft, in the building's middle): whether a courtyard's ground "
+             "counts in the grade plane is an open question for the architects, and which spot grades stand for a "
+             "courtyard's walls Gordium can't yet tell, so the grade plane isn't measured")
+
+
+@pytest.mark.parametrize("spots", [OUTSIDE, OUTSIDE + COURT, OUTSIDE + COURT[:3] + [[26, 45, -10]],
+                                   OUTSIDE + [[x, y, 2] for x, y, _ in COURT]],
+                         ids=["outside_only", "every_courtyard_wall", "a_courtyard_spot_lower", "courtyard_higher"])
+def test_a_courtyard_holds_the_grade_plane_whatever_spots_are_given(spots):
     """GOD-269: the grade plane read the outside walls only, so a courtyard's ground was never asked for, and a
     courtyard 10 ft lower measured the same 34.0 (a false pass, were the courtyard's walls sides of the building:
-    grade_plane#3). Held while any courtyard wall has no spot grade, or a courtyard spot is below the outside walls'
-    grade plane; measured from the outside walls (the strict side) once every courtyard wall has one, none lower."""
-    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE})
+    grade_plane#3). Which spots stand for a courtyard's walls Gordium can't yet tell for certain (review rounds 2 and
+    3 each found a new way to get it wrong: a spot under an eave, one across a thin wing to the next courtyard), so
+    a courtyard holds height and stories at review, however many spots it has and whatever their levels."""
+    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": spots})
     for key in ("building_height", "stories"):
-        assert m[key]["value"] is None and "has 4 of its 4 walls without a spot grade" in m[key]["reason"], (key, m[key])
-    assert "about 9 by 20 ft, in the building's middle" in m["building_height"]["reason"]
-    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE + COURT[:3]})
-    assert "has 1 of its 4 walls without" in m["building_height"]["reason"]
-    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE + COURT[:3] + [[26, 45, -10]]})
-    for key in ("building_height", "stories"):
-        assert m[key]["value"] is None and "is 10.00 ft below the grade plane the outside walls give" in m[key]["reason"]
-    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE + COURT[:3] + [[26, 45, 2]]})
-    assert m["building_height"]["value"] == 34.0, m["building_height"]          # higher: left out, the strict side
-    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE + COURT})
-    assert m["building_height"]["value"] == 34.0
+        assert m[key]["value"] is None and COURTYARD in m[key]["reason"], (key, m[key])
 
 
-def test_a_spot_by_a_part_standing_in_the_courtyard_is_that_parts():
-    """Round 1: a part of the building measured standing inside the courtyard (a 3 by 6 ft island): the spots by its
-    walls are its own ground, never the courtyard's, so its walls aren't bare ("set the grade again" was said)."""
+def test_the_largest_of_several_courtyards_is_named():
+    """GOD-269: two courtyards (9 by 8 and 9 by 10 ft): the larger named, with how many there are."""
     from model_measurement.places.ithaca_city.measure import _grade_from_points
-    island = prism([(21, 42), (24, 42), (24, 48), (21, 48)], 0, 10, id="island")
-    by_it = [[22.5, 41, 0], [25, 45, 0], [22.5, 49, 0], [20, 45, 0]]
-    assert _grade_from_points(_court_house() + [island], OUTSIDE + COURT + by_it) == (0.0, None)
-    grade, why = _grade_from_points(_court_house() + [island], OUTSIDE + COURT[:3] + [[26.5, 45, -3]] + by_it)
-    assert grade is None and "is 3.00 ft below the grade plane" in why, why
-
-
-def test_a_courtyard_spot_under_an_eave_or_just_inside_its_wall_is_the_courtyards():
-    """Round 2: a spot at a courtyard wall's foot under a roof hanging 1.5 ft over the courtyard (the plan is every
-    face seen from above, so the eave line is the courtyard's edge), or 0.3 ft inside the drawn wall, was nobody's:
-    a courtyard 1 ft lower measured 0.0. It is the courtyard's, as such a spot at an outside wall is that wall's. A
-    spot under a part standing in the courtyard, far from its walls, is nobody's (ground beneath it), never the
-    courtyard's."""
-    from model_measurement.places.ithaca_city.measure import _grade_from_points
-    house = _court_house()
-    roof = house[0]["faces"][1]
-    roof["holes"] = [[[x, y, 34] for x, y in [(19.5, 36.5), (25.5, 36.5), (25.5, 53.5), (19.5, 53.5)]]]
-    foot = [[22.5, 35.3, -1], [22.5, 54.7, -1], [18.3, 45, -1], [26.7, 45, -1]]
-    open_ = [[22.5, 37.5, 0], [22.5, 52.5, 0], [20.5, 45, 0], [24.5, 45, 0]]
-    grade, why = _grade_from_points(house, OUTSIDE + foot + open_)
-    assert grade is None and "is 1.00 ft below the grade plane" in why, why
-    assert _grade_from_points(house, OUTSIDE + [[x, y, 0] for x, y, _ in foot]) == (0.0, None)
-    grade, why = _grade_from_points(_court_house(), OUTSIDE + COURT + [[17.7, 45, -10]])
-    assert grade is None and "is 10.00 ft below" in why, why
-    island = prism([(19.5, 40), (25.5, 40), (25.5, 50), (19.5, 50)], 0, 10, id="island")
-    court = [[22.5, 35.5, 0], [22.5, 54.5, 0], [18.3, 45, 0], [26.7, 45, 0]]
-    by_it = [[22.5, 39.5, 0], [25.8, 45, 0], [22.5, 50.5, 0], [19.2, 45, 0]]
-    assert _grade_from_points(_court_house() + [island], OUTSIDE + court + by_it + [[22.5, 45, -5]]) == (0.0, None)
+    house = prism([(10, 25), (35, 25), (35, 65), (10, 65)], 0, 34)
+    small, large = [(18, 30), (27, 30), (27, 38), (18, 38)], [(18, 50), (27, 50), (27, 60), (18, 60)]
+    for f in house["faces"][:2]:
+        f["holes"] = [[[x, y, f["points"][0][2]] for x, y in c] for c in (small, large)]
+    grade, why = _grade_from_points([house], OUTSIDE)
+    assert grade is None and "a courtyard (about 9 by 10 ft, toward the building's north, the largest of 2)" in why, why
 
 
 def test_flat_ground_and_an_open_sided_courtyard_measure_as_before():

@@ -28,10 +28,11 @@ building's outline.
 - **Official interpretations (rank 2):** no City of Ithaca record or Board of Zoning Appeals decision on the grade
   plane at a courtyard was found.
 - **Commentary (rank 3):** the ICC's *2012 IBC Handbook* on the model code's GRADE PLANE
-  (https://media.iccsafe.org/news/eNews/2014v11n20/2012_ibc_handbook_p32-34.pdf). The model code's words differ
-  from Ithaca's at the very phrase in question: "a reference plane representing the average of the finished ground
-  level adjoining the building at its exterior walls" (the handbook, giving the IBC's definition), against Ithaca's "on each side of the building at
-  exterior walls". The handbook: "The method for calculating grade plane can vary based on the site conditions. Where
+  (https://media.iccsafe.org/news/eNews/2014v11n20/2012_ibc_handbook_p32-34.pdf), and the same definition as New
+  York State adopts it, in the 2025 Residential Code of New York State, R202 (p.44, lines 6 to 9, Gordium's stored
+  copy, `new_york_state/4_term_definitions/definitions.yaml`): "A reference plane representing the average of the
+  finished ground level adjoining the building at all exterior walls." Ithaca's words differ at the very phrase in
+  question: "on each side of the building at exterior walls", not "at all exterior walls". The handbook: "The method for calculating grade plane can vary based on the site conditions. Where
   the slope is generally consistent as it passes across the building site, it may only require the averaging of a
   few points along the exterior wall of a rectangular-shaped building, as illustrated in Figure 202-12. Where the
   slope is inconsistent or retaining walls are utilized, or where the building footprint is complex, the
@@ -48,8 +49,8 @@ building's outline.
 
 ## 2. Open question: do a courtyard's walls count? — C
 
-A courtyard's walls are exterior walls, because they face the outdoors. The model code's "at its exterior walls" would
-count them, and its handbook asks for "a more exacting method" where "the building footprint is complex". But
+A courtyard's walls are exterior walls, because they face the outdoors. The model code's "at all exterior walls" (as New York
+State adopts it) would count them, and its handbook asks for "a more exacting method" where "the building footprint is complex". But
 Ithaca's definition reads "on each side of the building", which may mean only the building's outside sides, and every
 worked method found averages those alone. Nothing settles it, so it goes to the architects
 (`docs/questions_for_architects.md` §4.2, `[grade_plane#3]`). The options are (a) the walls count, so the courtyard's
@@ -57,10 +58,10 @@ ground counts; or (b) only the outside walls count.
 
 ## 3. What Gordium does until it is answered
 
-From a model, Gordium leaves a courtyard's ground out only where that is the strict side. Every courtyard wall must
-have a spot grade within 2 ft (one at a wall's foot under an eave counts), and no spot in the courtyard may be below
-the grade plane the outside walls give. Counting the courtyard could then only raise the grade plane. A higher grade
-plane gives a lower height, and makes a basement less likely to count as a story.
-
-Otherwise, height and stories get needs review (GOD-269). Flat ground is flat everywhere, so a building on flat
-ground is never held for a courtyard.
+From a model with spot grades, a building with a courtyard holds height and stories at needs review (GOD-269),
+whatever spot grades are given, level ones too (level spots outside say nothing of the courtyard). Leaving the courtyard's ground out would be the strict side only where none of it is
+lower than the ground outside, and telling which spot grades stand for a courtyard's walls (one under an eave, one
+beside a part standing in the courtyard, one across a thin wing between two courtyards) proved unreliable: two review
+rounds each found a new way to get it wrong. So nothing is measured until the question is answered and the
+measurement is written. Ground set as flat (no spot grades: Rhino's flat ground) is flat everywhere, so such a building is never held for a
+courtyard.

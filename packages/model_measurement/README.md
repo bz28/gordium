@@ -217,18 +217,14 @@ Every reason the code gives today comes from the table:
   along it, GOD-268): "a stretch of the building's walls about <length> ft long, <where>, is drawn in sides each 1 ft
   or shorter (a curved wall drawn in pieces): the ground along it isn't read, so the grade plane isn't measured"
   (no advice: Revit, the one host that sends spot grades, has no flat-ground choice to point to).
-  A courtyard (a hole in the outline more than 1 ft across; GOD-269): whether its walls are sides of the building is
-  an open question (grade_plane#3), and leaving its ground out is the strict side only where none of it is lower, so
-  a courtyard wall with no spot grade gives "a courtyard in the building (<where>) has <bare> of its <count> walls
-  without a spot grade within 2 ft: whether a courtyard's ground counts in the grade plane is an open question for
-  the architects, so the grade plane isn't measured until each courtyard wall has one and none is below the ground at
-  the outside walls", and a spot in it below the
-  outside walls' grade plane "a spot grade in a courtyard (<where>) is <drop> ft below the grade plane the outside
-  walls give: whether a courtyard's ground counts in the grade plane is an open question for the architects, and
-  counting it would lower the grade plane, so it isn't measured". Otherwise the outside walls' grade plane stands. A
-  spot by the walls of a part of the building standing inside a courtyard is that part's, not the courtyard's. Ground
-  sampled from a terrain (the Rhino plugin's, not used today: Rhino is set to flat ground) reads each solid's outer
-  loop only, so a courtyard house on it is held until spot grades are placed in the courtyard.
+  A courtyard (a hole in the outline more than 1 ft across, so never a hairline gap between solids; GOD-269): whether
+  its walls are sides of the building is an open question (grade_plane#3), and which spot grades stand for its walls
+  (under an eave, beside a part standing in it, across a thin wing to the next) Gordium can't yet tell for certain,
+  so wherever spot grades are given (level ones too): "the building has a courtyard (<where>): whether a courtyard's ground counts in the
+  grade plane is an open question for the architects, and which spot grades stand for a courtyard's walls Gordium
+  can't yet tell, so the grade plane isn't measured". Ground set as flat (no spot grades) is flat in the courtyard
+  too, and a courtyard open
+  on a side (a U) is no hole: both measured as before.
   Measured from existing ground instead of finished: "measured from existing
   grade; the code's grade plane is finished ground level (§325-3): tick "No regrading near the house", or set the
   finished ground" (height and stories; each tick, question or mark named whole, in quotes, as the host shows it).
