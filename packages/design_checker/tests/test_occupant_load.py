@@ -17,6 +17,8 @@ from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
 from model_measurement.routes import ROOMS_ON_NO_STORY, OUTSIDE_UNREAD, ROOMS_BEYOND, ROOMS_OUTSIDE, ROOMS_OVERLAP, measure
 from model_measurement import routes as routes_module
+from model_measurement.routes import ROUTES_NOT_MEASURED as ROUTES_NOT_MEASURED_KEY
+from rule_format import parts as part_rules
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -3363,6 +3365,84 @@ def test_a_doors_other_story_whose_outline_cant_be_read_says_so_never_that_rooms
     said = _door_beside(story)
     assert f"(Level 2: {occupant_load._outside_words(OUTSIDE_UNREAD)})" in said, said
     assert "lie partly or wholly outside" not in said and occupant_load.DOOR_OTHER_ROOF not in said, said
+
+
+
+def test_a_corridor_and_an_other_storys_door_say_the_words_the_storys_load_rests_on():
+    """GOD-203: a story's load resting on Gordium's reading (here 1004.5.1's limit counted over its whole floor, to
+    confirm) carries those words to the corridor reading it and to the door another story's occupants pass, each
+    once beside the row's own; a story with none adds nothing."""
+    words = part_rules.question_words([occupant_load.FLOOR_AT_SEVEN])
+    story = {"id": "L2", "measures": {}, "not_measured": {}, "rests_on": {"story_occupant_load": words},
+             "readings": {"story_occupant_load": [{"value": 10.0}, {"value": 40.0}]}}
+    corridor = {"id": "c", "measures": {}, "not_measured": {}}
+    occupant_load._corridor_loads(story, [corridor], {occupant_load.OTHER_LEVELS: False})
+    assert corridor["rests_on"]["corridor_occupant_load"] == words, corridor
+    door = {"id": "x", "measures": {}, "not_measured": {}, "rests_on": {"moe_door_occupant_load": "its own words"},
+            "more": {"egress_through": {"other_levels": {"above": [["L2"]], "one_way": True}}}}
+    occupant_load._other_stories([(door, 5.0, 8.0)], {"L2": story, "L3": dict(story)}, {"L2": "Level 2"},
+                                 {occupant_load.OUTDOOR: False})
+    assert door["rests_on"]["moe_door_occupant_load"] == "its own words; " + words, door["rests_on"]
+    assert max(r["value"] for r in door["readings"]["moe_door_occupant_load"]) == pytest.approx(48.0)
+    plain = {"id": "y", "measures": {}, "not_measured": {},
+             "more": {"egress_through": {"other_levels": {"above": [["L4"]], "one_way": True}}}}
+    occupant_load._other_stories([(plain, 5.0, 8.0)], {"L4": {"measures": {"story_occupant_load": 3.0},
+                                                              "not_measured": {}}}, {}, {occupant_load.OUTDOOR: False})
+    assert "rests_on" not in plain, plain
+    # by one way, only the largest story above is taken in: a smaller one's words aren't said (review round 1)
+    big = {"measures": {"story_occupant_load": 60.0}, "not_measured": {}}             # over L2's most, 40
+    one = {"id": "z", "measures": {}, "not_measured": {},
+           "more": {"egress_through": {"other_levels": {"above": [["L2"], ["L3"]], "one_way": True}}}}
+    occupant_load._other_stories([(one, 5.0, 8.0)], {"L2": story, "L3": big}, {}, {occupant_load.OUTDOOR: False})
+    assert "rests_on" not in one and max(_values(one, "moe_door_occupant_load")) == pytest.approx(68.0), one
+    one["more"]["egress_through"]["other_levels"]["one_way"] = False      # by more than one way: both added, said
+    one.pop("readings", None)
+    occupant_load._other_stories([(one, 5.0, 8.0)], {"L2": story, "L3": big}, {}, {occupant_load.OUTDOOR: False})
+    assert one["rests_on"]["moe_door_occupant_load"] == words, one
+    # two readings each holding "; " in their own words: never cut, each said once
+    taken = part_rules.question_words([occupant_load.FLOOR_AVERAGED])
+    both = {"id": "w", "rests_on": {"moe_door_occupant_load": taken}}
+    occupant_load._carry_words(both, "moe_door_occupant_load", [{"rests_on": {"story_occupant_load": taken}},
+                                                                 {"rests_on": {"story_occupant_load": words}}])
+    assert both["rests_on"]["moe_door_occupant_load"] == taken + "; " + words, both
+    # two stories each with another reading joined to the same floor reading: that one said once (review round 2)
+    count, two = (part_rules.question_words([t]) for t in (occupant_load.STORY_COUNT, occupant_load.TWO_GROSS))
+    shared = {"id": "v"}
+    occupant_load._carry_words(shared, "moe_door_occupant_load", [
+        {"rests_on": {"story_occupant_load": count + "; " + words}},
+        {"rests_on": {"story_occupant_load": two + "; " + words}}])
+    assert shared["rests_on"]["moe_door_occupant_load"] == "; ".join([count, words, two]), shared
+    other = {"id": "t", "rests_on": {"moe_door_occupant_load": "X; Y"}}     # words no reading knows: still once
+    occupant_load._carry_words(other, "moe_door_occupant_load", [{"rests_on": {"story_occupant_load": "Y"}}])
+    assert other["rests_on"]["moe_door_occupant_load"] == "X; Y", other
+    # below, by one way, and a level beside it (one story with the door's own): the largest group below and the
+    # level beside always (review round 2)
+    low_door = {"id": "u", "measures": {}, "not_measured": {},
+                "more": {"egress_through": {"other_levels": {"below": [["B1"], ["B2"]], "beside": ["S"],
+                                                             "one_way": True}}}}
+    split = {"measures": {}, "not_measured": {}, "rests_on": {"story_occupant_load": two},
+             "readings": {"story_occupant_load": [{"value": 1.0}, {"value": 2.0}]}}
+    occupant_load._other_stories([(low_door, 5.0, 8.0)], {"B1": big, "B2": story, "S": split}, {},
+                                 {occupant_load.OUTDOOR: False})
+    assert low_door["rests_on"]["moe_door_occupant_load"] == two, low_door["rests_on"]   # B1 (60) over B2 (40)
+
+
+def test_a_gross_rooms_own_words_never_say_at_7_where_the_increase_is_ruled_out():
+    """#677's to-do: where 1004.5.1's increase is ruled out, a gross room's own most is its share grossed up alone."""
+    fn, fb = "business", "business"
+    desc = _overlap_layout(0.0, fn, fb)
+    parts = measure(desc)["parts"]
+    for p in parts["space"]:
+        p.setdefault("more", {})[ROUTES_NOT_MEASURED_KEY] = "the routes aren't measured"
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    said = _space(parts, "A")["not_measured"]["space_occupant_load"]
+    assert "grossed up (" in said and "or at one occupant per 7" not in said, said
+    parts = measure(desc)["parts"]
+    for p in parts["space"]:
+        p.setdefault("more", {})[ROUTES_NOT_MEASURED_KEY] = "the routes aren't measured"
+    occupant_load.apply(parts, desc, FACTORS, INCREASE_OPEN)
+    said = _space(parts, "A")["not_measured"]["space_occupant_load"]
+    assert "7 sq ft" in said, said
 
 
 def _fits_run(gross: float, functions=("business", "business")):

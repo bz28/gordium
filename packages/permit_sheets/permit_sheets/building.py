@@ -300,12 +300,11 @@ def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
                 r[key] = min(r[key], persons(least))
         if r.get("low") is None and r.get("load") is None:   # a gross room with no share: its least still counts
             r["low"] = persons(least)                        # toward the story's "at least" (review round 3)
-        if FLOOR_LOWER_HEAD in r.get("note", "") and r.get("at_least") is not None:
-            # a net room is never grossed up: its most still waits on the story's floor, its least is what it
-            # doesn't share (review round 5 of #677)
-            r["at_least"] = min(r["at_least"], persons(least))
-            r["note"] = FLOOR_LOWER.format(low=r["at_least"], whose="its area less the floor its outline shares "
-                                           "with another room's")
+        if FLOOR_LOWER_HEAD in r.get("note", ""):
+            # a net room is never grossed up: its most still waits on the story's floor, and its own least is its
+            # whole outline, as the check says (GOD-194: never a reading under it); what the story's "at least" adds
+            # of it (`low`, `sum_low`) is what it doesn't share (review round 5 of #677, and its to-do)
+            pass
         elif r.get("note", "").startswith("at least") and r.get("at_least") is not None:
             r["note"] = OVERLAP_LOWER.format(low=r["at_least"], whose="its area less the floor its outline shares "
                                              "with another room's")   # (round 3: the overlap, not the story's area)

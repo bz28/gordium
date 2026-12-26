@@ -1197,9 +1197,10 @@ def test_a_net_rooms_notes_never_say_grossed_up():
         return parts
     fn = "library_reading_room"
     row = building.room_load(t._space(run(t._overlap_layout(20.0, fn, fn)), "A"), fn, t.FACTORS["functions"][fn])
-    assert row["at_least"] == 50 and "grossed" not in row["note"], row
-    assert row["note"] == building.FLOOR_LOWER.format(low=50, whose="its area less the floor its outline shares "
-                                                      "with another room's"), row["note"]
+    # its own least is its whole outline, as the check says (70, GOD-194); the story's "at least" adds what it
+    # doesn't share (50) (#677's to-do: the sheet and the check agree)
+    assert row["at_least"] == 70 and row["low"] == 50 and "grossed" not in row["note"], row
+    assert row["note"] == building.FLOOR_LOWER.format(low=70, whose="its own area"), row["note"]
     desc = t.description([t.room("A", t.rect(0, 0, 49.75, 60), use="other", lockable=False, function=fn),
                           t.room("B", t.rect(50.25, 0, 100, 60), use="other", lockable=False,
                                  function="assembly_standing")],
