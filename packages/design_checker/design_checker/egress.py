@@ -644,7 +644,7 @@ SCOPE_NAME = "This building is under the {book}"
 # decision line)
 UNITS_HELD_ID = "groups_contradicted"
 UNITS_CONFIRMED_ID = "groups_confirmed"
-UNITS_CONFIRMED_NAME = "The occupancy groups are read as stated, as confirmed"
+UNITS_CONFIRMED_NAME = existing_work.CONFIRMED_LINE   # "The occupancy groups are read as stated, as confirmed"
 # a row whose rule reads the groups, the groups confirmed as stated (_cite_confirmation)
 CONFIRMED_ROW = "It reads the occupancy groups as stated ({groups}), as {by} confirmed on {at} ({mark})."
 # the measures worked out from the groups (code_scope.DERIVED), and the groups themselves

@@ -365,6 +365,20 @@ def test_confirmed_groups_never_lift_chapter_10_on_a_change_of_occupancy(monkeyp
     assert asked
 
 
+@pytest.mark.parametrize("before", [["B"], ["B", "R-3"]])
+def test_on_confirmed_groups_the_change_of_occupancy_line_says_why_and_asks_nothing(before):
+    """Review round 4 (#750): with the lift not taken on confirmed groups, the governs line's sentence is its own reason
+    (never the marks' or a shared group's, and no ask that couldn't settle it), for a whole-building change and one
+    whose groups before and after share one."""
+    from design_checker import existing_work
+    building = {"occupancy_groups": ["R-3"], "existing_building_work": True, "existing_building_method": "work_area",
+                "change_of_occupancy": True, "previous_occupancy_groups": before}
+    said, ask, fields = existing_work.chapter_10_words(True, "work_area", building, {}, None, _marked(2), confirmed=True)
+    assert said == existing_work.CH10_CONFIRMED.format(line=existing_work.CONFIRMED_LINE) and ask is None and not fields
+    plain = existing_work.chapter_10_words(True, "work_area", building, {}, None, _marked(2))
+    assert plain[0] != said
+
+
 # ---- the check end to end -------------------------------------------------------------------------------------------
 
 TWELVE = REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json"

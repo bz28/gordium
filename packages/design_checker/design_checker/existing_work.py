@@ -603,6 +603,13 @@ CH10_PART_DISAGREE = (". Stated a change of occupancy of the whole building (its
 CH10_ROOMS_ASK = (". To let the part that changes stand on its own, mark each room whose use changes with the group it had "
                   "before (Gordium: Previous occupancy group){unread}")
 ROOMS_FIELD = "rooms[].previous_occupancy_group"
+# the groups after the change read only on the architect's confirmation (GOD-264): Chapter 10's lift isn't taken on
+# them (apply's `confirmed`), said with its own reason and no ask (review round 4, #750: the marks' or the rooms' words
+# gave a reason that wasn't it and a fix that couldn't work)
+CONFIRMED_LINE = "The occupancy groups are read as stated, as confirmed"   # egress.UNITS_CONFIRMED_NAME
+CH10_CONFIRMED = (". Stated a change of occupancy, but the groups after it are read only on the architect's confirmation "
+                  "against what disagrees with them (see \"{line}\"), so Chapter 10's relief isn't taken on them and the "
+                  "Building Code's rows still need review")
 CH10_MARKS_DISAGREE = (". Stated a change of occupancy of the whole building (its groups before and after share none), but "
                        "rooms marked with the group they had (Gordium: Previous occupancy group) say otherwise, so the "
                        "Building Code's rows still need review: correct the groups or the marks")
@@ -727,7 +734,7 @@ GROUPS_SAID = {PREVIOUS: ("the groups before it", "building.previous_occupancy_g
 
 
 def chapter_10_words(existing, method, building, values, lift, interior=None,
-                     held: bool = False) -> tuple[str, str | None, list[str]]:
+                     held: bool = False, confirmed: bool = False) -> tuple[str, str | None, list[str]]:
     """(the governs line's sentence on the change, the ask for the groups or None, the fields the ask waits on) where
     the work is stated a change of occupancy under the work area method; ("", None, []) otherwise, the method stated
     two ways among them (the guard's own words stand)."""
@@ -737,6 +744,8 @@ def chapter_10_words(existing, method, building, values, lift, interior=None,
     said = change_stated(building, values)
     if said["change"] is not True or METHOD in said["two_ways"]:
         return "", None, []
+    if confirmed and not lift:
+        return CH10_CONFIRMED.format(line=CONFIRMED_LINE), None, []
     if lift and "rooms" in lift:
         stand = CH10_FAILS_STAND if lift["way"] == change.HIGHER else ""
         rooms = {r["id"]: r for r in (interior.get("rooms") or [] if isinstance(interior, dict) else [])
@@ -1242,7 +1251,7 @@ def _apply_building(law: dict, items: list[dict], rows: list[dict], results: dic
             else "no row passed in this check")))
         out[0]["causes"] = [cause(None, (), unread)]
     else:
-        said, ask, fields = chapter_10_words(existing, method, building, values, lift, interior, held)
+        said, ask, fields = chapter_10_words(existing, method, building, values, lift, interior, held, confirmed)
         out.insert(0, own_item(GOVERNS_ID, GOVERNS_NAME, present.REVIEW,
                                GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
                                                   else "the method can't be read: " + "; ".join(bad))
