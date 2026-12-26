@@ -378,7 +378,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     settle_sets = None                  # each of them with the check sets (topics) of the rows it can settle
     settle_rules = None                 # each of them with the rules it can settle (their ids; setup_facts.ANY: any)
     for law in run:
-        measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
+        measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo, scope)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured, found.get("folder"))
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
         # the facts stated as the law reads them: a level set aside unread (existing_work.without_level, GOD-81) is no
@@ -808,15 +808,39 @@ def _house_windows(interior, stated_stories=None) -> dict:
     return got
 
 
-def _route_facts(interior, values) -> dict:
+def _route_facts(interior, values, scope=None) -> dict:
     """The building's facts the routes read where a stair discharges through the level of exit discharge (BCNYS
     1028.2, model_measurement routes/discharge_level.py): its sprinkler systems as they count
     (code_scope.building_measures: an NFPA 13R one only where 903.3.1.2's limits are known to hold) and the stated
     construction (the level separated from below, the vestibule's fire partition), from the check's values and the
-    description's building block, as _law_values merges them; a fact not stated is left out (not known)."""
+    description's building block, as _law_values merges them; a fact not stated is left out (not known). And the
+    stated occupancy groups as given (GOD-249: a door's landing is read to 36 in only where every one is R-3 or U,
+    routes._short_landing), left out where not stated as a list; and whether code_scope.decide's answer `scope`
+    settles the building as at most two dwelling units (r3_decided), with its words."""
     block = interior.get("building") if isinstance(interior, dict) else None
     given = {k: v for k, v in (values or {}).items() if k in code_scope.FACTS}
-    return code_scope.building_measures({**given, **(block if isinstance(block, dict) else {})}, interior)
+    merged = {**given, **(block if isinstance(block, dict) else {})}
+    out = code_scope.building_measures(merged, interior)
+    if isinstance(merged.get("occupancy_groups"), list):
+        out["occupancy_groups"] = list(merged["occupancy_groups"])
+    # GOD-249 (the coordinator: one source of truth, never the units worked out again here): the 36 in landing only
+    # where code_scope.decide's own answer settles the building as at most two dwelling units, not Group R-2
+    out["r3_decided"] = r3_decided(scope)
+    if isinstance(scope, dict) and isinstance(scope.get("why"), str):
+        out["decided_why"] = scope["why"]
+    return out
+
+
+def r3_decided(scope) -> bool:
+    """Whether code_scope.decide's answer (`scope`) settles the building as one 1010.1.5's 36 in landing may be read
+    for: decided (not needs review), the dwelling units it counted in the building (its facts' building_units) two or
+    fewer (its Group R-2 answer, 310.3, counts 3 or more). Its R-3 answers (a two-family dwelling without separate
+    means of egress, 310.4; a house of more than three stories) say so; one that counts no units (a use none of
+    R101.2's dwellings, groups alone, the architect's choice of the Building Code) doesn't, so 44 in."""
+    if not isinstance(scope, dict) or scope.get("code") is None:
+        return False
+    units = (scope.get("facts") or {}).get("building_units")
+    return isinstance(units, int) and not isinstance(units, bool) and units <= 2
 
 
 def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> dict:
@@ -897,7 +921,7 @@ def _house_openings_left_out(rules, interior, parts: dict, claims=None):
 
 
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None,
-              routes_memo: dict | None = None) -> dict:
+              routes_memo: dict | None = None, scope=None) -> dict:
     """The parts a law's rules read, measured once per kind of reading: the house code's from the interior measuring
     (model_measurement.interior), the Building Code's from the routes (model_measurement.routes: story, space,
     corridor and every door) and, for its stairs and guards, the interior measuring's (_stairs_and_guards), in the
@@ -914,7 +938,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
     if kind not in readings:
         if kind.startswith(ROUTES):
             got = _routes_once(routes_memo, interior, ground, _routes_stories(interior, values),
-                               _route_facts(interior, values))
+                               _route_facts(interior, values, scope))
             # 1004.5: each room's function's load, from the law's own Table 1004.5, or the one of a law it cites (the
             # Existing Building Code has none: its occupant loads are the Building Code's, cross-law citation)
             factors = next((f for f in [Path(law["folder"]) / OCCUPANT_LOAD_FACTORS]
