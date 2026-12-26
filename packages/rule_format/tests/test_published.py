@@ -497,6 +497,37 @@ def test_ensure_publishes_only_what_is_missing_or_stale(monkeypatch, tmp_path):
     assert not (tmp_path / ".lock").exists()
 
 
+def test_two_publishers_racing_publish_a_stale_law_once(monkeypatch, tmp_path):
+    """GOD-185 part 3: the worker re-validating while another publisher runs (a second worker, a test run): ensure()
+    looks again, under the publishing lock, at what is still stale, so the second finds the law current and never
+    compiles it again."""
+    import threading
+    calls, inside, go = [], threading.Event(), threading.Event()
+    monkeypatch.setattr(published, "LOCK", tmp_path / ".lock")
+    monkeypatch.setattr(published, "published_folders", lambda repo=REPO: [(Path("a"), Path("a.yaml"))])
+    state = {"a": ["stale (input changed: x)"]}
+    monkeypatch.setattr(published, "stale", lambda f, b, repo=REPO, memo=None: state[str(f)])
+
+    def publish(folder):
+        calls.append(str(folder))
+        inside.set()
+        assert go.wait(10)
+        state["a"] = []
+        return {}
+    monkeypatch.setattr(published, "publish", publish)
+    first = threading.Thread(target=published.ensure)
+    first.start()
+    assert inside.wait(10)                        # the first holds the lock, mid-publish
+    second = threading.Thread(target=published.ensure)
+    second.start()                                # sees it stale, so waits on the lock
+    import time
+    time.sleep(0.5)
+    go.set()
+    first.join(10)
+    second.join(10)
+    assert calls == ["a"] and not (tmp_path / ".lock").exists()
+
+
 def test_a_report_a_rule_cites_must_be_under_docs_research_where_certificates_list_it():
     """Review round 1 (F2's class, a sceptic's sweep): a rule's `report` was checked only to exist (a stat, which no
     audit event shows), wherever it was: one outside docs/research/ (a folder every certificate lists) could appear or
@@ -547,3 +578,85 @@ def test_one_compile_works_out_what_its_certificates_share_once(monkeypatch):
     monkeypatch.setattr(published, "compiled", lambda f, b: {"problems": [], "kinds": {}, "documents": {}})
     out = json.loads(published._child(str(ithaca), str(REPO), [], [True]))
     assert calls == [1] and len(out) == 3
+
+
+
+# GOD-191 follow-up: a hidden file the compile could read by its suffix ("._name" macOS writes beside a file too)
+HIDDEN_LAW_NAMES = (".x.yaml", "._chapter_03.yaml", ".notes.yml", ".x.sections.jsonl", ".X.YAML")
+
+
+def test_a_hidden_name_with_a_suffix_the_compile_reads_counts_and_no_other_hidden_name():
+    """The compile's walks find the law's files by their suffix, dot names too: such a name is never left out as
+    hidden (watched.hidden_law_file), by the listings, the repo walk, the certificates or the watch; .DS_Store, a
+    publish's lock and its temporary files still are."""
+    from rule_format import rulebook, watched
+    for name in HIDDEN_LAW_NAMES:
+        assert watched.hidden_law_file(name) and not rulebook.generated_name(name), name
+        assert not watched.uncertified_name(name), name
+    for name in (".DS_Store", ".publishing.lock", ".general.published.json.4242.tmp", ".gitignore", ".x.yaml.tmp",
+                 ".cache", ".x.json"):
+        assert not watched.hidden_law_file(name) and rulebook.generated_name(name), name
+        assert watched.uncertified_name(name), name
+
+
+@pytest.mark.parametrize("name", [".x.yaml", "._chapter_03.yaml", "visible_probe.yaml"])
+def test_a_rule_file_added_after_a_publish_makes_the_certificate_stale_hidden_or_not(copy, name):
+    """GOD-191 follow-up, the probe: a copy of a rule file added to the building code's rule files folder after its
+    publish, its name hidden or not, makes the certificate stale, so the checker refuses it (frozen's problems: needs
+    review); a hidden one left the certificate current (place_files and the listings left dot names out) while a fresh
+    compile refused the law."""
+    general = copy / BC / "5_building_code_rules/drafted/general"
+    stray = general / name
+    shutil.copyfile(sorted(general.glob("chapter_*.yaml"))[0], stray)
+    try:
+        assert published.stale(copy / BC, repo=copy) != []
+        book = published.books_of(copy / BC)[0]
+        assert published.frozen(copy / BC, book, repo=copy)["problems"] != []
+    finally:
+        stray.unlink()
+    assert published.stale(copy / BC, repo=copy) == []
+
+
+def test_a_hidden_rule_file_is_a_problem_of_the_compile_never_compiled_or_left_out_unseen(tmp_path):
+    """The compile reports every hidden file of a law folder it could read (rulebook.hidden_file_problems): a
+    rulebook's hidden rule file, a hidden labels file, macOS's "._name" copy; never one in the certificates' folder,
+    nor .DS_Store."""
+    from rule_format import rulebook
+    law = tmp_path / "law"
+    for rel in ("5_zoning_rules/R-1b.yaml", "5_zoning_rules/._R-1b.yaml", "3_section_labels/.x.yaml",
+                "5_zoning_rules/drafted/general/.x.yaml", "7_published_rulebooks/.x.yaml", ".DS_Store",
+                "5_zoning_rules/.DS_Store"):
+        (law / rel).parent.mkdir(parents=True, exist_ok=True)
+        (law / rel).write_text("x: 1\n", encoding="utf-8")
+    got = rulebook.hidden_file_problems(law)
+    assert [n for n, _ in got] == ["3_section_labels/.x.yaml", "5_zoning_rules/._R-1b.yaml",
+                                   "5_zoning_rules/drafted/general/.x.yaml"]
+    assert all(w == rulebook.HIDDEN_WORDS for _, w in got)
+
+
+def test_a_hidden_rule_file_makes_the_fresh_compile_refuse_the_law(copy):
+    """A fresh compile of the building code with a hidden rule file beside its rule files says so, loudly, by name."""
+    general = copy / BC / "5_building_code_rules/drafted/general"
+    stray = general / ".x.yaml"
+    shutil.copyfile(sorted(general.glob("chapter_*.yaml"))[0], stray)
+    try:
+        from rule_format import rulebook
+        ctx = rulebook.Context.for_jurisdiction(copy / BC, use_cache=False)
+        assert f"5_building_code_rules/drafted/general/.x.yaml: {rulebook.HIDDEN_WORDS}" in ctx.problems
+    finally:
+        stray.unlink()
+
+
+def test_a_ds_store_the_publishing_lock_and_temporary_files_leave_the_certificates_current(copy):
+    """Other hidden names still never count: Finder's .DS_Store in a rule files folder, the publishing lock, a
+    publish's temporary file."""
+    general = copy / BC / "5_building_code_rules/drafted/general"
+    dropped = [general / ".DS_Store", copy / "regulations/jurisdictions/.publishing.lock",
+               copy / BC / "7_published_rulebooks/.general.published.json.4242.tmp", general / ".chapter_03.yaml.tmp"]
+    for p in dropped:
+        p.write_bytes(b"x")
+    try:
+        assert published.stale(copy / BC, repo=copy) == []
+    finally:
+        for p in dropped:
+            p.unlink()

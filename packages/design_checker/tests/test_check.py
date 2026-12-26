@@ -2379,13 +2379,13 @@ def test_the_envelope_never_uses_a_grade_the_measuring_refused():
     from test_measure import box
     walls = box(10, 25, 35, 65, 0, 30)
     walls["faces"] = [f for f in walls["faces"] if len({round(p[2], 6) for p in f["points"]}) > 1]
-    spots = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 45, 0]]
-    got = _envelope_facts({"buildings": [walls]}, {"grade_points": spots})
+    spots = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 45, 0]]   # stated finished below: refused only for the building (GOD-206)
+    got = _envelope_facts({"buildings": [walls]}, {"grade_points": spots, "grade_is": "finished"})
     assert got["ground_is_flat"] is None and "grade_elevation" not in got or got.get("grade_elevation") is None
     floating = box(10, 25, 35, 65, 5, 30)
-    got = _envelope_facts({"buildings": [floating]}, {"grade_points": spots})
+    got = _envelope_facts({"buildings": [floating]}, {"grade_points": spots, "grade_is": "finished"})
     assert got["ground_is_flat"] is None
-    good = _envelope_facts({"buildings": [box(10, 25, 35, 65, 0, 30)]}, {"grade_points": spots})
+    good = _envelope_facts({"buildings": [box(10, 25, 35, 65, 0, 30)]}, {"grade_points": spots, "grade_is": "finished"})
     assert good["ground_is_flat"] is True and good["grade_elevation"] == pytest.approx(0.0)
 
 
@@ -2490,6 +2490,22 @@ def test_no_process_gordium_starts_from_rhino_opens_a_console_window_on_windows(
     assert windows["creationflags"] == 0x08000000                    # CREATE_NO_WINDOW
     assert windows["startupinfo"].dwFlags & 0x00000001 and windows["startupinfo"].wShowWindow == 0   # hidden
     assert logic.spawn_options("posix", None) == {}
+    started = []                             # outside the plugin (the Revit tests' stand-in worker): the same options
+
+    info = STARTUPINFO
+
+    class Fake:
+        STARTUPINFO = info
+
+        @staticmethod
+        def Popen(args, **kw):
+            started.append((args, kw))
+            return "child"
+
+    assert logic.start_hidden(["py"], Fake, "nt", stdout=1) == "child"
+    assert started[0][0] == ["py"] and started[0][1]["creationflags"] == 0x08000000 and started[0][1]["stdout"] == 1
+    assert started[0][1]["startupinfo"].wShowWindow == 0
+    assert logic.start_hidden(["py"], Fake, "posix") == "child" and started[1][1] == {}
     assert logic.open_command("nt", "C:\\\\r.xlsx") == ("startfile", "C:\\\\r.xlsx")
     assert logic.open_command("posix", "/r.xlsx") == ("run", ["open", "/r.xlsx"])
     ui = host_text("rhino", "ui", purpose="lint")

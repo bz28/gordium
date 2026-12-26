@@ -1271,6 +1271,44 @@ ELEMENTS:
 WHY: window fall prevention device f2090 not measured: the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window opening control device, an ASTM F2006 window fall prevention device, or none); window control device f2090 not measured: the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window opening control device, an ASTM F2006 window fall prevention device, or none); window sill above floor not measured: a stair, ramp or ladder may stand in the window's room (one is drawn there, or they aren't all read), so the floor below the window may be a landing or a step, not the room's floor: its sill above the floor it stands over isn't known (Gordium's reading: a sill's height is from the walking surface below the window)
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
+  2. Show Element 3 in the model. [ShowElements]
+  3. Open the law at R321.2.1, PDF p.104. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+THE LAW'S WORDS:
+  "R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above the finished grade or other surface below on the exterior of the building, the operable window shall comply with one of the following:" (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  "1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall prevention devices that comply with ASTM F2090." (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.105)
+  "BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through BO102.6.3, as applicable." (BO102.6, 2025 Residential Code of New York State (RCNYS), PDF p.964)
+  "BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2." (BO102.6.3, 2025 Residential Code of New York State (RCNYS), PDF p.965)
+  OPEN THE LAW: R321.2.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R321.2.1%20Window%20opening%20height.%20In%22>
+  OPEN THE LAW: R321.2.1, PDF p.105 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=105&search=%221.%20Operable%20window%20openings%20will%22>
+  OPEN THE LAW: BO102.6, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22BO102.6%20Replacement%20windows.%20Where%20an%22>
+  OPEN THE LAW: BO102.6.3, PDF p.965 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=965&search=%22BO102.6.3%20Window%20fall%20protection.%20Window%22>
+ELEMENTS:
+  Element 3
+
+[93 of 173] needs review · Gordium test window: 24 x 20 (Window 2) · Window fall protection at sills under 24 inches (R321.2.1, BO102.6.3) · R321.2.1
+WHY: window fall prevention device f2090 not measured: the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window opening control device, an ASTM F2006 window fall prevention device, or none); window control device f2090 not measured: the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window opening control device, an ASTM F2006 window fall prevention device, or none); window sill above floor not measured: a stair, ramp or ladder may stand in the window's room (one is drawn there, or they aren't all read), so the floor below the window may be a landing or a step, not the room's floor: its sill above the floor it stands over isn't known (Gordium's reading: a sill's height is from the walking surface below the window)
+WHAT TO DO:
+  1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
+  2. Show Element 1 in the model. [ShowElements]
+  3. Open the law at R321.2.1, PDF p.104. [OpenLaw]
+  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
+THE LAW'S WORDS:
+  "R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above the finished grade or other surface below on the exterior of the building, the operable window shall comply with one of the following:" (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
+  "1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall prevention devices that comply with ASTM F2090." (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.105)
+  "BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through BO102.6.3, as applicable." (BO102.6, 2025 Residential Code of New York State (RCNYS), PDF p.964)
+  "BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2." (BO102.6.3, 2025 Residential Code of New York State (RCNYS), PDF p.965)
+  OPEN THE LAW: R321.2.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R321.2.1%20Window%20opening%20height.%20In%22>
+  OPEN THE LAW: R321.2.1, PDF p.105 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=105&search=%221.%20Operable%20window%20openings%20will%22>
+  OPEN THE LAW: BO102.6, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22BO102.6%20Replacement%20windows.%20Where%20an%22>
+  OPEN THE LAW: BO102.6.3, PDF p.965 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=965&search=%22BO102.6.3%20Window%20fall%20protection.%20Window%22>
+ELEMENTS:
+  Element 1
+
+[94 of 173] needs review · Windows the model may leave out · Window fall protection at sills under 24 inches (R321.2.1, BO102.6.3) · R321.2.1
+WHY: window admits 4 in sphere not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check; window fall prevention device f2090 not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check; window control device f2090 not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check; window operable not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check; window sill above floor not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check
+WHAT TO DO:
+  1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
   2. Show Element 4 in the model. [ShowElements]
   3. Open the law at R321.2.1, PDF p.104. [OpenLaw]
   4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
@@ -1285,44 +1323,6 @@ THE LAW'S WORDS:
   OPEN THE LAW: BO102.6.3, PDF p.965 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=965&search=%22BO102.6.3%20Window%20fall%20protection.%20Window%22>
 ELEMENTS:
   Element 4
-
-[93 of 173] needs review · Gordium test window: 24 x 20 (Window 2) · Window fall protection at sills under 24 inches (R321.2.1, BO102.6.3) · R321.2.1
-WHY: window fall prevention device f2090 not measured: the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window opening control device, an ASTM F2006 window fall prevention device, or none); window control device f2090 not measured: the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window opening control device, an ASTM F2006 window fall prevention device, or none); window sill above floor not measured: a stair, ramp or ladder may stand in the window's room (one is drawn there, or they aren't all read), so the floor below the window may be a landing or a step, not the room's floor: its sill above the floor it stands over isn't known (Gordium's reading: a sill's height is from the walking surface below the window)
-WHAT TO DO:
-  1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 5 in the model. [ShowElements]
-  3. Open the law at R321.2.1, PDF p.104. [OpenLaw]
-  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
-THE LAW'S WORDS:
-  "R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above the finished grade or other surface below on the exterior of the building, the operable window shall comply with one of the following:" (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
-  "1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall prevention devices that comply with ASTM F2090." (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.105)
-  "BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through BO102.6.3, as applicable." (BO102.6, 2025 Residential Code of New York State (RCNYS), PDF p.964)
-  "BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2." (BO102.6.3, 2025 Residential Code of New York State (RCNYS), PDF p.965)
-  OPEN THE LAW: R321.2.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R321.2.1%20Window%20opening%20height.%20In%22>
-  OPEN THE LAW: R321.2.1, PDF p.105 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=105&search=%221.%20Operable%20window%20openings%20will%22>
-  OPEN THE LAW: BO102.6, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22BO102.6%20Replacement%20windows.%20Where%20an%22>
-  OPEN THE LAW: BO102.6.3, PDF p.965 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=965&search=%22BO102.6.3%20Window%20fall%20protection.%20Window%22>
-ELEMENTS:
-  Element 5
-
-[94 of 173] needs review · Windows the model may leave out · Window fall protection at sills under 24 inches (R321.2.1, BO102.6.3) · R321.2.1
-WHY: window admits 4 in sphere not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check; window fall prevention device f2090 not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check; window control device f2090 not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check; window operable not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check; window sill above floor not measured: the model doesn't say its openings are every window of the building (a window on a closed workset or in an unloaded link isn't sent), so windows it leaves out are a person's check
-WHAT TO DO:
-  1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.
-  2. Show Element 6 in the model. [ShowElements]
-  3. Open the law at R321.2.1, PDF p.104. [OpenLaw]
-  4. Run the check again once it's changed: only the check changes a verdict. [CheckAgain]
-THE LAW'S WORDS:
-  "R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above the finished grade or other surface below on the exterior of the building, the operable window shall comply with one of the following:" (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.104)
-  "1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall prevention devices that comply with ASTM F2090." (R321.2.1, 2025 Residential Code of New York State (RCNYS), PDF p.105)
-  "BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through BO102.6.3, as applicable." (BO102.6, 2025 Residential Code of New York State (RCNYS), PDF p.964)
-  "BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2." (BO102.6.3, 2025 Residential Code of New York State (RCNYS), PDF p.965)
-  OPEN THE LAW: R321.2.1, PDF p.104 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=104&search=%22R321.2.1%20Window%20opening%20height.%20In%22>
-  OPEN THE LAW: R321.2.1, PDF p.105 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=105&search=%221.%20Operable%20window%20openings%20will%22>
-  OPEN THE LAW: BO102.6, PDF p.964 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=964&search=%22BO102.6%20Replacement%20windows.%20Where%20an%22>
-  OPEN THE LAW: BO102.6.3, PDF p.965 <https://archive.org/download/gov.ny.residential.2025/gov.ny.residential.2025.pdf#page=965&search=%22BO102.6.3%20Window%20fall%20protection.%20Window%22>
-ELEMENTS:
-  Element 6
 
 [95 of 173] needs review · Egress · Smoke alarms: bedrooms, sleeping areas, each story (R310.3, BO102.4) · R310.3
 WHY: A person checks this (Gordium doesn't decide it): Smoke alarms aren't read from the model yet. A person checks one in each sleeping room, one outside each separate sleeping area near the bedrooms, and one on each story, the basement included (R310.3), each at least 10 ft from a permanently installed cooking appliance (R310.3.1), interconnected where more than one is required (R310.4), on the building wiring with a battery backup (R310.6). For work on an existing house that needs a permit, the whole dwelling unit gets them, not only the work area (R310.2.2, BO102.4); they may be battery powered (R310.6 exception 2), and existing ones in areas whose finishes stay needn't be interconnected or hard-wired (BO102.4 exception 1).
@@ -2137,7 +2137,7 @@ THE LAW'S WORDS:
   OPEN THE LAW: §325-8, District Regulations Chart, R-1b, Lot area column <https://www.cityofithacany.gov/DocumentCenter/View/20523/COI-Zoning-Charts_0426#page=3&search=%22One-family%20dwelling%2C%20detached%2010%2C000%20sf%22>
   OPEN THE LAW: §325-8, District Regulations Chart, R-1b, Lot area column <https://www.cityofithacany.gov/DocumentCenter/View/20523/COI-Zoning-Charts_0426#page=3&search=%22R-1A%20R-1B%20R-2A%20R-2B%20R-2C%22>
 ELEMENTS:
-  Element 7
+  Element 5
 
 [169 of 173] complies · Lot coverage · §325-8, District Regulations Chart, R-1b, Lot coverage column; §325-8A, p.25
 WHY: Gordium's reading · confirm with the City zoning office: Coverage is the outline, seen from above, of everything above ground: walls, cantilevered upper floors, roofed porches, decks, balconies projecting more than 2 ft, ramps and landings
@@ -2154,7 +2154,7 @@ THE LAW'S WORDS:
   OPEN THE LAW: §325-8A, p.25 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=25&search=%22For%20this%20purpose%2C%20the%20area%22>
   OPEN THE LAW: §325-8A, p.25 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=25&search=%22This%20sum%2C%20divided%20by%20the%22>
 ELEMENTS:
-  Element 8
+  Element 6
   not in this model now (not in this model now)
 
 [170 of 173] complies · Basement bedroom (1) › Gordium test window: 30 x 36 (Window 1) · Escape opening minimum net clear height (R319.2.2) · R319.2.2

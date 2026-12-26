@@ -368,11 +368,19 @@ public sealed record CodeBookRun(string Key, string Title)
         foreach (var i in result.Items)
             if (i.Status is Verdict.NeedsReview or Verdict.NotChecked && CheckFirst.LawDown(i)
                 && CheckSetCatalog.Text(i.Raw, "law_key") is { } key && !down.ContainsKey(key))
-                down[key] = CheckSetCatalog.Text(i.Raw, "waiting") ?? RulesNotUsed;
+                down[key] = DownWords(i);
         return down;
     }
 
-    /// <summary>Why a law didn't run when its rules were refused (design_checker/egress.py: BAD_RULES, UNPUBLISHED).</summary>
+    /// <summary>Why a law's own line says its rules didn't run, in a few words: its <c>waiting</c> words, else its
+    /// <c>down</c> words (being re-validated, restart), else <see cref="RulesNotUsed"/>.</summary>
+    public static string DownWords(CheckItem i) =>
+        CheckSetCatalog.Text((i ?? throw new ArgumentNullException(nameof(i))).Raw, "waiting")
+        ?? CheckSetCatalog.Text(i.Raw, "down") ?? RulesNotUsed;
+
+    /// <summary>Why a law didn't run when its rules were refused (design_checker/egress.py: BAD_RULES, UNPUBLISHED); a law
+    /// line's own <c>down</c> words come first where it has them (its rules being re-validated, or Gordium's files
+    /// changed after the checker started: what to do, egress.py REVALIDATING_DOWN, PR #653).</summary>
     public const string RulesNotUsed = "its rules couldn't be used";
 
     /// <summary>The book a result line is of: the worker's <c>code_book</c> (a book not checked), else its law's key

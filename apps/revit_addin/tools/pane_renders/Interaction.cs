@@ -634,4 +634,45 @@ internal static class Interaction
                       $"GOD-58: More facts opens where it was left ({left:0} px → {Scroll().VerticalOffset:0} px)");
         window.Close();
     }
+
+    /// <summary>GOD-208: Setup's own dropdowns (the district, the use, the sprinkler system) answer only on a pick in their
+    /// open list. Before, Down, End, a letter, Shift+Down or the wheel on a closed one moved its answer, and Save wrote it.
+    /// Here each closed dropdown on step 1: Down opens it and moves nothing; a move while closed (as Shift+Down or the wheel
+    /// make it) is put back and chooses nothing; a pick in the open list still chooses.</summary>
+    internal static void ClosedDropdownsNeverAnswer(RevitModel model, List<OpeningSides> sides, PlaceOptions options)
+    {
+        var draft = new SetupDraft();
+        var (view, window, scroll, _) = Form(model, sides, options, draft, null);
+        var fields = SetupScreen.Build(model, sides, options, draft).Fields.Select(f => f.Mark).ToList();
+        string Chosen() => string.Join("|", fields.Select(m => draft.Chosen(m) ?? ""));
+        var combos = Program.FindAll<ComboBox>((SetupView)scroll.Content).Where(c => c.IsVisible && c.TemplatedParent is null).Take(2).ToList();
+        Program.Check(combos.Count == 2, $"GOD-208: two of step 1's dropdowns to try ({combos.Count})");
+        foreach (var combo in combos)
+        {
+            var name = System.Windows.Automation.AutomationProperties.GetName(combo);
+            var was = combo.SelectedIndex;
+            var chosen = Chosen();
+            combo.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(combo)!, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            combo.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(combo)!, 0, Key.Down) { RoutedEvent = Keyboard.KeyDownEvent });
+            Program.Settle(view);
+            Program.Check(combo.IsDropDownOpen && combo.SelectedIndex == was && Chosen() == chosen,
+                          $"GOD-208: Down on “{name}” closed opens its list and chooses nothing (selected {combo.SelectedIndex}, was {was})");
+            combo.IsDropDownOpen = false;
+            Program.Settle(view);
+            combo.SelectedIndex = was + 1 < combo.Items.Count ? was + 1 : 0;
+            Program.Settle(view);
+            Program.Check(combo.SelectedIndex == was && Chosen() == chosen,
+                          $"GOD-208: “{name}” moved while closed is put back, nothing chosen (selected {combo.SelectedIndex}, was {was})");
+        }
+        // a pick in the open list still chooses
+        var first = combos[0];
+        var firstName = System.Windows.Automation.AutomationProperties.GetName(first);
+        var before = Chosen();
+        first.IsDropDownOpen = true;
+        Program.Settle(view);
+        first.SelectedIndex = first.SelectedIndex + 1 < first.Items.Count ? first.SelectedIndex + 1 : 0;
+        Program.Settle(view);
+        Program.Check(Chosen() != before, $"GOD-208: a pick in “{firstName}”'s open list chooses it");
+        window.Close();
+    }
 }

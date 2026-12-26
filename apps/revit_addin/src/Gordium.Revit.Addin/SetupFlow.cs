@@ -40,11 +40,33 @@ internal static class SetupRun
 
     private static string Key(Document doc) => DocKeys.Of(doc);       // identity, never a title or path (a Save As changes them)
 
+    /// <summary>Revit's DocumentClosing (through ResultsPane.OnDocumentClosing): the form's project, its screen, draft
+    /// and lookup let go as it closes, or if it closed already (GOD-227: the closed Document kept here made Project
+    /// details and Check throw on every other project until Revit restarted). What is kept per project by its key
+    /// (Anyway, SentFor) stays, as before.</summary>
+    internal static void Forget(Document closing)
+    {
+        if (!Held.LetGo(_doc, closing))
+            return;
+        _doc = null;
+        _model = null;
+        _sides = null;
+        _shown = null;
+        _lookup = null;
+        _notice = null;
+        _noticeFor = null;
+        _streetWords = null;
+        _streetOnLot = null;
+        _chipBefore = null;
+        Draft.Clear();
+        Open.Clear();
+    }
+
     /// <summary>The form's screen for <paramref name="doc"/>, read now (Revit's thread): its marks, and the openings'
     /// sides once per project shown.</summary>
     private static SetupScreen Read(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc))
+        if (!Held.Is(_doc, doc))
         {
             _doc = doc;
             _sides = null;
@@ -129,7 +151,7 @@ internal static class SetupRun
     /// <summary>Whether this session's lookup of <paramref name="doc"/> doubts the district <paramref name="request"/>
     /// sends (or sent) and the architect hasn't confirmed it: never a check sent on it, never its answer shown as current.</summary>
     internal static bool Doubts(Document doc, ProjectRequest? request) =>
-        request is not null && _doc is not null && _doc.Equals(doc) && ScreenOne.SentDoubted(_lookup, SentDistrict.Of(request.Facts), Draft);
+        request is not null && Held.Is(_doc, doc) && ScreenOne.SentDoubted(_lookup, SentDistrict.Of(request.Facts), Draft);
 
     /// <summary>The facts already filled in by itself from a lookup, by the lookup (a new lookup fills again).</summary>
     private static readonly HashSet<(AddressLookupState Lookup, MarkDefinition Mark)> Filled = [];
@@ -272,7 +294,7 @@ internal static class SetupRun
     /// the 0 with the form showing the box blank); null: check as ever.</summary>
     internal static string? Unsaved(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _model is null)
+        if (!Held.Is(_doc, doc) || _model is null)
             return null;
         // the form not on screen: only code books ticked or unticked and not saved stop the check, since Check
         // project's gate asks with them (zoning unticked: no district asked) while the check reads the books saved
@@ -308,7 +330,7 @@ internal static class SetupRun
     /// <summary>Whether the results shown for <paramref name="doc"/> rest on a district this session's lookup doubts and
     /// the architect hasn't confirmed: the district they were checked with, as recorded (<see cref="Sent"/>).</summary>
     internal static bool ResultsDoubted(Document doc) =>
-        _doc is not null && _doc.Equals(doc) && SentFor.TryGetValue(Key(doc), out var sent) && ScreenOne.SentDoubted(_lookup, sent, Draft);
+        Held.Is(_doc, doc) && SentFor.TryGetValue(Key(doc), out var sent) && ScreenOne.SentDoubted(_lookup, sent, Draft);
 
     /// <summary>The form's screen for <paramref name="doc"/> when the district it holds is one this session's address
     /// lookup isn't sure of and the architect hasn't confirmed or changed (ScreenOne.Doubt): no check is sent then, anyway
@@ -316,7 +338,7 @@ internal static class SetupRun
     /// project with a doubted district: nothing read).</summary>
     internal static SetupScreen? ZoneDoubted(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _lookup is not { Finding: { Found: true, Zone: not null } found } || found.Sure("zone"))
+        if (!Held.Is(_doc, doc) || _lookup is not { Finding: { Found: true, Zone: not null } found } || found.Sure("zone"))
             return null;
         var screen = Read(doc);
         // the form showing the doubted district; the district the request actually sends is judged once it is read
@@ -342,7 +364,7 @@ internal static class SetupRun
     /// afresh. Nothing is written or checked.</summary>
     internal static bool Resume(UIApplication ui, Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _shown is null)
+        if (!Held.Is(_doc, doc) || _shown is null)
             return false;
         ShowKept(ui, doc, Read(doc), _notice);
         return true;
@@ -397,7 +419,7 @@ internal static class SetupRun
     /// check run by itself when that set the last fact needed.</summary>
     internal static void Changed(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _shown is null || !ResultsPane.ShowsSetup() || _reading)
+        if (!Held.Is(_doc, doc) || _shown is null || !ResultsPane.ShowsSetup() || _reading)
             return;
         _reading = true;
         ResultsPane.Post("Read the facts again", ui =>
@@ -552,6 +574,7 @@ internal static class SetupRun
         Redraw: Redraw)
     {
         SelectHere = (uids, done) => Select(uids, say: false, done),
+        ShowRoomsHere = ShowRooms,
         // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
         // refused) back to step 3, which says what was saved; refused, the page stays and the pane says why
         // its own answers not saved written with it (walkthrough test16), then forgotten from the draft
@@ -991,6 +1014,16 @@ internal static class SetupRun
         }
         var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
         uidoc.Selection.SetElementIds(ids);
+        var opened = PropertiesShown(ui);
+        if (say)
+            ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
+        done?.Invoke(ids.Count);
+    });
+
+    /// <summary>Properties opened when it is reported closed, and the form kept in front (as <see cref="Select(IReadOnlyList{string})"/>
+    /// says why): whether it was opened.</summary>
+    private static bool PropertiesShown(UIApplication ui)
+    {
         var opened = false;
         try
         {
@@ -1006,10 +1039,148 @@ internal static class SetupRun
             ResultsPane.BringToFront(ui);                                  // Properties shown in front of it: the form back in front
         else
             ResultsPane.Reveal(ui);
-        if (say)
-            ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
-        done?.Invoke(ids.Count);
+        return opened;
+    }
+
+    /// <summary>Whether a room is of the plan's phase: null when either phase can't be read (then taken as drawn: the
+    /// line never says a phase differs unless it is read to).</summary>
+    private static bool? SamePhase(Autodesk.Revit.DB.Architecture.Room room, ViewPlan plan)
+    {
+        var mine = room.get_Parameter(BuiltInParameter.ROOM_PHASE_ID)?.AsElementId();
+        var its = plan.get_Parameter(BuiltInParameter.VIEW_PHASE)?.AsElementId();
+        return mine is null || its is null || mine == ElementId.InvalidElementId || its == ElementId.InvalidElementId ? null : mine == its;
+    }
+
+    /// <summary>How far past the rooms (and their tags) the plan is zoomed to, each way (ft): a bedroom's width, about
+    /// 10 ft, so the walls around it are in view, which is where an enclosure's gap is found (a wall off Room Bounding,
+    /// a missing separation line) (GOD-236).</summary>
+    internal const double RoomsZoomMargin = 10.0;
+
+    /// <summary>The rooms Gordium can't read shown (GOD-236). A room not enclosed or redundant has no outline, so selecting
+    /// it highlights nothing (its fill and reference lines are off by default): the plan of the level most of them are
+    /// on is opened, they are selected with their room tags in it (a tag shows where its room is), and the plan is
+    /// zoomed to a box around their placement points and tags, <see cref="RoomsZoomMargin"/> past them; Properties as
+    /// Select. Nothing in the model changes.</summary>
+    private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done) => ResultsPane.Post("Show them", ui =>
+    {
+        var press = ++_roomsShown;            // a later press's line is never overwritten by an earlier one's (cold review of #719)
+        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
+        {
+            ResultsPane.Say("Switch to the project being set up to select its elements.");
+            return;
+        }
+        var rooms = uids.Select(u => doc.GetElement(u)).OfType<Autodesk.Revit.DB.Architecture.Room>().ToList();
+        if (rooms.Count == 0)
+        {
+            uidoc.Selection.SetElementIds(new List<ElementId>());
+            done(new RoomsShown(0, 0, 0, null, false, false, false, true));
+            return;
+        }
+        var level = ShowView.LevelOf(rooms.Select(r => r.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
+        var here = rooms.Where(r => level is { } lv && r.LevelId?.Value == lv).ToList();
+        // a plan draws a room when it is of the room's phase (a room shows only in views of its own phase); read from the
+        // phases, never from what the view's elements give back: a room with no outline may be in none (cold review of #719)
+        bool Draws(ViewPlan v) => here.Any(r => SamePhase(r, v) != false);
+        var plan = level is { } on && here.Count > 0 ? ResultsPane.OpenPlanOf(uidoc, doc, on, Draws) : null;
+        var tags = new List<Autodesk.Revit.DB.Architecture.RoomTag>();
+        if (plan is not null)
+        {
+            var mine = here.Select(r => r.Id).ToHashSet();
+            tags = [.. new FilteredElementCollector(doc, plan.Id).OfCategory(BuiltInCategory.OST_RoomTags).WhereElementIsNotElementType()
+                .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
+        }
+        uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
+        var points = here.Select(r => (r.Location as LocationPoint)?.Point)
+            .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
+        var opened = PropertiesShown(ui);
+        var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
+        var drawn = plan is not null && Draws(plan);
+        var tagged = here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id));
+        void Say(bool zoomed)
+        {
+            if (press == _roomsShown)
+                done(new RoomsShown(rooms.Count, here.Count, tagged, name, plan is not null, zoomed, opened, drawn));
+        }
+        if (plan is null || points.Count == 0)
+        {
+            Say(false);
+            return;
+        }
+        var m = RoomsZoomMargin;
+        ZoomThenSay(ui, uidoc, plan.Id, new XYZ(points.Min(p => p.X) - m, points.Min(p => p.Y) - m, points[0].Z),
+                    new XYZ(points.Max(p => p.X) + m, points.Max(p => p.Y) + m, points[0].Z), Say);
     });
+
+    /// <summary>How many of Revit's idle passes the rooms' zoom is checked over before the line is said: the first zooms
+    /// again where the zoom didn't hold, the second reads it (GOD-236).</summary>
+    internal const int ZoomPasses = 2;
+
+    /// <summary>The rooms' Show presses so far: only the latest press's line is said.</summary>
+    private static int _roomsShown;
+
+    /// <summary>The plan zoomed to the box, and <paramref name="said"/> told whether it holds. A plan opened in the same
+    /// call as the zoom takes Revit's own saved zoom after it (live eval of #719, 2026-12-25, session 7: 2 of 2 tries; a
+    /// second press zoomed), so the zoom is tried now, then on Revit's next idle pass again where it didn't hold, and the
+    /// view's corners read on the pass after (ShowView.ZoomHolds): the line says zoomed only when they hold the box.</summary>
+    private static void ZoomThenSay(UIApplication ui, UIDocument uidoc, ElementId planId, XYZ lo, XYZ hi, Action<bool> said)
+    {
+        UIView? View() => uidoc.GetOpenUIViews().FirstOrDefault(v => v.ViewId == planId);
+        // compared along the plan's own axes: a plan turned to true north, or with a turned crop, has its zoom corners
+        // diagonal in model X and Y (cold review of #719); the box's four corners and the zoom's two, in the view's frame
+        bool Holds()
+        {
+            if (View()?.GetZoomCorners() is not { Count: >= 2 } c || uidoc.Document.GetElement(planId) is not Autodesk.Revit.DB.View plan)
+                return false;
+            var (right, up) = (plan.RightDirection, plan.UpDirection);
+            XYZ[] box = [lo, new XYZ(hi.X, lo.Y, lo.Z), hi, new XYZ(lo.X, hi.Y, lo.Z)];
+            double R(XYZ p) => p.DotProduct(right);
+            double U(XYZ p) => p.DotProduct(up);
+            return ShowView.ZoomHolds(box.Min(R), box.Min(U), box.Max(R), box.Max(U), R(c[0]), U(c[0]), R(c[1]), U(c[1]));
+        }
+        void Zoom() => View()?.ZoomAndCenterRectangle(lo, hi);
+        try
+        {
+            Zoom();
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            // Revit wouldn't zoom now: tried again on the next pass
+        }
+        var pass = 0;
+        void OnIdle(object? sender, Autodesk.Revit.UI.Events.IdlingEventArgs e)
+        {
+            bool? zoomed = null;
+            try
+            {
+                pass++;
+                if (pass < ZoomPasses)
+                {
+                    if (!Holds())
+                        Zoom();
+                    e.SetRaiseWithoutDelay();
+                }
+                else
+                    zoomed = Holds();
+            }
+            catch (Exception)                 // the view or project closed, or Revit wouldn't read it: never said zoomed, and
+            {                                 // the handler always taken off (nothing escapes Revit's Idling event, as App's)
+                zoomed = false;
+            }
+            if (zoomed is { } z)
+            {
+                ui.Idling -= OnIdle;
+                try
+                {
+                    said(z);
+                }
+                catch (Exception x)           // never out of Revit's Idling event (as App.OnIdling)
+                {
+                    Trial.Log("show_rooms_failed", new Dictionary<string, object?> { ["error"] = x.Message });
+                }
+            }
+        }
+        ui.Idling += OnIdle;
+    }
 
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
     /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and

@@ -13,20 +13,26 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
 {
     private static readonly SceneDrawing Scene = SceneDrawing.Named("01_box_house");
 
-    /// <summary>Scene 01 as the project's outside, with Gordium spot-grade markers at the middle of each wall at 0 (the
-    /// scene states its ground flat at 0 instead, which no mark sends: the spots give the same ground), in the
-    /// inside's phases (one document: both reads see the same phases).</summary>
-    internal static RevitModel Outside(RevitModel inside)
+    /// <summary>Scene 01 as the project's outside, with Gordium's finished spot grade markers (or the plain ones,
+    /// <paramref name="spot"/>) at the middle of each wall at 0 (the scene states its ground flat at 0 instead, which no
+    /// mark sends: the spots give the same ground), in the inside's phases (one document: both reads see the same
+    /// phases).</summary>
+    internal static RevitModel Outside(RevitModel inside, GordiumMark spot = GordiumMark.FinishedGrade)
     {
+        // the finished ground, as Gordium's finished spot grade markers (Ground from: Finished spot grades, the
+        // Finished words below): plain spot grades are the ground as it is, so height and stories wait on them (GOD-206)
         var model = Scene.Model(Scene.Steps[0]);
         var f = new FakeRevit(model.InternalToShared);
         var spots = new[] { (30.0, 30.0), (45.0, 55.0), (30.0, 80.0), (15.0, 55.0) }.Select((p, k) => new RevitElement
         {
             UniqueId = $"uid-spot-{k}", BuiltInCategory = "OST_GenericModel", Category = "Generic Models",
-            Mark = GordiumMark.SpotGrade, Location = f.Place(p.Item1, p.Item2, 0),
+            Mark = spot, Location = f.Place(p.Item1, p.Item2, 0),
         });
         return model with { Elements = [.. model.Elements, .. spots], Phases = inside.Phases };
     }
+
+    /// <summary>The Ground from word for the finished spot grade markers <see cref="Outside"/> places.</summary>
+    internal const string Finished = "Finished spot grades";
 
     /// <summary>The south lot edge (the scene's street) as Gordium writes it when the architect clicks it.</summary>
     internal static string SouthEdge(RevitModel outside)
@@ -52,7 +58,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         Mark(h, Marks.Use, new(true, Text: "one_family_detached"));
         Mark(h, Marks.LotSurveyed, new(true, 1));
         Mark(h, Marks.CornerLot, new(true, 0));
-        Mark(h, Marks.GroundFrom, new(true, Text: "Spot grades"));
+        Mark(h, Marks.GroundFrom, new(true, Text: Finished));
         Mark(h, Marks.StreetEdge, new(true, Text: SouthEdge(outside)));
         return (h, outside);
     }
@@ -67,6 +73,28 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client), place: Here);
         Assert.Empty(prepared.Missing);
         return (prepared, await ProjectCheck.SendAsync(client, prepared.Request!));
+    }
+
+    /// <summary>GOD-244: a Toposolid covering the lot, read as its ground, is carried from the reader to the check
+    /// prepared, so Details says it; none without one.</summary>
+    [Fact]
+    public async Task The_ground_read_from_a_toposolid_is_carried_to_the_check()
+    {
+        var (house, outside) = Project("1_ranch_compliant");
+        var client = await worker.RunningAsync();
+        var plain = await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client), place: Here);
+        Assert.Null(plain.Ground);
+        var f = new FakeRevit(outside.InternalToShared);
+        var topo = new RevitElement
+        {
+            UniqueId = "uid-topo", BuiltInCategory = "OST_Toposolid", Category = "Toposolid", Kind = ElementKind.Toposolid,
+            Name = "Finished grade", Geometry = [f.Prism([(-5, -5), (65, -5), (65, 125), (-5, 125)], -3, 0)],
+        };
+        topo = topo with { BoundingBox = FakeRevit.BoxOf(topo.Geometry!) };
+        var read = await ProjectCheck.PrepareAsync(outside with { Elements = [.. outside.Elements, topo] }, house.Model(),
+                                                   new WorkerLeftOut(client), place: Here);
+        Assert.Empty(read.Missing);
+        Assert.Equal(new GroundRead("uid-topo", true, "Finished grade"), read.Ground);
     }
 
     /// <summary>GOD-12 item 4: a house use with Group A-1 (the two disagree, so no book is decided) is asked again on
@@ -193,7 +221,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var facts = prepared.Request!.Facts;
         Assert.Equal(ProjectFacts.Jurisdiction, facts["jurisdiction"]!.GetValue<string>());
         Assert.Equal("R-1b", facts["zone"]!.GetValue<string>());
-        Assert.Equal("spot", facts["grade_from"]!.GetValue<string>());
+        Assert.Equal("finished_spots", facts["grade_from"]!.GetValue<string>());
         Assert.Equal("[[[0,0],[60,0]]]", facts["street_line"]!.ToJsonString());
         Assert.Equal("gordium.interior/1", prepared.Request.Interior["format"]!.GetValue<string>());
         Assert.Equal(FakeHouse.LastPhase, prepared.PhaseChecked);
@@ -227,6 +255,32 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var got = result.Items.ToDictionary(i => i.Id, i => i.StatusWord);
         foreach (var (id, word) in Outside(Scene))
             Assert.Equal(word, got[id]);
+    }
+
+    /// <summary>GOD-206: the same ground as plain Spot grades (the ground as it is: Revit can't say they are finished)
+    /// never passes height or stories; they need review, saying what Gordium can't tell. The finished markers
+    /// the other tests use give the scene's passes.</summary>
+    [Fact]
+    public async Task On_plain_spot_grades_height_and_stories_need_review_never_pass()
+    {
+        var h = FakeHouse.Draw("1_ranch_compliant");
+        var outside = Outside(h.Model(), GordiumMark.SpotGrade);
+        Mark(h, Marks.Zone, new(true, Text: "R-1b"));
+        Mark(h, Marks.Use, new(true, Text: "one_family_detached"));
+        Mark(h, Marks.LotSurveyed, new(true, 1));
+        Mark(h, Marks.CornerLot, new(true, 0));
+        Mark(h, Marks.GroundFrom, new(true, Text: "Spot grades"));
+        Mark(h, Marks.StreetEdge, new(true, Text: SouthEdge(outside)));
+        var (_, result) = await Check(h, outside);
+        foreach (var id in new[] { "R-1b.height", "R-1b.stories" })
+        {
+            var row = result.Items.Single(i => i.Id == id);
+            Assert.Equal(Verdict.NeedsReview, row.Status);
+            Assert.Contains("the add-in can't place finished spot grades yet", row.Reason, StringComparison.Ordinal);
+        }
+        var (fh, fo) = Project("1_ranch_compliant");
+        var (_, finished) = await Check(fh, fo);
+        Assert.Equal(Verdict.Complies, finished.Items.Single(i => i.Id == "R-1b.height").Status);
     }
 
     [Fact]

@@ -330,6 +330,39 @@ internal static class Program
                             Check(names.Count > 0 && !names.Any(n => n.Contains(FactTopics.Existing, StringComparison.Ordinal)),
                                   $"03q: a new building, its existing-work topic holding nothing, not drawn ({string.Join(" | ", names)})");
                         });
+                        // GOD-232 (found live on the twelve-unit): Existing building work with a method and a change of
+                        // occupancy answered, then New building: the facts still block the check, so their topic is drawn
+                        // first and open, each saying why and how to settle it (before: last and folded, reached only by search)
+                        var blocking = model with
+                        {
+                            ProjectMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                            {
+                                [Marks.ProjectWork.Guid] = new(true, Text: "Existing building work"),
+                                [Marks.ExistingBuildingMethod.Guid] = new(true, Text: "Work area"),
+                                [Marks.ChangeOfOccupancy.Guid] = new(true, 1),
+                            },
+                        };
+                        var backToNew = Filled(blank, "apartment");
+                        backToNew.Choose(Marks.ProjectWork, "New building");
+                        var blockingScreen = SetupScreen.Build(blocking, sides, options, backToNew);
+                        Step(make(theme, []), "03r_setup_more_facts_new_beside_existing_facts_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, blockingScreen, backToNew, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var folds = FindAll<Expander>(form).Where(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag)).ToList();
+                            var names = folds.Select(e => string.Join(" ", FindAll<TextBlock>((DependencyObject)e.Header).Select(TextOf))).ToList();
+                            Check(folds.Count > 0 && names[0].Contains(FactTopics.Existing, StringComparison.Ordinal) && folds[0].IsExpanded,
+                                  $"03r: New building beside facts only existing work has: their topic first and open ({string.Join(" | ", names)})");
+                            var notes = folds.Count == 0 ? [] : FindAll<TextBlock>(folds[0]).Where(t => t.IsVisible && Equals(t.Tag, MoreFactsStep.MoreNoteLineTag)).Select(TextOf).ToList();
+                            Check(notes.Count == 2 && notes.All(n => n.StartsWith("Only existing building work has this", StringComparison.Ordinal)),
+                                  $"03r: the method and the change of occupancy each say why they block the check ({string.Join(" | ", notes)})");
+                            if (folds.Count > 0)
+                            {
+                                var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                                scroll.ScrollToVerticalOffset(folds[0].TranslatePoint(new Point(0, 0), form).Y - 8);
+                            }
+                        });
                     }
                     // GOD-55 and GOD-80 (GOD-126 PR 3): one menu style. Existing work with a change of occupancy: the
                     // method a dropdown (its list open: it scrolls inside, the answer marked), the groups before the change
@@ -503,11 +536,16 @@ internal static class Program
                             bool HiddenSaid() => card is not null && FindAll<TextBlock>(card).Any(t => t.IsVisible && TextOf(t) == FactTopics.UseHiddenWords);
                             var search = FindAll<TextBox>(form).Single(b => Equals(b.Tag, MoreFactsStep.SearchTag));
                             var before = UseShown();
-                            search.Text = "glazing";
-                            Settle(p.View);
+                            // typed, then Enter: the search applies at once (GOD-53: else 120 ms after typing pauses)
+                            void Search(string words)
+                            {
+                                search.Text = words;
+                                search.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(search)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+                                Settle(p.View);
+                            }
+                            Search("glazing");
                             var searching = (UseShown(), HiddenSaid());
-                            search.Text = "";
-                            Settle(p.View);
+                            Search("");
                             Check(before && searching == (false, true) && UseShown() && !HiddenSaid(),
                                   $"03g: Use what the model shows hides while a search hides lines (shown {before}, searching {searching})");
                             scrollTo(p, card);
@@ -1291,6 +1329,22 @@ internal static class Program
                                     var tags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
                                     Check(tags == list.Boxes.Count(b => b.Pending), $"05i: each suggestion says so ({tags})");
                                     Check(PickLists.Writes(useLine, whyDraft).Count == 0, "05i: nothing shown is written by Save, a suggestion included");
+                                    // GOD-208: a room's closed menu never changes on a key or a move (as Shift+Down or the wheel
+                                    // make): Down opens it, a move is put back, nothing written
+                                    if (menus.FirstOrDefault() is { } roomMenu)
+                                    {
+                                        var was = roomMenu.SelectedIndex;
+                                        roomMenu.SelectedIndex = (was + 1) % roomMenu.Items.Count;
+                                        Settle(p.View);
+                                        Check(roomMenu.SelectedIndex == was && PickLists.Writes(useLine, whyDraft).Count == 0,
+                                              $"05i: a room's menu moved while closed is put back, nothing written (GOD-208; selected {roomMenu.SelectedIndex}, was {was})");
+                                        roomMenu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(roomMenu)!, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                        roomMenu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(roomMenu)!, 0, Key.Down) { RoutedEvent = Keyboard.KeyDownEvent });
+                                        Settle(p.View);
+                                        Check(roomMenu.IsDropDownOpen && roomMenu.SelectedIndex == was, "05i: Down on a room's closed menu opens its list, the room's word kept (GOD-208)");
+                                        roomMenu.IsDropDownOpen = false;
+                                        Settle(p.View);
+                                    }
                                     // GOD-79: named by what reads it, and its line says so (never read as Room function asked again)
                                     var words = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                     Check(words.Contains(PickLists.RoomUseAsk) && !words.Contains(PickLists.RoomFunctionAsk)
@@ -1717,6 +1771,87 @@ internal static class Program
                             Check(whys.Contains(SleepingRooms.YesByYou) && whys.Contains(SleepingRooms.NoByYou), "05b: the architect's own answers say so");
                             var nos = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag));
                             Check(nos == 1, $"05b: the den, unticked by the architect, shows No; the office, ticked over its saved No, none ({nos})");
+                        });
+                    }
+                    // GOD-221: a bedroom whose facade wall isn't Room Bounding (not enclosed), and one only in a schedule: step 3
+                    // lists them first on a card of their own (never done, never a pass), its page names each with its level and
+                    // what to do, and the Sleeping rooms page says they aren't listed there (before: they vanished)
+                    {
+                        var twoStorey = God6Data.RoomsModel();
+                        var open = twoStorey with
+                        {
+                            Marked = [.. twoStorey.Marked.Select(e => e.UniqueId == "bed2" ? e with { Placement = RoomPlacement.NotEnclosed } : e),
+                                      new MarkedElement { UniqueId = "guest", BuiltInCategory = Marks.Rooms, Name = "Guest bedroom", Number = "206",
+                                                          LevelName = "Level 2", Placement = RoomPlacement.Unplaced, Instance = new Dictionary<Guid, MarkValue>() }],
+                        };
+                        var seen = new SetupDraft();
+                        seen.SeeRooms(SleepingRooms.Rows(open, seen));
+                        var screen = SetupScreen.Build(open, [], real, seen);
+                        Step(make(theme, []), "05u_setup_rooms_not_read_cards_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var cards = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ReviewTag)).ToList();
+                            var first = cards.Select(c => string.Join(" | ", FindAll<TextBlock>(c).Select(TextOf))).FirstOrDefault();
+                            Check(cards.Count > 1 && FindAll<TextBlock>(cards[0]).Any(t => TextOf(t) == RoomsNotRead.Name),
+                                  $"05u: the rooms Gordium can't read are step 3's first card ({first})");
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("2 rooms to review · 1 not enclosed · 1 not placed"), "05u: the card counts them to review, by why");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.SetTag)
+                                                                   && FindAll<TextBlock>(b).Any(t => TextOf(t) == RoomsNotRead.Name)),
+                                  "05u: never under ALL SET");
+                        });
+                        Step(make(theme, []), "05v_setup_rooms_not_read_page_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsNotRead.Key)]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("BR 2 (202) · Level 2") && said.Contains(RoomsNotRead.Line(RoomPlacement.NotEnclosed))
+                                  && said.Contains("Guest bedroom (206) · Level 2") && said.Contains(RoomsNotRead.Line(RoomPlacement.Unplaced)),
+                                  $"05v: each room by its name and level, with what to do ({string.Join(" | ", said)})");
+                            Check(FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string) == RoomsStep.ShowInModel),
+                                  "05v: Show in model in the foot");
+                            Check(!said.Any(t => t.Contains("All answered", StringComparison.Ordinal) || t.Contains("check by hand", StringComparison.OrdinalIgnoreCase)),
+                                  "05v: never \"All answered\", never \"check by hand\"");
+                        });
+                        // GOD-236: Show in model on that page, its line drawn as Revit's answer gives it (the selection, the tags
+                        // and the zoom are Revit's: a live check); here, the button's wiring and the line it says
+                        Step(make(theme, []), "05y_setup_rooms_not_read_shown_house", 900, dark, p =>
+                        {
+                            p.ShowsRooms = new RoomsShown(1, 1, 1, "Level 2", true, true, false, true);
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsNotRead.Key)], null, live: true);
+                            Settle(p.View);
+                            var show = FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && (b.Content as string) == RoomsStep.ShowInModel);
+                            show?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, show));
+                            Settle(p.View);
+                            var line = RoomsNotRead.ShownLine(p.ShowsRooms, 1);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == line),
+                                  $"05y: Show in model says it is zoomed to and its tag shows where it is ({line})");
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check by hand", StringComparison.OrdinalIgnoreCase)),
+                                  "05y: never \"check by hand\" on the page");
+                        });
+                        Step(make(theme, []), "05w_setup_sleeping_rooms_not_read_note_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
+                            Settle(p.View);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.NotReadNoteTag) && TextOf(t) == RoomsNotRead.SleepingNote(2)),
+                                  "05w: the Sleeping rooms page says 2 rooms aren't listed, and why");
+                        });
+                        // every room one Gordium can't read: the Sleeping rooms page says so, never "No rooms are drawn yet"
+                        var allOpen = open with { Marked = [.. open.Marked.Select(e => e with { Placement = RoomPlacement.NotEnclosed })] };
+                        var noneSeen = new SetupDraft();
+                        var noneRead = SetupScreen.Build(allOpen, [], real, noneSeen);
+                        Step(make(theme, []), "05x_setup_sleeping_rooms_none_read_house", 700, dark, p =>
+                        {
+                            p.Setup(title, noneRead, noneSeen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.NotReadNoteTag)
+                                                                     && TextOf(t) == RoomsNotRead.SleepingNote(noneRead.RoomsNotRead.Count))
+                                  && !said.Any(t => t.StartsWith("No rooms are drawn yet", StringComparison.Ordinal) || t == "All answered")
+                                  && said.Contains(RoomsNotRead.NothingToAnswer)
+                                  && !FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string) == "Done"),
+                                  $"05x: every room unreadable: the note, never \"No rooms are drawn yet\", \"All answered\" or Done ({string.Join(" | ", said)})");
                         });
                     }
                     // the code books (GOD-21): each book Gordium checks ticked from the facts with its reason, the books in force
@@ -2289,7 +2424,9 @@ internal static class Program
                         var codes = God6.Made.Value.Options?.Codes;
                         var line = CodeBookRows.CoverageLine([.. (model.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], codes,
                                                              [.. (model.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))],
-                                                             CodeBookRun.DownOf(answer));
+                                                             CodeBookRun.DownOf(answer),
+                                                             // what of each book the check covered, as CheckProject says it (GOD-121)
+                                                             model.Views is { } covered ? CalmPane.ScopeLine(covered) : null);
                         Step(make(theme, []), scene, 900, dark, p =>
                         {
                             p.Show(title, when, model, Labels(answer), coverage: line);
@@ -2298,21 +2435,103 @@ internal static class Program
                             Console.WriteLine($"{scene}: {string.Join(" | ", shown)}");
                             var said = string.Join(" ", shown);
                             Check(line is not null && said.Contains(line, StringComparison.Ordinal), $"{scene}: the coverage line shown under the verdict ({said})");
+                            // GOD-121: what of each book Gordium checks, from the check's own tree, then the books not checked
+                            const string Scope = "Gordium checks rules from ";
                             if (waiting.Length == 0)
-                                Check(said.StartsWith("Checked: ", StringComparison.Ordinal) && said.Contains("(egress)", StringComparison.Ordinal)
-                                      && !said.Contains("didn't run", StringComparison.Ordinal), $"{scene}: egress ran, so it is Checked ({said})");
+                                Check(said.StartsWith(Scope, StringComparison.Ordinal) && said.Contains("Building Code chapters", StringComparison.Ordinal)
+                                      && !said.Contains("didn't run", StringComparison.Ordinal), $"{scene}: egress ran, so its chapters are said checked ({said})");
                             else
                             {
-                                // what is said Checked: the part before "Not checked:" (none when every book is down)
-                                var ran = said.StartsWith("Checked: ", StringComparison.Ordinal) ? said.Split(" · Not checked: ")[0] : "";
-                                // zoning ran in every scene: the line starts at Checked (never passes on an empty part)
-                                Check(ran.StartsWith("Checked: ", StringComparison.Ordinal) && ran.Contains("Zoning", StringComparison.Ordinal)
-                                      && said.Contains(" · Not checked: ", StringComparison.Ordinal) && !ran.Contains("Building Code", StringComparison.Ordinal) && !ran.Contains("Residential Code", StringComparison.Ordinal)
+                                // what is said checked: the part before "Not checked:"
+                                var ran = said.Split(" Not checked: ")[0];
+                                // zoning ran in every scene: its articles said; a law waiting never said checked
+                                Check(ran.StartsWith(Scope, StringComparison.Ordinal) && ran.Contains("Zoning", StringComparison.Ordinal)
+                                      && said.Contains(" Not checked: ", StringComparison.Ordinal) && !ran.Contains("Building Code", StringComparison.Ordinal) && !ran.Contains("Residential Code", StringComparison.Ordinal)
                                       // each waiting book said once, after Not checked, with why
-                                      && Regex.Matches(said.Split(" · Not checked: ")[^1], "didn't run: no rooms drawn yet").Count == waiting.Length,
-                                      $"{scene}: a law waiting on the rooms is never said Checked, but not checked with why ({said})");
+                                      && Regex.Matches(said.Split(" Not checked: ")[^1], "didn't run: no rooms drawn yet").Count == waiting.Length,
+                                      $"{scene}: a law waiting on the rooms is never said checked, but not checked with why ({said})");
                             }
                         });
+                    }
+                    // PR #653: a law whose rules weren't used says what to do in that line, not "its rules couldn't be
+                    // used" (Gordium's files changed after it started; its rules being re-validated)
+                    foreach (var (scene, down) in new (string, string)[]
+                             {
+                                 ("46d_coverage_restart_apartment", "Gordium's files changed after it started; close and reopen Revit or Rhino to check with them"),
+                                 ("46e_coverage_revalidating_apartment", "its rules are being re-validated; run the check again in a few minutes"),
+                             })
+                    {
+                        var answer = LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), [BuildingCode], down);
+                        var model = ResultRows.Build(answer, "New Construction", [], null);
+                        var codes = God6.Made.Value.Options?.Codes;
+                        var line = CodeBookRows.CoverageLine([.. (model.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], codes,
+                                                             [.. (model.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))],
+                                                             CodeBookRun.DownOf(answer));
+                        Step(make(theme, []), scene, 900, dark, p =>
+                        {
+                            p.Show(title, when, model, Labels(answer), coverage: line);
+                            Settle(p.View);
+                            var said = string.Join(" ", FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, "pane.coverage")).Select(TextOf));
+                            Console.WriteLine($"{scene}: {said}");
+                            Check(said.Contains($"(egress didn't run: {down})", StringComparison.Ordinal)
+                                  && !said.Contains(CodeBookRun.RulesNotUsed, StringComparison.Ordinal),
+                                  $"{scene}: the line under the verdict says what to do ({said})");
+                        });
+                        // GOD-213 (#657's live check: "– Hidden  gov.ny.building.2025.pdf: not checked"): under a filter,
+                        // the book whose law didn't run is one "Not checked" line saying why, by its own name, never "Hidden"
+                        Step(make(theme, []), scene.Replace("_apartment", "_filtered_apartment", StringComparison.Ordinal), 900, dark, p =>
+                        {
+                            p.Show(title, when, model, Labels(answer), coverage: line);
+                            Settle(p.View);
+                            if (!p.IsOpen(PaneTree.FilterKey(PaneFilter.Pass)))
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.Pass));
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var bc = list.Items.OfType<HiddenBookItem>().Where(h => h.Entry.LawDown).ToList();
+                            var chips = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Console.WriteLine($"{scene} filtered: {string.Join(" | ", bc.Select(h => h.Entry.Words))}");
+                            Check(bc.Count == 1 && bc[0].Entry.Book == "BCNYS" && bc[0].Entry.Words == $"BCNYS: not checked · {down}",
+                                  $"{scene} filtered: the down book's one line says it isn't checked and why ({string.Join(" | ", bc.Select(h => h.Entry.Words))})");
+                            Check(chips.Contains(PaneTree.NotCheckedMark + " " + FailLetter.NotCheckedChip) && chips.Contains($"BCNYS · {down}")
+                                  && !chips.Any(c => c.Contains(".pdf", StringComparison.Ordinal)),
+                                  $"{scene} filtered: its chip says Not checked, and no book is named by its file");
+                        });
+                    }
+                    // GOD-222: Check again while the Building Code's rules are re-validated, then once they ran again: the line
+                    // under the header (and What changed) names the law and why, never "907 rules left the check" nor, the
+                    // check after, "907 rules changed" (no rule changed: the law was held for a few minutes)
+                    {
+                        var heldAnswer = LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), [BuildingCode],
+                                                     "its rules are being re-validated, run the check again in a few minutes");
+                        var held = ResultRows.Build(heldAnswer, "New Construction", [], null);
+                        var ran = ResultRows.Build(apartment, "New Construction", [], null);
+                        foreach (var (scene, before, beforeLabels, after, afterLabels, says) in new[]
+                                 {
+                                     ("46f_law_not_run_status_apartment", ran, Labels(apartment), held, Labels(heldAnswer),
+                                      "Egress (NY State Building Code 2025) didn't run: its rules are being re-validated, run the check again in a few minutes"),
+                                     ("46g_law_ran_again_status_apartment", held, Labels(heldAnswer), ran, Labels(apartment),
+                                      // counted from the answer's own items, apart from the pane's reading of them: its rules
+                                      // (each once) and its other results (no rule)
+                                      $"Egress (NY State Building Code 2025) ran this time but not last time, so its {LawCounts(apartment, heldAnswer).Rules} rules and "
+                                      + $"{LawCounts(apartment, heldAnswer).Others} other results aren't compared with the last check"),
+                                 })
+                            Step(make(theme, []), scene, 900, dark, p =>
+                            {
+                                p.Show(title, when, before, beforeLabels, key: "doc-a");
+                                p.Click();
+                                p.Progress(CheckStage.Reading, when.AddMinutes(9), "doc-a");
+                                p.Progress(CheckStage.Checking, when.AddMinutes(9));
+                                p.Show(title, when.AddMinutes(9), after, afterLabels, key: "doc-a");
+                                Settle(p.View);
+                                var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                var line = shown.Where(t => t.StartsWith("Check done", StringComparison.Ordinal)).ToList();
+                                Console.WriteLine($"{scene}: {string.Join(" | ", line)}");
+                                Check(line.Count == 1 && line[0].Contains(says, StringComparison.Ordinal)
+                                      && !Regex.IsMatch(line[0], @"\d+ rules? (left the check|changed)"),
+                                      $"{scene}: the line under the header says the law didn't run, or ran again, by name ({string.Join(" | ", line)})");
+                                Check(!shown.Any(t => Regex.IsMatch(t, @"\d{3,} (rules?|rows?) (left the check|changed)")),
+                                      $"{scene}: no count of the held law's rules said left or changed anywhere");
+                            });
                     }
                     // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
                     // review, and the pane asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared
@@ -2393,6 +2612,44 @@ internal static class Program
                                       $"16u: Confirm the 4 readings on a room-use result's page in the calm pane ({confirm.Count} shown)");
                             });
                         }
+                    }
+                    // GOD-223: the "no ramps" tick held back by the add-in (16h) and refused by the checker (16i): the ramp
+                    // result's page, whose reason says the statement isn't used and why (make_apartment_answer.py
+                    // four_unit_ramp_held four_unit_ramp_refused; CI makes them). The words are the worker's: the step
+                    // checks the page is the ramp result's and shows its reason as the worker sent it
+                    foreach (var (name, step) in new[] { ("four_unit_ramp_held", "16h_ramp_tick_held_back_detail_apartment"),
+                                                         ("four_unit_ramp_refused", "16i_ramp_tick_refused_detail_apartment") })
+                    {
+                        var rampPath = Path.Combine(answers, $"{name}_check_answer.json");
+                        if (!File.Exists(rampPath))
+                        {
+                            var none = $"no {name} answer, so render {step[..3]} is left out (make it from the repository folder: " +
+                                       $"python apps/revit_addin/tools/evals/make_apartment_answer.py {name})";
+                            if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                                Check(false, none);
+                            else
+                                Console.WriteLine(none);
+                            continue;
+                        }
+                        var rampAnswer = Load(rampPath);
+                        var rampRows = ResultRows.Build(rampAnswer, "New Construction", [], null);
+                        var rampRow = rampRows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Id == "egress.general.bc_1012_2_slope");
+                        Check(rampRow is not null && rampRow.Verdict == Verdict.NeedsReview,
+                              $"{step[..3]}: the ramp slope result (BCNYS 1012.2) is there, in review");
+                        // what the scene is for: the row says why the tick isn't used (held: "isn't used: <why>"; refused: "the tick
+                        // can't be read (<why>)"), both after the tick quoted whole; a revert leaves it out
+                        Check(rampRow is null || (rampRow.Reason ?? "").Contains("Gordium: This house has no ramps\" is ticked, but", StringComparison.Ordinal),
+                              $"{step[..3]}: the ramp slope result says the \"no ramps\" tick isn't used ({rampRow?.Reason})");
+                        if (rampRow is null)
+                            continue;
+                        Step(make(theme, []), step, 900, dark, p =>
+                        {
+                            p.Show(title, when, rampRows, Labels(rampAnswer));
+                            p.OpenResult(rampRow.Id);
+                            Settle(p.View);
+                            Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag)),
+                                  $"{step[..3]}: the ramp result's page is open");
+                        });
                     }
                     // GOD-7 (Ben, 2026-12-07): no phase and no pick that turns a topic off; the phase-filtered renders
                     // (13c-13f, the first-check card 13g-13q, 13k-13l, 02h-02i) are gone with them
@@ -3086,7 +3343,20 @@ internal static class Program
                             "WorkerTimeoutException: The Gordium checker said nothing for 60 s while answering check_site (logged to C:\\x\\results.jsonl)") with { Project = "Four-unit apartment" }),
                         ("24_error_read", CheckFailures.ReadFailed("Nothing was checked: InvalidOperationException: boom (logged to C:\\x\\results.jsonl)") with { Project = "Four-unit apartment" }),
                         ("25_error_closed", CheckFailures.Closed()),
+                        // GOD-227: the project closed after its check finished: never "before the check finished", nor "Nothing was checked"
+                        ("25b_error_closed_after_check", CheckFailures.OnClose(checking: false, results: true)),
+                        ("25c_error_closed_no_results", CheckFailures.OnClose(checking: false, results: false)),
                         ("26_error_unreadable", CheckFailures.Of(new WorkerProtocolException("p"), "WorkerProtocolException: result.view.groups is null") with { Project = "Four-unit apartment" }),
+                        // PR #653: zoning's rules unused until a restart, or while they are re-validated (the worker's words)
+                        ("26b_error_zoning_restart", CheckFailures.Of(new WorkerRefusedException("check_site",
+                            "Gordium's files changed after it started: close and reopen Revit (or Rhino) to check with them. The zoning rules "
+                            + "(regulations\\jurisdictions\\new_york\\ithaca_city\\5_zoning_rules\\R-1b.yaml) weren't used "
+                            + "(packages/model_measurement/model_measurement/plugin_measuring.py)", null), "WorkerRefusedException") with { Project = "Four-unit apartment" }),
+                        ("26c_error_zoning_revalidating", CheckFailures.Of(new WorkerRefusedException("check_site",
+                            "Rules being re-validated: the zoning rules (regulations\\jurisdictions\\new_york\\ithaca_city\\5_zoning_rules\\R-1b.yaml) "
+                            + "are validated before they are used, and Gordium is validating them again now. Run the check again in a few minutes: "
+                            + "no certificate at regulations/jurisdictions/new_york/ithaca_city/7_published_rulebooks/R-1b.published.json", null),
+                            "WorkerRefusedException") with { Project = "Four-unit apartment" }),
                     };
                     foreach (var (name, failure) in failures)
                         Step(make(theme, []), name, 430, dark, p =>
@@ -3101,6 +3371,16 @@ internal static class Program
                             // the design pass, screen 15: the header keeps the failed check's project name (a closed one: none)
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.HeaderTitle(failure.Project)),
                                   $"{name}: the header says {PaneWords.HeaderTitle(failure.Project)}");
+                            if (name == "25c_error_closed_no_results")
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("before the check finished", StringComparison.Ordinal)
+                                                                                           || TextOf(t).Contains("results were for", StringComparison.Ordinal)))
+                                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFailures.ClosedNothing),
+                                      "25c: closed with no results: never \"before the check finished\" or \"these results\"");
+                            if (name == "25b_error_closed_after_check")
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("before the check finished", StringComparison.Ordinal)
+                                                                                           || TextOf(t).StartsWith("Nothing was checked", StringComparison.Ordinal)))
+                                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFailures.ClosedResults),
+                                      "25b: closed after its check: never \"before the check finished\" or \"Nothing was checked\"");
                             if (name == "23_error_timeout")
                                 Check(failure.Title == "The check took too long" && failure.Action == FailureAction.TryAgainWithMoreTime, "23: the check's own time-out, with more time");
                             // the redesign's "Errors and empty states": the grey stopped icon, never the "?" of needs
@@ -3110,7 +3390,9 @@ internal static class Program
                                   $"{name}: the stopped icon, never needs review's ({string.Join(", ", glyphs)})");
                             var lines = card.Children.OfType<TextBlock>().Where(t => t.IsVisible).ToList();
                             Check(lines.Count >= 3 && TextOf(lines[0]) == failure.Title && Equals(lines[1].Tag, ResultsView.SafetyTag)
-                                  && TextOf(lines[1]).StartsWith("Nothing was checked, so nothing here passes or fails.", StringComparison.Ordinal)
+                                  // a card with its own safety line (GOD-227: a project closed after its check) says it, never "Nothing was checked"
+                                  && (failure.SafetyLine is { } own ? TextOf(lines[1]) == own
+                                      : TextOf(lines[1]).StartsWith("Nothing was checked, so nothing here passes or fails.", StringComparison.Ordinal))
                                   && lines[1].FontWeight == FontWeights.SemiBold && TextOf(lines[2]) == failure.Words,
                                   $"{name}: title, the safety line in bold, then the cause");
                             var primaries = FindAll<Button>(card).Count(b => b.IsVisible && b.Style == p.View.TryFindResource("button.primary"));
@@ -3127,7 +3409,43 @@ internal static class Program
                               "27: counts in the past tense");
                         NoComplies(p.View, "27 stale slim");
                         OutOfDate(p.View, "27 stale slim");
+                        // its hover never says Details has the same counts (Details says the past split: round 4, F7)
+                        var staleLine = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, ResultsView.VerdictLineTag));
+                        var staleTip = staleLine?.ToolTip as string;
+                        Check(staleLine is not null && (staleTip is null || (TextOf(staleLine).Contains("Before the model changed: ", StringComparison.Ordinal)
+                                                                             ? staleTip == CalmPane.VerdictMean : staleTip != CalmPane.VerdictMean))
+                              && staleTip?.Contains("Details", StringComparison.Ordinal) != true,
+                              $"27: the stale verdict line's hover says the counts only where it has them, never Details ({staleTip ?? "none"})");
                     });
+                    // the live eval of #592 (2026-12-25): out of date with zoning not checked, Details' count line named it
+                    // "1 wasn't checked yet" beside the verdict line's "Zoning: not checked": now both say it by name
+                    {
+                        var zoningOff = ResultRows.Build(LoadZoningOff(Path.Combine(answers, "four_unit_apartment_check_answer.json")),
+                                                        "New Construction", [], null);
+                        Step(make(theme, []), "27z_stale_zoning_not_checked_apartment", 740, dark, p =>
+                        {
+                            p.Show(title, when, zoningOff, Labels(apartment), questions);
+                            p.Stale();
+                            Settle(p.View);
+                            p.Toggle(CalmPane.DetailsKey);                   // Details opened: its count line
+                            Settle(p.View);
+                            ScrollToItem(p.View, i => i is DetailsTopItem);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var past = said.Where(t => t.Contains("needed review", StringComparison.Ordinal)).ToList();
+                            static bool BeforeSettled(string t) => t.IndexOf(ZoningSwitch.NotChecked, StringComparison.Ordinal) is var b and >= 0
+                                && (t.IndexOf("complied", StringComparison.Ordinal) is var c && (c < 0 || b < c))
+                                && (t.IndexOf("didn't apply", StringComparison.Ordinal) is var d && (d < 0 || b < d));
+                            Check(past.Count > 0 && past.All(t => BeforeSettled(t) && !t.Contains("wasn't checked yet", StringComparison.Ordinal)),
+                                  $"27z: out of date, the past counts name zoning not checked, never \"1 wasn't checked yet\" ({string.Join(" | ", past)})");
+                            // and the book's own line under the count line says why, never a count of "1 rule" (as
+                            // ResultViews.CodeTree says a whole book not checked)
+                            var bookLines = said.Where(t => t.Contains("Gordium doesn't check zoning for now", StringComparison.Ordinal)).ToList();
+                            Check(bookLines.Count > 0 && !said.Any(t => t.StartsWith("City of Ithaca", StringComparison.Ordinal)
+                                                                          && System.Text.RegularExpressions.Regex.IsMatch(t, @"\b1 rule\b|not checked yet ·")),
+                                  $"27z: the zoning book's line says why it wasn't checked, never \"1 rule\" ({string.Join(" | ", said.Where(t => t.StartsWith("City of Ithaca", StringComparison.Ordinal)))})");
+                        });
+                    }
                     // GOD-12 item 5: scrolled to the list's end, the strip pinned under the header still says the model changed
                     Step(make(theme, []), "27b_stale_scrolled_apartment", 430, dark, p =>
                     {
@@ -3402,10 +3720,9 @@ internal static class Program
                             Settle(p.View);
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.NeedsInput)), $"40d {tag}: the click chooses Needs input");
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            var fixJobs = PaneJobs.Of(views);
                             var shown = Results(list).ToList();
-                            Check(shown.All(r => r.Status == RowStatus.Fail || fixJobs.AsksAny(r.Id, PaneJobs.NeedsInput)),
-                                  $"40d {tag}: only results asking something to put in the model, and fails, shown ({shown.Count})");
+                            Check(shown.All(r => Listed(views, PaneFilter.NeedsInput, r.Id, r.Status)),
+                                  $"40d {tag}: only the places of rules needing input, and fails, shown ({shown.Count})");
                             // pressed again, it lets go: everything shown
                             var again = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "needsinput"));
                             again.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, again));
@@ -3550,12 +3867,11 @@ internal static class Program
                                     Settle(p.View);
                                     list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 }
-                                var review = PaneJobs.Of(views);
                                 var shown = Results(list).ToList();
                                 Check(shown.Any(r => r.Status == RowStatus.ByHand && views.Work.ByHandPlaces.Values.Any(ps => ps.Any(x => x.Id == r.Id))),
                                       $"40l {tag}: a rule to check by hand listed under Architect review");
-                                Check(shown.All(r => r.Status == RowStatus.Fail || review.Asks(r.Id, Job.Review)),
-                                      $"40l {tag}: only results for architect review, and fails, shown ({shown.Count})");
+                                Check(shown.All(r => Listed(views, PaneFilter.Review, r.Id, r.Status)),
+                                      $"40l {tag}: only the places of rules for architect review, and fails, shown ({shown.Count})");
                                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check against the code's words", StringComparison.Ordinal)),
                                       $"40l {tag}: no section at the foot");
                                 var rowWords = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && TextOf(t).EndsWith(PaneTree.ReviewWord, StringComparison.Ordinal)).ToList();
@@ -3586,6 +3902,43 @@ internal static class Program
                                     Settle(p.View);
                                 }
                             });
+                        // GOD-215: an escape window's area well rows standing on Gordium's reading of its room's floor (the
+                        // twelve-unit's casements, no maker's clear opening confirmed): the tree opened down to the first,
+                        // its card saying the reading and the mark that settles it
+                        static bool OnFloor(string? why) => why is not null && why.Contains("isn't below grade", StringComparison.Ordinal);
+                        static bool Holds(CodeNode n) => n.Rows.Any(r => OnFloor(r.Reason)) || n.Children.Any(Holds);
+                        // required on the twelve-unit (its casements give no maker's clear opening): never quietly skipped
+                        if (tag == "twelve_unit" || views.Code.Any(n => Holds(n)))
+                            Step(make(theme, []), $"40w_area_well_reading_{tag}", 900, dark, p =>
+                            {
+                                Check(views.Code.Any(n => Holds(n)), $"40w {tag}: an escape window's area well row stands on the floor reading");
+                                p.Show(title, when, rows, labels);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));          // the whole tree, as All shows it
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                bool Shown(ListBox l) => l.Items.OfType<RowItem>().Any(r => OnFloor(r.Row.Row.Reason))
+                                                         || l.Items.OfType<IssueGroupItem>().Any(g => g.Entry.Open && g.Entry.Group.Rows.Any(r => OnFloor(r.Reason)));
+                                var opened = new List<string>();
+                                for (var i = 0; i < 60 && !Shown(list); i++)
+                                {
+                                    var group = list.Items.OfType<IssueGroupItem>().FirstOrDefault(g => !g.Entry.Open && g.Entry.Group.Rows.Any(r => OnFloor(r.Reason)));
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(x => x.Entry.CanOpen && !x.Entry.Open && Holds(x.Entry.Node));
+                                    // a rule's line, its places folded under it (many escape windows, one rule)
+                                    var line = list.Items.OfType<RuleLineItem>().FirstOrDefault(l => !l.Entry.Open && l.Entry.Places.Any(r => OnFloor(r.Reason)));
+                                    var key = group?.Entry.Key ?? line?.Entry.Key ?? shut?.Entry.Key;
+                                    if (key is null)
+                                        break;
+                                    opened.Add(line?.Entry.Name ?? shut?.Entry.Node.Title ?? key);
+                                    p.Toggle(key);
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                }
+                                Check(Shown(list), $"40w {tag}: an escape window's area well row on the floor reading is shown (opened {string.Join(" > ", opened)}; {list.Items.Count} lines: {string.Join(", ", list.Items.Cast<object>().Select(x => x.GetType().Name).Distinct())})");
+                                ScrollToItem(p.View, x => x is RowItem r && OnFloor(r.Row.Row.Reason)
+                                                          || x is IssueGroupItem g && g.Entry.Group.Rows.Any(r => OnFloor(r.Reason)));
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Gordium: Below", StringComparison.Ordinal)),
+                                      $"40w {tag}: its card names the mark that settles it (Gordium: Below grade)");
+                            });
                         // GOD-20 (Gordium's default, 2026-12-19): under Architect review each law section's rules to
                         // check by hand have one "I checked the by-hand rules here"; clicked, every open place of exactly its rules
                         // is ticked (each row still Architect review, never a pass), and no count moves (GOD-30)
@@ -3610,7 +3963,8 @@ internal static class Program
                                 if (item is null)
                                     return;
                                 var section = item.Entry.Section;
-                                var before = PaneJobs.Of(views).Counts;
+                                // every filter's count, in rules (GOD-121)
+                                var before = string.Join(" | ", PaneTree.Filters.Select(f => PaneTree.FilterCount(f, PaneTree.Buttons(views.Work))));
                                 var passBefore = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pt } ? TextOf(pt) : "";
                                 list.ScrollIntoView(item);
@@ -3634,24 +3988,23 @@ internal static class Program
                                 Check(again is { Entry.Done: true }, $"40m {tag}: the section's box ticked");
                                 var ticks = HandChecks.None.WithAll(section.Places, true);
                                 Check(HandChecks.DoneRules(views.Work, ticks).SetEquals(section.Rules), $"40m {tag}: exactly its {section.Rules.Count} rules done");
-                                var after = PaneJobs.Of(views, ticks).Counts;
+                                var after = string.Join(" | ", PaneTree.Filters.Select(f => PaneTree.FilterCount(f, PaneTree.Buttons(views.Work, HandChecks.DoneRules(views.Work, ticks)))));
                                 // GOD-30 (the pane design pass): a Reviewed tick never changes a count, a section's included
                                 Check(after == before, $"40m {tag}: no count moves ({before} -> {after})");
                                 // the pane's own line after the click says it (never only the model recounted): the whole line
-                                // PaneJobs.Line says with the counts from before the tick and its rules reviewed, its words
-                                // taken from the code (never typed here). Read off the verdict box by its tag, the list
-                                // scrolled back to its top first (on CI the deep section's scroll left the top unrealised)
+                                // CalmPane.CountLine says with its rules reviewed, its words taken from the code (never typed
+                                // here). Read off the verdict box by its tag, the list scrolled back to its top first (on CI
+                                // the deep section's scroll left the top unrealised)
                                 list.ScrollIntoView(list.Items[0]);
                                 Settle(p.View);
-                                var lineSaid = PaneJobs.Line(views.Work, before, section.Rules.Count);
+                                var lineSaid = CalmPane.CountLine(views.Work, section.Rules.Count);
                                 var verdictBox = FindAll<StackPanel>(p.View).FirstOrDefault(b => Equals(b.Tag, ResultsView.VerdictTag));
                                 var shown = verdictBox is null ? "" : string.Join(" | ", FindAll<TextBlock>(verdictBox).Select(TextOf));
-                                // and its "N to do" is still the two job buttons added, from before the tick (GOD-28: the
-                                // counts add up on screen; GOD-30: the section's rules said reviewed beside it)
+                                // and its Architect review count is still the button's, from before the tick (GOD-121: one
+                                // count per filter; GOD-30: the section's rules said reviewed beside it)
                                 Check(shown.Contains(lineSaid, StringComparison.Ordinal)
-                                      && (before.ToDo == 0 || lineSaid.Contains($"{before.ToDo} to do", StringComparison.Ordinal))
-                                      && lineSaid.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} reviewed by you", StringComparison.Ordinal),
-                                      $"40m {tag}: the line still says {before.ToDo} to do, its rules reviewed beside them ({lineSaid} / {shown})");
+                                      && lineSaid.Contains($"{views.Work.ByHand.Count} for architect review ({section.Rules.Count} reviewed by you)", StringComparison.Ordinal),
+                                      $"40m {tag}: the line still says {views.Work.ByHand.Count} for architect review, its rules reviewed beside them ({lineSaid} / {shown})");
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 // its rows still Architect review, each "Reviewed by you · still open" (GOD-30 review rounds 2
                                 // and 3: read off what the pane drew, every place of the section, never an empty list): its
@@ -3793,11 +4146,18 @@ internal static class Program
                                 Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
                                 // the line under the verdict says the rules done (GOD-20: the fold at the foot that said them is gone)
-                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules reviewed by you", StringComparison.Ordinal)),
+                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("(2 reviewed by you)", StringComparison.Ordinal)),
                                       $"40g {tag}: the line says the 2 rules reviewed by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
+                                // the section line holding the ticked rules brought into view first (a banner above the
+                                // verdict, GOD-122, moves it down past the realised rows)
+                                if (list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.Counts is { Done: > 0 }) is { } doneLine)
+                                {
+                                    list.ScrollIntoView(doneLine);
+                                    Settle(p.View);
+                                }
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(" reviewed", StringComparison.Ordinal) && !TextOf(t).Contains("left", StringComparison.Ordinal)
                                                                          && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
                                       $"40g {tag}: a section's counts say its rules, those reviewed beside them (GOD-30: never \"left\")");
@@ -3871,13 +4231,11 @@ internal static class Program
                                 var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(t => t.IsVisible && Equals(t.Tag, name))
                                     .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
                                 var st = PaneTree.ColourOf(f)!.Value;
-                                // a job's button shows the results asking it, and every fail (plan A4, safety rule 2)
-                                if (PaneTree.JobsOf(f) is { } job)
+                                // a filter shows its own rules' places, and every fail (GOD-121, safety rule 2)
                                 {
-                                    var tasks = PaneJobs.Of(views);
                                     var shownRows = Results(FindAll<ListBox>(p.View).First(l => l.IsVisible)).ToList();
-                                    Check(shownRows.All(r => r.Status == RowStatus.Fail || tasks.AsksAny(r.Id, job)),
-                                          $"40f {tag}: under {f} only results asking it, and fails ({shownRows.Count} rows)");
+                                    Check(shownRows.All(r => Listed(views, f, r.Id, r.Status)),
+                                          $"40f {tag}: under {f} only its rules' places, and fails ({shownRows.Count} rows)");
                                 }
                                 // at its edge too (x=1, in the face's border): filled to its edge, never a frame of the chosen style around it
                                 Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got)
@@ -4074,7 +4432,7 @@ internal static class Program
                                 Settle(p.View);
                                 if (open is null || first is null)
                                     return;
-                                var want = Blockers.FilterOf(first.Entry.Blocker.Job);
+                                var want = first.Entry.Blocker.Filter;
                                 open.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, open));
                                 Settle(p.View);
                                 Check(p.IsOpen(PaneTree.FilterKey(want)), $"42a {tag}: Open in presses {want}");
@@ -4097,6 +4455,26 @@ internal static class Program
                                   $"40e {tag}: every filter button inside the pane ({chips.Count})");
                             CalmChecks(p, rows, $"40e {tag}", rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply));
                         }, width: 240);
+                        // GOD-244: "How it was checked" open, without and with the Toposolid read as the lot's ground,
+                        // said under the phase read as Gordium's reading to confirm (the four-unit only: one pair)
+                        if (tag == "apartment")
+                            foreach (var (shot, ground) in new[] { ("40i_how_checked_no_ground", (string?)null),
+                                                                   ("40i_how_checked_ground_read", ResultText.GroundWords(true, "Finished grade", 341207)) })
+                                Step(make(theme, []), $"{shot}_{tag}", 900, dark, p =>
+                                {
+                                    var said = ResultRows.Build(answer, "New Construction", [], null, ground: ground) with { Views = rows.Views };
+                                    p.Show(title, when, said, labels);
+                                    p.Toggle(CalmPane.DetailsKey);
+                                    ScrollToItem(p.View, i => i is DetailsTopItem);
+                                    var how = FindAll<Expander>(p.View).FirstOrDefault(x => Equals(x.Header, DetailsEntry.HowCheckedWords));
+                                    if (how is not null)
+                                        how.IsExpanded = true;
+                                    ScrollToItem(p.View, i => i is FoldItem f && f.Title == DetailsEntry.HowCheckedWords);
+                                    var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(t => t.Text).ToList();
+                                    Check(how is not null, $"40i {tag}: the How it was checked fold is there");
+                                    Check(shown.Any(t => t.Contains("The Toposolid (type Finished grade", StringComparison.Ordinal)) == (ground is not null),
+                                          $"40i {tag}: the ground read is said exactly when one was ({ground is not null})");
+                                });
                         Step(make(theme, []), $"40c_details_open_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);
@@ -4120,6 +4498,25 @@ internal static class Program
                                   && coverage.Any(c => c.Contains("not checked yet", StringComparison.Ordinal)),
                                   $"40c {tag}: each code book's coverage under Details ({coverage.Count} of {views.Code.Count}: {string.Join(" | ", coverage.Take(2))})");
                         });
+                        // round 4, F7: zoning only (Setup's Check zoning only), Details opened: the verdict line still counts
+                        // every rule, the buttons' counts, and says so; Details counts the topics shown and says that
+                        var zoningOnly = ResultViews.Filtered(views, CheckSetChoice.All.Only(FiveFacts.ZoningSet, views.Sets!.Catalog));
+                        if (zoningOnly.Sets is { IsAll: false })
+                            Step(make(theme, []), $"40o_zoning_only_details_{tag}", 900, dark, p =>
+                            {
+                                var part = rows with { Views = zoningOnly };
+                                p.Show(title, when, part, labels);
+                                p.Toggle(CalmPane.DetailsKey);
+                                Settle(p.View);
+                                var said = CalmPane.Verdict(part, when);
+                                var line = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, ResultsView.VerdictLineTag));
+                                Check(line is not null && line.ToolTip as string == said.Mean
+                                      && (said.Mean is null || !said.Mean.Contains("Details", StringComparison.Ordinal)),
+                                      $"40o {tag}: the verdict line's hover, never that Details has its counts ({line?.ToolTip ?? "none"})");
+                                var tips = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(t => t.ToolTip as string).ToList();
+                                Check(tips.Contains(CalmPane.PartDetailsMean) && !tips.Contains(CalmPane.DetailsMean),
+                                      $"40o {tag}: Details' count line says it counts the topics shown, not the buttons' counts");
+                            });
                     }
                     // the chapters (retired from the switch where topics exist: decision 4); drawn here while their code
                     // stays, opened as UseView opens them
@@ -4359,12 +4756,16 @@ internal static class Program
             Interaction.GroupTicks(im, isides, options, noGroupsAgain, screenReader: true);
             // a tick and a chip themselves: a screen reader's Toggle is a click (GOD-182)
             Toggles.BothKinds();
+            // GOD-208: Setup's own closed dropdowns never answer on a key or a move
+            Interaction.ClosedDropdownsNeverAnswer(im, isides, options);
             // GOD-58: each page opens where it was left
             Interaction.PageScrollKept(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // GOD-49: a fold inside a topic folds only itself
             Interaction.NestedFoldKeepsTopic(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
             Switches.ScreenReaderToggle();
+            // GOD-53: the facts' search never filters in a keystroke, and ends on the latest text (SearchTyping.cs)
+            SearchTyping.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // GOD-52: a Yes / No tap in More facts shows at once, the form drawn whole only after the paint (InstantTaps.cs)
             InstantTaps.Run(im, isides, options, answers, () => Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
@@ -4667,52 +5068,36 @@ internal static class Program
         var verdict = CalmPane.Verdict(rows, new DateTime(2026, 12, 1, 9, 30, 0));
         var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
         // the verdict ONE line (Ben, 2026-12-20): its title, then its counts, what isn't checked among them, all drawn
-        var oneLine = CalmPane.OneLine(CalmPane.Verdict(rows, new DateTime(2026, 12, 1, 9, 30, 0), jobs: true), CalmPane.Showing(rows, verdict));
+        var oneLine = CalmPane.OneLine(verdict, CalmPane.Showing(rows, verdict));
         var drawnLine = box is null ? null : FindAll<TextBlock>(box).FirstOrDefault(t => Equals(t.Tag, ResultsView.VerdictLineTag));
         Check(drawnLine is not null && TextOf(drawnLine) == oneLine && drawnLine.TextWrapping == TextWrapping.Wrap && drawnLine.TextTrimming == TextTrimming.None,
               $"{tag}: the verdict at the top, one line, nothing cut ({(drawnLine is null ? "none" : TextOf(drawnLine))})");
         var work = rows.Views!.Work;
-        // GOD-20: the rules left to the architect's own check are Architect review's, counted on its button: those to check
-        // against the code's words one per law section (each section with an open place once), every other rule under
-        // review one by one (a call to make, an open question), and no section at the foot lists them apart
-        var jobTally = PaneJobs.Of(rows.Views!);
-        var jobCounts = jobTally.Counts;
-        var hand = HandSections.Of(rows.Views!);
-        var handSections = hand.All.Count(s => s.Places.Count > 0);
-        var callRules = HandSections.CallRules(rows.Views!).Count;
-        IEnumerable<ResultRow> TreeRows(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(TreeRows));
-        var ruleOf = rows.Views!.Code.SelectMany(TreeRows)
-                         .Concat(rows.Views.Fix.SelectMany(g => g.Cards).SelectMany(c => c.Rows))
-                         .DistinctBy(r => r.Id).ToDictionary(r => r.Id, r => r.RuleKey);
-        var reviewRows = jobTally.RowJobs.Where(kv => kv.Value.Contains(Job.Review)).Select(kv => kv.Key).ToList();
-        var oneByOneRules = reviewRows.Where(ruleOf.ContainsKey).Select(id => ruleOf[id])
-                                      .Where(r => !hand.ByRule.ContainsKey(r)).ToHashSet(StringComparer.Ordinal);
-        var oneByOne = oneByOneRules.Count;
-        // every rule to check by hand is counted: in a section counted once, or one by one (a rule with a call among those)
-        Check(work.ByHand.Count == 0 || !work.Told
-              || (reviewRows.All(ruleOf.ContainsKey) && jobCounts.Sections == handSections
-                  && jobCounts.Review == handSections + oneByOne
-                  && HandSections.CallRules(rows.Views!).All(oneByOneRules.Contains)
-                  && work.ByHand.All(r => hand.ByRule.ContainsKey(r) || oneByOneRules.Contains(r))),
-              $"{tag}: Architect review counts every rule to check by hand, by section ({jobCounts.Review}: "
-              + $"{jobCounts.Sections} sections of {handSections} + {oneByOne} rules one by one, {callRules} of them to check by hand "
-              + $"with a call; {work.ByHand.Count} rules to check by hand in all)");
+        // GOD-121: every button counts rules, Architect review its rules in review that ask nothing to put in the model
+        // (a call, an open question, the code's words to check), Needs input the rest in review, the two adding up
+        var buttonCounts = PaneTree.Buttons(work);
+        Check(PaneTree.FilterCount(PaneFilter.Review, buttonCounts) == work.ForReview.Count
+              && PaneTree.FilterCount(PaneFilter.NeedsInput, buttonCounts) == work.NeedsInput.Count,
+              $"{tag}: Needs input and Architect review count their rules ({work.NeedsInput.Count}, {work.ForReview.Count})");
         Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check against the code's words", StringComparison.Ordinal)),
               $"{tag}: no section at the foot says the code's words");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its
         // book opened down to it, exactly when something fails
         var counts = PaneTree.Buttons(work);
         var bar = FindAll<DockPanel>(p.View).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, EntryView.FilterBarTag));
-        // the job buttons count jobs (plan A4: the checker's own asks, each once)
-        var jobs = PaneJobs.Of(rows.Views!).Counts;
-        Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts, jobs))),
-              $"{tag}: the filter buttons say the verdict line's counts ({counts.Short}; jobs {jobs})");
-        // the pane's line counts jobs (plan A4): its things to do said, never "wait on you" where jobs are told apart; the
-        // counts add up on screen (Ben, 2026-12-20): "N to do" is the Needs input and Architect review buttons added
-        var toDo = PaneTree.JobCount(PaneFilter.NeedsInput, jobs) + PaneTree.JobCount(PaneFilter.Review, jobs);
-        Check(!work.Told || toDo == 0 || (drawnLine is not null && TextOf(drawnLine).Contains($" · {toDo} to do", StringComparison.Ordinal)
-                                          && !TextOf(drawnLine).Contains(" to review", StringComparison.Ordinal)),
-              $"{tag}: the verdict's line says the {toDo} things to do, the two job buttons added");
+        // every button counts rules (GOD-121): its filter's, the verdict line's, the tree's
+        Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts))),
+              $"{tag}: the filter buttons say the verdict line's counts ({counts.Short})");
+        // the line says each filter's count as its button does (GOD-121: one unit everywhere)
+        Check(drawnLine is not null
+              // (the first count names rules: "818 rules need input")
+              && (work.NeedsInput.Count == 0 || Regex.IsMatch(TextOf(drawnLine), $@"\b{work.NeedsInput.Count} (rules? )?needs? input"))
+              && (work.ForReview.Count == 0 || Regex.IsMatch(TextOf(drawnLine), $@"\b{work.ForReview.Count} (rules? )?for architect review"))
+              && !TextOf(drawnLine).Contains(" to do", StringComparison.Ordinal),
+              $"{tag}: the verdict's line says each filter's rules, the buttons' counts");
+        // its hover says the counts are rules, as the buttons count them, never the old parts and results (round 3, F5)
+        Check(drawnLine?.ToolTip as string == verdict.Mean && (verdict.Mean is null || !verdict.Mean.Contains("Details", StringComparison.Ordinal)),
+              $"{tag}: the verdict line's hover says its counts are rules ({drawnLine?.ToolTip})");
         // a fail shown at first exactly when something fails: the numbered letter's items (the Fail filter's list)
         var shownList = FindAll<ListBox>(p.View).First(l => l.IsVisible);
         var failRows = Results(shownList).Count(r => r.Status == RowStatus.Fail) + shownList.Items.OfType<FailItemItem>().Count();
@@ -4955,6 +5340,47 @@ internal static class Program
     private static bool Asked(System.Text.Json.Nodes.JsonNode? ask) =>
         ResultViews.KindOf((string?)ask!["kind"], (string?)ask["field"]) == FixKind.Answer;
 
+    /// <summary>The answer with its place's zoning not checked (the host turned it off, as the checker's code_books item
+    /// says it: code_not_checked, its own line "Zoning: not checked"), for the counts that name a book not checked.</summary>
+    internal static CheckResult LoadZoningOff(string path)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!;
+        var view = node["result"]!["view"]!;
+        // zoning turned off, the check runs the state law alone (check.py: _check_state_law), so no zoning result is in
+        // the answer beside the book's own line (review of #723: the render had both, a screen no real check draws)
+        var items = view["items"]!.AsArray();
+        var zoning = items.Where(i => i!["law_key"] is null).Select(i => (string)i!["id"]!).ToHashSet();
+        foreach (var i in items.Where(i => zoning.Contains((string)i!["id"]!)).ToList())
+            items.Remove(i);
+        var groups = view["groups"]!.AsArray();
+        foreach (var g in groups.ToList())
+        {
+            var ids = g!["items"]!.AsArray();
+            foreach (var id in ids.Where(x => zoning.Contains((string)x!)).ToList())
+                ids.Remove(id);
+            if (ids.Count == 0 && (string?)g["key"] != "not_checked")
+                groups.Remove(g);
+        }
+        view["items"]!.AsArray().Add(new System.Text.Json.Nodes.JsonObject
+        {
+            ["id"] = "code_books.zoning", ["rule"] = null, ["name"] = ZoningSwitch.NotChecked, ["group"] = "code_books",   // the checker's own (code_books._item), listed under not_checked
+            ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
+            ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["code_not_checked"] = true,
+            // the checker's own words (code_books.ZONING_OFF_WHY): what a real zoning-off check says
+            ["reason"] = "Gordium doesn't check zoning for now: this check covers the building codes only, so the design "
+                         + "isn't said to comply with zoning. Review zoning against the local zoning code yourself",
+            ["code_book"] = "zoning",
+            ["detail"] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["line"] = "", ["quotes"] = new System.Text.Json.Nodes.JsonArray(), ["citation"] = "",
+                ["links"] = new System.Text.Json.Nodes.JsonArray(),
+            },
+        });
+        view["groups"]!.AsArray().First(g => g!["key"]!.GetValue<string>() == "not_checked")!["items"]!.AsArray().Add("code_books.zoning");
+        return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [new WorkerAnswer(JsonDocument.Parse(node["result"]!.ToJsonString()).RootElement, About)])!;
+    }
+
     internal static CheckResult LoadSaying(string path)
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!;
@@ -5012,6 +5438,18 @@ internal static class Program
     private const string BuildingCode = "new_york/new_york_state_building";
     private const string ResidentialCode = "new_york/new_york_state";
 
+    /// <summary>The Building Code's rules (each once) and its other results (no rule) in an answer that aren't in
+    /// <paramref name="held"/> (the check before, the law held), from its items' own <c>law_key</c> and <c>rule</c> (scene
+    /// 46g's count, apart from the pane's reading of them).</summary>
+    private static (int Rules, int Others) LawCounts(CheckResult answer, CheckResult held)
+    {
+        var heldIds = held.Items.Select(i => i.Id).ToHashSet(StringComparer.Ordinal);
+        var mine = answer.Items.Where(i => !heldIds.Contains(i.Id)).Where(i => i.Raw.TryGetProperty("law_key", out var k) && k.ValueKind == JsonValueKind.String && k.GetString() == BuildingCode)
+                         .Select(i => i.Raw.TryGetProperty("rule", out var r) && r.ValueKind == JsonValueKind.String && r.GetString() is { Length: > 0 } s && s != "—" ? s : null)
+                         .ToList();
+        return (mine.OfType<string>().Distinct(StringComparer.Ordinal).Count(), mine.Count(r => r is null));
+    }
+
     /// <summary>The answer at <paramref name="path"/> as if each law of <paramref name="laws"/> waited on the rooms (GOD-31's
     /// renders of the line under the verdict): its results taken out and a "waiting" line in their place with the fields
     /// that line reads as design_checker/egress.py's _waiting_item gives them (no rule: "—", which the pane reads as none; status
@@ -5019,18 +5457,25 @@ internal static class Program
     /// waiting "no rooms drawn yet"; a second law's id made its own by its key, "egress.waiting#&lt;key&gt;"), each book said
     /// ran. Not a whole waiting answer: the line sits in the not-checked group (the checker gives the law its own), its
     /// reason is short, and where both laws run (the governing code undecided) the checker's "which code governs" review
-    /// line is left out; the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
-    private static CheckResult LawsWaiting(string path, string[] laws)
+    /// line is left out (a law whose rules weren't used, <paramref name="down"/> given, keeps its own in its group, as the
+    /// worker sends it); the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
+    private static CheckResult LawsWaiting(string path, string[] laws, string? down = null)
     {
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!.AsObject();
         var view = root["result"]!["view"]!.AsObject();
         var items = view["items"]!.AsArray();
-        bool Gone(System.Text.Json.Nodes.JsonNode? i) => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k);
+        // a law whose rules weren't used keeps its "which code governs" line, as the worker sends it (egress.py: its scope
+        // items whatever its rules' problems; #699 round 3), in its own law's group as the worker puts it
+        bool Kept(System.Text.Json.Nodes.JsonNode? i) => down is not null && i?["id"]?.GetValue<string>() is { } id && id.StartsWith("egress.code_scope", StringComparison.Ordinal);
+        bool Gone(System.Text.Json.Nodes.JsonNode? i) => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k) && !Kept(i);
+        var kept = items.Where(Kept).Where(i => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k))
+                        .Select(i => i!["id"]!.GetValue<string>()).ToList();
         var gone = items.Where(Gone).Select(i => i!["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
         foreach (var i in items.Where(Gone).ToList())
             items.Remove(i);
         var groups = view["groups"]!.AsArray();
-        foreach (var g in groups.Where(g => laws.Contains(g!["key"]!.GetValue<string>().Split(':')[0])).ToList())
+        foreach (var g in groups.Where(g => laws.Contains(g!["key"]!.GetValue<string>().Split(':')[0])
+                                            && !g!["items"]!.AsArray().Any(x => kept.Contains(x!.GetValue<string>()))).ToList())
             groups.Remove(g);
         foreach (var g in groups)
         {
@@ -5041,28 +5486,34 @@ internal static class Program
         var notChecked = groups.First(g => g!["key"]!.GetValue<string>() == "not_checked")!["items"]!.AsArray();
         for (var n = 0; n < laws.Length; n++)
         {
-            var id = n == 0 ? "egress.waiting" : "egress.waiting#" + laws[n];
-            items.Add(new System.Text.Json.Nodes.JsonObject
+            var id = (down is null ? "egress.waiting" : "egress.rules") + (n == 0 ? "" : "#" + laws[n]);
+            var line = new System.Text.Json.Nodes.JsonObject
             {
-                ["id"] = id, ["rule"] = "—", ["name"] = "Egress: waiting, no rooms drawn yet", ["group"] = "not_checked",
-                ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
-                ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["law_key"] = laws[n], ["waiting"] = "no rooms drawn yet",
+                ["id"] = id, ["rule"] = "—", ["name"] = down is null ? "Egress: waiting, no rooms drawn yet"
+                           : down.Contains("re-validated", StringComparison.Ordinal) ? "Egress rules: being re-validated" : "Egress rules: restart to use them",
+                ["group"] = "not_checked",
+                ["status"] = down is null ? "not_checked" : "needs_review", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
+                ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["law_key"] = laws[n],
                 ["law"] = laws[n] == BuildingCode ? "Egress (NY State Building Code 2025)" : "Egress (NY State Residential Code 2025)",
                 ["law_short"] = "Egress",
-                ["reason"] = "Escape windows, stairs and the exit door are checked once the rooms are drawn. Until then this is not a pass",
+                ["reason"] = down is null ? "Escape windows, stairs and the exit door are checked once the rooms are drawn. Until then this is not a pass"
+                                          : down + ". None of the Building Code rules was used in this check, so review this law for now",
                 ["detail"] = new System.Text.Json.Nodes.JsonObject
                 {
                     ["line"] = "", ["quotes"] = new System.Text.Json.Nodes.JsonArray(), ["citation"] = "",
                     ["links"] = new System.Text.Json.Nodes.JsonArray(),
                 },
-            });
+            };
+            // a law waiting on the rooms says so in its waiting words; one whose rules weren't used, in its down words
+            line[down is null ? "waiting" : "down"] = down ?? "no rooms drawn yet";
+            items.Add(line);
             notChecked.Add(id);
         }
         foreach (var b in view["code_books"]!.AsArray())
             if (laws.Contains(b!["key"]!.GetValue<string>()))
                 b!["ran"] = true;
         foreach (var s in view["sections"]!.AsArray())
-            if (laws.Contains(s!["key"]!.GetValue<string>()))
+            if (down is null && laws.Contains(s!["key"]!.GetValue<string>()))
                 s!["state"] = "waiting";
         view["state"] = "needs_review";
         return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
@@ -5178,6 +5629,17 @@ internal static class Program
 
     /// <summary>Every result the list shows, its own row or folded in an issue group (GOD-17: a group's results are listed
     /// under it once it is opened), each with its status in the tree and its verdict.</summary>
+    /// <summary>Whether a result may be listed under <paramref name="f"/> (GOD-121): a fail, a place of one of the filter's
+    /// rules (<see cref="PaneTree.FilterRules"/>), or a place of a failing rule (its places in review asking the filter's job).</summary>
+    internal static bool Listed(ResultViewsModel views, PaneFilter f, string id, RowStatus? status)
+    {
+        if (status == RowStatus.Fail || PaneTree.FilterRules(f, views.Work) is not { } rules)
+            return true;
+        IEnumerable<ResultRow> Under(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(Under));
+        var rule = views.Code.SelectMany(Under).Concat(views.Work.ByHandPlaces.Values.SelectMany(x => x)).FirstOrDefault(r => r.Id == id)?.RuleKey;
+        return rule is not null && (rules.Contains(rule) || views.Work.Fails.Contains(rule));
+    }
+
     internal static IEnumerable<(string Id, RowStatus? Status, Verdict Verdict)> Results(ListBox list) =>
         list.Items.OfType<RowItem>().Select(r => (r.Row.Row.Id, r.Mark?.Status, r.Row.Row.Verdict))
             .Concat(list.Items.OfType<IssueGroupItem>().Where(g => !g.Entry.Open)

@@ -12,6 +12,11 @@ namespace Gordium.Revit.Reading;
 // building it comes last, or isn't drawn while it holds nothing (a topic holding a value is never hidden). Answers only
 // existing building work has, kept beside "New building", read as a contradiction in the check (existing_work.py
 // WORK_SIGNS: neither is read), so Save says so; it never clears them.
+//
+// GOD-232: such an answer blocks the check, so while one is held beside "New building" (chosen or saved) the topic is
+// drawn first, where it opens, each such fact saying why and how to settle it; never last, folded, where only search
+// reached it. It stays first until Save writes the fact cleared (a saved one being cleared in the form keeps it there),
+// so the topic doesn't jump while it is being settled, nor while a fact chosen in the form is taken back (Raised).
 
 /// <summary>How the form shows the alteration level (<see cref="Marks.AlterationLevel"/>).</summary>
 public enum LevelShow
@@ -36,6 +41,30 @@ public static class ExistingWorkFacts
 {
     /// <summary>Said under a level held under another method, or none (GOD-81).</summary>
     public const string NotUsedWords = "Not used unless the method is Work area: clear it (choose Not stated), unless the work follows the work area method.";
+
+    /// <summary>Said under a fact only existing building work has, held beside New building (GOD-232).
+    /// <c>{0}</c>: how it is settled for a new building (<see cref="SettleWords"/>). The work's row as the form names it
+    /// (<see cref="SetupSteps.ProjectWorkLabel"/> on step 1, its buttons New and Existing: review round 4, "New building"
+    /// is no word the form shows; round 5, the row is on step 1, not beside this line).</summary>
+    public static readonly string BesideNewWords =
+        $"Only existing building work has this, but {SetupSteps.ProjectWorkLabel} on step 1 says New, so the check can't tell " +
+        $"whether the work is new: {{0}} if the building is new, or choose Existing under {SetupSteps.ProjectWorkLabel} on step 1.";
+
+    /// <summary>How a fact of <see cref="Signs"/> is settled for a new building: as Save's warning says it
+    /// (<see cref="SaveWarning"/>) for a saved value; groups typed here and not yet saved, cleared here (the warning still
+    /// says Project Information for them: a to-do for #666, which rewrites that warning for ticked groups).</summary>
+    public static string SettleWords(SetupField field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        // the groups typed here and not yet saved are settled here (blank words over nothing saved: none held); saved,
+        // only in Project Information (review round 2)
+        return field.Mark == Marks.PreviousOccupancyGroups ? Saved(field) ? GroupsSettleWords : "clear it"
+             : field.Kind == FieldKind.YesNo ? "choose No" : "choose Not stated";
+    }
+
+    /// <summary>How the groups before a change are settled for a new building (typed words: blank words typed here
+    /// aren't saved, so Save's warning says the same).</summary>
+    public const string GroupsSettleWords = "clear it in Revit's Project Information";
 
     /// <summary>Said under a saved level the architect chose to clear.</summary>
     public const string ClearingWords = "Not used unless the method is Work area: cleared when you save.";
@@ -81,12 +110,60 @@ public static class ExistingWorkFacts
         return field.Current is { } held && held.Trim().Length > 0 || field.Problem is not null;
     }
 
-    /// <summary>The line said under a fact in More facts, or null: the alteration level's (<see cref="LevelWords"/>),
-    /// wherever it is drawn (a topic, or the fold for topics that are off).</summary>
+    /// <summary>The line said under a fact in More facts, or null: a fact held beside New building, why it blocks the
+    /// check and how to settle it (<see cref="BesideNewWords"/>, GOD-232: before any other line, as it blocks the check);
+    /// else the alteration level's (<see cref="LevelWords"/>), wherever it is drawn (a topic, or the fold for topics that
+    /// are off).</summary>
     public static string? NoteOf(SetupField field, SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(field);
+        if (HeldBesideNew(screen, draft).Any(f => f.Mark == field.Mark))
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, BesideNewWords, SettleWords(field));
         return field.Mark == Marks.AlterationLevel ? LevelWords(screen, draft) : null;
+    }
+
+    /// <summary>Whether a new building's Existing building work topic is drawn first (GOD-232; it notes the answer in the
+    /// draft, <see cref="SetupDraft.ExistingTopicRaised"/>, so call it with the form's own draft only): a fact of it blocks the
+    /// check (<see cref="BlocksBesideNew"/>), or did in this draft and one of its facts still holds a choice Save would
+    /// write (<see cref="SetupDraft.ExistingTopicRaised"/>, <see cref="SetupDraft.Changes"/>), so the topic never jumps
+    /// away while a saved fact is being cleared; once Save writes the choices, or they are taken back (a fact chosen and
+    /// then set back to what Revit holds), it goes back last. It moves first as a fact starts to block: by design, a
+    /// fact that blocks the check is never left last and folded.</summary>
+    private static bool Raised(SetupScreen screen, SetupDraft? draft)
+    {
+        if (BlocksBesideNew(screen, draft))
+        {
+            if (draft is not null)
+                draft.ExistingTopicRaised = true;
+            return true;
+        }
+        if (draft is null || !draft.ExistingTopicRaised)
+            return false;
+        // a choice Save would write (SetupDraft.Changes): a "Not stated" over nothing saved is none, so it never holds
+        // the topic first after Save (review round 2)
+        if (screen.Fields.Any(f => Signs.Contains(f.Mark) && FactTopics.Of(f.Mark) == FactTopics.Existing && draft.Changes(f)))
+            return true;
+        draft.ExistingTopicRaised = false;
+        return false;
+    }
+
+    /// <summary>Whether a fact of the Existing building work topic blocks the check beside New building (GOD-232): one
+    /// held as Save would write it (<see cref="HeldBesideNew"/>), or one saved so that is being cleared in the form (the
+    /// project's work as shown, every other choice left out), so the topic stays first until Save writes it cleared. (The
+    /// bed and breakfast fact sits under Use, which says the same under it.)</summary>
+    public static bool BlocksBesideNew(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        // only a fact the topic draws: one holding a value Gordium can't read is asked with the form's problems, and one
+        // folded with the topics that are off stays there (review round 3: the topic rose with no line in it)
+        static bool Here(IReadOnlyList<SetupField> held) =>
+            held.Any(f => FactTopics.Of(f.Mark) == FactTopics.Existing && f.Problem is null && !f.OffTopic);
+        if (Here(HeldBesideNew(screen, draft)))
+            return true;
+        var saved = new SetupDraft();
+        if (draft?.Chosen(Marks.ProjectWork) is { } work)
+            saved.Choose(Marks.ProjectWork, work);
+        return Here(HeldBesideNew(screen, saved));
     }
 
     /// <summary>The words under the alteration level (<see cref="NotUsedWords"/>, <see cref="ClearingWords"/>), or null.</summary>
@@ -111,7 +188,8 @@ public static class ExistingWorkFacts
     }
 
     /// <summary>More facts' topics in the order drawn for this project (GOD-59): existing building work, its topic first;
-    /// a new building, its topic last (left out by <see cref="Hidden"/> while it holds nothing); not stated, as
+    /// a new building, its topic last (left out by <see cref="Hidden"/> while it holds nothing), but first, where it
+    /// opens, while a fact of it blocks the check (<see cref="BlocksBesideNew"/>, GOD-232); not stated, as
     /// <see cref="FactTopics.Order"/>.</summary>
     public static IReadOnlyList<string> TopicOrder(SetupScreen screen, SetupDraft? draft)
     {
@@ -119,6 +197,7 @@ public static class ExistingWorkFacts
         return Work(screen, draft) switch
         {
             "existing" => [FactTopics.Existing, .. rest],
+            "new" when Raised(screen, draft) => [FactTopics.Existing, .. rest],
             "new" => [.. rest, FactTopics.Existing],
             _ => FactTopics.Order,
         };
