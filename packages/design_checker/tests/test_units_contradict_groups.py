@@ -460,3 +460,40 @@ def test_r3_beside_another_group_and_more_than_two_stated_units_is_held(groups):
     assert got["code"] is None and got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT
     assert decide({"use": "multiple_family", "dwelling_units": 12}, {**R3, "occupancy_groups": ["R-2", "B"]},
                   _interior())["code"] == code_scope.BUILDING
+
+
+ADU_ATTACHED = {"accessory_dwelling_unit": True, "adu_detached": False, "adus_on_parcel": 1}
+
+
+@pytest.mark.parametrize("extra", [{"home_occupation": True}, {"care_facility": True}, {"rooms_let_for_profit": 2}])
+def test_another_hold_first_never_hides_r3_beside_three_units_in_one_building(extra):
+    # review round 3 (a skeptic's confirmed false pass): a two-family dwelling and its attached ADU, chosen the
+    # Building Code, with another hold reached first: the wrapper's check reads the stated units, whatever held first
+    values = {"use": "two_family", "separate_means_of_egress": True, **ADU_ATTACHED, **extra}
+    got = decide(values, {**R3, "follows_building_code": True}, _interior())
+    assert got["code"] is None and got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT, got["why"]
+
+
+def test_attached_units_townhouse_not_stated_building_code_chosen_is_held():
+    # review round 3: 4 attached units, townhouse units not stated, chosen the Building Code: one building of 4
+    values = {"use": "one_family_attached", "attached_units_in_building": 4}
+    got = decide(values, {**R3, "follows_building_code": True}, _interior())
+    assert got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT, got["why"]
+
+
+def test_units_in_the_building_beside_a_building_code_use_are_read():
+    # review round 3: a bed and breakfast that isn't R202's, or a multiple-family use, 5 units stated in the building
+    for values in ({"use": "bed_and_breakfast_inn", "bed_and_breakfast": False, "attached_units_in_building": 5},
+                   {"use": "multiple_family", "attached_units_in_building": 6}):
+        got = decide(values, R3, _interior())
+        assert got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT, (values, got["why"])
+
+
+@pytest.mark.parametrize("groups", [["R-3", "U"], ["R-3", "B"], ["R-3", "A-2"]])
+def test_a_house_chosen_the_building_code_beside_another_group_is_not_held(groups):
+    # review round 3 (a skeptic's over-hold, round 2's choice-of-the-Building-Code check): a house and its garage
+    # (Group U) or office under the Building Code contradicts nothing
+    for values in ({"use": "one_family_detached"}, {"use": "one_family_detached", "dwelling_units": 1},
+                   {"use": "two_family", "dwelling_units": 2}):
+        got = decide(values, {**R3, "occupancy_groups": groups, "follows_building_code": True}, _interior())
+        assert got["code"] == code_scope.BUILDING, (values, got["why"])

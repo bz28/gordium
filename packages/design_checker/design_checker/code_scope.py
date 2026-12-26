@@ -1625,38 +1625,45 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
     block = building if isinstance(building, dict) else None
     if why := units_contradiction(values, block, interior, exempt=False):
         return _units_held(why, dict(got["facts"]), interior)
-    # the architect's choice of the Building Code (R101.2's exception) never passes over the stated facts' own
-    # contradiction of the groups: its rules read them (review round 2: R-3 beside 12 stated units, chosen the
-    # Building Code, passed Group R-3's risers)
-    merged = {**{k: v for k, v in (values or {}).items() if k in FACTS}, **(block or {})}
-    if merged.get("follows_building_code") is True:
-        alt = _decide({k: v for k, v in (values or {}).items() if k != "follows_building_code"},
-                      {k: v for k, v in (block or {}).items() if k != "follows_building_code"}, uses, place, interior)
-        if alt.get("ask_headline") in GROUP_CONFLICTS:
-            return alt
-    # the dwelling units stated on a lot of one primary building, more than two, beside a stated Group R-3 (no R-2),
-    # whatever decided the book (the use, the groups beside a Group B part, which holds no dwelling unit: review round
-    # 2); an ADU isn't among them (Gordium: Dwelling units leaves it out)
-    facts, _ = _given(merged)
-    groups = [g for g in facts.get("occupancy_groups") or [] if isinstance(g, str)]
-    stated = (values or {}).get("dwelling_units")
-    many = (values or {}).get("primary_buildings")
-    if got.get("ask_headline") not in GROUP_CONFLICTS and type(stated) in (int, float) and stated >= 3 and not (
-            type(many) in (int, float) and many > 1):
-        if held := _r3_beside(groups, stated, f"{value_words(stated)} dwelling units are stated on the lot, its only "
-                              "primary building", {**got["facts"], "dwelling_units": stated}):
-            return held
-    # a townhouse under the Building Code: one building of three or more dwelling units, more than Group R-3 holds
-    # (review round 2, as the marks are read: units_contradiction)
-    units = (values or {}).get("attached_units_in_building")
-    if got["code"] == BUILDING and (values or {}).get("use") == ATTACHED and facts.get("townhouse_units") is True \
-            and type(units) is int:
-        if held := _r3_beside(groups, units, f"{units} attached townhouse units are stated, under the Building Code "
-                              "one building (BCNYS 202 TOWNHOUSE: \"A building that contains three or more attached "
-                              "townhouse units\")", dict(got["facts"])):
-            held["cites"] = held["cites"] + [_answer(None, "", ["202 TOWNHOUSE"], {})["cites"][0]]
-            return held
+    # the stated facts' own count of dwelling units in one building, more than two beside a stated Group R-3 (no
+    # R-2), holds too, whatever path decided the book: the architect's choice of the Building Code, the groups beside a
+    # Group B part (which holds no dwelling unit), another hold first (care, home occupation...), a use read as the
+    # Building Code's (review rounds 2 and 3); the Residential Code reads no group
+    if got.get("ask_headline") not in GROUP_CONFLICTS:
+        facts, _ = _given({**{k: v for k, v in (values or {}).items() if k in FACTS}, **(block or {})})
+        groups = [g for g in facts.get("occupancy_groups") or [] if isinstance(g, str)]
+        if counted := stated_building_units(values or {}):
+            n, said = counted
+            if held := _r3_beside(groups, n, said, dict(got["facts"])):
+                if (values or {}).get("use") == ATTACHED and facts.get("townhouse_units") is True:
+                    held["cites"] = held["cites"] + [_answer(None, "", ["202 TOWNHOUSE"], {})["cites"][0]]
+                return held
     return got
+
+
+def stated_building_units(values: dict) -> tuple[int, str] | None:
+    """The most dwelling units the stated facts put in one building, with words saying where the count comes from, or
+    None where they put none: the units of the whole attached building, the dwelling units of a lot of one primary
+    building (Gordium: Dwelling units leaves an ADU out; a lot of more primary buildings may share them), or the use's
+    own count (a two-family dwelling's two), each with an accessory dwelling unit stated attached one more (R202
+    DWELLING). Under the Building Code a townhouse is "A building that contains three or more attached townhouse units"
+    (BCNYS 202 TOWNHOUSE): one building (fire walls make separate buildings only for height, area and construction
+    type, 503.1)."""
+    attached_adu = values.get("accessory_dwelling_unit") is True and values.get("adu_detached") is False
+    more = " and an attached accessory dwelling unit" if attached_adu else ""
+    found = []
+    units = values.get("attached_units_in_building")
+    if type(units) is int and units >= 1:
+        found.append((units + attached_adu, f"{units} units in the whole attached building are stated{more}"))
+    stated, many = values.get("dwelling_units"), values.get("primary_buildings")
+    if type(stated) is int and not (type(many) in (int, float) and many > 1):
+        found.append((stated + attached_adu, f"{value_words(stated)} dwelling units are stated on the lot, its only "
+                      f"primary building{more}"))
+    use = values.get("use")
+    if use in HOUSES or use == BED_AND_BREAKFAST:
+        own = (HOUSES[use] if use in HOUSES else BNB_DWELLING)[2]
+        found.append((own + attached_adu, f"the use is {use_words(use)}{more}"))
+    return max(found, key=lambda f: f[0]) if found else None
 
 
 def _units_held(why, used, interior) -> dict:
