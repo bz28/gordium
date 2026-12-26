@@ -125,11 +125,12 @@ internal static class RevitRead
             if (points.All(p => t.OfPoint(p.Position).DistanceTo(p.SharedPosition) < 1e-6))
                 return T(t);
         throw new ReadRefusedException(
-            "Revit's shared coordinates couldn't be told apart from its internal ones (the survey point and the project " +
-            "base point don't agree with either way of the project location's transform): no description is sent");
+            "Gordium couldn't work out the model's shared coordinates: the survey point and the project base point don't " +
+            "agree with the project's location (Manage, Location), so nothing was sent")
+        { Next = "Check the survey point, the project base point and the project's location; if they look right, send the details to support." };
     }
 
-    private static IReadOnlyList<OptionSet> OptionSets(Document doc)
+    internal static IReadOnlyList<OptionSet> OptionSets(Document doc)
     {
         var options = new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Cast<DesignOption>().ToList();
         return options
@@ -402,6 +403,6 @@ internal static class RevitRead
 
     private static Reading.Transform3 T(Transform t) => new(P(t.Origin), P(t.BasisX), P(t.BasisY), P(t.BasisZ));
 
-    private static string? Id(ElementId? id) =>
+    internal static string? Id(ElementId? id) =>
         id is null || id == ElementId.InvalidElementId ? null : id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
