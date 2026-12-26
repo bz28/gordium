@@ -25,6 +25,7 @@ from model_measurement.interior.doors import TEST_STAMP
 from model_measurement.interior.read import FORMAT, INCHES, Reader, choice, name_of, number, tidy, yes_no
 from model_measurement.interior.stops import Stop as InteriorStop, counted, given_text, items
 from model_measurement.routes.stops import DRAWN, HUNG, Stop
+from rule_format import readings as reading_words      # one wording (rule_format.readings, GOD-184)
 
 CLEARANCE = 12.0        # in: NFPA 101 7.6.1(2) "with a 12 in. (305 mm) clearance therefrom", both books (decision 1)
 SAME = 1 / 16           # in: points this close are the same point (decision 9)
@@ -36,7 +37,7 @@ NARROWEST = 24.0        # in: a door under this puts its centre inside its jambs
 USES = ("corridor", "lobby", "day_care", "accessory_storage", "kitchen", "toilet", "closet", "workroom", "other")
 END_ONLY_USES = ("accessory_storage", "kitchen", "toilet", "closet", "workroom")     # IBC 1014.2 item 4, NFPA 7.5.2.1
 SERVING_USES = ("closet", "accessory_storage", "toilet")   # decision 1a: may be part of the one room it opens into
-READING = ("Gordium's reading · confirm with the architects: a closet, storeroom or toilet that opens only into the "
+READING = (f"{reading_words.prefix(reading_words.ARCHITECTS)}: a closet, storeroom or toilet that opens only into the "
            "room it serves is part of that room, so its route leaves through it ({rooms}; route note decision 1a, "
            "open question 11)")
 EXIT_KINDS = ("exterior_at_discharge", "exit_enclosure", "exit_passageway", "horizontal_exit",
@@ -323,6 +324,19 @@ def read(description, apart=None) -> Floor:
         elif not story.exits():
             story.stops.append(Stop("no_exit").reason)
     return _finish(stops, stories)
+
+
+def room_words(rid, story, stories=None) -> str:
+    """A room as a reason names it (GOD-188): its name, read or not (a room not read keeps its description's item,
+    `unread_items`), on this story or another of `stories`, through name_of (its id only where it has no text name),
+    never a host's raw element id where the room has a name; the id itself where no such room is given."""
+    for s in [story, *((stories or {}).values())]:
+        room = s.rooms.get(rid)
+        if room is not None:
+            return room.name
+        if rid in s.unread_items:
+            return name_of(s.unread_items[rid])
+    return rid
 
 
 def _local(story, pid, reason) -> None:
@@ -1159,11 +1173,15 @@ def _door(item, reader, story, unknown_ids, stories, raw=((), ())) -> Door:
                 "a room that isn't read" if side in story.rooms and story.rooms[side] is None else
                 "a room on another story" if any(side in s.rooms for s in stories.values() if s is not story) else
                 "not a room given" if side not in story.rooms else "")
+        # a room's name, never its raw id (GOD-188); an enclosed space or a side that isn't a room keeps its id, even
+        # where a room shares it (review round 2: never a room's name beside "no room drawn in it")
+        said = room_words(side, story, stories) if what in ("a room that isn't read", "a room on another story") \
+            else side
         if what and unread is None and what in UNREAD_SIDES:
-            unread = Stop("door_side", name=name, side=side, what=what)
+            unread = Stop("door_side", name=name, side=said, what=what)
             continue
         if what:
-            raise unread or Stop("door_side", name=name, side=side, what=what)
+            raise unread or Stop("door_side", name=name, side=said, what=what)
         try:
             door.face[side] = _face(door, story.rooms[side])
         except Stop:
