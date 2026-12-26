@@ -634,3 +634,24 @@ def test_a_pass_that_holds_whatever_the_reading_is_a_plain_pass_and_one_on_it_ne
     assert [(r["outcome"], r["reason"]) for r in got] == [("pass", None)] and "confirm" not in got[0]
     got = rows(rule, _opening({"opening_below_grade": "R"}, opening_is_door=False), {}, {})
     assert [(r["outcome"], r["reason"]) for r in got] == [("needs_review", ON_A_READING + "R")]
+
+
+def test_a_spans_figure_never_reads_past_the_rules_own_limit():
+    """The orchestrator's round 3, F5: Table 506.2's limit for R-2, Type IV-C, no sprinklers is 44,843.75 sq ft, not a
+    whole number. A story of 44,843.72 to 44,843.74 sq ft passes, and read "44,843.7 to 44,843.8 sq ft", its most past
+    the limit. The places are those at which the figure as said still passes the rule, whatever its limit is."""
+    rule = {"id": "t.iv_c_r2_area", "kind": "rule", "for_each": "story", "title": "Area per story, R-2, IV-C",
+            "check": "story_building_area <= 44843.75", "when_none": "not_applicable"}
+    story = {"story": [{"id": "L1", "name": "Level 1", "measures": {}, "readings": {"story_building_area": [
+        {"value": 44843.72, "named": {"story_area_face": "inside"}},
+        {"value": 44843.74, "named": {"story_area_face": "outer_faces"}}]}}]}
+    row = parts.rows(rule, story, {}, {})[0]
+    assert row["outcome"] == "pass"
+    said = parts.span_words(row[parts.READINGS_SPAN], "story", lambda m: "building area")
+    assert said == "building area 44,843.72 to 44,843.74 sq ft", said
+    # far from the limit: a tenth, as before
+    story["story"][0]["readings"]["story_building_area"][1]["value"] = 40000.04
+    story["story"][0]["readings"]["story_building_area"][0]["value"] = 39000.16
+    row = parts.rows(rule, story, {}, {})[0]
+    assert parts.span_words(row[parts.READINGS_SPAN], "story", lambda m: "building area") == (
+        "building area 39,000.1 to 40,000.1 sq ft")

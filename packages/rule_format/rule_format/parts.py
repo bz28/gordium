@@ -590,6 +590,8 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         if combos is not None:                   # measures given as named readings: every combination decides
             result, reason, waits, question_first = _under_readings(rule, known, allowed, combos)
             span = readings_span(combos) if result == "pass" else None   # its figures, said (words only)
+            if span and (places := span_places(rule, known, allowed, combos, span)):
+                span["places"] = places          # never past the rule's own limit as said (round 3, F5)
         elif result == "needs_review" and (unknown := fails_whatever(rule, known, allowed)):
             result = "fail"                      # fails whatever the measures not given are (2026-10-21)
         elif result == "needs_review" and (got := under_bounds(rule, part, own, known, allowed)) is not None:
@@ -896,12 +898,13 @@ def readings_span(combos: list) -> dict | None:
             "questions": sorted({t for answer, _ in combos for t in answer})}
 
 
-def span_figure(value: float, way: str) -> str:
-    """One figure of a span, to a tenth, rounded `way` ("down" for the least, "up" for the most, "near" for a figure
-    that is both): more places where a tenth would put it on a whole number it isn't, or past one (a limit sits on
-    whole numbers: 49.96 occupants never reads "50.0", 50.04 never "50.0", against 1010.1.2.1's 50; the
-    orchestrator's round 1, F1), so the figure never reads on the other side of a limit it isn't on. Up to 4 places."""
-    for places in range(1, 5):
+def span_figure(value: float, way: str, least: int = 1) -> str:
+    """One figure of a span, to `least` places (a tenth), rounded `way` ("down" for the least, "up" for the most, "near"
+    for a figure that is both): more places where they would put it on a whole number it isn't, or past one (49.96
+    occupants never reads "50.0", 50.04 never "50.0", against 1010.1.2.1's 50; the orchestrator's round 1, F1). A limit
+    that isn't a whole number (Table 506.2's 44,843.75 sq ft for IV-C) is the row's own: span_places gives the places
+    that keep the figure on its side of it (round 3, F5). Up to 4 places."""
+    for places in range(max(1, least), 5):
         f = 10 ** places
         got = (math.floor(value * f + 1e-9) if way == "down" else math.ceil(value * f - 1e-9) if way == "up"
                else round(value * f)) / f
@@ -915,21 +918,42 @@ def span_figure(value: float, way: str) -> str:
     return f"{got:,.4f}"
 
 
+def span_places(rule: dict, known: dict, allowed: dict, combos: list, span: dict) -> dict:
+    """{measure: the places its figures take} where a tenth would put the least or the most past the rule's own limit,
+    whatever it is (a figure the row, given it, wouldn't pass at: Table 506.2's 44,843.75 sq ft, 44,843.72 to 44,843.74
+    never reads "44,843.7 to 44,843.8"; round 3, F5): the figure as said is tried in the rule, in the combination it
+    comes from, until it passes, up to 4 places. Words only: the row's result is never moved by it."""
+    places = {}
+    for m, (lo, hi) in (span.get("measures") or {}).items():
+        ends = [(lo, "near")] if abs(lo - hi) < 1e-9 else [(lo, "down"), (hi, "up")]
+        for target, way in ends:
+            combo = next((c for _, c in combos if abs(c.get(m, math.inf) - target) < 1e-9), None)
+            p = places.get(m, 1)
+            while combo is not None and p < 4:
+                said = float(span_figure(target, way, p).replace(",", ""))
+                if part_outcome(rule, {**known, **combo, m: said}, allowed) == "pass":
+                    break
+                p += 1
+            places[m] = p
+    return {m: p for m, p in places.items() if p > 1}
+
+
 def span_words(span: dict, kind=None, name_of=None) -> str:
     """readings_span's figures in words: "4.1 to 9.8 occupants" (a question that `shows` its measure, in its words),
     else the measure's name, its figures and unit ("dead end length 5.0 to 18.0 ft"); the least rounded down, the most
-    up, so the span never reads narrower than it is, each figure never on the other side of a whole number than it is
-    (span_figure); one figure where the least and the most are the same (round 1, F3: 4.05 never "4.0 to 4.1").
+    up, so the span never reads noticeably narrower than it is, each figure never on the other side of a whole number or
+    of the rule's own limit than it is (span_figure, span_places); one figure where the least and the most are the same (round 1, F3: 4.05 never "4.0 to 4.1").
     `name_of`: a measure's name in words (design_checker/each_part._words), else its key's words."""
     name_of = name_of or _plain
     units = {m: d.get("unit") for m, d in ((registry().get(kind) or {}).get("measures") or {}).items()} \
         if isinstance(kind, str) else {}
     said = []
     for m, pair in ((span or {}).get("measures") or {}).items():
+        least = ((span.get("places") or {}).get(m) or 1)
         if abs(pair[0] - pair[1]) < 1e-9:
-            v = span_figure(pair[0], "near")
+            v = span_figure(pair[0], "near", least)
         else:
-            lo, hi = span_figure(pair[0], "down"), span_figure(pair[1], "up")
+            lo, hi = span_figure(pair[0], "down", least), span_figure(pair[1], "up", least)
             v = lo if lo == hi else f"{lo} to {hi}"
         words = next((q["shows"]["words"] for t in (span.get("questions") or [])
                       if ((q := READING_QUESTIONS.get(t) or {}).get("shows") or {}).get("measure") == m), None)
