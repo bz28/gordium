@@ -1182,8 +1182,13 @@ internal static class SetupRun
         ui.Idling += OnIdle;
     }
 
-    /// <summary>Said when Show ends with no view showing what it was asked to show (the element stays selected).</summary>
-    internal const string NoViewShows = "Selected; no open view shows it. Open a plan of its level, or a 3D view, then Show again.";
+    /// <summary>Said when Show ends with no view showing what it was asked to show (the element stays selected): Gordium
+    /// tried every plan of its level and every 3D view, and Revit's own search found none, so it is most likely hidden
+    /// in each (narrow review of #659: "no open view … open a plan of its level" sent the architect back to views tried).</summary>
+    internal const string NoViewShows = "Selected, but no view in the model shows it (it may be hidden in each: Visibility/Graphics, view range, or a 3D section box). Unhide it, or make a 3D view, then Show again.";
+
+    /// <summary>The same, when its level wasn't read (so no plan of its level was tried).</summary>
+    internal const string NoViewShowsNoLevel = "Selected, but no view in the model shows it, and Gordium couldn't read its level. Open a plan of its level, or make a 3D view, then Show again.";
 
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
     /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and
@@ -1213,7 +1218,8 @@ internal static class SetupRun
         {
             uidoc.ShowElements(ids);
             if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))
-                ResultsPane.Say(NoViewShows);
+                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)
+                                    ? NoViewShows : NoViewShowsNoLevel);
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException)
         {

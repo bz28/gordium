@@ -168,16 +168,16 @@ public sealed class FoundBesideTicksTests
         Assert.Contains("ElementId LevelId(Element e) => LevelIdOf(doc, e);", marks, StringComparison.Ordinal);
         var levelOf = marks[marks.IndexOf("internal static ElementId LevelIdOf(", StringComparison.Ordinal)..];
         Assert.Contains("e.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)", levelOf[..levelOf.IndexOf("\n    }\n", StringComparison.Ordinal)], StringComparison.Ordinal);
-        // with that level, its plan comes first among the views tried (a 3D view only after)
-        Assert.Equal([2L, 9L], ShowView.Order([new ShowView.ViewCandidate(9, ShowView.ViewKind.ThreeD, null, "{3D}", false),
-                                               new ShowView.ViewCandidate(1, ShowView.ViewKind.FloorPlan, 100, "Level 1", false),
-                                               new ShowView.ViewCandidate(2, ShowView.ViewKind.FloorPlan, 200, "Level 2", false)],
-                                              ShowView.LevelOf([200L])).Where(v => v != 1));
+        // (the level read is pinned by the two lines above: ShowView.Order, unchanged here, already puts that level's plan
+        // first; narrow review of #659: an Order assertion here passed with the fix reverted)
         // none of the views tried shows it: Revit's own search still runs (an elevation may), and if it ends with nothing
         // shown, the pane says so (review round 9: an early return said "no view" where one did)
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("var opened = ResultsPane.OpenViewShowing(uidoc, doc, ids);", flow, StringComparison.Ordinal);
-        Assert.Contains("uidoc.ShowElements(ids);\n            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Say(NoViewShows);", flow, StringComparison.Ordinal);
+        Assert.Contains("uidoc.ShowElements(ids);\n            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)\n                                    ? NoViewShows : NoViewShowsNoLevel);", flow, StringComparison.Ordinal);
+        // and it says what is most likely so: hidden in each view (its level's plans and the 3D views were all tried)
+        Assert.Contains("no view in the model shows it (it may be hidden in each", flow, StringComparison.Ordinal);
+        Assert.DoesNotContain("no open view shows it", flow, StringComparison.Ordinal);
         // each doc comment sits on its own member
         Assert.Contains("Revit's own search. Never changes the model.</summary>\n    internal static bool OpenViewShowing(", pane, StringComparison.Ordinal);
         Assert.Contains("whether anything was shown).</summary>\n    internal static bool ShowsAny(", pane, StringComparison.Ordinal);
