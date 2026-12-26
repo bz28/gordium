@@ -272,9 +272,9 @@ public static class MarkingList
         {
             var unset = rows.Count(r => r.Kind == MarkedKind.SiteSlab && r.NeedsMarking);
             summary.Add(unset == 0
-                ? $"{Marks.SiteSlab.Name}: all {slabs.Count} floors outside the building marked."
+                ? $"{Marks.SiteSlab.Quoted}: all {slabs.Count} floors outside the building marked."
                 // review round 3: an unknown word ("Garage") does say something, just not one of Gordium's words
-                : $"{Marks.SiteSlab.Name}: {unset} of {slabs.Count} floors outside the building aren't marked with one of " +
+                : $"{Marks.SiteSlab.Quoted}: {unset} of {slabs.Count} floors outside the building aren't marked with one of " +
                   "Gordium's words: one on the lot keeps lot coverage and the yards needing review until it says (" +
                   string.Join(", ", SlabKinds.Words) + "); one off the lot changes nothing.");
         }
@@ -284,27 +284,27 @@ public static class MarkingList
         if (siteObjects.Count > 0)
         {
             var odd = siteObjects.Count(r => r.NeedsMarking);
-            summary.Add($"{Marks.SiteObject.Name}: set on {siteObjects.Count} element{(siteObjects.Count == 1 ? "" : "s")}" +
+            summary.Add($"{Marks.SiteObject.Quoted}: set on {siteObjects.Count} element{(siteObjects.Count == 1 ? "" : "s")}" +
                         (odd == 0 ? "." : $", {odd} with a word that isn't one of Gordium's (" + SiteObjectKinds.Listed +
                                          "): read as not marked, so standing apart from the building it keeps the yards needing review."));
         }
         var inHouse = SiteSlabs.MarkedInHouse(model);
         if (inHouse.Count > 0)
-            summary.Add($"{Marks.SiteSlab.Name} is set on {(inHouse.Count == 1 ? "1 floor" : $"{inHouse.Count} floors")} under " +
+            summary.Add($"{Marks.SiteSlab.Quoted} is set on {(inHouse.Count == 1 ? "1 floor" : $"{inHouse.Count} floors")} under " +
                         "the building's walls or roof (" + string.Join(", ", inHouse.Select(SlabLabel).Order(StringComparer.OrdinalIgnoreCase)) +
                         "): read as part of the building, the mark not read.");
         // step 4: the project-wide tick, always shown; and, with the model's inside read, what could hide a stair
         var stairBlockers = StairReader.Blockers(model);
         summary.Add(MarkReading.AllStairs(model) switch
         {
-            true => $"{Marks.AllStairs.Name}: Yes (on Project Information).",
-            var tick => $"{Marks.AllStairs.Name}: {(tick is false ? "No" : "not set")} on Project Information, so no stair is " +
+            true => $"{Marks.AllStairs.Quoted}: Yes (on Project Information).",
+            var tick => $"{Marks.AllStairs.Quoted}: {(tick is false ? "No" : "not set")} on Project Information, so no stair is " +
                         "read for egress until it says Yes.",
         });
         summary.Add(MarkReading.AllGuards(model) switch
         {
-            true => $"{Marks.AllGuards.Name}: Yes (on Project Information).",
-            var tick => $"{Marks.AllGuards.Name}: {(tick is false ? "No" : "not set")} on Project Information, so no guard " +
+            true => $"{Marks.AllGuards.Quoted}: Yes (on Project Information).",
+            var tick => $"{Marks.AllGuards.Quoted}: {(tick is false ? "No" : "not set")} on Project Information, so no guard " +
                         "or handrail is read for egress until it says Yes.",
         });
         if (stairBlockers.Count > 0)
@@ -469,7 +469,7 @@ public static class MarkingList
                                  $"not read here: part of {(names.TryGetValue(host, out var n) && n is { Length: > 0 } ? $"\"{n}\" ({host})" : host)}, read with it"),
                 _ when SiteObjectKinds.Of(word) is not null => new MarkCell(m, MarkState.Given, word, null, null),
                 _ when SlabKinds.Of(word) is not null => new MarkCell(m, MarkState.NotUnderstood, word, null,
-                    $"\"{word}\" is a floor's word (Gordium: Site slab is), not read on a {e.Category}: one of {SiteObjectKinds.Listed}"),
+                    $"\"{word}\" is a floor's word (\"Gordium: Site slab is\"), not read on a {e.Category}: one of {SiteObjectKinds.Listed}"),
                 _ => new MarkCell(m, MarkState.NotUnderstood, word, null, $"\"{word}\" isn't one of Gordium's ({SiteObjectKinds.Listed})"),
             };
             yield return new(e.UniqueId, MarkedKind.SiteObject, SlabLabel(e), [cell]);
@@ -653,7 +653,7 @@ public static class MarkingList
                       (placeless == 0 ? " until a Room is placed in each"
                        : placeless == unknown ? " until the overlapping or doubled walls closing " + (unknown == 1 ? "it" : "them") + " off are fixed (Revit couldn't locate " + (unknown == 1 ? "it" : "any of them") + ")"
                        : " until a Room is placed in each Revit locates, and the overlapping or doubled walls closing off the " + placeless + " it couldn't are fixed") +
-                      $", or its level is marked {Marks.NoRoomsOnLevel.Name} Yes.");
+                      $", or its level is marked {Marks.NoRoomsOnLevel.Quoted} Yes.");
         void Flag(MarkedKind[] kinds, MarkDefinition m, string plural, string consequence)
         {
             var cells = rows.Where(r => kinds.Contains(r.Kind)).Select(r => r.Cells.First(c => c.Mark == m)).ToList();
@@ -661,8 +661,8 @@ public static class MarkingList
                 return;
             var unset = cells.Count(c => c.NeedsMarking);
             lines.Add(unset == 0
-                ? $"{m.Name}: all {cells.Count} {plural} marked."
-                : $"{m.Name}: {unset} of {cells.Count} {plural} not marked, so {consequence} until each says Yes or No.");
+                ? $"{m.Quoted}: all {cells.Count} {plural} marked."
+                : $"{m.Quoted}: {unset} of {cells.Count} {plural} not marked, so {consequence} until each says Yes or No.");
         }
         if (blockers == 0 && unplaced == 0 && !rows.Any(r => r.Kind == MarkedKind.Room))
             // Rooms only in an earlier phase: said so, never "none drawn" (the live eval, Europa; review round 2)
@@ -680,15 +680,15 @@ public static class MarkingList
             var rooms = rows.Where(r => r.Kind == MarkedKind.Room).ToList();
             bool Crossing(MarkingRow r) => r.Cells.Where(c => c.Mark != Marks.SleepingRoom).All(c => c.State is MarkState.Given or MarkState.Yes or MarkState.No);
             var exits = routeCells.Count(c => c.Mark == Marks.Exit && c.State == MarkState.Given);
-            lines.Add($"Escape routes: {rooms.Count(Crossing)} of {rooms.Count} rooms have {Marks.Use.Name}, {Marks.CanBeLocked.Name} and " +
-                      $"{Marks.PassThrough.Name} all set (a room missing any is never passed through by a route); {exits} " +
-                      (exits == 1 ? "door is" : "doors are") + $" marked {Marks.Exit.Name} (a door left blank is not an exit).");
+            lines.Add($"Escape routes: {rooms.Count(Crossing)} of {rooms.Count} rooms have {Marks.Use.Quoted}, {Marks.CanBeLocked.Quoted} and " +
+                      $"{Marks.PassThrough.Quoted} all set (a room missing any is never passed through by a route); {exits} " +
+                      (exits == 1 ? "door is" : "doors are") + $" marked {Marks.Exit.Quoted} (a door left blank is not an exit).");
         }
         var noOperation = rows.Count(r => r.Cells.Any(c => c.Mark == Marks.Operation && c.NeedsMarking));
         if (noOperation > 0)
             lines.Add(string.Format(CultureInfo.InvariantCulture,
                 "{0}: {1} windows and doors have no operation Gordium reads, so their egress measures need review.",
-                Marks.Operation.Name, noOperation));
+                Marks.Operation.Quoted, noOperation));
         return lines;
     }
 

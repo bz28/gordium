@@ -15,7 +15,7 @@ import pytest
 
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
-from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_BEYOND, ROOMS_OUTSIDE, measure
+from model_measurement.routes import ROOMS_ON_NO_STORY, OUTSIDE_UNREAD, ROOMS_BEYOND, ROOMS_OUTSIDE, ROOMS_OVERLAP, measure
 from model_measurement import routes as routes_module
 from rule_format.rulebook import REPO, Context, load
 
@@ -630,6 +630,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
         "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
         "ROOMS_OUTSIDE_NET_WORDS": (ol._outside_words(["k"], net_only=True), model),
+        # GOD-194: rooms that overlap one another (the model's to draw apart)
+        "ROOMS_OVERLAP_WORDS": (ol._overlap_words({"k": 2.0, "j": 2.0}, {"k": "k", "j": "j"}), model),
         "UNREAD_ROOMS": (ol.UNREAD_ROOMS, model),                   # a room of the description that can't be read
         "DOOR_ROOMS_OPEN": (ol.DOOR_ROOMS_OPEN.format(names="k"), model),     # a door's, as a story's (its rooms')
         "DOOR_MEZZANINE": (ol.DOOR_MEZZANINE, by_hand), "DOOR_OUTDOOR": (ol.DOOR_OUTDOOR.format(names="k"), by_hand),
@@ -671,6 +673,9 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "GREATEST", "GREATEST_WORDS",
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED", "ROOMS_OUTSIDE",   # `more` keys; the lower reading's words
                      "ROOMS_BEYOND",                          # a `more` key: the rooms' slivers past the outline (GOD-174)
+                 "ROOMS_OVERLAP", "LEAST",                # `more` keys: the floor rooms' outlines share (GOD-194)
+                 "OVERLAP_SHARE",                         # a clause of ROOMS_OVERLAP_WORDS
+                 "ROOMS_ON_NO_STORY", "NO_STORY_OVERLAP", "NO_STORY_WHAT",   # a `more` key; a clause of the overlap's words (round 5)
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
                  "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER",   # a story's count readings' names (rounds 5, 6 of #602)
                  "ONE_OUTSIDE", "MANY_OUTSIDE",          # ROOMS_OUTSIDE_WORDS' subject (outline_areas, GOD-173)
@@ -2625,6 +2630,306 @@ def test_a_room_others_pass_through_on_a_story_with_a_room_outside_its_outline_g
         if not given:
             assert "a room or enclosed space (k2) lies partly or wholly outside the story's inner outline" in \
                 k1["not_measured"]["space_occupant_load"], k1["not_measured"]
+
+
+# --- GOD-194: rooms whose outlines overlap ------------------------------------------------------------------------
+
+def _overlap_layout(width: float, fa="business", fb="airport_waiting", top: float = 70.0):
+    """A story 100 by `top` ft (inside its walls) with room A drawn 0 to 50 + `width` ft and room B 50 to 100 ft, both
+    50 ft deep: `width` by 50 ft drawn inside both outlines, and the floor north of them (100 by top - 50) in neither."""
+    desc = description([room("A", rect(0, 0, 50 + width, 50), use="other", lockable=False, function=fa),
+                        room("B", rect(50, 0, 100, 50), use="other", lockable=False, function=fb)],
+                       [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A"),
+                        door("y", (100.25, 25), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, top + 0.5], [-0.5, top + 0.5]],
+                               "inner": [[0, 0], [100, 0], [100, top], [0, top]]}]
+    return desc
+
+
+def _overlap_loads(desc, building=NO_MEZZANINE_OR_OUTDOORS):
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, building)
+    return parts
+
+
+def test_overlapping_rooms_are_recorded_with_the_floor_both_take_in_and_rooms_meeting_on_a_line_are_not():
+    """GOD-194: the routes record, by room, the floor its area's outline shares with another room's; rooms drawn
+    meeting on a shared line share none (float noise is not an overlap)."""
+    lap = measure(_overlap_layout(20.0))["parts"]["story"][0]["more"][ROOMS_OVERLAP]
+    assert lap == pytest.approx({"A": 1000.0, "B": 1000.0}), lap
+    assert ROOMS_OVERLAP not in (measure(_overlap_layout(0.0))["parts"]["story"][0].get("more") or {})
+
+
+def test_the_issues_overlap_gives_no_story_count_under_gordiums_reading():
+    """GOD-194's case: A (business, 150 gross) and B (airport waiting, 15 gross) overlap by 1000 sq ft, and 2000 sq ft
+    north of them lies in neither. Before, the story was counted 190 (the overlap counted in both rooms took the
+    floor north of them out of the area outside every room), under Gordium's reading with the overlap B's: 2500/150 +
+    2500/15 + 2000/15 = 316.7. Now the story's count isn't worked out (needs review), its lower reading at most the
+    least any owner of the overlap gives, and B's share isn't given."""
+    parts = _overlap_loads(_overlap_layout(20.0))
+    story = parts["story"][0]
+    why = story["not_measured"].get("story_occupant_load") or ""
+    assert "overlap one another" in why and "A, B" in why, why
+    least = min(2500 / 150 + 2500 / 15, 3500 / 150 + 1500 / 15)        # the overlap B's, or A's
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    # each room's area less the floor it shares: 2500/150 + 1500/15 = 116.7, under either owner's
+    assert _said_least(story) == pytest.approx(2500 / 150 + 1500 / 15, abs=1e-5) and _said_least(story) <= least, why
+    assert "less the floor they share" in why, why
+    for rid in ("A", "B"):                                # gross rooms: no share, so no value
+        x = _space(parts, rid)
+        assert not _values(x, "space_occupant_load"), (rid, _values(x, "space_occupant_load"))
+        assert "overlap one another" in (x["not_measured"].get("space_occupant_load") or ""), x["not_measured"]
+
+
+def test_rooms_meeting_on_a_shared_line_keep_their_storys_count():
+    """No overlap (A to 50 ft, B from 50 ft): unchanged, the story counted (2500/150 + 2500/15 + 2000/15)."""
+    story = _overlap_loads(_overlap_layout(0.0))["story"][0]
+    assert _values(story, "story_occupant_load") == [pytest.approx(2500 / 150 + 2500 / 15 + 2000 / 15)], story
+
+
+@pytest.mark.parametrize("width", [0.01, 0.5, 5.0, 20.0, 49.0])
+@pytest.mark.parametrize("fa, fb", [("business", "airport_waiting"), ("business", "business"),
+                                    ("library_reading_room", "business"), ("library_reading_room", "assembly_standing")])
+@pytest.mark.parametrize("increase", [False, None])
+def test_no_story_or_room_is_counted_under_a_reading_of_its_overlap(width, fa, fb, increase):
+    """A sweep (GOD-194): any overlap, from 0.5 sq ft up, under any mix of factors, with 1004.5.1's increase ruled
+    out or not: the story is never given a count (needs review, naming the rooms), its lower reading is never above
+    the least any owner of the overlap gives; a gross room is given its lower reading alone (never above its area less
+    the overlap), a net room its whole outline's alone (review round 1: never a reading under it to confirm)."""
+    building = dict(NO_MEZZANINE_OR_OUTDOORS, occupant_load_increased=increase)
+    if increase is None:
+        building.pop("occupant_load_increased")
+    parts = _overlap_loads(_overlap_layout(width, fa, fb), building)
+    story = parts["story"][0]
+    assert "overlap one another" in (story["not_measured"].get("story_occupant_load") or ""), story["not_measured"]
+    f = {k: FACTORS["functions"][v]["factor"] for k, v in (("A", fa), ("B", fb))}
+    a = {"A": (50 + width) * 50, "B": 2500.0}
+    o = width * 50
+    least = min((a["A"] - o) / f["A"] + a["B"] / f["B"], a["A"] / f["A"] + (a["B"] - o) / f["B"])
+    assert not _values(story, "story_occupant_load")
+    assert _said_least(story) <= least + 1e-5, (_said_least(story), least)
+    for rid, fn in (("A", fa), ("B", fb)):
+        got = _values(_space(parts, rid), "space_occupant_load")
+        if FACTORS["functions"][fn]["area"] == "net":
+            assert not got or min(got) >= a[rid] / f[rid] - 1e-9, (rid, got)   # (none: the routes stop)
+        else:
+            assert all(v <= (a[rid] - o) / f[rid] + 1e-9 for v in got), (rid, got)
+
+
+def test_float_error_along_a_shared_line_is_not_an_overlap():
+    """Review round 1: B drawn from 1e-7 ft short of A's east edge (an exported coordinate's float error, 5e-6 sq ft
+    over 50 ft) shares no floor with A, so the story keeps its count."""
+    desc = _overlap_layout(0.0)
+    desc["rooms"] = [r if r["id"] != "B" else room("B", rect(50 - 1e-7, 0, 100, 50), use="other", lockable=False,
+                                                    function="airport_waiting") for r in desc["rooms"]]
+    story = _overlap_loads(desc)["story"][0]
+    assert ROOMS_OVERLAP not in (story.get("more") or {}), story["more"]
+    assert _values(story, "story_occupant_load"), story["not_measured"]
+
+
+def test_where_an_overlap_cant_be_read_the_story_gives_no_reading(monkeypatch):
+    """Review round 1: whether the rooms overlap not read (the shapes couldn't be compared): no share, and no lower
+    reading either (the rooms' whole areas may count shared floor twice)."""
+    import model_measurement.routes as routes
+
+    def unreadable(*_):
+        raise ValueError("no")
+    monkeypatch.setattr(routes, "_overlapping", unreadable)
+    story = _overlap_loads(_overlap_layout(20.0))["story"][0]
+    assert story["more"][ROOMS_OVERLAP] == routes.OVERLAP_UNREAD
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    assert story["not_measured"]["story_occupant_load"].startswith(routes.OVERLAP_UNREAD), story["not_measured"]
+    assert "the lower reading" not in story["not_measured"]["story_occupant_load"], story["not_measured"]
+
+
+def test_overlapping_rooms_on_a_story_with_no_outline_give_no_count_either():
+    """Review round 1 (skeptic B): with no outline drawn the overlap is still read. Two standing-space rooms (5 net),
+    A 80 by 50 ft and B 50 by 50 ft sharing 1500 sq ft, on a story with no outline: before, counted 1300 (the shared
+    floor twice; no owner gives more than 1000). Now no count, and its lower reading (each room less what it shares,
+    2500/5 + 1000/5 = 700) is never above the least any owner gives (4000/5 + 1000/5 = 1000, or 2500/5 + 2500/5)."""
+    desc = _overlap_layout(30.0, "assembly_standing", "assembly_standing")
+    desc.pop("story_outlines")
+    story = _overlap_loads(desc)["story"][0]
+    assert story["more"][ROOMS_OVERLAP] == pytest.approx({"A": 1500.0, "B": 1500.0}), story["more"]
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    why = story["not_measured"]["story_occupant_load"]
+    assert "overlap one another" in why and "700" in why, why
+
+
+
+def _said_least(part, name="story_occupant_load"):
+    """The lower reading a part's reason says (LOWER_ONLY: "... give N, the lower reading")."""
+    import re
+    m = re.search(r"give ([0-9][0-9,]*(?:\.[0-9]+)?), the lower reading", part["not_measured"].get(name) or "")
+    assert m, part["not_measured"].get(name)
+    return float(m.group(1).replace(",", ""))
+
+
+def test_a_net_room_overlapping_by_a_sliver_gives_its_door_its_whole_outline():
+    """Review round 2: two library rooms (50 net) sharing 0.2 sq ft (0.004 ft by 50 ft: under the routes' own stop, so
+    the routes and doors are measured). A's exit door serves A alone: one figure, A's whole outline (2500.2/50),
+    never a reading under it worded as other rooms that may pass."""
+    parts = _overlap_loads(_overlap_layout(0.004, "library_reading_room", "library_reading_room"))
+    assert parts["story"][0]["more"].get(ROOMS_OVERLAP), parts["story"][0]["more"]
+    x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
+    assert _values(x, "moe_door_occupant_load") == [pytest.approx(50.004 * 50 / 50)], (
+        _values(x, "moe_door_occupant_load"), x["not_measured"])
+
+
+def test_overlap_words_name_the_rooms_and_say_no_share_on_a_net_only_story():
+    """Review round 2: the rooms are named as the story names them (a corridor too), and a story with no gross-function
+    room is never told of a gross rooms' share."""
+    words = occupant_load._overlap_words({"A": 2.0, "c": 2.0}, {"A": "Office", "c": "Hall 1"}, net_only=True)
+    assert "Hall 1, Office" in words and "gross-function" not in words, words
+    assert occupant_load.OVERLAP_SHARE in occupant_load._overlap_words({"A": 2.0, "c": 2.0}, {})
+
+
+def test_a_gross_rooms_own_load_where_its_routes_stop_is_its_area_less_what_it_shares():
+    """Review round 2: two business rooms (150 gross) sharing 250 sq ft (5 ft by 50 ft: the routes stop). Each says its
+    own load, the lower reading, from its area less the floor it shares, and the figure is that area's: A 2500 sq ft
+    (2750 less 250), 16.67; B 2250 sq ft, 15."""
+    parts = _overlap_loads(_overlap_layout(5.0, "business", "business"))
+    for rid, area in (("A", 2500.0), ("B", 2250.0)):
+        why = _space(parts, rid)["not_measured"]["space_occupant_load"]
+        assert f"{area / 150:g}"[:6] in why and f"({area:,.1f} sq ft / 150 gross" in why, (rid, why)
+        assert "from its own area less the floor it shares with another room" in why, (rid, why)
+
+
+
+def _overlap_story(rooms, doors):
+    desc = description(rooms, doors)
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    return _overlap_loads(desc)["story"][0]
+
+
+def test_a_corridor_overlapping_a_room_is_named_as_the_story_names_it():
+    """Review round 2 (skeptic): an office overlapping a corridor named Hall 1: the story's reason names both."""
+    office = room("A", rect(0, 0, 50, 50), use="other", function="business")
+    hall = room("c", rect(49, 0, 60, 70), use="corridor")
+    office["name"], hall["name"] = "Office", "Hall 1"
+    why = _overlap_story([office, hall], [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A")])[
+        "not_measured"]["story_occupant_load"]
+    assert "Hall 1, Office overlap one another" in why, why
+
+
+def test_a_story_with_rooms_both_outside_its_outline_and_overlapping_gives_both_reasons():
+    """Review round 2 (skeptic): B lies past the outline and overlaps A: the story says both, then its lower reading."""
+    rooms = [room("A", rect(0, 0, 55, 50), use="other", function="library_reading_room"),
+             room("B", rect(50, 0, 110, 50), use="other", function="business")]
+    why = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A")])[
+        "not_measured"]["story_occupant_load"]
+    assert "outside the story's inner outline" in why and "overlap one another" in why, why
+
+
+
+def test_a_room_marked_pass_through_adds_its_least_to_the_storys_lower_reading():
+    """Review round 3: A (standing space, 5 net, marked pass-through) shares 1000 sq ft with B (library, 50 net). The
+    story's lower reading takes A at its area less the floor it shares: 2500/5 + 1500/50 = 530, under the least
+    either owner gives (550); A's whole outline would give 730, above it."""
+    rooms = [room("A", rect(0, 0, 70, 50), use="other", lockable=False, function="assembly_standing",
+                  pass_through=True),
+             room("B", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room")]
+    story = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("A", "outside"), exit_id="A"),
+                                   door("y", (100.25, 25), (0, 1), ("B", "outside"), exit_id="B")])
+    assert _said_least(story) == pytest.approx(530), story["not_measured"]["story_occupant_load"]
+
+
+def test_overlapping_rooms_on_a_story_with_no_outline_and_a_gross_room_give_both_reasons():
+    """Review round 3: no outline and an overlap, a gross room among them: the story says its gross floor area isn't
+    measured and that the rooms overlap (drawing them apart alone wouldn't settle it)."""
+    desc = _overlap_layout(20.0)
+    desc.pop("story_outlines")
+    why = _overlap_loads(desc)["story"][0]["not_measured"]["story_occupant_load"]
+    assert why.startswith(occupant_load.GROSS_NOT_MEASURED) and "overlap one another" in why, why
+
+
+
+@pytest.mark.parametrize("drawn", ["none", "self_crossing"])
+def test_a_room_whose_outline_isnt_read_beside_another_leaves_the_story_uncounted(drawn):
+    """Review round 4: G (airport waiting, 15 gross) and N (library, 50 net) with a corridor C over N whose outline
+    isn't read (none drawn, or self-crossing). Whether C overlaps N can't be told, and if 400 sq ft of N were C's the
+    story is 368.7, above the 350 it was given: now no count, nor a lower reading (whether the rooms overlap isn't
+    read)."""
+    import model_measurement.routes as routes
+    hall = room("C", rect(60, 40, 100, 70), use="corridor")
+    if drawn == "none":
+        hall.pop("floor", None)
+        hall.pop("area_outline", None)
+    else:
+        hall["floor"] = [[60, 40], [100, 70], [100, 40], [60, 70]]
+    rooms = [room("G", rect(0, 0, 50, 50), use="other", lockable=False, function="airport_waiting"),
+             room("N", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room"), hall]
+    story = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("G", "outside"), exit_id="G"),
+                                   door("y", (100.25, 25), (0, 1), ("N", "outside"), exit_id="N")])
+    assert story["more"][ROOMS_OVERLAP] == routes.OVERLAP_UNREAD, story["more"]
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+
+
+
+def test_a_room_on_no_story_leaves_whether_the_storys_rooms_overlap_unread():
+    """Review round 4 (skeptic): a corridor with no level a story reads, drawn over N, may be on this story: whether
+    it overlaps N can't be told, so the story is left uncounted (it was 350, under the 368.7 if 400 sq ft are C's)."""
+    import model_measurement.routes as routes
+    hall = room("C", rect(60, 40, 100, 70), use="corridor")
+    hall["level"] = "nowhere"
+    rooms = [room("G", rect(0, 0, 50, 50), use="other", lockable=False, function="airport_waiting"),
+             room("N", rect(50, 0, 100, 50), use="other", lockable=False, function="library_reading_room"), hall]
+    story = _overlap_story(rooms, [door("x", (-0.25, 25), (0, 1), ("G", "outside"), exit_id="G"),
+                                   door("y", (100.25, 25), (0, 1), ("N", "outside"), exit_id="N")])
+    assert story["more"].get(routes.ROOMS_ON_NO_STORY), story["more"]
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    words = story["not_measured"]["story_occupant_load"]
+    assert "the room or enclosed space C, which no story holds" in words and "lower reading" not in words, words   # nor any lower reading (round 5)
+    assert "couldn't be read" not in words, words     # every shape here was read: the reason is the room's level
+    assert occupant_load.AREAS_OVER not in words, words   # the rooms fit in the floor (round 5 skeptic)
+
+
+def test_a_room_on_no_story_keeps_the_measured_overlap_and_gives_no_gross_least():
+    """Review round 5: a room on no story used to overwrite the overlap measured between A and B, and A was then
+    said to be "18.333333 from its own area (the lower reading)", its whole area, above its least of 16.67. Now the
+    overlap stays as measured and no gross room is given a lower reading (another room may take in its floor)."""
+    import model_measurement.routes as routes
+    desc = _overlap_layout(5.0, "business", "business")
+    hall = room("Z", rect(200, 200, 210, 210), use="corridor")
+    hall["level"] = "nowhere"
+    desc["rooms"].append(hall)
+    parts = _overlap_loads(desc)
+    [story] = parts["story"]
+    assert story["more"].get(ROOMS_OVERLAP) == pytest.approx({"A": 250.0, "B": 250.0}), story["more"]
+    assert story["more"].get(routes.ROOMS_ON_NO_STORY) == ["Z"], story["more"]
+    assert not _values(story, "story_occupant_load")
+    for rid in ("A", "B"):
+        sp = _space(parts, rid)
+        why = sp["not_measured"].get("space_occupant_load", "")
+        assert why and "lower reading" not in why, (rid, why)
+        assert occupant_load.OWN_LOAD not in (sp.get("more") or {}), (rid, sp.get("more"))
+        assert occupant_load.LEAST not in (sp.get("more") or {}), (rid, sp.get("more"))   # Z may take in more of it
+        assert occupant_load.AREAS_OVER not in why, why
+
+
+
+def test_a_room_on_no_story_beside_measured_routes_still_gives_no_share_nor_count():
+    """Review round 6: a room on no story stops the routes today, but should one ever leave them measured, the
+    gross rooms' share of the floor and the story's count still aren't given (it may lie over their rooms), and the
+    reason names both rooms, plural."""
+    desc = _overlap_layout(0.0, "business", "airport_waiting")
+    parts = measure(desc)["parts"]
+    [story] = parts["story"]
+    story.setdefault("more", {})[ROOMS_ON_NO_STORY] = ["C", "D"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    assert not _values(story, "story_occupant_load"), _values(story, "story_occupant_load")
+    words = story["not_measured"]["story_occupant_load"]
+    assert "the rooms or enclosed spaces C, D, which no story holds" in words and "they are placed" in words, words
+    assert occupant_load.AREAS_OVER not in words and "lower reading" not in words, words
+    for rid in ("A", "B"):
+        sp = _space(parts, rid)
+        assert not (sp.get("measures") or {}).get("space_occupant_load"), (rid, sp.get("measures"))
+        assert not (sp.get("readings") or {}).get("space_occupant_load"), (rid, sp.get("readings"))
 
 
 def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_passes_differs():

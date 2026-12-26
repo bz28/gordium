@@ -72,7 +72,7 @@ public sealed class ConstructionTypeMarkTests
         var held = BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "Type 5B") }));
         Assert.Equal([m], held.NotRead);                                      // never read as the type nearest it
         Assert.Equal("{\"construction_type\":\"Type 5B\"}", held.Building!.ToJsonString());
-        Assert.Contains(held.Missing, w => w.StartsWith(m.Name, StringComparison.Ordinal) && w.Contains("IV-HT", StringComparison.Ordinal));
+        Assert.Contains(held.Missing, w => w.StartsWith(m.Quoted, StringComparison.Ordinal) && w.Contains("IV-HT", StringComparison.Ordinal));
     }
 
     [Fact]

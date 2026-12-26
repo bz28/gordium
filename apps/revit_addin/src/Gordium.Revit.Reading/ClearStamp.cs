@@ -109,11 +109,11 @@ public static class ClearStamp
         var missing = new List<string>();
         if (string.IsNullOrWhiteSpace(v.Type)) missing.Add("the type's id");
         if (v.Width is null || v.Height is null) missing.Add("the type's own Width and Height");
-        if (string.IsNullOrWhiteSpace(v.Operation)) missing.Add(Marks.Operation.Name);
-        if (v.ClearWidth is null) missing.Add(Marks.ClearWidth.Name);
-        if (v.ClearHeight is null) missing.Add(Marks.ClearHeight.Name);
-        if (v.ClearOffset is null && !v.Door) missing.Add(Marks.ClearOffset.Name + " (blank is not 0)");
-        if (string.IsNullOrWhiteSpace(v.Source)) missing.Add(Marks.ClearSource.Name);
+        if (string.IsNullOrWhiteSpace(v.Operation)) missing.Add(Marks.Operation.Quoted);
+        if (v.ClearWidth is null) missing.Add(Marks.ClearWidth.Quoted);
+        if (v.ClearHeight is null) missing.Add(Marks.ClearHeight.Quoted);
+        if (v.ClearOffset is null && !v.Door) missing.Add(Marks.ClearOffset.Quoted + " (blank is not 0)");
+        if (string.IsNullOrWhiteSpace(v.Source)) missing.Add(Marks.ClearSource.Quoted);
         if (v.MappedName is not null && v.MappedValue is null) missing.Add($"the maker's parameter {v.MappedName}'s value");
         return missing.Count == 0 ? null : string.Join(", ", missing);
     }
@@ -123,7 +123,7 @@ public static class ClearStamp
     public static string? Why(string? stamp, ClearValues now, IReadOnlyDictionary<string, double> typeLengths)
     {
         if (string.IsNullOrWhiteSpace(stamp))
-            return "its type's clear opening isn't confirmed (no " + Marks.ClearConfirmed.Name + ")";
+            return "its type's clear opening isn't confirmed (no " + Marks.ClearConfirmed.Quoted + ")";
         JsonObject s;
         try
         {
@@ -132,10 +132,10 @@ public static class ClearStamp
         }
         catch (JsonException)
         {
-            return Marks.ClearConfirmed.Name + " can't be read (typed over?): confirm the clear opening again";
+            return Marks.ClearConfirmed.Quoted + " can't be read (typed over?): confirm the clear opening again";
         }
         if (Text(s, "stamp") != Format)
-            return Marks.ClearConfirmed.Name + " isn't Gordium's stamp: confirm the clear opening again";
+            return Marks.ClearConfirmed.Quoted + " isn't Gordium's stamp: confirm the clear opening again";
         if (Missing(now) is { } missing)
             return "its type has no " + missing;
         // a door is confirmed only by a stamp made for a door (its width and height, no offset); a window by one made
@@ -153,13 +153,13 @@ public static class ClearStamp
         Length("width", now.Width, "the type's Width");
         Length("height", now.Height, "the type's Height");
         if (Text(s, "operation") != now.Operation)
-            differs.Add(Marks.Operation.Name);
-        Length("clear_width", now.ClearWidth, Marks.ClearWidth.Name);
-        Length("clear_height", now.ClearHeight, Marks.ClearHeight.Name);
+            differs.Add(Marks.Operation.Quoted);
+        Length("clear_width", now.ClearWidth, Marks.ClearWidth.Quoted);
+        Length("clear_height", now.ClearHeight, Marks.ClearHeight.Quoted);
         if (!now.Door)
-            Length("clear_offset", now.ClearOffset, Marks.ClearOffset.Name);
+            Length("clear_offset", now.ClearOffset, Marks.ClearOffset.Quoted);
         if (Text(s, "source") != now.Source)
-            differs.Add(Marks.ClearSource.Name);
+            differs.Add(Marks.ClearSource.Quoted);
         if (s["mapped"] is JsonObject mapped)
         {
             var name = Text(mapped, "name");

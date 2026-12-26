@@ -428,7 +428,7 @@
    "parts": {
     "basement_shown": "0b4b4115f1c9492bae4dcbe0b86aa222a029c650e4437f2f9de629eb729d8753",
     "dims": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "egress": "e86f692253ab563b8fe25521173d7de13d75b49553c9ff8eca2abb9a24433b5f",
+    "egress": "b01aedb7e7d35ac5f39bbca8a9061623fd33a631663ed9f62d6bbbdbc9dcca66",
     "envelope": "42db8a8b6514771855ae866a74a41f832073179fdbef056463affde07cae569a",
     "interior": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "measurements": "8a4582bb3c886f435491b65c2e72cd5386c397630768e0d4f19de1b2fba3e7cf",
@@ -446,11 +446,11 @@
     "setup_fact_whole": "7e81f03360dbaf0c13eeb1b655d0f41661ca5bf44c5633448870ac3ab76efcfe",
     "setup_facts": "2186fdcdbbc71d906d4129ca0b91687cf514a7b467b1711e0779d813bfdadeab",
     "statuses": "b1049acd8f1d26a955411e52d908aa34b6ad1ba36781f2a1925b9b9d6718e484",
-    "summary": "64a468a6e04532273dea7ff82dc13fe6b37f5691a7a585eb2a238175492e4ee6",
-    "view": "b868f8b3a1e25c2727eac0b0f49bfe79661273ddd1450d318c69366ac2dcc268",
+    "summary": "d25b46c0c696c91c7b8a47b92cd1ecc22627f0956796308019c5b04b731cfb97",
+    "view": "9695ccb41aa1004864900ac26c1c145cf81d9675a3ea03c95eb0b00297e3e35a",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "d8b3e253a7571fb308718380d90a12ee7f222097054c3e21c87c151b289aab3a"
+   "sha256": "0a4c19458a7c74b1e4785c42c247130a381e5a0c453c9a66c1d0a7ec5b593470"
   },
   "scenarios/01_every_limit_at_the_line/check_as_drawn": {
    "parts": {
