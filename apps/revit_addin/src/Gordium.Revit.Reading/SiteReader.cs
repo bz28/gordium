@@ -96,6 +96,12 @@ public static class SiteReader
 
         if (read.LotInLink)
             problems.Add(Problem("lot_block", ("layer", LotReader.LotLayer)));
+        // the lot's ground (a Toposolid or older topography surface covering it) is no candidate (GOD-242), as Rhino's
+        // picked terrain isn't; only when one alone covers the lot: two that do lie one over the other (a podium
+        // drawn over the ground, an existing ground kept under the regraded one; a subdivision, a lawn, covering it
+        // on its host), so which is the ground isn't known and both stay left out (review round 1)
+        if (lot is not null && read.Candidates.Where(c => IsTheGround(c, read.Buildings, lot.Ring)).ToList() is [var ground])
+            read.Candidates.Remove(ground);
         var leftOut = new JsonArray();
         if (read.Candidates.Count > 0)
         {
@@ -439,6 +445,16 @@ public static class SiteReader
                 "height it was placed at)");
         return points;
     }
+
+
+    /// <summary>Whether a left-out candidate is the lot's ground, so it is sent as no candidate (GOD-242): a Toposolid or
+    /// an older topography surface (<see cref="Candidate.Ground"/>) of the design checked, in the host model (the
+    /// elements read are on the lot now, <see cref="OnLotNow"/>, the rule GroundReader keeps its grounds by; a linked
+    /// model's contents are its own candidate), never marked context, read whole (a box), whose flat faces cover the
+    /// open lot (<see cref="GroundCover.Covers"/>). Anything doubtful stays left out.</summary>
+    internal static bool IsTheGround(Candidate c, IEnumerable<JsonObject> buildings, List<(double X, double Y)> ring) =>
+        c is { Ground: { Count: > 0 } faces, Box: not null, Context: false }
+        && GroundCover.Covers(faces, buildings, ring);
 
     /// <summary><c>rhino_logic.looks_like_ground</c>, copied: an open mesh or surface (never a closed solid, a family,
     /// a link) whose plan box spans the lot's, give or take <see cref="GroundReach"/>. Only a label for the panel's

@@ -1260,7 +1260,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     own = set(parts.measure_kinds(kind))
     kinds = _kinds(allowed, parts.measure_kinds(kind))
     known = {**parts.building_values(building), **(row.get("values") or {})}
-    from design_checker.each_part import NOT_SENT, NOT_TAKEN, _usable, _words
+    from design_checker.each_part import NOT_SENT, NOT_TAKEN, NOT_USED_SAID, _usable, _words
     from design_checker.occupant_load import BOUND_FACT_ONCE, BOUND_FACT_WHY
     for fact in row.get("bound_facts") or []:   # stated, these would settle it on the floor area alone: asked first
         if isinstance(fact, str) and fact in BOUND_FACT_ONCE:
@@ -1468,7 +1468,8 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         said = row.get("reason")
         if (isinstance(said, str) and said.strip() and not row.get("has_none") and not row.get("none")
                 and o.get("gordium") not in ("not_read", "not_measured")
-                and not (said.endswith("aren't read yet") and any(c["key"].startswith("drawing:") for c in out))
+                and not ((said.endswith("aren't read yet") or NOT_USED_SAID in said)    # (GOD-223: its card says it)
+                         and any(c["key"].startswith("drawing:") for c in out))
                 and not any(norm(said) in norm(c.get("words")) for c in out)
                 and not parts.is_reading_words(said) and not all(already(p) for p in norm(said).split("; "))):
             add({"kind": DECIDE, "key": f"reason:{said}", "words": said, "elements": own_id})

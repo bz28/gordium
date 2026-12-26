@@ -147,7 +147,7 @@ json.dump({"result": got["result"], "export_line": present.export_line(view),
         Assert.Equal(Said("fails?"), badge.Fails);
         // (a whole book not checked, said by its name, is one open thing, as a rule not checked yet is: RuleWork.Review)
         var named = System.Text.RegularExpressions.Regex.Matches(verdict.Line, ": not checked(?! yet)").Count;
-        Assert.Equal(Said("waits? on you") + Said("to review") + Said("not checked yet") + named, badge.Review);
+        Assert.Equal(Said("needs? input") + Said("for architect review") + Said("not checked yet") + named, badge.Review);
         Assert.True(badge.Review > 0, model);
         // 5. the one tree (2026-12-14): every filter button, book, chapter and section count adds up to the verdict line,
         // the badge and each book's line (PaneTreeTests)

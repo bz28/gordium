@@ -1411,8 +1411,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
-        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 fail · 227 to do · 8 not checked", always visible; a
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
+        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet" (GOD-121), always visible; a
         // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
         // Details (DetailsTop)
         var showing = CalmPane.Showing(model, verdict);
@@ -1428,7 +1428,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             rest.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Text);
             words.Inlines.Add(rest);
         }
-        words.ToolTip = PaneWords.CountsMean;
+        words.ToolTip = verdict.Mean;      // a line that counts says what (round 4, F7); one with no counts, nothing
         box.Children.Add(WithGlyph(verdict.Status, words, size: stale ? 16 : 18));
         // which codes were checked, and which in force Gordium doesn't check, under the line, always shown (review round 3:
         // folded under Details, a Complies named none of the codes in force it never checked, which the line's "N not
@@ -1486,8 +1486,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _headline = Typed(new C.TextBlock { Text = HeadlineWords(model), TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2) }, Body);
             top.Children.Add(_headline);
             top.Children.Add(ProportionBarView(model, stale));
-            var counted = Small(CalmPane.DetailsCounts(model, PaneWords.SummaryLine(model), _content.When), bottom: 2);
-            counted.ToolTip = PaneWords.CountsMean;
+            var counted = Small(CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When), bottom: 2);
+            counted.ToolTip = CalmPane.DetailsMeanOf(model, _content.When);
             top.Children.Add(counted);
         }
         else
@@ -3291,7 +3291,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             e.Handled = true;
             return;
         }
-        if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && DetailKey(e))
+        // never while a dropdown's list is open on the page (Esc closes the list first, GOD-55: the question's menu is a
+        // ComboBox since #666, and its open list's keys tunnel through here), nor a dropdown's own keys (Alt+Up / Alt+Down
+        // open and close it; Space opens the question's menu, AnswerSwitch.Menu's own handler): orchestrator review of #666
+        if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && !MenuOpen(_detail) && !MenusOwnKey(e) && DetailKey(e))
         {
             e.Handled = true;
             return;
@@ -3303,6 +3306,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _search.SelectAll();
             e.Handled = true;
         }
+    }
+
+    /// <summary>A key a dropdown takes for itself, pressed on one: Alt+Up / Alt+Down (WPF opens or closes its list) and
+    /// Space (the question's menu opens its list: AnswerSwitch.Menu).</summary>
+    private static bool MenusOwnKey(I.KeyEventArgs e)
+    {
+        if (Within<C.ComboBox>(e.OriginalSource) is null)
+            return false;
+        var key = e.Key == I.Key.System ? e.SystemKey : e.Key;
+        return key is I.Key.Up or I.Key.Down && I.Keyboard.Modifiers == I.ModifierKeys.Alt
+               || key == I.Key.Space && I.Keyboard.Modifiers == I.ModifierKeys.None;
     }
 
     /// <summary>Whether a menu (a combo box) on <paramref name="root"/> has its list open.</summary>
