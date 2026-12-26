@@ -103,6 +103,16 @@ STOPS = {
                       "answer \"Spot grades are the finished ground (no regrading near the house)\" Yes in Project "
                       "details (the mark \"Gordium: Spot grades are finished ground\"). Else set the finished ground "
                       "(in Rhino, click \"I'll regrade: set finished ground…\"; in Revit, choose \"Finished spot grades\" and place them: \"Place finished spot grades\")",
+    # the same, nothing measured: no heights sent (Revit's No, GOD-218: they'd be the design's ground) or none read
+    # (PR #18: never "measured from" where nothing was)
+    "existing_spots_unread": "not measured: the spot grades are stated not the finished ground, and no heights were "
+                             "read from them (the code's grade plane is finished ground level, §325-3), so height and "
+                             "stories need review. Where nothing will be regraded near the house, say so: in Rhino, "
+                             "tick \"No regrading near the house\"; in Revit, answer \"Spot grades are the finished "
+                             "ground (no regrading near the house)\" Yes in Project details (the mark \"Gordium: Spot "
+                             "grades are finished ground\"). Else set the finished ground (in Rhino, click \"I'll "
+                             "regrade: set finished ground…\"; in Revit, choose \"Finished spot grades\" and place "
+                             "them: \"Place finished spot grades\")",
     "spots_not_finished": "measured from ground not stated as finished (spot grades as they are); the "
                           "code's grade plane is finished ground level (§325-3): Gordium can't tell these spot grades "
                           "are the finished ground, so height and stories need review. In Project details, answer "

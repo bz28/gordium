@@ -86,7 +86,8 @@ def test_spot_grades_stated_existing_with_no_heights_sent_say_so_never_no_ground
     m = measure(site(RECT, box(10, 25, 35, 65, 0, 30)), f)
     for name in ("building_height", "stories"):
         assert m[name]["value"] is None and not m[name].get("readings"), (name, m[name])
-        assert m[name]["reason"] == stop("existing_spots"), m[name]["reason"]
+        assert m[name]["reason"] == stop("existing_spots_unread"), m[name]["reason"]
+        assert "measured from" not in m[name]["reason"]           # nothing was (PR #18; round 6)
     for other in ({"grade_is": None}, {"grade_from": None}, {"grade_from": "terrain"}):     # nothing placed: its own
         bare = measure(site(RECT, box(10, 25, 35, 65, 0, 30)), {**f, **other})
         assert bare["building_height"]["reason"] == stop("no_ground"), other
@@ -97,7 +98,7 @@ REVIT_QUESTION = '"Spot grades are the finished ground (no regrading near the ho
 REVIT_MARK = '"Gordium: Spot grades are finished ground"'
 
 
-@pytest.mark.parametrize("key", ["existing_spots", "spots_not_finished"])
+@pytest.mark.parametrize("key", ["existing_spots", "existing_spots_unread", "spots_not_finished"])
 def test_revit_stops_quote_its_question_and_mark_whole(key):
     assert REVIT_QUESTION in stop(key) and REVIT_MARK in stop(key)
 

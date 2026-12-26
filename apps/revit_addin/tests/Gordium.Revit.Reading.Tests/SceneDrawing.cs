@@ -198,6 +198,12 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
             Document = Name + ".rvt", Version = "fake", DisplayUnits = Data["units"]!.GetValue<string>(),
             InternalToShared = shared, Elements = elements, LotLines = lots,
         };
+        // a scene stating its plain spot grades the finished ground (07: grade_is finished) states the ground under them
+        // finished too: in Revit that ground is the Toposolid, read as finished only where "Gordium: Toposolid is
+        // finished ground" is Yes or the phases show it (SiteReader.MarkerHeights, GOD-218 round 6), so the drawing
+        // says so on Project Information, as the architect would
+        if (Facts["grade_from"]?.GetValue<string>() == "spot" && Facts["grade_is"]?.GetValue<string>() == "finished")
+            model = model with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.ToposolidFinished.Guid] = new(true, 1) } };
         return grounds.Count > 0 ? FakeRevit.WithGrounds(model, grounds) : model;
     }
 }

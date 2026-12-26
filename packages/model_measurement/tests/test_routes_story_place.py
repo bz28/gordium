@@ -33,7 +33,7 @@ PLACE_KEYS = {"no_ground", "ground_existing", "ground_assumed", "ground_spots_no
               "place_level_not_read", "place_split_level", "place_either", "place_either_levels",
               "place_too_many_levels", "ground_buildings_apart", "place_levels_not_all", "place_description",
               "ground_spots_not_finished", "ground_given_not_finished", "ground_disagrees", "ground_openings_not_read",
-              "ground_disagrees_spots",
+              "ground_disagrees_spots", "ground_existing_spots",
               "place_story_spread", "place_level_inside_story", "place_under_lowest", "place_levels_disagree",
               "place_not_a_story_not_read", "place_not_a_story_has_rooms"}    # the level mark: tests at the end
 
@@ -278,6 +278,25 @@ def test_ground_of_takes_only_ground_the_architect_stated():
         assert "none" in ground_of({"ground_is_flat": True, "grade_elevation": bad})
 
 
+def test_spot_grades_stated_existing_name_each_hosts_control():
+    """GOD-218 round 6: Revit's No (no heights sent) and Rhino's unticked spot ground (heights sent) send grade_is
+    existing with grade_from spot: the story places' reason names each host's control, quoted whole, as the zoning
+    stop does; other existing ground keeps its own words."""
+    from design_checker.host_core.facts import ground_facts
+    rhino = {**ground_facts({"ground": {"kind": "spots"}, "no_regrading": False}, 0.0, flat=False),
+             "grade_points": [[0, 0, 1]]}
+    for facts in (rhino, {"grade_from": "spot", "grade_is": "existing"}):
+        said = ground_of(facts)["none"]
+        assert said == STOPS["ground_existing_spots"], facts
+        for words in ('in Rhino, tick "No regrading near the house"',
+                      'in Revit, answer "Spot grades are the finished ground (no regrading near the house)" Yes',
+                      '"Gordium: Spot grades are finished ground"', '"I\'ll regrade: set finished ground…"',
+                      '"Place finished spot grades"'):
+            assert words in said, words
+    for other in ({"grade_is": "existing"}, {"grade_is": "existing", "grade_from": "terrain"}):
+        assert ground_of(other) == {"none": STOPS["ground_existing"]}
+
+
 def _reason(got, lid="L0"):
     return got[lid]["not_measured"][FIRST]
 
@@ -292,6 +311,7 @@ def test_each_reason_a_place_isnt_measured():
 
     said("no_ground", _reason(placed([[0], [10]], ground_of({}))))
     said("ground_existing", ground_of({"grade_is": "existing"})["none"])
+    said("ground_existing_spots", ground_of({"grade_is": "existing", "grade_from": "spot"})["none"])
     said("ground_spots_not_finished", ground_of({"grade_points": [[0, 0, 1]], "grade_from": "spot"})["none"])
     said("ground_given_not_finished", ground_of({"grade_points": [[0, 0, 1]]})["none"])
     desc, stories = building([[0], [10]])

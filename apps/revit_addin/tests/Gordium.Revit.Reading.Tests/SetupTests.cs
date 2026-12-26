@@ -625,9 +625,20 @@ public sealed class SetupTests
         Assert.Equal(FactTopics.Lot, FactTopics.Of(Marks.SpotGradesFinished));
         // the Ground row's words follow the answer: stated finished, read as the finished set; No, the existing ground
         Assert.Equal(finished, SpotGrades.PlainStated(screen, new SetupDraft()));
-        var state = SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0), finished);
+        var state = SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0), finished, toposolidFinished: true);
         if (finished == true)
+        {
             Assert.Equal("4 placed", state);
+            // round 6: with the Toposolid not stated finished, the row says what the check will hold them to
+            Assert.Equal("4 placed, read only where \"Toposolid is finished ground\" is Yes or the phases show the finished ground",
+                         SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0), true, SpotGrades.ToposolidStated(screen, new SetupDraft())));
+            Assert.Equal("4 placed, not read while \"Toposolid is finished ground\" is No",
+                         SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0), true, false));
+            Assert.Equal(SpotGrades.ToposolidQuestion, screen.Fields.Single(f => f.Mark == Marks.ToposolidFinished).Label);
+            var topo = new SetupDraft();
+            topo.Choose(Marks.ToposolidFinished, "Yes");
+            Assert.True(SpotGrades.ToposolidStated(screen, topo));
+        }
         else
             Assert.Contains("height and stories need review", state, StringComparison.Ordinal);
         Assert.Equal(finished == false, state.Contains("the existing ground", StringComparison.Ordinal));
