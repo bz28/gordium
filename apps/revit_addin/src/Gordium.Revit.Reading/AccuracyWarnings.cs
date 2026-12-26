@@ -48,8 +48,9 @@ public static class AccuracyWarnings
 
     /// <summary>What a grade line that reads the existing ground means in Revit, said under it (orchestrator round 2 of GOD-122,
     /// F5: the checker's "Set grade…" beside it is Rhino's; round 3, F8: only what the architect can do in the add-in, which
-    /// since GOD-218 (#710, #713) places finished spot grades and states plain ones finished; narrowed for the banner, which
-    /// covers every book: round 4, F13: stories the architect states don't wait on the ground). Null for any other line.</summary>
+    /// since GOD-218 (#710, #713) places finished spot grades and states plain ones finished; in main's words: building
+    /// height and stories need review, a typed story count too, since the measuring refuses it on ground not finished;
+    /// round 4's narrowing, F13, withdrawn after the merge of #713). Null for any other line.</summary>
     public static string? HowTo(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -62,13 +63,12 @@ public static class AccuracyWarnings
 
     /// <summary>What spot grades stated as the existing ground mean for the check in Revit, and how to give the finished
     /// ground (<see cref="HowTo"/>; GOD-218, #710: the add-in places finished spot grades).</summary>
-    public const string FinishedHowTo = "These spot grades are the existing ground, so building height, and stories worked out from the ground, " +
-                                        "need review: choose Finished spot grades and place them (Project details, More facts, Lot and site).";
+    public const string FinishedHowTo = "These spot grades are the existing ground, so building height and stories need review: choose Finished spot grades and place them (Project details, More facts, Lot and site).";
 
     /// <summary>What plain spot grades not stated as finished mean in Revit, and the two ways to settle it (<see cref="HowTo"/>;
     /// GOD-218: the mark "Gordium: Spot grades are finished ground", or finished spot grades placed).</summary>
-    public const string UnstatedHowTo = "Gordium can't tell these spot grades are the finished ground, so building height, and stories worked out " +
-                                        "from the ground, need review: in Project details, answer \"" + SpotGrades.FinishedQuestion + "\" Yes, or " +
+    public const string UnstatedHowTo = "Gordium can't tell these spot grades are the finished ground, so building height and stories " +
+                                        "need review: in Project details, answer \"" + SpotGrades.FinishedQuestion + "\" Yes, or " +
                                         "choose Finished spot grades and place them.";
 
     /// <summary>What the banner says on hover: where the lines came from (<see cref="TipOf"/> picks it).</summary>

@@ -81,19 +81,23 @@ public sealed class AccuracyWarningsTests
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo(existing));
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo("Ground: 3 spot grades (existing)"));
         // what the architect can do in the add-in (round 3, F8; since GOD-218, #710 and #713: place finished spot grades, or
-        // state plain ones finished); round 4, F13: stories the architect states don't wait on the ground
-        Assert.Equal("These spot grades are the existing ground, so building height, and stories worked out from the ground, need review: " +
+        // state plain ones finished); in main's words, height and stories (a typed count too: the measuring refuses it on
+        // ground not finished, so round 4's narrowing is withdrawn)
+        Assert.Equal("These spot grades are the existing ground, so building height and stories need review: " +
                      "choose Finished spot grades and place them (Project details, More facts, Lot and site).", AccuracyWarnings.FinishedHowTo);
         // plain spot grades not stated as finished (GOD-218's label): the line warns, with the two ways to settle it
         const string unstated = "Grade: 4 spot grades (not stated as finished)";
         Assert.True(AccuracyWarnings.Warns(unstated));
         Assert.Equal(AccuracyWarnings.UnstatedHowTo, AccuracyWarnings.HowTo(unstated));
-        Assert.Equal("Gordium can't tell these spot grades are the finished ground, so building height, and stories worked out from the ground, " +
+        Assert.Equal("Gordium can't tell these spot grades are the finished ground, so building height and stories " +
                      "need review: in Project details, answer \"" + SpotGrades.FinishedQuestion + "\" Yes, or choose Finished spot grades and place them.",
                      AccuracyWarnings.UnstatedHowTo);
         Assert.Equal(AccuracyWarnings.SpotsTip, AccuracyWarnings.TipOf([unstated]));
         foreach (var how in new[] { AccuracyWarnings.FinishedHowTo, AccuracyWarnings.UnstatedHowTo })
+        {
             Assert.DoesNotContain("can't place", how, StringComparison.Ordinal);      // #710: the add-in places them
+            Assert.DoesNotContain("worked out from the ground", how, StringComparison.Ordinal);   // a typed count waits too
+        }
         // round 4, F15: the hover names plain spot grades only where a line says them
         Assert.Equal(AccuracyWarnings.SpotsTip, AccuracyWarnings.TipOf([existing]));
         Assert.Equal(AccuracyWarnings.Tip, AccuracyWarnings.TipOf(["Lot lines: tax map, approximate (±2'-0\")"]));
