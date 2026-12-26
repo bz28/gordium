@@ -616,8 +616,40 @@ internal sealed class MoreFactsStep : ISetupStep
             stack.Children.Add(_c.Control(f, shown, chosen));
             row.Children.Add(stack);
         }
+        // the Ground row's place line under the whole row, its full width (never squeezed beside the menu)
+        if (f.Mark == Marks.GroundFrom)
+            return new C.StackPanel { Children = { row, PlaceRow(shown) } };
         return row;                                // no problem line: SetupSteps.MoreFields asks only fields without one
     }
+
+    /// <summary>The Ground row's place line (GOD-218): a Place button for the set Ground from names (chosen, else held)
+    /// and what the project holds of it (SpotGrades.State); with no set named, the choice is asked first.</summary>
+    private W.UIElement PlaceRow(string? groundWord)
+    {
+        var line = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = SpotsTag };
+        if (SpotGrades.KindFor(groundWord) is not { } kind)
+        {
+            var ask = Muted(SpotGrades.ChooseFirst, wrap: true);
+            ask.Tag = SpotsStateTag;
+            line.Children.Add(ask);
+            return line;
+        }
+        var place = Button(SpotGrades.Button(kind, _screen.Spots), primary: false, SpotGrades.ButtonTip(kind));
+        place.Click += (_, _) => _do.PlaceSpots(kind);
+        place.HorizontalAlignment = W.HorizontalAlignment.Left;
+        place.Tag = SpotsButtonTag;
+        line.Children.Add(place);
+        var state = Muted(SpotGrades.State(kind, _screen.Spots, SpotGrades.PlainStated(_screen, _draft),
+                                                SpotGrades.ToposolidStated(_screen, _draft)), top: 2, wrap: true);
+        state.Tag = SpotsStateTag;
+        line.Children.Add(_screen.Spots.Of(kind) == 0 ? Ink(state, PanelTokens.StatusReview) : state);
+        return line;
+    }
+
+    /// <summary>The Ground row's place line, its button and its state (the renders find them by them).</summary>
+    internal const string SpotsTag = "setup.more_facts.spots";
+    internal const string SpotsButtonTag = "setup.more_facts.spots.place";
+    internal const string SpotsStateTag = "setup.more_facts.spots.state";
 
     /// <summary>The screen's tags (the renders find them by them).</summary>
     internal const string MoreFactsTag = "setup.more_facts";

@@ -402,11 +402,11 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     /// <summary>While Revit waits for the street edge's click: the pane says so, with Cancel (UI polish change 9: the
     /// status bar alone is easy to miss, and the pane looked frozen); drawn at once (the pick runs on Revit's thread).</summary>
-    internal static void Picking(bool on)
+    internal static void Picking(bool on, PickCardWords? words = null)
     {
         if (_view is null)
             return;
-        _view.Picking(on, CancelPick);
+        _view.Picking(on, CancelPick, words);
         if (on)
             _view.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
     }

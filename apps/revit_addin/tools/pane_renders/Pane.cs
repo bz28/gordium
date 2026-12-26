@@ -152,7 +152,7 @@ internal sealed class Pane
     public void Click() => _view.Busy(true);
 
     /// <summary>The street pick waiting for its click (the card over the form).</summary>
-    public void Picking(bool on) => _view.Picking(on, () => { });
+    public void Picking(bool on, PickCardWords? words = null) => _view.Picking(on, () => { }, words);
 
     /// <summary>A check's progress; <paramref name="checking"/>: the project being checked (its document's key), given when
     /// it begins, as CheckRun.Start gives the active document's.</summary>
