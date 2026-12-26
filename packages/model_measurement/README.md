@@ -213,7 +213,11 @@ Every reason the code gives today comes from the table:
   at their walls too (§325-3: each side of the building): place spot grades around every solid on the Building
   layer". A round or finely faceted outline: "the building's walls can't be told
   apart in plan (no wall longer than 1 ft, a round or finely faceted outline): set the grade as flat ground
-  instead". Measured from existing ground instead of finished: "measured from existing
+  instead". A curved wall drawn in pieces each 1 ft or shorter beside longer walls (no wall, so no ground asked for
+  along it, GOD-268): "a stretch of the building's walls about <length> ft long, <where>, is drawn in sides each 1 ft
+  or shorter (a curved wall drawn in pieces): the ground along it isn't read, so the grade plane isn't measured"
+  (no advice: Revit, the one host that sends spot grades, has no flat-ground choice to point to).
+  Measured from existing ground instead of finished: "measured from existing
   grade; the code's grade plane is finished ground level (§325-3): tick "No regrading near the house", or set the
   finished ground" (height and stories; each tick, question or mark named whole, in quotes, as the host shows it).
   Spot grades taken as the existing ground (Rhino's unticked spot ground, which states nothing, or Revit's "Gordium:

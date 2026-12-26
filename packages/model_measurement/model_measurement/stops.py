@@ -79,6 +79,9 @@ STOPS = {
                          "the Building layer",
     "grade_walls_unclear": "the building's walls can't be told apart in plan (no wall longer than 1 ft, a round or "
                            "finely faceted outline): set the grade as flat ground instead",
+    "grade_walls_short_sides": "a stretch of the building's walls about {length} ft long, {where}, is drawn in sides "
+                               "each 1 ft or shorter (a curved wall drawn in pieces): the ground along it isn't read, "
+                               "so the grade plane isn't measured",
     "flat_sloped": "the ground falls about {fall} ft across the lot, but Gordium assumes it flat: height is measured "
                    "from the average ground level at the walls (the grade plane, §325-3), which Gordium can't set "
                    "yet: check height and stories against your survey",

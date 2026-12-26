@@ -1431,6 +1431,11 @@ def _ground_against(solids: list[dict], grade, off_check: bool = True, points=No
     return None
 
 
+# A candidate's grade-plane stops that come from the outline's shape, which no more spot grades can settle: said as
+# they are, never replaced by grade_with_others' "place spot grades around every solid" (GOD-268 round 4).
+SHAPE_HOLDS = ("grade_walls_short_sides",)
+
+
 def _candidate_grades(assemblies, buildings: list[dict], facts: dict, grade, why_grade) -> list[dict]:
     """Each candidate with its own grade plane added (grade, why), one per assembly (§325-3: "the average of
     finished ground level on each side of the building"). With one ground level given, or flat ground, it is the
@@ -1447,7 +1452,9 @@ def _candidate_grades(assemblies, buildings: list[dict], facts: dict, grade, why
         else:
             rest = [b for b in buildings if not any(b is m for m in members)]
             g, why = _grade_from_points(members, facts["grade_points"], rest)
-            why = stop("grade_with_others") if why else None
+            if why and not any(code in SHAPE_HOLDS for code, _, _ in parts_of(why)):
+                why = stop("grade_with_others")     # (the outline's own shape: said as it is, never "place spots")
+            why = why or None
         spots = facts.get("grade_points")
         out.append(dict(c, grade=g, why=why or (_meets_ground(members, spots, buildings) if spots else None) or
                         (_ground_against(members, g, off_check=not spots, points=spots, pool=buildings,
@@ -1905,6 +1912,65 @@ def grade_plane(buildings: list[dict], facts: dict) -> tuple:
     return _grade_from_points([main] if main else [], facts["grade_points"], [b for b in stacks if b is not main])
 
 
+COMPASS = ("east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east")
+
+
+def _short_stretches(outline, walls: list) -> str | None:
+    """GOD-268: why the grade plane is held, or None. _grade_from_points reads the ground at each wall longer than
+    1 ft (`walls`); a side of 1 ft or less is no wall and needs no spot grade of its own (a jog, a notch, a rounded
+    corner: its ground is the ground at the walls beside it). A curved wall drawn in short pieces (Rhino's or Revit's
+    facets) is all such sides, so the ground along it was never asked for, and lower ground there never lowered the
+    grade plane: a latent false pass. Each run of consecutive sides each 1 ft or shorter, on any ring of any part of
+    the outline (its courtyards too; a ring with no longer side is one run), is held where some point of it lies more
+    than SPOT_REACH from every wall: ground there that no wall's spot grades stand for. A courtyard's run is held on
+    the same terms as its straight sides: a curve far from them is held, a jog beside one of them isn't (the courtyard's
+    walls themselves are read for no ground today, curved or straight: whether a courtyard is a "side of the building"
+    is an open question, GOD-269). A ring with no longer side is held only where it spans more than 1 ft (never a
+    hairline gap left between two solids).
+    Held at review, naming the longest. A run is found whole wherever the ring happens to start. Short pieces of one straight wall in line were
+    joined already (`outline` is simplified). Nothing is measured: the stretch's ground waits for GOD-253."""
+    read = MultiLineString([list(w.coords) for w in walls]) if walls else None
+    found = []                                              # (length, middle, courtyard?)
+
+    def held(pts, k, own=()):
+        near = [g for g in (read, MultiLineString([list(w.coords) for w in own]) if own else None) if g is not None]
+        if not near or max(min(g.distance(Point(p)) for g in near) for p in pts) > SPOT_REACH:
+            line = LineString(pts)
+            found.append((line.length, line.interpolate(0.5, normalized=True), k > 0))
+
+    for part in getattr(outline, "geoms", [outline]):
+        if part.is_empty:
+            continue
+        for k, ring in enumerate([part.exterior, *part.interiors]):
+            pts = list(ring.coords)[:-1]
+            sides = list(zip(pts, pts[1:] + pts[:1]))
+            longs = [i for i, (a, b) in enumerate(sides) if math.dist(a, b) > 1.0]
+            if not longs:                                   # every side short: the ring is one run, if it spans a wall
+                box = Polygon(ring).minimum_rotated_rectangle
+                corners = list(box.exterior.coords) if box.geom_type == "Polygon" else list(box.coords)
+                if max((math.dist(a, b) for a, b in zip(corners, corners[1:])), default=0.0) > 1.0:
+                    held(list(ring.coords), k)
+                continue
+            own = [LineString(sides[i]) for i in longs] if k > 0 else []
+            sides = sides[longs[0]:] + sides[:longs[0]]     # started at a wall: a run is never cut at the ring's start
+            run = []
+            for side in sides + [None]:                     # (None: the end, closing the last run)
+                if side is not None and math.dist(*side) <= 1.0:
+                    run.append(side)
+                    continue
+                if run:                                     # each piece's middle too: no point of it missed by more
+                    held([run[0][0]] + [q for a, b in run for q in (((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), b)], k, own)
+                run = []
+    if not found:
+        return None
+    length, mid, court = max(found, key=lambda f: f[0])
+    c = outline.centroid
+    side = COMPASS[round(math.degrees(math.atan2(mid.y - c.y, mid.x - c.x)) / 45) % 8]
+    where = (f"in a courtyard, toward the building's {side}" if court else f"on the building's {side} side") + (
+        f", the longest of {len(found)}" if len(found) > 1 else "")
+    return stop("grade_walls_short_sides", length=f"{max(1, round(length)):g}", where=where)
+
+
 def _grade_from_points(buildings: list[dict], points: list, others: list = ()) -> tuple:
     """GRADE PLANE: "the average of finished ground level on each side of the building at exterior walls",
     from spot grades placed in the model (or the terrain sampled at the walls). Each wall of the buildings'
@@ -1925,6 +1991,9 @@ def _grade_from_points(buildings: list[dict], points: list, others: list = ()) -
              if math.dist(a, b) > 1.0]
     if not walls:                       # a round or finely faceted outline: no wall longer than 1 ft to sort by
         return None, stop("grade_walls_unclear")
+    short = _short_stretches(outline, walls)   # a curved wall drawn in pieces of 1 ft or less: no wall, so no ground asked
+    if short:                           # for along it (GOD-268): held, never measured without it
+        return None, short
     elsewhere = [_projection(b) for b in others if b.get("faces")]          # filled: a point under one is its own
     elsewhere = ops.unary_union(elsewhere) if elsewhere else None      # the other buildings, in plan
     levels, off = {i: [] for i in range(len(walls))}, 0
@@ -2540,7 +2609,9 @@ def _adu_building(out: dict, adu: dict | None, why: str | None, buildings: list[
         g, why_g = None, why_grade
     elif spots:                          # the ADU building's own grade plane, from the spot grades at ITS walls
         g, why_g = _grade_from_points([adu], spots, [b for b in buildings if b is not adu])
-        why_g = stop("adu_ground") if why_g else _meets_ground([adu], spots, buildings)
+        if why_g and not any(code in SHAPE_HOLDS for code, _, _ in parts_of(why_g)):
+            why_g = stop("adu_ground")          # (the outline's own shape: said as it is, never "place spots")
+        why_g = why_g or _meets_ground([adu], spots, buildings)
     else:
         g, why_g = grade, None
     if why_g:

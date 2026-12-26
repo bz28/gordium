@@ -2555,6 +2555,121 @@ def test_the_envelope_grade_is_the_lower_reading():
     assert why is None and grade == pytest.approx(6 * 33 / 138, abs=1e-6)
 
 
+# --- GOD-268: a curved wall drawn in short pieces holds the grade plane ---------------------------------------------
+
+def _bay(n, radius=8.0, start=0):
+    """A 25 by 40 ft house, 34 ft tall, with a semicircular bay on its east wall drawn in `n` straight sides; its
+    outline begun at its `start`th point (where a ring starts never matters)."""
+    arc = [(35 + radius * math.sin(math.pi * i / n), 45 - radius * math.cos(math.pi * i / n)) for i in range(n + 1)]
+    ring = [(10, 25), (35, 25)] + arc + [(35, 65), (10, 65)]
+    return prism(ring[start:] + ring[:start], 0, 34, id="house")
+
+
+AT_WALLS = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 30, 0], [36, 60, 0]]
+SPOTS = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "grade_is": "finished", "main_building": "house"}
+SHORT = "is drawn in sides each 1 ft or shorter (a curved wall drawn in pieces)"
+
+
+@pytest.mark.parametrize("start", [0, 2, 22, 65, 66], ids=["at_a_wall", "at_the_curves_start", "inside_the_curve",
+                                                           "at_the_curves_last_piece", "at_the_curves_end"])
+def test_a_curved_wall_in_short_pieces_holds_the_grade_plane(start):
+    """GOD-268: the bay's 64 sides of 0.39 ft are no walls (each 1 ft or shorter), so the grade plane asked for no
+    ground along it: with spot grades at the straight walls only, height measured 34.0 (a false pass, were the ground
+    by the bay 10 ft lower). Held now, naming it, however the solid's faces are listed; height and stories both."""
+    m = measure(site(RECT, _bay(64, start=start)), {**SPOTS, "grade_points": AT_WALLS})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and SHORT in m[key]["reason"], (key, m[key])
+    assert "about 25 ft long, on the building's east side" in m["building_height"]["reason"]
+
+
+def test_a_curved_wall_on_a_building_of_several_solids_is_said_as_it_is():
+    """Round 4 (the courtyard PR's skeptic): the curved bay drawn as its own solid against the house's east wall. The
+    house alone measures; the house with its bay (the candidate building) held, but its reason was "place spot
+    grades around every solid", which no spot can settle. The curved wall is said instead; still held."""
+    arc = [(35 + 8 * math.sin(math.pi * i / 64), 45 - 8 * math.cos(math.pi * i / 64)) for i in range(65)]
+    bay = prism(arc, 0, 34, id="bay")
+    m = measure(site(RECT, box(10, 25, 35, 65, 0, 34), bay), {**SPOTS, "grade_points": AT_WALLS})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and SHORT in m[key]["reason"], (key, m[key])
+        assert "place spot grades around every solid" not in m[key]["reason"], (key, m[key])
+
+
+def test_a_run_over_the_rings_start_is_found_whole_and_each_pieces_middle_is_read():
+    """Round 1: the outline's union restarts every ring at one corner, so the guard is called directly here. A ring
+    begun inside the bay finds the bay as one 25 ft stretch, never two pieces; and a 1 ft piece whose ends lie 2 ft
+    from the walls while its middle lies 2.06 ft from them is held (each piece's middle is read, not its ends alone)."""
+    from model_measurement.places.ithaca_city.measure import _short_stretches
+    arc = [(35 + 8 * math.sin(math.pi * i / 64), 45 - 8 * math.cos(math.pi * i / 64)) for i in range(65)]
+    ring = [(10, 25), (35, 25)] + arc + [(35, 65), (10, 65)]
+    walls = [LineString([a, b]) for a, b in ([(10, 25), (35, 25)], [(35, 53), (35, 65)], [(35, 65), (10, 65)],
+                                             [(10, 65), (10, 25)])]
+    for start in (0, 20, 40):
+        said = _short_stretches(Polygon(ring[start:] + ring[:start]), walls)
+        assert "about 25 ft long, on the building's east side, is drawn" in said, (start, said)
+    gap = Polygon([(0, 2), (1, 2), (1, 10), (0, 10)])
+    beside = [LineString([(0, 0), (0, -10)]), LineString([(1, 0), (1, -10)]), LineString([(-1, 10.5), (2, 10.5)])]
+    assert "about 1 ft long" in _short_stretches(gap, beside)
+
+
+def test_a_curve_in_sides_over_1_ft_is_walls_as_before():
+    """8 or 16 sides over 1 ft each are walls: each needs its own spot grade, as before (no spot: off the walls)."""
+    for n in (8, 16):
+        m = measure(site(RECT, _bay(n)), {**SPOTS, "grade_points": AT_WALLS})["building_height"]
+        assert m["value"] is None and "walls without one" in m["reason"] and SHORT not in m["reason"], m
+
+
+@pytest.mark.parametrize("ring", [
+    [(10, 25), (35, 25), (35, 45), (35.5, 45), (35.5, 65), (10, 65)],                       # a 6 in jog
+    [(10, 25), (35, 25), (35, 45), (35.67, 45), (35.67, 45.67), (35, 45.67), (35, 65), (10, 65)],   # an 8 in bump-out
+    [(10, 25), (35, 25)] + [(35, 25 + 0.5 * i) for i in range(1, 80)] + [(35, 65), (10, 65)],  # a wall in 0.5 ft pieces
+    [(10, 25), (35, 25), (35, 44.1), (35.9, 44.1), (35.9, 65), (10, 65)][:2]
+    + [(35, 25 + 0.5 * i) for i in range(1, 39)] + [(35.9, 44.1), (35.9, 65), (10, 65)],          # a 0.9 ft step, pieces
+    [(10, 25), (34, 25)] + [(34 + math.sin(math.pi / 2 * i / 8), 26 - math.cos(math.pi / 2 * i / 8)) for i in range(9)]
+    + [(35, 65), (10, 65)],                                                   # a corner rounded to 1 ft radius
+], ids=["jog", "bump_out", "straight_wall_in_pieces", "step_in_short_pieces", "rounded_corner"])
+def test_short_sides_within_2_ft_of_the_walls_are_measured_as_before(ring):
+    """Short sides whose every point lies within 2 ft of a wall (a single short jog, a bump-out 8 in across, a
+    0.9 ft step, a corner rounded to 1 ft, a straight wall drawn in 6 in pieces) are ground the walls beside them
+    stand for, as before (on the 422 Auburn Ave permit model, such notches of about 1 ft): the house measures 34 ft
+    from its spot grades at the walls."""
+    spots = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [37, 35, 0], [37, 55, 0]]
+    m = measure(site(RECT, prism(ring, 0, 34, id="house")), {**SPOTS, "grade_points": spots})["building_height"]
+    assert m["value"] == 34.0, m
+
+
+def test_a_curved_courtyard_wall_in_short_pieces_holds_too():
+    """GOD-268: an inner ring (a round courtyard 10 ft across, drawn in 48 sides of 0.65 ft) is no bypass: held, said
+    to be in a courtyard. A small square courtyard measures as before."""
+    outer = [(10, 25), (35, 25), (35, 65), (10, 65)]
+    hole = [(22.5 + 5 * math.cos(2 * math.pi * i / 48), 45 + 5 * math.sin(2 * math.pi * i / 48)) for i in range(48)]
+
+    from model_measurement.places.ithaca_city.measure import _short_stretches
+    walls = [LineString([a, b]) for a, b in zip(outer, outer[1:] + outer[:1])]
+    assert "in a courtyard" in _short_stretches(Polygon(outer, [hole]), walls)
+    assert _short_stretches(Polygon(outer, [[(20, 40), (25, 40), (25, 50), (20, 50)]]), walls) is None
+    # a hairline gap left between two solids, against a wall: within 2 ft of it, nothing held
+    assert _short_stretches(Polygon(outer, [[(11, 40), (11.4, 40), (11.4, 40.4), (11, 40.4)]]), walls) is None
+    # a hairline gap deep inside (spanning under 1 ft), and a courtyard with a 6 in jog in its wall (beside that wall:
+    # the 422 Auburn Ave permit model's courtyards): nothing held
+    assert _short_stretches(Polygon(outer, [[(22, 44), (22.4, 44), (22.4, 44.4), (22, 44.4)]]), walls) is None
+    jogged = [(18, 38), (27, 38), (27, 45), (26.5, 45), (26.5, 52), (18, 52)]
+    assert _short_stretches(Polygon(outer, [jogged]), walls) is None
+
+
+def test_a_round_part_beside_another_with_walls_holds():
+    """GOD-268: an outline in two parts, one with walls and one wholly of short sides (a round tower 6 ft across
+    standing apart), never lets the round part through because the other has walls; a post 6 in across, spanning
+    no wall's length, holds nothing."""
+    from shapely.geometry import MultiPolygon
+    from model_measurement.places.ithaca_city.measure import _short_stretches
+    box_ = Polygon([(10, 25), (35, 25), (35, 65), (10, 65)])
+    tower = Polygon([(45 + 3 * math.cos(2 * math.pi * i / 40), 45 + 3 * math.sin(2 * math.pi * i / 40)) for i in range(40)])
+    post = Polygon([(45, 45), (45.5, 45), (45.5, 45.5), (45, 45.5)])
+    walls = [LineString([a, b]) for a, b in zip(box_.exterior.coords, box_.exterior.coords[1:])]
+    assert "on the building's east side" in _short_stretches(MultiPolygon([box_, tower]), walls)
+    assert _short_stretches(MultiPolygon([box_, post]), walls) is None          # a post 6 in across: no wall at all
+
+
 @pytest.mark.parametrize("ground", [
     {"ground_is_flat": None, "grade_elevation": None},                       # no ground given
     {"ground_is_flat": None, "grade_elevation": None, "grade_is": "existing", "grade_from": "spot"},  # existing ground

@@ -317,6 +317,13 @@ CASES = {
     "grade_walls_unclear": _plain(buildings=[prism([(22 + 8 * math.cos(k * math.pi / 32), 45 + 8 * math.sin(k * math.pi / 32))
                                                     for k in range(64)], 0, 30)],      # a round tower: 0.8 ft sides
                                   grade_points=[[22, 36, 0]]),
+    # GOD-268: a semicircular bay of 8 ft radius in 64 sides of 0.39 ft on the east wall, spot grades at the walls
+    "grade_walls_short_sides": _plain(buildings=[prism([(10, 25), (35, 25)] + [(35 + 8 * math.sin(math.pi * i / 64),
+                                                                             45 - 8 * math.cos(math.pi * i / 64))
+                                                                            for i in range(65)] + [(35, 65), (10, 65)],
+                                                       0, 30)],
+                                      grade_points=[[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 30, 0], [36, 60, 0]],
+                                      ground_is_flat=None, grade_elevation=None),
     "sloped_ground": _plain(ground_is_flat=False),
     "no_building": _plain(buildings=[]),
     "geometry_error": _geos_error,

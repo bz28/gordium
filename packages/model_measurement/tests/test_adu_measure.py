@@ -90,6 +90,22 @@ def test_its_height_is_from_its_own_ground():
     assert m["adu_height"]["value"] == 18.0
 
 
+def test_a_curved_wall_of_its_own_is_said_as_it_is():
+    """GOD-268 (the courtyard PR's narrow check): the ADU with a curved east wall in 64 pieces of 0.3 ft, spot grades
+    at its straight walls: held, its reason the curved wall, never "place spot grades around its building", which
+    no spot can settle."""
+    import math
+    from test_measure import prism
+    arc = [(45 + 6 * math.sin(math.pi * i / 64), 80 - 6 * math.cos(math.pi * i / 64)) for i in range(65)]
+    adu = prism([(30, 70), (45, 70)] + arc + [(45, 90), (30, 90)], 0, 18, id="adu")
+    spots = [[22, 24, 0], [22, 56, 0], [9, 40, 0], [36, 40, 0], [37, 69, 0], [37, 91, 0], [29, 80, 0],
+             [46, 72, 0], [46, 88, 0]]
+    m = _m(HOUSE, adu, **DETACHED, grade_points=spots, ground_is_flat=None, grade_elevation=None, grade_is="finished")
+    for key in ("adu_height", "adu_stories"):
+        assert m[key]["value"] is None and "a curved wall drawn in pieces" in m[key]["reason"], (key, m[key])
+        assert "place spot grades around its building" not in m[key]["reason"], (key, m[key])
+
+
 def test_it_waits_for_the_ground_whenever_the_main_building_does():
     for facts, why in (({"ground_is_flat": None}, stop("ground_unknown")),
                        ({"ground_is_flat": False}, stop("sloped_ground"))):
