@@ -27,6 +27,9 @@ GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rule
                    "four_unit_use_conflict_check_answer.json",
                    # and its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
                    "four_unit_use_read_check_answer.json",
+                   # and its "no ramps" tick held back, and refused (make_apartment_answer.py four_unit_ramp_held
+                   # four_unit_ramp_refused; GOD-223)
+                   "four_unit_ramp_held_check_answer.json", "four_unit_ramp_refused_check_answer.json",
                    # and the pane renders' made-up near-limit readings (make_near_limit_answer.py)
                    "near_limit_check_answer.json")
 PUBLISHED_SUFFIX = ".published.json"
@@ -54,9 +57,30 @@ def open_beside(name: str) -> bool:
         or (len(name) > 1 and name.startswith("#") and name.endswith("#"))
 
 
+# the suffixes the compile finds the law's files by (rule, label, settings and text files), however they are named
+READ_SUFFIXES = (".yaml", ".yml", ".jsonl")
+
+
+def hidden_law_file(name: str) -> bool:
+    """A hidden name ending in a suffix the compile finds files by (".x.yaml"; "._chapter_03.yaml", the copy macOS
+    writes beside a file): the compile's walks (rglob, glob) see it as any other, so it is never left out as hidden
+    (GOD-191 follow-up: a hidden rule file added after a publish left the certificate current while a fresh compile
+    refused the law). Every certificate and the worker's watch count it, so one appearing makes the certificate
+    stale, and the compile reports it as a problem (rulebook.hidden_file_problems): never read unseen, never left out
+    unseen. Other hidden names (.DS_Store, a publish's lock and temporary files) stay left out. An editor's lock of an
+    open rule file (Emacs's ".#R-1b.yaml") is one too, the safe way: on Windows the compile's walks read it, so the law
+    is refused (and elsewhere its certificate stale) until the file is saved and the lock goes."""
+    return name.startswith(".") and name.lower().endswith(READ_SUFFIXES)
+
+
+def hidden(name: str) -> bool:
+    """A hidden name every walk leaves out: a dot name but a hidden_law_file."""
+    return name.startswith(".") and not hidden_law_file(name)
+
+
 def tool_made(name: str) -> bool:
     """A file or folder a tool makes as it runs, or publish writes (GENERATED_NAMES, GENERATED_SUFFIXES, hidden names)."""
-    return name.startswith(".") or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES)
+    return hidden(name) or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES)
 
 
 def generated_name(name: str) -> bool:
@@ -81,8 +105,9 @@ JURISDICTIONS = "regulations/jurisdictions"
 
 
 def uncertified_name(name: str) -> bool:
-    """A file name of the law no certificate counts, in any folder: a hidden file, or one open_beside."""
-    return name.startswith(".") or open_beside(name)
+    """A file name of the law no certificate counts, in any folder: a hidden file (but a hidden_law_file), or one
+    open_beside."""
+    return hidden(name) or open_beside(name)
 
 
 def watched_files(repo: Path = REPO) -> list[Path]:

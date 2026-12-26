@@ -160,7 +160,7 @@ def test_no_grade_means_height_and_stories_wait_for_one():
 
 def test_spot_grades_at_the_walls_give_the_grade_plane_and_moving_the_house_needs_review():
     spots = [[22, 24, 1.0], [22, 66, 3.0], [9, 45, 2.0], [36, 45, 2.0]]      # one at each wall of x 10-35, y 25-65
-    f = {**FACTS, "grade_elevation": None, "ground_is_flat": None, "grade_points": spots}
+    f = {**FACTS, "grade_elevation": None, "ground_is_flat": None, "grade_points": spots, "grade_is": "finished"}
     m = measure(_site([box(10, 25, 35, 65, 0, 30)]), f)
     assert m["building_height"]["value"] == pytest.approx(30 - 2.0)          # average of the walls' levels
     moved = measure(_site([box(10, 45, 35, 85, 0, 30)]), f)                  # the house moved 20 ft back
@@ -713,7 +713,8 @@ def test_the_envelope_height_plane_comes_from_spot_grades_and_never_from_existin
     from design_checker.check import check_site
     house = box(10, 25, 35, 65, 2, 30)
     spots = [[22, 24, 1], [22, 66, 3], [9, 45, 2], [36, 45, 2]]       # one per wall: grade plane 2
-    base = {**FACTS, "jurisdiction": CITY, "ground_is_flat": None, "grade_elevation": None, "grade_points": spots}
+    base = {**FACTS, "jurisdiction": CITY, "ground_is_flat": None, "grade_elevation": None, "grade_points": spots,
+            "grade_is": "finished"}
     r = check_site(_plot(house), base)
     assert r["envelope"]["base"] == pytest.approx(2) and r["envelope"]["top"] == pytest.approx(37)
     assert check_site(_plot(house), {**base, "grade_is": "existing"})["envelope"]["top"] is None
@@ -1614,10 +1615,10 @@ def test_the_exports_verdict_line_is_the_panes_under_complies_too_and_names_deta
     done = [item("a1", present.COMPLIES, "a"), item("a2", present.COMPLIES, "a"), item("b", present.COMPLIES, "b"),
             item("n", present.NOT_APPLICABLE, "n")]
     assert present.verdict(done, present.COMPLIES) == (
-        "Complies", "2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT)
+        present.COMPLY_TITLE, "2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT)
     # the workbook lists no code books below the line: it names Codes summary, which does (review round 4)
     assert present.export_line({"items": done, "state": present.COMPLIES}) == \
-        "Complies: 2 rules comply · 1 doesn't apply. " + \
+        "Complies with the rules Gordium checks: 2 rules comply · 1 doesn't apply. " + \
         present.COMPLY_CAVEAT.replace("the code books below show", "the Codes summary tab shows")
     one = [item("a", present.COMPLIES, "a"), item("m", present.MET, "m")]
     assert present.verdict(one, present.COMPLIES)[1].startswith("1 rule complies · 1 met (as you stated). ")
@@ -1765,7 +1766,7 @@ def test_an_assumed_main_building_is_never_kinder_than_picking_the_starting_hous
     from test_measure import floor
     lot, facts = _sample106()
     rnd = random.Random(5)
-    compared = 0
+    compared = measured = 0
     for _ in range(30):
         floors, h = rnd.choice([2, 3, 3]), rnd.choice([11, 11.6])        # 3 x 11.6 = 34.8 ft: near the limit
         house = [floor(12, 30, 36, 60, z0=h * i, z1=h * (i + 1), id=f"f{i}") for i in range(floors)]
@@ -1779,7 +1780,7 @@ def test_an_assumed_main_building_is_never_kinder_than_picking_the_starting_hous
             others.append(box(x0, y0, x0 + 8, y0 + 10, ground, ground + top, f"o{x0}{y0}"))
             points += _walls_spots(x0, y0, x0 + 8, y0 + 10, ground)
         base = {**facts, "lot_surveyed": True, "stories": floors, "ground_is_flat": None, "grade_elevation": None,
-                "grade_points": points}
+                "grade_points": points, "grade_is": "finished"}       # stated finished: measured (GOD-206)
         site_ = _plot(*house, *others, lot_=lot)
         assumed = items(check_site(site_, base)["view"])
         picked = items(check_site(site_, {**base, "main_building": "f0"})["view"])
@@ -1789,12 +1790,13 @@ def test_an_assumed_main_building_is_never_kinder_than_picking_the_starting_hous
             def vals(r):
                 return {round(x["value"], 3) for x in r["readings"]} or ({round(r["value"], 3)} if r["value"] is not None else set())
             assert vals(m_p[name]) <= vals(m_a[name]) or not vals(m_a[name]), (name, m_p[name], m_a[name])
+            measured += bool(vals(m_a[name]))   # a comparison that can fail: the ground decides (GOD-206 round 1)
         for name, i in picked.items():
             if name in assumed and i["status"] in present.RANK and assumed[name]["status"] in present.RANK:
                 compared += 1
                 assert present.RANK[assumed[name]["status"]] <= present.RANK[i["status"]], \
                     (name, assumed[name]["status"], i["status"], assumed[name]["reason"], [o["id"] for o in others])
-    assert compared > 150
+    assert compared > 150 and measured >= 10, (compared, measured)
 
 
 
@@ -1810,7 +1812,7 @@ def test_the_with_every_other_solid_height_is_read_from_its_own_grade_not_the_la
     low, high = box(40, 30, 48, 40, -8, 4, "low"), box(40, 66, 48, 76, 5, 15, "high")
     points = _walls_spots(12, 30, 36, 60, 0) + _walls_spots(40, 30, 48, 40, -8) + _walls_spots(40, 66, 48, 76, 5)
     base = {**facts, "lot_surveyed": True, "stories": 3, "ground_is_flat": None, "grade_elevation": None,
-            "grade_points": points}
+            "grade_points": points, "grade_is": "finished"}
     site_ = _plot(*house, low, high, lot_=lot)
     from model_measurement.places.ithaca_city.measure import measure
     def with_others(f):
@@ -1835,7 +1837,7 @@ def test_never_kinder_than_picking_the_starting_house_with_solids_touching_it():
     from test_measure import floor
     lot, facts = _sample106()
     rnd = random.Random(18)
-    compared = touching = 0
+    compared = touching = measured = 0
     for _ in range(30):
         floors, h = rnd.choice([2, 3, 3]), rnd.choice([11, 11.6])
         house = [floor(12, 30, 36, 60, z0=h * i, z1=h * (i + 1), id=f"f{i}") for i in range(floors)]
@@ -1852,7 +1854,7 @@ def test_never_kinder_than_picking_the_starting_house_with_solids_touching_it():
             others.append(box(x0, y0, x0 + 8, y0 + 10, ground, ground + top, f"o{x0}_{y0}"))
             points += _walls_spots(x0, y0, x0 + 8, y0 + 10, ground)
         base = {**facts, "lot_surveyed": True, "stories": floors, "ground_is_flat": None, "grade_elevation": None,
-                "grade_points": points}
+                "grade_points": points, "grade_is": "finished"}       # stated finished: measured (GOD-206)
         site_ = _plot(*house, *others, lot_=lot)
         m_a, m_p = measure(site_, base), measure(site_, {**base, "main_building": "f0"})
         for name in ("building_height", "stories"):
@@ -1861,6 +1863,7 @@ def test_never_kinder_than_picking_the_starting_house_with_solids_touching_it():
                 return {round(x["value"], 3) for x in r["readings"]} or (
                     {round(r["value"], 3)} if r["value"] is not None else set())
             assert vals(m_p[name]) <= vals(m_a[name]) or not vals(m_a[name]), (name, m_p[name], m_a[name])
+            measured += bool(vals(m_a[name]))   # a comparison that can fail: the ground decides (GOD-206 round 1)
         assumed = items(check_site(site_, base)["view"])
         picked = items(check_site(site_, {**base, "main_building": "f0"})["view"])
         for name, i in picked.items():
@@ -1868,7 +1871,7 @@ def test_never_kinder_than_picking_the_starting_house_with_solids_touching_it():
                 compared += 1
                 assert present.RANK[assumed[name]["status"]] <= present.RANK[i["status"]], \
                     (name, assumed[name]["status"], i["status"], assumed[name]["reason"], spots)
-    assert compared > 150 and touching >= 10, (compared, touching)
+    assert compared > 150 and touching >= 10 and measured >= 10, (compared, touching, measured)
 
 
 def test_every_to_comply_is_confirmed_by_the_checker_on_the_real_106_lot_too():
@@ -2379,7 +2382,7 @@ def _item(i, status, rule=None, asks=(), reason="r", **more):
 
 
 def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
-    # counted by hand: rule F fails in 2 places; q1 asks a mark (waits on you); h1 and h2 are one rule to confirm; d1's
+    # counted by hand: rule F fails in 2 places; q1 asks a mark (needs input); h1 and h2 are one rule to confirm; d1's
     # ask is a kind no one knows (decide: to check by hand); n1 not checked; egress.waiting a law that didn't run; a1
     # "doesn't apply" without a reason is needs review, never set aside (to check by hand: it asks nothing)
     items = [_item("f1", "does_not_comply", "F"), _item("f2", "does_not_comply", "F"),
@@ -2390,16 +2393,16 @@ def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
     c = present.verdict_counts(items)
     assert (c["fails"], c["fail_places"], c["from_you"], c["by_hand"], c["not_checked"], c["laws_down"]) == (1, 2, 1, 3, 1, 1)
     assert present.verdict(items, present.FAILS) == (
-        "Does not comply", "1 fail · 1 rule waits on you · 3 to review · 1 not checked yet · 1 law didn't run")
+        "Does not comply", "1 rule fails · 1 needs input · 3 for architect review · 1 not checked yet · 1 law didn't run")
     # only rules to check by hand left: needs review, saying them, never complies
     by_hand = [_item("h1", "needs_review", "H", ["confirm"]), _item("c1", "complies")]
-    assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule to review")
-    # an older checker that sends no asks: rules in review need review, never "wait on you" with nothing asked
-    assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules need review")
+    assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule for architect review")
+    # an older checker that sends no asks: its rules in review are for architect review, never "need input" with nothing asked
+    assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules for architect review")
     # complies only with nothing open, the checker saying so, and a rule complying (not applicable alone is no pass)
     # (review round 3 of PR C: its line the pane's, the settled count and the caveat, never empty)
     assert present.verdict([_item("c1", "complies")], present.COMPLIES) == (
-        "Complies", "1 rule complies. " + present.COMPLY_CAVEAT)
+        present.COMPLY_TITLE, "1 rule complies. " + present.COMPLY_CAVEAT)
     assert present.verdict([_item("a1", "not_applicable")], present.COMPLIES)[0] == "Needs review"
     assert present.verdict([_item("c1", "complies")], present.REVIEW)[0] == "Needs review"
     assert present.verdict([], present.COMPLIES)[0] == "Needs review"

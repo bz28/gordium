@@ -2193,7 +2193,7 @@ def export_view(view: dict) -> dict:
     # each law's line is its code book's line in the pane, word for word (book_line: client-model eval of 2026-12-08,
     # Codes summary said 73 Residential Code rules where the pane and the Summary said 128, setting apart the rules all
     # of whose places Gordium can't read; Ben: the same counts in the pane, the badge, the Summary and Excel)
-    may = verdict(view["items"], view.get("state"))[0] == "Complies"
+    may = verdict(view["items"], view.get("state"))[0] == COMPLY_TITLE
     books = {d.get("key"): d for d in view.get("contents") or [] if isinstance(d, dict)}
     return {**view, "summary": export_line(view), "sections": [
         {**sc, "summary": calmed(book_line(by_law[sc["key"]], books.get(sc["key"])), may)}
@@ -2311,9 +2311,10 @@ def calmed(words: str, may_comply: bool) -> str:
 # copy on the pane's answers and pins both.
 
 _RULE_WORST = (FAILS, REVIEW, NOT_CHECKED, MET, COMPLIES, NOT_APPLICABLE)
-# the asks the architect can act on (ResultViews.FromYou: answer, mark, fix in the model, survey, measure, open question);
-# any other kind (confirm, decide, a word not known) is the architect's own reading: to review
-_FROM_YOU = ("mark", "fix_model", "survey", "measure", "open_question")
+# the asks of something to put in the model (ResultViews.NeedsInput, the "Needs input" filter: a question or a mark, a
+# fix in the model, a survey, a measure); any other kind (an open question about the law, confirm, decide, a word not
+# known) is the architect's own reading: "Architect review" (GOD-20; GOD-121, one split of the rules everywhere)
+_NEEDS_INPUT = ("mark", "fix_model", "survey", "measure")
 
 
 def _verdict_of(i: dict) -> str:
@@ -2382,7 +2383,7 @@ def verdict_counts(items: list[dict]) -> dict:
     told = any(_verdict_of(i) == REVIEW and _asks(i) for i in items)
     if told:
         from_you = {_rule_key(i) for i in items if _verdict_of(i) == REVIEW and _rule_key(i) in review
-                    and any(a.get("kind") in _FROM_YOU for a in _asks(i))}
+                    and any(a.get("kind") in _NEEDS_INPUT for a in _asks(i))}
     else:
         from_you = set(review)
     return {"fails": len([k for k, v in worst.items() if v == FAILS]),
@@ -2409,12 +2410,10 @@ def settled_line(c: dict) -> str:
 
 
 def verdict_line(c: dict) -> str:
-    """"1 fail · 166 rules wait on you · 244 to review · 8 not checked yet · Local zoning: not checked · 1 law
-    didn't run" (CalmPane.CountLine): zero counts left out, the first count after the fails naming rules, a whole code
-    book not checked here named by its line, never counted as a rule."""
+    """"2 rules fail · 253 need input · 253 for architect review · 8 not checked yet · Local zoning: not checked · 1 law
+    didn't run" (CalmPane.CountLine): the pane's filters' counts, in rules (GOD-121), zero counts left out, the first count
+    naming rules, a whole code book not checked here named by its line, never counted as a rule."""
     parts = []
-    if c["fails"]:
-        parts.append("1 fail" if c["fails"] == 1 else f"{c['fails']} fails")
     named = []
 
     def rules(n):
@@ -2422,12 +2421,17 @@ def verdict_line(c: dict) -> str:
             return str(n)
         named.append(1)
         return "1 rule" if n == 1 else f"{n} rules"
-    if c["from_you"]:
-        n = c["from_you"]
-        parts.append(f"{rules(n)} {'waits' if n == 1 else 'wait'} on you" if c["told"]
-                     else f"{rules(n)} {'needs' if n == 1 else 'need'} review")
-    if c["by_hand"]:
-        parts.append(f"{rules(c['by_hand'])} to review")
+    if c["fails"]:
+        n = c["fails"]
+        parts.append(f"{rules(n)} {'fails' if n == 1 else 'fail'}")
+    # each filter's rules (CalmPane.CountLine): an older checker that tells nothing apart has every rule in review
+    # under Architect review, as the pane's button says
+    need_input = c["from_you"] if c["told"] else 0
+    for_review = c["by_hand"] if c["told"] else c["from_you"] + c["by_hand"]
+    if need_input:
+        parts.append(f"{rules(need_input)} {'needs' if need_input == 1 else 'need'} input")
+    if for_review:
+        parts.append(f"{rules(for_review)} for architect review")
     # the rules not checked yet counted; a whole code book not checked here named by its own line (CalmPane.CountLine)
     books = c.get("not_checked_books") or []
     if c["not_checked"] - len(books):
@@ -2458,9 +2462,11 @@ def verdict(items: list[dict], state: str) -> tuple[str, str]:
         return "Needs review", NO_RESULTS
     if state != COMPLIES or not c["complies"]:
         return "Needs review", NOT_WHOLE
-    return "Complies", settled_line(c) + ". " + COMPLY_CAVEAT
+    return COMPLY_TITLE, settled_line(c) + ". " + COMPLY_CAVEAT
 
 
+# the verdict of a design that complies (CalmPane.ComplyTitle, GOD-121): never said as compliance with the whole code
+COMPLY_TITLE = "Complies with the rules Gordium checks"
 # the caveat said after a Complies line (CalmPane.ComplyCaveat)
 COMPLY_CAVEAT = "Gordium doesn't check every part of the code: the code books below show what it covers."
 # the pane's words when nothing is open but it can't say the design complies (ResultViews.NoResults, CalmPane.NotWhole)
@@ -2470,7 +2476,7 @@ NOT_WHOLE = "Gordium can't say this design meets the code yet: see Details."
 
 def workbook_title(view: dict) -> str:
     """The Check tab's title (A1): the pane's verdict and its one count line, as the pane, its badge and its Summary say
-    them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to review")."""
+    them ("GORDIUM | Does not comply: 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet")."""
     return "GORDIUM | " + export_line(view)
 
 
@@ -2490,7 +2496,7 @@ def _in_workbook(line: str) -> str:
 def export_line(view: dict) -> str:
     """The pane's verdict and its one count line, as the export says them on every tab that gives the check's count (the
     Check tab's title, the zoning worksheet's line, Codes summary where no worksheet is written), as the printed Summary
-    says them (printed): "Does not comply: 1 fail · 166 rules wait on you"."""
+    says them (printed): "Does not comply: 2 rules fail · 253 need input · 253 for architect review"."""
     title, line = verdict(view["items"], view.get("state"))
     return f"{title}: {_in_workbook(printed(line))}"
 
@@ -3232,9 +3238,13 @@ def law_causes(item: dict) -> list[dict]:
     if isinstance(waiting, list) and waiting and all(isinstance(m, str) for m in waiting):
         # a building flag whose applies_when waits on blank Setup facts (egress._waiting_facts): each fact is the
         # question that settles it, asked once for every row it settles; the person's check comes once it applies
-        from design_checker import code_scope, each_part
-        return [{"kind": panel_data.MARK, "key": f"fact:{m}", "words": f"{each_part._words({}, m)}: not stated for "
-                 "the project", "elements": [], "measure": m, "field": code_scope.field_of(m)} for m in waiting]
+        from design_checker import code_scope, each_part, egress
+        held = item.get(egress.HELD_ITEM_KEY) if isinstance(item.get(egress.HELD_ITEM_KEY), dict) else {}
+        return [{"kind": panel_data.MARK, "key": f"fact:{m}",
+                 # a tick the host held back (egress._held_words): ticked, never "not stated" (GOD-223)
+                 "words": egress.HELD_CARD.format(what=each_part._words({}, m), why=held[m]) if m in held else
+                 f"{each_part._words({}, m)}: not stated for the project", "elements": [], "measure": m,
+                 "field": code_scope.field_of(m)} for m in waiting]
     return [{"kind": panel_data.DECIDE, "key": f"reason:{iid}", "words": reason or "needs review", "elements": elements}]
 
 

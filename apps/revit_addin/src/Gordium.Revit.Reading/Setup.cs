@@ -324,6 +324,14 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The rooms of the Sleeping rooms tab, each with its tick and why (<see cref="SleepingRooms.Rows"/>).</summary>
     public IReadOnlyList<SleepingRoomRow> Rooms { get; init; } = [];
 
+    /// <summary>The rooms the model has that Gordium can't read (not enclosed, redundant, or not placed and maybe a
+    /// sleeping room: <see cref="RoomsNotRead.Of"/>): step 3's card for them, never done while any is left (GOD-221).</summary>
+    public IReadOnlyList<RoomNotRead> RoomsNotRead { get; init; } = [];
+
+    /// <summary>How many other rooms are only in schedules (<see cref="Reading.RoomsNotRead.OthersUnplaced"/>): counted on
+    /// that card's page.</summary>
+    public int OthersUnplaced { get; init; }
+
     /// <summary>Every code in force at the place's addresses, from the worker (<see cref="PlaceOptions.Codes"/>); null
     /// until it answers, or when it couldn't make the list (<see cref="CodesProblem"/>).</summary>
     public IReadOnlyList<CodeInForce>? Codes { get; init; }
@@ -465,9 +473,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
                 RoomPlacement.Unplaced => "isn't placed, but is marked, named or (its Occupancy or Department) said a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
-                RoomPlacement.NotEnclosed => "isn't enclosed. Close its walls, or delete it.",
-                RoomPlacement.Redundant => "is in the same area as another room. Delete one.",
-                _ => "can't be read where it is placed.",
+                RoomPlacement.NotEnclosed => "isn't enclosed: check its walls are Room Bounding, or close the gap with a room separation line.",
+                RoomPlacement.Redundant => "is in the same area as another room: delete one.",
+                _ => "can't be read where it is placed: check it is placed in an enclosed area, or delete it.",
             }) + (e.Placement is RoomPlacement.Unplaced ? " Until then, its sleeping-room rules need review."
                   : " Until then, its own rules and its story's escape routes need review.")).ToList();
         var needed = SetupGate.Needed(model, fields, lines);
@@ -480,6 +488,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement,
             NoneReadings = noneReadings ?? new Dictionary<Guid, string>(), Rooms = SleepingRooms.Rows(model, draft),
+            RoomsNotRead = Reading.RoomsNotRead.Of(model), OthersUnplaced = Reading.RoomsNotRead.OthersUnplaced(model),
             ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
@@ -1565,8 +1574,14 @@ public sealed class SetupDraft
     public int NoneOfTheOthersCount =>
         _noneOfTheOthers.Count(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value);
 
+    /// <summary>Whether More facts drew the Existing building work topic first in this draft because a fact of it blocked
+    /// the check beside New building (<see cref="ExistingWorkFacts.TopicOrder"/>, GOD-232): it stays first while any of
+    /// its facts is still being chosen, so it never jumps away as it is settled. Taken back with every answer.</summary>
+    public bool ExistingTopicRaised { get; set; }
+
     public void Clear()
     {
+        ExistingTopicRaised = false;
         _chosen.Clear();
         _noneOfTheOthers.Clear();
         _sources.Clear();

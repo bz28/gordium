@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Gordium.Worker;
 using Xunit;
 
@@ -109,7 +110,12 @@ internal static class Env
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            // Python writes its output in UTF-8 and it is read as UTF-8, on every machine: on Windows both sides
+            // otherwise use the console's code page, so a "·" Python wrote (cp1252 0xB7) came back as "╖" (cp437 0xB7)
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
         };
+        info.Environment["PYTHONIOENCODING"] = "utf-8";
         foreach (var a in argv)
             info.ArgumentList.Add(a);
         using var p = Process.Start(info)!;
