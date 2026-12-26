@@ -151,9 +151,12 @@ details that matter here:
   - *15 (a block off the Building layer):* the shed block is on the Default layer, so it is not a building and is
     not `unsent`: list it under `left_out` (`could_be_building` true, `touching` false), as for the porch and the
     neighbourhood-layer solid in the same scene.
-  - *27 (finished and plain spot grades):* place the four markers at 0 with "Place finished spot grades" and the
-    four at 4 with "Place spot grades", each on ground at its own height (Revit reads a marker's height from the
-    ground under it, never its own), and set Ground from to Finished spot grades. Record scenes draws this.
+  - *27 (finished and plain spot grades):* draw the ground as it is, a Toposolid over the lot at 4 made in the first
+    phase and demolished in the last, and the finished ground, one at 0 made in the last phase (two phases in the
+    template, step 7). Place the four finished markers with "Place finished spot grades" and the four plain ones with
+    "Place spot grades", and set Ground from to Finished spot grades. Revit reads a marker's height from the ground
+    under it in the phase checked, never its own, so both sets read the finished ground at 0; only the finished set
+    is sent. Record scenes draws this.
   - *18 to 26 (the reading design note's scenes):* each YAML's `guards` names the row of the
     [reading design note](revit_reading_design.md) it tests; draw it with the elements that row names. 18: native
     walls, floor and roof slabs, a window, a curtain wall's mullions and panel, an in-place family, and the roof

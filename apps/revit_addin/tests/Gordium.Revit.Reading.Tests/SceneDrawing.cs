@@ -181,7 +181,9 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
         {
             var ring = Outline(Data["lots"]![0]!);
             var (x0, y0, x1, y1) = (ring.Min(q => q.X) - 5, ring.Min(q => q.Y) - 5, ring.Max(q => q.X) + 5, ring.Max(q => q.Y) + 5);
-            double Level(JsonArray spots) => spots.Select(q => q![2]!.GetValue<double>()).Distinct().Single();
+            // as SceneDraw's LevelOf: each set's ground is drawn flat, so each set has one height
+            double Level(JsonArray spots) => spots.Select(q => q![2]!.GetValue<double>()).Distinct().ToList() is [var one]
+                ? one : throw new InvalidOperationException("a scene with finished spot grades draws each set's ground flat: give each set one height");
             GroundRecord Lot(string id, double z) => new(id, "Toposolid", id,
                 [new GroundTriangle(f.Place(x0, y0, z), f.Place(x1, y0, z), f.Place(x1, y1, z)),
                  new GroundTriangle(f.Place(x0, y0, z), f.Place(x1, y1, z), f.Place(x0, y1, z))]);
@@ -196,7 +198,8 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
             // left out (review of the restack: pins the element path as the records pin the ground's)
             var old = new RevitElement { UniqueId = "ground_existing", BuiltInCategory = "OST_Toposolid", Category = "Toposolid",
                                          Kind = ElementKind.Toposolid, PhaseCreated = "existing", PhaseDemolished = "new",
-                                         Geometry = [f.Prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], top + 1, Level(Data["spots"]!.AsArray()))] };
+                                         Geometry = [f.Prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], Level(Data["spots"]!.AsArray()) - 3,
+                                                             Level(Data["spots"]!.AsArray()))] };   // 3 ft thick, as the finished one
             elements.Add(old with { BoundingBox = FakeRevit.BoxOf(old.Geometry!) });
         }
         else
