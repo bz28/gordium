@@ -391,8 +391,9 @@ public static class Marks
         [ProjectInformation], "facts.grade_from",
         "Which of Gordium's spot-grade markers give the ground: " + string.Join(" or ", GroundWords.Select(w => w.Word)) +
         ". Place them from Gordium's Project details (More facts, Lot and site: “Place spot grades” or “Place finished spot grades”), clicking the Toposolid " +
-        "around the building: one beyond each corner, at least 6 ft out both ways from its outermost edge, roof overhangs " +
-        "and balconies included (for the Building Code's height), and one within 2 ft of each wall (for Ithaca zoning). Spot grades are the ground as it is; say whether they are the finished ground with " +
+        "around the building: one beyond each corner, at least 6 ft out both ways from the building's outermost edge, " +
+        "roof overhangs and balconies included, and one within 2 ft of every wall of every story, measured in plan " +
+        "(where an upper story overhangs: outside its walls, and under it beside the walls below). Spot grades are the ground as it is; say whether they are the finished ground with " +
         "“Gordium: Spot grades are finished ground”. Blank: no ground is sent, so building height and stories need review " +
         "(a Toposolid isn't read for zoning yet).");
 

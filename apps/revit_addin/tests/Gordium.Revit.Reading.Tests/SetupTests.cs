@@ -654,9 +654,13 @@ public sealed class SetupTests
                         Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
         // both kinds of marker, as the pick card asks (SpotGrades.PickWords): 6 ft out for the Building Code's height
         // (spots_bare), within 2 ft of each wall for zoning's grade plane (GOD-253)
-        Assert.Contains("one beyond each corner, at least 6 ft out both ways from its outermost edge, roof overhangs and balconies included",
+        Assert.Contains("one beyond each corner, at least 6 ft out both ways from the building's outermost edge, roof overhangs and balconies included",
                         Marks.GroundFrom.Description, StringComparison.Ordinal);
-        Assert.Contains("one within 2 ft of each wall", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        // the 2 ft markers are the Building Code stories' (story_place's ground_wall_bare, each story's own walls), never
+        // promised as zoning's: off in Revit (GOD-235), and refusing the corner markers beside them (GOD-253)
+        Assert.Contains("one within 2 ft of every wall of every story, measured in plan (where an upper story overhangs: " +
+                        "outside its walls, and under it beside the walls below)", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ithaca zoning", Marks.GroundFrom.Description, StringComparison.Ordinal);
         if (finished != true)       // round 2: the question named whole, in quotes, as the form asks it (#661)
             Assert.Contains("\"" + SpotGrades.FinishedQuestion + "\"", state, StringComparison.Ordinal);
         var answered = new SetupDraft();
