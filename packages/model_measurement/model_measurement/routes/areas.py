@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from shapely.geometry import JOIN_STYLE
 from shapely.ops import unary_union
 
-from model_measurement.routes.floor import SAME, Story
+from model_measurement.routes.floor import SAME, Story, room_words
 from model_measurement.routes.stops import Stop
 
 STORY_AREA_QUESTION = "story_area_face"            # 502.1: inside the exterior walls, or to their outer faces
@@ -60,7 +60,7 @@ def _rooms_known(story: Story, uses: dict, unknown_spaces: list) -> None:
         raise Stop("area_no_rooms", name=story.name)                          # as stated)
     for rid, room in sorted(story.rooms.items()):
         if room is None:
-            raise Stop("area_room_not_read", name=rid)
+            raise Stop("area_room_not_read", name=room_words(rid, story))   # its name, never its id (GOD-188)
         if uses.get(rid) is None:
             raise Stop("area_no_use", name=room.name)
     rooms = sorted(story.rooms.values(), key=lambda r: r.id)
