@@ -121,6 +121,8 @@ def _spots(source: str):
         flat = [Polygon([(p[0], p[1]) for p in f]) for f in faces
                 if len(f) >= 3 and max(p[2] for p in f) - min(p[2] for p in f) < 1e-6]
         plan = unary_union([g.buffer(0.01) for g in flat if g.is_valid and g.area > 0]).buffer(-0.01)
+        if plan.is_empty:
+            raise CheckerFailed("the request has no level faces to outline the building by in plan")
         ring = max(getattr(plan, "geoms", [plan]), key=lambda g: g.area).exterior
         spots = []
         for a, c in zip(ring.coords, ring.coords[1:]):
@@ -128,11 +130,16 @@ def _spots(source: str):
             if wall.length <= 1:
                 continue
             mid = wall.interpolate(0.5, normalized=True)
-            dx, dy = (c[1] - a[1]) / wall.length, -(c[0] - a[0]) / wall.length       # a normal; outward is checked
-            out = Point(mid.x + dx, mid.y + dy)
-            if plan.buffer(1e-6).contains(out):
-                out = Point(mid.x - dx, mid.y - dy)
+            dx, dy = (c[1] - a[1]) / wall.length, -(c[0] - a[0]) / wall.length       # either side's normal
+            # the side outside the building, nearer in where a notch narrower than 2 ft leaves no room 1 ft out
+            out = next((q for d in (1.0, 0.5, 0.25, 0.1) for q in (Point(mid.x + d * dx, mid.y + d * dy),
+                                                                    Point(mid.x - d * dx, mid.y - d * dy))
+                        if not plan.buffer(1e-6).contains(q)), None)
+            if out is None:
+                raise CheckerFailed(f"no ground beside the wall at ({mid.x:g}, {mid.y:g}) to place a spot grade on")
             spots.append([out.x, out.y, z])
+        if not spots:
+            raise CheckerFailed("the building's outline has no wall longer than 1 ft to place spot grades beside")
         return {**request, "site": {**request["site"], "grade": {"source": source, "points": spots}},
                 "facts": {**request.get("facts", {}), "grade_from": source}}
     return change
