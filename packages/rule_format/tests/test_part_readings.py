@@ -511,3 +511,48 @@ def test_a_doors_readings_say_their_figures_the_least_down_the_most_up():
     words = parts.reading_words([a, b], [a], [b], {id(a): {"moe_door_occupant_load": 49.96},
                                                     id(b): {"moe_door_occupant_load": 50.01}})
     assert ": 49.9 occupants" in words and ": 50.1 occupants" in words, words
+
+
+# ---- a rule set aside only on a reading to confirm (GOD-215) -------------------------------------------------------
+
+_ON_BELOW = {"id": "t.well", "kind": "rule", "for_each": "emergency_escape_opening", "applies_when": "opening_below_grade",
+             "check": "area_well_area >= 9", "title": "well", "when_none": "not_applicable"}
+
+
+def _opening(confirm=None, below=False, **more):
+    p = {"id": "o", "name": "Window", "measures": {"opening_below_grade": below, **more}}
+    if confirm:
+        p["confirm"] = confirm
+    return {"emergency_escape_opening": [p]}
+
+
+def test_a_rule_set_aside_only_on_a_reading_needs_review_naming_it():
+    from rule_format.parts import NA_ON_A_READING, rows
+    got = rows(_ON_BELOW, _opening({"opening_below_grade": "Gordium's reading: X"}), {}, {})
+    assert [(r["outcome"], r["reason"]) for r in got] == [("needs_review", NA_ON_A_READING + "Gordium's reading: X")]
+
+
+def test_a_rule_set_aside_without_a_reading_stays_not_applicable():
+    from rule_format.parts import rows
+    assert [r["outcome"] for r in rows(_ON_BELOW, _opening(), {}, {})] == ["not_applicable"]
+    # a reading on a measure the rule doesn't read changes nothing
+    assert [r["outcome"] for r in rows(_ON_BELOW, _opening({"area_well_depth": "R"}), {}, {})] == ["not_applicable"]
+
+
+def test_a_rule_set_aside_whatever_the_reading_stays_not_applicable():
+    from rule_format.parts import rows
+    rule = dict(_ON_BELOW, applies_when="opening_is_door and opening_below_grade")
+    got = rows(rule, _opening({"opening_below_grade": "R"}, opening_is_door=False), {}, {})
+    assert [r["outcome"] for r in got] == ["not_applicable"]
+    got = rows(rule, _opening({"opening_below_grade": "R"}, opening_is_door=True), {}, {})
+    assert [r["outcome"] for r in got] == ["needs_review"]
+
+
+def test_a_pass_that_holds_whatever_the_reading_is_a_plain_pass_and_one_on_it_needs_review():
+    from rule_format.parts import ON_A_READING, rows
+    rule = dict(_ON_BELOW, applies_when=None, check="not opening_below_grade or opening_is_door")
+    rule.pop("applies_when")
+    got = rows(rule, _opening({"opening_below_grade": "R"}, opening_is_door=True), {}, {})
+    assert [(r["outcome"], r["reason"]) for r in got] == [("pass", None)] and "confirm" not in got[0]
+    got = rows(rule, _opening({"opening_below_grade": "R"}, opening_is_door=False), {}, {})
+    assert [(r["outcome"], r["reason"]) for r in got] == [("needs_review", ON_A_READING + "R")]
