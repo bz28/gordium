@@ -562,15 +562,160 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Equal(["cad"], Ids(await Site(House(cad)), "left_out"));
     }
 
-    [Fact]
-    public async Task A_toposolid_is_left_out_and_never_labelled_as_the_ground()
+    // ---- the ground (GOD-242): a Toposolid or older topography surface covering the lot is no candidate --------------
+
+    private static RevitElement Topo(string id, IReadOnlyList<(double X, double Y)> outline, double z0 = -3, double z1 = 0,
+                                     int? curvedEdge = null)
     {
-        var topo = new RevitElement { UniqueId = "topo", BuiltInCategory = "OST_Toposolid", Category = "Toposolid",
-                                      Kind = ElementKind.Toposolid, Geometry = [F.Prism(Rect(-5, -5, 65, 125), -3, 0, open: true)] };
-        topo = topo with { BoundingBox = FakeRevit.BoxOf(topo.Geometry!) };
-        var o = LeftOut(await Site(House(topo)), "topo");
+        var e = new RevitElement { UniqueId = id, BuiltInCategory = "OST_Toposolid", Category = "Toposolid", Kind = ElementKind.Toposolid,
+                                   Geometry = [F.Prism(outline, z0, z1, curvedEdge, curvedEdge is null ? null : (30, -10))] };
+        return e with { BoundingBox = FakeRevit.BoxOf(e.Geometry!) };
+    }
+
+    [Fact]
+    public async Task A_toposolid_covering_the_lot_is_the_ground_not_a_candidate()
+    {
+        // as Rhino's picked terrain: never left out, so it keeps no height, stories or yard waiting (GOD-242)
+        var site = await Site(House(Topo("topo", Rect(-5, -5, 65, 125))));
+        Assert.Empty(Ids(site, "left_out"));
+        Assert.Empty(Ids(site, "unsent"));
+    }
+
+    [Fact]
+    public async Task The_ground_read_from_a_toposolid_is_said_as_a_reading_to_confirm()
+    {
+        // GOD-244: the architect is told what wasn't counted as a possible building, by its name, and how to have a part
+        // of it counted; a topography surface is said as one; none read as the ground (a pad, two grounds over each
+        // other, one marked context), no words
+        var named = Topo("topo", Rect(-5, -5, 65, 125)) with { Name = "Finished grade" };
+        Assert.Equal(new GroundRead("topo", true, "Finished grade"), (await ReadAsync(House(named))).Ground);
+        var surface = FakeRevit.Part("old", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Name = "Surface" };
+        Assert.Equal(new GroundRead("old", false, null), (await ReadAsync(House(surface))).Ground);   // no types: never "type"
+        Assert.Null((await ReadAsync(House(Topo("pad", Rect(10, 25, 50, 85))))).Ground);
+        Assert.Null((await ReadAsync(House(Topo("a", Rect(-5, -5, 65, 125)), Topo("b", Rect(-5, -5, 65, 125), z0: -6, z1: -3)))).Ground);
+        var context = FakeRevit.Part("ctx", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Mark = GordiumMark.Context };
+        Assert.Null((await ReadAsync(House(context))).Ground);
+    }
+
+    [Theory]
+    // a long diagonal berm, an L-shaped planter and a path round the lot: each box spans the lot, but each covers little of it
+    [InlineData("berm", new double[] { -5, -5, 15, -5, 65, 125, 45, 125 })]
+    [InlineData("planter", new double[] { -5, -5, 65, -5, 65, 10, 10, 10, 10, 125, -5, 125 })]
+    // a pad, podium or plinth under the house: its own patch only
+    [InlineData("pad", new double[] { 10, 25, 50, 25, 50, 85, 10, 85 })]
+    public async Task A_toposolid_whose_box_spans_the_lot_but_which_doesnt_cover_it_stays_left_out(string id, double[] xy)
+    {
+        var outline = Enumerable.Range(0, xy.Length / 2).Select(i => (xy[2 * i], xy[2 * i + 1])).ToList();
+        var o = LeftOut(await Site(House(Topo(id, outline))), id);
         Assert.True(o["touching"]!.GetValue<bool>());
         Assert.False(o["ground_like"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task A_path_round_the_house_stays_left_out()
+    {
+        // a ring path: four strips, its box the lot's, its cover a sliver of it
+        var site = await Site(House(Topo("n", Rect(-5, 110, 65, 125)), Topo("s", Rect(-5, -5, 65, 10)),
+                                    Topo("w", Rect(-5, -5, 5, 125)), Topo("e", Rect(55, -5, 65, 125))));
+        Assert.Equal(["n", "s", "w", "e"], Ids(site, "left_out"));
+    }
+
+    [Theory]
+    // the open lot (inside the lot lines and clear of the house, 1 ft each) is 5,180 sq ft: one 6 ft short of the rear
+    // lot line leaves 348 (6.7%) uncovered and is the ground, one 11 ft short leaves 638 (12%) and isn't (MinShare)
+    [InlineData(113, true)]
+    [InlineData(108, false)]
+    public async Task A_toposolid_is_the_ground_only_covering_nine_tenths_of_the_open_lot(double top, bool ground)
+    {
+        var site = await Site(House(Topo("topo", Rect(-5, -5, 65, top))));
+        Assert.Equal(ground ? [] : ["topo"], Ids(site, "left_out"));
+    }
+
+    [Fact]
+    public async Task A_toposolid_cut_back_from_the_house_and_the_lot_lines_by_a_foot_is_still_the_ground()
+    {
+        // drawn half a foot inside the lot lines, and cut round the house half a foot off its walls (the cut reached
+        // from the west lot line by a 1 ft slit, one outline): the margins let both go
+        List<(double X, double Y)> cut = [(0.5, 0.5), (59.5, 0.5), (59.5, 119.5), (0.5, 119.5), (0.5, 55.5), (14.5, 55.5),
+                                          (14.5, 80.5), (45.5, 80.5), (45.5, 29.5), (14.5, 29.5), (14.5, 54.5), (0.5, 54.5)];
+        Assert.Empty(Ids(await Site(House(Topo("topo", cut))), "left_out"));
+    }
+
+    [Theory]
+    // a hole cut in the ground (a pool, a sunken court) counts as uncovered: 780 sq ft (15% of the open lot) is too much,
+    // 100 sq ft (2%) isn't (review round 1: no face with a hole was pinned)
+    [InlineData(20, 88, 50, 114, false)]
+    [InlineData(48, 100, 58, 110, true)]
+    public async Task A_hole_in_the_toposolid_counts_as_ground_not_drawn(double x0, double y0, double x1, double y1, bool ground)
+    {
+        List<LoopCurve> Loop(List<(double X, double Y)> r, double z) => r.Select(p => new LoopCurve(new(p.X, p.Y, z), true)).ToList();
+        var outer = Rect(-5, -5, 65, 125);
+        var hole = Rect(x0, y0, x1, y1);
+        var solid = new SolidItem([new FaceRecord("PlanarFace", [Loop(outer, 0), Loop(hole, 0)], []),
+                                   new FaceRecord("PlanarFace", [Loop(outer, -3), Loop(hole, -3)], [])], []);
+        var topo = new RevitElement { UniqueId = "topo", BuiltInCategory = "OST_Toposolid", Category = "Toposolid",
+                                      Kind = ElementKind.Toposolid, Geometry = [solid] };
+        topo = topo with { BoundingBox = FakeRevit.BoxOf(topo.Geometry!) };
+        Assert.Equal(ground ? [] : ["topo"], Ids(await Site(House(topo)), "left_out"));
+    }
+
+    [Fact]
+    public async Task Two_toposolids_each_covering_the_lot_both_stay_left_out()
+    {
+        // a podium drawn over the ground, or an existing ground kept under the regraded one: which is the ground isn't
+        // known, and the upper may stand in the yards (review round 1)
+        var site = await Site(House(Topo("ground", Rect(-5, -5, 65, 125)), Topo("podium", Rect(-5, -5, 65, 125), 0, 4)));
+        Assert.Equal(["ground", "podium"], Ids(site, "left_out"));
+        // the old topography surface counts as a ground too
+        var mesh = FakeRevit.Part("mesh", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]);
+        Assert.Equal(["ground", "mesh"], Ids(await Site(House(Topo("ground", Rect(-5, -5, 65, 125)), mesh)), "left_out"));
+    }
+
+    [Fact]
+    public async Task A_toposolid_whose_flat_faces_cant_be_read_stays_left_out()
+    {
+        // a curved edge: no face of it is sent (curved_edge), so what it covers isn't known: never the ground on its box
+        var site = await Site(House(Topo("topo", Rect(-5, -5, 65, 125), curvedEdge: 0)));
+        Assert.Equal(["topo"], Ids(site, "left_out"));
+    }
+
+    [Fact]
+    public async Task A_toposolid_with_a_part_that_gives_nothing_stays_left_out()
+    {
+        var topo = Topo("topo", Rect(-5, -5, 65, 125));
+        topo = topo with { Geometry = [.. topo.Geometry!, new InstanceItem(null)] };
+        Assert.Null(LeftOut(await Site(House(topo)), "topo")["touching"]);
+    }
+
+    [Fact]
+    public async Task An_older_topography_surface_covering_the_lot_is_the_ground_by_the_same_test()
+    {
+        var ground = FakeRevit.Part("topo", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]);
+        Assert.Empty(Ids(await Site(House(ground)), "left_out"));
+        // a small one stays left out; so does the same mesh in another category, and a closed one
+        var small = FakeRevit.Part("small", "OST_Topography", "Topography", [F.Grid((48, 90), (58, 110), 0, 2)]);
+        var other = FakeRevit.Part("other", "OST_GenericModel", "Generic Models", [F.Grid((-5, -5), (65, 125), 0, 10)]);
+        var closed = FakeRevit.Part("closed", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10) with { IsClosed = true }]);
+        Assert.Equal(["small", "other", "closed"], Ids(await Site(House(small, other, closed)), "left_out"));
+    }
+
+    [Fact]
+    public async Task A_ground_marked_context_stays_left_out()
+    {
+        // an older topography surface (it carries its faces through Ordinary, as a context object does): the context
+        // mark alone keeps it (review round 2: a Toposolid marked context never carried its faces, so pinned nothing)
+        var mesh = FakeRevit.Part("mesh", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10)]) with { Mark = GordiumMark.Context };
+        Assert.Equal(["mesh"], Ids(await Site(House(mesh)), "left_out"));
+    }
+
+    [Fact]
+    public async Task A_topography_element_holding_more_than_one_open_mesh_stays_left_out()
+    {
+        // an import in the Topography category: a terrain mesh and a shed beside it; the shed would go with it
+        // (review round 2)
+        var shed = F.Grid((48, 100), (56, 110), 0, 2) with { IsClosed = true };
+        var both = FakeRevit.Part("import", "OST_Topography", "Topography", [F.Grid((-5, -5), (65, 125), 0, 10), shed]);
+        Assert.Equal(["import"], Ids(await Site(House(both)), "left_out"));
     }
 
     [Fact]
