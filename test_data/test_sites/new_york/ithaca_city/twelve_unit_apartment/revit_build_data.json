@@ -5605,6 +5605,7 @@
     11.0,
     -0.5
    ],
+   "finished": true,
    "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"
   },
   {
@@ -5613,6 +5614,7 @@
     41.5,
     -0.5
    ],
+   "finished": true,
    "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"
   },
   {
@@ -5621,6 +5623,7 @@
     72.0,
     -0.5
    ],
+   "finished": true,
    "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"
   },
   {
@@ -5629,6 +5632,7 @@
     41.5,
     -0.5
    ],
+   "finished": true,
    "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"
   }
  ],

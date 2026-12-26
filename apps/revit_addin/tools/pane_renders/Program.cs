@@ -755,6 +755,50 @@ internal static class Program
                         Check(!FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.PickTag)) && FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)),
                               "picking ended: the form back, the card gone");
                     });
+                    // GOD-218: the Ground row's Place spot grades, under More facts' lot topic. Finished spot grades chosen
+                    // over four plain markers: the button places finished ones, and the row says none of them yet and the
+                    // four plain ones apart, not read; then Revit's pick, the card saying what it waits for
+                    var groundDraft = new SetupDraft();
+                    groundDraft.Choose(Marks.GroundFrom, "Finished spot grades");
+                    var groundScreen = SetupScreen.Build(model, sides, options, groundDraft) with { Spots = new SpotCounts(4, 0) };
+                    Step(make(theme, []), "04d_setup_ground_place_spot_grades_apartment", 900, dark, p =>
+                    {
+                        p.Setup(title, groundScreen, groundDraft, [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Lot)]);
+                        Settle(p.View);
+                        var line = FindAll<StackPanel>(p.View).SingleOrDefault(w => w.IsVisible && Equals(w.Tag, MoreFactsStep.SpotsTag));
+                        var button = line is null ? null : FindAll<Button>(line).SingleOrDefault(b => Equals(b.Tag, MoreFactsStep.SpotsButtonTag));
+                        var state = line is null ? null : FindAll<TextBlock>(line).SingleOrDefault(t => Equals(t.Tag, MoreFactsStep.SpotsStateTag));
+                        Check(button is not null && button.Content as string == "Place finished spot grades",
+                              $"04d: the Ground row places the set Ground from names (“{button?.Content}”)");
+                        Check(state is not null && TextOf(state) == SpotGrades.State(SpotKind.Finished, new SpotCounts(4, 0)),
+                              $"04d: the row says none of the set placed and the other set's apart, not read (“{(state is null ? null : TextOf(state))}”)");
+                        // GOD-218 PR 2: the plain spot grades' finished question in the same topic, said not read while
+                        // Ground from says Finished spot grades (never sent then)
+                        var asked = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(asked.Contains(SpotGrades.FinishedQuestion) && asked.Contains(SpotGrades.FinishedNotRead),
+                              "04d: \"Spot grades are the finished ground (no regrading near the house)\" asked under Lot and site, said not read with Finished spot grades");
+                        // the line under the whole Ground row, never beside its menu
+                        var groundRow = (line?.Parent as StackPanel)?.Children[0] as DockPanel;
+                        Check(groundRow is not null && Equals(groundRow.Tag, MoreFactsStep.MoreFactTag) && !FindAll<StackPanel>(groundRow).Contains(line!),
+                              "04d: the place line sits under the Ground row, full width");
+                        scrollTo(p, (FrameworkElement?)groundRow ?? line);
+                    });
+                    Step(make(theme, []), "04e_picking_spot_grades_apartment", 520, dark, p =>
+                    {
+                        p.Setup(title, groundScreen, groundDraft, [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Lot)]);
+                        p.Picking(true, SpotGrades.PickCard(SpotKind.Finished));
+                        Settle(p.View);
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == SpotGrades.PickTitle(SpotKind.Finished)),
+                              "04e: the card says Revit waits for the finished ground's clicks");
+                        Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.PickTitle),
+                              "04e: never the street edge's words");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(SpotGrades.Declares, StringComparison.Ordinal)),
+                              "04e: the card says first that placing finished spot grades declares the ground clicked the finished ground");
+                        // review round 1: the link ends placing and keeps what was placed, so it never says Cancel
+                        var links = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(links.Contains(SpotGrades.PickStop) && !links.Contains("Cancel") && links.Contains(SpotGrades.PickEsc),
+                              $"04e: the card's link says {SpotGrades.PickStop}, and that the markers placed stay ({string.Join(" | ", links)})");
+                    });
                 }
                 // GOD-6's Setup: the address first, looked up (the real lookup of 106 Ithaca Rd, recorded, and of an
                 // address in the Town of Ithaca); the Sleeping rooms tab, each tick with why; the Codes tab from the
