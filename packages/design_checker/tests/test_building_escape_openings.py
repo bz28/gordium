@@ -955,8 +955,11 @@ def test_an_unsure_opening_whose_rooms_beside_it_cant_be_read_is_any_bedrooms(gi
 
 def test_the_rooms_beside_it_are_read_as_the_building_measures_them():
     """The candidates take the parts' ids (egress: "bed (sleeping room)"); a closet, said not to sleep, is left out."""
+    from rule_format import parts as part_rules
     got = egress._escape_openings(_two_bedrooms(room_candidates=["bed", "clo"]))
-    [o] = got["parts"]["emergency_escape_opening"]
+    # the window itself; the openings the model may leave out (GOD-214) are a part of their own, any room's, never narrowed
+    [o] = [x for x in got["parts"]["emergency_escape_opening"] if not part_rules._left_out_words(x)]
+    assert all(part_rules.MAY_BE_WITHIN not in x for x in got["parts"]["emergency_escape_opening"] if part_rules._left_out_words(x))
     assert o["may_be_within"] == {"kind": "sleeping_room", "ids": ["bed (sleeping room)"]}
     assert "within" not in o or o["within"] is None
 
