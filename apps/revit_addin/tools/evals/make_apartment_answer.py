@@ -59,6 +59,11 @@ BUILDINGS = {
                                    ANSWERS / "twelve_unit_apartment_finished_spots_check_answer.json"),
     "twelve_unit_plain_spots": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
                                 ANSWERS / "twelve_unit_apartment_plain_spots_check_answer.json"),
+    # the four-unit building's request with its "no ramps" tick held back by the add-in (has_none_held), and with the
+    # claim sent twice, which the measuring refuses: the ramp rows say the statement isn't used and why (GOD-223;
+    # renders 16h, 16i)
+    "four_unit_ramp_held": (REQUEST, ANSWERS / "four_unit_ramp_held_check_answer.json"),
+    "four_unit_ramp_refused": (REQUEST, ANSWERS / "four_unit_ramp_refused_check_answer.json"),
 }
 
 
@@ -147,8 +152,29 @@ def _spots(source: str):
     return change
 
 
+# the "no ramps" tick the pane renders draw not used (GOD-223), in the add-in's words for a tick it holds back
+RAMP_HELD_WHY = 'generic model "Ramp Box" may be a stair, ramp or ladder (mark it Gordium: Not a stair if it isn\'t one)'
+RAMP_CLAIM = {"kind": "ramp", "source": "ticked by the architect (Gordium: This house has no ramps: Yes, on Project "
+                                        "Information); no Ramp elements in the model"}
+
+
+def _ramp_held(request: dict) -> dict:
+    """The request with the "no ramps" tick held back by the add-in (`has_none_held`: words only, never a claim)."""
+    interior = dict(request.get("interior") or {})
+    interior["has_none_held"] = [{"kind": "ramp", "why": RAMP_HELD_WHY}]
+    return {**request, "interior": interior}
+
+
+def _ramp_refused(request: dict) -> dict:
+    """The request with the "no ramps" claim sent twice, which the measuring refuses (has_none_twice)."""
+    interior = dict(request.get("interior") or {})
+    interior["has_none"] = [*(interior.get("has_none") or []), dict(RAMP_CLAIM), dict(RAMP_CLAIM)]
+    return {**request, "interior": interior}
+
+
 # a building whose request is a changed copy of another's, by its name: the change
 CHANGES = {"four_unit_use_conflict": _use_conflict, "four_unit_use_read": _use_read, "twelve_unit_unstated": _unstated,
+           "four_unit_ramp_held": _ramp_held, "four_unit_ramp_refused": _ramp_refused,
            "twelve_unit_finished_spots": _spots("finished_spots"), "twelve_unit_plain_spots": _spots("spot")}
 
 

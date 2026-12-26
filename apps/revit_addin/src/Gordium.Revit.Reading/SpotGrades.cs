@@ -105,9 +105,14 @@ public static class SpotGrades
         return new SpotCounts(plain, finished);
     }
 
-    /// <summary>What the plain set's row adds: what spot grades are, and that height and stories stay to review.</summary>
-    public const string PlainNote = ": the ground as it is, so height and stories need review; where the ground will be " +
-                                    "graded, choose Finished spot grades and place those";
+    /// <summary>What the plain set's row adds: what spot grades are, that height and stories stay to review, and the way
+    /// on for every lot: finished spot grades on the finished ground, the regraded ground or, where nothing changes it,
+    /// the ground as it is (§325-3B "GRADE, FINISHED": "the natural surface of the ground or the surface of the ground
+    /// after completion of any change in contour"; GOD-241's skeptic: "where the ground will be graded" left a lot not
+    /// being regraded no way on).</summary>
+    public const string PlainNote = ": the ground as it is, so height and stories need review; choose Finished spot grades " +
+                                    "and place those on the finished ground (as it will be after any regrading, or as it " +
+                                    "is where nothing changes)";
 
     private static string GroundWord(SpotKind kind) => kind == SpotKind.Plain ? "Spot grades" : "Finished spot grades";
 

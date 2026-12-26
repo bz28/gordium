@@ -98,6 +98,15 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// "placement" (move or re-place this one), or null where the rule says neither. Display only (GOD-17).</summary>
     public string? FixedOn { get; init; }
 
+    /// <summary>The law the result is of (the worker's <c>law_key</c>: "new_york/new_york_state_building"), or null for
+    /// the place's own zoning (its lines carry none): what changed leaves out the results of a law that didn't run in
+    /// either check (<see cref="ResultModel.LawsNotRun"/>, GOD-222).</summary>
+    public string? Law { get; init; }
+
+    /// <summary>Whether this is a law's own line saying its rules didn't run (<see cref="CheckFirst.LawDown"/>:
+    /// "egress.rules", "egress.waiting"): what changed never counts it as new or gone (#699 round 4).</summary>
+    public bool LawDownLine { get; init; }
+
     /// <summary>The rule counted for this result: its <see cref="Rule"/>, else its own id.</summary>
     public string RuleKey => Rule ?? Id;
 
@@ -173,6 +182,12 @@ public sealed record CountChip(string Words, Tone Tone)
 /// (<see cref="Title"/> null) from a worker that gives no sections.</summary>
 public sealed record CountLine(string? Title, IReadOnlyList<CountChip> Chips);
 
+/// <summary>A law whose rules didn't run on a check (GOD-222).</summary>
+/// <param name="Key">The law's key (the worker's <c>law_key</c>).</param>
+/// <param name="Name">Its name as its results' heading says it ("Egress (NY State Building Code 2025)").</param>
+/// <param name="Why">Why, in a few words ("its rules are being re-validated, run the check again in a few minutes").</param>
+public sealed record LawNotRun(string Key, string Name, string Why);
+
 /// <summary>Everything the results panel shows for one check.</summary>
 /// <param name="State">The worker's overall state.</param>
 /// <param name="Headline">"Does not comply: ..." (the worker's state and summary, as the text file says it).</param>
@@ -238,6 +253,11 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// <summary>The rooms whose use the checker read from their Function (UseReadings.Read): what the
     /// "Confirm the readings" on a Gordium: Use result's page shows and writes; empty when it sends none.</summary>
     public IReadOnlyList<UseReading> UseReadings { get; init; } = [];
+
+    /// <summary>The laws whose rules didn't run on this check (a law's own line saying so: its rules being
+    /// re-validated, refused, or waiting on the rooms; <see cref="CodeBookRun.DownOf"/>), each with its name and why, in
+    /// the answer's order: what changed says them rather than counting their results as gone or new (GOD-222).</summary>
+    public IReadOnlyList<LawNotRun> LawsNotRun { get; init; } = [];
 
     /// <summary>The elements still keeping the stairs from being all whose name alone suggests no stair (the check's own
     /// read, InteriorReadResult.NotAStairSuggested): what a stair result's "Is this a stair?" shows and, confirmed, writes;
@@ -321,6 +341,7 @@ public static class ResultRows
             UseReadings = Reading.UseReadings.Read(result.Raw),
             NotAStairReadings = inside?.NotAStairSuggested ?? [],
             CountsSaid = PaneWords.CountsSaid(rows.Values.Select(r => (r.Verdict, r.RuleKey)), result.Summary),
+            LawsNotRun = NotRun(result),
         };
     }
 
@@ -332,6 +353,19 @@ public static class ResultRows
         h.ValueKind == JsonValueKind.Object && h.TryGetProperty("grade", out var g) &&
         g.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(g.GetString())
             ? g.GetString() : null;
+
+    /// <summary>The laws that didn't run on this check (<see cref="ResultModel.LawsNotRun"/>): each law's own line saying
+    /// so, its name the line's <c>law</c> ("Egress (NY State Building Code 2025)"), why its <see cref="CodeBookRun.DownOf"/>
+    /// words.</summary>
+    private static IReadOnlyList<LawNotRun> NotRun(CheckResult result)
+    {
+        var why = CodeBookRun.DownOf(result);
+        var out_ = new List<LawNotRun>();
+        foreach (var i in result.Items)
+            if (Text(i.Raw, "law_key") is { } key && why.TryGetValue(key, out var w) && out_.All(l => l.Key != key))
+                out_.Add(new LawNotRun(key, Text(i.Raw, "law") ?? Text(i.Raw, "law_short") ?? key, w));
+        return out_;
+    }
 
     /// <summary>The panel's parts in the order it shows them: the stale notice (when stale), which code it was checked
     /// against (when the worker says), the state, the counts,
@@ -470,7 +504,7 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Law = Text(raw, "law_key"), LawDownLine = CheckFirst.LawDown(row), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
         };
     }
 

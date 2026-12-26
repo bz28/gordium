@@ -76,6 +76,11 @@ public sealed class SpotGradesTests
         Assert.Contains("height and stories need review", said, StringComparison.Ordinal);
         Assert.Contains("Finished spot grades", said, StringComparison.Ordinal);
         Assert.DoesNotContain("until there is one at each wall", said, StringComparison.Ordinal);
+        // a way on for a lot not being regraded too (§325-3B: the natural surface is the finished grade where nothing
+        // changes it; GOD-241's skeptic), never only "where the ground will be graded"
+        Assert.Contains("choose Finished spot grades and place those on the finished ground (as it will be after any " +
+                        "regrading, or as it is where nothing changes)", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("where the ground will be graded", said, StringComparison.Ordinal);
     }
 
     /// <summary>Review round 1: the picking card's link ends placing and keeps the markers placed, so it says Done,

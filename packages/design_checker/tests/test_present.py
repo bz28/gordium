@@ -1615,10 +1615,10 @@ def test_the_exports_verdict_line_is_the_panes_under_complies_too_and_names_deta
     done = [item("a1", present.COMPLIES, "a"), item("a2", present.COMPLIES, "a"), item("b", present.COMPLIES, "b"),
             item("n", present.NOT_APPLICABLE, "n")]
     assert present.verdict(done, present.COMPLIES) == (
-        "Complies", "2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT)
+        present.COMPLY_TITLE, "2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT)
     # the workbook lists no code books below the line: it names Codes summary, which does (review round 4)
     assert present.export_line({"items": done, "state": present.COMPLIES}) == \
-        "Complies: 2 rules comply · 1 doesn't apply. " + \
+        "Complies with the rules Gordium checks: 2 rules comply · 1 doesn't apply. " + \
         present.COMPLY_CAVEAT.replace("the code books below show", "the Codes summary tab shows")
     one = [item("a", present.COMPLIES, "a"), item("m", present.MET, "m")]
     assert present.verdict(one, present.COMPLIES)[1].startswith("1 rule complies · 1 met (as you stated). ")
@@ -2382,7 +2382,7 @@ def _item(i, status, rule=None, asks=(), reason="r", **more):
 
 
 def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
-    # counted by hand: rule F fails in 2 places; q1 asks a mark (waits on you); h1 and h2 are one rule to confirm; d1's
+    # counted by hand: rule F fails in 2 places; q1 asks a mark (needs input); h1 and h2 are one rule to confirm; d1's
     # ask is a kind no one knows (decide: to check by hand); n1 not checked; egress.waiting a law that didn't run; a1
     # "doesn't apply" without a reason is needs review, never set aside (to check by hand: it asks nothing)
     items = [_item("f1", "does_not_comply", "F"), _item("f2", "does_not_comply", "F"),
@@ -2393,16 +2393,16 @@ def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
     c = present.verdict_counts(items)
     assert (c["fails"], c["fail_places"], c["from_you"], c["by_hand"], c["not_checked"], c["laws_down"]) == (1, 2, 1, 3, 1, 1)
     assert present.verdict(items, present.FAILS) == (
-        "Does not comply", "1 fail · 1 rule waits on you · 3 to review · 1 not checked yet · 1 law didn't run")
+        "Does not comply", "1 rule fails · 1 needs input · 3 for architect review · 1 not checked yet · 1 law didn't run")
     # only rules to check by hand left: needs review, saying them, never complies
     by_hand = [_item("h1", "needs_review", "H", ["confirm"]), _item("c1", "complies")]
-    assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule to review")
-    # an older checker that sends no asks: rules in review need review, never "wait on you" with nothing asked
-    assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules need review")
+    assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule for architect review")
+    # an older checker that sends no asks: its rules in review are for architect review, never "need input" with nothing asked
+    assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules for architect review")
     # complies only with nothing open, the checker saying so, and a rule complying (not applicable alone is no pass)
     # (review round 3 of PR C: its line the pane's, the settled count and the caveat, never empty)
     assert present.verdict([_item("c1", "complies")], present.COMPLIES) == (
-        "Complies", "1 rule complies. " + present.COMPLY_CAVEAT)
+        present.COMPLY_TITLE, "1 rule complies. " + present.COMPLY_CAVEAT)
     assert present.verdict([_item("a1", "not_applicable")], present.COMPLIES)[0] == "Needs review"
     assert present.verdict([_item("c1", "complies")], present.REVIEW)[0] == "Needs review"
     assert present.verdict([], present.COMPLIES)[0] == "Needs review"

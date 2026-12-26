@@ -46,6 +46,12 @@ apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.twelve_unit_apartment_finished_spots_check_answer.json.*.tmp
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_plain_spots_check_answer.json
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.twelve_unit_apartment_plain_spots_check_answer.json.*.tmp
+# and the four-unit building with its "no ramps" tick held back, and refused (make_apartment_answer.py
+# four_unit_ramp_held four_unit_ramp_refused; GOD-223)
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_ramp_held_check_answer.json
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.four_unit_ramp_held_check_answer.json.*.tmp
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_ramp_refused_check_answer.json
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.four_unit_ramp_refused_check_answer.json.*.tmp
 
 # Published law certificates: generated (python -m rule_format publish) while rules are draft, never committed
 # (docs/decisions/2026-11-23_laws_validation_speed.md, phase 1); the publish lock and its temporary files

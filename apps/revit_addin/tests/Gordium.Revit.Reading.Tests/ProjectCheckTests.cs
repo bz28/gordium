@@ -281,6 +281,12 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         Mark(no, Marks.ToposolidFinished, new(true, 0));
         var said = await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o3, no.Model(), new WorkerLeftOut(client), place: Here));
         Assert.Contains("\"Gordium: Toposolid is finished ground\" is No", said.Message, StringComparison.Ordinal);
+        // the way on, in controls the add-in reads: the mark No refuses whatever is drawn and two grounds kept are refused,
+        // so the survey's goes and the mark is changed; no claim about surveys to misread (wording rounds, 2026-12-25)
+        Assert.EndsWith("is No on Project Information, so neither the Toposolid nor the spot grades on it count as the finished " +
+                        "ground. If the Toposolid is the finished ground, set the mark Yes. If not, edit it to the finished ground, " +
+                        "or draw the finished ground as a new Toposolid and set the survey's Phase Demolished (or delete it), then " +
+                        "set the mark Yes.", said.Message, StringComparison.Ordinal);
         await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o2 with { Interior = null }, bare.Model(), new WorkerLeftOut(client), place: Here));
     }
 
