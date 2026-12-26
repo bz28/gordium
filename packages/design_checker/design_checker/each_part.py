@@ -818,8 +818,17 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         if held:                         # the law's own review, holding whatever the measures not asked are
             return f"{head}: " + "; ".join(dict.fromkeys(held))
         return f"{head}: {_title(rule)}: needs review"
-    return f"{head}: {_title(rule)}" + (": complies" + _height_said(rule, values) + _ratings_said(rule, values, allowed)
+    return f"{head}: {_title(rule)}" + (": complies" + _span_said(row, rule) + _height_said(rule, values)
+                                        + _ratings_said(rule, values, allowed)
                                         if row["outcome"] == "pass" else ": not applicable")
+
+
+def _span_said(row: dict, rule: dict) -> str:
+    """A pass under every reading of its measures says the figures it passes at (parts.READINGS_SPAN, GOD-134):
+    " under every reading: 4.0 to 9.8 occupants"; "" for any other row. Words only."""
+    span = row.get(parts.READINGS_SPAN)
+    said = parts.span_words(span, rule.get("for_each"), lambda m: _words(rule, m)) if isinstance(span, dict) else ""
+    return parts.UNDER_EVERY_READING + said if said else ""
 
 
 TABLE_601 = "bc_table_601_"

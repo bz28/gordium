@@ -4,6 +4,8 @@ part b): a new building's answers are untouched; work on an existing building le
 other, 401.2, 404.1, 701.2, 704.1); a project that doesn't say keeps its fails, its passes need review, and one line
 asks. Never a false pass."""
 
+import copy
+
 import pytest
 
 from design_checker import code_scope, existing_work, present
@@ -580,3 +582,21 @@ def _check_off(off):
     off["rooms"].append({"id": "x", "name": "Unplaced", "level": "L1", "on_plan": False})
     got = existing_work.level_contradiction({"alteration_level": "level_2"}, off) or ""
     assert got.startswith(existing_work.LEVEL_OFF_PLAN.split("{")[0]) and "not on the plan" in got, got
+
+
+def test_a_turned_pass_under_every_reading_keeps_its_figures_never_complies():
+    """GOD-134's round 1: a pass under every reading says its figures after "complies"; turned to review by the
+    existing-building guard, it kept "complies under every reading: …" (COMPLIES_END took only a line's end or " (").
+    The verdict goes, the figures stay."""
+    from rule_format import parts
+    line = "Door 1: Door swings (BCNYS 1010.1.2.1): complies" + parts.UNDER_EVERY_READING + "4.0 to 9.8 occupants"
+    items = [{**_item(TIGHT, present.COMPLIES), "reason": line, "detail": {"line": line}, "open": {"gordium": "x"}}]
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    for given in ({}, {"existing_building_work": True}):
+        out = existing_work.apply(LAW, [copy.deepcopy(i) for i in items], [], {}, given, own)
+        tight = next(i for i in out if i.get("rule") == TIGHT)
+        assert tight["status"] != present.COMPLIES
+        assert "complies" not in tight["reason"], tight["reason"]
+        assert tight["reason"].endswith("(BCNYS 1010.1.2.1): under every reading: 4.0 to 9.8 occupants"), tight["reason"]
+    assert existing_work._turned(line, "WHY") == ("WHY. Door 1: Door swings (BCNYS 1010.1.2.1): under every reading: "
+                                                  "4.0 to 9.8 occupants")

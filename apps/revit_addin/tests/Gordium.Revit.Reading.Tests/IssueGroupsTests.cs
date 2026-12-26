@@ -76,6 +76,35 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.Equal("riser height 7.5 in", IssueGroups.SaysMore("riser height 7.5 in", name));
     }
 
+    /// <summary>The live eval of #726 (2026-12-26, L1): 14 passing doors, each with its own figures under every reading
+    /// (D03 3.3 to 9.1 occupants, D04 3.8 to 9.7), are one group, and its line said the first door's figures for all of
+    /// them. The group's line says none; each result keeps its own.</summary>
+    [Fact]
+    public void A_groups_line_never_says_one_results_figures_under_every_reading()
+    {
+        const string rule = "Door swings with egress travel at 50 or more, or Group H (BCNYS 1010.1.2.1)";
+        static ResultRow Door(string id, string range) =>
+            new(id, $"Level 1 › Door ({id}) · {rule}", Verdict.Complies, "Complies", Tone.Complies, null, null,
+                $"Level 1 › Door ({id}): {rule}: complies under every reading: {range} occupants", null, [], [])
+            { Rule = "general.bc_1010_1_2_1_direction_of_swing", Part = "means_of_egress_door" };
+        var d03 = Door("D03", "3.3 to 9.1");
+        var d04 = Door("D04", "3.8 to 9.7");
+        Assert.Equal(IssueGroups.CauseKey(d03), IssueGroups.CauseKey(d04));     // one group, as before
+        var g = new IssueGroup("k", RowStatus.Pass, null, [d03, d04]);
+        Assert.Equal($"{rule}: complies under every reading", g.Cause);
+        Assert.DoesNotContain("3.3", g.Cause!, StringComparison.Ordinal);
+        Assert.Contains("3.3 to 9.1 occupants", d03.Reason!, StringComparison.Ordinal);   // each result keeps its own
+        // a note after the figures is kept; other words as they are
+        Assert.Equal("complies under every reading (Gordium's reading, to confirm: x)",
+                     IssueGroups.WithoutSpan("complies under every reading: occupant load 3.4 to 98.6 (Gordium's reading, to confirm: x)"));
+        Assert.Equal("worst 7.75 in, needs ≤ 7 in", IssueGroups.WithoutSpan("worst 7.75 in, needs ≤ 7 in"));
+        // a pass the existing-building guard turned to review says its figures after a bare ":": the whole phrase goes,
+        // never a line ending "…: under every reading" (the narrow check of 47eb3044e)
+        Assert.Equal($"Why. Door: {rule}", IssueGroups.WithoutSpan($"Why. Door: {rule}: under every reading: 4.04 to 9.8 occupants"));
+        Assert.Equal($"{rule} (Gordium's reading, to confirm: x)",
+                     IssueGroups.WithoutSpan($"{rule}: under every reading: 4.04 to 9.8 occupants (Gordium's reading, to confirm: x)"));
+    }
+
     [Fact]
     public void Every_result_is_in_exactly_one_item_and_a_group_never_mixes_status_job_or_cause()
     {

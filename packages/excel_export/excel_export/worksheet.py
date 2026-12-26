@@ -117,7 +117,9 @@ FOOTNOTE = re.compile(r"^(?:NOTES:\s*)?\((\d+)\)\s*(.*)$")
 WHERE = re.compile(r"^(?P<doc>.*?), p\.(?P<page>\d+)")
 NUMBER = re.compile(r"\d")
 READING = re.compile(r"reading|confirm", re.IGNORECASE)            # a line resting on Gordium's reading
-PLAIN_PASS = re.compile(r"(^|: )complies\.?$", re.IGNORECASE)    # a pass's own line with nothing added to it
+# a pass's own line with nothing added to it; or with the figures it passes at under every reading (design_checker's
+# each_part._span_said, GOD-134: "…: complies under every reading: 4.0 to 9.8 occupants"), certain, nothing to confirm
+PLAIN_PASS = re.compile(r"(^|: )complies(?: under every reading: [^()]*)?\.?$", re.IGNORECASE)
 
 
 def _suffix(rule_id: str | None) -> str | None:
