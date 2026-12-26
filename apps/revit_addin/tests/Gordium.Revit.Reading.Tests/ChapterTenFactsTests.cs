@@ -105,7 +105,7 @@ public sealed class ChapterTenFactsTests(RealWorker worker) : IClassFixture<Real
         Assert.Equal("building." + key, mark.Feeds);                           // the form's problem is for building facts
         var model = Model(new() { [mark.Guid] = new(true, 2) });
         var read = BuildingFacts.Read(model);
-        Assert.Equal($"{mark.Name} holds a value that isn't Yes or No: tick Yes or No, or leave it blank on Project Information (Manage > Project Information).",
+        Assert.Equal($"{mark.Quoted} holds a value that isn't Yes or No: tick Yes or No, or leave it blank on Project Information (Manage > Project Information).",
                      Assert.Single(read.Missing));
         Assert.Equal([mark], read.NotRead);
         Assert.Equal(2, read.Building![key]!.GetValue<int>());

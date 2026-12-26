@@ -64,7 +64,7 @@ public sealed class NotAStairReadingsTests
         Assert.Equal("Confirmed 1 element is not a stair (Ctrl+Z undoes it).", NotAStairReadings.Done(1));
         Assert.Equal("Confirmed 3 elements are not stairs (Ctrl+Z undoes it).", NotAStairReadings.Done(3));
         Assert.Equal("Confirmed 3 elements are not stairs (Ctrl+Z undoes it); these weren't written: GenericModel 6\" Wide " +
-                     UseReadings.NoParameter + ". Nothing was checked. Gordium: Not a stair isn't on those elements in this project: " +
+                     UseReadings.NoParameter + ". Nothing was checked. \"Gordium: Not a stair\" isn't on those elements in this project: " +
                      "click Mark for egress, then confirm again.",
                      NotAStairReadings.NotWritten(["GenericModel 6\" Wide " + UseReadings.NoParameter], 3, "Committed"));
         Assert.Equal("Nothing was confirmed not a stair, so nothing was checked: Revit didn't take the change (RolledBack).",

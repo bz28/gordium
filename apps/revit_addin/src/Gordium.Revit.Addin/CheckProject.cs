@@ -864,7 +864,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         using var t = new Transaction(doc, ResultRows.StreetTransaction);
         t.Start();
         var p = doc.ProjectInformation.get_Parameter(Marks.StreetEdge.Guid)
-                ?? throw new InvalidOperationException($"{Marks.StreetEdge.Name} isn't on Project Information");
+                ?? throw new InvalidOperationException($"{Marks.StreetEdge.Quoted} isn't on Project Information");
         // Set's false throws naming the mark (the transaction then rolls back) and nothing is logged as kept
         StreetEdges.Keep(kept, p.Set, log);
         t.Commit();

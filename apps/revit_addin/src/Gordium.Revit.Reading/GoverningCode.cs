@@ -113,7 +113,7 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
 
     /// <summary>Words on Gordium: Code edition Gordium can't read: said, and nothing checked until one is chosen.</summary>
     public static string UnreadableWords(string words) =>
-        $"Gordium can't read “{words}” in Gordium: Code edition. Choose the edition on the Code books step: nothing is checked until then.";
+        $"Gordium can't read “{words}” in \"Gordium: Code edition\". Choose the edition on the Code books step: nothing is checked until then.";
 
     /// <summary>Every Project Information fact the code choice reads (code_scope.decide: the building block's facts that
     /// decide it and the lot's READS): a change to any makes the last check's decision stale (review round 2). Wider than
