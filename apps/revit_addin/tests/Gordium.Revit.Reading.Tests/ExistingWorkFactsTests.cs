@@ -311,8 +311,8 @@ public sealed class ExistingWorkFactsTests
     }
 
     /// <summary>Review of GOD-59: Save's warning says how each fact is settled, as the form can: "Not stated" for the level
-    /// and the method, No for a yes/no fact, and the typed groups before a change cleared in Revit's Project Information
-    /// (blank words typed in the form aren't saved). Fails without the fix ("clear them in More facts" for all).</summary>
+    /// and the method, No for a yes/no fact, and the groups before a change unticked (GOD-80: they were
+    /// typed, and blank words typed in the form weren't saved). Fails without the fix ("clear them in More facts" for all).</summary>
     [Fact]
     public void Save_warning_says_how_each_existing_work_fact_is_settled()
     {
@@ -328,13 +328,34 @@ public sealed class ExistingWorkFactsTests
         var warning = ExistingWorkFacts.SaveWarning(screen, draft)!;
         Assert.Contains($"choose Not stated for {Label(Marks.AlterationLevel)} and {Label(Marks.ExistingBuildingMethod)}", warning, StringComparison.Ordinal);
         Assert.Contains($"choose No for {Label(Marks.ChangeOfOccupancy)} and {Label(Marks.BedAndBreakfast)}", warning, StringComparison.Ordinal);
-        Assert.Contains($"clear {Label(Marks.PreviousOccupancyGroups)} in Revit's Project Information", warning, StringComparison.Ordinal);
+        Assert.Contains($"untick every group in {Label(Marks.PreviousOccupancyGroups)}", warning, StringComparison.Ordinal);
         Assert.DoesNotContain("in More facts", warning, StringComparison.Ordinal);
-        // the groups emptied in the form: not saved, so still warned about
+        // GOD-80: the groups before a change are ticks now; every one unticked in the form is saved as cleared (not
+        // stated), so it is no longer warned about
         var blanked = new SetupDraft();
         blanked.Choose(Marks.PreviousOccupancyGroups, "");
-        Assert.Contains(ExistingWorkFacts.HeldBesideNew(Screen(model, blanked), blanked), f => f.Mark == Marks.PreviousOccupancyGroups);
-        Assert.DoesNotContain(SetupFacts.SaveWrites(model, blanked, Screen(model, blanked)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups);
+        Assert.DoesNotContain(ExistingWorkFacts.HeldBesideNew(Screen(model, blanked), blanked), f => f.Mark == Marks.PreviousOccupancyGroups);
+        Assert.Contains(SetupFacts.SaveWrites(model, blanked, Screen(model, blanked)).Writes,
+                        w => w.Mark == Marks.PreviousOccupancyGroups && w.Value.Text == "");
+        // what Revit holds that isn't groups ("garage") is never erased by unticking: still held, still warned about
+        var typed = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.PreviousOccupancyGroups.Guid] = Text("garage") });
+        var untick = new SetupDraft();
+        untick.Choose(Marks.PreviousOccupancyGroups, "");
+        Assert.Contains(ExistingWorkFacts.HeldBesideNew(Screen(typed, untick), untick), f => f.Mark == Marks.PreviousOccupancyGroups);
+        Assert.DoesNotContain(SetupFacts.SaveWrites(typed, untick, Screen(typed, untick)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups);
+        // and the warning says the way that works for it: cleared in Revit, never "untick", which does nothing there
+        var typedWarning = ExistingWorkFacts.SaveWarning(Screen(typed, untick), untick)!;
+        var typedLabel = Screen(typed, untick).Fields.Single(f => f.Mark == Marks.PreviousOccupancyGroups).Label;
+        Assert.Contains($"clear {typedLabel} in Revit's Project Information", typedWarning, StringComparison.Ordinal);
+        Assert.DoesNotContain($"untick every group in {typedLabel}", typedWarning, StringComparison.Ordinal);
+        // groups ticked over those words are written in their place: then unticking is what clears them (review round 2)
+        var over = new SetupDraft();
+        over.Choose(Marks.PreviousOccupancyGroups, "A-2");
+        // (the warning first, as SaveAndCheck works it out before Save writes)
+        var overWarning = ExistingWorkFacts.SaveWarning(Screen(typed, over), over)!;
+        Assert.Contains($"untick every group in {typedLabel}", overWarning, StringComparison.Ordinal);
+        Assert.DoesNotContain($"clear {typedLabel} in Revit's Project Information", overWarning, StringComparison.Ordinal);
+        Assert.Contains(SetupFacts.SaveWrites(typed, over, Screen(typed, over)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups && w.Value.Text == "A-2");
     }
 
     /// <summary>Review of GOD-81: only "Not stated" clears the level on Save; a blank choice writes nothing, so the level is

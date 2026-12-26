@@ -272,9 +272,9 @@ public static class MarkingList
         {
             var unset = rows.Count(r => r.Kind == MarkedKind.SiteSlab && r.NeedsMarking);
             summary.Add(unset == 0
-                ? $"{Marks.SiteSlab.Name}: all {slabs.Count} floors outside the house marked."
+                ? $"{Marks.SiteSlab.Name}: all {slabs.Count} floors outside the building marked."
                 // review round 3: an unknown word ("Garage") does say something, just not one of Gordium's words
-                : $"{Marks.SiteSlab.Name}: {unset} of {slabs.Count} floors outside the house aren't marked with one of " +
+                : $"{Marks.SiteSlab.Name}: {unset} of {slabs.Count} floors outside the building aren't marked with one of " +
                   "Gordium's words: one on the lot keeps lot coverage and the yards needing review until it says (" +
                   string.Join(", ", SlabKinds.Words) + "); one off the lot changes nothing.");
         }
@@ -286,12 +286,12 @@ public static class MarkingList
             var odd = siteObjects.Count(r => r.NeedsMarking);
             summary.Add($"{Marks.SiteObject.Name}: set on {siteObjects.Count} element{(siteObjects.Count == 1 ? "" : "s")}" +
                         (odd == 0 ? "." : $", {odd} with a word that isn't one of Gordium's (" + SiteObjectKinds.Listed +
-                                         "): read as not marked, so standing apart from the house it keeps the yards needing review."));
+                                         "): read as not marked, so standing apart from the building it keeps the yards needing review."));
         }
         var inHouse = SiteSlabs.MarkedInHouse(model);
         if (inHouse.Count > 0)
             summary.Add($"{Marks.SiteSlab.Name} is set on {(inHouse.Count == 1 ? "1 floor" : $"{inHouse.Count} floors")} under " +
-                        "the house's walls or roof (" + string.Join(", ", inHouse.Select(SlabLabel).Order(StringComparer.OrdinalIgnoreCase)) +
+                        "the building's walls or roof (" + string.Join(", ", inHouse.Select(SlabLabel).Order(StringComparer.OrdinalIgnoreCase)) +
                         "): read as part of the building, the mark not read.");
         // step 4: the project-wide tick, always shown; and, with the model's inside read, what could hide a stair
         var stairBlockers = StairReader.Blockers(model);
@@ -332,19 +332,19 @@ public static class MarkingList
     /// wasn't read).</summary>
     internal static string TickLine(NoneTick t, InteriorReadResult? read)
     {
-        var name = t.Kind.Mark.Name;
+        var name = Marks.Said(t.Kind.Mark);           // quoted: Revit's name, never "house" said of the building (GOD-164)
         if (read is null)
             return $"{name}: {(t.Ticked is true ? "Yes" : t.Ticked is false ? "No" : "not set")} on Project Information " +
                    "(not yet checked against the model: Project details checks it, reading the model's inside).";
         if (t.Sent)
-            return $"{name}: Yes (on Project Information): read as a house with none.";
+            return $"{name}: Yes (on Project Information): read as having none.";
         if (t.Ticked is true && t.Conflicts.Count > 0)
             return $"{name}: Yes, but it disagrees with what is drawn (listed first): not read as none, and no {t.Kind.Words} " +
                    "read for egress until one or the other is changed.";
         if (t.Ticked is true)
             return $"{name}: Yes, but not read as none while {Count(t.Blockers.Count)} could hide one: " + string.Join("; ", t.Blockers) + ".";
         var proposal = t.Found is not null && t.Conflicts.Count == 0
-            ? $" Gordium found {t.Found}: tick Yes if the house has none (Gordium never ticks it for you)." : "";
+            ? $" Gordium found {t.Found}: tick Yes if there is none (Gordium never ticks it for you)." : "";
         return t.Ticked is false
             ? $"{name}: No (on Project Information): not stated as none, so " +
               (!t.Kind.IsList ? $"the rules for {t.Kind.Words} need review."
@@ -668,7 +668,7 @@ public static class MarkingList
             // Rooms only in an earlier phase: said so, never "none drawn" (the live eval, Europa; review round 2)
             lines.Add(otherPhases is { } phases
                 ? phases + ": egress needs review until the Rooms are in the phase checked."
-                : MarkingListResult.NoRooms + ": egress waits until the house's Rooms are placed.");
+                : MarkingListResult.NoRooms + ": egress waits until the Rooms are placed.");
         Flag([MarkedKind.Room], Marks.SleepingRoom, "rooms", "no room is read for egress");
         Flag([MarkedKind.Window, MarkedKind.Door], Marks.EscapeOpening, "windows and doors", "no escape opening is read");
         Flag([MarkedKind.Door], Marks.ExitDoor, "doors", "no door is read");
