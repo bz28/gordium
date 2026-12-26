@@ -566,17 +566,21 @@ internal sealed class RoomsStep : ISetupStep
     private C.Button ShowButton(IReadOnlyList<string> ids, C.Panel under, Func<int, string> said, string tip)
     {
         var sel = Button(ShowInModel, primary: false, tip);
-        sel.Click += (_, _) => _do.SelectHere(ids, n =>
-        {
-            if (_selected is { } old)
-                (old.Parent as C.Panel)?.Children.Remove(old);
-            var words = Muted(said(n), top: 4, wrap: true);
-            words.Tag = SelectedTag;
-            words.ToolTip = Tip(SetupSteps.SelectedWords(n, opened: false));
-            under.Children.Add(words);
-            _selected = words;
-        });
+        sel.Click += (_, _) => _do.SelectHere(ids, n => Said(under, said(n), SetupSteps.SelectedWords(n, opened: false)));
         return sel;
+    }
+
+    /// <summary>The line said under a page after Show in model, in place of the one before.</summary>
+    private void Said(C.Panel under, string said, string? tip = null)
+    {
+        if (_selected is { } old)
+            (old.Parent as C.Panel)?.Children.Remove(old);
+        var words = Muted(said, top: 4, wrap: true);
+        words.Tag = SelectedTag;
+        if (tip is not null)
+            words.ToolTip = Tip(tip);
+        under.Children.Add(words);
+        _selected = words;
     }
 
     /// <summary>A done line with nothing to change here, on its page: its saved values as small tags (only what the marks
@@ -726,8 +730,12 @@ internal sealed class RoomsStep : ISetupStep
         var ids = _screen.RoomsNotRead.Where(r => r.Selectable).Select(r => r.Id).ToList();
         var notPlaced = _screen.RoomsNotRead.Count - ids.Count;
         if (ids.Count > 0)
-            _foot.Children.Add(ShowButton(ids, inside, n => RoomsNotRead.SelectedLine(n, notPlaced),
-                                          $"Selects the {(ids.Count == 1 ? "room" : $"{ids.Count} rooms")} in Revit, to fix there"));
+        {
+            // selected with their tags and zoomed to on their plan (GOD-236: a room with no outline highlights nothing)
+            var sel = Button(ShowInModel, primary: false, $"Selects the {(ids.Count == 1 ? "room" : $"{ids.Count} rooms")} in Revit and zooms to {(ids.Count == 1 ? "it" : "them")}, to fix there");
+            sel.Click += (_, _) => _do.ShowRoomsHere(ids, shown => Said(inside, RoomsNotRead.ShownLine(shown, notPlaced), RoomsNotRead.ShownTip(shown.PropertiesOpened)));
+            _foot.Children.Add(sel);
+        }
         else
             inside.Children.Add(Muted(RoomsNotRead.NoneSelectable(notPlaced), top: 8, wrap: true));
         return inside;
@@ -875,6 +883,9 @@ internal sealed class RoomsStep : ISetupStep
                 b.Tag = BedroomsTag;
                 inside.Children.Add(b);
             }
+            // each bedroom with no window or door in its walls, named at the top (GOD-72): nothing to tick, so to review
+            foreach (var g in FlatTicks.Unlinked(l, _draft))
+                inside.Children.Add(UnlinkedRow(g));
             foreach (var (name, all) in FlatTicks.Lists(rows))
                 inside.Children.Add(Drop(l, name, all));
         }
@@ -890,6 +901,51 @@ internal sealed class RoomsStep : ISetupStep
         rule.Tag = SaveRuleTag;
         inside.Children.Add(rule);
         return inside;
+    }
+
+    /// <summary>A bedroom with no escape window linked (GOD-72), its parts' tags.</summary>
+    internal const string UnlinkedTag = "setup.flat_unlinked";
+    internal const string UnlinkedTitleTag = "setup.flat_unlinked_title";
+    internal const string UnlinkedStatusTag = "setup.flat_unlinked_status";
+    internal const string UnlinkedHelpTag = "setup.flat_unlinked_help";
+    internal const string UnlinkedShowTag = "setup.flat_unlinked_show";
+
+    /// <summary>A bedroom with no window or door linked to it (GOD-72): its title ("Bedroom 2, Apt 304 (Level 3): no escape
+    /// window linked") with "To review" beside it in the review colour, the words saying what to check in Revit, and
+    /// Show in model, which opens its level's plan, then selects and zooms to the room (as a row's click: SetupFlow.Zoom).
+    /// No tick and no button here clears it: it goes only once a read links a window or door to the room.</summary>
+    private C.Border UnlinkedRow(NeedsOne g)
+    {
+        var inside = new C.StackPanel();
+        var head = new C.DockPanel { LastChildFill = true };
+        var status = Ink(Words(FlatTicks.UnlinkedStatus, Caption), PanelTokens.StatusReview);
+        status.Tag = UnlinkedStatusTag;
+        status.VerticalAlignment = W.VerticalAlignment.Top;
+        status.Margin = new W.Thickness(8, 1, 0, 0);
+        C.DockPanel.SetDock(status, C.Dock.Right);
+        head.Children.Add(status);
+        var title = Words(FlatTicks.UnlinkedTitle(g), Body, semibold: true, wrap: true);
+        title.Tag = UnlinkedTitleTag;
+        head.Children.Add(title);
+        inside.Children.Add(head);
+        var help = Muted(FlatTicks.UnlinkedHelpFor(g), top: 4, wrap: true);
+        help.Tag = UnlinkedHelpTag;
+        inside.Children.Add(help);
+        var show = Button(ShowInModel, primary: false, $"Opens {g.Name}'s level plan and selects it in Revit");
+        show.Tag = UnlinkedShowTag;
+        show.HorizontalAlignment = W.HorizontalAlignment.Left;
+        show.Margin = new W.Thickness(0, 6, 0, 0);
+        W.Automation.AutomationProperties.SetName(show, $"{ShowInModel}: {g.Name}");
+        show.Click += (_, _) => _do.Zoom([g.Key]);
+        inside.Children.Add(show);
+        var card = new C.Border
+        {
+            Child = inside, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 8),
+            Margin = new W.Thickness(0, 8, 0, 0), Tag = UnlinkedTag,
+        };
+        card.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+        card.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        return card;
     }
 
     /// <summary>One of the Escape openings page's drop-down tick lists (the design pass, screen 4: "styled like Groups"):
@@ -1120,8 +1176,8 @@ internal sealed class RoomsStep : ISetupStep
                     Content = new C.ScrollViewer { Content = names, MaxHeight = NoListMaxHeight, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto },
                     Margin = new W.Thickness(0, 0, 0, 8), IsExpanded = _open.Contains(listKey),
                 };
-                fold.Expanded += (_, _) => _open.Add(listKey);
-                fold.Collapsed += (_, _) => _open.Remove(listKey);
+                fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(listKey));
+                fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(listKey));
                 panel.Children.Add(fold);
             }
             // something would fail: Go back is the primary and first, Save plain (live check of build 19), as Save and
@@ -1326,7 +1382,9 @@ internal sealed class RoomsStep : ISetupStep
         menu.SelectedItem = b.Shown ?? PickLists.NotSet;
         W.Automation.AutomationProperties.SetName(menu, $"{b.Name}: {TickBoxes.Short(list.Mark)}");
         W.Automation.AutomationProperties.SetItemStatus(menu, b.Pending ? "suggested, not accepted" : b.Shown is null ? "not set" : b.Mine ? "chosen, not saved" : "saved");
-        menu.SelectionChanged += (_, _) =>
+        // only a pick in the open list (GOD-208: Setup's one dropdown rule, AnswerSwitch.PickOnly): a key or the wheel on the
+        // closed list never changes a room's function
+        AnswerSwitch.PickOnly(menu, () =>
         {
             var word = menu.SelectedItem as string;
             if (word is null || word == (b.Shown ?? PickLists.NotSet))
@@ -1334,7 +1392,7 @@ internal sealed class RoomsStep : ISetupStep
             // Not set, or back to what the mark holds: the pick taken back (a blank is never written)
             ListPages.Touch(_open, b.Id);
             _do.Pick(list.Mark, b.Id, b.Name, word == PickLists.NotSet || word == b.Held ? null : word);
-        };
+        });
         // "suggested" after the menu, as a one-pick row's tag (one place for a row's state on every page)
         var tag = Muted(b.Pending ? TickBoxes.SuggestedWord : "", wrap: false);
         tag.Tag = b.Pending ? SuggestedTag : null;

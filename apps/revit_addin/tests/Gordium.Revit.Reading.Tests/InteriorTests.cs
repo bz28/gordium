@@ -559,6 +559,28 @@ public sealed class InteriorTests
         Assert.Equal(said, Note(moved, "w1", "room"));
     }
 
+    /// <summary>#681 round 5: a window or door Revit puts between two Rooms (a bedroom's door onto a balcony drawn as a
+    /// Room) is sent between them, never as either one's: BCNYS 1031.2's opening must open "into a public way or to a
+    /// yard or court that opens to a public way, or to an egress balcony that leads to a public way", which a balcony
+    /// drawn as a Room isn't read to be, so the checker credits it to no room and every sleeping room's 1031.2 needs
+    /// review (design_checker test_a_bedroom_s_opening_onto_a_balcony_drawn_as_a_room_never_passes_1031_2). The Setup
+    /// page lists it under the bedroom (Served) only to be ticked; that never makes it the bedroom's here.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_opening_between_two_rooms_is_sent_between_them_never_as_either_rooms(bool bedroomFrom)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        var (bed, other) = (FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2"));
+        house.Openings[w] = house.Openings[w] with { FromRoom = bedroomFrom ? bed : other, ToRoom = bedroomFrom ? other : bed };
+        var read = InteriorReader.Read(house.Model());
+        var o = Opening(read, "w1")!;
+        Assert.Null(o["room"]);
+        Assert.Equal(bedroomFrom ? [bed, other] : [other, bed], o["between_rooms"]!.AsArray().Select(x => x!.GetValue<string>()));
+        Assert.StartsWith("it is between two rooms", Note(read, "w1", "room"));
+    }
+
     /// <summary>GOD-202 follow-up: a room whose floor isn't walked (a partition set not to bound rooms stands in it) is
     /// still on the plan, so the rooms beside a window are read from every room's outline, never only those whose floor
     /// is read: Revit putting Bedroom 1's window in Bedroom 2 (a moved calculation point), Bedroom 2's floor unread,

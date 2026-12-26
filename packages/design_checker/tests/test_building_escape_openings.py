@@ -715,7 +715,7 @@ def test_an_opening_whose_room_isnt_text_is_never_a_crash():
 
 
 
-def _reach_check(openings, reading=None, ratio=0.6, system="none", building=None):
+def _reach_check(openings, reading=None, ratio=0.6, system="none", building=None, by_rule=None):
     """Merge review of #240 on 8d: a Group R-2 sleeping room on a story of two exits whose routes show every way out
     reaching two (no escape opening asked by 1031.2 item 1), with the law's own rules, ids as the pipeline gives them
     (the room's own id apart from the routes' space part). Returns 1031.2's outcome, each opening's outcomes over the
@@ -745,6 +745,8 @@ def _reach_check(openings, reading=None, ratio=0.6, system="none", building=None
             for row in part_rules.rows(r, parts, given, allowed):
                 if row["id"] is not None:                # with no opening, a rule's own row: doesn't apply
                     rows.setdefault(row["id"], set()).add(row["outcome"])
+                    if by_rule is not None:
+                        by_rule[(r["id"], row["id"])] = row["outcome"]
     m = parts["sleeping_room"][0]
     return where["outcome"], rows, m["measures"].get("sleeping_room_compliant_openings",
                                                      m["not_measured"].get("sleeping_room_compliant_openings"))
@@ -759,11 +761,23 @@ def test_an_r2_room_reaching_two_exits_asks_no_opening_and_never_passes_on_a_rea
     where, rows, count = _reach_check([{"id": "w", "measures": dict(SMALL)}])
     # (1031.4 asks no window, "Where a door is provided": not applicable, GOD-214)
     assert where == "pass" and rows == {"w": {"pass", "not_applicable"}} and count == 0
-    for openings in ([], [{"id": "w", "measures": dict(SMALL)}], [{"id": "w", "measures": dict(GOOD)}]):
-        where, rows, _ = _reach_check(openings, reading="Gordium's reading: Bedroom through Closet")
-        # (a window's 1031.4 row is not applicable whatever the reach: it asks only a door, GOD-214)
-        assert where == "needs_review" and all("needs_review" in o and o <= {"needs_review", "not_applicable"}
-                                               for o in rows.values()), (openings, rows)
+    for size, expected in ((None, "needs_review"), (SMALL, "needs_review"), (GOOD, "pass")):
+        def openings():
+            return [{"id": "w", "measures": dict(size)}] if size else []
+        on_reading, unknown = {}, {}
+        where, rows, _ = _reach_check(openings(), reading="Gordium's reading: Bedroom through Closet", by_rule=on_reading)
+        # a row passes on the reading only where it passes whatever the reach is (GOD-215: rule_format.parts.rows),
+        # here with the two exits too close to count, so the room's one-exit question open: a compliant opening
+        # passes either way, a small one, or none, never
+        unknown_where, _, _ = _reach_check(openings(), ratio=0.05, by_rule=unknown)
+        assert {k for k, o in on_reading.items() if o == "pass"} <= {k for k, o in unknown.items() if o == "pass"}
+        assert where == unknown_where == expected
+        # nothing fails on a reading, and a window's 1031.4 row is not applicable whatever the reach: it asks only a door
+        # (GOD-214; kept from main's side of the merge)
+        assert "fail" not in on_reading.values(), on_reading
+        assert {o for k, o in on_reading.items() if "1031_4" in str(k)} <= {"not_applicable"}, on_reading
+        if size is SMALL:
+            assert "needs_review" in rows["w"], rows
 
 
 def test_an_opening_arriving_with_a_confirm_that_isnt_a_mapping_never_counts_compliant():
@@ -1022,3 +1036,65 @@ def test_a_rooms_reason_quotes_only_the_windows_that_may_be_its():
     why = far["not_measured"]["sleeping_room_escape_openings"]
     assert "Window 2:" in why
     assert d["openings"][0]["name"] + ":" not in why
+
+
+def _no_window_of_its_own(*openings):
+    """Bedroom B with no escape opening of its own (GOD-72: the Setup page names it "no escape window linked"), beside
+    Closet C; `openings` are the description's openings, none credited to the bedroom."""
+    desc = _bedroom_and_closet()
+    desc["openings"] = list(openings)
+    return desc
+
+
+def test_a_bedroom_with_no_linked_window_never_passes_1031_2():
+    """GOD-72 (b): a sleeping room no window or door is linked to never passes BCNYS 1031.2. With every opening read and
+    none its own, it fails (a real bedroom with no window: the law's answer); with any opening whose room isn't known,
+    it needs review, the words naming the rooms it may be reaching the room's reason; with the openings not read at
+    all, it needs review."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    _, none_read = _rows_1031(_no_window_of_its_own())
+    assert [r["outcome"] for r in none_read[rid]] == ["fail"]
+    closet = _bedroom_and_closet()["openings"][0]
+    room, unsure = _rows_1031(_no_window_of_its_own(dict(closet, room_unsure=_UNSURE)))
+    assert [r["outcome"] for r in unsure[rid]] == ["needs_review"]
+    assert "Bedroom B" in room["not_measured"]["sleeping_room_escape_openings"]
+    desc = _no_window_of_its_own()
+    desc.pop("openings")
+    _, unread = _rows_1031(desc)
+    assert [r["outcome"] for r in unread[rid]] == ["needs_review"]
+    for rows in (none_read, unsure, unread):
+        assert all(r["outcome"] != "pass" for r in rows[rid])
+
+
+def test_a_bedroom_fails_1031_2_only_where_no_opening_elsewhere_may_be_its_own():
+    """FAIL comes only from openings actually read: one window anywhere whose room isn't known (GOD-202's
+    `room_unsure`, even naming other rooms) turns the bedroom's FAIL into NEEDS REVIEW, as rule_format.parts reads a
+    stray opening as maybe any room's."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    other = dict(_bedroom_and_closet()["openings"][0], id="w2", name="Window (elsewhere)",
+                 room_unsure="Revit puts it in Closet C, but it stands beside Hall H in its wall: which room it is the "
+                             "escape opening of isn't known")
+    _, rows = _rows_1031(_no_window_of_its_own(other))
+    assert [r["outcome"] for r in rows[rid]] == ["needs_review"]
+    owned = {k: v for k, v in other.items() if k != "room_unsure"}
+    _, owned = _rows_1031(_no_window_of_its_own(dict(owned, room="clo")))
+    assert [r["outcome"] for r in owned[rid]] == ["fail"]
+
+
+def test_a_bedroom_s_opening_onto_a_balcony_drawn_as_a_room_never_passes_1031_2():
+    """BCNYS 1031.2 (gov.ny.building.2025.pdf p.360): "Such openings shall open directly into a public way or to a yard or
+    court that opens to a public way, or to an egress balcony that leads to a public way." Whether a balcony drawn as a
+    Room is an egress balcony leading to a public way isn't read, so a bedroom whose escape opening is its door onto the
+    balcony needs review, never passes. The Setup page lists such a door as the bedroom's (round 3 of #681), but the
+    reader sends it as between two rooms, `between_rooms` and never `room` (InteriorTests.An_opening_between_two_rooms_
+    is_sent_between_them_never_as_either_rooms): with no `room` the checker credits it to no room (the missing `room`
+    does it, not `between_rooms`), and every sleeping room's 1031.2 needs review, its reason saying an opening may be its
+    own."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    desc = _bedroom_and_closet()
+    desc["rooms"][1].update(id="bal", name="Balcony B", sleeping=False)
+    door = dict(desc["openings"][0], id="bal_door", name="Door to the balcony", between_rooms=["bed", "bal"])
+    desc["openings"] = [door]
+    room, rows = _rows_1031(desc)
+    assert [r["outcome"] for r in rows[rid]] == ["needs_review"]
+    assert "may be this room's" in room["not_measured"]["sleeping_room_escape_openings"]

@@ -278,6 +278,10 @@ public sealed record NeedsOne(string Key, string Name, string Group, IReadOnlyLi
     /// of them Yes is no escape opening of its own, but the check then needs review for it rather than failing it
     /// (GOD-220).</summary>
     public IReadOnlyList<string> Maybe { get; init; } = [];
+
+    /// <summary>Its level as the model names it ("Level 1"), or "" (a unit's doors, a hand-built group): the escape
+    /// openings page names a bedroom with none linked by it (GOD-72, <see cref="FlatTicks.Unlinked"/>).</summary>
+    public string Level { get; init; } = "";
 }
 
 /// <summary>Everything the Setup form shows, made from the model's marks alone.</summary>
@@ -887,6 +891,8 @@ public static class SetupFacts
     {
         [Marks.GroundFrom.Guid] = () => Marks.GroundWords.Select(w => new FieldChoice(w.Word, w.Word)).ToList(),
         [Marks.OccupancyGroups.Guid] = () => OccupancyGroupWords.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        // the groups before a change of occupancy: ticked from the same list, in one menu (GOD-80), never typed
+        [Marks.PreviousOccupancyGroups.Guid] = () => OccupancyGroupWords.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.SprinklerSystem.Guid] = () => SprinklerWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.R2SleepingUnits.Guid] = () => R2UnitWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.StandpipeSystem.Guid] = () => StandpipeWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
@@ -912,7 +918,31 @@ public static class SetupFacts
 
     /// <summary>The height of a choice's list: every choice shown, never the last cut off (live eval of #493: VB, the
     /// twelfth type, cut at the list's foot), at least the 280 the other lists have.</summary>
-    public static double DropDownHeight(int choices) => Math.Max(280, choices * 26 + 8);
+    public static double DropDownHeight(int choices) => Math.Max(280, DropDownRows(choices));
+
+    /// <summary>How tall a choice's lines are, all shown (26 px each, and the list's padding).</summary>
+    public static double DropDownRows(int choices) => choices * 26 + 8;
+
+    /// <summary>The least a list is drawn when the pane is short (a few lines, scrolled inside).</summary>
+    public const double DropDownLeast = 120;
+
+    /// <summary>The height of a choice's list in the room the pane gives it (live eval of #666, 2026-12-25: with Revit
+    /// at 640 px tall, a 15-line list ran past the pane and the window and never scrolled): <see cref="DropDownHeight"/>,
+    /// but no taller than the larger of the room below and above the dropdown, inside the pane (less a margin), so a
+    /// long list scrolls inside itself; never under <see cref="DropDownLeast"/>.</summary>
+    public static double DropDownHeightIn(int choices, double below, double above) => DropDownIn(choices, below, above).Height;
+
+    /// <summary>Which way a choice's list opens, and how tall, in the room the pane gives it: down when every line fits
+    /// below or there is at least as much room below as above, else up (review of the live fix: WPF opens a list down
+    /// whenever the monitor has room, past a short pane, so the direction is chosen here, with the cap of that side).</summary>
+    public static (double Height, bool Up) DropDownIn(int choices, double below, double above)
+    {
+        // whether every line fits below is the rows' own height, never the 280 px floor (focused review: a short list
+        // opened up although it fitted below)
+        var rows = DropDownRows(choices);
+        var up = !(rows <= below - 8 || below >= above);
+        return (Math.Min(DropDownHeight(choices), Math.Max(DropDownLeast, (up ? above : below) - 8)), up);
+    }
 
     /// <summary>What a project mark holds, or null.</summary>
     public static MarkValue? Value(RevitModel model, MarkDefinition m)
@@ -1177,8 +1207,10 @@ public static class SetupFacts
             : choices.Any(c => c.Value != LeaveBlank && string.Equals(c.Value, text.Trim(),
                                              ReadExactly.Contains(m) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups.</summary>
-    public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups;
+    /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups, and
+    /// those before a change of occupancy (GOD-80: ticked in the same many-answer menu, the list said on the field; every
+    /// one unticked clears the answer, not stated, so its rules need review).</summary>
+    public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups || m == Marks.PreviousOccupancyGroups;
 
     /// <summary>The fields as a place with no zoning district asks them (none of them the district: a place whose zoning
     /// Gordium doesn't check, the address deciding, #456): the use in the building code's words, never the zoning chart's
@@ -2128,9 +2160,9 @@ public static class SetupChecklist
             string.Equals(OperationOf(o), "Fixed", StringComparison.OrdinalIgnoreCase) ? null : RevitNotes.EscapeOpening(o);
         var escapeSuggestions = new List<Suggestion>();
         var unsetOpenings = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && !escapeMoot.Contains(o.UniqueId)).ToList();
-        string? RoomOf(MarkedElement o) => side.TryGetValue(o.UniqueId, out var s) && s.RoomUnsure is null
-            ? (s.FromRoom is { } f && roomById.ContainsKey(f) ? f : s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null) : null;
-        foreach (var group in windows.GroupBy(RoomOf).Where(g => g.Key is not null && SleepingRoom(g.Key)))
+        // each window by the room it serves as its row says it (Served, below: round 4 of #681, a bedroom's window onto a
+        // porch drawn as a Room was suggested for the porch when Revit called the porch its From room)
+        foreach (var group in windows.GroupBy(Served).Where(g => g.Key is not null && SleepingRoom(g.Key)))
         {
             var room = roomById[group.Key!];
             var only = Yes(room, Marks.SleepingRoom) is null ? $"; {RoomName(room)} is only suggested as a sleeping room" : "";
@@ -2267,9 +2299,20 @@ public static class SetupChecklist
         string Blank(MarkDefinition m) => SetupWords.InBuildingWords(m.Description, noun);
         // each window and door asked, with the room it serves (sleeping rooms first), its size and what its mark holds, for
         // the tick boxes (GOD-21 idea 2, extended to the openings: Ben 2026-12-19); never one not asked (MootMarks)
-        // never the room Revit gives one that may not be its room (RoomUnsure): it serves none here, as in the check
-        string? Served(MarkedElement o) => side.TryGetValue(o.UniqueId, out var s) && s.RoomUnsure is null
-            ? (s.FromRoom is { } f && roomById.ContainsKey(f) ? f : s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null) : null;
+        // never the room Revit gives one that may not be its room (RoomUnsure): it serves none here, as in the check (GOD-220)
+        // between a room and one maybe outdoors (a balcony, a porch drawn as a Room) the indoor room's, whichever side Revit
+        // calls From (round 3 of #681: a bedroom's balcony door swinging in served the balcony, and the bedroom was named
+        // as having no escape window linked)
+        string? Served(MarkedElement o)
+        {
+            if (!side.TryGetValue(o.UniqueId, out var s) || s.RoomUnsure is not null)
+                return null;
+            var from = s.FromRoom is { } f && roomById.ContainsKey(f) ? f : null;
+            var to = s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null;
+            if (from is not null && to is not null && MootMarks.MayBeOutdoors(roomById[from]) && !MootMarks.MayBeOutdoors(roomById[to]))
+                return to;
+            return from ?? to;
+        }
         // in the flat tick list's order (Ben, 2026-12-20): by apartment (or level), a bedroom's openings before the
         // others' so its windows sit together, then by room and mark; those serving no room last
         List<YesNoElement> Openings(IEnumerable<MarkedElement> of, MarkDefinition m, HashSet<string> moot) =>
@@ -2325,7 +2368,7 @@ public static class SetupChecklist
             var said = RoomNames.NormalCase(RowName(room));
             escapeRows.Add(new(room.UniqueId, unitOf.TryGetValue(room.UniqueId, out var unit) ? $"{said}, Apt {unit}" : said,
                                GroupOf(room), [.. served[room.UniqueId].Select(o => o.UniqueId)])
-            { Taken = SleepingRoom(room.UniqueId), Maybe = [.. unsureOf.Where(u => u.In is null || u.In.Contains(room.UniqueId)).Select(u => u.Id)] });
+            { Taken = SleepingRoom(room.UniqueId), Maybe = [.. unsureOf.Where(u => u.In is null || u.In.Contains(room.UniqueId)).Select(u => u.Id)], Level = room.LevelName?.Trim() ?? "" });
         }
         // a unit's doors to the outside, where the rooms' numbers name the units; a house (one unit) its doors to the
         // outside. A unit with a door to a room of no unit (a corridor, a shared hall: its real way out, between two

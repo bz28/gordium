@@ -220,6 +220,60 @@ public static class FlatTicks
         return [.. line.NeedsOne.Where(g => line.Key == TickBoxes.ExitDoorKey ? g.Taken : draft?.RoomTick(g.Key) ?? g.Taken)];
     }
 
+    // ---- a bedroom with no escape window linked (GOD-72, Iwo; wording by the orchestrator, 2026-12-24): named at the top of
+    // the Escape openings page, with Show in model and what to check in Revit. Nothing on the page clears it: no window
+    // or door of the model is beside the room, so there is nothing to tick; it goes only once a read links one to the
+    // room (or the Sleeping rooms page says it is no bedroom). It never makes BCNYS 1031.2 pass: the checker reads the
+    // openings, not this row (packages/design_checker/tests/test_building_escape_openings.py: no window linked fails or
+    // needs review, never passes).
+
+    /// <summary>The words under each such bedroom: what to check in Revit, then run the check again (never the header
+    /// button's name: <see cref="CheckWords.RunAgain"/>).</summary>
+    public const string UnlinkedHelp = $"Gordium found no window to the outside beside this room (a window into another room can't be its escape " +
+        "opening). In Revit, check that the room's boundary " +
+        "reaches the window's wall (walls Room Bounding), that the room and the window are in the same phase, and that " +
+        $"the window's escape mark is filled in. Then {CheckWords.RunAgain}.";
+
+    /// <summary>Its help for <paramref name="g"/>: <see cref="UnlinkedHelp"/>, or, where a window or door whose room isn't
+    /// known may be its (<see cref="NeedsOne.Maybe"/>, GOD-220), words that say so (the merge of #681 and #709's review:
+    /// "found no window to the outside beside this room" was untrue then).</summary>
+    public static string UnlinkedHelpFor(NeedsOne g)
+    {
+        ArgumentNullException.ThrowIfNull(g);
+        if (g.Maybe.Count == 0)
+            return UnlinkedHelp;
+        var one = g.Maybe.Count == 1;
+        var (them, it, rooms, each) = one ? ("1 window or door", "it", "its room is", "that opening's")
+                                          : ($"{g.Maybe.Count} windows or doors", "them", "their rooms are", "each opening's");
+        // what Gordium refuses (InteriorReader.Beside, Outlines): the opening's wall not Room Bounding (the room then on
+        // both sides), a wall between two rooms meeting it within its width, a room beside it whose outline isn't read
+        return $"Gordium found no window to the outside known to be this room's. {them} marked \"{SetupChecklist.UnsurePlace}\" in " +
+               $"the lists below may be this room's, and until {rooms} known, the check can't count {it} as this room's escape " +
+               $"opening. In Revit, check {each} room (its From Room or To Room), that {(one ? "the opening's" : each)} wall is set Room Bounding, with " +
+               "no wall between two rooms meeting that wall within the opening's width, that the rooms beside " +
+               $"{(one ? "the opening" : "each opening")} have outlines Gordium can read (straight edges only, none crossing, each room " +
+               $"in one piece), and that {(one ? "the opening's" : each)} escape mark is filled in. Then {CheckWords.RunAgain}.";
+    }
+
+    /// <summary>Its status word: always to review (the pane's word, never "check by hand": Ben, 2026-12-19).</summary>
+    public const string UnlinkedStatus = "To review";
+
+    /// <summary>Every bedroom the page now treats as one (<see cref="Bedrooms"/>, the architect's sleeping room ticks
+    /// over the model's) with no window or door asked of it: none in its walls as the model is read. The escape
+    /// openings only (a unit's exit door has its own page and words).</summary>
+    public static IReadOnlyList<NeedsOne> Unlinked(ChecklistLine line, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.Key == EscapeKey ? [.. Bedrooms(line, draft).Where(g => g.Members.Count == 0)] : [];
+    }
+
+    /// <summary>Its row's title: "Bedroom 2, Apt 304 (Level 3): no escape window linked" (no level known: none said).</summary>
+    public static string UnlinkedTitle(NeedsOne g)
+    {
+        ArgumentNullException.ThrowIfNull(g);
+        return g.Level is { Length: > 0 } level ? $"{g.Name} ({level}): no escape window linked" : $"{g.Name}: no escape window linked";
+    }
+
     /// <summary>Every bedroom (or unit) that would have no window (or door) Yes once <paramref name="writes"/> are made:
     /// each of its members' value then (the write's, else the model's) none Yes. One with none drawn is listed too.</summary>
     public static IReadOnlyList<NeedsOne> Without(ChecklistLine line, SetupDraft? draft, IReadOnlyList<MarkWrite> writes)

@@ -134,7 +134,9 @@ public static class Fixes
         var n = members.Count;
         if (key == "pi")
         {
-            var marks = members.SelectMany(CauseCards.MarksOf).Distinct().Select(m => Short(m.Name)).ToList();
+            // a has-none tick by its quoted name, never "this house has no ramps" said of the building (GOD-164)
+            var marks = members.SelectMany(CauseCards.MarksOf).Distinct()
+                .Select(m => m.Name.StartsWith(Marks.NoneTickPrefix, StringComparison.Ordinal) ? Marks.Said(m) : Short(m.Name)).ToList();
             return $"Set {(marks.Count > 0 ? marks.Count : n)} facts on Project Information" + (marks.Count > 0 ? ": " + PaneWords.And(marks) : "");
         }
         if (key == "nofield")
@@ -199,7 +201,7 @@ public static class Fixes
     public static string Note(Fix fix)
     {
         ArgumentNullException.ThrowIfNull(fix);
-        var marks = fix.Members.SelectMany(CauseCards.MarksOf).Distinct().Select(m => m.Name).ToList();
+        var marks = fix.Members.SelectMany(CauseCards.MarksOf).Distinct().Select(Marks.Said).ToList();
         return fix.Key switch
         {
             "pi" => $"In Manage › Project Information, set {(marks.Count == 0 ? "the facts" : PaneWords.And(marks))}, then {CheckWords.RunAgain}{CheckWords.AtTop}.",

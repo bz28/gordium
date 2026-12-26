@@ -164,20 +164,20 @@ internal sealed class MoreFactsStep : ISetupStep
         };
         static string Named(string name, int answered, int facts) => $"{name}, {FactTopics.CountWords(answered, facts)}{(answered > 0 ? "" : " facts")}";
         W.Automation.AutomationProperties.SetName(fold, Named(name, answered, facts));
-        fold.Expanded += (_, _) =>
+        fold.Expanded += SetupControls.OwnFold(fold, () =>
         {
             if (_filtering)
                 return;
             _open.Add(TopicKey(name));
             _open.Remove(TopicShutKey(name));
-        };
-        fold.Collapsed += (_, _) =>
+        });
+        fold.Collapsed += SetupControls.OwnFold(fold, () =>
         {
             if (_filtering)
                 return;
             _open.Remove(TopicKey(name));
             _open.Add(TopicShutKey(name));
-        };
+        });
         _topics.Add((fold, name, first));
         Children.Add(Card(fold, top: 10));
         void Recount()
@@ -386,8 +386,8 @@ internal sealed class MoreFactsStep : ISetupStep
                 Margin = new W.Thickness(0, 6, 0, 0),
             };
             // drawn again on open or close: what "None of the others" covers, and its count, are the lines on screen
-            fold.Expanded += (_, _) => { if (!_filtering && _open.Add(ChecklistMoreKey)) _do.Redraw(); };
-            fold.Collapsed += (_, _) => { if (!_filtering && _open.Remove(ChecklistMoreKey)) _do.Redraw(); };
+            fold.Expanded += SetupControls.OwnFold(fold, () => { if (!_filtering && _open.Add(ChecklistMoreKey)) _do.Redraw(); });
+            fold.Collapsed += SetupControls.OwnFold(fold, () => { if (!_filtering && _open.Remove(ChecklistMoreKey)) _do.Redraw(); });
             _checklistFold = fold;
             card.Children.Add(fold);
         }
@@ -464,8 +464,8 @@ internal sealed class MoreFactsStep : ISetupStep
                 Header = Words(BuildingChecklist.NotFoundHeading, Caption, semibold: true), IsExpanded = _open.Contains(NotFoundKey),
                 Content = list, Margin = new W.Thickness(0, 8, 0, 0), Tag = NotFoundTag,
             };
-            nf.Expanded += (_, _) => _open.Add(NotFoundKey);
-            nf.Collapsed += (_, _) => _open.Remove(NotFoundKey);
+            nf.Expanded += SetupControls.OwnFold(nf, () => _open.Add(NotFoundKey));
+            nf.Collapsed += SetupControls.OwnFold(nf, () => _open.Remove(NotFoundKey));
             card.Children.Add(nf);
         }
         inside.Children.Add(card);
@@ -654,8 +654,8 @@ internal sealed class MoreFactsStep : ISetupStep
         var offWords = "Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank;
         var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag };
         W.Automation.AutomationProperties.SetHelpText(fold, offWords);                            // review round 2 of PR B
-        fold.Expanded += (_, _) => _open.Add(OffTopicKey);
-        fold.Collapsed += (_, _) => _open.Remove(OffTopicKey);
+        fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(OffTopicKey));
+        fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(OffTopicKey));
         Children.Add(Card(fold, top: 12));
     }
 }
