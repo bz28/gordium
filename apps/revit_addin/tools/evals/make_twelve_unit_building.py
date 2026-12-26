@@ -329,8 +329,10 @@ def build_data() -> dict:
                   + [{"name": ROOF[0], "elevation_ft": ROOF[1], "source": "the roof's top"}],
         "walls": walls, "doors": doors, "windows": windows, "rooms": rooms, "floors": floors, "stairs": stairs(at),
         "lot": {"outline": lot_ring, "source": f"lot.yaml: {lot['address']}, tax parcel {lot['parcel']['id']}"},
-        "spot_grades": [{"at": at(p, GRADE), "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"}
-                        for p in spots],
+        # finished spot grades (GOD-218): Project Information says Ground from: Finished spot grades, which reads only
+        # these (drawn plain, they were never read: the ground was missing in live Revit)
+        "spot_grades": [{"at": at(p, GRADE), "finished": True,
+                         "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"} for p in spots],
         "toposolid": {"points": topo, "source": f"the finished ground: today's at the lot's corners and middle (lot.yaml, Level 1 at "
                                                 f"{datum:g} ft NAVD88), graded flat 6 in below Level 1 within {pad:g} ft of the building"},
         "plan": "x along the street, y into the lot, feet; the building's own plan moved by lot.yaml's building_origin",
@@ -442,7 +444,7 @@ def marks() -> dict:
         ("Gordium: Lot surveyed", False, "the lot is the tax map's outline (lot.yaml), not a survey"),
         ("Gordium: Corner lot", False, "one street"),
         ("Gordium: Street edge", lot["street_edge_mark"], "the lot's street edge (Revit's internal feet)"),
-        ("Gordium: Ground from", "Finished spot grades", "the finished ground (the graded pad), drawn as four spot grades"),
+        ("Gordium: Ground from", "Finished spot grades", "the finished ground (the graded pad), drawn as four finished spot grades"),
         ("Gordium: Stories", stories, "three stories"),
         ("Gordium: Stories above grade plane", stories, "three stories, Level 1 6 in above the finished ground"),
         ("Gordium: Dwelling units", 12, "four a story"),

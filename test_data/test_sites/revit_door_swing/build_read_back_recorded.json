@@ -1,18 +1,18 @@
 {
  "what": "The model build's read-back of door swings run in Revit (ModelBuild.SwingDoors, then the swing check SwingCheck.cs on the model it saved), recorded from the trial log",
  "recorded": {
-  "by": "Claude Code (door swing agent)",
-  "date": "2026-11-25",
-  "tool": "Revit 2027.4, Gordium add-in (fix/build-reads-door-swing)"
+  "by": "Claude Code (GOD-218 agent), from the Windows orchestrator's live eval session 6",
+  "date": "2026-12-25",
+  "tool": "Revit 2027.4, Gordium add-in (feat/god218-place-spot-grades at d3bb0e51f, on main 7c60f28d7)"
  },
  "build_data": {
   "file": "test_data/test_sites/revit_door_swing/revit_build_data.json",
-  "sha256": "81b0e099a66d8ab5e14d92110d119fb127c962b0a2b142406b2a1a6d2640e149"
+  "sha256": "92e08b81afda34b15a8eb6b28315c520d28d97007264eb6cd2c8d7cb36a93f5d"
  },
  "build": {
   "request": {
    "data": "test_data/test_sites/revit_door_swing/revit_build_data.json",
-   "save_as": "door_swing_built3.rvt"
+   "save_as": "door_swing_built4.rvt"
   },
   "ok": true,
   "all_built": true,
