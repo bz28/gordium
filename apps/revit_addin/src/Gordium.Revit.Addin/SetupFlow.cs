@@ -1042,8 +1042,9 @@ internal static class SetupRun
     /// the view) until a click in the view. Selecting after any pane is shown fixed nothing alone for a selection never
     /// zoomed; a zoom to the elements did, every time (Show, and the results' Show); a redraw, or a zoom to the view's
     /// own corners, didn't. So every Setup action that shows elements selects and zooms here; a pure select (Select N)
-    /// and the rooms' Show (its own zoom, to rooms with no outline) don't, each with its note.</para></summary>
-    private static bool SelectLast(UIDocument uidoc, List<ElementId> ids, bool show)
+    /// doesn't, with its note. <paramref name="zoomTo"/>, when given, is what is zoomed to of what is selected (the
+    /// rooms' Show, GOD-271: only what has something to zoom to).</para></summary>
+    private static bool SelectLast(UIDocument uidoc, List<ElementId> ids, bool show, List<ElementId>? zoomTo = null)
     {
         PaneExtras.OwnSelection(ids);
         uidoc.Selection.SetElementIds(ids);
@@ -1051,7 +1052,7 @@ internal static class SetupRun
             return true;
         try
         {
-            uidoc.ShowElements(ids);
+            uidoc.ShowElements(zoomTo ?? ids);
             return true;
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)
@@ -1130,9 +1131,15 @@ internal static class SetupRun
                 .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
         }
         var opened = PropertiesShown(ui);                        // the panes first, the selection last (GOD-265)
-        // never ShowElements here: the rooms are zoomed to their own way, a box round their points and tags (a room with
-        // no outline gives ShowElements nothing to zoom to), on a later idle pass (ZoomThenSay)
-        SelectLast(uidoc, [.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)], show: false);
+        // zoomed to at once (GOD-271, live session 17: selected and never zoomed, the rooms weren't taken up as the first
+        // action on a model just opened, as Select's weren't): only what the plan opened draws (its tags there; a room
+        // placed with an area and drawn in that plan, ResultsPane.Shows: never a room of another phase or hidden there,
+        // which would send Revit searching its other views, review); a room with no outline has nothing to zoom to, so
+        // with none of those nothing is zoomed to at once. The rooms' own zoom, a box round their points and tags, follows
+        // (ZoomThenSay) and is the view left.
+        List<ElementId> zoomTo = plan is null ? []
+            : [.. tags.Select(t => t.Id), .. here.Where(r => r.Area > 0 && ResultsPane.Shows(doc, plan, r.Id)).Select(r => r.Id)];
+        SelectLast(uidoc, [.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)], show: zoomTo.Count > 0, zoomTo);
         var points = here.Select(r => (r.Location as LocationPoint)?.Point)
             .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
         var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;

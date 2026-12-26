@@ -205,7 +205,8 @@ public sealed class EuropaSetupTests
     /// Show selected at once. Only a zoom to the elements (ShowElements) got it taken up; a redraw or a zoom to the view's
     /// own corners didn't. Every Setup selection goes through one helper that marks it the pane's own, sets it and, for
     /// an action that shows (Show, "Show in model"), zooms to it, as the results' Show; any pane is shown before it.
-    /// "Select N" (a pure select, for Properties) and the rooms' Show (its own zoom) select without ShowElements.</summary>
+    /// "Select N" (a pure select, for Properties) selects without ShowElements; the rooms' Show zooms to what has something
+    /// to zoom to (GOD-271), then to its own box.</summary>
     [Fact]
     public void Setup_selects_last_after_any_pane_is_shown_as_the_results_show_does()
     {
@@ -216,13 +217,13 @@ public sealed class EuropaSetupTests
         Assert.Equal(1, flow.Split("uidoc.Selection.SetElementIds(new List<ElementId>());").Length - 1);
         Assert.Equal(1, flow.Split("uidoc.ShowElements(").Length - 1);          // only in the helper
         Assert.DoesNotContain("RefreshActiveView", flow, StringComparison.Ordinal);   // session 15: a redraw didn't do it
-        var last = Method(flow, "private static bool SelectLast(UIDocument uidoc, List<ElementId> ids, bool show)");
+        var last = Method(flow, "private static bool SelectLast(UIDocument uidoc, List<ElementId> ids, bool show, List<ElementId>? zoomTo = null)");
         var own = last.IndexOf("PaneExtras.OwnSelection(ids);", StringComparison.Ordinal);
         var set = last.IndexOf("uidoc.Selection.SetElementIds(ids);", StringComparison.Ordinal);
-        var zoomed = System.Text.RegularExpressions.Regex.Match(last, @"\n\s+uidoc\.ShowElements\(ids\);");
+        var zoomed = System.Text.RegularExpressions.Regex.Match(last, @"\n\s+uidoc\.ShowElements\(zoomTo \?\? ids\);");
         Assert.True(own > 0 && own < set && zoomed.Success && set < zoomed.Index, "marked the pane's own, set, then zoomed to");
         Assert.Contains("if (!show)\n            return true;", last, StringComparison.Ordinal);
-        // who shows: Show and "Show in model" zoom; Select N and the rooms' Show don't
+        // who shows: Show and "Show in model" zoom; Select N doesn't; the rooms' Show zooms to what has something to zoom to
         Assert.Contains("SelectHere = (uids, done) => Select(uids, say: false, done, show: true),", flow, StringComparison.Ordinal);
         Assert.Contains("private static void Select(IReadOnlyList<string> uids) => Select(uids, say: true, done: null, show: false);", flow, StringComparison.Ordinal);
         var shows = new[] { "ResultsPane.Reveal(ui)", "PropertiesShown(ui)", "ResultsPane.BringToFront(ui)" };
@@ -230,7 +231,7 @@ public sealed class EuropaSetupTests
                  {
                      ("private static void Zoom(IReadOnlyList<string> uids)", "SelectLast(uidoc, ids, show: true)"),
                      ("private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done, bool show)", "SelectLast(uidoc, ids, show: show && ids.Count > 0)"),
-                     ("private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done)", "tags.Select(t => t.Id)], show: false)"),
+                     ("private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done)", "tags.Select(t => t.Id)], show: zoomTo.Count > 0, zoomTo)"),
                  })
         {
             var body = Method(flow, signature);
@@ -238,6 +239,15 @@ public sealed class EuropaSetupTests
             Assert.True(selected > 0, $"{signature} selects through SelectLast");
             Assert.All(shows, show => Assert.DoesNotContain(show, body[selected..], StringComparison.Ordinal));
         }
+        // the rooms' Show (GOD-271, live session 17): zoomed to at once, only what has something to zoom to in the plan
+        // opened (its tags; a room placed with an area and drawn there: never one of another phase or hidden, which would
+        // send Revit searching other views); a room with no outline has nothing; never when no plan opened; then its own
+        // box zoom, the view left
+        var shown = Method(flow, "private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done)");
+        var to = shown.IndexOf("List<ElementId> zoomTo = plan is null ? []\n            : [.. tags.Select(t => t.Id), .. here.Where(r => r.Area > 0 && ResultsPane.Shows(doc, plan, r.Id)).Select(r => r.Id)];", StringComparison.Ordinal);
+        var roomsSelected = shown.IndexOf("show: zoomTo.Count > 0, zoomTo);", StringComparison.Ordinal);
+        Assert.True(to > 0 && to < roomsSelected && roomsSelected < shown.IndexOf("ZoomThenSay(ui, uidoc, plan.Id,", StringComparison.Ordinal),
+                    "the rooms' tags and placed rooms zoomed to as they are selected, before their own box zoom");
         // Show: the form in view, the plan opened, then selected and zoomed to; "Show in model": the plan opened first too
         var zoom = Method(flow, "private static void Zoom(IReadOnlyList<string> uids)");
         var reveal = zoom.IndexOf("ResultsPane.Reveal(ui);", StringComparison.Ordinal);
@@ -275,7 +285,7 @@ public sealed class EuropaSetupTests
         // the plan is zoomed to them, the margin named
         Assert.Contains("bool Draws(ViewPlan v) => here.Any(r => SamePhase(r, v) != false);", rooms, StringComparison.Ordinal);
         Assert.Contains("ResultsPane.OpenPlanOf(uidoc, doc, on, Draws)", rooms, StringComparison.Ordinal);
-        Assert.Contains("SelectLast(uidoc, [.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)], show: false);", rooms, StringComparison.Ordinal);
+        Assert.Contains("SelectLast(uidoc, [.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)], show: zoomTo.Count > 0, zoomTo);", rooms, StringComparison.Ordinal);
         Assert.Contains("var m = RoomsZoomMargin;", rooms, StringComparison.Ordinal);
         // zoomed is said only once read back from the view on a later idle pass: a plan opened in the same call takes its
         // own saved zoom after Gordium's (live eval of #719, session 7); never claimed where it can't be read
