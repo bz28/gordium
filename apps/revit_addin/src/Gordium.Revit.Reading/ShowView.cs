@@ -97,10 +97,13 @@ public static class ShowView
     /// <summary>Every line a Show says when nothing ended up shown: a later Show that shows it clears them.</summary>
     public static readonly IReadOnlyList<string> NothingShownLines = [NoViewShows, NoViewShowsNoLevel, RevitShowedNone];
 
-    /// <summary>Whether the pane's line <paramref name="line"/> is one of <paramref name="lines"/> (followed or not by
-    /// Save's warning, which the pane adds after it), so a Show that worked clears it and no other line.</summary>
-    public static bool IsOneOf(string? line, IEnumerable<string> lines) =>
-        line is { Length: > 0 } && lines.Any(l => l.Length > 0 && line.StartsWith(l, StringComparison.Ordinal));
+    /// <summary>The pane's line <paramref name="line"/> without the one of <paramref name="lines"/> it starts with: what
+    /// followed it (Save's warning, which the pane adds after a line, so a Show that worked keeps it: focused review of
+    /// #659's live eval 13 fix), or "" when nothing did. Null when the line isn't one of them, so any other line stays.</summary>
+    public static string? Without(string? line, IEnumerable<string> lines) =>
+        line is { Length: > 0 } && lines.FirstOrDefault(l => l.Length > 0 && line.StartsWith(l, StringComparison.Ordinal)) is { } said
+            ? line[said.Length..].Trim()
+            : null;
 
     /// <summary>The first view in <paramref name="order"/> that <paramref name="open"/> opens (true: it shows the elements
     /// and is now the active view), each tried on its own: one that throws an exception <paramref name="skips"/> names (a

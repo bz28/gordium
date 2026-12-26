@@ -180,15 +180,17 @@ public sealed class FoundBesideTicksTests
         Assert.Contains("if (opened || ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Unsay(ShowView.NothingShownLines);\n            else\n                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)\n                                    ? ShowView.NoViewShows : ShowView.NoViewShowsNoLevel, whole: true);", flow, StringComparison.Ordinal);
         Assert.Equal(2, flow.Split("ResultsPane.Say(ShowView.RevitShowedNone);").Length - 1);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
-        Assert.Contains("if (ShowView.IsOneOf(_status.Text, lines))\n            Say(\"\", announce: false);", view, StringComparison.Ordinal);
+        Assert.Contains("if (ShowView.Without(_status.Text, lines) is { } rest)\n            Say(rest, announce: false);", view, StringComparison.Ordinal);
         Assert.Contains("internal static void Unsay(IReadOnlyList<string> lines) => Ui(() => _view?.Unsay(lines));", pane, StringComparison.Ordinal);
         Assert.Equal([ShowView.NoViewShows, ShowView.NoViewShowsNoLevel, ShowView.RevitShowedNone], ShowView.NothingShownLines);
-        Assert.True(ShowView.IsOneOf(ShowView.NoViewShows, ShowView.NothingShownLines));
-        Assert.True(ShowView.IsOneOf(ShowView.RevitShowedNone + " Saved, but …", ShowView.NothingShownLines));   // Save's warning after it
-        Assert.False(ShowView.IsOneOf("Checked 14:32 · no result changed", ShowView.NothingShownLines));
-        Assert.False(ShowView.IsOneOf("", ShowView.NothingShownLines));
-        Assert.False(ShowView.IsOneOf(null, ShowView.NothingShownLines));
-        Assert.False(ShowView.IsOneOf("Selected", ShowView.NothingShownLines));
+        Assert.Equal("", ShowView.Without(ShowView.NoViewShows, ShowView.NothingShownLines));
+        Assert.Equal("", ShowView.Without(ShowView.NoViewShowsNoLevel, ShowView.NothingShownLines));
+        // Save's warning after the line stays, only the line goes (focused review of this fix: both went)
+        Assert.Equal("Saved, but 2 facts weren't written.", ShowView.Without(ShowView.RevitShowedNone + " Saved, but 2 facts weren't written.", ShowView.NothingShownLines));
+        Assert.Null(ShowView.Without("Checked 14:32 · no result changed", ShowView.NothingShownLines));
+        Assert.Null(ShowView.Without("", ShowView.NothingShownLines));
+        Assert.Null(ShowView.Without(null, ShowView.NothingShownLines));
+        Assert.Null(ShowView.Without("Selected", ShowView.NothingShownLines));
         // the line names nothing as tried (Gordium tries only some views, and Revit's search may have been cancelled): only
         // what to do next, in Revit's own button names, OK and Cancel (orchestrator checks and live eval 13 of #659)
         Assert.Equal("Selected, but Gordium found no view that shows it. If Revit asked to search its closed views and you chose Cancel, Show again and choose OK. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.", ShowView.NoViewShows);
