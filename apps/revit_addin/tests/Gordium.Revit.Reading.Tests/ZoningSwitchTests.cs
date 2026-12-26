@@ -201,7 +201,7 @@ public sealed class ZoningSwitchTests
 
         var onRead = ProjectFacts.Read(Model(marks), PlaceInfo.Ithaca);
         Assert.True((bool?)onRead.Facts["stream_near_lot"]);
-        Assert.Contains(onRead.Missing, m => m.StartsWith(Marks.UnrelatedPersons.Name, StringComparison.Ordinal));
+        Assert.Contains(onRead.Missing, m => m.StartsWith(Marks.UnrelatedPersons.Quoted, StringComparison.Ordinal));
         Assert.Contains(Marks.UnrelatedPersons, SetupFacts.NotSent(model, onRead));
         var onScreen = SetupScreen.Build(model, [], options with { Place = PlaceInfo.Ithaca });
         Assert.True(Shown(onScreen, Marks.StreamNearLot) && Shown(onScreen, Marks.UnrelatedPersons));
@@ -210,7 +210,7 @@ public sealed class ZoningSwitchTests
         var off = ProjectFacts.Read(model, NewYorkState);
         Assert.Null(off.Facts["stream_near_lot"]);
         Assert.Null(off.Facts["unrelated_persons"]);
-        Assert.DoesNotContain(off.Missing, m => m.StartsWith(Marks.UnrelatedPersons.Name, StringComparison.Ordinal) || m.StartsWith(Marks.StreamNearLot.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(off.Missing, m => m.StartsWith(Marks.UnrelatedPersons.Quoted, StringComparison.Ordinal) || m.StartsWith(Marks.StreamNearLot.Quoted, StringComparison.Ordinal));
         Assert.Empty(off.Missing);
         Assert.DoesNotContain(Marks.UnrelatedPersons, SetupFacts.NotSent(model, off));
         Assert.DoesNotContain(Marks.StreamNearLot, SetupFacts.NotSent(model, off));

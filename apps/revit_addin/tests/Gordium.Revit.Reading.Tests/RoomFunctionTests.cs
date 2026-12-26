@@ -341,7 +341,7 @@ public sealed class RoomFunctionTests
         var line = Line(Model(floor, "R-2"))!;
         Assert.Contains(FakeFloor.Uid("A"), line.Unset);
         Assert.DoesNotContain(FakeFloor.Uid("A"), Suggested(line).Keys);             // never a suggestion for it
-        Assert.Contains("A room whose Gordium: Use is Corridor, Closet or Toilet, and an exit stair enclosure or exit passageway, stay blank (they aren't counted here unless one holds a function)", line.IfBlank, StringComparison.Ordinal);
+        Assert.Contains("A room whose \"Gordium: Use\" is Corridor, Closet or Toilet, and an exit stair enclosure or exit passageway, stay blank (they aren't counted here unless one holds a function)", line.IfBlank, StringComparison.Ordinal);
         Assert.Contains("on a room whose Gordium: Use is Corridor, Closet or Toilet", Marks.RoomFunction.Description, StringComparison.Ordinal);
         Assert.Contains("blank on an exit stair enclosure or exit passageway", Marks.RoomFunction.Description, StringComparison.Ordinal);
         Assert.Contains(RoomFunctions.Listed + ". Leave it blank", Marks.RoomFunction.Description, StringComparison.Ordinal);
@@ -377,8 +377,8 @@ public sealed class RoomFunctionTests
         Assert.Equal("Accessory storage or mechanical equipment room", got[FakeFloor.Uid("A")]);
         Assert.Equal("Accessory storage or mechanical equipment room", got[FakeFloor.Uid("B")]);
         Assert.DoesNotContain(FakeFloor.Uid("L"), got.Keys);
-        Assert.Contains("its Gordium: Use is Accessory storage", line.Suggestions.Single(s => s.Element == FakeFloor.Uid("A")).Basis, StringComparison.Ordinal);
-        Assert.Equal("Gordium suggests 2 from their names or their Gordium: Use.", SetupSteps.SuggestsLine(line));
+        Assert.Contains("its \"Gordium: Use\" is Accessory storage", line.Suggestions.Single(s => s.Element == FakeFloor.Uid("A")).Basis, StringComparison.Ordinal);
+        Assert.Equal("Gordium suggests 2 from their names or their \"Gordium: Use\".", SetupSteps.SuggestsLine(line));
         // a typed word not in the list is not set, but the architect typed it: never suggested over either
         floor.SetMark("L", Marks.RoomFunction, new(true, Text: "dorm"));
         Assert.DoesNotContain(FakeFloor.Uid("L"), Suggested(Line(Model(floor, "R-2"))!).Keys);

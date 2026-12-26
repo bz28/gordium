@@ -58,7 +58,7 @@ public sealed class HouseFactFieldsTests
         foreach (var e in Each)
             marks[e.Mark.Guid] = e.Value;
         var read = ProjectFacts.Read(Model(marks));
-        Assert.DoesNotContain(read.Missing, m => m.StartsWith("Gordium: ", StringComparison.Ordinal) && Each.Any(e => m.StartsWith(e.Mark.Name, StringComparison.Ordinal)));
+        Assert.DoesNotContain(read.Missing, m => m.StartsWith("\"Gordium: ", StringComparison.Ordinal) && Each.Any(e => m.StartsWith(e.Mark.Quoted, StringComparison.Ordinal)));
         foreach (var (_, key, _, sent) in Each)
             Assert.Equal(sent, read.Facts[key]!.ToJsonString());
         Assert.Empty(SetupFacts.NotSent(Model(marks), read));
@@ -76,7 +76,7 @@ public sealed class HouseFactFieldsTests
                 marks[mark.Guid] = b;                                      // Revit's unset parameter: HasValue false
             var read = ProjectFacts.Read(Model(marks));
             Assert.False(read.Facts.ContainsKey(key));                     // not sent: its rule needs review
-            Assert.DoesNotContain(read.Missing, m => m.StartsWith(mark.Name, StringComparison.Ordinal));
+            Assert.DoesNotContain(read.Missing, m => m.StartsWith(mark.Quoted, StringComparison.Ordinal));
             var field = SetupScreen.Build(Model(marks), [], null, null).Fields.Single(f => f.Mark == mark);
             Assert.Null(field.Current);                                    // the form shows it not stated
             Assert.False(field.IsSet);
@@ -108,7 +108,7 @@ public sealed class HouseFactFieldsTests
         var model = Model(marks);
         var read = ProjectFacts.Read(model);
         Assert.False(read.Facts.ContainsKey(key));                         // never sent as something near it
-        Assert.StartsWith($"{mark.Name} {said}", Assert.Single(read.Missing), StringComparison.Ordinal);
+        Assert.StartsWith($"{mark.Quoted} {said}", Assert.Single(read.Missing), StringComparison.Ordinal);
         Assert.EndsWith("on Project Information (Manage > Project Information).", read.Missing[0], StringComparison.Ordinal);
         // a check sent anyway names it as not sent, so nothing reads it as not stated
         Assert.Equal([mark], SetupFacts.NotSent(model, read));

@@ -474,6 +474,128 @@ public sealed class GroundTests
                      read.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<double>(), 9);
     }
 
+    /// <summary>GOD-262 (live session 10, a four-unit stoop model): a spot-grade marker placed on the ground 1 ft out from
+    /// d1, the ground falling away 1 in per foot past it. The marker's box (its cross, 1 ft each way, flat at the ground
+    /// under it) stands above the lowest ground out to 6 ft, so it was taken for something standing over the ground and
+    /// d1's ground was never read. Gordium's own marker is an annotation of the ground: the ground and its landing are
+    /// read with it there.</summary>
+    private static NearbyElement MarkerBy(FakeHouse h, double fall, bool gradeMarker)
+    {
+        var z = -1 * fall;                                   // the ground under it, 1 ft out (the face at y 25.5)
+        return new NearbyElement("marker-1", "OST_GenericModel", SpotGrades.MarkerName(SpotKind.Plain),
+                                 Box: new RevitBox(h.Fake.Place(7.67 - SpotGrades.Arm, 26.5 - SpotGrades.Arm, z),
+                                                   h.Fake.Place(7.67 + SpotGrades.Arm, 26.5 + SpotGrades.Arm, z)))
+        { GradeMarker = gradeMarker };
+    }
+
+    [Fact]
+    public void A_grade_marker_beside_a_door_never_stands_over_the_ground_falling_away()
+    {
+        const double fall = 1.0 / 12;
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5], also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            h.Openings[i] = h.Openings[i] with { Around = [MarkerBy(h, fall, gradeMarker: true)] };
+        });
+        Assert.NotNull(Ground(read, "d1"));
+        Assert.NotNull(LandingLow(read));
+        Assert.DoesNotContain(FakeHouse.Uid("d1"), InteriorReader.GroundsNotRead(read).Keys);
+    }
+
+    /// <summary>The same box as anything else (not Gordium's marker) still stands over the ground (the cause, as the
+    /// reader saw it before GOD-262), and so do a wall and a stair there: each refuses the ground, and the refusal is
+    /// traced in the evidence and the check's log line (<see cref="InteriorReader.GroundsNotRead"/>), a door no escape
+    /// opening too (no note is said for one).</summary>
+    [Theory]
+    [InlineData("OST_GenericModel", "Gordium spot grade", 0.0)]
+    [InlineData("OST_Walls", "Garden wall", 3.0)]
+    [InlineData("OST_Stairs", "Stoop stair", 2.5)]
+    public void Something_real_beside_a_door_still_stands_over_the_ground(string category, string name, double height)
+    {
+        const double fall = 1.0 / 12;
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5], also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            var marker = MarkerBy(h, fall, gradeMarker: false);
+            var thing = marker with { UniqueId = "thing-1", BuiltInCategory = category, Name = name,
+                                      Box = new RevitBox(marker.Box!.Min, marker.Box.Max + (h.Fake.Place(0, 0, height) - h.Fake.Place(0, 0, 0))) };
+            h.Openings[i] = h.Openings[i] with { Around = [thing] };
+        });
+        Assert.Null(Ground(read, "d1"));
+        Assert.Null(LandingLow(read));
+        var why = InteriorReader.GroundsNotRead(read)[FakeHouse.Uid("d1")];
+        Assert.Contains($"\"{name}\" stands over the ground outside it", why);
+        Assert.Equal(why, read.Evidence[FakeHouse.Uid("d1")]![InteriorReader.GroundNotRead]!.GetValue<string>());
+    }
+
+    /// <summary>Live session 11: a twelve-unit's sketch lines beside D21 (OST_SketchLines, live session 12), flat at the
+    /// ground 1 ft out, the ground falling away, were taken for something standing over the ground. Every category here
+    /// is outside the ones the readers already pass over (Lines among them, so a plain Model Line can't tell the builds
+    /// apart): a line style's own, sketch lines, and a Generic Model of lines alone, flat at the ground or raised 1 ft
+    /// (above the ground, below the door's top). Anything with no body (the Revit layer's Bodiless: only curves and
+    /// points) never stands over it: d1's ground and landing are read. A 3 ft wall in the same place, a body, still
+    /// refuses. Each line case fails with the Bodiless filter taken out.</summary>
+    [Theory]
+    [InlineData("INVALID", 0.0, true)]
+    [InlineData("OST_SketchLines", 0.0, true)]
+    [InlineData("OST_GenericModel", 0.0, true)]
+    [InlineData("OST_GenericModel", 1.0, true)]
+    [InlineData("OST_Walls", 3.0, false)]
+    public void A_model_line_beside_a_door_never_stands_over_the_ground_a_wall_still_does(string category, double up, bool line)
+    {
+        const double fall = 1.0 / 12;
+        Assert.DoesNotContain(category, SiteReader.NotLookedAt);
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5], also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            var at = MarkerBy(h, fall, gradeMarker: false);
+            var lift = h.Fake.Place(0, 0, up) - h.Fake.Place(0, 0, 0);
+            var thing = line
+                ? at with { UniqueId = "line-1", BuiltInCategory = category, Name = "Lines beside", Bodiless = true,
+                            Box = new RevitBox(at.Box!.Min + lift, at.Box.Max + lift) }
+                : at with { UniqueId = "wall-9", BuiltInCategory = category, Name = "Garden wall",
+                            Box = new RevitBox(at.Box!.Min, at.Box.Max + lift) };
+            h.Openings[i] = h.Openings[i] with { Around = [thing] };
+        });
+        Assert.Equal(line, Ground(read, "d1") is not null);
+        Assert.Equal(line, LandingLow(read) is not null);
+        if (!line)
+            Assert.Contains("\"Garden wall\" stands over the ground outside it", InteriorReader.GroundsNotRead(read)[FakeHouse.Uid("d1")]);
+    }
+
+    /// <summary>Live session 11: a door between two rooms was traced as "its room's floor isn't read". Each refusal for
+    /// want of its room says what it is: a room on each side (a porch or a deck drawn as a Room may be one, so never
+    /// "no outside wall", review), from no room, or its one room's floor not read (a room not read: "r-a" isn't one).</summary>
+    [Theory]
+    [InlineData("r-a", "r-b", "it has a room on each side, so no ground outside it is read")]
+    [InlineData(null, null, "it opens from no room, so which side of its wall is outside isn't known")]
+    [InlineData("r-a", "r-a", "its room's floor isn't read, so which side of its wall is outside isn't known")]
+    [InlineData("r-a", null, "its room's floor isn't read, so which side of its wall is outside isn't known")]
+    public void A_door_with_no_room_of_its_own_is_traced_as_it_is(string? from, string? to, string want)
+    {
+        var read = DoorOn((_, _) => 0, also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            h.Openings[i] = h.Openings[i] with { FromRoom = from, ToRoom = to };
+        });
+        Assert.Null(Ground(read, "d1"));
+        Assert.Equal(want, InteriorReader.GroundsNotRead(read)[FakeHouse.Uid("d1")]);
+    }
+
+    /// <summary>A refusal before the ground outside is looked at is traced too (review round 1 of #743): the ground not
+    /// stated to be the finished ground, so the set's own why, for an escape window and for d1, a door no escape opening
+    /// (no note is said for it).</summary>
+    [Fact]
+    public void A_ground_not_stated_finished_is_traced_for_every_opening()
+    {
+        var read = InteriorReader.Read(Drawn("1_ranch_compliant", (_, _) => 0, finished: null).Model());
+        var refused = InteriorReader.GroundsNotRead(read);
+        Assert.Null(Ground(read, "d1"));
+        Assert.Equal(Why(read, "w1"), refused[FakeHouse.Uid("w1")]);
+        Assert.False(string.IsNullOrEmpty(refused[FakeHouse.Uid("d1")]));
+        Assert.Null(Why(read, "d1"));
+    }
+
     /// <summary>Ground graded away from the house at 2 percent (BCNYS 1010.1.4's exterior landing) is a landing at
     /// grade (its lowest, raised by the fall allowed, 0); at 4 percent its far edge stands 0.84 in under what the fall
     /// allows, so the routes (`landing_low` more than 1/2 in under the floor) don't take the door to be at grade.</summary>

@@ -2582,6 +2582,18 @@ def test_a_curved_wall_in_short_pieces_holds_the_grade_plane(start):
     assert "about 25 ft long, on the building's east side" in m["building_height"]["reason"]
 
 
+def test_a_curved_wall_on_a_building_of_several_solids_is_said_as_it_is():
+    """Round 4 (the courtyard PR's skeptic): the curved bay drawn as its own solid against the house's east wall. The
+    house alone measures; the house with its bay (the candidate building) held, but its reason was "place spot
+    grades around every solid", which no spot can settle. The curved wall is said instead; still held."""
+    arc = [(35 + 8 * math.sin(math.pi * i / 64), 45 - 8 * math.cos(math.pi * i / 64)) for i in range(65)]
+    bay = prism(arc, 0, 34, id="bay")
+    m = measure(site(RECT, box(10, 25, 35, 65, 0, 34), bay), {**SPOTS, "grade_points": AT_WALLS})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and SHORT in m[key]["reason"], (key, m[key])
+        assert "place spot grades around every solid" not in m[key]["reason"], (key, m[key])
+
+
 def test_a_run_over_the_rings_start_is_found_whole_and_each_pieces_middle_is_read():
     """Round 1: the outline's union restarts every ring at one corner, so the guard is called directly here. A ring
     begun inside the bay finds the bay as one 25 ft stretch, never two pieces; and a 1 ft piece whose ends lie 2 ft
@@ -2693,6 +2705,21 @@ def test_a_courtyard_holds_the_grade_plane_whatever_spots_are_given(spots):
         assert m[key]["value"] is None and COURTYARD in m[key]["reason"], (key, m[key])
 
 
+def test_a_courtyard_closed_by_separate_solids_is_said_as_a_courtyard():
+    """Round 4: four wings drawn as their own solids round a courtyard. The main wing alone measures; the building of
+    all four holds, and its reason named the courtyard's spots as missing ("place spot grades around every solid"),
+    which no spot can settle. The courtyard is said instead."""
+    wings = [prism(r, 0, 34, id=n) for n, r in (("house", [(10, 25), (35, 25), (35, 35), (10, 35)]),
+                                               ("north", [(10, 55), (35, 55), (35, 65), (10, 65)]),
+                                               ("west", [(10, 35), (18, 35), (18, 55), (10, 55)]),
+                                               ("east", [(27, 35), (35, 35), (35, 55), (27, 55)]))]
+    spots = OUTSIDE + COURT + [[22, 34, 0], [22, 56, 0], [17, 45, 0], [28, 45, 0], [9, 30, 0], [36, 30, 0]]
+    m = measure(site(RECT, *wings), {**SPOTS, "grade_points": spots})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and "the building has a courtyard (about 9 by 20 ft" in m[key]["reason"], (key, m[key])
+        assert "place spot grades around every solid" not in m[key]["reason"], (key, m[key])
+
+
 def test_the_largest_of_several_courtyards_is_named():
     """GOD-269: two courtyards (9 by 8 and 9 by 10 ft): the larger named, with how many there are."""
     from model_measurement.places.ithaca_city.measure import _grade_from_points
@@ -2722,3 +2749,40 @@ def test_a_hairline_gap_between_solids_is_no_courtyard():
     assert _courtyards(Polygon(outer, [[(20, 30), (20.33, 30), (20.33, 58), (20, 58)]])) == []
     assert _courtyards(Polygon(outer, [[(20, 30), (21, 30), (21, 58), (20, 58)]])) == []
     assert len(_courtyards(Polygon(outer, [[(20, 30), (21.2, 30), (21.2, 58), (20, 58)]]))) == 1
+
+
+@pytest.mark.parametrize("ground", [
+    {"ground_is_flat": None, "grade_elevation": None},                       # no ground given
+    {"ground_is_flat": None, "grade_elevation": None, "grade_is": "existing", "grade_from": "spot"},  # existing ground
+    {},                                                                      # flat ground given: the drawing still bounds it
+])
+def test_a_geometry_error_never_lets_a_typed_story_count_stand(monkeypatch, ground):
+    """A typed story count stands only within what the drawing allows and once the ground is known (_stories_whole:
+    missing on no grade before it reads the count; ground_not_finished replaces it). A geometry error shows neither,
+    so the count keeps the geometry error's review, never the bare typed value a zoning story limit would pass on (it
+    did: the guard put every stated fact back, stories too, a ground bypass). Facts the drawing doesn't bound still stand."""
+    import shapely
+
+    from model_measurement.places.ithaca_city import measure as m
+
+    def broken(building):
+        raise shapely.errors.GEOSException("TopologyException: side location conflict at 1 2")
+    monkeypatch.setattr(m, "_projection_now", broken)
+    facts = {**FACTS, **ground, "stories": 2, "dwelling_units": 1}
+    facts = {k: v for k, v in facts.items() if v is not None}
+    got = measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house")), facts)
+    assert got["stories"]["value"] is None
+    assert got["stories"]["geometry_error"] and "geometry couldn't be worked out" in got["stories"]["reason"]
+    assert got["dwelling_units"]["value"] == 1           # a stated fact no drawing bounds still stands
+    # the ADU's story count is measured, never a stated fact the guard puts back (no host sends one), so it too waits
+    adu = measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house"), box(5, 75, 20, 90, 0, 12, id="adu")),
+                  {**facts, "accessory_dwelling_unit": True, "adu_detached": True, "adu_building": "adu"})
+    assert adu["adu_stories"]["value"] is None and adu["adu_stories"]["geometry_error"]
+    assert "adu_stories" not in m.STATED
+    # independently of DRAWING_BOUND: every stated fact that is a story count or a height is drawing-bound, so one
+    # added to STATED later can't be put back by the guard without its review (review: the set read against itself)
+    assert {n for n in m.STATED if "stor" in n or "height" in n} <= m.DRAWING_BOUND
+    # without the geometry error, the typed count stands within what the drawing allows (the guard alone held it)
+    if not ground:
+        monkeypatch.undo()
+        assert measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house")), facts)["stories"]["value"] == 2
