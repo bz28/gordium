@@ -293,3 +293,15 @@ def test_a_pass_under_every_reading_is_a_plain_pass_never_as_noted():
     line = "Level 1 › D1: Door swings (BCNYS 1010.1.2.1): complies" + parts.UNDER_EVERY_READING + "4.0 to 9.8 occupants"
     assert C.clause_row("1010.1.2.1 Direction of swing",
                         [_line(1, "complies", "", "", "", line)])["non_conforming"] == "No"
+
+
+def test_a_noted_pass_under_every_reading_says_its_note_once():
+    """The orchestrator's round 1, F2: a story's pass under every reading with a note after its figures ("…: complies
+    under every reading: 12.0 to 30.0 occupants (the dwelling units are counted…)") listed each story's whole line,
+    its part named; the note is said once, as for any noted pass."""
+    from rule_format import parts
+    note = "Gordium's reading, to confirm: the dwelling units are counted from the rooms"
+    lines = [_line(n, "complies", "", "", "",
+                   f"Level {n} › D{n}: Two exits (BCNYS Table 1006.3.4(1)): complies" + parts.UNDER_EVERY_READING
+                   + f"{n}2.0 to {n}9.0 occupants ({note})") for n in (1, 2)]
+    assert C.clause_row("1006.3.4 Single exits", lines)["non_conforming"] == f"No, as noted (confirm): {note}"

@@ -533,10 +533,12 @@ def test_a_pass_under_every_reading_keeps_the_figures_it_passes_at(maine):
 def test_a_spans_figures_are_said_in_their_questions_words_the_least_down_the_most_up():
     """A door's occupant load in its question's own words ("4.0 to 9.8 occupants"), rounded outwards so the span never
     reads narrower than it is; one figure where both round alike; a measure no question shows, by its name and unit."""
-    door = {"measures": {"moe_door_occupant_load": [4.04, 9.71]}, "questions": ["door_occupants_served"]}
-    assert parts.span_words(door, "means_of_egress_door") == "4.0 to 9.8 occupants"
+    door = {"measures": {"moe_door_occupant_load": [4.14, 9.71]}, "questions": ["door_occupants_served"]}
+    assert parts.span_words(door, "means_of_egress_door") == "4.1 to 9.8 occupants"
     door["measures"]["moe_door_occupant_load"] = [9.8, 9.8]
     assert parts.span_words(door, "means_of_egress_door") == "9.8 occupants"
+    door["measures"]["moe_door_occupant_load"] = [9.75, 9.8]       # the least down, the most up, both one tenth
+    assert parts.span_words(door, "means_of_egress_door") == "9.7 to 9.8 occupants"
     room = {"measures": {"space_occupant_load": [12.0, 30.25]}, "questions": ["room_occupants_passing"]}
     assert parts.span_words(room, "space") == "12.0 to 30.3 occupants"
     corridor = {"measures": {"corridor_dead_end_length": [5.0, 18.0]}, "questions": [Q7]}
@@ -555,3 +557,29 @@ def test_a_span_with_a_figure_that_cant_be_said_says_none():
         assert parts.readings_span([({Q7: "with_door"}, {"corridor_dead_end_length": 5.0}),
                                     ({Q7: "without_door"}, {"corridor_dead_end_length": bad})]) is None
     assert parts.readings_span([]) is None
+
+
+def test_a_spans_figure_never_reads_on_a_whole_number_it_isnt_on_or_past_one():
+    """The orchestrator's round 1, F1: a door swinging against egress passes 1010.1.2.1 under 50 occupants; at 10 to
+    49.96 it read "10.0 to 50.0 occupants", the figure that asks the swing. A tenth that puts a figure on a whole
+    number it isn't, or past one, takes more places: 49.96 and 50.04 never read "50.0"."""
+    def said(lo, hi):
+        return parts.span_words({"measures": {"moe_door_occupant_load": [lo, hi]},
+                                 "questions": ["door_occupants_served"]}, "means_of_egress_door")
+    assert said(10.0, 49.96) == "10.0 to 49.96 occupants"
+    assert said(50.04, 60.0) == "50.04 to 60.0 occupants"
+    assert said(4.04, 9.71) == "4.04 to 9.8 occupants"         # 4.0 would be a whole number it isn't
+    assert said(10.0, 49.996) == "10.0 to 49.996 occupants"
+    for lo, hi in ((10.0, 49.96), (50.04, 60.0), (49.95, 49.99), (49.91, 50.04)):
+        assert "50.0 " not in said(lo, hi) and not said(lo, hi).startswith("50.0 "), said(lo, hi)
+    assert parts.span_figure(49.96, "up") == "49.96" and parts.span_figure(50.04, "down") == "50.04"
+    assert parts.span_figure(50.0, "up") == "50.0" and parts.span_figure(49.0, "down") == "49.0"   # exactly on one
+
+
+def test_one_figure_is_said_once_never_as_a_range():
+    """The orchestrator's round 1, F3: the least and the most the same, on a twentieth, read "4.0 to 4.1" (each rounded
+    its own way): one figure, as it is."""
+    door = {"measures": {"moe_door_occupant_load": [4.05, 4.05]}, "questions": ["door_occupants_served"]}
+    assert parts.span_words(door, "means_of_egress_door") == "4.05 occupants"
+    width = {"measures": {"corridor_dead_end_least_width": [3.75, 3.75]}, "questions": ["dead_end_gaps_width"]}
+    assert parts.span_words(width, "corridor", lambda m: "dead end least width") == "dead end least width 3.75 ft"

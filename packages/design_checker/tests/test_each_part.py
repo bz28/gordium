@@ -642,7 +642,8 @@ def test_a_pass_under_every_reading_says_the_figures_it_passes_at():
 def test_a_door_passing_at_its_least_and_its_most_says_both_occupant_loads():
     """GOD-134's door: 1010.1.2.1 asks the swing only at 50 or more, and a door swinging against egress serving 4.04
     occupants at its least and 9.71 at its most passes at both. Its line said "complies" with no number; it says
-    "complies under every reading: 4.0 to 9.8 occupants" (the least down, the most up). Still a pass; at 40 to 60 the
+    "complies under every reading: 4.04 to 9.8 occupants" (the least down, the most up; 4.0 would be a whole number it
+    isn't: the orchestrator's round 1, F1). Still a pass; at 40 to 60 the
     same door is in review, its words as before (the readings' figures said in the question's words)."""
     from rule_format.place import place
     from rule_format.published import frozen
@@ -666,7 +667,7 @@ def test_a_door_passing_at_its_least_and_its_most_says_both_occupant_loads():
     item = door(4.04, 9.71)
     assert item["status"] == present.COMPLIES
     assert item["reason"].startswith("Door 1: ") and item["reason"].endswith(
-        ": complies under every reading: 4.0 to 9.8 occupants"), item["reason"]
+        ": complies under every reading: 4.04 to 9.8 occupants"), item["reason"]
     item = door(40.0, 60.0)
     assert item["status"] == present.REVIEW and "under every reading: " not in item["reason"]
     assert "40.0 occupants" in item["reason"] and "60.0 occupants" in item["reason"], item["reason"]

@@ -879,19 +879,39 @@ def readings_span(combos: list) -> dict | None:
             "questions": sorted({t for answer, _ in combos for t in answer})}
 
 
+def span_figure(value: float, way: str) -> str:
+    """One figure of a span, to a tenth, rounded `way` ("down" for the least, "up" for the most, "near" for a figure
+    that is both): more places where a tenth would put it on a whole number it isn't, or past one (a limit sits on
+    whole numbers: 49.96 occupants never reads "50.0", 50.04 never "50.0", against 1010.1.2.1's 50; the
+    orchestrator's round 1, F1), so the figure never reads on the other side of a limit it isn't on. Up to 4 places."""
+    for places in range(1, 5):
+        f = 10 ** places
+        got = (math.floor(value * f + 1e-9) if way == "down" else math.ceil(value * f - 1e-9) if way == "up"
+               else round(value * f)) / f
+        whole = abs(got - round(got)) < 1e-9
+        crossed = math.floor(got + 1e-9) != math.floor(value + 1e-9)
+        exact = abs(got - value) < 1e-9
+        if exact or (not (crossed or whole) and (way != "near" or places > 1)):   # a figure that is both: never
+            return f"{got:,.{places}f}"                    # rounded at a tenth either way (3.75 ft: "3.75", F3)
+    return f"{got:,.4f}"
+
+
 def span_words(span: dict, kind=None, name_of=None) -> str:
-    """readings_span's figures in words: "4.0 to 9.8 occupants" (a question that `shows` its measure, in its words),
+    """readings_span's figures in words: "4.1 to 9.8 occupants" (a question that `shows` its measure, in its words),
     else the measure's name, its figures and unit ("dead end length 5.0 to 18.0 ft"); the least rounded down, the most
-    up, so the span never reads narrower than it is; one figure where both round alike. `name_of`: a measure's
-    name in words (design_checker/each_part._words), else its key's words."""
+    up, so the span never reads narrower than it is, each figure never on the other side of a whole number than it is
+    (span_figure); one figure where the least and the most are the same (round 1, F3: 4.05 never "4.0 to 4.1").
+    `name_of`: a measure's name in words (design_checker/each_part._words), else its key's words."""
     name_of = name_of or _plain
     units = {m: d.get("unit") for m, d in ((registry().get(kind) or {}).get("measures") or {}).items()} \
         if isinstance(kind, str) else {}
     said = []
     for m, pair in ((span or {}).get("measures") or {}).items():
-        lo = math.floor(pair[0] * 10 + 1e-9) / 10
-        hi = math.ceil(pair[1] * 10 - 1e-9) / 10
-        v = f"{lo:,.1f}" if lo == hi else f"{lo:,.1f} to {hi:,.1f}"
+        if abs(pair[0] - pair[1]) < 1e-9:
+            v = span_figure(pair[0], "near")
+        else:
+            lo, hi = span_figure(pair[0], "down"), span_figure(pair[1], "up")
+            v = lo if lo == hi else f"{lo} to {hi}"
         words = next((q["shows"]["words"] for t in (span.get("questions") or [])
                       if ((q := READING_QUESTIONS.get(t) or {}).get("shows") or {}).get("measure") == m), None)
         if words:

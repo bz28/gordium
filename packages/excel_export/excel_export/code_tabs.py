@@ -77,7 +77,8 @@ def _rests_on(item: dict) -> str:
     """What a noted pass rests on, without the part's own words: the reading the pane adds after "complies" ("Gordium's
     reading, to confirm: …"), so the same reading on many parts is said once and each different one is said."""
     said = noted(item)
-    m = re.search(r":\s*complies\s*\((.+)\)", said)
+    # (past the figures a pass under every reading says after "complies": each_part._span_said, GOD-134's round 1, F2)
+    m = re.search(r":\s*complies(?: under every reading: [^()]*?)?\s*\((.+)\)", said)
     return m.group(1) + said[m.end():] if m else said
 
 
