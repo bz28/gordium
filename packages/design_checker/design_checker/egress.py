@@ -410,6 +410,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         block = {**{k: seen_values[k] for k in code_scope.FACTS if k in seen_values},
                  **(seen if isinstance(seen, dict) else {})}
         stated = {k for k, v in block.items() if k in code_scope.FACTS and v is not None}   # stated, or unreadable
+        first_row = len(rows)                 # this law's rows start here (rows gathers every law's)
         mine = _law_items(law, measured, law_values, law_allowed, rows, results, stated) \
             if not waiting or law["problems"]             else [_waiting_item(law)]
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
@@ -430,7 +431,8 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             mine.append(_own_item(law, f"{law['short'].lower()}.{UNITS_CONFIRMED_ID}", UNITS_CONFIRMED_NAME,
                                   present.NOT_APPLICABLE, sure["words"]))
         if sure:                                # and on every row whose rule reads them
-            mine = _cite_confirmation(mine, law, sure, rows)
+            mine = _cite_confirmation(mine, law, sure, rows[first_row:])   # this law's rows only: one rule id
+                                                                            # can be in two laws (review, d304a94ea)
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
             mine += existing_work.level_items(law, building, interior,
                                               lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
@@ -1205,6 +1207,16 @@ def _reads_groups(rule, names=GROUP_MEASURES) -> bool:
     return False
 
 
+def _then(words, said: str) -> str:
+    """`said` after `words` as its own sentence: a full stop first where `words` ends without one ("...: needs
+    review" then "It reads..."), never run on (review, d304a94ea)."""
+    words = words.strip() if isinstance(words, str) else ""
+    if not words:
+        return said
+    ended = words.rstrip(")\"'\u201d")[-1:] in (".", "!", "?")   # a stop, or one inside closing marks: '...).'
+    return f"{words} {said}" if ended else f"{words.rstrip(':;, ')}. {said}"
+
+
 def _cite_confirmation(items: list[dict], law: dict, sure: dict, rows: list[dict] | None = None) -> list[dict]:
     """Each item whose rule reads the groups, with the confirmation it rests on (CONFIRMED_ROW) after its own words;
     and each of those rules' rows marked `groups_confirmed` too (a row with no line of its own, a not-applicable one
@@ -1215,12 +1227,13 @@ def _cite_confirmation(items: list[dict], law: dict, sure: dict, rows: list[dict
     for row in rows or []:
         if row.get("rule") in reading:
             row["groups_confirmed"] = True
-    said = CONFIRMED_ROW.format(groups=", ".join(sure["groups"]), by=sure["by"], at=sure["at"], mark=sure["mark"])
+    said = CONFIRMED_ROW.format(groups=code_scope._groups_words(sure["groups"]), by=sure["by"], at=sure["at"],
+                                mark=sure["mark"])
     out = []
     for i in items:
         if i.get("rule") in reading:
-            i = {**i, "reason": f"{i['reason']} {said}".strip() if isinstance(i.get("reason"), str) else said,
-                 "detail": {**i["detail"], "line": f"{i['detail'].get('line') or ''} {said}".strip()}
+            i = {**i, "reason": _then(i.get("reason"), said),
+                 "detail": {**i["detail"], "line": _then(i["detail"].get("line"), said)}
                  if isinstance(i.get("detail"), dict) else i.get("detail"), "groups_confirmed": True}
         out.append(i)
     return out

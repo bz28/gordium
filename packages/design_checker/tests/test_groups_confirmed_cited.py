@@ -99,3 +99,51 @@ def test_every_result_the_confirmation_changes_says_it_rests_on_it(case):
             continue
         uncited.append(("row", r["rule"], r["part"], r["id"], (old.get(_row_key(r)) or (None,))[0], r.get("outcome")))
     assert not uncited, f"{len(uncited)} results changed by the confirmation name nothing: {uncited[:12]}"
+
+
+def test_a_row_is_marked_only_by_its_own_laws_rules_never_by_a_rule_of_the_same_id_in_another_law(monkeypatch):
+    """rows gathers every law's rows, and one rule id can be in two laws: a row is marked by the rule of its own
+    law (review of d304a94ea). On the four-unit building with existing-building work, where the confirmed check runs
+    the Building Code and then the Existing Building Code: a row among the Building Code's, of a rule id only the
+    later law reads the groups with, stays unmarked."""
+    from design_checker import egress
+    runs, plant, real = {}, {}, egress._law_items
+
+    def law_items(law, measured, values, allowed, rows, results, stated=frozenset()):
+        out = real(law, measured, values, allowed, rows, results, stated)
+        runs.setdefault(id(rows), []).append(law)            # each check's laws, in order
+        if plant and law["key"] == plant["law"]:
+            rows.append({k: v for k, v in plant.items() if k != "law"})
+        return out
+    monkeypatch.setattr(egress, "_law_items", law_items)
+    case = (CASES["four_unit"][0], WORK)
+    _runs(*case)
+    laws = list(runs.values())[-1]                            # the confirmed check's
+    assert len(laws) >= 2, [law["key"] for law in laws]
+    mine = {r["id"] for r in laws[0]["rules"] if isinstance(r, dict)}
+    other = next(r["id"] for law in laws[1:] for r in law["rules"] if isinstance(r, dict)
+                 and isinstance(r.get("id"), str) and r["id"] not in mine and egress._reads_groups(r, egress.GROUP_MEASURES))
+    plant.update({"law": laws[0]["key"], "rule": other, "part": "planted", "id": "planted", "within": None,
+                  "outcome": "needs_review"})
+    _, confirmed = _runs(*case)
+    planted = [r for r in confirmed["egress"]["rows"] if r["id"] == "planted"]
+    assert planted and not planted[0].get("groups_confirmed"), planted
+    assert any(r.get("groups_confirmed") for r in confirmed["egress"]["rows"])     # the laws' own rows are
+
+
+def test_the_confirmation_sentence_names_the_groups_as_the_groups_line_does_and_never_runs_on():
+    from design_checker import egress
+    sure = {"groups": ["R-3"], "by": WHO, "at": DAY, "mark": "Gordium: Groups confirmed as stated", "reads": {"occupancy_group"}}
+    law = {"rules": [{"id": "x.r", "applies_when": 'occupancy_group in ["R-3"]', "check": "true"}]}
+    items = [{"rule": "x.r", "reason": "Level 1: needs review", "detail": {"line": "Level 1: needs review"}},
+             {"rule": "x.r", "reason": "Complies.", "detail": {"line": "(see R311.7)"}},
+             {"rule": "x.r", "reason": "Asks: ", "detail": {"line": "Passes (R311.7.)"}}]
+    got = egress._cite_confirmation(items, law, sure)
+    said = f"It reads the occupancy groups as stated (Group R-3), as {WHO} confirmed on {DAY}"
+    assert [i["reason"].split(" It reads")[0] for i in got] == ["Level 1: needs review.", "Complies.", "Asks."]
+    assert [i["detail"]["line"].split(" It reads")[0] for i in got] == ["Level 1: needs review.", "(see R311.7).",
+                                                                       "Passes (R311.7.)"]
+    assert all(said in i["reason"] and said in i["detail"]["line"] for i in got)
+    assert all(".." not in i["reason"] and ". ." not in i["detail"]["line"] for i in got)
+    two = egress._cite_confirmation([dict(items[1])], law, {**sure, "groups": ["R-2", "R-3"]})
+    assert "as stated (Groups R-2 and R-3)" in two[0]["reason"]
