@@ -316,3 +316,73 @@ def test_the_unstated_twelve_unit_building_leaves_the_checklist_blank_and_nothin
         k: v for k, v in was["interior"].items() if k not in ("building", "has_none")}
     assert {k: v for k, v in got.items() if k != "interior"} == {k: v for k, v in was.items() if k != "interior"}
     assert request.read_text(encoding="utf-8") == before
+
+
+def _box_faces(x0, y0, x1, y1, z0=0.0, z1=10.0):
+    """A box's level faces (its floor and roof) and its four walls, as a site description's faces."""
+    floor = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]]
+    roof = [[x, y, z1] for x, y, _ in floor]
+    walls = [[[*floor[i][:2], z0], [*floor[(i + 1) % 4][:2], z0], [*floor[(i + 1) % 4][:2], z1], [*floor[i][:2], z1]]
+             for i in range(4)]
+    return [{"points": f} for f in [floor, roof, *walls]]
+
+
+@pytest.mark.parametrize("shape", ["twelve_unit", "L", "U_narrow_notch"])
+@pytest.mark.parametrize("source", ["finished_spots", "spot"])
+def test_the_renders_spot_grades_stand_beside_every_wall_and_the_grade_plane_reads_them(shape, source):
+    """GOD-241 review rounds 2 and 3: the renders' spot grades (render 40g) stood off the walls once, and the grade
+    plane read none of them, which the grade line alone never showed. Each spot stands outside the building, within
+    2 ft of a wall, and Ithaca's grade plane reads them all (no wall bare, none off), for the twelve-unit's request and
+    an L and a U whose notch is 0.5 ft wide."""
+    from shapely.geometry import Point
+    from model_measurement.places.ithaca_city import measure
+    if shape == "twelve_unit":
+        request = json.loads(tool.BUILDINGS["twelve_unit_plain_spots"][0].read_text(encoding="utf-8"))
+    else:
+        boxes = ([(0, 0, 40, 10), (0, 10, 10, 30)] if shape == "L" else
+                 [(0, 0, 30, 10), (0, 10, 14.75, 30), (15.25, 10, 30, 30)])
+        request = {"site": {"buildings": [{"id": f"b{n}", "faces": _box_faces(*b)} for n, b in enumerate(boxes)],
+                            "grade": {"source": "none", "points": []}}, "facts": {}}
+    got = tool._spots(source)(request)
+    spots = got["site"]["grade"]["points"]
+    assert got["site"]["grade"]["source"] == source and got["facts"]["grade_from"] == source and spots
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    flat = [Polygon([(p[0], p[1]) for p in f["points"]]) for b in request["site"]["buildings"] for f in b["faces"]
+            if max(p[2] for p in f["points"]) - min(p[2] for p in f["points"]) < 1e-6 and len(f["points"]) >= 3]
+    plan = unary_union([g.buffer(0.01) for g in flat if g.is_valid and g.area > 0]).buffer(-0.01)
+    assert not any(plan.buffer(-1e-6).contains(Point(x, y)) for x, y, _ in spots), spots
+    if shape != "U_narrow_notch":       # a notch 0.5 ft wide is no wall the grade plane needs a spot for
+        buildings = [{**b, "role": "building", "floor": None} for b in request["site"]["buildings"]]
+        assert measure._grade_from_points(buildings, spots)[1] is None
+
+
+def test_the_renders_spot_grades_refuse_a_building_with_no_level_face():
+    """Round 3: a footprint with no level face gave no spot and no error, the answer then "Grade: not set"."""
+    request = {"site": {"buildings": [{"id": "b", "faces": [{"points": [[0, 0, 0], [10, 0, 5], [10, 10, 5]]}]}]}}
+    with pytest.raises(tool.CheckerFailed, match="no level faces"):
+        tool._spots("spot")(request)
+
+
+def _plan_request(*boxes):
+    return {"site": {"buildings": [{"id": f"b{n}", "faces": _box_faces(*b)} for n, b in enumerate(boxes)]}, "facts": {}}
+
+
+def test_the_renders_spot_grades_refuse_an_outline_with_no_wall_to_stand_beside():
+    """Round 4: each refusal its own (a box 0.9 ft across has no wall longer than 1 ft; a notch 0.08 ft wide leaves no
+    ground beside its walls), never a crash."""
+    with pytest.raises(tool.CheckerFailed, match="no wall longer than 1 ft"):
+        tool._spots("spot")(_plan_request((0, 0, 0.9, 0.9)))
+    with pytest.raises(tool.CheckerFailed, match="no ground beside the wall"):
+        tool._spots("spot")(_plan_request((0, 0, 30, 10), (0, 10, 14.96, 30), (15.04, 10, 30, 30)))
+
+
+def test_the_renders_spot_grades_stand_on_the_outer_side_of_a_thin_wing():
+    """Round 4: across a wing thinner than 1 ft, a wall's inward point lies beyond the wing's far face, outside the
+    building, so only the ring's turn (oriented counter-clockwise) says which side is out: each spot stands on its own
+    wall's outer side. (Shapely's buffered union gives this ring clockwise; orient turns it counter-clockwise.)"""
+    from shapely.geometry import LineString, Point
+    spots = tool._spots("spot")(_plan_request((0, 0, 20, 10), (0, 10, 0.8, 30)))["site"]["grade"]["points"]
+    # the wing's two long walls, x = 0 and x = 0.8, from y = 10 to 30: one spot each, each on its own side
+    beside = sorted(q[0] for q in spots if 12 < q[1] < 30 and q[0] < 3)
+    assert beside == pytest.approx([-1.0, 1.8]), spots              # each 1 ft out from its own wall

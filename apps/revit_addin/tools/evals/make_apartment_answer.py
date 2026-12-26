@@ -52,6 +52,13 @@ BUILDINGS = {
     # the checker reads each apartment's use (Other) from its Function and holds the rows on it until the architect
     # confirms; the pane renders draw "Confirm the readings" on such a result's page (render 16u)
     "four_unit_use_read": (REQUEST, ANSWERS / "four_unit_use_read_check_answer.json"),
+    # the twelve-unit building's request with a spot grade beside each wall, as finished spot grades and as plain Spot
+    # grades (GOD-241): the pane renders draw the grade line
+    # under Details word for word as the checker says it for each (render 40g)
+    "twelve_unit_finished_spots": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
+                                   ANSWERS / "twelve_unit_apartment_finished_spots_check_answer.json"),
+    "twelve_unit_plain_spots": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
+                                ANSWERS / "twelve_unit_apartment_plain_spots_check_answer.json"),
     # the four-unit building's request with its "no ramps" tick held back by the add-in (has_none_held), and with the
     # claim sent twice, which the measuring refuses: the ramp rows say the statement isn't used and why (GOD-223;
     # renders 16h, 16i)
@@ -103,6 +110,48 @@ def _unstated(request: dict) -> dict:
     return {**request, "interior": interior}
 
 
+def _spots(source: str):
+    """The change giving the request's grade as spot grades the zoning grade plane reads in full: one 1 ft out from the
+    middle of each wall of the building's footprint (the union of its level faces' outlines in plan), at the lowest
+    wall's foot, from `source` (finished_spots or spot), facts.grade_from with it (as SiteReader sends them). None
+    beyond the corners: Ithaca's grade plane counts a spot more than 2 ft from every wall as off the walls."""
+    def change(request: dict) -> dict:
+        from shapely.geometry import LineString, Point, Polygon
+        from shapely.ops import unary_union
+        faces = [f.get("points") or [] for b in request["site"]["buildings"] for f in b.get("faces") or []]
+        pts = [p for f in faces for p in f]
+        if not pts:
+            raise CheckerFailed("the request has no building faces to place spot grades round")
+        z = min(p[2] for p in pts)
+        flat = [Polygon([(p[0], p[1]) for p in f]) for f in faces
+                if len(f) >= 3 and max(p[2] for p in f) - min(p[2] for p in f) < 1e-6]
+        plan = unary_union([g.buffer(0.01) for g in flat if g.is_valid and g.area > 0]).buffer(-0.01)
+        if plan.is_empty:
+            raise CheckerFailed("the request has no level faces to outline the building by in plan")
+        from shapely.geometry.polygon import orient
+        # counter-clockwise, so each wall's first normal points out of the building (round 4: a wing thinner than 1 ft)
+        ring = orient(max(getattr(plan, "geoms", [plan]), key=lambda g: g.area), 1.0).exterior
+        spots = []
+        for a, c in zip(ring.coords, ring.coords[1:]):
+            wall = LineString([a, c])
+            if wall.length <= 1:
+                continue
+            mid = wall.interpolate(0.5, normalized=True)
+            dx, dy = (c[1] - a[1]) / wall.length, -(c[0] - a[0]) / wall.length       # outward (the ring's turn)
+            # the side outside the building, nearer in where a notch narrower than 2 ft leaves no room 1 ft out
+            out = next((q for d in (1.0, 0.5, 0.25, 0.1) for q in (Point(mid.x + d * dx, mid.y + d * dy),
+                                                                    Point(mid.x - d * dx, mid.y - d * dy))
+                        if not plan.buffer(1e-6).contains(q)), None)
+            if out is None:
+                raise CheckerFailed(f"no ground beside the wall at ({mid.x:g}, {mid.y:g}) to place a spot grade on")
+            spots.append([out.x, out.y, z])
+        if not spots:
+            raise CheckerFailed("the building's outline has no wall longer than 1 ft to place spot grades beside")
+        return {**request, "site": {**request["site"], "grade": {"source": source, "points": spots}},
+                "facts": {**request.get("facts", {}), "grade_from": source}}
+    return change
+
+
 # the "no ramps" tick the pane renders draw not used (GOD-223), in the add-in's words for a tick it holds back
 RAMP_HELD_WHY = 'generic model "Ramp Box" may be a stair, ramp or ladder (mark it Gordium: Not a stair if it isn\'t one)'
 RAMP_CLAIM = {"kind": "ramp", "source": "ticked by the architect (Gordium: This house has no ramps: Yes, on Project "
@@ -125,7 +174,8 @@ def _ramp_refused(request: dict) -> dict:
 
 # a building whose request is a changed copy of another's, by its name: the change
 CHANGES = {"four_unit_use_conflict": _use_conflict, "four_unit_use_read": _use_read, "twelve_unit_unstated": _unstated,
-           "four_unit_ramp_held": _ramp_held, "four_unit_ramp_refused": _ramp_refused}
+           "four_unit_ramp_held": _ramp_held, "four_unit_ramp_refused": _ramp_refused,
+           "twelve_unit_finished_spots": _spots("finished_spots"), "twelve_unit_plain_spots": _spots("spot")}
 
 
 class CheckerFailed(RuntimeError):
