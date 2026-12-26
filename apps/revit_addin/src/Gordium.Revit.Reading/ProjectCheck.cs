@@ -237,7 +237,7 @@ public static class BuildingFacts
                 // where-provided feature's on the rows it reads, code_scope.ANSWER_UNREAD)
                 b[key] = v.Integer is { } n ? JsonValue.Create(n) : JsonValue.Create(v.Text ?? "not Yes or No");
                 notRead.Add(mark);
-                missing.Add($"{mark.Name} holds a value that isn't Yes or No: tick Yes or No, or leave it blank{Where}.");
+                missing.Add($"{mark.Quoted} holds a value that isn't Yes or No: tick Yes or No, or leave it blank{Where}.");
             }
         }
         if (Marks.Count(Get(Marks.StoriesAboveGradePlane)) is { } stories)
@@ -245,7 +245,7 @@ public static class BuildingFacts
             // 0 is a count (GOD-7, Ben 2026-12-07: no story's floor above grade plane by R202), never a reason to stop
             if (stories < 0)
             {
-                missing.Add($"{Marks.StoriesAboveGradePlane.Name} is {stories.ToString(CultureInfo.InvariantCulture)}: type " +
+                missing.Add($"{Marks.StoriesAboveGradePlane.Quoted} is {stories.ToString(CultureInfo.InvariantCulture)}: type " +
                             $"the stories above grade plane, 0 or more, or leave it blank{Where}.");
                 notRead.Add(Marks.StoriesAboveGradePlane);
             }
@@ -259,7 +259,7 @@ public static class BuildingFacts
             {
                 b["occupancy_groups"] = groups;
                 notRead.Add(Marks.OccupancyGroups);
-                missing.Add($"{Marks.OccupancyGroups.Name} is \"{groups}\": type the Building Code's groups separated by " +
+                missing.Add($"{Marks.OccupancyGroups.Quoted} is \"{groups}\": type the Building Code's groups separated by " +
                             $"commas ({OccupancyGroupWords.Listed}), or leave it blank{Where}.");
             }
         }
@@ -273,7 +273,7 @@ public static class BuildingFacts
             {
                 b["previous_occupancy_groups"] = before;
                 notRead.Add(Marks.PreviousOccupancyGroups);
-                missing.Add($"{Marks.PreviousOccupancyGroups.Name} is \"{before}\": type the Building Code's groups separated " +
+                missing.Add($"{Marks.PreviousOccupancyGroups.Quoted} is \"{before}\": type the Building Code's groups separated " +
                             $"by commas ({OccupancyGroupWords.Listed}), or leave it blank{Where}.");
             }
         }
@@ -290,7 +290,7 @@ public static class BuildingFacts
             {
                 b["r2_sleeping_units"] = units;
                 notRead.Add(Marks.R2SleepingUnits);
-                missing.Add($"{Marks.R2SleepingUnits.Name} is \"{units}\": type one of {R2UnitWords.Table.Listed}, or leave it blank{Where}.");
+                missing.Add($"{Marks.R2SleepingUnits.Quoted} is \"{units}\": type one of {R2UnitWords.Table.Listed}, or leave it blank{Where}.");
             }
         }
         // new building or work on an existing building (the Existing Building Code), and its method: another word asked
@@ -303,7 +303,7 @@ public static class BuildingFacts
             {
                 b["existing_building_work"] = work;
                 notRead.Add(Marks.ProjectWork);
-                missing.Add($"{Marks.ProjectWork.Name} is \"{work}\": type one of {ProjectWorkWords.Table.Listed}, or leave it blank{Where}.");
+                missing.Add($"{Marks.ProjectWork.Quoted} is \"{work}\": type one of {ProjectWorkWords.Table.Listed}, or leave it blank{Where}.");
             }
         }
         if (Marks.Text(Get(Marks.AlterationLevel)) is { } level)
@@ -314,7 +314,7 @@ public static class BuildingFacts
             {
                 b["alteration_level"] = level;
                 notRead.Add(Marks.AlterationLevel);
-                missing.Add($"{Marks.AlterationLevel.Name} is \"{level}\": type one of {AlterationLevelWords.Table.Listed}, or leave it blank{Where}.");
+                missing.Add($"{Marks.AlterationLevel.Quoted} is \"{level}\": type one of {AlterationLevelWords.Table.Listed}, or leave it blank{Where}.");
             }
         }
         if (Marks.Text(Get(Marks.ExistingBuildingMethod)) is { } method)
@@ -325,7 +325,7 @@ public static class BuildingFacts
             {
                 b["existing_building_method"] = method;
                 notRead.Add(Marks.ExistingBuildingMethod);
-                missing.Add($"{Marks.ExistingBuildingMethod.Name} is \"{method}\": type one of {ExistingMethodWords.Table.Listed}, or leave it blank{Where}.");
+                missing.Add($"{Marks.ExistingBuildingMethod.Quoted} is \"{method}\": type one of {ExistingMethodWords.Table.Listed}, or leave it blank{Where}.");
             }
         }
         if (Marks.Text(Get(Marks.SprinklerSystem)) is { } system)
@@ -336,7 +336,7 @@ public static class BuildingFacts
             {
                 b["sprinkler_system"] = system;
                 notRead.Add(Marks.SprinklerSystem);
-                missing.Add($"{Marks.SprinklerSystem.Name} is \"{system}\": type one of {SprinklerWords.Table.Listed}, or " +
+                missing.Add($"{Marks.SprinklerSystem.Quoted} is \"{system}\": type one of {SprinklerWords.Table.Listed}, or " +
                             $"leave it blank{Where}.");
             }
         }
@@ -351,7 +351,7 @@ public static class BuildingFacts
             {
                 b["smokeproof_enclosures"] = smokeproof;
                 notRead.Add(Marks.SmokeproofEnclosures);
-                missing.Add($"{Marks.SmokeproofEnclosures.Name} is \"{smokeproof}\": type one of {SmokeproofWords.Table.Listed}, or " +
+                missing.Add($"{Marks.SmokeproofEnclosures.Quoted} is \"{smokeproof}\": type one of {SmokeproofWords.Table.Listed}, or " +
                             $"leave it blank{Where}.");
             }
         }
@@ -363,7 +363,7 @@ public static class BuildingFacts
             {
                 b["standpipe_system"] = standpipes;
                 notRead.Add(Marks.StandpipeSystem);
-                missing.Add($"{Marks.StandpipeSystem.Name} is \"{standpipes}\": type one of {StandpipeWords.Table.Listed}, or " +
+                missing.Add($"{Marks.StandpipeSystem.Quoted} is \"{standpipes}\": type one of {StandpipeWords.Table.Listed}, or " +
                             $"leave it blank{Where}.");
             }
         }
@@ -375,7 +375,7 @@ public static class BuildingFacts
             {
                 b["construction_type"] = type;
                 notRead.Add(Marks.ConstructionType);
-                missing.Add($"{Marks.ConstructionType.Name} is \"{type}\": type one of {ConstructionTypeWords.Table.Listed}, or " +
+                missing.Add($"{Marks.ConstructionType.Quoted} is \"{type}\": type one of {ConstructionTypeWords.Table.Listed}, or " +
                             $"leave it blank{Where}.");
             }
         }
@@ -412,7 +412,7 @@ public static class ProjectFacts
     private const string Where = " on Project Information (Manage > Project Information)";
 
     /// <summary>The street edge not set, as the panel lists it.</summary>
-    public static readonly string StreetNotSet = $"{Marks.StreetEdge.Name}: click the lot edge along the street when Check " +
+    public static readonly string StreetNotSet = $"{Marks.StreetEdge.Quoted}: click the lot edge along the street when Check " +
                                                  "asks (in a plan or site view; with no property line drawn, draw it first).";
 
     /// <summary>What the check waits for while zoning is off (<see cref="ZoningSwitch"/>) and the address holds no state
@@ -422,7 +422,7 @@ public static class ProjectFacts
 
     /// <summary>No address (neither Gordium: Address nor Revit's Project Address): what the check waits for (Ben,
     /// 2026-12-08: it decides which codes apply, and Gordium never assumes a place).</summary>
-    public static readonly string AddressNeeded = $"{Marks.Address.Name}: needed to know which codes apply. Type the " +
+    public static readonly string AddressNeeded = $"{Marks.Address.Quoted}: needed to know which codes apply. Type the " +
                                                   "project's address, with its town, state and ZIP code, in Project details.";
 
     /// <summary>Revit's own Project Address placeholder: no address given.</summary>
@@ -506,18 +506,18 @@ public static class ProjectFacts
             // the place not known yet: the district isn't asked (it may have none); the worker asks for it where needed
         }
         else
-            missing.Add($"{Marks.Zone.Name}: type the lot's zoning district as the City's zoning map writes it (R-1b, R-2a...){Where}.");
+            missing.Add($"{Marks.Zone.Quoted}: type the lot's zoning district as the City's zoning map writes it (R-1b, R-2a...){Where}.");
         if (Marks.Text(Get(Marks.Use)) is { } use)
             facts["use"] = use;
         else
-            missing.Add($"{Marks.Use.Name}: type what the building is used for, in Gordium's word (one_family_detached...){Where}.");
+            missing.Add($"{Marks.Use.Quoted}: type what the building is used for, in Gordium's word (one_family_detached...){Where}.");
         // the lot's own facts (surveyed or traced, the street edge) are zoning's alone (yards, lot width): a place with no
         // zoning rulebook neither asks nor lists them (the live eval of Buffalo's 288 Linwood said "Checked without 2
         // facts: Lot surveyed, Street edge" over a check that measures no lot)
         if (Marks.YesNo(Get(Marks.LotSurveyed)) is { } surveyed && ZoningSwitch.On)   // zoning off: zoning's alone, not sent
             facts["lot_surveyed"] = surveyed;
         else if (zoning)
-            missing.Add($"{Marks.LotSurveyed.Name}: tick Yes if the property line is drawn from a survey, No if from the tax map{Where}.");
+            missing.Add($"{Marks.LotSurveyed.Quoted}: tick Yes if the property line is drawn from a survey, No if from the tax map{Where}.");
         if (Marks.YesNo(Get(Marks.CornerLot)) is { } corner && ZoningSwitch.On)
             facts["corner_lot"] = corner;
         var ground = Marks.Text(Get(Marks.GroundFrom));
@@ -525,7 +525,7 @@ public static class ProjectFacts
         {
             var word = Marks.GroundWords.FirstOrDefault(w => string.Equals(w.Word, ground, StringComparison.OrdinalIgnoreCase));
             if (word.Word is null)
-                missing.Add($"{Marks.GroundFrom.Name} is \"{ground}\": type one of " +
+                missing.Add($"{Marks.GroundFrom.Quoted} is \"{ground}\": type one of " +
                             string.Join(" or ", Marks.GroundWords.Select(w => w.Word)) + $", or leave it blank{Where}.");
             else
             {
@@ -542,7 +542,7 @@ public static class ProjectFacts
         if (Marks.Count(Get(Marks.Stories)) is { } stories)
         {
             if (stories < 1)
-                missing.Add($"{Marks.Stories.Name} is {stories.ToString(CultureInfo.InvariantCulture)}: type the number " +
+                missing.Add($"{Marks.Stories.Quoted} is {stories.ToString(CultureInfo.InvariantCulture)}: type the number " +
                             $"of stories, 1 or more, or leave it blank{Where}.");
             else
                 facts["stories"] = stories;
@@ -555,7 +555,7 @@ public static class ProjectFacts
             if (Marks.Count(Get(mark)) is { } n)
             {
                 if (n < least)
-                    missing.Add($"{mark.Name} is {n.ToString(CultureInfo.InvariantCulture)}: type {least} or more, or leave it blank{Where}.");
+                    missing.Add($"{mark.Quoted} is {n.ToString(CultureInfo.InvariantCulture)}: type {least} or more, or leave it blank{Where}.");
                 else
                     facts[key] = n;
             }
@@ -568,7 +568,7 @@ public static class ProjectFacts
         // zoning off (GOD-109): a fact no code book in use reads is neither sent nor said to be missing (kept in the model)
         var inUse = ZoningSwitch.LotFactsInUse(known?.FactsRead, ticked ?? known?.Books);
         foreach (var (mark, problem) in HouseFacts(model, facts, inUse))
-            missing.Add($"{mark.Name} {problem}{Where}.");
+            missing.Add($"{mark.Quoted} {problem}{Where}.");
         IReadOnlyList<KeptEdge>? edges = null;
         var street = Marks.Text(Get(Marks.StreetEdge));
         if (street is null)
@@ -577,7 +577,7 @@ public static class ProjectFacts
                 missing.Add(StreetNotSet);
         }
         else if ((edges = StreetEdges.Parse(street)) is null && zoning)
-            missing.Add($"{Marks.StreetEdge.Name} holds \"{street}\", which isn't an edge Gordium wrote: clear it, then " +
+            missing.Add($"{Marks.StreetEdge.Quoted} holds \"{street}\", which isn't an edge Gordium wrote: clear it, then " +
                         "click the lot edge along the street when Check asks.");
         return new ProjectFactsRead(facts, ZoningSwitch.On ? edges : null, missing) { Zoning = zoning, LotFactsInUse = inUse };   // zoning off: no street edge sent
     }
@@ -664,7 +664,7 @@ public static class ProjectFacts
         ArgumentNullException.ThrowIfNull(mark);
         ArgumentNullException.ThrowIfNull(set);
         if (!set())
-            throw new InvalidOperationException($"Revit didn't set {mark.Name} to {value}: nothing was checked");
+            throw new InvalidOperationException($"Revit didn't set {mark.Quoted} to {value}: nothing was checked");
     }
 
     /// <summary>A mark's value in a request file (check_project_request.json's "marks"), as Revit's Parameter.Set
@@ -687,7 +687,7 @@ public static class ProjectFacts
                 return (null, text);
             default:
                 throw new InvalidOperationException(
-                    $"{mark.Name} is a {mark.Kind switch { MarkValueKind.YesNo => "Yes/No mark: give true or false", MarkValueKind.Text => "text mark: give text", MarkValueKind.Integer => "whole-number mark: give a whole number", _ => "length mark, which a request can't set" }}, " +
+                    $"{mark.Quoted} is a {mark.Kind switch { MarkValueKind.YesNo => "Yes/No mark: give true or false", MarkValueKind.Text => "text mark: give text", MarkValueKind.Integer => "whole-number mark: give a whole number", _ => "length mark, which a request can't set" }}, " +
                     $"not {value?.ToJsonString() ?? "null"}: nothing was checked");
         }
     }
@@ -795,11 +795,11 @@ public static class StreetEdges
     public const string PickPrompt = "Click the lot edge along the street (Esc to skip)";
 
     /// <summary>The words listed in the panel when the street edge is needed but the active view can't show it.</summary>
-    public static readonly string OpenAPlan = $"{Marks.StreetEdge.Name}: open a site plan (or a floor plan) that shows the " +
+    public static readonly string OpenAPlan = $"{Marks.StreetEdge.Quoted}: open a site plan (or a floor plan) that shows the " +
                                               $"property line, then {CheckWords.RunAgain}{CheckWords.AtTop}: it asks you to click the lot edge along the street.";
 
     /// <summary>The same, said where Pick on plan was pressed in the Setup form: the next step is that button again.</summary>
-    public static readonly string OpenAPlanFromSetup = $"{Marks.StreetEdge.Name}: open a site plan (or a floor plan) that " +
+    public static readonly string OpenAPlanFromSetup = $"{Marks.StreetEdge.Quoted}: open a site plan (or a floor plan) that " +
                                                        "shows the property line, then press Pick on plan again.";
 
     /// <summary>The title of the street edge pick's own dialogs (its confirmation, a click refused), wherever it was
@@ -819,7 +819,7 @@ public static class StreetEdges
         ArgumentNullException.ThrowIfNull(read);
         if (!needed || !ZoningSwitch.On)                  // zoning off (GOD-109): the street edge is zoning's alone, never asked
             return StreetAsk.NotNeeded;
-        if (read.Missing.Any(m => !m.StartsWith(Marks.StreetEdge.Name, StringComparison.Ordinal)))
+        if (read.Missing.Any(m => !m.StartsWith(Marks.StreetEdge.Quoted, StringComparison.Ordinal)))
             return StreetAsk.OtherFactsFirst;
         if (!active)
             return StreetAsk.NotActive;
@@ -827,19 +827,19 @@ public static class StreetEdges
     }
 
     /// <summary>What the panel lists for the street edge when the project checked wasn't the active one.</summary>
-    public static readonly string SwitchToIt = $"{Marks.StreetEdge.Name}: this project wasn't the active one when " +
+    public static readonly string SwitchToIt = $"{Marks.StreetEdge.Quoted}: this project wasn't the active one when " +
         "Gordium asked for its street edge (a click would have landed in another project): switch to it, open a site " +
         $"plan that shows the property line, and {CheckWords.RunAgain}{CheckWords.AtTop}.";
 
     // ---- the same refusals said where Pick on plan was pressed in the Setup form: the next step is that button ------
 
     /// <summary><see cref="SwitchToIt"/> from the Setup form's Pick on plan.</summary>
-    public static readonly string SwitchToItFromSetup = $"{Marks.StreetEdge.Name}: this project isn't the active one (a " +
+    public static readonly string SwitchToItFromSetup = $"{Marks.StreetEdge.Quoted}: this project isn't the active one (a " +
         "click would land in another project): switch to it, open a site plan that shows the property line, and press " +
         "Pick on plan again.";
 
     /// <summary>The project has no property line to pick, from the Setup form's Pick on plan.</summary>
-    public static readonly string NoPropertyLineFromSetup = $"{Marks.StreetEdge.Name}: this project has no property line " +
+    public static readonly string NoPropertyLineFromSetup = $"{Marks.StreetEdge.Quoted}: this project has no property line " +
         "to pick: draw it (Massing & Site > Property Line), then press Pick on plan again.";
 
     /// <summary>Esc pressed before any edge was kept, from the Setup form's Pick on plan.</summary>
@@ -1005,13 +1005,13 @@ public static class StreetEdges
                 matches++;
             }
             // what will happen is said: the button asks for the edge again at once; a request file has no pick
-            const string again = " Check asks you to click the lot edge along the street again (from a request " +
-                                 "file: give the Gordium: Street edge mark again); nothing is checked until then.";
+            var again = " Check asks you to click the lot edge along the street again (from a request " +
+                        $"file: give the {Marks.StreetEdge.Quoted} mark again); nothing is checked until then.";
             if (matches > 1)
-                return new(null, $"{Marks.StreetEdge.Name}: the street edge kept matches more than one lot edge (two share its " +
+                return new(null, $"{Marks.StreetEdge.Quoted}: the street edge kept matches more than one lot edge (two share its " +
                                  "ends, an arc and its chord: it was kept before Gordium noted which)." + again, StreetRefusal.Ambiguous);
             if (found is null)
-                return new(null, $"{Marks.StreetEdge.Name}: the street edge picked is no longer an edge of the lot (the " +
+                return new(null, $"{Marks.StreetEdge.Quoted}: the street edge picked is no longer an edge of the lot (the " +
                                  "property line was changed)." + again, StreetRefusal.NoLongerAnEdge);
             line.Add(found);
             words.Add(Words(foundPts!, foundCurved));

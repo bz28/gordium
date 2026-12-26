@@ -612,6 +612,9 @@ public sealed class CheckProjectCommand : IExternalCommand
         log["read_s"] = seconds;
         log["missing"] = prepared.Missing;
         log["not_stated"] = prepared.NotStated.Select(m => m.Name).ToList();
+        // each opening whose ground outside wasn't read, with why (GOD-262: a stair door's refusal was said nowhere)
+        if (prepared.Inside is { } inside)
+            log["ground_not_read"] = InteriorReader.GroundsNotRead(inside);
         // in Revit's internal coordinates, as the Street edge mark keeps them (the request's site is in shared ones)
         log["lot_edges_internal"] = outside.LotLines.Where(l => l.IsPropertyLine).Select(l => new Dictionary<string, object?>
         {
@@ -861,7 +864,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         using var t = new Transaction(doc, ResultRows.StreetTransaction);
         t.Start();
         var p = doc.ProjectInformation.get_Parameter(Marks.StreetEdge.Guid)
-                ?? throw new InvalidOperationException($"{Marks.StreetEdge.Name} isn't on Project Information");
+                ?? throw new InvalidOperationException($"{Marks.StreetEdge.Quoted} isn't on Project Information");
         // Set's false throws naming the mark (the transaction then rolls back) and nothing is logged as kept
         StreetEdges.Keep(kept, p.Set, log);
         t.Commit();

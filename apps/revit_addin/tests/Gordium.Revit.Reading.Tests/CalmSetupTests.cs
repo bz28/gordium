@@ -60,9 +60,9 @@ public sealed class CalmSetupTests
         static RevitModel With(int n) => new() { Document = "b.rvt", ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = new(true, n) } };
         var zero = BuildingFacts.Read(With(0));
         Assert.Equal(0, zero.Building!["stories_above_grade_plane"]!.GetValue<int>());
-        Assert.DoesNotContain(zero.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(zero.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Quoted, StringComparison.Ordinal));
         var negative = BuildingFacts.Read(With(-1));
-        Assert.Contains(negative.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name + " is -1: type the stories above grade plane, 0 or more", StringComparison.Ordinal));
+        Assert.Contains(negative.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Quoted + " is -1: type the stories above grade plane, 0 or more", StringComparison.Ordinal));
     }
 
     /// <summary>The coordinator's final pass (2026-12-08): blank must never read as 0 stories. Revit gives a whole-number
@@ -77,7 +77,7 @@ public sealed class CalmSetupTests
         var blank = With(new MarkValue(false, 0));          // as RevitMarks reads a never-set Integer parameter
         var read = BuildingFacts.Read(blank);
         Assert.False(read.Building?.ContainsKey("stories_above_grade_plane") ?? false);
-        Assert.DoesNotContain(read.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(read.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Quoted, StringComparison.Ordinal));
         var box = SetupScreen.Build(blank, [], null).Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
         Assert.Null(box.Current);
         Assert.False(box.IsSet);

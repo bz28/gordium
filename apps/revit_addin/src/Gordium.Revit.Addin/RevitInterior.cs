@@ -85,6 +85,7 @@ internal static class RevitInterior
         using (FacesKept.Open(Hits("inside.cache.faces")))
         using (BandPiecesKept.Open(Hits("inside.cache.band_pieces")))
         using (NearKept.Open(Hits("inside.cache.near")))
+        using (BodilessKept.Open(Hits("inside.cache.bodiless")))
         using (ModelKept.Open())
         using (IndexKept.Open())
         {
@@ -1802,7 +1803,8 @@ internal static class RevitInterior
             var hits = Collect(doc, Padded(solid, 1.0), new ElementIntersectsSolidFilter(solid))
                 .Where(e => e.Id != room.Id)
                 .Select(e => new NearbyElement(e.UniqueId, Category(e), e.Name, (e as FamilyInstance)?.Host?.UniqueId,
-                                               PhaseDemolished: Id(e.DemolishedPhaseId), DesignOption: Id(e.DesignOption?.Id)))
+                                               PhaseDemolished: Id(e.DemolishedPhaseId), DesignOption: Id(e.DesignOption?.Id))
+                             { GradeMarker = GradeMarkers.Is(e) })
                 .ToList();
             ReadSteps.Count("inside.room.inside_hits", hits.Count);
             ReadSteps.Max("inside.room.inside_hits_per_room", hits.Count);
@@ -2058,6 +2060,7 @@ internal static class RevitInterior
                     {
                         // any element divided into parts (a structural foundation's slab too: the foot's landing PR)
                         HasParts = PartUtils.HasAssociatedParts(doc, e.Id),
+                        GradeMarker = GradeMarkers.Is(e),
                     };
                 });
                 if (band is not null)
@@ -2086,6 +2089,10 @@ internal static class RevitInterior
     private static readonly ReadMemo<GeometryKey, NearbyElement> NearKept = new();
 
     private static readonly ReadMemo<long, BuiltInCategory?> ModelKept = new();
+
+    /// <summary>Whether each element has no body (<see cref="Bodiless"/>), by element id, worked out once for every
+    /// opening it is near while <see cref="Read"/>'s scope is open (review: a wall or Toposolid near many openings).</summary>
+    private static readonly ReadMemo<long, bool> BodilessKept = new();
 
     /// <summary>The model's element boxes (<see cref="BoxIndex"/>), listed once while <see cref="Read"/>'s scope is open.</summary>
     private static readonly ReadMemo<int, BoxIndex> IndexKept = new();
@@ -2703,6 +2710,7 @@ internal static class RevitInterior
             var reach = ReadReuse.OpeningReach(Box3.Turned(P(b.Min), P(b.Max), b.Transform is { } bt ? T(bt) : Reading.Transform3.Identity));
             var outline = new Outline(new XYZ(reach.Min.X, reach.Min.Y, reach.Min.Z), new XYZ(reach.Max.X, reach.Max.Y, reach.Max.Z));
             var list = new List<NearbyElement>();
+            var host = fi.Host?.Id;
             foreach (var e in Collect(doc, outline))
             {
                 // a linked model and a 3D CAD import are kept whatever their category says (whether Revit Links is a
@@ -2712,13 +2720,49 @@ internal static class RevitInterior
                     continue;
                 var category = e.Category is { } c ? c.BuiltInCategory.ToString() : e is RevitLinkInstance ? "OST_RvtLinks" : "OST_ImportObjectStyles";
                 list.Add(new NearbyElement(e.UniqueId, category, e.Name, (e as FamilyInstance)?.Host?.UniqueId,
-                                           Box: BoxOf(e), PhaseDemolished: Id(e.DemolishedPhaseId), DesignOption: Id(e.DesignOption?.Id)));
+                                           Box: BoxOf(e), PhaseDemolished: Id(e.DemolishedPhaseId), DesignOption: Id(e.DesignOption?.Id))
+                         {
+                             GradeMarker = GradeMarkers.Is(e),
+                             // the opening and its own wall are never looked at for it (GroundReader): no geometry read
+                             Bodiless = !kept && e.Id != fi.Id && e.Id != host && BodilessKept.Get(e.Id.Value, () => Bodiless(e)),
+                         });
             }
             return list;
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.ArgumentException)
         {
             return null;
+        }
+    }
+
+    /// <summary>Whether <paramref name="e"/> has no body at all (<see cref="NearbyElement.Bodiless"/>, GOD-262): a model
+    /// line (any <c>CurveElement</c>), or anything whose geometry at Fine, Medium and Coarse alike is curves and points
+    /// alone, never a solid with volume or faces or a mesh, a family's geometry included. Its geometry not given, empty
+    /// (a family's solids shown only at another detail level: geometry not got, never shown to be none) or not read is
+    /// a body: never taken for none (review: empty geometry read as bodiless could hide a real object).</summary>
+    private static bool Bodiless(Element e)
+    {
+        if (e is CurveElement)
+            return true;
+        static bool Body(GeometryElement g) => g.Any(o => o switch
+        {
+            Solid s => s.Volume > 0 || s.Faces.Size > 0,
+            Mesh => true,
+            GeometryInstance gi => gi.GetSymbolGeometry() is not { } inner || !inner.Any() || Body(inner),
+            Curve or Autodesk.Revit.DB.Point or PolyLine => false,
+            _ => true,
+        });
+        static bool OnlyCurves(GeometryElement? g) => g is not null && g.Any() && !Body(g);
+        try
+        {
+            // a family's solids may be shown at one detail level alone: a body at any of the three is a body (review)
+            return new[] { ViewDetailLevel.Fine, ViewDetailLevel.Medium, ViewDetailLevel.Coarse }
+                .All(level => OnlyCurves(e.get_Geometry(new Options { DetailLevel = level, IncludeNonVisibleObjects = false })));
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.ArgumentException
+                                       or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            return false;
         }
     }
 

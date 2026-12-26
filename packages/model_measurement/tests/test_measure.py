@@ -2668,3 +2668,40 @@ def test_a_round_part_beside_another_with_walls_holds():
     walls = [LineString([a, b]) for a, b in zip(box_.exterior.coords, box_.exterior.coords[1:])]
     assert "on the building's east side" in _short_stretches(MultiPolygon([box_, tower]), walls)
     assert _short_stretches(MultiPolygon([box_, post]), walls) is None          # a post 6 in across: no wall at all
+
+
+@pytest.mark.parametrize("ground", [
+    {"ground_is_flat": None, "grade_elevation": None},                       # no ground given
+    {"ground_is_flat": None, "grade_elevation": None, "grade_is": "existing", "grade_from": "spot"},  # existing ground
+    {},                                                                      # flat ground given: the drawing still bounds it
+])
+def test_a_geometry_error_never_lets_a_typed_story_count_stand(monkeypatch, ground):
+    """A typed story count stands only within what the drawing allows and once the ground is known (_stories_whole:
+    missing on no grade before it reads the count; ground_not_finished replaces it). A geometry error shows neither,
+    so the count keeps the geometry error's review, never the bare typed value a zoning story limit would pass on (it
+    did: the guard put every stated fact back, stories too, a ground bypass). Facts the drawing doesn't bound still stand."""
+    import shapely
+
+    from model_measurement.places.ithaca_city import measure as m
+
+    def broken(building):
+        raise shapely.errors.GEOSException("TopologyException: side location conflict at 1 2")
+    monkeypatch.setattr(m, "_projection_now", broken)
+    facts = {**FACTS, **ground, "stories": 2, "dwelling_units": 1}
+    facts = {k: v for k, v in facts.items() if v is not None}
+    got = measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house")), facts)
+    assert got["stories"]["value"] is None
+    assert got["stories"]["geometry_error"] and "geometry couldn't be worked out" in got["stories"]["reason"]
+    assert got["dwelling_units"]["value"] == 1           # a stated fact no drawing bounds still stands
+    # the ADU's story count is measured, never a stated fact the guard puts back (no host sends one), so it too waits
+    adu = measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house"), box(5, 75, 20, 90, 0, 12, id="adu")),
+                  {**facts, "accessory_dwelling_unit": True, "adu_detached": True, "adu_building": "adu"})
+    assert adu["adu_stories"]["value"] is None and adu["adu_stories"]["geometry_error"]
+    assert "adu_stories" not in m.STATED
+    # independently of DRAWING_BOUND: every stated fact that is a story count or a height is drawing-bound, so one
+    # added to STATED later can't be put back by the guard without its review (review: the set read against itself)
+    assert {n for n in m.STATED if "stor" in n or "height" in n} <= m.DRAWING_BOUND
+    # without the geometry error, the typed count stands within what the drawing allows (the guard alone held it)
+    if not ground:
+        monkeypatch.undo()
+        assert measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house")), facts)["stories"]["value"] == 2

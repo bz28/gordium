@@ -27,7 +27,7 @@ public sealed class StairsFoundTests
         Assert.Equal(ticked.Interior["stairs"]!.ToJsonString(), found.ToJsonString());
         Assert.Equal(1, read.StairsFound);
         var why = Assert.Single(read.StairsNotRead);
-        Assert.StartsWith("Gordium: These are all the stairs is not set on Project Information", why, StringComparison.Ordinal);
+        Assert.StartsWith("\"Gordium: These are all the stairs\" is not set on Project Information", why, StringComparison.Ordinal);
         Assert.Equal(why, Assert.Single(read.Interior["stairs_not_complete"]!.AsArray())!.GetValue<string>());
         // guards stay on their own tick and the stairs read as all (a railing along a stair found may be one)
         Assert.Null(read.Interior["guards"]);

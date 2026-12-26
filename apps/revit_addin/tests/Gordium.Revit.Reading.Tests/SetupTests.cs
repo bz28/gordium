@@ -642,7 +642,7 @@ public sealed class SetupTests
             Assert.True(SpotGrades.ToposolidStated(screen, topo));
         }
         else
-            Assert.Contains("height and stories need review", state, StringComparison.Ordinal);
+            Assert.Contains(SpotGrades.Waits, state, StringComparison.Ordinal);
         Assert.Equal(finished == false, state.Contains("the existing ground", StringComparison.Ordinal));
         // round 3: the marks' help names each button and choice whole, in quotes, as the form shows it
         // in typographic quotes: a mark's help quotes the law alone in straight ones (HouseFactFieldsTests)
@@ -692,11 +692,11 @@ public sealed class SetupTests
         Assert.DoesNotContain(Marks.GroundFrom.Name, s.Needed);
         var read = ProjectFacts.Read(model);
         Assert.Equal("spot", read.Facts["grade_from"]!.GetValue<string>());
-        Assert.DoesNotContain(read.Missing, w => w.StartsWith(Marks.GroundFrom.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(read.Missing, w => w.StartsWith(Marks.GroundFrom.Quoted, StringComparison.Ordinal));
         // a word the check doesn't read: a problem in the form and missing in the check, both
         project[Marks.GroundFrom.Guid] = new(true, Text: "Toposolid");
         Assert.NotNull(Screen(Model(project)).Fields.Single(f => f.Mark == Marks.GroundFrom).Problem);
-        Assert.Contains(ProjectFacts.Read(Model(project)).Missing, w => w.StartsWith(Marks.GroundFrom.Name, StringComparison.Ordinal));
+        Assert.Contains(ProjectFacts.Read(Model(project)).Missing, w => w.StartsWith(Marks.GroundFrom.Quoted, StringComparison.Ordinal));
         Assert.Equal([Marks.Zone, Marks.Use], SetupFacts.ReadExactly);
     }
 

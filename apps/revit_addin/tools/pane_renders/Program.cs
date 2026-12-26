@@ -3629,6 +3629,39 @@ internal static class Program
                     else
                         Console.WriteLine("twelve-unit: no result fails, so no detail of one is drawn");
                 }
+                // GOD-241: the grade line under Details, the checker's own words (view.header.grade) for each ground the
+                // twelve-unit's answers give: finished spot grades placed, plain spot grades (not stated as finished),
+                // and none placed (make_apartment_answer.py twelve_unit_finished_spots, twelve_unit_plain_spots)
+                foreach (var (gtag, file, says) in new[] {
+                             ("finished_spots", "twelve_unit_apartment_finished_spots_check_answer.json", "finished spot grades you placed (your statement of the finished ground)"),
+                             ("plain_spots", "twelve_unit_apartment_plain_spots_check_answer.json", "spot grades (not stated as finished)"),
+                             ("none", "twelve_unit_apartment_check_answer.json", "Grade: not set") })
+                {
+                    var gpath = Path.Combine(answers, file);
+                    if (!File.Exists(gpath))
+                    {
+                        var why = $"40g {gtag}: no answer {file} (make it: python apps/revit_addin/tools/evals/make_apartment_answer.py)";
+                        if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                            Check(false, why);
+                        else
+                            Console.WriteLine(why);
+                        continue;
+                    }
+                    var ganswer = Load(gpath);
+                    var grows = ResultRows.Build(ganswer, "New Construction", [], null);
+                    var sent = ganswer.Raw.GetProperty("view").GetProperty("header").GetProperty("grade").GetString();
+                    Step(make(theme, []), $"40g_details_grade_{gtag}_twelve_unit", 900, dark, p =>
+                    {
+                        p.Show("Twelve-unit apartment", new DateTime(2026, 12, 25, 9, 30, 0), grows, Labels(ganswer));
+                        p.Toggle(CalmPane.DetailsKey);
+                        ScrollToItem(p.View, i => i is DetailsTopItem);
+                        var line = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, ResultsView.GradeTag)).Select(TextOf).ToList();
+                        Check(line.Count == 1 && line[0] == sent && sent!.Contains(says, StringComparison.Ordinal),
+                              $"40g {gtag}: Details says the checker's grade line word for word (sent: {sent}; shown: {string.Join(" | ", line)})");
+                        Check(!line.Any(l => l.Contains("(finished)", StringComparison.Ordinal)) || gtag == "finished_spots",
+                              $"40g {gtag}: never \"(finished)\" for ground the measuring doesn't take as finished");
+                    });
+                }
                 // the first view (Topics since Ben's decision 4 of 2026-12-06), then the results by chapter (GOD-5 and GOD-6,
                 // the first view from 2026-12-01; retired from the switch where topics exist), the four-unit and twelve-unit
                 // buildings: a chapter open, a clause open, the code menu's pick of one set, stale, and the foot (the

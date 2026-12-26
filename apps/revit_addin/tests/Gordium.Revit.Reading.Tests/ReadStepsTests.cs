@@ -390,9 +390,15 @@ public sealed class ReadStepsTests
                         "                                       or Autodesk.Revit.Exceptions.ArgumentException)\n        {\n            return ([], true, 0);",
                         source[inBand..pieces]);
         // the scope: opened before the rooms, closed after the railings, before anything that changes the model
-        Assert.Equal(5, Count(source, "Kept.Open("));
+        // six memos: whether an element has no body (GOD-262) is a sixth, kept by element id in the same scope. It
+        // can't ride on FacesKept: FacesRead gives no faces and no failure both for lines and points alone and for no
+        // geometry at all (or an instance with empty geometry), and those must stay a body (a real object never taken for none, #743 review round 3)
+        Assert.Equal(6, Count(source, "Kept.Open("));
+        Assert.Equal(1, Count(source, "Bodiless(e)"));          // worked out only through its memo
+        Assert.Contains("BodilessKept.Get(e.Id.Value, () => Bodiless(e))", source);
         var open = source.IndexOf("using (FacesKept.Open(Hits(\"inside.cache.faces\")))\n        using (BandPiecesKept.Open(Hits(\"inside.cache.band_pieces\")))\n" +
-                                  "        using (NearKept.Open(Hits(\"inside.cache.near\")))\n        using (ModelKept.Open())\n        using (IndexKept.Open())\n        {",
+                                  "        using (NearKept.Open(Hits(\"inside.cache.near\")))\n        using (BodilessKept.Open(Hits(\"inside.cache.bodiless\")))\n" +
+                                  "        using (ModelKept.Open())\n        using (IndexKept.Open())\n        {",
                                   StringComparison.Ordinal);
         var rooms = source.IndexOf("using (ReadSteps.Step(\"inside.rooms\"))", StringComparison.Ordinal);
         var railings = source.IndexOf("ReadSteps.Time(\"inside.railings\", ", StringComparison.Ordinal);
