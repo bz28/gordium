@@ -166,6 +166,9 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
                     o["layer"]!.GetValue<string>().StartsWith("Gordium::Context", StringComparison.Ordinal) ? GordiumMark.Context : GordiumMark.None));
         }
         var n = 0;
+        var grounds = new List<GroundRecord>();   // the ground under each marker, which its height is read from (GOD-218)
+        foreach (var p in Data["spots"]!.AsArray())
+            grounds.Add(f.Pad($"ground_{grounds.Count + 1}", p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>()));
         foreach (var p in Data["spots"]!.AsArray())
             elements.Add(new RevitElement
             {
@@ -177,10 +180,19 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
         var open = Data["open_lots"]!.AsArray().Select(k => k!.GetValue<int>()).ToHashSet();
         var lots = Data["lots"]!.AsArray().Select((ring, k) => f.PropertyLine(
             "pl-" + Data["lot_ids"]![k]!.GetValue<string>(), Outline(ring!), k == 0 ? arcs : null, open.Contains(k))).ToList();
-        return new RevitModel
+        var model = new RevitModel
         {
             Document = Name + ".rvt", Version = "fake", DisplayUnits = Data["units"]!.GetValue<string>(),
             InternalToShared = shared, Elements = elements, LotLines = lots,
         };
+        // a scene stating its plain spot grades the finished ground (07: grade_is finished) states the ground under them
+        // finished too: in Revit that ground is the Toposolid, read as finished only where "Gordium: Toposolid is
+        // finished ground" is Yes or the phases show it (SiteReader.MarkerHeights, GOD-218 round 6), so the drawing
+        // says so on Project Information, as the architect would. Live, "Record scenes" (SceneDraw, RecordScenes) sets no
+        // such mark and reads no Project Information marks yet, so a live re-recording of 07 is refused until it does
+        // (GOD-218 round 7; on #715's list for the live session)
+        if (Facts["grade_from"]?.GetValue<string>() == "spot" && Facts["grade_is"]?.GetValue<string>() == "finished")
+            model = model with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.ToposolidFinished.Guid] = new(true, 1) } };
+        return grounds.Count > 0 ? FakeRevit.WithGrounds(model, grounds) : model;
     }
 }
