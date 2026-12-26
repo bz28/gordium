@@ -40,25 +40,36 @@ public static class AccuracyWarnings
             return !line.StartsWith("Lot lines: survey", StringComparison.Ordinal);
         if (line.StartsWith("Grade:", StringComparison.Ordinal) || line.StartsWith("Ground:", StringComparison.Ordinal))
             return line.Contains("not set", StringComparison.Ordinal) || line.Contains("assumed", StringComparison.Ordinal)
-                   || line.Contains("existing", StringComparison.Ordinal);      // today's ground, not the finished grade
+                   || line.Contains("existing", StringComparison.Ordinal)       // today's ground, not the finished grade
+                   || line.Contains("not stated as finished", StringComparison.Ordinal);   // GOD-218: plain spot grades, not said
         // a line the add-in doesn't know: shown (a warning never dropped for being new)
         return line.Trim().Length > 0;
     }
 
     /// <summary>What a grade line that reads the existing ground means in Revit, said under it (orchestrator round 2 of GOD-122,
-    /// F5: the checker's "Set grade…" beside it is Rhino's; round 3, F8: only what the architect can do today, since nothing
-    /// in the add-in places a finished spot grade yet; GOD-206's words (#683), narrowed for the banner, which covers every book:
-    /// round 4, F13: stories the architect states don't wait on the ground). Null for any other line.</summary>
+    /// F5: the checker's "Set grade…" beside it is Rhino's; round 3, F8: only what the architect can do in the add-in, which
+    /// since GOD-218 (#710, #713) places finished spot grades and states plain ones finished; narrowed for the banner, which
+    /// covers every book: round 4, F13: stories the architect states don't wait on the ground). Null for any other line.</summary>
     public static string? HowTo(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        return (line.StartsWith("Grade:", StringComparison.Ordinal) || line.StartsWith("Ground:", StringComparison.Ordinal))
-               && line.Contains("existing", StringComparison.Ordinal) ? FinishedHowTo : null;
+        if (!line.StartsWith("Grade:", StringComparison.Ordinal) && !line.StartsWith("Ground:", StringComparison.Ordinal))
+            return null;
+        if (line.Contains("not stated as finished", StringComparison.Ordinal))
+            return UnstatedHowTo;
+        return line.Contains("existing", StringComparison.Ordinal) ? FinishedHowTo : null;
     }
 
-    /// <summary>What plain spot grades mean for the check in Revit (<see cref="HowTo"/>).</summary>
-    public const string FinishedHowTo = "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished " +
-                                        "spot grades yet, so building height, and stories worked out from the ground, need review.";
+    /// <summary>What spot grades stated as the existing ground mean for the check in Revit, and how to give the finished
+    /// ground (<see cref="HowTo"/>; GOD-218, #710: the add-in places finished spot grades).</summary>
+    public const string FinishedHowTo = "These spot grades are the existing ground, so building height, and stories worked out from the ground, " +
+                                        "need review: choose Finished spot grades and place them (Project details, More facts, Lot and site).";
+
+    /// <summary>What plain spot grades not stated as finished mean in Revit, and the two ways to settle it (<see cref="HowTo"/>;
+    /// GOD-218: the mark "Gordium: Spot grades are finished ground", or finished spot grades placed).</summary>
+    public const string UnstatedHowTo = "Gordium can't tell these spot grades are the finished ground, so building height, and stories worked out " +
+                                        "from the ground, need review: in Project details, answer \"" + SpotGrades.FinishedQuestion + "\" Yes, or " +
+                                        "choose Finished spot grades and place them.";
 
     /// <summary>What the banner says on hover: where the lines came from (<see cref="TipOf"/> picks it).</summary>
     public const string Tip = "Where Gordium took the lot lines and the grade from for this check, in the checker's words.";

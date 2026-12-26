@@ -214,6 +214,11 @@ whole_building:
     # their 56 in landings depend on the hinge side, which the data leaves to Revit: not worked out here.)
     truth: does_not_comply
     gordium: needs_review            # a person's check: Gordium doesn't measure a door's encroachment yet
+  general.bc_1023_8_barrier_at_exit_discharge:
+    # Level 1 is the only level of exit discharge; no interior exit stair goes below it
+    truth: not_applicable
+    gordium: needs_review            # as committed (no grade sent); not_applicable once re-saved with the finished spots
+    why: "Not applicable: the model lists every level, nothing lies below Level 1 (no level, room floor or stair foot, every stair read), every door to the outside is on Level 1 at its floor, and the finished spot grades at -0.5 ft are within 6 ft of it, so Level 1 is the only level of exit discharge and no interior exit stair can continue below it (BCNYS 1023.8, 202 LEVEL OF EXIT DISCHARGE). The committed request (2026-12-21 re-save) was read with the markers drawn plain, so it sends no grade and the row needs review (story_place no_ground); the build now draws them finished (GOD-218), and the next live re-save sends them and gives not_applicable (story_place.building, _nothing_below: a skeptic's 14 cases, 2026-12-25, found no case where 1023.8 could apply and it gave not_applicable)"
   general.bc_1015_2_guards_where_required:
     # NOT PLANTED (review round 2): Level 3's landing edges and the 6 in wells between the flights, no guard (above)
     truth: does_not_comply

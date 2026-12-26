@@ -77,7 +77,7 @@ internal static class RealSite
             }
             var facts = export["facts"]!.DeepClone().AsObject();
             facts["lot_id"] = picked;
-            var model = RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance);
+            var model = RevitInterior.WithGround(doc, RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance));
             var read = SiteReader.DescribeAsync(model, facts, new WorkerLeftOut(Trial.Worker())).GetAwaiter().GetResult();
             var result = new JsonObject { ["site"] = read.Site, ["ids"] = ids };
             File.WriteAllText(request["out"]!.GetValue<string>(), result.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),

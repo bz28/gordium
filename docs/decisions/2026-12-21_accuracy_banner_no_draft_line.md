@@ -14,19 +14,21 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
    the checker's own words, **only where they warn**: a lot from the tax map ("Lot lines: tax map, approximate
    (±2'-0")"), a grade not set or assumed flat ("Grade: not set"). A surveyed lot and finished spot grades read from the
    model show nothing (`AccuracyWarnings`); plain spot grades (the existing ground) are said. The Rhino commands beside them ("Pick survey lot lines…", "Set grade…") are
-   never shown in Revit. In their place, under a plain spot grades line, the banner and the Summary say what it means
-   in Revit: "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot
-   grades yet, so building height, and stories worked out from the ground, need review." (`AccuracyWarnings.HowTo`;
-   orchestrator rounds 2–4: only what the architect can do today, GOD-206's words (#683) narrowed for the banner, which
-   covers every book, since a count stated with Gordium: Stories above grade plane doesn't wait on the ground (zoning's
-   story count always does); a command that places finished spot
-   grades is its own issue.)
+   never shown in Revit. In their place, under a spot grades line that isn't the finished ground, the banner and
+   the Summary say what it means in Revit and how to settle it there (`AccuracyWarnings.HowTo`; orchestrator rounds 2–4,
+   then GOD-218, #710 and #713, which place finished spot grades and state plain ones finished): "(not stated as
+   finished)" gets "Gordium can't tell these spot grades are the finished ground, so building height, and stories worked
+   out from the ground, need review: in Project details, answer "Spot grades are the finished ground (no regrading near the
+   house)" Yes, or choose Finished spot grades and place them."; "(existing)" gets "These spot grades are the existing
+   ground, so building height, and stories worked out from the ground, need review: choose Finished spot grades and place
+   them (Project details, More facts, Lot and site)." Narrowed for the banner, which covers every book, since a count
+   stated with Gordium: Stories above grade plane doesn't wait on the ground (zoning's story count always does).
 2. **The grade line is true of a Revit check.** The add-in sends the model's spot grades as the site description's
-   grade, the measuring puts them in the facts the header reads, and the add-in never states which ground they are.
-   No spot grades sent: "Grade: not set". Finished spot grades (Gordium: Ground from = Finished spot grades): "3 spot
-   grades (finished)", no banner. Plain spot grades (Ground from = Spot grades) are today's ground
-   (docs/decisions/2026-11-25_story_facts_from_the_model.md): "3 spot grades (existing)", which the banner says, as the
-   code measures from the finished grade (review round 1). With zoning off (the add-in's shipped state) the check runs
+   grade, and the measuring puts them in the facts the header reads. No spot grades sent: "Grade: not set". Finished
+   spot grades (Gordium: Ground from = Finished spot grades): "3 finished spot grades you placed (your statement of the
+   finished ground)", no banner. Plain spot grades (Ground from = Spot grades) are never said finished unless stated
+   (GOD-218, #713: "Gordium: Spot grades are finished ground"): blank, "3 spot grades (not stated as finished)"; No,
+   "3 spot grades (existing)". The banner says both, as the code measures from the finished grade (review round 1). With zoning off (the add-in's shipped state) the check runs
    the state books alone: no zoning lot is measured, so no lot line is said, but the grade line is, since those books
    read the ground (Table 504.3's height, egress's story places) (`test_revit_accuracy_header.py`).
 3. **No "draft rules" sentence anywhere.** Taken out of the pane's Details, Project details' Summary step, the saved

@@ -84,6 +84,37 @@ public sealed class CheckFailuresTests
     }
 
     [Fact]
+    public void The_readers_own_refusal_is_the_cards_cause_never_try_again_or_support()
+    {
+        // live eval 2026-12-25 (GOD-218): a marker moved off the Toposolid refused the check, and the pane said only
+        // "Revit stopped the read... send the details to support"; the marker's place, its id and the fix were in the log
+        const string why = "a grade marker stands where the ground's height isn't known: the one at (-46.86, 4.04; element id " +
+                           "376118) (ft, shared coordinates): no ground is drawn where the marker stands: move it onto the " +
+                           "Toposolid, or delete it. Each marker's height is read from the ground under it, never its own (a " +
+                           "marker copied or moved keeps the height it was placed at)";
+        foreach (var e in new Exception[] { new ReadRefusedException(why), new AggregateException(new ReadRefusedException(why)),
+                                            new InvalidOperationException("wrapped", new ReadRefusedException(why)) })
+        {
+            var card = CheckFailures.OfRead(e, Details);
+            Assert.Equal(FailureKind.ReadFailed, card.Kind);
+            Assert.Equal("Gordium couldn't read the model", card.Title);
+            Assert.Equal(DetailPages.Sentence(why), card.Words);                 // whole: the place, the id, the fix
+            Assert.StartsWith("A grade marker stands where", card.Words, StringComparison.Ordinal);
+            Assert.Contains("move it onto the Toposolid, or delete it", card.Words, StringComparison.Ordinal);
+            Assert.DoesNotContain("support", card.Words + card.Next, StringComparison.OrdinalIgnoreCase);
+            Assert.StartsWith("Fix what it says, then ", card.Next, StringComparison.Ordinal);
+            Assert.Equal(CheckFailures.Safe, card.Safety);                       // nothing checked: no pass, no fail
+        }
+        // nothing in the model to fix: the refusal's own next step, never "Fix what it says"
+        var again = CheckFailures.OfRead(new ReadRefusedException("the model changed between Gordium's two reads of it (phases), so nothing was sent")
+            { Next = "Run the check again (the button at the top of the pane)." }, Details);
+        Assert.Equal("Run the check again (the button at the top of the pane).", again.Next);
+        // any other read failure keeps the general card
+        Assert.Equal("Revit stopped the read, so nothing was sent to the checker.",
+                     CheckFailures.OfRead(new InvalidOperationException("Revit"), Details).Words);
+    }
+
+    [Fact]
     public void The_read_failure_the_closed_project_and_a_busy_revit_say_what_to_do()
     {
         var read = CheckFailures.ReadFailed(Details);

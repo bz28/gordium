@@ -80,10 +80,20 @@ public sealed class AccuracyWarningsTests
         const string existing = "Grade: 3 spot grades (existing)";
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo(existing));
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo("Ground: 3 spot grades (existing)"));
-        // only what the architect can do today (round 3, F8: no finished spot grade can be placed from the add-in yet)
-        // round 4, F13: stories the architect states don't wait on the ground, so only the ones worked out from it are said
-        Assert.Equal("Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot grades yet, " +
-                     "so building height, and stories worked out from the ground, need review.", AccuracyWarnings.FinishedHowTo);
+        // what the architect can do in the add-in (round 3, F8; since GOD-218, #710 and #713: place finished spot grades, or
+        // state plain ones finished); round 4, F13: stories the architect states don't wait on the ground
+        Assert.Equal("These spot grades are the existing ground, so building height, and stories worked out from the ground, need review: " +
+                     "choose Finished spot grades and place them (Project details, More facts, Lot and site).", AccuracyWarnings.FinishedHowTo);
+        // plain spot grades not stated as finished (GOD-218's label): the line warns, with the two ways to settle it
+        const string unstated = "Grade: 4 spot grades (not stated as finished)";
+        Assert.True(AccuracyWarnings.Warns(unstated));
+        Assert.Equal(AccuracyWarnings.UnstatedHowTo, AccuracyWarnings.HowTo(unstated));
+        Assert.Equal("Gordium can't tell these spot grades are the finished ground, so building height, and stories worked out from the ground, " +
+                     "need review: in Project details, answer \"" + SpotGrades.FinishedQuestion + "\" Yes, or choose Finished spot grades and place them.",
+                     AccuracyWarnings.UnstatedHowTo);
+        Assert.Equal(AccuracyWarnings.SpotsTip, AccuracyWarnings.TipOf([unstated]));
+        foreach (var how in new[] { AccuracyWarnings.FinishedHowTo, AccuracyWarnings.UnstatedHowTo })
+            Assert.DoesNotContain("can't place", how, StringComparison.Ordinal);      // #710: the add-in places them
         // round 4, F15: the hover names plain spot grades only where a line says them
         Assert.Equal(AccuracyWarnings.SpotsTip, AccuracyWarnings.TipOf([existing]));
         Assert.Equal(AccuracyWarnings.Tip, AccuracyWarnings.TipOf(["Lot lines: tax map, approximate (±2'-0\")"]));
@@ -104,13 +114,9 @@ public sealed class AccuracyWarningsTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8)
             .Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Contains("if (AccuracyWarnings.HowTo(line) is { } how)\n                words.Children.Add(", view, StringComparison.Ordinal);
-        // the mark says plain spot grades are read as today's ground (Gordium can't tell whether they're finished), what
-        // choosing finished ones with none in the model gives, and blank's narrowed as the banner is (rounds 4-5, F14, F17-F19)
-        Assert.Equal("Which of Gordium's spot-grade markers give the ground: Spot grades or Finished spot grades. Spot grades are read as today's " +
-                     "ground: Gordium can't tell whether they are the finished ground the code measures from. The add-in can't place finished spot " +
-                     "grades yet, so where none are in the model, choosing them sends no ground (Grade: not set). Blank: no ground is sent, so " +
-                     "building height, and stories worked out from the ground, need review (a Toposolid isn't read for zoning yet).",
-                     Marks.GroundFrom.Description);
+        // the mark's words are GOD-218's (#710, #713): how to place them, and never that the add-in can't
+        Assert.Contains("Place them from Gordium's Project details", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("can't place", Marks.GroundFrom.Description, StringComparison.Ordinal);
     }
 
     /// <summary>Ben, 2026-12-21: the sentence that the rules are drafts is said nowhere: not in Details, Setup, the saved

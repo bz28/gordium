@@ -163,7 +163,24 @@ public static class CheckFailures
     public static CheckFailure OfRead(Exception e, string details)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return Unwrap(e) is WorkerException w ? Of(w, details) : ReadFailed(details);
+        if (Unwrap(e) is WorkerException w)
+            return Of(w, details);
+        // the reader's own refusal (a grade marker off the ground, a Toposolid stated not finished under finished
+        // markers...): written for the architect, its words are the card's cause, never "try again" (live eval
+        // 2026-12-25: the marker's place, its id and the fix were only in the log)
+        for (var x = e; x is not null; x = x is AggregateException { InnerExceptions.Count: 1 } a ? a.InnerExceptions[0] : x.InnerException)
+            if (x is ReadRefusedException r)
+                return Refused(r, details);
+        return ReadFailed(details);
+    }
+
+    /// <summary>The reader refused to send the model, with its reason (<see cref="ReadRefusedException"/>): the
+    /// reason whole (it names what to move or set), then what to do.</summary>
+    public static CheckFailure Refused(ReadRefusedException r, string details)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        return new(FailureKind.ReadFailed, "Gordium couldn't read the model", DetailPages.Sentence(r.Message),
+            r.Next ?? $"Fix what it says, then {CheckWords.RunAgain}{CheckWords.AtTop}.", FailureAction.TryAgain, details) { ModelUnchanged = true };
     }
 
     /// <summary>The failure an exception stands for: a task's AggregateException opened (one inner each time), then the

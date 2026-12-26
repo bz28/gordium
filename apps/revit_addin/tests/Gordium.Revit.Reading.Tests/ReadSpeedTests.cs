@@ -164,9 +164,11 @@ public sealed class ReadSpeedTests
                      // Revit's filters on the candidates, put back in the model's order
                      "new FilteredElementCollector(doc, candidates.Select(k => new ElementId(k)).ToList()).WhereElementIsNotElementType()\n" +
                      "                    .WherePasses(new BoundingBoxIntersectsFilter(box));",
-                     "return index.InOrder(then is null ? some : some.WherePasses(then), e => e.Id.Value);",
+                     // (Gordium's own grade markers left out on this path too, as on the whole model's: GOD-218)
+                     "return index.InOrder(then is null ? some : some.WherePasses(then), e => e.Id.Value).Where(e => !GradeMarkers.Is(e)).ToList();",
                      // else the whole model, as before
                      "var all = new FilteredElementCollector(doc).WhereElementIsNotElementType().WherePasses(new BoundingBoxIntersectsFilter(box));",
+                     "return (then is null ? all : all.WherePasses(then)).Where(e => !GradeMarkers.Is(e)).ToList();",
                  })
             Assert.Contains(hook, collect);
         Assert.Contains("private const double IndexPad = 1.0;", source);

@@ -234,9 +234,8 @@ public sealed class LotFactFieldsTests(RealWorker worker) : IClassFixture<RealWo
         var marks = Needed();
         marks[Marks.GroundFrom.Guid] = new(true, Text: "Spot grades");
         var field = SetupScreen.Build(Model(marks), [], null, null).Fields.Single(f => f.Mark == Marks.GroundFrom);
-        Assert.Contains("Spot grades are read as today's ground: Gordium can't tell whether they are the finished ground the code measures from.",
-                        field.Law, StringComparison.Ordinal);
-        Assert.Contains("choosing them sends no ground (Grade: not set)", field.Law, StringComparison.Ordinal);
+        Assert.Contains("Place them from Gordium's Project details", field.Law, StringComparison.Ordinal);
+        Assert.Contains("Spot grades are the ground as it is", field.Law, StringComparison.Ordinal);
         // the More facts step's row title (the Ground from row the architect sees: MoreFactsStep.FactRow) says the field's
         // words on hover (round 7, F23: SetupControls' line is the off-topic fold's and the Code books step's)
         var facts = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));

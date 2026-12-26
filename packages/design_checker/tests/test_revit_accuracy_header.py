@@ -33,7 +33,7 @@ def test_a_revit_check_with_spot_grades_says_how_many_never_not_set():
     points = [[0.0, 0.0, 100.0], [40.0, 0.0, 100.5], [0.0, 60.0, 99.5]]
     measured = _measured_facts({"source": "finished_spots", "points": points}, facts)
     label = present.grade_label(measured)
-    assert label != "not set" and "3 spot grades" in label, label
+    assert label != "not set" and "3 finished spot grades" in label, label    # GOD-218: "3 finished spot grades you placed (…)"
 
 
 def test_the_header_says_no_draft_line():
@@ -55,11 +55,13 @@ def test_rhinos_status_box_has_no_draft_row_and_no_blank_row():
 
 def test_plain_spot_grades_are_the_existing_ground_never_said_finished():
     """GOD-122 review round 1: Revit's plain "Spot grades" (grade_from "spot", no grade_is: the add-in never sends one)
-    are today's ground; the header said "3 spot grades (finished)" and the banner stayed silent."""
+    are never said finished; the header said "3 spot grades (finished)" and the banner stayed silent. GOD-218 (#713) says
+    them "not stated as finished" (until "Gordium: Spot grades are finished ground" says Yes), and the banner warns."""
     facts = json.loads(REQUEST.read_text(encoding="utf-8"))["facts"]
     points = [[0.0, 0.0, 100.0], [40.0, 0.0, 100.5], [0.0, 60.0, 99.5]]
     measured = _measured_facts({"source": "spot", "points": points}, {**facts, "grade_from": "spot"})
-    assert present.grade_label(measured) == "3 spot grades (existing)"
+    assert present.grade_label(measured) == "3 spot grades (not stated as finished)"
+    assert present.grade_label({**measured, "grade_is": "existing"}) == "3 spot grades (existing)"
     # Rhino states which it is: its words unchanged
     assert present.grade_label({**measured, "grade_is": "finished"}) == "3 spot grades (finished)"
 
@@ -85,6 +87,6 @@ def test_plain_spot_grades_offer_the_way_to_set_the_grade():
     points = [[0.0, 0.0, 100.0], [40.0, 0.0, 100.5], [0.0, 60.0, 99.5]]
     measured = _measured_facts({"source": "spot", "points": points}, {**facts, "grade_from": "spot"})
     head = present.header(measured, {}, {}, {})
-    assert head["grade"] == "Grade: 3 spot grades (existing)" and "Set grade…" in head["actions"]
+    assert head["grade"] == "Grade: 3 spot grades (not stated as finished)" and "Set grade…" in head["actions"]
     finished = present.header({**measured, "grade_is": "finished"}, {}, {}, {})
     assert finished["grade"] == "Grade: 3 spot grades (finished)" and "Set grade…" not in finished["actions"]

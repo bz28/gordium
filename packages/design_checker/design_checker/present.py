@@ -3344,18 +3344,21 @@ def grouped(items: list[dict]) -> list[dict]:
 
 
 def existing_ground(facts: dict) -> bool:
-    """Whether the grade points are today's ground: stated so (grade_is existing), or plain spot grades with no kind
-    stated (Revit's "Spot grades": the add-in sends grade_from "spot" and never grade_is)."""
+    """Whether the grade points may be today's ground: stated so (grade_is existing), or plain spot grades with no kind
+    stated (Revit's "Spot grades" with "Gordium: Spot grades are finished ground" blank: grade_label's "not stated as
+    finished"), where the header offers "Set grade…"."""
     return facts.get("grade_is") == "existing" or (facts.get("grade_is") is None and facts.get("grade_from") == "spot")
 
 
 def grade_label(facts: dict) -> str:
-    """Where the grade comes from, in words: "6 spot grades (finished)", "terrain (finished)", "flat at
-    elevation 0'-0"", or "not set"."""
-    # plain spot grades with no stated kind are the existing ground (Revit's "Spot grades": the Revit add-in sends
-    # grade_from "spot" and never grade_is; docs/decisions/2026-11-25_story_facts_from_the_model.md), never said finished
-    # (GOD-122 review round 1: "3 spot grades (finished)" over today's ground)
-    kind = "existing" if existing_ground(facts) else "finished"
+    """Where the grade comes from, in words: "4 finished spot grades you placed (your statement of the finished
+    ground)", "6 spot grades (finished)", "terrain (finished)", "4 spot grades (not stated as finished)", "flat at
+    elevation 0'-0"", or "not set". Ground is "finished" only where the host says so (grade_is finished, or Revit's
+    Finished spot grades: measure.ground_not_finished's own rule), never by default (GOD-218: Revit's plain spot
+    grades were labelled finished while height and stories waited on them)."""
+    kind = ("existing" if facts.get("grade_is") == "existing" else
+            "finished" if facts.get("grade_is") == "finished" or facts.get("grade_from") == "finished_spots" else
+            "not stated as finished")
     if facts.get("ground_assumed") == "flat":                 # the MVP's assumption, said wherever the grade is
         fall = facts.get("ground_fall")                       # a lookup found the ground: say plainly how it falls
         why = _measuring.flat_assumption_unsafe(facts)        # and that height and stories wait on it (the measuring's)
@@ -3369,10 +3372,19 @@ def grade_label(facts: dict) -> str:
         return f"assumed flat (elevation {feet_inches(facts.get('grade_elevation') or 0)})"   # the team's words
     points = facts.get("grade_points") or []
     if points:
+        if facts.get("grade_from") == "finished_spots" and kind == "finished":
+            # the architect's own statement of the finished ground, never something Gordium measured (Ben's call,
+            # default chosen, GOD-218: placing finished spot grades declares the ground clicked the finished ground)
+            n = len(points)
+            return f"{n} finished spot grade{'' if n == 1 else 's'} you placed (your statement of the finished ground)"
         source = "terrain" if facts.get("grade_from") == "terrain" else f"{len(points)} spot grades"
         return f"{source} ({kind})"
     if facts.get("ground_is_flat") and facts.get("grade_elevation") is not None:          # (flat: say which kind)
+        # flat ground stated with its elevation is the architect's own grade plane (measure.ground_not_finished)
         return f"flat at elevation {feet_inches(facts['grade_elevation'])}" + (" (existing)" if kind == "existing" else "")
+    if facts.get("grade_from") == "spot" and kind == "existing":
+        # Revit's plain spot grades answered not finished: no heights sent (GOD-218), the ground still stated
+        return "spot grades (existing)"
     return "not set"
 
 
