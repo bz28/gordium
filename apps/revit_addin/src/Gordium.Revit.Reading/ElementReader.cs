@@ -8,9 +8,12 @@ namespace Gordium.Revit.Reading;
 /// <see cref="Name"/> the element's name, sent with a slab and with one standing apart (<c>left_out[].name</c>), so the
 /// rows can say which. <see cref="CouldBeBuilding"/>: false for an element that can't be a structure (a tree, an
 /// entourage person or car, an element marked "Not a structure"; <see cref="SiteReader.NotStructures"/>), so standing
-/// apart it keeps no yard waiting.</summary>
+/// apart it keeps no yard waiting. <see cref="Ground"/>: a Toposolid's or an older topography surface's flat faces
+/// (shared coordinates, as <see cref="Read.Walk"/> sends them), so <see cref="GroundCover"/> can tell whether it is the
+/// lot's ground (then it is no candidate: GOD-242); null for anything else.</summary>
 internal sealed record Candidate(string Id, string Layer, bool Context, JsonObject Sent, Box3? Box, string GroundKind, bool Closed,
-                                 string? Slab = null, string? Name = null, bool CouldBeBuilding = true);
+                                 string? Slab = null, string? Name = null, bool CouldBeBuilding = true,
+                                 IReadOnlyList<JsonObject>? Ground = null);
 
 /// <summary>What the reader gathered from one element's geometry (design note, section 2).</summary>
 internal sealed class Gathered
@@ -296,7 +299,13 @@ internal sealed class Read(RevitModel model)
             return;                      // lines and points only: nothing that could be a building
         // a nested family that gave nothing: no box covers all of it, so its place can't be told (touching: null)
         var box = g.MissingPart ? null : Union(g.Box.Box, RevitBox(e, ToShared));
-        Candidates.Add(Marked(e, Make(e, g, box, null, context, g.AnyMesh && !g.AnySolid ? "Mesh" : "Brep", g.AllClosed)));
+        var c = Marked(e, Make(e, g, box, null, context, g.AnyMesh && !g.AnySolid ? "Mesh" : "Brep", g.AllClosed));
+        // an older topography surface (one open mesh and nothing else, as Revit gives a TopographySurface) may be the
+        // lot's ground, by the Toposolid's own test (SiteReader.IsTheGround, GOD-242); an import in the category holding
+        // more (a terrain mesh with a shed beside it) never is: the shed would go with it (review round 2)
+        if (e.BuiltInCategory == Topography && e.Geometry is [MeshItem { IsClosed: not true }])
+            c = c with { Ground = g.Faces };
+        Candidates.Add(c);
     }
 
     /// <summary>A family instance (loadable or in-place) or a 3D CAD import off the building categories, and not marked a
@@ -326,9 +335,15 @@ internal sealed class Read(RevitModel model)
         Candidates.Add(Make(e, new Gathered(), RevitBox(e, ToShared), key, e.Mark == GordiumMark.Context, "Family", true));
     }
 
-    /// <summary>A Toposolid: left out (a closed solid that could be a building until the architect says it is the
-    /// ground); never labelled as looking like the ground in the first reader. One whose geometry can't be read has
-    /// no box (Revit's own box is never trusted alone).</summary>
+    /// <summary>The category of an older topography surface (and its subregions).</summary>
+    internal const string Topography = "OST_Topography";
+
+    /// <summary>A Toposolid: a left-out candidate carrying its flat faces (<see cref="Candidate.Ground"/>), so that one
+    /// covering the lot is read as its ground and sent as no candidate at all (<see cref="SiteReader.IsTheGround"/>,
+    /// GOD-242; a subdivision by the same test); any other (a pad, a berm, a planter, a path) stays left out as a closed solid that could be a
+    /// building. Never labelled as looking like the ground in the first reader. One whose geometry can't be read is
+    /// sent as an object that couldn't be; one with a part missing or no faces has no box (Revit's own box is never
+    /// trusted alone), so it is never the ground.</summary>
     private void Toposolid(RevitElement e)
     {
         if (Unreadable(e, out var seen))
@@ -338,7 +353,7 @@ internal sealed class Read(RevitModel model)
         }
         var g = e.Geometry is null ? new Gathered() : Walk(e.Geometry, ToShared, e);
         var box = g.MissingPart || !g.HasFaces ? null : Union(g.Box.Box, RevitBox(e, ToShared));
-        Candidates.Add(Make(e, g, box, null, false, "Toposolid", true));
+        Candidates.Add(Make(e, g, box, null, false, "Toposolid", true) with { Ground = g.Faces });
     }
 
     /// <summary>Whether reading the element's geometry threw, or it holds a piece of a kind the reader doesn't know:

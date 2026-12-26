@@ -364,6 +364,46 @@ internal static class Program
                             }
                         });
                     }
+                    // GOD-55 and GOD-80 (GOD-126 PR 3): one menu style. Existing work with a change of occupancy: the
+                    // method a dropdown (its list open: it scrolls inside, the answer marked), the groups before the change
+                    // the same box as the occupancy groups', ticked; no context menu anywhere on the step
+                    {
+                        var changeDraft = Filled(blank, "apartment");
+                        changeDraft.Choose(Marks.ProjectWork, "Existing building work");
+                        changeDraft.Choose(Marks.ChangeOfOccupancy, "Yes");
+                        changeDraft.Choose(Marks.ExistingBuildingMethod, "Prescriptive");
+                        changeDraft.Choose(Marks.PreviousOccupancyGroups, "B, R-3");
+                        var changeScreen = SetupScreen.Build(model, sides, options, changeDraft);
+                        Step(make(theme, []), "03r_setup_more_facts_one_menu_style_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, changeScreen, changeDraft, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var fold = FindAll<Expander>(form).FirstOrDefault(e => e.IsVisible && Equals(e.Tag, MoreFactsStep.TopicTag) && e.IsExpanded);
+                            var method = fold is null ? null : FindAll<ComboBox>(fold).FirstOrDefault(c => c.IsVisible && Equals(c.Tag, AnswerSwitch.MenuTag)
+                                && System.Windows.Automation.AutomationProperties.GetItemStatus(c) == "Prescriptive");
+                            Check(method is not null, "03r: the existing building method is the one dropdown, Prescriptive shown");
+                            var before = fold is null ? null : FindAll<System.Windows.Controls.Primitives.ToggleButton>(fold).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+                            var beforeSaid = before is null ? "" : string.Join(" ", FindAll<TextBlock>(before).Select(TextOf));
+                            Check(before is not null && beforeSaid == "B, R-3",
+                                  $"03r: the groups before the change are ticked in the groups' box, the list said on it (“{beforeSaid}”)");
+                            Check(!FindAll<ContextMenu>(form).Any() && FindAll<Button>(form).All(b => !Equals(b.Tag, AnswerSwitch.MenuTag)),
+                                  "03r: no context menu or menu button on the step: every menu is the dropdown");
+                            if (method is not null)
+                            {
+                                var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                                scroll.ScrollToVerticalOffset(Math.Max(0, method.TranslatePoint(new Point(0, 0), form).Y - 120));
+                                Settle(p.View);
+                                var offset = scroll.VerticalOffset;
+                                method.IsDropDownOpen = true;
+                                Settle(p.View);
+                                var items = method.Items.OfType<ComboBoxItem>().Where(i => i.Content is string).ToList();
+                                Check(method.IsDropDownOpen && items.Any(i => i.IsSelected && Equals(i.Tag, "Prescriptive"))
+                                      && items.Any(i => Equals(i.Tag, AnswerSwitch.ClearTag)) && Math.Abs(scroll.VerticalOffset - offset) < 1,
+                                      "03r: the open list marks Prescriptive, ends with Clear answer, and the page stays still");
+                            }
+                        });
+                    }
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
@@ -521,7 +561,7 @@ internal static class Program
                             Check(switchSaid.Count > 0 && switchSaid.All(x => x.Ok),
                                   $"03m: every blank fact's switch reads No | Yes with neither side selected and no undo arrow ({string.Join("; ", switchSaid.Select(x => $"{x.Name}: {x.Said}"))})");
                             var menuSaid = blank.Where(x => !YesNoSwitchState.Fits(SetupSteps.Choices(x.f)))
-                                .Select(x => (x.f.Mark.Name, Said: FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.MenuTag)) is { } m
+                                .Select(x => (x.f.Mark.Name, Said: FindAll<ComboBox>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.MenuTag)) is { } m
                                     ? System.Windows.Automation.AutomationProperties.GetItemStatus(m) : "no menu")).ToList();
                             Check(menuSaid.All(x => x.Said == ChooseMenu.NotAnswered),
                                   $"03m: every blank yes/no fact with other answers is a menu, not answered ({string.Join(", ", menuSaid.Select(x => $"{x.Name}: {x.Said}"))})");
@@ -2562,7 +2602,7 @@ internal static class Program
                         // answered in place (GOD-29, Decision 6): each yes/no question its No | Yes switch with neither side
                         // selected ("Not answered", GOD-54), any other single answer its "Choose… ▾" menu
                         var switches = Switches.All(p.View).ToList();
-                        combos += FindAll<Button>(p.View).Count(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.MenuTag));
+                        // (the "Choose…" menus are ComboBoxes too since GOD-55: counted above)
                         Check(combos >= 2 && switches.Count >= 2, $"16 questions: asked in the card ({combos} menus and lists, {switches.Count} No | Yes switches)");
                         Check(switches.All(w => Switches.NeitherSelected(w) && Switches.Status(w) == ChooseMenu.NotAnswered && Switches.Undo(w) is null
                                                 && Switches.Sides(w).Select(t => t.Content as string).SequenceEqual(["No", "Yes"])),
@@ -2939,8 +2979,113 @@ internal static class Program
                             var page = FindAll<StackPanel>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag));
                             var said = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible).Select(TextOf).ToList();
                             Check(said.Contains("Correct the use or the occupancy group: they disagree")
-                                  && FindAll<Button>(page!).Any(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag)),
+                                  && FindAll<ComboBox>(page!).Any(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag)),
                                   $"16c: the result's page asks to correct the use or the group, its menu beside it ({string.Join(" | ", said.Take(4))})");
+                            // GOD-55 (orchestrator review of #666): Escape in the menu's open list closes the list, never the page
+                            if (page is not null && FindAll<ComboBox>(page).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag)) is { } menu)
+                            {
+                                menu.IsDropDownOpen = true;
+                                Settle(p.View);
+                                var item = FindAll<ComboBoxItem>(menu).FirstOrDefault() ?? (DependencyObject)menu;
+                                ((UIElement)item).RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual((Visual)item) ?? PresentationSource.FromVisual(menu)!, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                Settle(p.View);
+                                Check(FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
+                                      "16c: Escape in the question's open menu leaves the result's page shown");
+                                // live eval of #666, check 1 and check 8: the open list fits the pane; Tab leaves it closed, the
+                                // answer as it was
+                                menu.IsDropDownOpen = true;
+                                Settle(p.View);
+                                // toward the side with room, no taller than that side's room inside the pane (live check 1)
+                                var paneRoot = (FrameworkElement)PresentationSource.FromVisual(menu)!.RootVisual;
+                                var menuTop = menu.TransformToAncestor(paneRoot).Transform(new Point(0, 0)).Y;
+                                var roomBelow = paneRoot.ActualHeight - (menuTop + menu.ActualHeight);
+                                var placed = menu.Template.FindName("PART_Popup", menu) as System.Windows.Controls.Primitives.Popup;
+                                var opensUp = placed?.Placement == System.Windows.Controls.Primitives.PlacementMode.Top;
+                                var side = opensUp ? menuTop : roomBelow;
+                                Check(placed is not null && (menu.MaxDropDownHeight <= side - 8 || menu.MaxDropDownHeight <= SetupFacts.DropDownLeast)
+                                      && opensUp == SetupFacts.DropDownIn(menu.Items.Count, roomBelow, menuTop).Up,
+                                      $"16c: the open list opens {(opensUp ? "up" : "down")}, held to that side's room ({menu.MaxDropDownHeight:0} of {side:0} px)");
+                                var tabWas = menu.SelectedIndex;
+                                menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, Key.Tab) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                Settle(p.View);
+                                var landed = Keyboard.FocusedElement as DependencyObject;
+                                Check(!menu.IsDropDownOpen && menu.SelectedIndex == tabWas
+                                      && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag))
+                                      && landed is not null && !ReferenceEquals(landed, menu) && landed is not ComboBoxItem,
+                                      $"16c: Tab in the open list closes it, the answer as it was, the keyboard on to the next field ({landed?.GetType().Name ?? "none"})");
+                                // Space on the closed menu opens its list, the page still shown (the button it replaced did)
+                                menu.IsDropDownOpen = false;
+                                Settle(p.View);
+                                menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, Key.Space) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                Settle(p.View);
+                                Check(menu.IsDropDownOpen && FindAll<StackPanel>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.AnswersTag)),
+                                      "16c: Space on the question's menu opens its list, the result's page kept");
+                                menu.IsDropDownOpen = false;
+                                Settle(p.View);
+                                // a key on the closed menu never answers (orchestrator review round 2 of #666): Down and End
+                                // open the list, the answer and the Save count as they were
+                                string? SaveSaid() => FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.SaveFootTag))?.Content as string;
+                                var before = (menu.SelectedIndex, SaveSaid());
+                                foreach (var key in new[] { Key.Down, Key.End })
+                                {
+                                    menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                    menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+                                    Settle(p.View);
+                                    var now = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                    Check(now is not null && ReferenceEquals(now, menu) && menu.IsDropDownOpen && (menu.SelectedIndex, SaveSaid()) == before,
+                                          $"16c: {key} on the closed menu opens its list and answers nothing (selected {menu.SelectedIndex}, was {before.SelectedIndex}; Save “{SaveSaid()}”)");
+                                    menu.IsDropDownOpen = false;
+                                    Settle(p.View);
+                                }
+                                // a selection moved while the menu is closed (as the wheel or a UI Automation Select move it) is put
+                                // back and answers nothing (focused review round 6)
+                                menu.SelectedIndex = menu.SelectedIndex + 1 < menu.Items.Count ? menu.SelectedIndex + 1 : 0;
+                                Settle(p.View);
+                                var menuNow = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                Check(ReferenceEquals(menuNow, menu) && (menu.SelectedIndex, SaveSaid()) == before,
+                                      $"16c: a selection moved on the closed menu is put back, nothing answered (selected {menu.SelectedIndex}, was {before.SelectedIndex}; Save “{SaveSaid()}”)");
+                                // and a real pick still answers (focused review round 7): Enter in the open list (WPF closes the
+                                // list, then selects), and a click (it selects while the list is open)
+                                int Other(ComboBox c) => c.Items.IndexOf(c.Items.OfType<ComboBoxItem>().First(i => i.Tag is string t && t != AnswerSwitch.ClearTag
+                                                                                                      && !ReferenceEquals(i, c.SelectedItem) && i.IsEnabled));
+                                menu.IsDropDownOpen = true;
+                                Settle(p.View);
+                                menu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(menu)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                menu.IsDropDownOpen = false;                                      // as WPF's Enter: closed, then selected
+                                menu.SelectedIndex = Other(menu);
+                                Settle(p.View);
+                                var afterEnter = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                Check(afterEnter is not null && !ReferenceEquals(afterEnter, menu) && SaveSaid() != before.Item2,
+                                      $"16c: Enter on a line of the open list answers it (Save “{before.Item2}” → “{SaveSaid()}”)");
+                                if (afterEnter is not null)
+                                {
+                                    var saidNow = SaveSaid();
+                                    afterEnter.IsDropDownOpen = true;
+                                    Settle(p.View);
+                                    afterEnter.SelectedIndex = Other(afterEnter);                 // as a click: selected while open
+                                    Settle(p.View);
+                                    var afterClick = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                    Check(afterClick is not null && !ReferenceEquals(afterClick, afterEnter),
+                                          $"16c: a click on a line of the open list answers it (the menu drawn again; Save “{saidNow}” → “{SaveSaid()}”)");
+                                    // Enter on the line already shown changes nothing and keeps the menu; once the dispatcher
+                                    // settles, the guard is back: a move while closed is put back (focused review round 8)
+                                    if (afterClick is not null)
+                                    {
+                                        var saidClick = SaveSaid();
+                                        afterClick.IsDropDownOpen = true;
+                                        Settle(p.View);
+                                        afterClick.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(afterClick)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                        afterClick.IsDropDownOpen = false;
+                                        Settle(p.View);
+                                        var kept = afterClick.SelectedIndex;
+                                        afterClick.SelectedIndex = Other(afterClick);
+                                        Settle(p.View);
+                                        var afterMove = FindAll<ComboBox>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, AnswerSwitch.MenuTag));
+                                        Check(ReferenceEquals(afterMove, afterClick) && afterClick.SelectedIndex == kept && SaveSaid() == saidClick,
+                                              $"16c: after an Enter that changed nothing, a move on the closed menu is still put back (selected {afterClick.SelectedIndex}, was {kept})");
+                                    }
+                                }
+                            }
                             var still = page is null ? [] : FindAll<TextBlock>(page).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
                             Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),
                                   $"16c: under the question, why it is asked again, in the checker's words ({still.Count}: {still.FirstOrDefault()})");
@@ -4450,6 +4595,8 @@ internal static class Program
             Interaction.GroupTicks(im, isides, options, noGroupsAgain, screenReader: true);
             // a tick and a chip themselves: a screen reader's Toggle is a click (GOD-182)
             Toggles.BothKinds();
+            // GOD-49: a fold inside a topic folds only itself
+            Interaction.NestedFoldKeepsTopic(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // a switch's side pressed by a screen reader or Space as by a click (review of #617: Switches.cs)
             Switches.ScreenReaderToggle();
             // GOD-53: the facts' search never filters in a keystroke, and ends on the latest text (SearchTyping.cs)
