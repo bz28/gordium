@@ -13,7 +13,7 @@ from design_checker import egress, grouping, present
 from . import building
 from . import plan as plan_mod
 from .draw import PT, Page, width, wrap
-from .tables import COLUMNS, _natural, code_rows, law_lines, schedule_rows
+from .tables import READINGS_HEADER, READINGS_JOIN, COLUMNS, _natural, code_rows, law_lines, schedule_rows
 from .words import WAITING, result_words
 
 W_IN, H_IN = 17.0, 11.0
@@ -285,7 +285,7 @@ def _rule_row(n: int, r: dict) -> list:
         why = WAITING_WHY_SHORT.format(why=egress.WAITING_WHY, n=len(missing))
     small = " · ".join(x for x in (r["Rule id"], _csv_lines([r])) if x)
     out = [[str(n), item, (requirement, None, small), r["Required"], r["Proposed"], (r["Result"], r["status"]),
-            r["Code section"], why]]
+            r["Code section"], _with_readings(why, [r])]]
     if missing:
         out.append(["__banner__", NOT_YET_BANNER.format(result=r["Result"], n=len(missing),
                                                         sections=", ".join(missing)), r["status"]])
@@ -301,7 +301,15 @@ def _line_row(n: int, item: str, requirement: str, rows: list[dict], status: str
     if words_ is None:                                     # never kinder than its worst rule (grouping's line status)
         from .words import result_words as _rw
         words_ = _rw(status)
-    return [str(n), item, (requirement, None, _csv_lines(rows)), "", "", (words_, status), _sections(rows), why]
+    return [str(n), item, (requirement, None, _csv_lines(rows)), "", "", (words_, status), _sections(rows),
+            _with_readings(why, rows)]
+
+
+def _with_readings(why: str, rows: list[dict]) -> str:
+    """The why, then each of Gordium's readings that decide its rules (each once): every reading the check rests on
+    is said on the sheet as one to confirm (GOD-184), never in the result."""
+    said = list(dict.fromkeys(t for r in rows for t in (r.get(READINGS_HEADER) or "").split(READINGS_JOIN) if t))
+    return " · ".join(x for x in [why] + said if x)
 
 
 def _titles(rows: list[dict]) -> str:

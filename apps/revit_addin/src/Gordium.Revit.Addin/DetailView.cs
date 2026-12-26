@@ -229,6 +229,7 @@ internal static class DetailView
             }
             page.Children.Add(new C.Expander { Header = more, Content = rest, Margin = new W.Thickness(0, 4, 0, 0) });
         }
+        Readings(page, d);
 
         Elements(page, d, host);
 
@@ -242,6 +243,21 @@ internal static class DetailView
         foot.Children.Add(new C.Border());                      // the dock's last child fills: the keys stay at the right
         page.Children.Add(foot);
         return Scroll(page, d);
+    }
+
+    /// <summary>A reading's line under the law's words (the renders find it by it).</summary>
+    internal const string ReadingTag = "detail.reading";
+
+    // Gordium's readings that decide the result, under the law's words, each the worker's words (GOD-184): in the
+    // detail only, never the headline or the status
+    private static void Readings(C.StackPanel page, ResultDetail d)
+    {
+        foreach (var r in d.Readings)
+        {
+            var line = EntryView.Muted(r, top: 6);
+            line.Tag = ReadingTag;
+            page.Children.Add(line);
+        }
     }
 
     /// <summary>An ask's line in the headline box (the renders find it by it).</summary>
@@ -502,6 +518,7 @@ internal static class DetailView
         }
         if (d.Links.Count == 0)
             page.Children.Add(EntryView.Muted("No link to the source was sent with this result: find it by the section and page above."));
+        Readings(page, d);
 
         if (d.Elements.Count > 0)
         {
