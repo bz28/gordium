@@ -1975,9 +1975,9 @@ public static class InteriorReader
         {
             string? why = g.Set.Why;
             JsonArray? between = null;
-            // the ground's own reason first (not stated, nor shown, finished: review round 3), then a door's bounds
             if (evidence[id] is not JsonObject seen)
                 evidence[id] = seen = new JsonObject();
+            // the ground's own reason first (not stated, nor shown, finished: review round 3), then a door's bounds
             if (why is not null || (o.Kind == MarkedKind.Door && (between = DoorBottom(model, e, rec, out why)) is null))
             {
                 if (o.Escape is true)
@@ -2007,7 +2007,7 @@ public static class InteriorReader
     }
 
     /// <summary>The evidence key holding why an opening's ground outside wasn't read, for every opening with a ground
-    /// drawn, an escape opening or not (GOD-262: a stair door's refusal was said nowhere; the check's log line says
+    /// drawn and its record read (one with none gets a note of its own), an escape opening or not (GOD-262: a stair door's refusal was said nowhere; the check's log line says
     /// each, <see cref="GroundsNotRead"/>).</summary>
     public const string GroundNotRead = "ground_not_read";
 
