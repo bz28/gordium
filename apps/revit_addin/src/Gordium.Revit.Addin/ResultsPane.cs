@@ -777,16 +777,18 @@ internal sealed class ResultsPane : IDockablePaneProvider
             // the level as Setup reads it (a stair's base level: its LevelId is invalid), so its plan is tried first
             var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) is { } l
                                                                 && l != ElementId.InvalidElementId ? l.Value : (long?)null));
-            foreach (var id in ShowView.Order(Candidates(doc), level))
-                if (doc.GetElement(new ElementId(id)) is Autodesk.Revit.DB.View view && ids.Any(e => Shows(doc, view, e)))
-                {
-                    uidoc.ActiveView = view;
-                    return true;
-                }
+            // each view tried on its own: one Revit won't open is passed over, never ending the search
+            return ShowView.FirstOpened(ShowView.Order(Candidates(doc), level), id =>
+            {
+                if (doc.GetElement(new ElementId(id)) is not Autodesk.Revit.DB.View view || !ids.Any(e => Shows(doc, view, e)))
+                    return false;
+                uidoc.ActiveView = view;
+                return true;
+            }, e => e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException) is not null;
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
-            // a view Revit won't open from here: its own search then, as before (never a failed Show)
+            // the candidates or the level couldn't be read: Revit's own search then, as before (never a failed Show)
         }
         return false;
     }

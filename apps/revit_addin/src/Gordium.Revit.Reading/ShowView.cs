@@ -81,4 +81,28 @@ public static class ShowView
                         .OrderBy(v => v.Name == Default3D ? 0 : 1).ThenBy(v => v.Name, StringComparer.Ordinal).ThenBy(v => v.Id);
         return [.. plans.Select(v => v.Id), .. threeD.Select(v => v.Id)];
     }
+
+    /// <summary>The first view in <paramref name="order"/> that <paramref name="open"/> opens (true: it shows the elements
+    /// and is now the active view), each tried on its own: one that throws an exception <paramref name="skips"/> names (a
+    /// view Revit won't open from here) is passed over, and the next tried (orchestrator check of #659: one view's
+    /// exception stopped every view after it). Null when none opens; an exception skips doesn't name is thrown.</summary>
+    public static long? FirstOpened(IEnumerable<long> order, Func<long, bool> open, Func<Exception, bool> skips)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(open);
+        ArgumentNullException.ThrowIfNull(skips);
+        foreach (var id in order)
+        {
+            try
+            {
+                if (open(id))
+                    return id;
+            }
+            catch (Exception e) when (skips(e))
+            {
+                // passed over: the next view is tried
+            }
+        }
+        return null;
+    }
 }

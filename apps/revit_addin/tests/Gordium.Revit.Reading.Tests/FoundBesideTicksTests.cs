@@ -178,8 +178,20 @@ public sealed class FoundBesideTicksTests
         // and it says what is most likely so: hidden in each view (its level's plans and the 3D views were all tried)
         // only what is known (quick check of #659): Gordium tried its level's plans and the 3D views, and Revit's search
         // found none or was stopped, so an elevation or a section may still show it
-        Assert.Contains("internal const string NoViewShows = \"Selected, but no plan of its level or 3D view shows it, and Revit's search found none or was stopped. It may be hidden in each (for example by Visibility/Graphics, its phase, the view range or a 3D section box), or Show again and let Revit search.\";", flow, StringComparison.Ordinal);
-        Assert.Contains("internal const string NoViewShowsNoLevel = \"Selected, but no 3D view shows it, Gordium couldn't read its level, and Revit's search found none or was stopped. Open a plan of its level and Show again, or Show again and let Revit search.\";", flow, StringComparison.Ordinal);
+        Assert.Contains("internal const string NoViewShows = \"Selected, but Gordium found no view that shows it. If Revit asked to search its closed views, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.\";", flow, StringComparison.Ordinal);
+        Assert.Contains("internal const string NoViewShowsNoLevel = \"Selected, but Gordium found no view that shows it, and couldn't read its level. If Revit asked to search its closed views, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.\";", flow, StringComparison.Ordinal);
+        Assert.DoesNotContain("no plan of its level or 3D view shows it", flow, StringComparison.Ordinal);
+        // each view tried on its own: one that throws is passed over, and the next tried (orchestrator check of #659)
+        Assert.Contains("return ShowView.FirstOpened(ShowView.Order(Candidates(doc), level), id =>", pane, StringComparison.Ordinal);
+        var tried = new List<long>();
+        Assert.Equal(3L, ShowView.FirstOpened([1L, 2L, 3L, 4L], id =>
+        {
+            tried.Add(id);
+            return id == 1 ? throw new InvalidOperationException("won't open") : id == 3;
+        }, e => e is InvalidOperationException));
+        Assert.Equal([1L, 2L, 3L], tried);
+        Assert.Null(ShowView.FirstOpened([1L, 2L], id => id == 1 ? throw new InvalidOperationException() : false, e => e is InvalidOperationException));
+        Assert.Throws<FormatException>(() => ShowView.FirstOpened([1L], _ => throw new FormatException(), e => e is InvalidOperationException));
         Assert.DoesNotContain("no view in the model shows it", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("no open view shows it", flow, StringComparison.Ordinal);
         // each doc comment sits on its own member
