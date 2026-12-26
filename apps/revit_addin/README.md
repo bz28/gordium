@@ -17,8 +17,11 @@ runs on both. Revit 2027 runs on .NET 10 (Autodesk's Revit 2027 "What's new",
 Revit 2025 and 2026 are built on .NET 8 ([Autodesk's call for preview testing](https://blog.autodesk.io/call-for-preview-testing-revit-2026-2025-migration-to-net-10/),
 2026-04-29), and a .NET 10 build can't load on .NET 8, so the Nov 5 plan of one .NET 10 build for both doesn't hold
 for Revit 2026 as it first shipped. The same post says Autodesk plans to move Revit 2025 and 2026 to .NET 10 (a
-Revit 2026 preview was tested until 2026-06-03; no release date given), so which runtime the installed Revit 2026
-uses is checked in the Windows trial. The refusal of a key given twice
+Revit 2026 preview was tested until 2026-06-03; no release date given), so which runtime an installed Revit 2026
+uses would be checked should its build come back (the Windows trial tests Revit 2027 only). The add-in itself now requires Revit 2027 (GOD-123, Ben 2026-12-21: its Revit 2026
+build was dropped, see [The add-in in Revit](#the-add-in-in-revit-windows-only)); the worker client and the reader stay
+built and tested for both (they read no Revit API, and the second build costs a minute of CI), so a Revit 2026 build
+could come back without them changing. The refusal of a key given twice
 in an answer is the library's own (`StrictJson.RefuseDuplicateKeys`), one code path for both: .NET 10's built-in
 switch doesn't exist on .NET 8, and a .NET 10 test checks ours says the same as it on every case. Beside it is
 `Gordium.Revit.Reading`, the reader's decisions (below). The add-in itself, `Gordium.Revit.Addin` (the ribbon
@@ -45,7 +48,7 @@ foreach (var group in result.Groups)                      // the panel's heading
    `about` is checked the same way.
 2. **Sends one request per line,** UTF-8 without a byte-order mark (the worker refuses one) and in fact plain
    ASCII (any other character is written as a JSON `\u` escape, so no code page can change it), each with the next id,
-   `"protocol": "1.4"` (a 1.0 to 1.3 worker answers it too, all but what it doesn't have: `objects.left_out` is
+   `"protocol": "1.5"` (a 1.0 to 1.4 worker answers it too, all but what it doesn't have: `model_shows` is 1.5's (an older worker refuses it, and Setup then reads nothing as shown); `objects.left_out` is
    1.1's; a site description with a slab (`left_out[].slab`, 1.3's) a 1.2 or older worker refuses, never checks, and
    one with a left-out object's outline (`left_out[].outline`, 1.4's) a 1.3 or older worker refuses; `check_site`'s `interior`, the house's inside, is 1.2's, and the client sends one only to a worker whose
    `hello` said 1.2 or later, refusing with `WorkerVersionException` before sending anything otherwise: an older
@@ -458,10 +461,15 @@ arrow beside a changed answer drops it too, writing nothing (a saved answer is u
 saved in Project Information, clicked again, changes nothing (Revit can't empty a saved Yes / No from here), and its
 hover says so. Any other single answer is a "Choose… ▾" menu with "Clear answer". The rules are `YesNoSwitchState`,
 `YesNoAnswer` and `ChooseMenu` (Revit-free, `AnswerInPlaceTests.cs`); `YesNoSwitch.cs` and `AnswerSwitch.cs` only draw
-them. In the
+them. In More facts, the switch of a fact under one of its topics, or of a checklist line, shows its click at once (the
+fold for topics that are off, and the other steps, draw as before) (GOD-52): the draft changes, then the switch, its undo arrow, its topic's
+"N answered" and the footer change in place, and the form is drawn again whole only after the pane has painted (the
+dispatcher's Loaded priority: before any further click), so nothing waits on a rebuild of every row; what the draft
+holds and what Save writes are unchanged (pane renders `InstantTaps.cs`). In the
 results, a question card and its result's page both ask the question with that control, into one draft; the pane's
 foot then shows one "Save N answers and check" (one undo), which writes through `SetupDraft.Writes`, the same writes
-the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`), the building
+the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`; it filters 120 ms after typing pauses, or at
+once on Enter, Tab, a click in the step (spent on the search) or leaving the box, so the box never lags the typing: GOD-53), the building
 checklist as "What's in the building". The four setup screens draw no question heading (the step line says what each
 is), Code books says why each book applies on screen, and the Summary has one check button and says the rules are
 drafts.
@@ -723,8 +731,9 @@ on that request, written with `json.dumps(answer, indent=1, ensure_ascii=False)`
 committed** (`.gitignore`): almost every rule change changed it, and a committed copy made every waiting PR conflict with
 each merge (2026-11-27). It publishes each state law first (a law without a current certificate gives no
 rules, so an answer made then would lack them; one that can't be published stops it). CI publishes, then makes it,
-before `dotnet test` in both Revit client jobs; a build of the tests (or of
-`tools/pane_renders`) without it stops and says how to make it; a checker error is never written as the answer. The
+before `dotnet test` in both Revit client jobs (the twelve-unit apartment's too, below); a test reading either answer
+that is missing fails and says how to make it, never skips (`MadeAnswers`); a build of the tests (or of
+`tools/pane_renders`) without the four-unit's stops and says how to make it; a checker error is never written as the answer. The
 tests that read it count what they compare from the answer itself (its statuses and asks), never numbers a rule change
 moves; the counting and its words are pinned with numbers on a small answer made in `ResultViewsTests` (`Small`).
 How we know: `tools/tests/test_make_apartment_answer.py` (the tool writes the checker's answer exactly and never an
@@ -752,6 +761,38 @@ Revit's thread waiting for the architect's street pick (Revit answers then: neve
 showing were blocked; now only `blocked_s` is. A check asked for by file logs no `ui_thread` (it waits on Revit's
 thread, as before). How we know: `CheckFlowTests`.
 
+**When Gordium's files changed while Revit was open: `worker_restarted`** (GOD-189). The worker holds the code and law
+files it read when it started, so after a pull or merge with Revit open its answer uses none of a law's rules and says
+so (`rule_format/revalidation.py`, GOD-185 part 3): a dropped law's `"revalidation": "changed_since_start"`, or
+zoning's refusal with `"restart": "changed_since_start"` (the same when its files couldn't be read, or its check of
+them after a publish didn't finish). The check then asks a worker started afresh the same check, once
+(`CheckerRestart`, `Gordium.Revit.Reading`; `Trial.RestartAsync`): a worker launched since the old one was replaced (by
+this check's restart or another check's, or after a failure: so after the files it said changed had changed), the old one stopped between requests, once the request it is
+answering has its answer (every other request, waiting already or asked later, is refused). Its request is made again from the same read of the model, the fresh worker answering the
+read's questions (which objects are left out), and with Setup's place and code books as they were at that read (the
+architect's choices, carried over: Setup asks the place's options again only when the address changes). The check by
+file reads and sends on one worker. A check whose request, or whose read's question, was waiting on the old worker
+when another check's restart stopped it is asked again of the fresh worker. The fresh worker is launched before the
+old one is stopped, so a clone or a Python that can't be found leaves the old one serving (a fresh worker that then fails to start leaves
+the old answer as it was). A fresh worker that
+another check's restart stopped too before it answered leaves the old answer as it was, logged `failed`: "the fresh
+checker was stopped too", never restarted a second time. The pane stays "Checking…", its step
+line "Restarting the checker to read Gordium's files as they are now…", and "How it was checked" ends "Gordium
+restarted its checker to read its files as they are on disk now." Never a loop: a fresh worker that still says its
+files changed is shown as it says (#653's words), with no restart line, logged `failed`: "the fresh checker says
+Gordium's files changed too". A cancelled check never restarts; cancelled during the restart, it is logged `failed`:
+"cancelled" (the check ends at once; a left-out question the fresh worker is answering runs on to its end, so the
+fresh worker isn't stopped by the cancel). Once a request is made again, the log's `request` is the one sent to the
+fresh worker, whose answer is shown, the first beside it as `request_before_restart`. When the pull changed what a law's certificate was made from, the
+fresh worker validates the law again first (minutes): meanwhile that law is "being re-validated", needs review, and
+for zoning the whole check is refused saying so; the next check once that finishes has the full rows. A pull that
+changed only other code gives the full rows at once. Behind Windows' venv launcher, a law's compile under way when
+the old worker is stopped can't be reached and runs on to its end, writing nothing (the worker writes the
+certificate, and the publishing lock it held is taken at once, its owner gone). Both the pane's check and the check by
+file log it: `worker_restarted` in the `check_project` line, and a line of its own (`why`, `old_worker` and
+`new_worker`, the process ids, `failed`: why no fresh worker or request could be had, the old answer then shown as it
+was). How we know: `CheckerRestartTests`, `FakeWorkerTests`.
+
 **Where the show's time goes: `show_answer_s`, `show_marks`** (the pane's draw, 2026-12-14). A shown answer's line
 splits `show`: `show_answer_s` is the answer made into rows and words (`CheckProject.Answer`, each element's label
 read from Revit as it goes), and `show_marks` (Europa's: `{"reads": 1, "seconds": 0.91}`) the project's marks read
@@ -760,6 +801,17 @@ card); the rest of `show` is the pane's labels and the pane's own. Europa's show
 marks (3.1 s of it) before they were one (live, 2026-12-14). The pane renders tool's `--timing` times the rows, the
 words and the pane drawn on the checker's real answers, with the answers' own names for the labels in place of
 Revit's (CI's job summary).
+
+**When the architect came back to the pane: `setup_pane_activated`** (GOD-181, for GOD-50). A `pane` line
+`{"setup_pane_activated": true, "how": "revit_in_front", "returned_at": "…", "away_s": 12.5, "shows_setup": true}`
+each time Revit comes to the front from another program while the pane is shown: once per return, never for a window
+of Revit's own (a dialog, the pane floating), and with no path, model or project name. `returned_at` is Windows' own
+time for it (the line's `at` is when Revit's thread got the word, later when it was busy). Windows' shell counts as
+another program: an Alt+Tab switcher opened and closed on Revit gives a line with an `away_s` under a second. With
+#622's `setup_click_ms` line (not merged yet), the time from it to the next click is how slow the first click after a
+switch back was. It is read from Windows' foreground window (`RevitInFront`, `EVENT_SYSTEM_FOREGROUND`), never from
+WPF keyboard focus, which a redraw, a body change or a dropdown's list moves without the architect leaving (#622's
+five review rounds). How we know: `PaneReturnTests`.
 
 **Where a slow read spends its time: `read_steps`.** The `check_project`, `read_interior` and `record_house` lines
 in `results.jsonl` carry a `read_steps` object beside `read_s` (added after Snowdon Towers froze Revit for 408 s,
@@ -902,7 +954,7 @@ Needs the .NET 10 SDK, the .NET 8 runtime beside it (`dotnet --list-runtimes` sh
 10.x) and a Python with Gordium installed (`pip install -e ".[dev]"` at the repository root).
 
 ```bash
-python apps/revit_addin/tools/evals/make_apartment_answer.py   # first, from the repository folder (see below); ~30 s;
+python apps/revit_addin/tools/evals/make_apartment_answer.py four_unit twelve_unit   # first, from the repository folder (see below); ~2.5 min;
                                                                # this checkout's Gordium (PYTHONPATH or pip install -e)
 cd apps/revit_addin          # dotnet reads global.json (the pinned SDK) from the folder it runs in
 GORDIUM_PYTHON=/path/to/.venv/bin/python dotnet test                       # both, one after the other
@@ -913,7 +965,7 @@ The first line makes the four-unit apartment's answer the pane tests read (below
 answer"); it is made, never committed, and a build of the tests without it stops with that line. The tests of what only the
 twelve-unit test building shows (its fails letter, its red issue groups, its blockers, nothing hidden under any
 filter) read its answer too, made the same way (`make_apartment_answer.py twelve_unit`, a minute or two); without it
-they skip. Both CI jobs running `dotnet test` make it while the tests compile and set `GORDIUM_TWELVE_UNIT_CI=1`, under
+they fail and say how to make it (`MadeAnswers.Need`), on a laptop too. Both CI jobs running `dotnet test` make it while the tests compile and set `GORDIUM_TWELVE_UNIT_CI=1`, under
 which `TwelveUnitAnswerTests` fails if it is missing (four of them failed unseen until 2026-12-23, when no CI job made
 it; how we know: `tools/tests/test_make_apartment_answer.py`). Run it again after
 pulling or changing rules, so the tests read today's answer (CI always makes it fresh). `GORDIUM_PYTHON` defaults to
@@ -940,12 +992,15 @@ before the drawing, the pictures kept even when a check fails).
 
 `src/Gordium.Revit.Addin` is the part that runs inside Revit. It needs Revit's own `RevitAPI.dll` and
 `RevitAPIUI.dll`, so its install build runs only on a Windows machine with Revit installed, and it is left out of
-`Gordium.Worker.slnx` (which CI and the Mac build and test). It is built once per Revit version installed:
-`net10.0-windows` against Revit 2027, `net8.0-windows` against Revit 2026. CI compiles every one of its files on
-every push all the same (ci.yml, `revit add-in compiles (Revit 2027)`, GOD-119): on Linux, against Revit 2027's API
-files from NuGet (`-p:GordiumRevitFromNuGet=true`; compile-only reference files, nothing of Revit's is copied or run),
-warnings as errors. The Revit 2026 build no longer compiles (it calls .NET 10 and Revit 2027 APIs; GOD-123), so CI
-compiles the Revit 2027 build only.
+`Gordium.Worker.slnx` (which CI and the Mac build and test). **It requires Revit 2027**: one build,
+`net10.0-windows` against Revit 2027 (GOD-123, Ben 2026-12-21). Its About says "Built for Revit 2027", and the build
+and the install script both refuse a machine with only an older Revit, naming the Revit they found. The Revit 2026
+build (`net8.0-windows`) was dropped: it no longer compiled, and it could not without behaving differently, since Revit
+2026's API has no `PropertyLine.Create` or `GetBoundary` (the lot lines' reading and the trial's scenes use both), and
+no Revit 2026 was installed anywhere to test one. CI compiles every one of its files on every push all the same
+(ci.yml, `revit add-in compiles (Revit 2027)`, GOD-119): on Linux, against Revit 2027's API files from NuGet
+(`-p:GordiumRevitFromNuGet=true`; compile-only reference files, nothing of Revit's is copied or run), warnings as
+errors.
 
 **The Gordium tab** (`Ribbon.cs`, built from `RibbonPlan` in `Gordium.Revit.Reading`; design pass section 2.2; UI
 polish change 48, Ben 2026-11-23; the GOD-21 ribbon, Ben 2026-12-19):
@@ -982,13 +1037,20 @@ valid PNG at both sizes in both themes, never the pass green).
   from `design_checker.conformance` in Python, never copied into C#. The worker stops when Revit closes.
 
 Each button appends one JSON line to `%LOCALAPPDATA%\Gordium\trial\results.jsonl` (timings, the worker's
-`about`, every row that differs), so the trial's numbers are read from a file, not off the screen.
+`about`, every row that differs), so the trial's numbers are read from a file, not off the screen. The log is kept
+to a size (GOD-187: it once grew to 16 GB): past 64 MB it starts afresh, the file before it kept as
+`results.previous.jsonl` (one only; a log already bigger than that when it first rolls, as every log written before
+the cap is, keeps only its last 64 MB there), and no line is ever dropped (a move that fails is said once in a
+`log_roll_failed` line). A check's whole answer is not in its log line: **the full answer is kept for the last 5
+checks**, in `%LOCALAPPDATA%\Gordium\reports\check_<time>.answer.json` beside that check's workbook (a check
+asked for by file, which has no workbook, takes one of the 5 places too), and the
+`check_project` line names it (`answer_file`); the answer is in the line itself (`answer`) only when that file couldn't
+be written. The eval tools (`compare_check_result.py`, `permit_model_eval.py`) read either.
 
 To install it for the current Windows user (from the clone, PowerShell):
 
 ```
-powershell -ExecutionPolicy Bypass -File apps\revit_addin\install_trial_addin.ps1        # Revit 2027
-powershell -ExecutionPolicy Bypass -File apps\revit_addin\install_trial_addin.ps1 -Revit 2026
+powershell -ExecutionPolicy Bypass -File apps\revit_addin\install_trial_addin.ps1        # requires Revit 2027
 ```
 
 It builds the add-in, copies the build to one fixed folder, `%LOCALAPPDATA%\Gordium\addin\<version>\current\` (it refuses while Revit is running: Revit locks the files it loads), writes the clone's path beside it

@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// <summary>The Results tab's top (GOD-28; Ben, 2026-12-20): the verdict as one line that always says its counts and what
 /// isn't checked, "N to do" the two job buttons added, the fails as a numbered comment letter (FailLetter), a grey line
 /// for each book a filter hides, and the Export menu saying the check it exports. Held on hand-made code trees and on the
-/// real answers the pane tests read (the four-unit apartment, the house at 106, and the twelve-unit where it is made).
+/// real answers the pane tests read (the four-unit apartment, the house at 106, and the twelve-unit).
 /// Each test fails when its part is taken out.</summary>
 public sealed class FailLetterTests
 {
@@ -19,7 +19,7 @@ public sealed class FailLetterTests
     private static ResultModel? Load(string file)
     {
         var path = Path.Combine(Answers, file);
-        if (!File.Exists(path))
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
@@ -27,13 +27,18 @@ public sealed class FailLetterTests
     }
 
     /// <summary>The answers held: the four-unit (always made before the C# tests), the house at 106 (committed, one fail),
-    /// and the twelve-unit where it is made (three fails).</summary>
+    /// and the twelve-unit (made before the C# tests too; missing, the test fails: MadeAnswers).</summary>
     private static IEnumerable<(string Name, ResultModel Model)> Real()
     {
         foreach (var file in new[] { "four_unit_apartment_check_answer.json", "ithaca_106_house_check_answer.json", "ithaca_106_house_after_check_answer.json",
                                      "twelve_unit_apartment_check_answer.json" })
-            if (Load(file) is { Views: not null } m)
-                yield return (file, m);
+            if (Load(file) is { } m)
+            {
+                // a made answer with no views is a failure, never one quietly left out (review round 2 of #578)
+                Assert.True(m.Views is not null || !MadeAnswers.Made.ContainsKey(file), $"{file}: no views");
+                if (m.Views is not null)
+                    yield return (file, m);
+            }
     }
 
     private static ResultRow Row(string id, string name, Verdict verdict, string? rule = null, string? section = null, RowFigure? figure = null,
@@ -159,7 +164,7 @@ public sealed class FailLetterTests
             Assert.True(m.Views!.Work.Fails.SetEquals(rules), $"{name}: {string.Join(", ", rules)} vs {string.Join(", ", m.Views.Work.Fails)}");
             Assert.All(letter, f => Assert.All(f.Rows, r => Assert.Equal(Verdict.DoesNotComply, r.Verdict)));
             if (m.Views.Work.Fails.Count > 0)
-                Assert.StartsWith(m.Views.Work.Fails.Count == 1 ? "1 fail" : $"{m.Views.Work.Fails.Count} fail", CalmPane.Verdict(m, At, jobs: true).Line, StringComparison.Ordinal);
+                Assert.StartsWith(m.Views.Work.Fails.Count == 1 ? "1 rule fails" : $"{m.Views.Work.Fails.Count} rules fail", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);
             failing += letter.Count;
         }
         Assert.True(failing > 0, "no real answer with a fail");
@@ -179,7 +184,10 @@ public sealed class FailLetterTests
             PaneTree.Choose(fail, PaneFilter.Fail);
             // (an answer the calm pane doesn't draw, with no check sets: the older views, no letter)
             if (CalmPane.Layout(v, placed, fail, null, null, false) is not { } underFail)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             var letter = FailLetter.Of(v);
             Assert.Equal(letter.Select(f => f.Number), underFail.OfType<FailItemEntry>().Select(e => e.Fail.Number));
             Assert.Empty(underFail.OfType<ListRowEntry>());                    // no tree rows: the letter lists them
@@ -226,7 +234,10 @@ public sealed class FailLetterTests
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false, checkerFails: true) is not { } laid)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             var said = laid.OfType<NoFailsEntry>().Single();
             Assert.Equal(NoFailsEntry.CheckerWords, said.Words);
             Output($"{name}: {said.Words}");
@@ -241,6 +252,17 @@ public sealed class FailLetterTests
         // a book never checked says so, never "no fails" (review round 2)
         Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Pass, 0));
         Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0));
+        // a book whose law didn't run says why (GOD-213), else that its law didn't run; a book partly checked as before
+        Assert.Equal("BCNYS: not checked · its rules are being re-validated", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0, 0, 1, "its rules are being re-validated"));
+        Assert.Equal("BCNYS: not checked · its rules didn't run on this check", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0, 0, 1));
+        // drawn beside its "Not checked" chip, never said twice (wording review); any other line drawn as said
+        Assert.Equal("BCNYS · why", FailLetter.DrawnWords(new HiddenBookEntry("BCNYS", "BCNYS: not checked · why", false) { LawDown = true }));
+        // its chip on the same test as its words: "– Not checked" only where the words drop their own (one source)
+        Assert.Equal("– Not checked", FailLetter.Chip(new HiddenBookEntry("BCNYS", "BCNYS: not checked · why", false) { LawDown = true }));
+        Assert.Equal(PaneTree.HiddenWord, FailLetter.Chip(new HiddenBookEntry("Zoning", "Zoning: no fails · 14 rules under other filters", false)));
+        Assert.Equal(PaneTree.HiddenWord, FailLetter.Chip(new HiddenBookEntry("BCNYS", "BCNYS: no fails · 3 rules", false) { LawDown = true }));
+        Assert.Equal("BCNYS: not checked", FailLetter.DrawnWords(new HiddenBookEntry("BCNYS", "BCNYS: not checked", false)));
+        Assert.Equal("BCNYS: no fails · 3 rules under other filters · 1 law didn't run", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 0, 1, "why"));
         // a book partly checked says its rules not checked too: no filter shows them (review round 4)
         Assert.Equal("BCNYS: no fails · 3 rules under other filters · 40 not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 40));
         Assert.Equal("BCNYS: no fails · 3 rules under other filters · 1 law didn't run", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 0, 1));
@@ -256,7 +278,10 @@ public sealed class FailLetterTests
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false) is not { } laid)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             foreach (var book in m.Views!.Code.Where(b => tally.NotChecked[b] > 0 && !tally.Counts[b].IsZero))
                 if (laid.OfType<HiddenBookEntry>().FirstOrDefault(h => h.Book == FailLetter.BookName(book.Title)) is { } line)
                 {
@@ -273,24 +298,28 @@ public sealed class FailLetterTests
 
     // ---- the one-line verdict --------------------------------------------------------------------------------
 
-    /// <summary>Ben, 2026-12-20: "✕ Does not comply · 2 fail · 227 to do · 8 not checked", one line, its title then its
-    /// counts: "N to do" the Needs input and Architect review buttons added, and what isn't checked always said.</summary>
+    /// <summary>Ben, 2026-12-20: the verdict on one line, its title then its counts; GOD-121: each count the button's, in
+    /// rules ("Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet"), and what
+    /// isn't checked always said.</summary>
     [Fact]
-    public void The_verdict_is_one_line_its_to_do_the_two_buttons_added_and_its_not_checked_always_said()
+    public void The_verdict_is_one_line_its_counts_the_buttons_and_its_not_checked_always_said()
     {
         foreach (var (name, m) in Real())
         {
-            var verdict = CalmPane.Verdict(m, At, jobs: true);
+            var verdict = CalmPane.Verdict(m, At);
             var line = CalmPane.OneLine(verdict, CalmPane.Showing(m, verdict));
             Assert.StartsWith(verdict.Title + " · ", line, StringComparison.Ordinal);
             Assert.DoesNotContain("\n", line, StringComparison.Ordinal);
             var work = m.Views!.Work;
-            var jobs = PaneJobs.Of(m.Views).Counts;
-            if (work.Told && jobs.ToDo > 0)
-                Assert.Contains($" · {PaneTree.JobCount(PaneFilter.NeedsInput, jobs) + PaneTree.JobCount(PaneFilter.Review, jobs)} to do", line, StringComparison.Ordinal);
+            var buttons = PaneTree.Buttons(work);
+            if (work.Told && buttons.NeedsYou > 0)
+                Assert.Matches($@" ({buttons.NeedsYou}|{RuleCounts.RulesWords(buttons.NeedsYou)}) needs? input", line);
+            if (work.Told && buttons.ByHand > 0)
+                Assert.Matches($@" ({buttons.ByHand}|{RuleCounts.RulesWords(buttons.ByHand)}) for architect review", line);
+            Assert.DoesNotContain(" to do", line, StringComparison.Ordinal);
             var notChecked = work.NotChecked.Count - work.NotCheckedBooks.Count;
             if (notChecked > 0)
-                Assert.Contains($" · {notChecked} not checked", line, StringComparison.Ordinal);
+                Assert.Contains($"{notChecked} not checked yet", line, StringComparison.Ordinal);
             foreach (var book in work.NotCheckedBooks)
                 Assert.Contains(book, line, StringComparison.Ordinal);
             // never Complies while anything is open, unchecked or left out
@@ -298,10 +327,10 @@ public sealed class FailLetterTests
                 Assert.DoesNotContain(CalmPane.ComplyTitle, line, StringComparison.Ordinal);
             Output($"{name}: {line}");
         }
-        Assert.Equal("Does not comply · 2 fail · 227 to do · 8 not checked",
-                     CalmPane.OneLine(new PaneVerdict(CalmPane.DoesNotComply, "2 fail · 227 to do · 8 not checked", PanelStatus.Fails)));
-        Assert.Equal("Needs review · 1 to do · Showing zoning only",
-                     CalmPane.OneLine(new PaneVerdict(CalmPane.NeedsReview, "1 to do", PanelStatus.Review), CalmPane.ShowingZoningOnly));
+        Assert.Equal("Does not comply · 2 rules fail · 253 need input · 253 for architect review",
+                     CalmPane.OneLine(new PaneVerdict(CalmPane.DoesNotComply, "2 rules fail · 253 need input · 253 for architect review", PanelStatus.Fails)));
+        Assert.Equal("Needs review · 1 rule needs input · Showing zoning only",
+                     CalmPane.OneLine(new PaneVerdict(CalmPane.NeedsReview, "1 rule needs input", PanelStatus.Review), CalmPane.ShowingZoningOnly));
         Assert.Equal("Needs review", CalmPane.OneLine(new PaneVerdict(CalmPane.NeedsReview, "", PanelStatus.Review)));
     }
 
@@ -312,9 +341,10 @@ public sealed class FailLetterTests
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string>(), new HashSet<string> { "n1", "n2", "n3" },
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
         Assert.True(work.Open > 0);
-        Assert.Equal("3 not checked", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }));
-        Assert.Equal("1 fail · 4 to do · 3 not checked",
-                     PaneJobs.Line(work with { Fails = new HashSet<string> { "f" } }, JobCounts.Zero with { Fail = 1, Questions = 1, Review = 3, Pass = 11 }));
+        Assert.Equal("3 rules not checked yet", CalmPane.CountLine(work));
+        Assert.Equal("1 rule fails · 1 needs input · 2 for architect review · 3 not checked yet",
+                     CalmPane.CountLine(work with { Fails = new HashSet<string> { "f" }, FromYou = new HashSet<string> { "q" },
+                                                    ByHand = new HashSet<string> { "r1", "r2" } }));
     }
 
     // ---- the foot --------------------------------------------------------------------------------------------

@@ -8,12 +8,11 @@ namespace Gordium.Revit.Reading;
 // rules under it by status; each rule row says its status in colour and icon, and in words its job where it asks one
 // (plan A4: "Your fix", "Architect review"), else its status. Revit-free and tested (PaneTreeTests); the pane only draws these
 // entries. Its safety rules, each pinned by a test:
-//   1. one set of rule counts: the status buttons (Fail, Pass) are RuleWork's rule counts, and every book's, chapter's
-//      and section's counts are rules too, adding up to RuleWork's exactly (each rule counted once, at the first place
-//      it has its worst verdict); since plan A4 the job buttons (Needs input, Architect review: GOD-20) and the line's
-//      "N to do" count jobs (PaneJobs: a question each once, fixes by cause, architect review one per rule, the rules
-//      to check by hand one per law section: "M sections to check by hand"), so they
-//      don't add up to the tree's;
+//   1. one set of rule counts (GOD-121, Ben 2026-12-21: one count per filter, the same everywhere): every button
+//      counts its filter's rules (FilterRules: Fail, Needs input, Architect review, Pass), and every book's, chapter's
+//      and section's counts are rules too, adding up to the buttons exactly (each rule counted once, at the first place
+//      it has its worst verdict); a filter lists exactly its rules (and every fail), its lines counting them alone; the
+//      verdict line, the Summary and Excel say the same numbers (plan A4's job counts retired: they couldn't add up);
 //   2. no filter hides a fail while anything fails;
 //   3. never a false pass: a row is Pass (green) only where the checker measured it and it complies, never once stale;
 //   4. one question, one answer: a question asked by many rules is answered once, for every row that asks it.
@@ -103,12 +102,8 @@ public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string
     public bool Limit { get; init; }
 }
 
-/// <summary>The filter buttons under the verdict: each status's count (the verdict line's) and the one chosen.</summary>
-public sealed record FilterBarEntry(StatusCounts Counts, PaneFilter Filter, bool Stale = false) : ListEntry
-{
-    /// <summary>The jobs the job buttons count (plan A4), or null for none counted (each then says 0).</summary>
-    public JobCounts? Jobs { get; init; }
-}
+/// <summary>The filter buttons under the verdict: each filter's rules (<see cref="PaneTree.FilterCount"/>) and the one chosen.</summary>
+public sealed record FilterBarEntry(StatusCounts Counts, PaneFilter Filter, bool Stale = false) : ListEntry;
 
 public static class PaneTree
 {
@@ -160,17 +155,58 @@ public static class PaneTree
     /// <summary>What a job filter's button says on hover (GOD-20's definitions), or null for any other filter.</summary>
     public static string? FilterTip(PaneFilter f) => f switch
     {
-        PaneFilter.NeedsInput => "Something to add, mark or measure in the model before Gordium can check the rule. Not a failure. (Every fail stays shown.)",
-        PaneFilter.Review => "Places where the code leaves the decision to you, questions where the law reads more than one way, and rules Gordium leaves to you to check against the code's words, by section, each with its own tick. A tick never makes a rule pass. (Every fail stays shown.)",
+        PaneFilter.NeedsInput => "The rules waiting on something to add, mark or measure in the model before Gordium can check them. Not a failure. (Every fail stays shown.)",
+        PaneFilter.Review => "The other rules that need review: where the code leaves the decision to you, where the law reads more than one way, and rules Gordium leaves to you to check against the code's words, by section, each with its own tick. A tick never makes a rule pass. (Every fail stays shown.)",
         _ => null,
     };
 
-    /// <summary>A job filter's count: Needs input's jobs, or Architect review's (its calls and open questions by rule, its
-    /// rules to check by hand by law section: <see cref="JobCounts"/>).</summary>
-    public static int JobCount(PaneFilter f, JobCounts jobs)
+    /// <summary>A filter's count, in rules (GOD-121, Ben 2026-12-21: one unit, the same on the button, the tree's lines,
+    /// the rules it lists, the verdict line, the Summary and Excel): its rules of <see cref="FilterRules"/>, each once; 0
+    /// for All.</summary>
+    public static int FilterCount(PaneFilter f, StatusCounts counts)
     {
-        ArgumentNullException.ThrowIfNull(jobs);
-        return f == PaneFilter.Review ? jobs.Review : f == PaneFilter.NeedsInput ? jobs.NeedsInput : 0;
+        ArgumentNullException.ThrowIfNull(counts);
+        return StatusOfRules(f) is { } s ? counts.Of(s) : 0;
+    }
+
+    /// <summary>The status a filter's rules are counted under in the tree (each rule once, at its worst: <see cref="RuleStatus"/>):
+    /// Needs input's the "?" count, Architect review's the "✎"; null for All.</summary>
+    public static RowStatus? StatusOfRules(PaneFilter f) => f switch
+    {
+        PaneFilter.NeedsInput => RowStatus.NeedsYou,
+        PaneFilter.Review => RowStatus.ByHand,
+        _ => StatusOf(f),
+    };
+
+    /// <summary>The rules a filter holds (GOD-121): the one split every count of the pane, the Summary and Excel reads.
+    /// Fail the rules failing somewhere; Needs input the rules in review any of whose places in review asks something to
+    /// put in the model (<see cref="RuleWork.FromYou"/>, <see cref="ResultViews.NeedsInput(FixKind)"/>); Architect review
+    /// every other rule in review (<see cref="RuleWork.ByHand"/>: a call, an open question about the law, the code's words
+    /// to check); Pass the rules that comply everywhere (<see cref="RuleWork.Passes"/>). Each rule in at most one; null
+    /// for All.</summary>
+    public static IReadOnlySet<string>? FilterRules(PaneFilter f, RuleWork work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        return StatusOfRules(f) switch
+        {
+            RowStatus.Fail => work.Fails,
+            RowStatus.NeedsYou => work.NeedsInput,
+            RowStatus.ByHand => work.ForReview,
+            RowStatus.Pass => work.Passes,
+            _ => null,
+        };
+    }
+
+    /// <summary>A tree line's counts under a filter: that filter's alone, and the fails (every fail stays shown: safety
+    /// rule 2), so a line under a filter counts what the filter lists below it, adding up to its button (GOD-121); All's
+    /// every count.</summary>
+    public static StatusCounts Shown(StatusCounts counts, PaneFilter f)
+    {
+        ArgumentNullException.ThrowIfNull(counts);
+        if (StatusOfRules(f) is not { } s)
+            return counts;
+        return new StatusCounts(counts.Fail, s == RowStatus.NeedsYou ? counts.NeedsYou : 0, s == RowStatus.ByHand ? counts.ByHand : 0,
+                                s == RowStatus.Pass ? counts.Pass : 0) { Done = s == RowStatus.ByHand ? counts.Done : 0 };
     }
 
     /// <summary>The colour a filter's button is drawn in: its status's; Needs input the Needs you amber, Architect review
@@ -181,8 +217,9 @@ public static class PaneTree
     // ---- words, icons, colours ------------------------------------------------------------------------------------
 
     /// <summary>A row's word: its job's (<see cref="TreeMark.Ask"/>: "Checklist", "Question", "Your fix" or "Gordium can't
-    /// measure this yet", "Architect review"), else "To do" for a row waiting on the architect (the line's "N to do"; no
-    /// Needs you button since A4), else its status's.</summary>
+    /// measure this yet", "Architect review"), else "To do" for a row waiting on the architect (no Needs you button since
+    /// A4), else what it is where it isn't checked ("Doesn't apply", "Met as you stated": GOD-121, never "Not checked"),
+    /// else its status's.</summary>
     public static string RowWord(TreeMark mark) => (mark ?? throw new ArgumentNullException(nameof(mark))).Ask switch
     {
         Job.Checklist => "Checklist",
@@ -192,8 +229,41 @@ public static class PaneTree
         // only a row itself waiting on the architect says it: a place of a rule to check by hand that isn't checked yet
         // is listed under the filter (nothing hidden) but keeps its own word, "Not checked" (review round 1 of GOD-20)
         Job.Review when mark.Status is RowStatus.NeedsYou or RowStatus.ByHand => ReviewWord,
-        _ => mark.Status == RowStatus.NeedsYou ? ToDoWord : Word(mark.Status),
+        _ => mark.Status == RowStatus.NeedsYou ? ToDoWord : WhyWord(mark) ?? Word(mark.Status),
     };
+
+    /// <summary>The chip of a book a filter shows nothing of (GOD-121: never "–", which means only not checked).</summary>
+    public const string HiddenWord = "Hidden by this filter";
+
+    /// <summary>"Doesn't apply".</summary>
+    public const string NotApplicableWord = "Doesn't apply";
+
+    /// <summary>"Met as you stated".</summary>
+    public const string MetAsStatedWord = "Met as you stated";
+
+    /// <summary>The word of a grey row the checker did decide (GOD-121: a place the rule doesn't apply to, or met as the
+    /// architect stated, was headed "Not checked"): "Doesn't apply", "Met as you stated"; null for any other row, whose
+    /// grey "–" and "Not checked" mean only that Gordium didn't check it.</summary>
+    public static string? WhyWord(TreeMark mark) => (mark ?? throw new ArgumentNullException(nameof(mark))).Why switch
+    {
+        NotApplicableWhy => NotApplicableWord,
+        MetAsStatedWhy => MetAsStatedWord,
+        _ => null,
+    };
+
+    /// <summary>A row's icon: its status's, but "○" for a place that doesn't apply and "=" for one met as stated, so "–"
+    /// means one thing, not checked (GOD-121).</summary>
+    public static string IconOf(TreeMark mark) => (mark ?? throw new ArgumentNullException(nameof(mark))).Why switch
+    {
+        NotApplicableWhy => "○",
+        MetAsStatedWhy => "=",
+        _ => Icon(mark.Status),
+    };
+
+    /// <summary>The why said under a grey row, or null where its word already says it (a place that doesn't apply: its
+    /// word, "Doesn't apply", says it all; GOD-121, three lines said one thing).</summary>
+    public static string? WhyWords(TreeMark mark) =>
+        (mark ?? throw new ArgumentNullException(nameof(mark))).Why == NotApplicableWhy ? null : mark.Why;
 
     /// <summary>Whether a row's card quotes the code's own words: a fail's (what the code requires), and a row for
     /// architect review's (GOD-30: the architect decides it by reading them).</summary>
@@ -316,13 +386,14 @@ public static class PaneTree
         _ => null,
     };
 
-    /// <summary>A filter button's words: "✕ Fail 1", "Needs input 20", "Architect review 300", "All". A job's button
-    /// counts jobs (<paramref name="jobs"/>: plan A4), a status's rules.</summary>
-    public static string ChipWords(PaneFilter f, StatusCounts counts, JobCounts? jobs = null)
+    /// <summary>A filter button's words: "✕ Fail 1", "Needs input 20", "Architect review 300", "Architect review 300 · 6
+    /// reviewed", "All": every button counts rules (<see cref="FilterCount"/>, GOD-121; plan A4's jobs retired).</summary>
+    public static string ChipWords(PaneFilter f, StatusCounts counts)
     {
         ArgumentNullException.ThrowIfNull(counts);
         if (FilterWord(f) is { } w)
-            return $"{w} {JobCount(f, jobs ?? JobCounts.Zero).ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+            // its tree mark first ("? Needs input 253", "✎ Architect review 253"): the tree's "?" and "✎" counts are its
+            return $"{Icon(StatusOfRules(f)!.Value)} {w} {CountShort(StatusOfRules(f)!.Value, counts)}";
         return StatusOf(f) is { } s ? $"{Icon(s)} {Word(s)} {CountShort(s, counts)}" : "All";
     }
 
@@ -440,11 +511,12 @@ public static class PaneTree
         ArgumentNullException.ThrowIfNull(rule);
         if (work.Fails.Contains(rule))
             return RowStatus.Fail;
-        if (work.FromYou.Contains(rule))
+        if (work.NeedsInput.Contains(rule))
             return RowStatus.NeedsYou;
-        if (work.ByHand.Contains(rule))
+        if (work.ForReview.Contains(rule))
             return RowStatus.ByHand;
-        return worst == Verdict.Complies ? RowStatus.Pass : RowStatus.NotChecked;
+        // Pass the rules that comply everywhere (RuleWork.Passes, the Pass button's: GOD-121, one set), never another
+        return work.Passes.Contains(rule) && worst == Verdict.Complies ? RowStatus.Pass : RowStatus.NotChecked;
     }
 
     /// <summary>The kind of the first thing each result in review asks of the architect, by result id (What to fix's groups
@@ -453,7 +525,8 @@ public static class PaneTree
     {
         ArgumentNullException.ThrowIfNull(model);
         var kinds = new Dictionary<string, FixKind>(StringComparer.Ordinal);
-        foreach (var g in (model.WholeFix ?? model.Fix).Where(g => ResultViews.FromYou(g.Kind)))
+        // what is put in the model alone (GOD-121): an open question about the law is architect review, its row blue
+        foreach (var g in (model.WholeFix ?? model.Fix).Where(g => ResultViews.NeedsInput(g.Kind)))
             foreach (var r in g.Rows.Concat(g.Cards.SelectMany(c => c.Rows)))
                 kinds.TryAdd(r.Id, g.Kind);
         return kinds;
@@ -488,7 +561,8 @@ public static class PaneTree
                     return new TreeMark(RowStatus.NotChecked, null, depth, LawDownWhy);
                 if (asks.TryGetValue(row.Id, out var kind))
                     return new TreeMark(RowStatus.NeedsYou, TagOf(kind), depth);
-                return work.Told ? new TreeMark(RowStatus.ByHand, null, depth) : new TreeMark(RowStatus.NeedsYou, null, depth);
+                // an answer that tells nothing apart asks nothing to put in the model: architect review (GOD-121)
+                return new TreeMark(RowStatus.ByHand, null, depth);
             case Verdict.MetAsStated:
                 return new TreeMark(RowStatus.NotChecked, null, depth, MetAsStatedWhy);
             case Verdict.NotApplicable:
@@ -658,7 +732,7 @@ public static class PaneTree
     public static StatusCounts Buttons(RuleWork work, IReadOnlySet<string>? done = null)
     {
         ArgumentNullException.ThrowIfNull(work);
-        return new StatusCounts(work.Fails.Count, work.FromYou.Count, work.ByHand.Count, work.Complies)
+        return new StatusCounts(work.Fails.Count, work.NeedsInput.Count, work.ForReview.Count, work.Complies)
         {
             Done = done?.Count(work.ByHand.Contains) ?? 0,
         };
@@ -677,8 +751,8 @@ public static class PaneTree
 
     /// <summary>A filter button's name for a screen reader; once stale, said as the last check's ("Last check: ✓ Pass
     /// 140"), never as current (review round 3).</summary>
-    public static string ChipName(PaneFilter filter, StatusCounts counts, bool stale, bool chosen, JobCounts? jobs = null) =>
-        (stale ? "Last check: " : "") + ChipWords(filter, counts, jobs) + (chosen ? ", chosen" : "");
+    public static string ChipName(PaneFilter filter, StatusCounts counts, bool stale, bool chosen) =>
+        (stale ? "Last check: " : "") + ChipWords(filter, counts) + (chosen ? ", chosen" : "");
 
     /// <summary>A row's status in words: "✓ Pass"; once stale, "◷ Stale · last check: Pass", never a status said as
     /// current over results that may not hold now (review round 2: a stale row still read "✓ Pass").</summary>
@@ -687,7 +761,7 @@ public static class PaneTree
         ArgumentNullException.ThrowIfNull(mark);
         return stale ? $"{StaleIcon} Stale · last check: {RowWord(mark)}"
             : mark.Done == true ? ReviewedText
-            : $"{Icon(mark.Status)} {RowWord(mark)}";
+            : $"{IconOf(mark)} {RowWord(mark)}";
     }
 
     /// <summary>A ticked row's status words (GOD-30): "✎ Reviewed by you · still open", drawn grey, never a ✓ and never
@@ -774,25 +848,34 @@ public static class PaneTree
         var want = StatusOf(filter);
         // under Architect review, each law section's rules to check by hand with its "I checked the by-hand rules here" (GOD-20)
         var hand = filter == PaneFilter.Review && model.Work.Told ? HandSections.Of(model) : null;
-        // a job's filter (plan A4, GOD-20): the results that ask one of its jobs, and every fail (safety rule 2)
+        // a filter lists its own rules (GOD-121: FilterRules, the rules its button counts, each listed and counted in
+        // the tree once), and every fail (safety rule 2): Needs input and Architect review every open place of each of
+        // their rules (a place in review, or of a rule to check by hand), Pass the places of its rules that comply; a
+        // failing rule's places in review are listed too where they ask the filter's job, as before (never only under All)
         var job = JobsOf(filter);
         var tallied = jobs ?? JobTally.None;
-        var jobNodes = new Dictionary<CodeNode, bool>(ReferenceEqualityComparer.Instance);
-        bool HasJob(CodeNode n)
-        {
-            if (jobNodes.TryGetValue(n, out var had))
-                return had;
-            var has = n.Rows.Any(r => tallied.AsksAny(r.Id, job!)) || n.Children.Any(HasJob);
-            jobNodes[n] = has;
-            return has;
-        }
+        var mine = FilterRules(filter, model.Work);
         var questions = fields is null ? new Dictionary<string, IReadOnlyList<ProjectQuestion>>() : QuestionsByRow(model, fields, draft);
         var answers = model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) ?? model.WholeFix?.FirstOrDefault(g => g.Kind == FixKind.Answer);
         var bookOf = CalmPane.BookOf(model);
-        bool Shows(ResultRow r, RowStatus s) => job is { } j ? s == RowStatus.Fail || tallied.AsksAny(r.Id, j)
-                                                             : want is null || s == want || s == RowStatus.Fail;
-        bool NodeShows(CodeNode n) => job is not null ? HasJob(n) || tally.Holds(n, RowStatus.Fail)
-                                      : want is null || tally.Holds(n, want.Value) || tally.Holds(n, RowStatus.Fail);
+        bool Shows(ResultRow r, RowStatus s)
+        {
+            if (mine is null || s == RowStatus.Fail)
+                return true;
+            if (job is { } j)
+                return mine.Contains(r.RuleKey) ? tallied.RowJobs.ContainsKey(r.Id)
+                     : model.Work.Fails.Contains(r.RuleKey) && tallied.AsksAny(r.Id, j);
+            return s == want && mine.Contains(r.RuleKey);
+        }
+        var listing = new Dictionary<CodeNode, bool>(ReferenceEqualityComparer.Instance);
+        bool NodeShows(CodeNode n)
+        {
+            if (listing.TryGetValue(n, out var had))
+                return had;
+            var shows = mine is null || n.Rows.Any(r => tally.Marks.TryGetValue(r.Id, out var m) && Shows(r, m.Status)) || n.Children.Any(NodeShows);
+            listing[n] = shows;
+            return shows;
+        }
         var filtered = want is not null || job is not null;
         // a result asking a fix said a limit of Gordium's own where every fix it asks is one (GOD-18)
         bool LimitOf(string id) => AskOf(jobs, id) == Job.Fix && tallied.GordiumFix.Contains(id);
@@ -863,7 +946,7 @@ public static class PaneTree
                 var to = into ?? entries;
                 var groupOpen = open.Contains(g.Key);
                 var placed = byId[g.Rows[0].Id].Status;
-                to.Add(new IssueGroupEntry(g, groupOpen, placed) { Mark = new TreeMark(g.Status, null, depth) { Ask = g.Ask, Limit = g.Limit } });
+                to.Add(new IssueGroupEntry(g, groupOpen, placed) { Mark = new TreeMark(g.Status, null, depth, g.Why) { Ask = g.Ask, Limit = g.Limit } });
                 if (g.Status == RowStatus.NeedsYou)
                     foreach (var r in g.Rows)
                         Questions(r, to);
@@ -918,7 +1001,8 @@ public static class PaneTree
             }
             var canOpen = n.Children.Count > 0 || n.Rows.Count > 0;
             var isOpen = canOpen && open.Contains(key);
-            var counts = tally.Counts.TryGetValue(n, out var c) ? c : StatusCounts.Zero;
+            // under a filter, its own count and the fails alone: the line counts what it lists (GOD-121)
+            var counts = Shown(tally.Counts.TryGetValue(n, out var c) ? c : StatusCounts.Zero, filter);
             var edge = tally.Edges.TryGetValue(n, out var e) ? e : RowStatus.NotChecked;
             entries.Add(new CodeNodeEntry(n, key, depth, isOpen, canOpen, ResultViewList.StatusOf(n.State, stale)) { Counts = counts, Edge = edge });
             if (!isOpen)
@@ -960,9 +1044,23 @@ public static class PaneTree
                 if ((!NodeShows(book) || book.Greyed) && !ZoningSwitch.On && FailLetter.BookName(book.Title) == ResultViews.ZoningOffTitle)
                     entries.Add(new HiddenBookEntry(ResultViews.ZoningOffTitle, ZoningSwitch.NotCheckedLine, stale) { ZoningOff = true });
                 else if (!NodeShows(book) || book.Greyed)
+                {
+                    var rules = tally.Counts.TryGetValue(book, out var bc) ? bc.Fail + bc.NeedsYou + bc.ByHand + bc.Pass : 0;
+                    var lawsDown = tally.LawsDown.TryGetValue(book, out var bl) ? bl : 0;
                     entries.Add(new HiddenBookEntry(FailLetter.BookName(book.Title), FailLetter.HiddenWords(FailLetter.BookName(book.Title), filter,
-                        tally.Counts.TryGetValue(book, out var bc) ? bc.Fail + bc.NeedsYou + bc.ByHand + bc.Pass : 0,
-                        tally.NotChecked.TryGetValue(book, out var bn) ? bn : 0, tally.LawsDown.TryGetValue(book, out var bl) ? bl : 0), stale));
+                        rules, tally.NotChecked.TryGetValue(book, out var bn) ? bn : 0, lawsDown, DownWhy(book, model.Work)), stale)
+                        { LawDown = rules == 0 && lawsDown > 0 });
+                }
+    }
+
+    /// <summary>Why a book's law didn't run (<see cref="RuleWork.LawsDownWhy"/>), from its first line of a law down in the
+    /// code's order; null where none says.</summary>
+    private static string? DownWhy(CodeNode book, RuleWork work)
+    {
+        foreach (var r in book.Rows)
+            if (work.LawsDownWhy.TryGetValue(r.RuleKey, out var why))
+                return why;
+        return book.Children.Select(c => DownWhy(c, work)).FirstOrDefault(w => w is not null);
     }
 
     /// <summary>The keys that open the tree down to every failing result: its book, chapter, section (and rule): a book

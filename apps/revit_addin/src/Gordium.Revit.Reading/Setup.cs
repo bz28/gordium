@@ -324,6 +324,14 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The rooms of the Sleeping rooms tab, each with its tick and why (<see cref="SleepingRooms.Rows"/>).</summary>
     public IReadOnlyList<SleepingRoomRow> Rooms { get; init; } = [];
 
+    /// <summary>The rooms the model has that Gordium can't read (not enclosed, redundant, or not placed and maybe a
+    /// sleeping room: <see cref="RoomsNotRead.Of"/>): step 3's card for them, never done while any is left (GOD-221).</summary>
+    public IReadOnlyList<RoomNotRead> RoomsNotRead { get; init; } = [];
+
+    /// <summary>How many other rooms are only in schedules (<see cref="Reading.RoomsNotRead.OthersUnplaced"/>): counted on
+    /// that card's page.</summary>
+    public int OthersUnplaced { get; init; }
+
     /// <summary>Every code in force at the place's addresses, from the worker (<see cref="PlaceOptions.Codes"/>); null
     /// until it answers, or when it couldn't make the list (<see cref="CodesProblem"/>).</summary>
     public IReadOnlyList<CodeInForce>? Codes { get; init; }
@@ -469,9 +477,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
                 RoomPlacement.Unplaced => "isn't placed, but is marked, named or (its Occupancy or Department) said a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
-                RoomPlacement.NotEnclosed => "isn't enclosed. Close its walls, or delete it.",
-                RoomPlacement.Redundant => "is in the same area as another room. Delete one.",
-                _ => "can't be read where it is placed.",
+                RoomPlacement.NotEnclosed => "isn't enclosed: check its walls are Room Bounding, or close the gap with a room separation line.",
+                RoomPlacement.Redundant => "is in the same area as another room: delete one.",
+                _ => "can't be read where it is placed: check it is placed in an enclosed area, or delete it.",
             }) + (e.Placement is RoomPlacement.Unplaced ? " Until then, its sleeping-room rules need review."
                   : " Until then, its own rules and its story's escape routes need review.")).ToList();
         var needed = SetupGate.Needed(model, fields, lines);
@@ -484,6 +492,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement,
             NoneReadings = noneReadings ?? new Dictionary<Guid, string>(), Rooms = SleepingRooms.Rows(model, draft),
+            RoomsNotRead = Reading.RoomsNotRead.Of(model), OthersUnplaced = Reading.RoomsNotRead.OthersUnplaced(model),
             ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
@@ -868,6 +877,8 @@ public static class SetupFacts
     {
         [Marks.GroundFrom.Guid] = () => Marks.GroundWords.Select(w => new FieldChoice(w.Word, w.Word)).ToList(),
         [Marks.OccupancyGroups.Guid] = () => OccupancyGroupWords.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        // the groups before a change of occupancy: ticked from the same list, in one menu (GOD-80), never typed
+        [Marks.PreviousOccupancyGroups.Guid] = () => OccupancyGroupWords.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.SprinklerSystem.Guid] = () => SprinklerWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.R2SleepingUnits.Guid] = () => R2UnitWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.StandpipeSystem.Guid] = () => StandpipeWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
@@ -893,7 +904,31 @@ public static class SetupFacts
 
     /// <summary>The height of a choice's list: every choice shown, never the last cut off (live eval of #493: VB, the
     /// twelfth type, cut at the list's foot), at least the 280 the other lists have.</summary>
-    public static double DropDownHeight(int choices) => Math.Max(280, choices * 26 + 8);
+    public static double DropDownHeight(int choices) => Math.Max(280, DropDownRows(choices));
+
+    /// <summary>How tall a choice's lines are, all shown (26 px each, and the list's padding).</summary>
+    public static double DropDownRows(int choices) => choices * 26 + 8;
+
+    /// <summary>The least a list is drawn when the pane is short (a few lines, scrolled inside).</summary>
+    public const double DropDownLeast = 120;
+
+    /// <summary>The height of a choice's list in the room the pane gives it (live eval of #666, 2026-12-25: with Revit
+    /// at 640 px tall, a 15-line list ran past the pane and the window and never scrolled): <see cref="DropDownHeight"/>,
+    /// but no taller than the larger of the room below and above the dropdown, inside the pane (less a margin), so a
+    /// long list scrolls inside itself; never under <see cref="DropDownLeast"/>.</summary>
+    public static double DropDownHeightIn(int choices, double below, double above) => DropDownIn(choices, below, above).Height;
+
+    /// <summary>Which way a choice's list opens, and how tall, in the room the pane gives it: down when every line fits
+    /// below or there is at least as much room below as above, else up (review of the live fix: WPF opens a list down
+    /// whenever the monitor has room, past a short pane, so the direction is chosen here, with the cap of that side).</summary>
+    public static (double Height, bool Up) DropDownIn(int choices, double below, double above)
+    {
+        // whether every line fits below is the rows' own height, never the 280 px floor (focused review: a short list
+        // opened up although it fitted below)
+        var rows = DropDownRows(choices);
+        var up = !(rows <= below - 8 || below >= above);
+        return (Math.Min(DropDownHeight(choices), Math.Max(DropDownLeast, (up ? above : below) - 8)), up);
+    }
 
     /// <summary>What a project mark holds, or null.</summary>
     public static MarkValue? Value(RevitModel model, MarkDefinition m)
@@ -1158,8 +1193,10 @@ public static class SetupFacts
             : choices.Any(c => c.Value != LeaveBlank && string.Equals(c.Value, text.Trim(),
                                              ReadExactly.Contains(m) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups.</summary>
-    public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups;
+    /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups, and
+    /// those before a change of occupancy (GOD-80: ticked in the same many-answer menu, the list said on the field; every
+    /// one unticked clears the answer, not stated, so its rules need review).</summary>
+    public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups || m == Marks.PreviousOccupancyGroups;
 
     /// <summary>The fields as a place with no zoning district asks them (none of them the district: a place whose zoning
     /// Gordium doesn't check, the address deciding, #456): the use in the building code's words, never the zoning chart's
@@ -1570,8 +1607,14 @@ public sealed class SetupDraft
     public int NoneOfTheOthersCount =>
         _noneOfTheOthers.Count(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value);
 
+    /// <summary>Whether More facts drew the Existing building work topic first in this draft because a fact of it blocked
+    /// the check beside New building (<see cref="ExistingWorkFacts.TopicOrder"/>, GOD-232): it stays first while any of
+    /// its facts is still being chosen, so it never jumps away as it is settled. Taken back with every answer.</summary>
+    public bool ExistingTopicRaised { get; set; }
+
     public void Clear()
     {
+        ExistingTopicRaised = false;
         _chosen.Clear();
         _noneOfTheOthers.Clear();
         _sources.Clear();

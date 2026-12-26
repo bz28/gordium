@@ -39,6 +39,11 @@ internal sealed record SetupHandlers(
     /// pane's top says to switch; review round 2).</summary>
     public Action<IReadOnlyList<string>, Action<int>> SelectHere { get; init; } = (_, _) => { };
 
+    /// <summary>The rooms Gordium can't read shown (GOD-236): selected with their tags, the plan of the level most are
+    /// on opened and zoomed to them (they have no outline, so a selection alone highlights nothing); the callback gets
+    /// what was done, and runs only when the selection was made, as <see cref="SelectHere"/>'s.</summary>
+    public Action<IReadOnlyList<string>, Action<RoomsShown>> ShowRoomsHere { get; init; } = (_, _) => { };
+
     /// <summary>A list page's Accept (GOD-21's list pages, Ben 2026-12-19): the list's key, Gordium's suggestions written
     /// now as one undo step (as Accept), and the words step 3 says once they are written whole ("Saved 2 picks in Escape
     /// windows"): only then does the page close; a write refused keeps it open, saying why.</summary>
@@ -328,6 +333,10 @@ internal sealed class SetupView : C.StackPanel
     /// screen (ResultsView.SetupAnchor). A dropdown's choice leaves the keyboard and the pointer in its list, outside the
     /// form, so the form can't find it by them (Europa's recording, 2026-12-02: a second click landed on another row).</summary>
     internal W.FrameworkElement? Used => _controls.Used;
+
+    /// <summary>A Yes / No tap of this form is being passed on: the redraw it asks for waits until the pane has shown the
+    /// tap (<see cref="SetupControls.InPlace"/>, GOD-52).</summary>
+    internal bool InPlace => _controls.InPlace;
 
     private readonly SetupControls _controls;
     private readonly ProjectStep _project;

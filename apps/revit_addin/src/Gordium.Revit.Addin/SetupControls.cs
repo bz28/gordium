@@ -62,7 +62,7 @@ internal sealed class SetupControls
     internal W.UIElement RoomRow(SleepingRoomRow r)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 5, 0, 0), Tag = RoomTag };
-        var tick = new C.CheckBox { IsChecked = r.Ticked, Content = Words(r.Name, Body, semibold: r.Ticked), VerticalContentAlignment = W.VerticalAlignment.Center };
+        var tick = new ClickTick { IsChecked = r.Ticked, Content = Words(r.Name, Body, semibold: r.Ticked), VerticalContentAlignment = W.VerticalAlignment.Center };
         W.Automation.AutomationProperties.SetName(tick, $"{r.Name}: sleeping room");
         tick.Click += (_, _) => _do.TickRoom(r.Id, tick.IsChecked == true);
         box.Children.Add(tick);
@@ -138,6 +138,21 @@ internal sealed class SetupControls
         return row;
     }
 
+    /// <summary>A fold's own Expanded or Collapsed handler (GOD-49): WPF raises both as bubbling events, so a fold inside
+    /// another (the checklist's "N more", "Not found in model", a found list, inside a topic) also reached its parent's
+    /// handler, which then kept the parent as closed: the next redraw drew the whole topic shut. Only the fold's own
+    /// event runs <paramref name="act"/>; one passed up from a fold inside it never does.</summary>
+    internal static W.RoutedEventHandler OwnFold(C.Expander fold, Action act)
+    {
+        ArgumentNullException.ThrowIfNull(fold);
+        ArgumentNullException.ThrowIfNull(act);
+        return (_, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, fold))
+                act();
+        };
+    }
+
     /// <summary>The stories' working, folded: each level counted, not counted or not told, and why; what is asked.</summary>
     internal W.UIElement StoriesWorking(StoryCount stories)
     {
@@ -151,8 +166,8 @@ internal sealed class SetupControls
             Header = Words("How Gordium counts them", Caption, semibold: true), Content = inside, IsExpanded = _open.Contains(StoriesKey),
             Margin = new W.Thickness(0, 4, 0, 0), ToolTip = Tip(StoryCount.Law), Tag = StoriesTag,
         };
-        fold.Expanded += (_, _) => _open.Add(StoriesKey);
-        fold.Collapsed += (_, _) => _open.Remove(StoriesKey);
+        fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(StoriesKey));
+        fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(StoriesKey));
         return fold;
     }
 
@@ -177,12 +192,13 @@ internal sealed class SetupControls
                     combo.Items.Add(new C.ComboBoxItem { Content = c.Label, Tag = c.Value });
                 var at = f.SelectedIndex(chosen);
                 combo.SelectedIndex = at;
-                // only the architect's own pick is a choice: setting the shown value above is not
-                combo.SelectionChanged += (_, _) =>
+                // only the architect's own pick in the open list is a choice: setting the shown value above is not, and
+                // neither is a key or the wheel on the closed list (GOD-208: Setup's one dropdown rule, AnswerSwitch.PickOnly)
+                AnswerSwitch.PickOnly(combo, () =>
                 {
                     if (combo.SelectedItem is C.ComboBoxItem { Tag: string value })
                         ChooseFrom(combo, f.Mark, value);
-                };
+                });
                 // nothing chosen: says so in the box (never a value shown that isn't the mark's or the architect's)
                 var hint = Muted(f.Mark == Marks.Zone ? "Choose the district" : f.Mark == Marks.Use ? "Choose the use"
                                  : f.Mark == Marks.SprinklerSystem ? "Choose the system" : "Choose one");
@@ -240,12 +256,17 @@ internal sealed class SetupControls
         }
     }
 
+    /// <summary>The style of a box that opens a list as a dropdown does (the groups' ticks): the ComboBox's frame and
+    /// chevron (PanelStyles.xaml).</summary>
+    internal const string MenuBoxStyle = "menu.box";
+
     /// <summary>The occupancy groups as ticks (a mixed building has several: Europa, a restaurant, is A-2, F-1 and S-2;
     /// 2026-12-02): a box the width of a dropdown saying the groups ticked ("A-2, F-1, S-2") that opens a list of every
     /// group, a tick each. The ticks are passed on once the list closes (<paramref name="choose"/>: the mark's whole
     /// text, the groups in the book's order, OccupancyGroupWords.Join; "" for none ticked, not stated), only when they
     /// changed; so ticking three groups draws the form again once, and nothing moves while ticking. The same control in
-    /// the Setup form and on the results' questions card (the same field, the same values).</summary>
+    /// the Setup form and on the results' questions card (the same field, the same values). It is Setup's one dropdown
+    /// in its many-answer mode (GOD-55): the same box, the list kept open while ticking, Escape back on the field.</summary>
     internal static C.Grid GroupTicks(string name, IReadOnlyList<FieldChoice> choices, string? shown, Action<C.Control, string> choose)
     {
         ArgumentNullException.ThrowIfNull(choices);
@@ -253,19 +274,15 @@ internal sealed class SetupControls
         var ticked = new HashSet<string>(OccupancyGroupWords.Set(shown), StringComparer.Ordinal);
         var start = OccupancyGroupWords.Join(ticked);
         var said = new C.TextBlock { TextTrimming = W.TextTrimming.CharacterEllipsis, VerticalAlignment = W.VerticalAlignment.Center };
-        var arrow = new C.TextBlock { Text = "▾", Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center };
-        C.DockPanel.SetDock(arrow, C.Dock.Right);
-        var inside = new C.DockPanel { LastChildFill = true };
-        inside.Children.Add(arrow);
-        inside.Children.Add(said);
-        var box = new C.Primitives.ToggleButton
+        // Setup's one dropdown look (GOD-55): the ComboBox's own frame and chevron (PanelStyles.xaml, menu.box), the words
+        // at its left, so the groups' box reads as every other menu of the form; a screen reader's Toggle is a click (GOD-182)
+        var box = new ClickToggle
         {
-            Content = inside, HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Padding = new W.Thickness(8, 3, 6, 3),
+            Content = said, HorizontalContentAlignment = W.HorizontalAlignment.Left, Padding = new W.Thickness(8, 4, 24, 4),
             Margin = new W.Thickness(0, 4, 0, 0), Tag = GroupsTag,
         };
+        box.SetResourceReference(W.FrameworkElement.StyleProperty, MenuBoxStyle);
         W.Automation.AutomationProperties.SetName(box, name);         // the same name in the form drawn again
-        // the pane's toggle style centres its content: the words held to the box's width, so they start at its left and
-        // the arrow sits at its right, as a dropdown's do (Ben's walkthrough, 2026-12-19)
         void Say()
         {
             var words = OccupancyGroupWords.Join(ticked);
@@ -279,7 +296,7 @@ internal sealed class SetupControls
         var list = new C.Primitives.UniformGrid { Columns = 4, Margin = new W.Thickness(8, 6, 8, 6) };
         foreach (var c in choices)
         {
-            var tick = new C.CheckBox
+            var tick = new ClickTick
             {
                 Content = c.Label, IsChecked = ticked.Contains(c.Value), Tag = GroupTag, Margin = new W.Thickness(0, 3, 6, 3),
                 VerticalContentAlignment = W.VerticalAlignment.Center,
@@ -296,7 +313,12 @@ internal sealed class SetupControls
             };
             list.Children.Add(tick);
         }
-        var frame = new C.Border { Child = list, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4) };
+        // the list scrolls inside itself, as every menu's does (GOD-55), the page under it still
+        var frame = new C.Border
+        {
+            Child = new C.ScrollViewer { Content = list, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled },
+            BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), MaxHeight = SetupFacts.DropDownHeight(choices.Count / 4 + 1),
+        };
         frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
         frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         var popup = new C.Primitives.Popup
@@ -324,12 +346,22 @@ internal sealed class SetupControls
                 choose(box, now);
             }
         };
-        box.Click += (_, _) => popup.IsOpen = box.IsChecked == true;
+        box.Click += (_, _) =>
+        {
+            // fitted before it opens, toward the side with room (orchestrator review round 5 of #666: it opened down
+            // past a short pane); its rows: four ticks a row
+            if (box.IsChecked == true)
+                AnswerSwitch.FitPopup(box, popup, frame, (choices.Count + 3) / 4);
+            popup.IsOpen = box.IsChecked == true;
+        };
         // seen before the ticks (a tick takes Enter as a click and marks it handled)
         frame.PreviewKeyDown += (_, e) =>
         {
             if (e.Key is System.Windows.Input.Key.Escape or System.Windows.Input.Key.Enter)
             {
+                // the keyboard back on the field first, as a dropdown's Escape leaves it (GOD-55): the box then holds it as
+                // the list's Closed draws the form again, so the new box takes it (review round 1 of PR 3)
+                box.Focus();
                 popup.IsOpen = false;
                 e.Handled = true;
             }
@@ -337,11 +369,6 @@ internal sealed class SetupControls
         var grid = new C.Grid();
         grid.Children.Add(box);
         grid.Children.Add(popup);
-        // the pane's toggle style centres its content: the words held to the width the pane gives (the grid's, never the
-        // box's own, so a narrowed pane narrows it too: review of the walkthrough), so they start at the box's left and the
-        // arrow sits at its right, as a dropdown's do (Ben's walkthrough, 2026-12-19)
-        grid.SizeChanged += (_, _) => inside.Width = Math.Max(0, grid.ActualWidth - box.Margin.Left - box.Margin.Right
-                                                               - box.Padding.Left - box.Padding.Right - box.BorderThickness.Left - box.BorderThickness.Right);
         // the form drawn again under an open list (the place's options arriving): the list closes, its ticks passed on
         grid.Unloaded += (_, _) => popup.IsOpen = false;
         return grid;
@@ -358,13 +385,48 @@ internal sealed class SetupControls
     /// an undo arrow beside a changed answer (<see cref="YesNoSwitch.Answer"/>, GOD-54), else the "Choose… ▾" menu with
     /// "Clear answer" (Decision 5); no "Not sure". Its choice goes to the draft through the form, which draws it again
     /// with the control kept where it was (<see cref="Used"/>).</summary>
-    internal W.UIElement Answer(SetupField f, IReadOnlyList<FieldChoice> choices, string name)
+    /// <remarks>With <paramref name="inPlace"/> (the facts under More facts' topics and the checklist lines; not the off-topic fold's), a Yes / No tap shows at once (GOD-52, Iwo: the switch took long enough to answer that the click seemed
+    /// lost): the draft changes as any choice does, then the switch, its undo arrow, the caller's count
+    /// (<paramref name="changed"/>: the topic's "N answered") and the footer change in place, and the form is drawn again
+    /// whole only once the pane has shown them (<see cref="InPlace"/>; ResultsView.RedrawSetup), before any other click
+    /// is taken. What the draft holds, and what Save writes, are as before.</remarks>
+    /// <param name="f">The fact.</param>
+    /// <param name="choices">Its answers.</param>
+    /// <param name="name">Its question, as a screen reader says it.</param>
+    /// <param name="inPlace">A Yes / No tap shown at once, the form drawn whole after the paint (GOD-52: More facts' topic
+    /// rows, the ones the pane renders pin, InstantTaps.cs); else drawn again in the click, as before.</param>
+    /// <param name="changed">With <paramref name="inPlace"/>: called after a tap, once the switch shows it (the topic's count).</param>
+    internal W.UIElement Answer(SetupField f, IReadOnlyList<FieldChoice> choices, string name, bool inPlace = false, Action? changed = null)
     {
         var chosen = _draft.Chosen(f.Mark);
         var held = ChooseMenu.Held(f);
+        if (!inPlace && YesNoSwitchState.Fits(choices))
+            return YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark));
         return YesNoSwitchState.Fits(choices)
-            ? YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark))
+            ? YesNoSwitch.Answer(name, choices, chosen, held, (c, v) => Tapped(() => ChooseFrom(c, f.Mark, v)), c => Tapped(() => ForgetFrom(c, f.Mark)),
+                                 () => _draft.Chosen(f.Mark), () =>
+                                 {
+                                     changed?.Invoke();
+                                     _typed();                     // the footer (Save's words, Undo changes) follows the draft
+                                 })
             : AnswerSwitch.Menu(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark));
+    }
+
+    /// <summary>A Yes / No tap being passed on (GOD-52): the form it asks to be drawn again is drawn once the pane has
+    /// shown the tap in place (ResultsView.RedrawSetup reads it), never in the click itself.</summary>
+    internal bool InPlace { get; private set; }
+
+    private void Tapped(Action pass)
+    {
+        InPlace = true;
+        try
+        {
+            pass();
+        }
+        finally
+        {
+            InPlace = false;
+        }
     }
 
     /// <summary>The architect's unsaved choice taken back, with the control it came from kept first (<see cref="Used"/>).</summary>

@@ -16,7 +16,7 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
     private static ResultModel? Load(string file)
     {
         var path = Path.Combine(Answers, file);
-        if (!File.Exists(path))
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
@@ -43,8 +43,7 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
     [Fact]
     public void The_twelve_units_biggest_limit_is_one_line_and_gordiums_limit_never_a_fix()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         var v = m.Views!;
         var all = Blockers.Of(v);
         Assert.NotEmpty(all);
@@ -82,8 +81,8 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
             PaneTree.Choose(o, f);
             Assert.Empty(Lay(m, o).OfType<BlockerEntry>());
         }
-        // the counts and the jobs, the same as the checker's own (nothing here counts a blocker)
-        Assert.Equal(PaneJobs.Of(v).Counts, Assert.IsType<FilterBarEntry>(tree[0]).Jobs);
+        // the counts, the rules' (GOD-121: nothing here counts a blocker)
+        Assert.Equal(PaneTree.Buttons(v.Work), Assert.IsType<FilterBarEntry>(tree[0]).Counts);
         // a row waiting on it alone says "Gordium can't measure this yet", never "Your fix"
         var jobs = PaneJobs.Of(v);
         Assert.All(limit.Waiting.Where(r => PaneTree.AskOf(jobs, r.Id) == Job.Fix), r => Assert.Contains(r.Id, jobs.GordiumFix));

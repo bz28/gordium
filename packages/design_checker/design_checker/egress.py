@@ -48,7 +48,8 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none, moot, none_readings
+from model_measurement.interior import has_none, moot, none_readings, openings_left_out, openings_left_out_in
+from model_measurement.building_words import noun as building_noun, of_building
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -59,7 +60,8 @@ from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
 from rule_format.place import place as place_of
-from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
+from rule_format.published import PUBLISH, frozen, unreadable as _unreadable   # the validation, frozen (published.py)
+from rule_format import revalidation                               # the worker publishing a stale one again (GOD-185)
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
 from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, recorders,
@@ -76,6 +78,30 @@ BAD_RULES = "The {title} rules don't pass the rule checks (python -m rule_format
 # matches the files gives no rules, never a check against rules no one validated
 UNPUBLISHED = ("None of the {title} rules was used: they are validated once and frozen, and the frozen copy can't be "
                "used ({why}). Review this law yourself")
+# the worker publishing a stale certificate again in the background (rule_format/revalidation.py, GOD-185 part 3): until
+# it is done the law's rules aren't used (one needs-review item, never a pass); the next check once it is has the rows
+REVALIDATING_NAME = "{short} rules: being re-validated"
+REVALIDATING = ("Rules being re-validated: review for now. Gordium validates the {title} rules before using any, and "
+                "it is validating them again now ({why}); none of them was used in this check. Run the check again in a few minutes for the full rows")
+REVALIDATION_FAILED = "None of the {title} rules was used: they couldn't be validated ({why}). Review this law yourself"
+# ... and never once Gordium's files changed on disk since the worker started: it holds the code and law it read then
+# (rule_format/revalidation.py), so rules are never checked by a worker holding another version of either
+RESTART_NAME = "{short} rules: restart to use them"
+RESTART = "{words}. None of the {title} rules was used in this check, so review this law for now ({why})"
+# why the law didn't run, in a few words, for the pane's line under the verdict ("Not checked: NY Building Code 2025
+# (egress didn't run: …)", Revit CodeBookRun.DownOf): what to do, where it isn't the rules that are wrong (live check
+# of #653: "its rules couldn't be used" read like a broken install, the restart hidden in the law's own row)
+REVALIDATING_DOWN = "its rules are being re-validated; run the check again in a few minutes"
+
+
+def _down_of(restart: str) -> str:
+    """The restart words as the pane's line under the verdict, inside its own brackets ("egress didn't run: ..."):
+    a semicolon for the colon (two clauses: never a comma splice, GOD-222) and no brackets of their own. Raises if the
+    words no longer read as expected."""
+    lead, sep, rest = restart.partition(": close and reopen Revit (or Rhino)")
+    if not sep:
+        raise ValueError(f"restart words not as the pane line expects: {restart!r}")
+    return f"{lead}; close and reopen Revit or Rhino{rest}"
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "
@@ -151,15 +177,26 @@ def laws(jurisdiction) -> dict:
     for folder, book in p.inherited_rulebooks():
         law = {"key": f"{folder.parent.name}/{folder.name}", "title": _title(folder), "folder": folder,
                "rulebook": book, "rules": [], "problems": [], "section_of": None, "documents": {},
-               "not_checked_yet": [], "coverage_problem": None, "kinds": {}, "unpublished": False,
+               "not_checked_yet": [], "coverage_problem": None, "kinds": {}, "unpublished": False, "revalidation": None,
                **_scope_settings(folder)}
         law["short"] = law["title"].split(" (")[0]
         if book is None:
             law["problems"] = [NO_RULES.format(folder=law["key"])]
         else:
             got = frozen(folder, book, memo=memo)
+            again = revalidation.status(folder, book, got["problems"], got.get("hashes"))
+            if again and again.get("state") == revalidation.RUNNING and not got["problems"]:
+                # just published by this worker, not yet checked against the files: not used yet
+                got = {"problems": list(again["why"]), "documents": {}, "kinds": {}, "book": None}
+            if again and again.get("state") == revalidation.CHANGED and not got["problems"]:
+                # current, but Gordium's files changed since this worker started: its rules aren't used either
+                lead = {revalidation.UNREADABLE_WORDS: "Gordium couldn't read its own files since this worker started",
+                        revalidation.STOPPED_WORDS: "Since this worker started"}.get(
+                    revalidation.restart_words(again["why"]), "Gordium's files changed on disk since this worker started")
+                got = {"problems": [f"{lead}: {_few(again['why'])}"],
+                       "documents": {}, "kinds": {}, "book": None}
             law.update(problems=got["problems"], documents=got["documents"], kinds=got["kinds"],
-                       unpublished=bool(got["problems"]))
+                       unpublished=bool(got["problems"]), revalidation=again)
             if not law["problems"]:
                 try:      # never a crash (zoning's answer goes with it); the very bytes the certificate's sha256 is of
                     law["rules"] = joined_rulebook(book, got["book"])["rules"]
@@ -250,7 +287,9 @@ def _sections(folder: Path):
     spans = {}
     for top, short in [(folder, "")] + [(c, None) for _, c in cited_folders(folder)]:
         # each book of the folder's own sources.yaml, by its own sections file, as rulebook._load_documents reads it:
-        # never a stray copy of another law's (review round 3), never a hidden name the certificate leaves out
+        # never a stray copy of another law's (review round 3), never a name the certificate leaves out (a hidden
+        # ".x.sections.jsonl" it counts: the compile of the law whose folder holds it refuses that law,
+        # rulebook.hidden_file_problems, a cited law's included)
         for name in _documents(top):
             path = top / "2_extracted_text" / f"{Path(name).stem}.sections.jsonl"
             if name in spans or generated_name(path.name) or not path.is_file():
@@ -418,8 +457,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # tick ("stated, but not used"). Words only: the rows read the claims as the measuring takes them
             **({"basement_shown": shown} if isinstance(interior, dict)
                and (shown := has_none.below_entrance(interior)) else {}),
-            **({"has_none_not_used": refused} if isinstance(interior, dict)
-               and (refused := has_none.not_taken(interior)) else {}),
+            # said of the building checked, as the Setup form says it ("the model says the building has no
+            # basements" on an apartment building; GOD-164)
+            **({"has_none_not_used": {k: of_building(v, building_noun(values.get("use")))
+                                      for k, v in refused.items()}}
+               if isinstance(interior, dict) and (refused := has_none.not_taken(interior)) else {}),
             # what the model shows none of, where nothing is claimed (none_readings.py; GOD-97): readings the Revit
             # checklist offers beside each tick, stated only by the architect's click. Words only: no row reads them
             **({"none_readings": offered} if isinstance(interior, dict)
@@ -430,13 +472,21 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             **_fact_rules(settle_rules)}
 
 
+def _few(words: list) -> str:
+    """The first three of a list, then how many more."""
+    return "; ".join(str(w) for w in words[:3]) + (f" (and {len(words) - 3} more)" if len(words) > 3 else "")
+
+
 def dropped_laws(run: list) -> list[dict]:
     """[{law: its key, title, why: [each reason], certificate: True where its frozen copy (published.frozen) was the
     reason}] for each law run whose rules weren't used (a certificate missing or stale, no rulebook, a rulebook that
     can't be read): its answer is one needs-review item saying so, never a pass, but an answer short of a whole law,
     which no recorder may keep as if it were the checker's whole answer (GOD-185)."""
     return [{"law": law["key"], "title": law["title"], "why": list(law["problems"]),
-             "certificate": bool(law.get("unpublished"))} for law in run if law["problems"]]
+             "certificate": bool(law.get("unpublished")),
+             # the worker's re-validation of it, where one runs: "running" or "failed" (rule_format/revalidation.py)
+             **({"revalidation": law["revalidation"]["state"]} if law.get("revalidation") else {})}
+            for law in run if law["problems"]]
 
 
 def _fact_rules(kept: dict | None) -> dict:
@@ -616,6 +666,24 @@ def _routes_stories(interior, values: dict | None):
     return stated
 
 
+def no_stairs_refused(interior, values: dict | None = None, ground: dict | None = None) -> str | None:
+    """Why the egress check doesn't take the model's "no stairs" (`stairs: []`), or None where it does: wherever either
+    of its readings refuses it, each by its own function, so Setup's "what the model shows" (model_shows), which reads
+    the claim through this, never drifts from them (#603, Ben's decision 2026-12-22):
+    - the routes' (model_measurement.routes.no_stairs_refused, as _stair_points reads it, with _routes_stories and the
+      ground the architect stated, story_place.ground_of: levels listed, a block count that can't be read, floors a
+      story from the ground);
+    - the stair measuring's (model_measurement.interior._stairs_against_floors with _stated_stories). The Building
+      Code's landing bounds (BUILDING_LANDING, 1/2 in either way) lie within the house code's (8 1/4 in below, 1 1/2 in
+      above), so its refusal covers the house measuring's too."""
+    from model_measurement.interior.read import Reader
+    from model_measurement.routes import no_stairs_refused as routes_refuse
+    return routes_refuse(interior, _routes_stories(interior, values), ground) or \
+        interior_landing._stairs_against_floors(interior, Reader(interior.get("units")),
+                                                _stated_stories(interior, values),
+                                                landing=interior_landing.BUILDING_LANDING)
+
+
 def _stairs_and_guards(interior, stated_stories=None) -> dict:
     """The interior measuring of the description's stairs and guards alone (BUILDING_INTERIOR_KINDS): the measuring
     run on the description with its rooms, openings and doors given as none and no `has_none` (a house's claims), so
@@ -659,7 +727,8 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     "stairs: []" forced in: an empty list of stairs says the building has none, which the measuring checks against
     its floors (#279), a needs-review line about stairs this reading never gives. A sleeping room is only a room
     stated `sleeping: true` (or an enclosed space with no room drawn in it, a `maybe` whose every row needs review):
-    never a room said not to be one."""
+    never a room said not to be one. Unless the description says its openings are all of them, one more escape opening
+    stands for those it may leave out (model_measurement.interior.openings_left_out, GOD-214)."""
     left_out = ()
     whole = interior                                  # the windows read its stairs and openings_complete too
     if isinstance(interior, dict):
@@ -683,6 +752,10 @@ def _escape_openings(interior, stated_stories=None) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
+    # the escape openings the model may leave out, unless it states its openings are all (GOD-214, as the windows'
+    # below): one row of every 1031 rule over escape openings, so none passes on the openings sent alone
+    if isinstance(parts["emergency_escape_opening"], list) and (stand_in := openings_left_out(whole)) is not None:
+        parts["emergency_escape_opening"].append(stand_in)
     windows = measure_windows(whole, stated_stories)        # 1015.8: every window, its own kind (review round 4)
     for part in windows["parts"] or []:
         if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows
@@ -803,6 +876,26 @@ _ROUTES_LOCK = threading.Lock()                  # the Rhino command may check f
 _ROUTES_MOST = 4                                 # models kept (a few MB each): the ones an architect is editing
 
 
+def _house_openings_left_out(rules, interior, parts: dict, claims=None):
+    """The house's escape openings, and one standing for those the model may leave out within each room a rule asks
+    for one (`for_each` escape opening, `within` the room's kind, `when_none` fail or needs review: R319.1's
+    "every sleeping room shall have not less than one operable emergency escape and rescue opening"; chosen by the
+    rule's shape, never its id) that is sent none, where the model doesn't say its openings are complete
+    (model_measurement.interior.openings_left_out_in). A room with one sent needs none: only its required opening must
+    meet R319.2 to R319.4, Gordium's reading to confirm (docs/decisions/2026-12-24_extra_escape_openings_r319.md)."""
+    found = parts.get("emergency_escape_opening")
+    if not isinstance(found, list):
+        return found
+    kinds = dict.fromkeys(r["within"] for r in rules or [] if isinstance(r, dict)
+                          and r.get("for_each") == "emergency_escape_opening" and isinstance(r.get("within"), str)
+                          and r.get("when_none") in ("fail", "needs_review"))
+    # a kind given but not read (a room that can't be read leaves the sleeping rooms unread): no room list to trust,
+    # so one stand-in within no room (openings_left_out_in: round 5 of GOD-217)
+    rooms = None if any(k in parts and not isinstance(parts[k], list) for k in kinds) else \
+        [p for k in kinds if isinstance(parts.get(k), list) for p in parts[k]]
+    return found + openings_left_out_in(interior, rooms, found, claims)
+
+
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None,
               routes_memo: dict | None = None) -> dict:
     """The parts a law's rules read, measured once per kind of reading: the house code's from the interior measuring
@@ -871,11 +964,17 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 # 8d: the law's limits, which comply; 1007.1.1's separation with the law's own kinds (Chapter 9)
                 escape_openings.link(parts, interior, law.get("rules"), law.get("kinds"), facts)
             readings[kind] = {"parts": parts, "problems": problems, "not_checked": [], "has_none": {},
-                              "refused": refused, "building": got.get("building"), "set_aside": aside}
+                              "refused": refused, "building": got.get("building"), "set_aside": aside,
+                              # a statement held back or refused, with why: words only, for the rows (GOD-223)
+                              **({"has_none_unused": unused} if (unused := has_none.unused(interior)) else {})}
             if factors.exists() and isinstance(interior, dict):
                 readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
             readings[kind] = measure_interior(interior, stated_stories=_stated_stories(interior, values))
+            # and the escape openings the model may leave out (GOD-217, as the Building Code's: GOD-214), where it
+            # doesn't say its openings are every window and door: one within each room asked for one and sent none
+            readings[kind]["parts"]["emergency_escape_opening"] = _house_openings_left_out(
+                law.get("rules"), interior, readings[kind]["parts"], readings[kind].get("has_none"))
             # the house law's rooms in the work area of work on an existing house (R313.1.2, BO105.9: the finished
             # basement bedroom), read here, never by the interior measuring every host's conformance compares
             readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)
@@ -1049,11 +1148,25 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     if law["problems"]:
         why = "; ".join(law["problems"][:3]) + (f" (and {len(law['problems']) - 3} more)" if len(law["problems"]) > 3
                                                  else "")
-        words = UNPUBLISHED if law.get("unpublished") else BAD_RULES
-        return [_own_item(law, f"{law['short'].lower()}.rules", f"{law['short']} rules", present.REVIEW,
-                          words.format(title=law["title"], why=why))]
+        again = law.get("revalidation") or {}
+        state = again.get("state")
+        if state == revalidation.RUNNING:       # it is being published: the "run publish" advice isn't the reader's
+            why = "; ".join(w.removesuffix(f": run {PUBLISH}") for w in law["problems"][:3])
+        elif state in (revalidation.FAILED, revalidation.CHANGED):
+            why = _few(again.get("why") or [why])
+        words = {revalidation.RUNNING: REVALIDATING, revalidation.FAILED: REVALIDATION_FAILED,
+                 revalidation.CHANGED: RESTART}.get(state) or (UNPUBLISHED if law.get("unpublished") else BAD_RULES)
+        name = {revalidation.RUNNING: REVALIDATING_NAME, revalidation.CHANGED: RESTART_NAME}.get(state,
+                                                                                                    "{short} rules")
+        restart = revalidation.restart_words(again.get("why") or [])
+        down = (REVALIDATING_DOWN if state == revalidation.RUNNING
+                else _down_of(restart) if state == revalidation.CHANGED else None)
+        return [_own_item(law, f"{law['short'].lower()}.rules", name.format(short=law["short"]), present.REVIEW,
+                          words.format(title=law["title"], why=why, words=restart),
+                          **({"down": down} if down else {}))]
     claims = measured.get("has_none") or {}
-    got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"))
+    got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"),
+                                measured.get("has_none_unused"))
     rows += got["rows"]
     for key, answer in got["results"].items():   # one rule id in two laws: the more cautious answer, never kinder
         results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}]
@@ -1063,8 +1176,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
-            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated,
-                                  _measured_building(measured)))
+            out.append(_held_words(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated,
+                                              _measured_building(measured)), measured.get("has_none_unused")))
         elif isinstance(rule, dict) and not part_rules.is_part_rule(rule):
             key = each_part._key(rule, n)
             results[key] = part_rules.rule_result([{"outcome": "needs_review"}] + ([{"outcome": results[key]}]
@@ -1220,9 +1333,27 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
                if clashes else {})}
 
 
+def _held_words(item: dict, unused: dict | None) -> dict:
+    """A building row waiting on the "no ramps" tick, where the host held that tick back (has_none_held): its reason
+    says the statement isn't used and why. Words only (GOD-223): its status, its asks and what it waits on are as
+    they were."""
+    why = (unused or {}).get("ramp") if isinstance(unused, dict) else None
+    if why and code_scope.RAMPS in (item.get("waiting_facts") or []):
+        item["reason"] = f'{item["reason"].rstrip()} {HELD_TICK.format(tick=code_scope.RAMPS_TICK, why=why.rstrip(". "))}.'
+        item[HELD_ITEM_KEY] = {code_scope.RAMPS: why.rstrip(". ")}     # its card's words too (present.law_causes)
+    return item
+
+
+# a building row's words for the "no ramps" tick held back (_held_words); the item carries the why under
+# HELD_ITEM_KEY for its card, which then says the tick isn't used rather than "not stated"
+HELD_TICK = '"{tick}" is ticked, but isn\'t used: {why}'
+HELD_ITEM_KEY = "has_none_unused"
+HELD_CARD = "{what}: ticked, but isn't used: {why}"
+
+
 def _feature_mark(fact: str) -> str:
     """The mark a where-provided fact is answered with (the "no ramps" tick for the ramps)."""
-    return code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK[fact]
+    return code_scope.RAMPS_TICK_SAID if fact == code_scope.RAMPS else code_scope.MARK[fact]
 
 
 def _features_none(rule: dict, values: dict, allowed: dict) -> str | None:
@@ -1238,7 +1369,7 @@ def _features_none(rule: dict, values: dict, allowed: dict) -> str | None:
              and values.get(n) is False]
     if not feats or _outcome(rule, {k: v for k, v in values.items() if k not in feats}, allowed) == "not_applicable":
         return None
-    said = [RAMPS_SAID.format(none=code_scope.RAMPS_NONE, tick=code_scope.RAMPS_TICK) if n == code_scope.RAMPS else
+    said = [RAMPS_SAID.format(none=code_scope.RAMPS_NONE, tick=code_scope.RAMPS_TICK_SAID) if n == code_scope.RAMPS else
             FEATURE_SAID.format(none=code_scope.WHERE_PROVIDED[n], mark=code_scope.MARK[n]) for n in feats]
     return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
 

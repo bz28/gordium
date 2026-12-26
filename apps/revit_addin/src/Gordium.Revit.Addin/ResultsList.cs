@@ -815,7 +815,7 @@ public sealed class EntryView : C.Border
                 var usedName = W.Automation.AutomationProperties.GetName(used);
                 control.Dispatcher.BeginInvoke(() =>
                 {
-                    W.UIElement? target = control as C.Button
+                    W.UIElement? target = AnswerSwitch.Box(control)
                         ?? (W.UIElement?)YesNoSwitch.Sides(control).FirstOrDefault(s => W.Automation.AutomationProperties.GetName(s) == usedName)
                         ?? YesNoSwitch.Sides(control).FirstOrDefault();
                     target?.Focus();
@@ -863,7 +863,7 @@ public sealed class EntryView : C.Border
     private static W.UIElement SetToggleView(SetToggleItem item)
     {
         var c = item.Entry.Count;
-        var box = new C.CheckBox { IsChecked = c.On, Margin = new W.Thickness(28, 3, 0, 3), VerticalContentAlignment = W.VerticalAlignment.Top };
+        var box = new ClickTick { IsChecked = c.On, Margin = new W.Thickness(28, 3, 0, 3), VerticalContentAlignment = W.VerticalAlignment.Top };
         var words = new C.StackPanel();
         words.Children.Add(Typed(new C.TextBlock { Text = c.Set.Name, TextWrapping = W.TextWrapping.Wrap }, Body));
         words.Children.Add(Muted(c.Words));
@@ -1213,7 +1213,7 @@ public sealed class EntryView : C.Border
         foreach (var f in PaneTree.Filters)
         {
             var status = PaneTree.ColourOf(f);
-            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts, e.Jobs) }, Caption);
+            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts) }, Caption);
             var chosen = e.Filter == f;
             // the chosen button filled with its status's colour, its words on it; the others in their colour, words and
             // frame (the design of 2026-12-14). Once stale, muted: never the pass green (nor any status colour) over
@@ -1232,7 +1232,7 @@ public sealed class EntryView : C.Border
                 face.Padding = new W.Thickness(6, 0, 6, 0);
                 face.SetResourceReference(C.Border.BorderBrushProperty, fill);      // the fill to its edge, unfocused
             }
-            var chip = new C.Primitives.ToggleButton
+            var chip = new ClickToggle
             {
                 Content = face, IsChecked = chosen, Padding = new W.Thickness(1), Margin = new W.Thickness(0, 2, 6, 2),
                 Tag = FilterChipTag + f.ToString().ToLowerInvariant(), Cursor = I.Cursors.Hand,
@@ -1247,7 +1247,7 @@ public sealed class EntryView : C.Border
                 chip.Padding = new W.Thickness(0);
                 chip.BorderThickness = new W.Thickness(0);
             }
-            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen, e.Jobs));
+            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));
             var pressed = f;
             chip.Click += (_, a) =>
             {
@@ -1305,7 +1305,7 @@ public sealed class EntryView : C.Border
     /// (never the row's: a click on the row opens it).</summary>
     private static C.CheckBox DoneTick(ListItem item, ResultRow row, bool done, bool stale)
     {
-        var box = new C.CheckBox
+        var box = new ClickTick
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = done, IsEnabled = !stale,
             Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
@@ -1331,7 +1331,7 @@ public sealed class EntryView : C.Border
     private static W.UIElement HandSectionTickView(HandSectionTickItem item)
     {
         var e = item.Entry;
-        var tick = new C.CheckBox
+        var tick = new ClickTick
         {
             Content = Typed(new C.TextBlock { Text = HandSections.Words(e.Section) }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
             Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
@@ -1543,7 +1543,7 @@ public sealed class EntryView : C.Border
         return t;
     }
 
-    /// <summary>A book the filter shows nothing of: "– Hidden" and its grey line ("City of Ithaca Zoning: no fails · 14
+    /// <summary>A book the filter shows nothing of: "Hidden by this filter" (no mark: "–" means only not checked, GOD-121) and its grey line ("City of Ithaca Zoning: no fails · 14
     /// rules under other filters"), in the not-checked grey (never a status colour: it says nothing passes or fails).</summary>
     private static W.UIElement HiddenBookView(HiddenBookItem item)
     {
@@ -1556,13 +1556,15 @@ public sealed class EntryView : C.Border
             plain.MouseLeftButtonDown += (_, a) => a.Handled = true;
             return plain;
         }
-        var chip = Typed(new C.TextBlock { Text = PaneTree.NotCheckedMark + " Hidden", FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
+        // a book whose law didn't run, nothing of it checked (GOD-213): "– Not checked"; any other book a filter shows
+        // nothing of: "Hidden by this filter" (GOD-121), one source with its words (FailLetter.Chip)
+        var chip = Typed(new C.TextBlock { Text = FailLetter.Chip(item.Entry), FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
         Ink(chip, PanelTokens.StatusNa);
         var face = new C.Border { Child = chip, CornerRadius = new W.CornerRadius(8), Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Top };
         face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
         C.DockPanel.SetDock(face, C.Dock.Left);
         line.Children.Add(face);
-        line.Children.Add(Ink(Typed(new C.TextBlock { Text = item.Entry.Words, TextWrapping = W.TextWrapping.Wrap }, Caption), PanelTokens.TextMuted));
+        line.Children.Add(Ink(Typed(new C.TextBlock { Text = FailLetter.DrawnWords(item.Entry), TextWrapping = W.TextWrapping.Wrap }, Caption), PanelTokens.TextMuted));
         var box = new C.Border { Child = line, Padding = new W.Thickness(8, 6, 8, 6), BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4),
                                  Margin = new W.Thickness(0, 4, 0, 2) };
         box.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgPane);
@@ -1603,7 +1605,7 @@ public sealed class EntryView : C.Border
         {
             Content = Blockers.OpenWords(b), Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(0, 4, 0, 0),
             HorizontalAlignment = W.HorizontalAlignment.Right, Focusable = false, Tag = BlockerOpenTag,
-            ToolTip = $"Show the results that wait on this under {PaneTree.FilterWord(Blockers.FilterOf(b.Job))}",
+            ToolTip = $"Show the results that wait on this under {PaneTree.FilterWord(b.Filter)}",
         };
         open.Click += (_, a) =>
         {
@@ -1871,7 +1873,7 @@ public sealed class EntryView : C.Border
             q.ToolTip = quote;
             text.Children.Add(q);
         }
-        if (mark is { Why: { } why })
+        if (mark is not null && PaneTree.WhyWords(mark) is { } why)
             text.Children.Add(Muted(why, top: 2));
 
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it

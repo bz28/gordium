@@ -26,7 +26,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
 
     private static ResultModel? Load(string path)
     {
-        if (!File.Exists(path))
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
@@ -93,7 +93,11 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         {
             var v = m.Views!;
             if (Lay(m, new HashSet<string>()) is null)
+            {
+                // a made answer the tree doesn't draw is a failure, never a building quietly left out (review round 2)
+                Assert.False(MadeAnswers.Made.ContainsKey(name + ".json"), $"{name}: the tree draws nothing");
                 continue;
+            }
             seen++;
             var tree = v.Code.SelectMany(RowsUnder).DistinctBy(r => r.Id).ToList();
             var tally = PaneTree.Count(v);
@@ -124,7 +128,9 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             var fails = tree.Where(r => status[r.Id] == RowStatus.Fail).ToList();
             foreach (var f in PaneTree.Filters)
                 Assert.True(fails.All(r => listed[f].Contains(r.Id)), $"{name}: a fail hidden under {f}: {Missing(fails, f)}");
-            var passes = tree.Where(r => status[r.Id] == RowStatus.Pass).ToList();
+            // (the places of the rules that pass: GOD-121, Pass lists its own rules; a complying place of a rule still open
+            // is under All, its open places under its rule's filter)
+            var passes = tree.Where(r => status[r.Id] == RowStatus.Pass && v.Work.Passes.Contains(r.RuleKey)).ToList();
             Assert.True(passes.All(r => listed[PaneFilter.Pass].Contains(r.Id)), $"{name}: under Pass, missing {Missing(passes, PaneFilter.Pass)}");
             // every result waiting on the architect under Needs input or Architect review
             var waiting = tree.Where(r => status[r.Id] is RowStatus.NeedsYou or RowStatus.ByHand).ToList();
@@ -143,7 +149,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             // the eval's numbers
             var jobs = PaneJobs.Of(v).Counts;
             output.WriteLine($"{name}: section rules {section.Count} ({places.Count} places), all under Architect review; "
-                             + $"buttons Fail {v.Work.Fails.Count} · Needs input {jobs.NeedsInput} · Architect review {jobs.Review} · Pass {v.Work.Complies}; "
+                             + $"buttons Fail {v.Work.Fails.Count} · Needs input {v.Work.NeedsInput.Count} · Architect review {v.Work.ForReview.Count} · Pass {v.Work.Complies}; "
                              + string.Join(" · ", PaneTree.Filters.Select(f => $"{f} lists {listed[f].Count}")) + $" of {tree.Count} results");
         }
         Assert.True(seen >= 1, $"{seen} buildings");
@@ -179,14 +185,14 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.True(sections.Count < SectionRules(v).Count, name);         // fewer sections than rules: grouped
             Assert.Equal(sections.Count, jobs.Sections);
             Assert.Equal(reviewRules.Count(r => !hand.ByRule.ContainsKey(r)) + sections.Count, jobs.Review);
-            var pane = CalmPane.Verdict(m, At, jobs: true);
-            // the counts add up on screen (Ben, 2026-12-20): "N to do" is the two job buttons' counts added, sections included
-            Assert.Matches($@"(^| · ){jobs.NeedsInput + jobs.Review} to do( · |$)", pane.Line);
-            Assert.DoesNotContain(" to review", pane.Line, StringComparison.Ordinal);   // never the sections said apart ("N sections to review": counted twice)
+            var pane = CalmPane.Verdict(m, At);
+            // GOD-121: the line says Architect review's rules, its button's count (the sections are its ticks, not a count)
+            Assert.Matches($@"(^| · )({v.Work.ByHand.Count}|{RuleCounts.RulesWords(v.Work.ByHand.Count)}) for architect review( · |$)", pane.Line);
+            Assert.DoesNotContain(" to do", pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("below", pane.Line, StringComparison.Ordinal);
             Assert.Equal(CalmPane.Verdict(m, At).Title, pane.Title);
             Assert.Equal(CalmPane.Verdict(m, At).Status, pane.Status);
-            Assert.Contains($"{v.Work.ByHand.Count} to review", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);   // the Summary's, as before
+            Assert.Equal(CalmPane.CountLine(v.Work), CalmPane.Verdict(m, At).Line);   // the Summary's: the same line (GOD-121)
             output.WriteLine($"{name}: {pane.Line}");
         }
     }
@@ -210,8 +216,8 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(PaneJobs.Of(v).Counts, PaneJobs.Of(v, checks).Counts);
             Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
-                         (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
-            Assert.Contains("1 rule reviewed by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
+                         (CalmPane.Verdict(m, At, checks).Title, CalmPane.Verdict(m, At, checks).Status));
+            Assert.Contains("(1 reviewed by you)", CalmPane.Verdict(m, At, checks).Line, StringComparison.Ordinal);
             output.WriteLine($"{name}: {rule} ticked, {v.Work.ByHandPlaces[rule].Count} place(s)");
         }
     }
@@ -225,6 +231,10 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         foreach (var (name, m) in Buildings())
         {
             var v = m.Views!;
+            if (Lay(m, new HashSet<string>()) is null)
+                MadeAnswers.NotLeftOut(name, "the tree draws nothing of it");
+            if (!v.Work.Told)
+                MadeAnswers.NotLeftOut(name, "it tells no work apart (no result in review sends its asks)");
             if (Lay(m, new HashSet<string>()) is null || !v.Work.Told)
                 continue;
             var hand = HandSections.Of(v);
@@ -249,7 +259,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.All(ticks, t => Assert.Equal(HandSections.Name(t.Section), ResultViewList.Spoken(t)));
             Assert.All(ticks, t => Assert.True(ResultList.Stops(t)));
             output.WriteLine($"{name}: {SectionRules(v).Count} rules to check by hand in {all.Count} sections; {ticks.Count} ticks under Architect review; "
-                             + CalmPane.Verdict(m, At, jobs: true).Line);
+                             + CalmPane.Verdict(m, At).Line);
         }
     }
 
@@ -279,8 +289,8 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(section.Rules.Count, after.Total.Done);
             Assert.Equal(before.Total with { Done = section.Rules.Count }, after.Total);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
-                         (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
-            Assert.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} reviewed by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
+                         (CalmPane.Verdict(m, At, checks).Title, CalmPane.Verdict(m, At, checks).Status));
+            Assert.Contains($"({section.Rules.Count} reviewed by you)", CalmPane.Verdict(m, At, checks).Line, StringComparison.Ordinal);
             // drawn: its tick done, every other section's not; its places still listed under Architect review, ticked
             var opened = Opened(m, PaneFilter.Review, checks);
             Assert.All(opened.OfType<HandSectionTickEntry>(), t => Assert.Equal(t.Section.Key == section.Key, t.Done));
@@ -368,7 +378,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         Assert.All(opened.OfType<CheckedByYouEntry>(), y => Assert.DoesNotContain(p.Id, y.Holds));
         Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
         Assert.Equal((CalmPane.Verdict(again, At).Title, CalmPane.Verdict(again, At).Status),
-                     (CalmPane.Verdict(again, At, checks, jobs: true).Title, CalmPane.Verdict(again, At, checks, jobs: true).Status));
+                     (CalmPane.Verdict(again, At, checks).Title, CalmPane.Verdict(again, At, checks).Status));
     }
 
     /// <summary>A result that asks only a confirm keeps the fingerprint it had before review round 5 added asks to it
@@ -412,10 +422,11 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         var v = m.Views!;
         var work = v.Work;
         Assert.True(work.Told);
-        Assert.Contains("X", work.FromYou);
-        Assert.DoesNotContain("X", work.ByHand);
+        // an open question about the law is Architect review's (GOD-121): X with Y, each its own item, in no section
+        Assert.DoesNotContain("X", work.FromYou);
+        Assert.Contains("X", work.ByHand);
         Assert.Contains("Y", work.ByHand);
-        Assert.Equal(new[] { "Y" }, HandSections.CallRules(v));
+        Assert.Equal(new[] { "X", "Y" }, HandSections.CallRules(v).Order(StringComparer.Ordinal));
         Assert.Contains("Z", work.Fails);
         Assert.DoesNotContain("Z", work.ByHand);
         var hand = HandSections.Of(v);
@@ -433,10 +444,9 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(1, jobs.Counts.Fail);
             Assert.Contains("Z", v.Work.Fails);
             var done = HandChecks.DoneRules(v.Work, checks);
-            Assert.DoesNotContain("X", done);
             Assert.DoesNotContain("Z", done);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
-                         (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
+                         (CalmPane.Verdict(m, At, checks).Title, CalmPane.Verdict(m, At, checks).Status));
             Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
         }
         // every section ticked: W alone done; X's question and Y's call still counted under Architect review, Z a fail
@@ -446,10 +456,11 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         var jobsTicked = PaneJobs.Of(v, sections);
         Assert.Equal(plain.Counts, jobsTicked.Counts);                           // GOD-30: no tick changes a count
         Assert.True(jobsTicked.Counts.Review >= 2);                               // Y's call and X's question at least
-        // every result offered a tick ticked too: X and Z still never done (Y, ticked place by place, may be: its call
+        // every result offered a tick ticked too: Z still never done (X and Y, ticked place by place, may be: its call
         // is a place of its own, ticked on its own)
         StillCounted(HandChecksTests.TickAll(v), "every tick offered");
-        Assert.True(HandChecks.DoneRules(work, HandChecksTests.TickAll(v)).IsSubsetOf(new[] { "W", "Y" }));
+        // (X, its open question about the law ticked on its own place, may be done as Y is: GOD-121, both Architect review's)
+        Assert.True(HandChecks.DoneRules(work, HandChecksTests.TickAll(v)).IsSubsetOf(new[] { "W", "X", "Y" }));
     }
 
     /// <summary>Review round 5's wording: the section tick says it covers only the section's rules to check by hand,

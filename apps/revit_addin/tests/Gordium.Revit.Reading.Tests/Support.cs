@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Gordium.Worker;
 using Xunit;
 
@@ -25,6 +26,41 @@ public static class TestPlaces
         var all = new Dictionary<Guid, MarkValue>(marks ?? new Dictionary<Guid, MarkValue>());
         all.TryAdd(Marks.Place.Guid, CityFound);
         return all;
+    }
+}
+
+/// <summary>The checker's answers the tests read that are made, never committed (make_apartment_answer.py; CI makes both
+/// before the C# tests): a test reading one that is missing fails and says how to make it, never skips (the twelve-unit's
+/// tests once returned early on CI, which made only the four-unit's, and went stale unseen).</summary>
+internal static class MadeAnswers
+{
+    public static string Folder { get; } = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "answers");
+
+    /// <summary>Each made answer's file and the building make_apartment_answer.py names it by.</summary>
+    public static IReadOnlyDictionary<string, string> Made { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["four_unit_apartment_check_answer.json"] = "four_unit", ["twelve_unit_apartment_check_answer.json"] = "twelve_unit",
+    };
+
+    /// <summary><paramref name="path"/> (a file name, under <see cref="Folder"/>, or a whole path), held to exist when it is a
+    /// made answer: missing, it throws, saying how to make it.</summary>
+    public static string Need(string path)
+    {
+        var full = Path.IsPathRooted(path) ? path : Path.Combine(Folder, path);
+        if (Made.TryGetValue(Path.GetFileName(full), out var building) && !File.Exists(full))
+            throw new InvalidOperationException($"no {Path.GetFileName(full)}: make it from the repository folder: "
+                                                + $"python apps/revit_addin/tools/evals/make_apartment_answer.py {building}");
+        return full;
+    }
+
+    /// <summary>Throws where <paramref name="name"/> (a file name, with or without ".json", or a path) is a made answer: a
+    /// test may leave out an answer the pane doesn't draw (an older one, with no check sets), never a made one quietly
+    /// (review round 3 of #578).</summary>
+    public static void NotLeftOut(string name, string why)
+    {
+        var file = Path.GetFileName(name);
+        if (Made.ContainsKey(file) || Made.ContainsKey(file + ".json"))
+            throw new InvalidOperationException($"{file}: {why}, so the test would check nothing of it");
     }
 }
 
@@ -74,7 +110,12 @@ internal static class Env
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            // Python writes its output in UTF-8 and it is read as UTF-8, on every machine: on Windows both sides
+            // otherwise use the console's code page, so a "·" Python wrote (cp1252 0xB7) came back as "╖" (cp437 0xB7)
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
         };
+        info.Environment["PYTHONIOENCODING"] = "utf-8";
         foreach (var a in argv)
             info.ArgumentList.Add(a);
         using var p = Process.Start(info)!;

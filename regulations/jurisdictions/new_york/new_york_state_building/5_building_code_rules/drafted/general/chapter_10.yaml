@@ -18142,8 +18142,9 @@ rules:
     on each side) are rules of their own; landings (1011.6) a flag of its own. 1011.5.1: the measuring reads the model''s
     treads and nosings, which carry no carpet. A glass handrail follows Section 2407, which isn''t brought in: a material
     the model doesn''t give. A handrail''s own requirements (Section 1014: its height, grip, continuity, extensions, clearance,
-    projections and intermediate handrails) and guards (Section 1015) are their own rules and flags; 1011.4 to 1011.16
-    are each a flag of their own (GOD-132).'
+    projections and intermediate handrails) and guards (Section 1015) are their own rules and flags. Of 1011.4 to
+    1011.16, 1011.5.2, 1011.5.4 and 1011.11 are measured rules (above), 1011.4, 1011.5 and 1011.5.1 are references (no
+    row of their own), and the rest are each a flag of their own, 1011.5.4.1 among them (GOD-132).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1011_2_stair_width
@@ -18526,7 +18527,7 @@ rules:
       != "R-3")) and not stair_in_exit_enclosure
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
       2: Section 1030.14.2), be a stepped aisle (1011.1''s exception), or have its bottom or top riser at a sloping public
-      way, walkway or driveway (1011.5.4.1, under 4 in): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks.'
+      way, walkway or driveway (1011.5.4.1, under 4 in): the first two are Section 1030''s flags; 1011.5.4.1 is a flag of its own (GOD-132). A person checks.'
   for_each: stair
   fixed_on: type
   when_none: not_applicable
@@ -18895,7 +18896,7 @@ rules:
   - when: stair_riser_variation > 0.375 and not stair_in_exit_enclosure
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
       1: Section 1030.14.2), be a stepped aisle (1011.1''s exception), or have its bottom or top riser at a sloping public
-      way, walkway or driveway (exception 3: 1011.5.4.1): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks.'
+      way, walkway or driveway (exception 3: 1011.5.4.1): the first two are Section 1030''s flags; 1011.5.4.1 is a flag of its own (GOD-132). A person checks.'
   for_each: stair
   fixed_on: type
   when_none: not_applicable
@@ -18996,9 +18997,9 @@ rules:
   review_when:
   - when: stair_tread_variation > 0.375 and (not stair_in_exit_enclosure or stair_spiral)
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
-      1: Section 1030.14.2), be a stepped aisle (1011.1''s exception), or have its bottom or top riser at a sloping public
-      way, walkway or driveway (exception 3: 1011.5.4.1): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks. Consistently shaped winders
-      may differ from the flight''s rectangular treads (exception 2).'
+      1: Section 1030.14.2) or be a stepped aisle (1011.1''s exception): both are Section 1030''s flags. A person checks.
+      Consistently shaped winders may differ from the flight''s rectangular treads (exception 2). (Exception 3, 1011.5.4.1,
+      lets only a bottom or top riser vary, never a tread.)'
   for_each: stair
   fixed_on: type
   when_none: not_applicable
@@ -19344,6 +19345,41 @@ rules:
     expect: not_applicable
     note: 'No stair: with none, the rule doesn''t apply.'
   notes: "Hand-drafted in a Claude Code session (2026-12-21), GOD-132 (Stack E): brought in with the rest of Section 1011 and PDF page 330."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1011_5_4_1_nonuniform_height_risers
+  kind: flag
+  topic: means_of_egress
+  title: "Nonuniform height risers (BCNYS 1011.5.4.1)"
+  for_each: stair
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 332
+    lines:
+    - 54
+    - 59
+    quote: "1011.5.4.1 Nonuniform height risers. Where the bottom or top riser adjoins a sloping public way, walkway or driveway having an established grade and serving as a landing, the bottom or top riser is permitted to be reduced along the slope to less than 4 inches (102 mm) in height, with the variation in height of the bottom or top riser not to exceed one unit vertical in 12 units horizontal (8-percent slope) of stair width. The nosings at such nonuniform height risers shall have a distinctive marking stripe, different from any other nosing marking provided on the stair flight. The distinctive marking stripe shall be visible in descent of the stair. Marking stripes shall have a width of not less than 1 inch (25 mm) but not more than 2 inches (51 mm)."
+  examples:
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: "A bottom or top riser at a sloping public way, walkway or driveway serving as a landing may be cut down along the slope to under 4 inches, varying by no more than 1 in 12 across the stair's width, and its nosing then needs a distinctive marking stripe 1 to 2 inches wide, visible going down: the model shows no sloping way at a flight's foot or head, no riser varying along a slope and no stripe, so a person's check (the 1011.5.2 and 1011.5.4 riser rules also send a riser under 4 inches outside an exit enclosure to review)."
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: with none, the rule doesn''t apply.'
+  notes: "Hand-drafted in a Claude Code session (2026-12-22), GOD-132's follow-up: the one piece of Section 1011 #605 left out (its review, finding 1). A flag of its own: where a flight's bottom or top riser is under 4 inches and the flight isn't shown in an exit enclosure, the 1011.5.2 riser height and 1011.5.4 riser uniformity rules also send it to review."
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1011_5_5_nosing_and_riser_profile
@@ -21609,28 +21645,27 @@ rules:
   kind: rule
   topic: means_of_egress
   title: An escape door is a swinging or sliding door (BCNYS 1031.4)
-  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "mixed"]
-  limit: not opening_is_door or opening_door_hinged_or_sliding
-  check: (not opening_is_door or opening_door_hinged_or_sliding) or opening_room_fourth_or_higher or (occupancy_group in ["R-2"]
-    and not opening_room_one_exit)
+  applies_when: occupancy_group in ["R-2", "R-3", "R-4", "mixed"] and opening_is_door
+  limit: opening_door_hinged_or_sliding
+  check: (opening_door_hinged_or_sliding) or opening_room_fourth_or_higher or (occupancy_group in ["R-2"] and not opening_room_one_exit)
   review_when:
-  - when: occupancy_group in ["R-2", "R-3", "R-4"] and not (not opening_is_door or opening_door_hinged_or_sliding) and not
+  - when: occupancy_group in ["R-2", "R-3", "R-4"] and not (opening_door_hinged_or_sliding) and not
       opening_room_fourth_or_higher and not (occupancy_group in ["R-2"] and not opening_room_one_exit) and opening_room_door_to_outside
     reason: 'The opening is a door that isn''t swinging or sliding, but its room has a door to outside: exception 2 sets the
       opening aside where that door is an exit or exit access door opening directly into a public way, or a yard, court or
       exterior egress balcony leading to one, which the model doesn''t show: a person checks.'
-  - when: occupancy_group in ["R-2", "R-3"] and not (not opening_is_door or opening_door_hinged_or_sliding) and not opening_room_fourth_or_higher
+  - when: occupancy_group in ["R-2", "R-3"] and not (opening_door_hinged_or_sliding) and not opening_room_fourth_or_higher
       and not (occupancy_group in ["R-2"] and not opening_room_one_exit) and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2
       or sprinklered_903_3_1_3)
     reason: 'The opening is a door that isn''t swinging or sliding, in a Group R-2 or R-3 building sprinklered throughout
       (stated, or not ruled out): exception 5 sets the opening aside for a sleeping room in a basement with two means of egress,
       or one and an escape opening, which the model doesn''t show: a person checks.'
-  - when: occupancy_group in ["R-2", "R-3", "R-4"] and not (not opening_is_door or opening_door_hinged_or_sliding) and not
+  - when: occupancy_group in ["R-2", "R-3", "R-4"] and not (opening_door_hinged_or_sliding) and not
       opening_room_fourth_or_higher and not (occupancy_group in ["R-2"] and not opening_room_one_exit) and opening_room_other_compliant
     reason: 'The opening is a door that isn''t swinging or sliding, but another escape opening in its room is known to comply:
       1031.2 asks each sleeping room for not fewer than one, so this one may not be the one relied on (an extra window needn''t
       meet 1031.3): a person checks.'
-  - when: occupancy_group in ["mixed"] and not (not opening_is_door or opening_door_hinged_or_sliding)
+  - when: occupancy_group in ["mixed"] and not (opening_door_hinged_or_sliding)
     reason: 'The opening is a door that isn''t swinging or sliding, in a building of two or more groups: whether its room
       is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
@@ -21890,6 +21925,31 @@ rules:
       outcome: not_applicable
     expect: not_applicable
     note: 'No escape opening marked in the room: 1031.2''s own rule asks for one.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+    parts:
+      emergency_escape_opening:
+      - id: o1
+        name: Escape casement window
+        within: r1
+        measures:
+          opening_is_door: false
+          opening_room_fourth_or_higher: false
+          opening_room_door_to_outside: false
+          opening_room_other_compliant: false
+      sleeping_room:
+      - id: r1
+        name: Bedroom
+        measures: {}
+    rows:
+    - part: o1
+      within: r1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A window, not a door: 1031.4 asks only "where a door is provided" (GOD-214).'
   notes: 'Section group 8b: every escape opening the description marks in a sleeping room (the interior measuring''s, as the
     house code''s). A door provided as the escape opening is a swinging door or a sliding door (a window is asked nothing).
     It applies only where 1031.2 requires the opening: its room''s facts are copied onto it, so it complies on the fourth
@@ -21897,9 +21957,43 @@ rules:
     needs review where the room has a door to outside (exception 2), in a sprinklered Group R-2 or R-3 building (exception
     5), in a building of two or more groups, where another escape opening in the room is known to comply (it fails where every
     other one is known not to) (1031.2 asks one per room: review round 1), or where the room''s story isn''t known (not measured
-    yet). Hand-drafted in a Claude Code session (2026-11-26).'
+    yet). Hand-drafted in a Claude Code session (2026-11-26). A window doesn''t take the rule at all (GOD-214): 1031.4 reads
+    "Where a door is provided as the required emergency escape and rescue opening", so an opening known not to be a door
+    is not applicable, one not known to be a door or not needs review, as its twin in the Residential Code, R319.3, reads.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: applies_when
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: '1031.4 asks only "Where a door is provided as the required emergency escape and rescue opening" (p.360 lines 36-37),
+      so whether it applies to an opening is now said in applies_when ("<1031.2''s groups> and opening_is_door"): a window
+      is not applicable, where it passed before on "not opening_is_door", and an opening not known to be a door or not
+      needs review as before. The same reading as the Residential Code''s twin, R319.3 (applies_when opening_is_door).
+      Section group 8d still holds every opening to it, as "not (opening_is_door) or (opening_door_hinged_or_sliding)"
+      (design_checker/escape_openings.py limits), the same requirement it held before.'
+  - field: limit
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'The door test moved to applies_when (see its revision): the limit is the door''s own requirement, swinging or
+      sliding.'
+  - field: check
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'Its limit, now opening_door_hinged_or_sliding (see the limit''s revision); the set-aside is unchanged.'
+  - field: review_when
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'Each band''s "not (<limit>)" follows the new limit (see its revision); the conditions and reasons are unchanged.'
+  - field: examples
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'A window example added (a casement, not a door): not applicable, as 1031.4 asks only "where a door is provided"
+      (see the applies_when revision).'
+  - field: notes
+    by: Claude for Ben (escape openings left out, GOD-214)
+    date: 2026-12-24
+    why: 'The notes say why a window doesn''t take the rule (1031.4''s "Where a door is provided", as R319.3 reads).'
 - id: general.bc_1031_5_area_well_required
   kind: rule
   topic: means_of_egress
@@ -30014,7 +30108,9 @@ rules:
       an exit is used for and its protection aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Exits comply with 1022 to 1027 and with 1003
     to 1015 as they apply, each a rule or flag of its own (1006.1, 1006.2's own words and 1006.3 to 1006.3.2 aren't brought in
-    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, each its own flag (GOD-132; 1011's stairs section group 7c's rules, 1014 and 1015 7f's), and 1024 to 1027
+    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, 1010.3, 1011.4, 1011.5 and 1011.5.1 as references with no row of their
+    own, 1011.2, 1011.3, 1011.5.2, 1011.5.4 and 1011.11 as measured rules (section group 7c), and the rest each as its own
+    flag (GOD-132); 1014's and 1015's rules and flags are section group 7f's, and 1024 to 1027
     are flags of their own).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -30154,8 +30250,8 @@ rules:
       exterior wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway
       or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, a cellar too, not
       mezzanines: the model''s levels holding rooms, each level holding rooms or marked Gordium: Not a story, or the
-      stories above grade plane with Gordium: This house has no basements and Gordium: This house has no habitable
-      attics), and never less than the floor assembly it penetrates (up to 2 hours); here a wall is under 1 hour, or the
+      stories above grade plane with "Gordium: This house has no basements" and "Gordium: This house has no habitable
+      attics" ticked), and never less than the floor assembly it penetrates (up to 2 hours); here a wall is under 1 hour, or the
       stories it connects aren''t shown to be fewer than four, and the floors'' ratings aren''t read yet: a person
       checks. (The enclosure is built as fire barriers per Section 707 or horizontal
       assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
@@ -30424,6 +30520,14 @@ rules:
     opening protectives. Hand-drafted in a Claude Code session (2026-11-29, the building facts'' marks, PRs D and E).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+  revised:
+  - field: review_when
+    by: Claude for Ben (building words, GOD-164)
+    date: 2026-12-24
+    why: 'The second review reason named the two Revit ticks bare ("with Gordium: This house has no basements and Gordium:
+      This house has no habitable attics"), so on an apartment building it read as if Gordium called the building a house
+      (the twelve-unit eval, 2026-12-24). Each tick is now quoted as the name Revit shows, with "ticked" after them; no
+      condition, outcome or other word changed.'
 - id: general.bc_1023_3_termination
   kind: flag
   topic: means_of_egress
@@ -32563,7 +32667,9 @@ rules:
     here. 708 isn't brought in whole (only 708.1 and 708.3 to 708.9, Chapter 7 part c's flags). Exterior exit doors are marked
     in the model, but a door marked at the level of exit discharge doesn't say which exits pass through the lobby or a vestibule
     before it. Of 1003 to 1015, which 1028.1 names, 1006.1, 1006.2's own words and 1006.3 to 1006.3.2 aren't brought in
-    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, each its own flag (GOD-132; 1011's stairs section group 7c's rules, 1014 and 1015 7f's).
+    yet; 1010.3 to 1010.5.4 and the rest of 1011 are, 1010.3, 1011.4, 1011.5 and 1011.5.1 as references with no row of their
+    own, 1011.2, 1011.3, 1011.5.2, 1011.5.4 and 1011.11 as measured rules (section group 7c), and the rest each as its own
+    flag (GOD-132); 1014's and 1015's rules and flags are section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1028_3_exit_discharge_width

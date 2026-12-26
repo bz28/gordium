@@ -155,8 +155,8 @@ internal sealed class CodeBooksStep : ISetupStep
             Header = Words(CodeBookRows.AddHeading, Body, semibold: true), IsExpanded = _open.Contains(AddKey),
             Content = inside, Margin = new W.Thickness(0, 14, 0, 0), Tag = AddTag,
         };
-        fold.Expanded += (_, _) => _open.Add(AddKey);
-        fold.Collapsed += (_, _) => _open.Remove(AddKey);
+        fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(AddKey));
+        fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(AddKey));
         Children.Add(fold);
     }
 
@@ -198,7 +198,7 @@ internal sealed class CodeBooksStep : ISetupStep
         var canClick = added || (r.Ticked ? CodeBookRows.CanUntick(rows, r) : true);
         // a book that waits on a blank fact never looks decided: its tick drawn half-set, "needs an answer" beside it
         var waits = CodeBookRows.NeedsAnswer(_screen, _draft, r);
-        var tick = new C.CheckBox
+        var tick = new ClickTick
         {
             IsChecked = waits ? null : r.Ticked || added, Tag = TickTag, IsEnabled = canClick, Margin = new W.Thickness(0, 2, 8, 0),
             VerticalAlignment = W.VerticalAlignment.Top,

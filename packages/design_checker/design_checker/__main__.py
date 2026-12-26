@@ -18,16 +18,16 @@ topics and phases, the catalog a check's answer carries as view.check_sets), {"i
 "model": "<.3dm with the lot>", "facts": {...}, "larger_side": null} (the largest legal starting building, as stacked floors;
 "larger_side": "left" or "right" puts a zone's larger side yard there), {"id": 5, "cmd": "sample_site"} (the
 106 Ithaca Rd lot and facts GordiumStart offers). New-style commands name the protocol they speak (protocol.py,
-docs/protocol/): {"id": 6, "cmd": "hello", "protocol": "1.4"} (the protocol, the site description version and the
-fingerprints of the worker's code and rules), {"id": 7, "cmd": "read_model", "protocol": "1.4", "model": "<.3dm>",
+docs/protocol/): {"id": 6, "cmd": "hello", "protocol": "1.5"} (the protocol, the site description version and the
+fingerprints of the worker's code and rules), {"id": 7, "cmd": "read_model", "protocol": "1.5", "model": "<.3dm>",
 "facts": {...}} (the model as a site description, gordium.site/1: site_json.read_model), {"id": 8, "cmd":
-"check_site", "protocol": "1.4", "site": {...}, "facts": {...}, "report": null, "extras": {...}, "interior":
+"check_site", "protocol": "1.5", "site": {...}, "facts": {...}, "report": null, "extras": {...}, "interior":
 {...}} (check() for a site description: check.check_description; "interior", from protocol 1.2: the house's inside,
-gordium.interior/1, which the egress laws are checked on; without it they wait) and {"id": 9, "cmd": "start_site", "protocol": "1.4", "site": {...}, "facts":
+gordium.interior/1, which the egress laws are checked on; without it they wait) and {"id": 9, "cmd": "start_site", "protocol": "1.5", "site": {...}, "facts":
 {...}, "floor_to_floor": null, "design_buffer": 0, "larger_side": null} (start() for one); their answers carry
 "about" (the same fingerprints) beside "result". The session commands (protocol.COMMANDS: facts.*, box.view,
 box.pick, lookup.*, streets.*, session.*, report.message, panel.rows, objects.left_out) are host_core's functions served by a fixed
-table, e.g. {"id": 10, "cmd": "box.view", "protocol": "1.4", "state": {...}}: every field in
+table, e.g. {"id": 10, "cmd": "box.view", "protocol": "1.5", "state": {...}}: every field in
 docs/protocol/worker_protocol_v1.md. Answers:
 {"id": 1, "ok": true, "result": {...}} or {"id": 1, "ok": false, "error": "..."}. A request with "progress": true
 also gets {"id": 1, "step": "Measuring the building…"} lines before its answer, one as each stage starts (the
@@ -38,14 +38,40 @@ the recorded sessions) skips the repeats. The process stays up, so a
 check after an edit doesn't pay for starting Python and loading the rules again.
 """
 
-import json
-import os
 import sys
-import threading
-import traceback
-from pathlib import Path
+import time
+
+# when this process began, before it read any of Gordium's files (its imports below read some): a file written since is
+# one the worker may hold an older reading of (rule_format/revalidation.py start)
+STARTED_NS = time.time_ns()
+
+
+def _first_look():
+    """The worker's files as it finds them before it imports any of Gordium (rule_format/watched.py, loaded by its path:
+    importing rule_format would read some of them first): what its imports then read is what it looked at, or a change
+    the next look finds. An Exception where they couldn't be read (revalidation.start says so)."""
+    try:
+        import importlib.util
+        from pathlib import Path
+        where = Path(__file__).resolve().parents[2] / "rule_format" / "rule_format" / "watched.py"
+        spec = importlib.util.spec_from_file_location("_gordium_first_look", where)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.files_now()
+    except Exception as e:
+        return e
+
+
+FIRST_LOOK = _first_look() if sys.argv[1:] == ["serve"] else None
+
+import json  # noqa: E402
+import os  # noqa: E402
+import threading  # noqa: E402
+import traceback  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 from model_measurement.project import fact_problems, load_facts
+from rule_format import revalidation
 from rule_format.rulebook import utf8_console
 
 from . import code_books, protocol, site_json
@@ -75,9 +101,22 @@ def _start_site(request: dict, step) -> dict:
                              request.get("design_buffer") or 0.0, request.get("larger_side"), step=step)
 
 
+def _model_shows(request: dict) -> dict:
+    """What the model shows, for Setup as it opens (model_shows.py, GOD-124): no routes, no rules, no AI."""
+    from . import model_shows
+    interior = request.get("interior")
+    if interior is not None and not isinstance(interior, dict):
+        raise ValueError("interior should be an interior description (an object) or null")
+    facts = request.get("facts")
+    if facts is not None and not isinstance(facts, dict):
+        raise ValueError("facts should be an object or null")
+    return {"shown": model_shows.shown(interior, facts)}
+
+
 # the new-style commands (protocol 1.x, docs/protocol/): each answer carries "about" (protocol.about)
 NEW = {"hello": lambda request, step: protocol.about(), "read_model": lambda request, step: _read_model(request),
-       "check_site": _check_site, "start_site": _start_site}
+       "check_site": _check_site, "start_site": _start_site,
+       "model_shows": lambda request, step: _model_shows(request)}
 # ... and the session commands, host_core's functions served by a fixed table (protocol.COMMANDS: facts.*, box.*, ...)
 NEW.update({name: (lambda name: lambda request, step: protocol.run(name, request))(name) for name in protocol.COMMANDS})
 
@@ -119,7 +158,10 @@ def answer(request: dict, step=None) -> dict:
             raise ValueError(f"unknown command {request.get('cmd')!r}")
         return {"id": request.get("id"), "ok": True, "result": result}
     except ValueError as e:                   # a plain refusal (bad facts, a rulebook that fails its checks)
-        return {"id": request.get("id"), "ok": False, "error": str(e)}
+        # Gordium's files changed since this worker started: said by a field too, so a host restarts its worker and
+        # checks again (GOD-189), never by matching the words
+        restart = {"restart": revalidation.CHANGED} if isinstance(e, revalidation.FilesChanged) else {}
+        return {"id": request.get("id"), "ok": False, "error": str(e), **restart}
     except Exception as e:                    # never take the Rhino session down: report and keep serving
         return {"id": request.get("id"), "ok": False, "error": f"{type(e).__name__}: {e}",
                 "trace": traceback.format_exc()}
@@ -201,27 +243,17 @@ class _Steps:
         self._beat.join()
 
 
-def _publish_laws() -> None:
-    """published.ensure() for the worker: what can't be published is logged (its checks then say so), and no error
-    stops the worker."""
-    try:
-        from rule_format import published
-        for note in published.ensure():
-            print(f"not published: {note}", file=sys.stderr)
-    except Exception as e:
-        print(f"publishing the law certificates failed ({type(e).__name__}: {e}): run python -m rule_format publish",
-              file=sys.stderr)
-
-
 def main(argv: list[str]) -> int:
     if argv == ["serve"]:
         # compile, then freeze: the law certificates made current as the worker starts (a missing or stale zoning one
         # refuses every check; review round 3 of PR 4), beside answering, never before `hello`: a full publish takes
         # longer than the hosts wait for a worker to start (review round 4). A check made meanwhile reads the
         # certificates as they are, so a stale one still refuses (never a pass) and the next check, once published,
-        # is answered. Only the fresh-process publish, never a live check
-        publishing = threading.Thread(target=_publish_laws, name="publish laws", daemon=True)
-        publishing.start()
+        # is answered. Only the fresh-process publish, never a live check. And while the worker runs, a check that
+        # finds a certificate out of date (the checkout pulled or merged while Revit is open) publishes it again the
+        # same way, in the background, saying so meanwhile (rule_format/revalidation.py, GOD-185 part 3): the next
+        # check once it is done has the law's full rows, with no restart
+        revalidation.start(STARTED_NS, FIRST_LOOK)
         # The plugin reads one answer per line. Anything else written to stdout (a library's print, C code writing
         # to file descriptor 1) would put every later answer one request behind, so answers go out on a copy of
         # the real stdout, and stdout itself, at the file-descriptor level, now goes to the log (stderr).

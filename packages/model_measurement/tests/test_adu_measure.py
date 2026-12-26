@@ -81,7 +81,7 @@ def test_its_height_is_from_its_own_ground():
     adu = box(30, 70, 45, 90, -2, 16, id="adu")
     spots = [[22, 24, 0], [22, 56, 0], [9, 40, 0], [36, 40, 0],
              [37, 69, -2], [37, 91, -2], [29, 80, -2], [46, 80, -2]]
-    m = _m(HOUSE, adu, **DETACHED, grade_points=spots, ground_is_flat=None, grade_elevation=None)
+    m = _m(HOUSE, adu, **DETACHED, grade_points=spots, ground_is_flat=None, grade_elevation=None, grade_is="finished")
     # (the house alone, from its own walls' ground: 30 ft; read with every other solid as part of it, as any
     # building standing apart is, it has a reading of its own: unchanged by the pick)
     # (S-12: the grade plane read both ways, each reading may carry the averaging's words after its own)

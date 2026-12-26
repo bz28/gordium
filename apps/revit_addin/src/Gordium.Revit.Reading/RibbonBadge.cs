@@ -102,7 +102,8 @@ public static class RibbonBadge
         // the verdict word is the pane's own (CalmPane.Verdict), never worked out again here (GOD-30 review round 1: the
         // checker's "does not comply" with no failing row the add-in can show is never softened to "needs review")
         var verdict = CalmPane.Verdict(model, checkedAt).Title;
-        var word = verdict.ToLowerInvariant();
+        // its first letter lowered after the clock ("complies with the rules Gordium checks": its name kept)
+        var word = char.ToLowerInvariant(verdict[0]) + verdict[1..];
         // the verdict first, as the pane's verdict line says it (GOD-30: "Last check 21:24: does not comply. 2 rules fail;
         // 416 need review."), the counts in rules (decision 1 of the design pass: the badge, Summary and Excel count rules)
         if (fails > 0 || review > 0)

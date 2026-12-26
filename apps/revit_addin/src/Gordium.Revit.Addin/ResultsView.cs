@@ -18,7 +18,7 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// <param name="Missing">What to fill in before anything is checked.</param>
 /// <param name="MarksAdded">How many of Gordium's marks this run added to the project.</param>
 /// <param name="Labels">Each element's label ("Windows id 341207"), by UniqueId; one not in the model is absent.</param>
-/// <param name="Files">Where every row and the request and the answer are kept.</param>
+/// <param name="Files">Where every row, the request and the answer are kept (the answer in its own file when it was kept in one, GOD-187).</param>
 /// <param name="ClearWords">What happened to the makers' clear openings this run (<c>ClearPrefills.Head</c>: filled as
 /// drafts, or why they couldn't be written), "" when nothing.</param>
 /// <param name="Ids">Each element's Revit id by UniqueId (a result's detail shows it in Show's tooltip, for Select by ID).</param>
@@ -1370,7 +1370,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     }, stale ? "type.title" : "type.verdict"), StatusLook.Colour(state)), size: stale ? 16 : 18));   // stale: smaller, its "(at 14:32)" on one line
                     // the counts in the past tense (change 39): what the check said then, never what holds now
                     if (stale && model.Views is not null)
-                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
+                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows), model.Views?.Work.NotCheckedBooks ?? []), top: 2, bottom: 2));
                     break;
                 case PanelPart.Counts:
                     // the compact count bar (CountBar): one line per law, its short name and its most important
@@ -1411,8 +1411,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
-        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 fail · 227 to do · 8 not checked", always visible; a
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
+        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet" (GOD-121), always visible; a
         // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
         // Details (DetailsTop)
         var showing = CalmPane.Showing(model, verdict);
@@ -1428,7 +1428,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             rest.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Text);
             words.Inlines.Add(rest);
         }
-        words.ToolTip = PaneWords.CountsMean;
+        words.ToolTip = verdict.Mean;      // a line that counts says what (round 4, F7); one with no counts, nothing
         box.Children.Add(WithGlyph(verdict.Status, words, size: stale ? 16 : 18));
         // which codes were checked, and which in force Gordium doesn't check, under the line, always shown (review round 3:
         // folded under Details, a Complies named none of the codes in force it never checked, which the line's "N not
@@ -1486,12 +1486,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _headline = Typed(new C.TextBlock { Text = HeadlineWords(model), TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2) }, Body);
             top.Children.Add(_headline);
             top.Children.Add(ProportionBarView(model, stale));
-            var counted = Small(CalmPane.DetailsCounts(model, PaneWords.SummaryLine(model), _content.When), bottom: 2);
-            counted.ToolTip = PaneWords.CountsMean;
+            var counted = Small(CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When), bottom: 2);
+            counted.ToolTip = CalmPane.DetailsMeanOf(model, _content.When);
             top.Children.Add(counted);
         }
         else
-            top.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
+            top.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows), model.Views?.Work.NotCheckedBooks ?? []), top: 2, bottom: 2));
         // each code book's words the tree's one lines leave out: which code governs, what its rules came to, what isn't
         // checked yet (the compact lines, 2026-12-14), stale or not
         if (Calm)
@@ -1794,6 +1794,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
+
+    /// <summary>Whether the pane shows a check's results: rows read from an answer, not the Setup form's, the first-time
+    /// screen's or "Not checked yet"'s placeholder (no model), nor a failure's card (GOD-227: the closed card's words).</summary>
+    internal bool HasResults => _content?.Model is not null && !_failed;
 
     /// <summary>The results this pane holds, for Check's KeptCheck (FollowedStale is the caller's), or null with none.</summary>
     internal PaneHolds? Held => _content is { } c && !_failed
@@ -2383,10 +2387,32 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// keyboard: the form is made anew on every choice, and what changed above it (a banner gone, a fact moved into or
     /// out of the steps, a line of help) would otherwise move every row under the pointer, so a quick second click
     /// landed on another row (reported 2026-11-29).</summary>
+    /// <remarks>A Yes / No tap's redraw (<see cref="SetupView.InPlace"/>, GOD-52) waits: the tap is already shown in place
+    /// (the switch, its arrow, the topic's count, the footer), and the form is drawn whole once the pane has painted it, at
+    /// the dispatcher's Loaded priority: after its render, before any input, so no click ever lands on the form drawn
+    /// before. Only the latest one asked for is drawn, and any other draw (a page, Save's, the form shown anew) takes its
+    /// place. The draft it draws is the one already changed: nothing about what is saved, or when, changes.</remarks>
     internal void RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool force = false)
     {
         if (_setupScroll is null || !force && !ShowsSetup)
             return;
+        if (!force && _setup is { InPlace: true })
+        {
+            Action later = null!;
+            later = () =>
+            {
+                if (!ReferenceEquals(_setupLater, later))
+                    return;                                     // drawn since, or a later tap's draw waits
+                _setupLater = null;
+                RedrawSetup(screen, draft, handlers, notice, open);
+            };
+            _setupLater = later;
+            SetupRedrawsWaited++;
+            Dispatcher.BeginInvoke(later, System.Windows.Threading.DispatcherPriority.Loaded);
+            return;
+        }
+        _setupLater = null;
+        SetupRedraws++;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
@@ -2434,6 +2460,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // offset, never from the old one (review round 2 of #434: the rows jumped by the gap), as KeepAnchor does
         _setupScroll.UpdateLayout();
     }
+
+    /// <summary>A Yes / No tap's redraw waiting to be drawn (<see cref="RedrawSetup"/>), or null.</summary>
+    private Action? _setupLater;
+
+    /// <summary>The Setup form drawn whole (a new form), and the taps' redraws put off till after the paint, in this
+    /// pane so far (the renders count them: GOD-52, a tap draws nothing whole in its click).</summary>
+    internal int SetupRedraws { get; private set; }
+    internal int SetupRedrawsWaited { get; private set; }
+
+    /// <summary>A Yes / No tap's redraw is waiting (<see cref="RedrawSetup"/>).</summary>
+    internal bool SetupRedrawWaits => _setupLater is not null;
 
     /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether
     /// it had the keyboard, and a box's cursor and selection.</summary>
@@ -2560,7 +2597,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _filter = ListFilter.All;
             foreach (var view in ResultViewList.SwitchFor(_content.Model.Views.Sets is not null))
             {
-                var b = new C.Primitives.ToggleButton
+                var b = new ClickToggle
                 {
                     Content = Typed(new C.TextBlock { Text = ResultViewList.Words(view) }, Caption), IsChecked = view == _view,
                     Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 0, 4),
@@ -2583,7 +2620,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             // each filter says how many results it shows (the intuitive pane, change 7)
             W.UIElement words = Typed(new C.TextBlock { Text = $"{chip.Words} {PaneWords.FilterCount(_placed, chip.Filter)}", VerticalAlignment = W.VerticalAlignment.Center }, Caption);
-            var button = new C.Primitives.ToggleButton
+            var button = new ClickToggle
             {
                 Content = chip.Status is { } s ? WithGlyph(s, words, size: 11) : words, IsChecked = chip.Filter == _filter,
                 Padding = new W.Thickness(7, 1, 8, 1), Margin = new W.Thickness(0, 0, 4, 4),
@@ -2610,7 +2647,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private C.Primitives.ToggleButton SearchToggle(W.Thickness margin)
     {
-        var search = new C.Primitives.ToggleButton
+        var search = new ClickToggle
         {
             Content = Typed(new C.TextBlock { Text = "Search" }, Caption), Padding = new W.Thickness(7, 1, 8, 1), Margin = margin,
             ToolTip = "Search rules, sections and elements (Ctrl+F)", IsChecked = _searchBox?.Visibility == W.Visibility.Visible, Tag = SearchTag,
@@ -3254,7 +3291,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             e.Handled = true;
             return;
         }
-        if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && DetailKey(e))
+        // never while a dropdown's list is open on the page (Esc closes the list first, GOD-55: the question's menu is a
+        // ComboBox since #666, and its open list's keys tunnel through here), nor a dropdown's own keys (Alt+Up / Alt+Down
+        // open and close it; Space opens the question's menu, AnswerSwitch.Menu's own handler): orchestrator review of #666
+        if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && !MenuOpen(_detail) && !MenusOwnKey(e) && DetailKey(e))
         {
             e.Handled = true;
             return;
@@ -3266,6 +3306,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _search.SelectAll();
             e.Handled = true;
         }
+    }
+
+    /// <summary>A key a dropdown takes for itself, pressed on one: Alt+Up / Alt+Down (WPF opens or closes its list) and
+    /// Space (the question's menu opens its list: AnswerSwitch.Menu).</summary>
+    private static bool MenusOwnKey(I.KeyEventArgs e)
+    {
+        if (Within<C.ComboBox>(e.OriginalSource) is null)
+            return false;
+        var key = e.Key == I.Key.System ? e.SystemKey : e.Key;
+        return key is I.Key.Up or I.Key.Down && I.Keyboard.Modifiers == I.ModifierKeys.Alt
+               || key == I.Key.Space && I.Keyboard.Modifiers == I.ModifierKeys.None;
     }
 
     /// <summary>Whether a menu (a combo box) on <paramref name="root"/> has its list open.</summary>
@@ -3652,7 +3703,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             {
                 // the line wraps (Europa's live check, 2026-12-07: a string as Content is one line, and "Accessory
                 // storage or mechanical equipment room" was cut off at the dialog's edge, unread)
-                var b = new C.CheckBox { Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap },
+                var b = new ClickTick { Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap },
                                          IsChecked = true, Tag = r.Id, Margin = new W.Thickness(0, 2, 0, 2) };
                 boxes.Add(b);
                 list.Children.Add(b);
@@ -3728,7 +3779,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var boxes = new List<C.CheckBox>();
         foreach (var s in shown)
         {
-            var b = new C.CheckBox { Content = new C.TextBlock { Text = Reading.NotAStairReadings.Line(s), TextWrapping = W.TextWrapping.Wrap },
+            var b = new ClickTick { Content = new C.TextBlock { Text = Reading.NotAStairReadings.Line(s), TextWrapping = W.TextWrapping.Wrap },
                                      IsChecked = true, Tag = s.Id, Margin = new W.Thickness(0, 2, 0, 2) };
             boxes.Add(b);
             list.Children.Add(b);

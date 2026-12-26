@@ -58,6 +58,25 @@ public sealed class CheckFailuresTests
         Assert.Equal("Nothing was checked, so nothing here passes or fails. Your model wasn't changed.", timeout.Safety);
         Assert.Equal("Try again with more time", timeout.ActionWords);
         Assert.Equal("The checker couldn't use what was sent", CheckFailures.Of(all[6].E, Details).Title);
+        // PR #653: zoning's rules not used until a restart, or while re-validated: what to do, never "fix what it says"
+        foreach (var start in CheckFailures.RestartWords)
+        {
+            var restart = CheckFailures.Of(new WorkerRefusedException("check_site", start + ": close and reopen Revit (or Rhino) to check "
+                                                                      + "with them. The zoning rules (R-1b.yaml) weren't used (a.yaml)", null), Details);
+            Assert.Equal("Gordium's rules need a restart", restart.Title);
+            Assert.Equal("Close and reopen Revit, then run the check again.", restart.Next);
+            Assert.Equal(FailureAction.None, restart.Action);
+            Assert.Equal(start + ", so it didn't use the zoning rules.", restart.Words);       // never cut mid-word
+            Assert.Equal(CheckFailures.NothingChecked, restart.Safety);           // a refusal: no claim about the model
+        }
+        var again = CheckFailures.Of(new WorkerRefusedException("check_site", "Rules being re-validated: the zoning rules (R-1b.yaml) are "
+                                                                + "validated before they are used, and Gordium is validating them again now. "
+                                                                + "Run the check again in a few minutes: no certificate at x", null), Details);
+        Assert.Equal("Gordium is re-validating its rules", again.Title);
+        Assert.Equal("In a few minutes, run the check again.", again.Next);
+        Assert.Equal("The zoning rules are being validated again before Gordium uses them.", again.Words);   // never cut mid-word
+        Assert.Equal(FailureAction.TryAgain, again.Action);
+        Assert.DoesNotContain("Fix what it says", again.Next, StringComparison.Ordinal);
         Assert.Equal("Facts: zone is missing.", CheckFailures.Of(all[6].E, Details).Words);
         // the checker refused what the read sent: the read may have written, so no claim about the model
         Assert.Equal(CheckFailures.NothingChecked, CheckFailures.Of(all[6].E, Details).Safety);
@@ -162,6 +181,29 @@ public sealed class CheckFailuresTests
         Assert.Equal("1 rule wasn't checked yet · 2 didn't apply",
                      ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked, Verdict.NotApplicable, Verdict.NotApplicable])));
         Assert.Equal("Does not comply (at 14:32)", PaneWords.StaleState("Does not comply", new DateTime(2026, 11, 22, 14, 32, 0)));
+    }
+
+    /// <summary>Live eval of #592 (2026-12-25): out of date with zoning not checked, Details' past counts said "1 wasn't
+    /// checked yet" where the verdict line says "Zoning: not checked". A whole book not checked is named by its own line,
+    /// as the verdict line (CalmPane.CountLine) names it; other rules not checked are still counted. Fails without the fix
+    /// (the book counted as a rule).</summary>
+    [Fact]
+    public void Stale_counts_name_a_book_not_checked_as_the_verdict_line_does()
+    {
+        string[] books = [ZoningSwitch.NotChecked];
+        Assert.Equal("1 rule failed · 2 needed review · Zoning: not checked",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.DoesNotComply, Verdict.NeedsReview, Verdict.NeedsReview, Verdict.NotChecked]), books));
+        Assert.Equal("1 rule failed · 1 wasn't checked yet · Zoning: not checked",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.DoesNotComply, Verdict.NotChecked, Verdict.NotChecked]), books));
+        Assert.Equal("Zoning: not checked", ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked]), books));
+        // review round 1: the book beside the open counts, before the settled ones (as CalmPane.CountLine and DetailsLine)
+        Assert.Equal("1 rule needed review · Zoning: not checked · 1 complied · 1 didn't apply",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.NeedsReview, Verdict.NotChecked, Verdict.Complies, Verdict.NotApplicable]), books));
+        Assert.Equal("Zoning: not checked · 1 rule complied",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked, Verdict.Complies]), books));
+        // no book not checked: as before
+        Assert.Equal("1 rule wasn't checked yet · 2 didn't apply",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked, Verdict.NotApplicable, Verdict.NotApplicable]), []));
     }
 
     /// <summary>The redesign's "Errors and empty states" (Ben approved 2026-12-19): a check that stopped has its own grey

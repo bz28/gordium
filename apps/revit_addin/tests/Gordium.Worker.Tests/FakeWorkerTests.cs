@@ -311,6 +311,24 @@ public sealed class FakeWorkerTests
         Assert.Contains("no module named shapely", e.Message);
     }
 
+    /// <summary>GOD-239: the worker's log (stderr) reaches the message as written, past ASCII too, even where the
+    /// machine's Python would write it in another code page (cp1252, Western Windows' ANSI code page): the client asks for
+    /// UTF-8.</summary>
+    [Fact]
+    public async Task A_worker_log_past_ascii_reaches_the_message_as_written()
+    {
+        var fake = Env.Fake("hello_crash_unicode");
+        var options = new WorkerOptions
+        {
+            PythonPath = fake.PythonPath, WorkingDirectory = fake.WorkingDirectory, Arguments = fake.Arguments,
+            StartTimeout = fake.StartTimeout, RequestTimeout = fake.RequestTimeout,
+            Environment = new Dictionary<string, string> { ["PYTHONIOENCODING"] = "cp1252" },   // Western Windows' ANSI code page
+        };
+        var e = await Assert.ThrowsAsync<WorkerExitedException>(() => WorkerClient.StartAsync(options));
+        Assert.Contains("C:\\Projets\\Café 3½ \u2192 Façade", e.Message);
+        Assert.DoesNotContain("\uFFFD", e.Message);
+    }
+
     [Fact]
     public async Task A_worker_that_never_says_hello_times_out()
     {
@@ -703,5 +721,114 @@ public sealed class FakeWorkerTests
         await client.CheckSiteAsync(site, Facts);
         await client.CheckSiteAsync(site, Facts);            // the same objects sent twice
         Assert.Equal("""{"schema":"gordium.site/1"}""", site.ToJsonString());
+    }
+
+    // ---- GOD-189: Gordium's files changed on disk, and the worker stopped between requests --------------------------
+
+    [Theory]
+    [InlineData("files_changed", true)]
+    [InlineData("dropped_running", false)]
+    [InlineData("dropped_failed", false)]
+    [InlineData("dropped_no_state", false)]
+    [InlineData("ok", false)]
+    public async Task A_check_says_the_files_changed_only_by_a_dropped_laws_changed_since_start(string mode, bool changed)
+    {
+        using var client = await Start(mode);
+        var result = await client.CheckSiteAsync(Site, Facts);
+        Assert.Equal(changed, result.FilesChanged);
+        Assert.False(result.AfterRestart);
+        var restarted = result.FromRestartedWorker();
+        Assert.True(restarted.AfterRestart);
+        Assert.Equal(changed, restarted.FilesChanged);                    // the same answer, every row as it was
+        Assert.Equal(result.Items, restarted.Items);
+        Assert.Equal(result.State, restarted.State);
+        Assert.Equal(result.Summary, restarted.Summary);
+    }
+
+    [Theory]
+    [InlineData("refused_files_changed", true)]
+    [InlineData("refused_words_only", false)]
+    [InlineData("refused_restart_other", false)]
+    [InlineData("refused", false)]
+    public async Task A_refusal_says_the_files_changed_only_by_its_restart_field(string mode, bool changed)
+    {
+        using var client = await Start(mode);
+        var e = await Assert.ThrowsAsync<WorkerRefusedException>(() => client.CheckSiteAsync(Site, Facts));
+        Assert.Equal(changed, e.FilesChanged);
+        Assert.False(client.IsStopped);                                    // a refusal leaves the worker serving
+    }
+
+    /// <summary>Stopped between requests: the request it is answering gets its answer first, and it never answers
+    /// again (a later request is refused as stopped, never sent).</summary>
+    [Fact]
+    public async Task A_worker_stopped_between_requests_answers_the_request_it_holds_first()
+    {
+        using var client = await Start("slow", TimeSpan.FromSeconds(30));
+        var check = client.CheckSiteAsync(Site, Facts);                    // 1.5 s or more to answer
+        await Task.Delay(200);
+        var waiting = client.CheckSiteAsync(Site, Facts);                  // queued behind it before the stop came
+        await Task.Delay(100);
+        var stop = client.StopBetweenRequestsAsync("Gordium's files changed");
+        Assert.False(check.IsCompleted);
+        Assert.Equal(Verdict.Complies, Assert.Single((await check).Items).Status);
+        // the request already waiting is never sent to the worker being stopped: refused, its why the stop's
+        var refused = await Assert.ThrowsAsync<WorkerStoppedException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Contains("Gordium's files changed", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("Gordium's files changed", client.StoppedBecause);
+        await stop.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.True(client.IsStopped);
+        var e = await Assert.ThrowsAsync<WorkerStoppedException>(() => client.CheckSiteAsync(Site, Facts));
+        Assert.Contains("Gordium's files changed", e.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A stop between requests asked while the request in flight then fails for its own reason (a cancel, a
+    /// time-out): the worker is stopped for that reason, but the stop asked is still known, so a check waiting behind it
+    /// restarts rather than showing "checker stopped" (GOD-189 round 5).</summary>
+    [Fact]
+    public async Task A_stop_asked_between_requests_is_known_after_the_request_in_flight_failed_first()
+    {
+        using var client = await Start("hang");
+        using var cancel = new CancellationTokenSource();
+        var check = client.CheckSiteAsync(Site, Facts, cancel: cancel.Token);
+        await Task.Delay(200);
+        var waiting = client.CheckSiteAsync(Site, Facts);
+        await Task.Delay(100);
+        var stop = client.StopBetweenRequestsAsync("Gordium's files changed");
+        cancel.Cancel();                                                   // the request in flight fails first
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check.WaitAsync(TimeSpan.FromSeconds(30)));
+        await Assert.ThrowsAsync<WorkerStoppedException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(30)));
+        await stop.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.NotEqual("Gordium's files changed", client.StoppedBecause);   // stopped for the cancel
+        Assert.True(client.StopAskedFor("Gordium's files changed"));
+        Assert.False(client.StopAskedFor("something else"));
+    }
+
+    /// <summary>A worker stopped while it publishes a law (its fresh compile, a child process: rule_format/published.py)
+    /// takes the child with it, where the tree can be walked: not behind Windows' venv launcher, whose job ends the real
+    /// Python the moment the launcher is killed, before its children can be found. A child left so writes nothing (the
+    /// worker writes the certificate from its answer) and holds no lock (the worker's own is taken at once, its owner
+    /// gone: published._lock); it ends when its compile does.</summary>
+    [Fact]
+    public async Task A_worker_stopped_between_requests_stops_the_processes_it_started()
+    {
+        var pidFile = Path.Combine(Path.GetTempPath(), $"gordium_child_{Guid.NewGuid():N}.txt");
+        try
+        {
+            var client = await WorkerClient.StartAsync(Env.Fake("publishing", record: pidFile));
+            var said = File.ReadAllText(pidFile).Split(' ');
+            using var child = Process.GetProcessById(int.Parse(said[0], System.Globalization.CultureInfo.InvariantCulture));
+            Assert.False(child.HasExited);
+            await client.StopBetweenRequestsAsync("Gordium's files changed").WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.True(client.IsStopped);
+            if (said[1] == "0")
+                Assert.True(child.WaitForExit(20_000), "the worker's child process was left running");
+            else if (!child.HasExited)
+                child.Kill();                                              // the launcher's case: the test's own
+            client.Dispose();                                              // twice: harmless
+        }
+        finally
+        {
+            File.Delete(pidFile);
+        }
     }
 }

@@ -88,9 +88,31 @@ def check(**change):
 # silence, so a slow machine's pause can't pass for silence (FakeWorkerTests counts the lines)
 BEAT, BEATS = 0.25, 24
 
+# a law dropped from a check (design_checker/egress.py dropped_laws), its re-validation's state given (GOD-189:
+# "changed_since_start", Gordium's files changed on disk since the worker started, is what a fresh worker fixes)
+def dropped(state):
+    return {**CHECK, "view": {**CHECK["view"], "items": [dict(ITEM, status="needs_review")], "summary": "1 needs review",
+                              "state": "needs_review"},
+            "dropped_laws": [{"law": "new_york/new_york_state", "title": "Residential Code", "certificate": True,
+                              "why": ["packages/x.py"], "revalidation": state}]}
+
+
+CHANGED_WORDS = "Gordium's files changed after it started: close and reopen Revit (or Rhino) to check with them"   # revalidation.RESTART_WORDS
+
 # the answer to the request after hello, by mode: a function of the request's id giving the line written
 SECOND = {
     "ok": lambda i: ok(i, CHECK),
+    # GOD-189: Gordium's files changed on disk since this worker started: a law dropped saying so, or zoning's refusal
+    "files_changed": lambda i: ok(i, dropped("changed_since_start")),
+    "refused_files_changed": lambda i: json.dumps({"id": i, "ok": False, "error": CHANGED_WORDS + ". The zoning rules "
+                                                   "weren't used", "restart": "changed_since_start"}),
+    # ... and what is not that: a law being re-validated, a failed one, the words without the field, another field value
+    "dropped_running": lambda i: ok(i, dropped("running")),
+    "dropped_failed": lambda i: ok(i, dropped("failed")),
+    "dropped_no_state": lambda i: ok(i, {**dropped("x"), "dropped_laws": [{"law": "x", "title": "X", "why": [],
+                                                                            "certificate": True}]}),
+    "refused_words_only": lambda i: json.dumps({"id": i, "ok": False, "error": CHANGED_WORDS}),
+    "refused_restart_other": lambda i: json.dumps({"id": i, "ok": False, "error": CHANGED_WORDS, "restart": "running"}),
     # a check that complies beside rules not in Gordium yet (not_covered) that need review: the worker's own rule
     "complies_beside_not_covered": lambda i: ok(i, {**CHECK, "view": {**CHECK["view"], "items": [ITEM, dict(ITEM, id="gap.x", group="not_covered", status="not_checked"), dict(ITEM, id="gap.y", group="not_covered", status="needs_review")]}}),
     # a check that needs review is never refused for what its rows say (the cautious direction)
@@ -209,6 +231,17 @@ SECOND = {
 
 def main(argv):
     mode = argv[0]
+    if mode == "publishing":                           # a law being published: its fresh compile, a child process
+        import subprocess                              # (rule_format/published.py fresh), its id written to argv[1],
+        from design_checker.rhino_logic import start_hidden     # no console window, as every launch from apps/
+        child = start_hidden([sys.executable, "-c", "import time; time.sleep(600)"], subprocess, os.name)
+        # and whether this Python runs behind Windows' venv launcher (a python.exe that starts the real one in a job
+        # whose children break away): killing the launcher's tree then can't reach the child (the client's tree kill
+        # finds a process's children only while their parent lives)
+        launcher = os.name == "nt" and sys.prefix != sys.base_prefix
+        with open(argv[1], "w", encoding="ascii") as f:
+            f.write(f"{child.pid} {int(launcher)}")
+        argv, mode = argv[:1], "ok"
     record = open(argv[1], "ab") if len(argv) > 1 else None
     out = sys.stdout.buffer
     n, carry = 0, b""
@@ -232,6 +265,10 @@ def main(argv):
                 about = {**ABOUT, "protocol": VERSIONS[mode]}
             if mode == "hello_crash":
                 sys.stderr.write("Traceback: ImportError: no module named shapely\n")
+                sys.stderr.flush()
+                return 7
+            if mode == "hello_crash_unicode":              # a log line past ASCII (GOD-239): a project path's name
+                sys.stderr.write("FileNotFoundError: C:\\Projets\\Café 3½ \u2192 Façade\n")
                 sys.stderr.flush()
                 return 7
             if mode == "hello_hang":

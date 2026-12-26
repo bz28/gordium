@@ -36,6 +36,8 @@ from model_measurement.interior.stairs import measure_stair
 from model_measurement.interior.stops import STOPS, Stop, given_text
 
 MEASURED_FORMAT = "gordium.interior_measured/1"
+# {part kind: why its "has none" statement isn't used} (has_none.unused, GOD-223): words only
+UNUSED = "has_none_unused"
 # kind → (the description's key, the words for a list of them, the flag each must carry, what the flag asks)
 KINDS = {
     "sleeping_room": ("rooms", "rooms", "sleeping", "a sleeping room"),
@@ -149,6 +151,85 @@ def _inches(v: float) -> str:
     return _INCHES.get(v, f"{v:g}")
 
 
+def _story_reading(whole, reader, stated_stories=None, apart=SAME_FLOOR):
+    """(why the building may have more than one story, or None; its floors as (height in inches, whose), or None where
+    the description isn't a mapping): the stated count, a level that can't be read, rooms, enclosed spaces or story
+    outlines on two or more levels, a floor or level height that can't be read, or floors more than `apart` inches
+    apart (_stairs_against_floors: SAME_FLOOR, a step; may_be_more_stories' callers: a story's height)."""
+    count, said = stated_stories if isinstance(stated_stories, tuple) else \
+        (stated_stories, "the check gives the building {n} stories")
+    if (type(count) is int or type(count) is float and math.isfinite(count)) and count >= 2:   # any whole number
+        n = str(count) if type(count) is int else f"{count:g}"
+        return Stop("stairs_none_several_floors", what=said.format(n=n)).reason, None
+    if not isinstance(whole, dict):
+        return None, None
+    rooms = [r for r in whole.get("rooms") if isinstance(r, dict)] if isinstance(whole.get("rooms"), list) else []
+    spaces = [u for u in whole.get("unknown_spaces") if isinstance(u, dict)] \
+        if isinstance(whole.get("unknown_spaces"), list) else []
+    # each story's exterior walls (`story_outlines`, the Building Code's description): a story drawn with no room
+    # placed yet is a floor too (the merge with #231's stair rules: upper walls drawn, rooms not yet)
+    outlines = [o for o in whole.get("story_outlines") if isinstance(o, dict)] \
+        if isinstance(whole.get("story_outlines"), list) else []
+    odd = next((p for p in rooms + spaces + outlines if p.get("level") is not None and _level_id(p["level"]) is None),
+               None)
+    if odd is not None:                    # a level given that can't be read may be another floor (round 3)
+        return Stop("stairs_none_several_floors", what=f"{name_of(odd)}'s level can't be read, so it may be on "
+                                                       "another floor").reason, None
+    on_rooms = {_level_id(r.get("level")) for r in rooms} - {None}
+    levels = on_rooms | ({_level_id(u.get("level")) for u in spaces + outlines} - {None})
+    listed = {}                        # the description's levels by id (`levels`: {id, name, elevation})
+    for lv in whole.get("levels") if isinstance(whole.get("levels"), list) else []:
+        if isinstance(lv, dict) and _level_id(lv.get("id")) is not None:
+            listed[lv["id"]] = lv
+    if len(levels) > 1:
+
+        def named(level_id):
+            lv = listed.get(level_id) or {}
+            name = lv.get("name") if isinstance(lv.get("name"), str) and lv["name"].strip() else str(level_id)
+            z = lv.get("elevation")
+            return (0, z, name) if type(z) in (int, float) and math.isfinite(z) else (1, 0, name)
+        order = [n for _, _, n in sorted(named(lv) for lv in levels)]
+        shown = " and ".join(order) if len(order) <= 3 else ", ".join(order[:3]) + f" and {len(order) - 3} more"
+        who = "its rooms are" if levels == on_rooms else \
+            "its rooms, and enclosed spaces with no room drawn, are" if not outlines else \
+            "its rooms, enclosed spaces with no room drawn and stories' exterior walls are"
+        return Stop("stairs_none_several_floors", what=f"{who} on {len(order)} levels ({shown})").reason, None
+    floors = []
+    # a room with no floor given, or an enclosed space, stands at its level's height where `levels` gives one (rounds
+    # 3 and 4): a height given that can't be read may be another floor, as a room's floor that can't be
+    for p in spaces + [r for r in rooms if r.get("floor_elevation") is None]:
+        lv = listed.get(_level_id(p.get("level"))) if _level_id(p.get("level")) is not None else None
+        if lv is None or lv.get("elevation") is None:
+            continue
+        try:
+            floors.append((reader.length(lv["elevation"], "a level's elevation"), name_of(p)))
+        except Stop:
+            return Stop("stairs_none_several_floors", what=f"the height of {name_of(p)}'s level can't be read, so "
+                                                           "it may be on another floor").reason, None
+    for r in rooms:
+        if r.get("floor_elevation") is None:
+            continue
+        try:
+            floors.append((floor_elevation(r, reader), name_of(r)))
+        except Stop:
+            return Stop("stairs_none_several_floors", what=f"{name_of(r)}'s floor height can't be read, so it may "
+                                                           "be on another floor").reason, None
+    if floors:
+        (low, low_name), (high, high_name) = min(floors), max(floors)
+        if high - low > apart:
+            return Stop("stairs_none_several_floors", what=f"its rooms' floors are at different heights ({low_name}'s "
+                                                           f"at {tidy(low):g} in, {high_name}'s at {tidy(high):g} "
+                                                           "in)").reason, None
+    return None, floors
+
+
+def may_be_more_stories(whole, reader, stated_stories=None, apart=SAME_FLOOR) -> str | None:
+    """Why the building may have more than one story, in _stairs_against_floors' words, or None: its story part alone
+    (never the landing or the ground's), shared with Setup's "what the model shows" (design_checker.model_shows, with
+    `apart` a story's height), so the two read one building alike (the orchestrator's round 5 on #603)."""
+    return _story_reading(whole, reader, stated_stories, apart)[0]
+
+
 def _stairs_against_floors(whole, reader, stated_stories=None, landing=HOUSE_LANDING) -> str | None:
     """Why "no stairs" (an empty list of stairs) can't be taken beside what the description shows, or None. A stair
     or a ramp joins floors, or each floor has its own way out at grade, which the model doesn't show, so where the
@@ -169,70 +250,11 @@ def _stairs_against_floors(whole, reader, stated_stories=None, landing=HOUSE_LAN
     - the check gives two or more stories (`stated_stories`: a count, or (count, whose words with {n}),
       design_checker.egress._stated_stories).
     Rooms with neither level nor floor given show nothing against it (not given is never a second floor)."""
-    count, said = stated_stories if isinstance(stated_stories, tuple) else \
-        (stated_stories, "the check gives the building {n} stories")
-    if (type(count) is int or type(count) is float and math.isfinite(count)) and count >= 2:   # any whole number
-        n = str(count) if type(count) is int else f"{count:g}"
-        return Stop("stairs_none_several_floors", what=said.format(n=n)).reason
-    if not isinstance(whole, dict):
-        return None
-    rooms = [r for r in whole.get("rooms") if isinstance(r, dict)] if isinstance(whole.get("rooms"), list) else []
-    spaces = [u for u in whole.get("unknown_spaces") if isinstance(u, dict)] \
-        if isinstance(whole.get("unknown_spaces"), list) else []
-    # each story's exterior walls (`story_outlines`, the Building Code's description): a story drawn with no room
-    # placed yet is a floor too (the merge with #231's stair rules: upper walls drawn, rooms not yet)
-    outlines = [o for o in whole.get("story_outlines") if isinstance(o, dict)] \
-        if isinstance(whole.get("story_outlines"), list) else []
-    odd = next((p for p in rooms + spaces + outlines if p.get("level") is not None and _level_id(p["level"]) is None),
-               None)
-    if odd is not None:                    # a level given that can't be read may be another floor (round 3)
-        return Stop("stairs_none_several_floors", what=f"{name_of(odd)}'s level can't be read, so it may be on "
-                                                       "another floor").reason
-    on_rooms = {_level_id(r.get("level")) for r in rooms} - {None}
-    levels = on_rooms | ({_level_id(u.get("level")) for u in spaces + outlines} - {None})
-    listed = {}                        # the description's levels by id (`levels`: {id, name, elevation})
-    for lv in whole.get("levels") if isinstance(whole.get("levels"), list) else []:
-        if isinstance(lv, dict) and _level_id(lv.get("id")) is not None:
-            listed[lv["id"]] = lv
-    if len(levels) > 1:
-
-        def named(level_id):
-            lv = listed.get(level_id) or {}
-            name = lv.get("name") if isinstance(lv.get("name"), str) and lv["name"].strip() else str(level_id)
-            z = lv.get("elevation")
-            return (0, z, name) if type(z) in (int, float) and math.isfinite(z) else (1, 0, name)
-        order = [n for _, _, n in sorted(named(lv) for lv in levels)]
-        shown = " and ".join(order) if len(order) <= 3 else ", ".join(order[:3]) + f" and {len(order) - 3} more"
-        who = "its rooms are" if levels == on_rooms else \
-            "its rooms, and enclosed spaces with no room drawn, are" if not outlines else \
-            "its rooms, enclosed spaces with no room drawn and stories' exterior walls are"
-        return Stop("stairs_none_several_floors", what=f"{who} on {len(order)} levels ({shown})").reason
-    floors = []
-    # a room with no floor given, or an enclosed space, stands at its level's height where `levels` gives one (rounds
-    # 3 and 4): a height given that can't be read may be another floor, as a room's floor that can't be
-    for p in spaces + [r for r in rooms if r.get("floor_elevation") is None]:
-        lv = listed.get(_level_id(p.get("level"))) if _level_id(p.get("level")) is not None else None
-        if lv is None or lv.get("elevation") is None:
-            continue
-        try:
-            floors.append((reader.length(lv["elevation"], "a level's elevation"), name_of(p)))
-        except Stop:
-            return Stop("stairs_none_several_floors", what=f"the height of {name_of(p)}'s level can't be read, so "
-                                                           "it may be on another floor").reason
-    for r in rooms:
-        if r.get("floor_elevation") is None:
-            continue
-        try:
-            floors.append((floor_elevation(r, reader), name_of(r)))
-        except Stop:
-            return Stop("stairs_none_several_floors", what=f"{name_of(r)}'s floor height can't be read, so it may "
-                                                           "be on another floor").reason
+    why, floors = _story_reading(whole, reader, stated_stories)
+    if why or floors is None:
+        return why
     if floors:
         (low, low_name), (high, high_name) = min(floors), max(floors)
-        if high - low > SAME_FLOOR:
-            return Stop("stairs_none_several_floors", what=f"its rooms' floors are at different heights ({low_name}'s "
-                                                           f"at {tidy(low):g} in, {high_name}'s at {tidy(high):g} "
-                                                           "in)").reason
         below, above = landing
         grounds = _grounds(whole, reader)
         if grounds is None:
@@ -291,6 +313,9 @@ def _unknown_spaces(description: dict, problems: list):
     return got
 
 
+UNREAD_STORY = " (no rooms)"      # the id's end of a story listed with nothing on it read (_unread_stories)
+
+
 def _unread_stories(description: dict, what: str = "a sleeping room") -> list[dict]:
     """A sleeping room that may be on each story listed (`levels`) with nothing on it read: no room drawn (indoors or
     out) and no enclosed space with no room. Unread (rule_format.parts `unread`): every rule over sleeping rooms, and
@@ -313,7 +338,7 @@ def _unread_stories(description: dict, what: str = "a sleeping room") -> list[di
         lid = _level_id(lv.get("id")) if isinstance(lv, dict) else None      # text, or a whole number (review 3)
         if lid is not None and lid not in taken:
             name = name_of(lv)
-            out.append({"id": f"{lid} (no rooms)", "name": name, "measures": {}, "not_measured": {}, "more": {},
+            out.append({"id": f"{lid}{UNREAD_STORY}", "name": name, "measures": {}, "not_measured": {}, "more": {},
                         UNREAD: Stop("unread_story", name=name, what=what).reason})
     return out
 
@@ -418,6 +443,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
     parts = out["parts"]
     claims, claims_refused = none_of.read(description)
     problems += claims_refused
+    problems += none_of.held(description)[1]        # a malformed statement held back is said, never dropped (GOD-223)
 
     rooms = _given(description, "sleeping_room", problems)
     from model_measurement.routes import _host_words
@@ -538,6 +564,10 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
         parts["guard"] = [_part(g, measure_guard(g, reader, flights)) for g in guards]
     _claimed(parts, claims)
     out["has_none"] = claims
+    # each part kind whose "has none" statement isn't used, with why (held back by the host, or refused above): words
+    # only, for its rows' reasons (GOD-223); none: left out, so an answer with none is as it was
+    if unused := none_of.unused(description):
+        out[UNUSED] = unused
     _not_measured_yet(parts)
     return out
 
@@ -572,6 +602,103 @@ def _left_out_part(description: dict) -> dict:
     asked = not said or any(ALL_STAIRS_TICK in w for w in said)
     return {"id": STAIRS_LEFT_OUT, "name": "Stairs the model may leave out", "measures": {},
             "more": {TICK_ASKED: asked}, "not_measured": {m: reason for m in measure_kinds("stair")}}
+
+
+OPENINGS_LEFT_OUT = "escape openings the model may leave out"
+OPENINGS_LEFT_OUT_WHY = ("the model doesn't say its openings are every window and door of the building (one on a "
+                         "closed workset or in an unloaded link isn't sent), so an escape window or door it leaves out "
+                         "isn't checked: review that every sleeping room's escape windows and doors are in the model sent")
+
+
+def openings_left_out(description) -> dict | None:
+    """The part standing for the escape openings the model may leave out (GOD-214, as the windows' COMPLETE_PART and
+    the stairs' STAIRS_LEFT_OUT), or None where the description states `openings_complete: true` (every window and door
+    of the building is in its openings) or gives no openings to add to: `openings: []` is the format's own claim of
+    none, and openings not given (or not a list) leave every escape-opening rule unread already. Nothing of it is
+    measured and it is within no room (it may be any sleeping room's): rule_format.parts gives each rule one row of it
+    in its words (LEFT_OUT), a review unless the rule doesn't apply to it wherever it sits. The Building Code's check
+    adds it (design_checker.egress._escape_openings); the house check adds openings_left_out_in's instead."""
+    from rule_format.parts import LEFT_OUT, measure_kinds
+    if not isinstance(description, dict) or not isinstance(description.get("openings"), list) \
+            or not description["openings"] or description.get("openings_complete") is True:
+        return None
+    return {"id": OPENINGS_LEFT_OUT, "name": "Escape openings the model may leave out", "measures": {}, "more": {},
+            LEFT_OUT: OPENINGS_LEFT_OUT_WHY,
+            "not_measured": {m: OPENINGS_LEFT_OUT_WHY for m in measure_kinds("emergency_escape_opening")}}
+
+
+# a room the house code asks for one escape opening, given none by the model sent (GOD-217): its words, with the room's
+# name once (review round 3) and, for a space that may not be a sleeping room at all (`maybe`), "if it is one" (its: ITS
+# or ITS_MAYBE); resting on Gordium's reading that only a room's required opening must meet R319.2 to R319.4
+# (docs/decisions/2026-12-24_extra_escape_openings_r319.md), so it is said as a reading to confirm
+ITS, ITS_MAYBE, ITS_UNREAD = "its", "if it is a sleeping room, its", "if a sleeping room is on it, its"
+OPENINGS_LEFT_OUT_ROOM_WHY = (
+    "the model sends no escape window or door for {room} and doesn't say its openings are every window and door of "
+    "the house (one on a closed workset or in an unloaded link isn't sent), so {its} required escape opening may "
+    "be one it leaves out, unchecked: review that it is in the model sent (Gordium's reading, to confirm: only a "
+    "room's required escape opening must meet the size, sill and area-well rules, so a room with one sent needs no "
+    "more; decision of 2026-12-24 on extra escape openings)")
+
+
+def openings_left_out_in(description, rooms, openings, claims=None) -> list[dict]:
+    """Under the house code (GOD-217): one part for the escape openings the model may leave out in each room given no
+    escape opening at all (`within` it), where the description doesn't state `openings_complete: true` (as
+    openings_left_out). A room with one sent needs none: only its required opening must meet R319.2 to R319.4
+    (Gordium's reading, to confirm), so an opening left out of it is an extra. rooms: the room parts asked for one
+    (the rules' own shape decides which: design_checker.egress); openings: the escape openings measured; claims: the
+    house's has-none claims taken (measure's `has_none`), whose opening measures speak of every escape opening of the
+    house, one left out too (no patio cover, no deck over one: review round 1 of GOD-217), so each stand-in takes them
+    as _claimed gives them to the openings sent."""
+    from rule_format.parts import LEFT_OUT, UNREAD, measure_kinds
+    if openings_left_out(description) is None or not isinstance(openings, list):
+        return []
+    withins = [o.get("within") for o in openings if isinstance(o, dict)]
+    sent = {w for w in withins if isinstance(w, str)}
+    ids = [r.get("id") if isinstance(r, dict) else None for r in rooms or []]
+    # every room and enclosed space of the description, by id: an id in two (a closet sharing a bedroom's) lets a
+    # window sent in one count for the other (review round 5)
+    given = [p.get("id") for key in ("rooms", "unknown_spaces") for p in (description.get(key) if isinstance(
+        description.get(key), list) else []) if isinstance(p, dict)]
+    areas = lambda r: (r.get("more") or {}).get("enclosed_areas") if isinstance(r.get("more"), dict) else None
+    # where the rooms can't all be told apart, one stand-in within no room, in GOD-214's words, beside any room's
+    # (review round 5: each slipped by, R319.2 passing on the windows sent): the room list not read (None), a room
+    # that isn't a mapping or whose id isn't text, two rooms sharing an id (a window sent in one counts for both), or
+    # enclosed areas counted together with a window sent in one (each of the others may be a bedroom sent none)
+    # (also an opening whose room isn't text, and the rooms not read at all: an unread part that is no level's)
+    doubt = rooms is None or any(not isinstance(i, str) for i in ids) or len(set(ids)) != len(ids) \
+        or any(w is not None and not isinstance(w, str) for w in withins) \
+        or any(isinstance(i, str) and given.count(i) > 1 for i in sent) \
+        or any(isinstance(r, dict) and r.get("id") in sent and (not isinstance(areas(r), list) or len(areas(r)) > 1)
+               and areas(r) is not None for r in rooms) \
+        or any(isinstance(r, dict) and isinstance(r.get(UNREAD), str)
+               and not str(r.get("id")).endswith(UNREAD_STORY) for r in rooms)
+    out, seen = [], set()
+    for room in rooms or []:
+        rid = room.get("id") if isinstance(room, dict) else None
+        if not isinstance(rid, str) or rid in sent or rid in seen:
+            continue
+        seen.add(rid)
+        name = room.get("name") or rid
+        # a part standing for what wasn't read (a level with no room read, the rooms not read: UNREAD) is no room
+        # read: the stand-in sits within none (one row of each rule in its words, as GOD-214's), never "within" a
+        # part its rules don't take as a room (review round 4: a garbled row, and a level called a room)
+        unread = isinstance(room.get(UNREAD), str)
+        if unread and not rid.endswith(UNREAD_STORY):
+            continue                             # the rooms not read: the one within no room (doubt) stands for it
+        why = OPENINGS_LEFT_OUT_ROOM_WHY.format(
+            room=name, its=ITS_UNREAD if unread else ITS_MAYBE if room.get("maybe") else ITS)
+        # its name without the room's: every place it is shown puts the room it sits in first (review round 1)
+        out.append({"id": f"{OPENINGS_LEFT_OUT} ({rid})",
+                    "name": f"Escape openings the model may leave out ({name})" if unread else
+                    "Escape openings the model may leave out", **({} if unread else {"within": rid}),
+                    "measures": {}, "more": {}, LEFT_OUT: why,
+                    "not_measured": {m: why for m in measure_kinds("emergency_escape_opening")}})
+    if doubt:
+        out.append(openings_left_out(description))
+    if isinstance(claims, dict) and out:
+        _claimed({"emergency_escape_opening": out}, {k: {**c, "parts": [], "stairs": {}} for k, c in claims.items()
+                                                     if isinstance(c, dict) and isinstance(c.get("openings"), dict)})
+    return out
 
 
 def _claimed(parts: dict, claims: dict) -> None:
@@ -610,4 +737,5 @@ def measure_file(path) -> dict:
         return measure(yaml.safe_load(f))
 
 
-__all__ = ["measure", "measure_file", "MEASURED_FORMAT", "KINDS"]
+__all__ = ["measure", "measure_file", "MEASURED_FORMAT", "KINDS", "OPENINGS_LEFT_OUT", "openings_left_out",
+           "openings_left_out_in", "OPENINGS_LEFT_OUT_ROOM_WHY"]

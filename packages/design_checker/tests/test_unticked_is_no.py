@@ -90,7 +90,10 @@ def test_under_the_building_code_a_bedroom_with_every_opening_no_counts_none_and
     for o in d["openings"]:
         o["escape"] = False
     measured = egress._escape_openings(d)
-    assert measured["parts"]["emergency_escape_opening"] == []        # read, and none: never unread
+    # read, and none: never unread (beside the escape openings the model may leave out, which count for no room and
+    # change no room's count: GOD-214)
+    from model_measurement.interior import OPENINGS_LEFT_OUT
+    assert [o["id"] for o in measured["parts"]["emergency_escape_opening"]] == [OPENINGS_LEFT_OUT]
     assert measured["parts"]["sleeping_room"]
 
     from rule_format import parts as part_rules

@@ -347,6 +347,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>Whether the pane shows the Setup form now.</summary>
     internal static bool ShowsSetup() => _view?.ShowsSetup == true;
 
+    /// <summary>Whether the pane is shown now (GOD-181's line): WPF's IsVisible, false when the pane is closed, true when
+    /// docked in front or floating; for a pane tabbed behind another, as Revit's docking sets it (PR #664's live check 4).</summary>
+    internal static bool PaneShown() => _view?.IsVisible == true;
+
     /// <summary>A Look up doubts the district on the field of <paramref name="doc"/>: the answer Check may show again
     /// forgotten (Check runs, and the setup gate asks for the district first), and the results held for it greyed, saying
     /// why (ScreenOne.DoubtedSince). Never the old passes shown as current on a district now in doubt.</summary>
@@ -354,7 +358,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         CheckProjectCommand.Kept.Changed(DocKeys.Of(doc));
         PaneExtras.ZoneDoubted(DocKeys.Of(doc));             // the ribbon's badge, Summary and Excel too
-        if (_view is not null && _checked is not null && doc.Equals(_checked))
+        if (_view is not null && Held.Is(_checked, doc))
             _view.MarkStale(StaleReason.ZoneDoubted);
     }
 
@@ -653,7 +657,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             // edit then); counted, it would begin the read again for ever
             if (CheckRun.Reads(doc) && !CheckRead.InSlice)
                 CheckRun.Flow.Edited();
-            if (_checked is not null && _view is not null && doc.Equals(_checked))
+            if (_view is not null && Held.Is(_checked, doc))
             {
                 _view.MarkStale();
                 SetupRun.Changed(doc);                       // the Setup form shown: its facts read again
@@ -670,14 +674,19 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         try
         {
+            SetupRun.Forget(e.Document);                      // the form's project let go with it, first (GOD-227)
             ReadCache.Forget(e.Document);                     // the project's last read let go with it (PR 3)
             CheckProjectCommand.Kept.Changed(DocKeys.Of(e.Document));   // its kept answer too
-            if (CheckRun.Reads(e.Document))
+            var checking = CheckRun.Reads(e.Document);
+            if (checking)
                 CheckRun.Cancel(CheckWords.Closed);           // the answer would be for a project no longer open
-            if (_checked is null || !e.Document.Equals(_checked))
+            if (!Held.LetGo(_checked, e.Document))
                 return;
+            var shown = Held.Is(_checked, e.Document);         // the results shown were this project's (not one closed before)
             _checked = null;
-            Failed(CheckFailures.Closed());
+            if (shown)
+                // "before the check finished" only while one ran for it; its results otherwise (GOD-227)
+                Failed(CheckFailures.OnClose(checking, results: _view?.HasResults == true));
         }
         catch (Exception x)       // never out of Revit's event
         {
@@ -760,15 +769,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             if (ids.Any(id => Shows(doc, uidoc.ActiveView, id)))
                 return;
             var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id)?.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
-            var views = new FilteredElementCollector(doc).OfClass(typeof(Autodesk.Revit.DB.View)).Cast<Autodesk.Revit.DB.View>()
-                .Where(v => !v.IsTemplate && v.CanBePrinted)
-                .Select(v => new ShowView.ViewCandidate(v.Id.Value,
-                                                    v is ViewPlan { ViewType: ViewType.FloorPlan } ? ShowView.ViewKind.FloorPlan
-                                                    : v is View3D ? ShowView.ViewKind.ThreeD : ShowView.ViewKind.Other,
-                                                    v is ViewPlan p && p.GenLevel is { } g ? g.Id.Value : null, v.Name,
-                                                    v is View3D { IsPerspective: true }))
-                .ToList();
-            foreach (var id in ShowView.Order(views, level))
+            foreach (var id in ShowView.Order(Candidates(doc), level))
                 if (doc.GetElement(new ElementId(id)) is Autodesk.Revit.DB.View view && ids.Any(e => Shows(doc, view, e)))
                 {
                     uidoc.ActiveView = view;
@@ -780,6 +781,40 @@ internal sealed class ResultsPane : IDockablePaneProvider
             // a view Revit won't open from here: its own search then, as before (never a failed Show)
         }
     }
+
+    /// <summary>A floor plan of <paramref name="level"/> made the active view (GOD-236: the rooms Gordium can't read, zoomed
+    /// to there): one <paramref name="draws"/> says draws them first (a plan of another phase draws no room of this one),
+    /// the active view kept when it is such a plan, else the first in ShowView.Order; failing that, any floor plan of the
+    /// level, the active one first. Null when none can be opened. Never changes the model.</summary>
+    internal static ViewPlan? OpenPlanOf(UIDocument uidoc, Document doc, long level, Func<ViewPlan, bool> draws)
+    {
+        try
+        {
+            bool Of(Autodesk.Revit.DB.View? v) => v is ViewPlan { ViewType: ViewType.FloorPlan, IsTemplate: false } p && p.GenLevel?.Id.Value == level;
+            var plans = ShowView.Order(Candidates(doc), level).Select(id => doc.GetElement(new ElementId(id))).OfType<ViewPlan>().Where(Of).ToList();
+            var active = Of(uidoc.ActiveView) ? (ViewPlan)uidoc.ActiveView : null;
+            var pick = ShowView.Pick(active, plans, draws);
+            if (pick is not null && pick.Id != uidoc.ActiveView?.Id)
+                uidoc.ActiveView = pick;
+            return pick;
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            // a view Revit won't open from here: none
+        }
+        return null;
+    }
+
+    /// <summary>The views the add-in could open, for ShowView.Order.</summary>
+    private static List<ShowView.ViewCandidate> Candidates(Document doc) =>
+        new FilteredElementCollector(doc).OfClass(typeof(Autodesk.Revit.DB.View)).Cast<Autodesk.Revit.DB.View>()
+            .Where(v => !v.IsTemplate && v.CanBePrinted)
+            .Select(v => new ShowView.ViewCandidate(v.Id.Value,
+                                                v is ViewPlan { ViewType: ViewType.FloorPlan } ? ShowView.ViewKind.FloorPlan
+                                                : v is View3D ? ShowView.ViewKind.ThreeD : ShowView.ViewKind.Other,
+                                                v is ViewPlan p && p.GenLevel is { } g ? g.Id.Value : null, v.Name,
+                                                v is View3D { IsPerspective: true }))
+            .ToList();
 
     /// <summary>What Edit type says when the active view doesn't show the element: its type isn't opened (the view's would
     /// be), and how to get there.</summary>

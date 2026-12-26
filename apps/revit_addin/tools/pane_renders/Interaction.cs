@@ -428,15 +428,18 @@ internal static class Interaction
 
     /// <summary>The occupancy groups ticked (Europa: a restaurant, A-2, F-1 and S-2): the box opens a list, a tick per
     /// group; ticking draws nothing (the form stays still), and the list closing passes the groups on once, as one text
-    /// in the book's order; unticking them all is not stated, never a default group.</summary>
-    internal static void GroupTicks(RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft)
+    /// in the book's order; unticking them all is not stated, never a default group. With <c>screenReader</c>, the box
+    /// and the ticks are pressed by a screen reader's Toggle, not clicked (GOD-182: a plain CheckBox's Toggle ticked it
+    /// with no Click, so the group showed ticked and was never chosen).</summary>
+    internal static void GroupTicks(RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft, bool screenReader = false)
     {
+        var how = screenReader ? "groups (screen reader)" : "groups";
         var (view, window, scroll, _) = Form(model, sides, options, draft, null);
         var form = (SetupView)scroll.Content;
         var box = Program.FindAll<ToggleButton>(form).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
         if (box is null)
         {
-            Program.Check(false, "groups: the occupancy groups' box is in the form");
+            Program.Check(false, $"{how}: the occupancy groups' box is in the form");
             window.Close();
             return;
         }
@@ -445,23 +448,47 @@ internal static class Interaction
         var top = Top(box, scroll);
         void Tick(ToggleButton b, string[] groups, bool on)
         {
-            b.IsChecked = true;
-            b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, b));       // the box clicked: its list opens
+            if (screenReader)
+                Toggles.Toggle(b);                                              // the box toggled: its list opens
+            else
+            {
+                b.IsChecked = true;
+                b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, b));   // the box clicked: its list opens
+            }
             Program.Settle(view);
             var popup = Program.FindAll<Popup>((SetupView)scroll.Content).Single(p => ReferenceEquals(p.PlacementTarget, b));
-            Program.Check(popup.IsOpen, "groups: the box opens the list of groups");
-            var ticks = ((UniformGrid)((Border)popup.Child).Child).Children.OfType<CheckBox>().ToList();
+            Program.Check(popup.IsOpen, $"{how}: the box opens the list of groups");
+            // fitted to the pane before it opened (orchestrator review round 6 of #666, F9): toward the side DropDownIn
+            // chooses for its rows, no taller than that side's room
+            var paneRoot = (FrameworkElement)PresentationSource.FromVisual(b)!.RootVisual;
+            var boxTop = b.TransformToAncestor(paneRoot).Transform(new Point(0, 0)).Y;
+            var boxBelow = paneRoot.ActualHeight - (boxTop + b.ActualHeight);
+            var fit = SetupFacts.DropDownIn((OccupancyGroupWords.Words.Count + 3) / 4, boxBelow, boxTop);
+            var frameHeight = ((Border)popup.Child).MaxHeight;
+            var opensUp = popup.Placement == PlacementMode.Top;
+            Program.Check(opensUp == fit.Up && (frameHeight <= (opensUp ? boxTop : boxBelow) - 8 || frameHeight <= SetupFacts.DropDownLeast)
+                          && Math.Abs(frameHeight - fit.Height) < 0.5,
+                          $"{how}: the list of groups opens {(opensUp ? "up" : "down")} as its room says, held to {frameHeight:0} px (room {(opensUp ? boxTop : boxBelow):0})");
+            var ticks = ((UniformGrid)((ScrollViewer)((Border)popup.Child).Child).Content).Children.OfType<CheckBox>().ToList();
             Program.Check(ticks.Count == OccupancyGroupWords.Words.Count && ticks.All(t => Equals(t.Tag, SetupView.GroupTag)),
-                          $"groups: a tick for each of the book's {OccupancyGroupWords.Words.Count} groups ({ticks.Count})");
+                          $"{how}: a tick for each of the book's {OccupancyGroupWords.Words.Count} groups ({ticks.Count})");
             var before = scroll.Content;
             foreach (var g in groups)
             {
                 var t = ticks.Single(c => Equals(c.Content, g));
-                t.IsChecked = on;
-                t.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, t));
+                if (screenReader)
+                {
+                    if (t.IsChecked != on)
+                        Toggles.Toggle(t);
+                }
+                else
+                {
+                    t.IsChecked = on;
+                    t.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, t));
+                }
             }
             Program.Settle(view);
-            Program.Check(ReferenceEquals(scroll.Content, before), "groups: ticking draws nothing (the form stays still under the list)");
+            Program.Check(ReferenceEquals(scroll.Content, before), $"{how}: ticking draws nothing (the form stays still under the list)");
             popup.IsOpen = false;                                             // the list closed: the ticks passed on, once
             Program.Settle(view);
         }
@@ -472,16 +499,138 @@ internal static class Interaction
         var (writes, problems) = draft.Writes([field]);
         Program.Check(draft.Chosen(Marks.OccupancyGroups) == "A-2, F-1, S-2" && words == "A-2, F-1, S-2"
                       && problems.Count == 0 && writes.SingleOrDefault()?.Value.Text == "A-2, F-1, S-2" && SetupSteps.Done(field, draft),
-                      $"groups: A-2, F-1 and S-2 ticked are chosen as one list (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{words}”), " +
+                      $"{how}: A-2, F-1 and S-2 ticked are chosen as one list (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{words}”), " +
                       "written as the checker reads three groups, the step set");
-        Program.Check(Math.Abs(Top(shown, scroll) - top) < 1, $"groups: the box stays where it was after the form is made again ({top:0} → {Top(shown, scroll):0})");
+        Program.Check(Math.Abs(Top(shown, scroll) - top) < 1, $"{how}: the box stays where it was after the form is made again ({top:0} → {Top(shown, scroll):0})");
         Tick(shown, ["A-2", "F-1", "S-2"], on: false);
         var cleared = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
         var said = Program.FindAll<TextBlock>(cleared).Select(t => t.Text).FirstOrDefault(t => t == SetupView.NoGroups);
         field = SetupScreen.Build(model, sides, options, draft).Fields.Single(f => f.Mark == Marks.OccupancyGroups);
         Program.Check(draft.Chosen(Marks.OccupancyGroups) == "" && said == SetupView.NoGroups && !SetupSteps.Done(field, draft)
                       && (field.Current is not null || draft.Writes([field]).Writes.Count == 0),
-                      $"groups: all unticked is not stated (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{said}”), never a default group");
+                      $"{how}: all unticked is not stated (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{said}”), never a default group");
+        // a short pane, the box near its foot (orchestrator review round 7 of #666, F11: at 740 px the list opened down at
+        // its default height, so a lost fit passed): it must open up, held under the default, or the check says so
+        scroll.ScrollToVerticalOffset(0);
+        Program.Settle(view);
+        var low = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        var root = (FrameworkElement)PresentationSource.FromVisual(low)!.RootVisual;
+        // the box scrolled to about 220 px from the pane's top, then the window cut to end 48 px under it: little room
+        // below, and less above than the list's default height (CI at 60a39ce: at 366 px above it was held to its default)
+        var natural = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
+        window.Height = 220 + low.ActualHeight + 48;
+        Program.Settle(view);
+        scroll.ScrollToVerticalOffset(Math.Max(0, natural - 220));
+        Program.Settle(view);
+        low = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        var lowTop = low.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
+        var lowBelow = root.ActualHeight - (lowTop + low.ActualHeight);
+        var want = SetupFacts.DropDownIn((OccupancyGroupWords.Words.Count + 3) / 4, lowBelow, lowTop);
+        Program.Check(want.Up && want.Height < SetupFacts.DropDownHeight((OccupancyGroupWords.Words.Count + 3) / 4),
+                      $"{how}: the short-pane case puts the box low enough that its list must open up, held under the default (below {lowBelow:0}, above {lowTop:0} px)");
+        if (screenReader)
+            Toggles.Toggle(low);
+        else
+        {
+            low.IsChecked = true;
+            low.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, low));
+        }
+        Program.Settle(view);
+        var lowPopup = Program.FindAll<Popup>((SetupView)scroll.Content).Single(p => ReferenceEquals(p.PlacementTarget, low));
+        var lowHeight = ((Border)lowPopup.Child).MaxHeight;
+        Program.Check(lowPopup.IsOpen && lowPopup.Placement == PlacementMode.Top && Math.Abs(lowHeight - want.Height) < 0.5,
+                      $"{how}: on a short pane, the box low in it, its list opens up, held to {lowHeight:0} px (wanted {want.Height:0})");
+        lowPopup.IsOpen = false;
+        Program.Settle(view);
+        window.Close();
+    }
+
+    /// <summary>GOD-49: "16 more" folded in What's in the building closed the whole topic. A fold's Collapsed bubbles up
+    /// to the topic's fold, whose handler kept the topic as closed, and the redraw that folding asks for drew it shut.
+    /// Here, as the architect does it: the topic and its "N more" open, "N more" folded (the form drawn again), then
+    /// opened again; the topic stays open throughout, and only "N more" folds.</summary>
+    internal static void NestedFoldKeepsTopic(RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft)
+    {
+        var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
+        var window = Host(view, 740);
+        var open = new HashSet<string>([SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building), SetupView.ChecklistMoreKey]);
+        SetupHandlers? h = null;
+        var redraws = 0;
+        void Redraw()
+        {
+            redraws++;
+            view.RedrawSetup(SetupScreen.Build(model, sides, options, draft), draft, h!, null, open);
+        }
+        h = new SetupHandlers((m, v) => { draft.Choose(m, v); Redraw(); }, (m, v) => draft.Choose(m, v), () => { }, () => { },
+                              _ => { }, _ => { }, () => { }, () => { }, () => { }, Redraw);
+        view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h, null, open);
+        Program.Settle(view);
+        var scroll = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
+        Expander? Topic() => Program.FindAll<Expander>((SetupView)scroll.Content)
+            .FirstOrDefault(e => Equals(e.Tag, MoreFactsStep.TopicTag) && Program.FindAll<TextBlock>((DependencyObject)e.Header).Any(t => t.Text == FactTopics.Building));
+        Expander? More() => Topic() is { } t
+            ? Program.FindAll<Expander>((DependencyObject)t.Content).FirstOrDefault(e => e.Header is TextBlock { Text: var w } && w.EndsWith(" more", StringComparison.Ordinal))
+            : null;
+        if (Topic() is not { IsExpanded: true } || More() is not { IsExpanded: true } more)
+        {
+            Program.Check(false, $"GOD-49: What's in the building and its \"N more\" are open to start ({Topic()?.IsExpanded}, {More()?.IsExpanded})");
+            window.Close();
+            return;
+        }
+        more.IsExpanded = false;                                          // "N more" folded: the form is drawn again
+        Program.Settle(view);
+        Program.Check(redraws == 1 && Topic() is { IsExpanded: true } && More() is { IsExpanded: false },
+                      $"GOD-49: folding \"N more\" folds only it; What's in the building stays open ({redraws} redraw, topic {Topic()?.IsExpanded}, more {More()?.IsExpanded})");
+        More()!.IsExpanded = true;                                        // and opened again
+        Program.Settle(view);
+        Program.Check(redraws == 2 && Topic() is { IsExpanded: true } && More() is { IsExpanded: true }
+                      && open.Contains(MoreFactsStep.TopicKey(FactTopics.Building)) && !open.Contains(MoreFactsStep.TopicShutKey(FactTopics.Building)),
+                      $"GOD-49: opening \"N more\" again opens only it, the topic kept open ({Topic()?.IsExpanded}, {More()?.IsExpanded})");
+        // the topic's own fold still answers its own click
+        Topic()!.IsExpanded = false;
+        Program.Settle(view);
+        Program.Check(!open.Contains(MoreFactsStep.TopicKey(FactTopics.Building)), "GOD-49: the topic's own fold still closes it");
+        window.Close();
+    }
+
+    /// <summary>GOD-208: Setup's own dropdowns (the district, the use, the sprinkler system) answer only on a pick in their
+    /// open list. Before, Down, End, a letter, Shift+Down or the wheel on a closed one moved its answer, and Save wrote it.
+    /// Here each closed dropdown on step 1: Down opens it and moves nothing; a move while closed (as Shift+Down or the wheel
+    /// make it) is put back and chooses nothing; a pick in the open list still chooses.</summary>
+    internal static void ClosedDropdownsNeverAnswer(RevitModel model, List<OpeningSides> sides, PlaceOptions options)
+    {
+        var draft = new SetupDraft();
+        var (view, window, scroll, _) = Form(model, sides, options, draft, null);
+        var fields = SetupScreen.Build(model, sides, options, draft).Fields.Select(f => f.Mark).ToList();
+        string Chosen() => string.Join("|", fields.Select(m => draft.Chosen(m) ?? ""));
+        var combos = Program.FindAll<ComboBox>((SetupView)scroll.Content).Where(c => c.IsVisible && c.TemplatedParent is null).Take(2).ToList();
+        Program.Check(combos.Count == 2, $"GOD-208: two of step 1's dropdowns to try ({combos.Count})");
+        foreach (var combo in combos)
+        {
+            var name = System.Windows.Automation.AutomationProperties.GetName(combo);
+            var was = combo.SelectedIndex;
+            var chosen = Chosen();
+            combo.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(combo)!, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            combo.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(combo)!, 0, Key.Down) { RoutedEvent = Keyboard.KeyDownEvent });
+            Program.Settle(view);
+            Program.Check(combo.IsDropDownOpen && combo.SelectedIndex == was && Chosen() == chosen,
+                          $"GOD-208: Down on “{name}” closed opens its list and chooses nothing (selected {combo.SelectedIndex}, was {was})");
+            combo.IsDropDownOpen = false;
+            Program.Settle(view);
+            combo.SelectedIndex = was + 1 < combo.Items.Count ? was + 1 : 0;
+            Program.Settle(view);
+            Program.Check(combo.SelectedIndex == was && Chosen() == chosen,
+                          $"GOD-208: “{name}” moved while closed is put back, nothing chosen (selected {combo.SelectedIndex}, was {was})");
+        }
+        // a pick in the open list still chooses
+        var first = combos[0];
+        var firstName = System.Windows.Automation.AutomationProperties.GetName(first);
+        var before = Chosen();
+        first.IsDropDownOpen = true;
+        Program.Settle(view);
+        first.SelectedIndex = first.SelectedIndex + 1 < first.Items.Count ? first.SelectedIndex + 1 : 0;
+        Program.Settle(view);
+        Program.Check(Chosen() != before, $"GOD-208: a pick in “{firstName}”'s open list chooses it");
         window.Close();
     }
 }

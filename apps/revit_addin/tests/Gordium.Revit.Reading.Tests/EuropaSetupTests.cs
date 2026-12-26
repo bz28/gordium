@@ -188,7 +188,7 @@ public sealed class EuropaSetupTests
         Assert.True(view.IndexOf("case FieldKind.Choice when f.Many:", StringComparison.Ordinal) < view.IndexOf("case FieldKind.Choice:", StringComparison.Ordinal),
                     "the groups' case comes before the dropdown's");
         var ticks = Method(view, "internal static C.Grid GroupTicks(");
-        Assert.Contains("new C.CheckBox", ticks, StringComparison.Ordinal);
+        Assert.Contains("new ClickTick", ticks, StringComparison.Ordinal);
         Assert.Contains("var now = OccupancyGroupWords.Join(ticked);", ticks, StringComparison.Ordinal);
         Assert.Contains("choose(box, now);", ticks, StringComparison.Ordinal);
         Assert.Contains("NoGroups", ticks, StringComparison.Ordinal);
@@ -205,13 +205,43 @@ public sealed class EuropaSetupTests
     [Fact]
     public void Select_keeps_the_setup_form_in_view()
     {
-        var select = Method(Read("SetupFlow.cs"), "private static void Select(IReadOnlyList<string> uids)");
-        var shown = select.IndexOf("if (!properties.IsShown())", StringComparison.Ordinal);
-        var show = select.IndexOf("properties.Show();", StringComparison.Ordinal);
-        var back = select.IndexOf("ResultsPane.BringToFront(ui);", StringComparison.Ordinal);
+        var flow = Read("SetupFlow.cs");
+        var select = Method(flow, "private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done)");
+        // Properties shown, then the form brought back: one helper, used by Select and the rooms' Show (GOD-236)
+        var properties = Method(flow, "private static bool PropertiesShown(UIApplication ui)");
+        Assert.Contains("var opened = PropertiesShown(ui);", select, StringComparison.Ordinal);
+        // the rooms Gordium can't read: their own Show, wired, Properties shown with it (cold review 2 of #719)
+        Assert.Contains("ShowRoomsHere = ShowRooms,", flow, StringComparison.Ordinal);
+        var rooms = Method(flow, "private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done)");
+        Assert.Contains("var opened = PropertiesShown(ui);", rooms, StringComparison.Ordinal);
+        // what it shows (cold review 3 of #719): a plan draws the rooms by phase; the rooms and their tags are selected;
+        // the plan is zoomed to them, the margin named
+        Assert.Contains("bool Draws(ViewPlan v) => here.Any(r => SamePhase(r, v) != false);", rooms, StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.OpenPlanOf(uidoc, doc, on, Draws)", rooms, StringComparison.Ordinal);
+        Assert.Contains("uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);", rooms, StringComparison.Ordinal);
+        Assert.Contains("var m = RoomsZoomMargin;", rooms, StringComparison.Ordinal);
+        // zoomed is said only once read back from the view on a later idle pass: a plan opened in the same call takes its
+        // own saved zoom after Gordium's (live eval of #719, session 7); never claimed where it can't be read
+        Assert.Contains("ZoomThenSay(ui, uidoc, plan.Id,", rooms, StringComparison.Ordinal);
+        Assert.DoesNotContain("zoomed = true", rooms, StringComparison.Ordinal);
+        var zoom = Method(flow, "private static void ZoomThenSay(UIApplication ui, UIDocument uidoc, ElementId planId, XYZ lo, XYZ hi, Action<bool> said)");
+        Assert.Contains("ui.Idling += OnIdle;", zoom, StringComparison.Ordinal);
+        Assert.Contains("if (pass < ZoomPasses)", zoom, StringComparison.Ordinal);
+        Assert.Contains("zoomed = Holds();", zoom, StringComparison.Ordinal);
+        Assert.Contains("ShowView.ZoomHolds(box.Min(R), box.Min(U), box.Max(R), box.Max(U), R(c[0]), U(c[0]), R(c[1]), U(c[1]))", zoom, StringComparison.Ordinal);
+        Assert.Contains("zoomed = false;", zoom, StringComparison.Ordinal);
+        Assert.Contains("catch (Exception)                 // the view or project closed", zoom, StringComparison.Ordinal);   // always taken off
+        Assert.Contains("p.DotProduct(right)", zoom, StringComparison.Ordinal);       // in the plan's own axes
+        Assert.Contains("if (press == _roomsShown)", rooms, StringComparison.Ordinal);  // only the latest press says its line
+        Assert.DoesNotContain("zoomed = true", zoom, StringComparison.Ordinal);
+        Assert.True(zoom.IndexOf("ui.Idling -= OnIdle;", StringComparison.Ordinal) is var off && off > 0
+                    && zoom.IndexOf("said(z);", StringComparison.Ordinal) > off, "the handler is taken off before the line is said");
+        var shown = properties.IndexOf("if (!properties.IsShown())", StringComparison.Ordinal);
+        var show = properties.IndexOf("properties.Show();", StringComparison.Ordinal);
+        var back = properties.IndexOf("ResultsPane.BringToFront(ui);", StringComparison.Ordinal);
         Assert.True(shown >= 0 && show > shown, "Properties is shown only when it isn't");
         Assert.True(back > show, "the Gordium pane is brought back after Properties");
-        Assert.Contains("if (opened)", select[show..back], StringComparison.Ordinal);
+        Assert.Contains("if (opened)", properties[show..back], StringComparison.Ordinal);
         // Europa's live check (2026-12-07): Properties in a tab of the form's own dock was reported not shown, Show put
         // it in front, and the pane's Show did nothing (Revit shows a pane only when it isn't visible or in a tab), so
         // the form stayed behind Properties. Hidden and shown again, the pane comes back in front.
