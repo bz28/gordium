@@ -54,7 +54,8 @@ public sealed class RecordScenesCommand : IExternalCommand
         var clone = Trial.Clone();
         var worker = Trial.Worker();
         var tests = Path.Combine(clone, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests");
-        var scenes = PythonOnce.Run(Trial.Python(clone), clone, [Path.Combine(tests, "scene_data.py")], TimeSpan.FromMinutes(2))
+        var scenes = PythonOnce.Run(Trial.Python(clone), clone, [Path.Combine(tests, "scene_data.py")], TimeSpan.FromMinutes(2),
+                                    Trial.PythonEnvironment(clone))
             .Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonNode.Parse(l)!.AsObject()).ToList();
         foreach (var scene in scenes)
         {
@@ -157,7 +158,7 @@ public sealed class RecordScenesCommand : IExternalCommand
                               new UTF8Encoding(false));
             sw.Restart();
             var problems = JsonNode.Parse(PythonOnce.Run(Trial.Python(clone), clone,
-                [Path.Combine(tests, "check_recording.py"), path], TimeSpan.FromMinutes(2)))!.AsArray();
+                [Path.Combine(tests, "check_recording.py"), path], TimeSpan.FromMinutes(2), Trial.PythonEnvironment(clone)))!.AsArray();
             log["check_s"] = sw.Elapsed.TotalSeconds;
             log["problems"] = problems.Select(p => p!.ToJsonString()).ToList();
             Trial.Log("record_scene", log);
