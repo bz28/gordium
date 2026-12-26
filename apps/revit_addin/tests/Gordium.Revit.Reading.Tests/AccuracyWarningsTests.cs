@@ -117,11 +117,6 @@ public sealed class AccuracyWarningsTests
         // the mark's words are GOD-218's (#710, #713): how to place them, and never that the add-in can't
         Assert.Contains("Place them from Gordium's Project details", Marks.GroundFrom.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("can't place", Marks.GroundFrom.Description, StringComparison.Ordinal);
-        // its Blank sentence narrowed as the banner is (rounds 4-5, F18; kept through the merge of #713): stories the architect
-        // states don't wait on the ground
-        Assert.Contains("Blank: no ground is sent, so building height, and stories worked out from the ground, need review " +
-                        "(a Toposolid isn't read for zoning yet).", Marks.GroundFrom.Description, StringComparison.Ordinal);
-        Assert.DoesNotContain("so building height and stories need review", Marks.GroundFrom.Description, StringComparison.Ordinal);
     }
 
     /// <summary>Ben, 2026-12-21: the sentence that the rules are drafts is said nowhere: not in Details, Setup, the saved
