@@ -49,6 +49,7 @@ from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.interior import has_none, moot, none_readings, openings_left_out, openings_left_out_in
+from model_measurement.building_words import noun as building_noun, of_building
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -456,8 +457,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # tick ("stated, but not used"). Words only: the rows read the claims as the measuring takes them
             **({"basement_shown": shown} if isinstance(interior, dict)
                and (shown := has_none.below_entrance(interior)) else {}),
-            **({"has_none_not_used": refused} if isinstance(interior, dict)
-               and (refused := has_none.not_taken(interior)) else {}),
+            # said of the building checked, as the Setup form says it ("the model says the building has no
+            # basements" on an apartment building; GOD-164)
+            **({"has_none_not_used": {k: of_building(v, building_noun(values.get("use")))
+                                      for k, v in refused.items()}}
+               if isinstance(interior, dict) and (refused := has_none.not_taken(interior)) else {}),
             # what the model shows none of, where nothing is claimed (none_readings.py; GOD-97): readings the Revit
             # checklist offers beside each tick, stated only by the architect's click. Words only: no row reads them
             **({"none_readings": offered} if isinstance(interior, dict)
@@ -1354,7 +1358,7 @@ HELD_CARD = "{what}: ticked, but isn't used: {why}"
 
 def _feature_mark(fact: str) -> str:
     """The mark a where-provided fact is answered with (the "no ramps" tick for the ramps)."""
-    return code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK[fact]
+    return code_scope.RAMPS_TICK_SAID if fact == code_scope.RAMPS else code_scope.MARK[fact]
 
 
 def _features_none(rule: dict, values: dict, allowed: dict) -> str | None:
@@ -1370,7 +1374,7 @@ def _features_none(rule: dict, values: dict, allowed: dict) -> str | None:
              and values.get(n) is False]
     if not feats or _outcome(rule, {k: v for k, v in values.items() if k not in feats}, allowed) == "not_applicable":
         return None
-    said = [RAMPS_SAID.format(none=code_scope.RAMPS_NONE, tick=code_scope.RAMPS_TICK) if n == code_scope.RAMPS else
+    said = [RAMPS_SAID.format(none=code_scope.RAMPS_NONE, tick=code_scope.RAMPS_TICK_SAID) if n == code_scope.RAMPS else
             FEATURE_SAID.format(none=code_scope.WHERE_PROVIDED[n], mark=code_scope.MARK[n]) for n in feats]
     return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
 
