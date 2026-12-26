@@ -1034,13 +1034,38 @@
    "source": "apartment.yaml ground: flat, 1 ft outside each wall's middle"
   }
  ],
+ "toposolid": {
+  "points": [
+   [
+    -20,
+    -30,
+    0
+   ],
+   [
+    80,
+    -30,
+    0
+   ],
+   [
+    80,
+    60,
+    0
+   ],
+   [
+    -20,
+    60,
+    0
+   ]
+  ],
+  "source": "apartment.yaml ground: flat over the whole lot, under the spot grades"
+ },
  "plan": "x east, y north from the inside face of the south wall, feet",
  "made_from": {
   "tool": "apps/revit_addin/tools/evals/make_swing_build_data.py",
   "sources": [
    {
     "file": "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/revit_build_data.json",
-    "sha256": "79e9bb4c01a8ec1b16bfabe80a7fbf5df890f852a7e495923ee3b2c4376b0c4b"
+    "sha256": "26376827222c49761e7d0ddea3f5d831cd9f1a51cc4e28198cde3d8f7556b885"
    }
   ]
  },

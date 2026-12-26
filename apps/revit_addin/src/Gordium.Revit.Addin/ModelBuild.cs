@@ -501,17 +501,17 @@ internal static class ModelBuild
                         report.Failed.Add($"the lot: not drawn: {x.Message}");
                     }
                 }
+                // each the marker the architect's Place spot grades makes (GradeMarkers, GOD-218): a finished spot as a
+                // finished spot grade, never a plain one (the evals' finished ground was drawn plain, so never read)
                 foreach (var (s, k) in model.SpotGrades.Select((s, k) => (s, k + 1)))
                 {
-                    var ds = DirectShape.CreateElement(doc, new ElementId(BuiltInCategory.OST_GenericModel));
-                    ds.ApplicationId = RevitRead.MarkApplication;
-                    ds.ApplicationDataId = RevitRead.SpotMark;
-                    ds.SetShape(new List<GeometryObject> { Autodesk.Revit.DB.Point.Create(new XYZ(s.X, s.Y, s.Z)) });
-                    made[ds.Id] = I($"spot grade {k} at ({s.X:0.###}, {s.Y:0.###}, {s.Z:0.###})");
+                    var ds = GradeMarkers.Place(doc, new XYZ(s.X, s.Y, s.Z), s.Finished ? SpotKind.Finished : SpotKind.Plain);
+                    made[ds.Id] = I($"{(s.Finished ? "finished spot grade" : "spot grade")} {k} at ({s.X:0.###}, {s.Y:0.###}, {s.Z:0.###})");
                 }
             });
             report.Counts["lot"] = model.Lot is null ? 0 : 1;
-            report.Counts["spot_grades"] = model.SpotGrades.Count;
+            report.Counts["spot_grades"] = model.SpotGrades.Count(s => !s.Finished);
+            report.Counts["finished_spot_grades"] = model.SpotGrades.Count(s => s.Finished);
         }
 
         // ---- the component stairs, and the finished ground as a Toposolid ----
