@@ -212,7 +212,7 @@ public sealed class SiteSlabTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Equal(MarkState.Given, rows["walk"].Cells.Single().State);
         Assert.Contains(Concrete, rows["pad"].Label);
         Assert.DoesNotContain(list.Summary, s => s.Contains("say nothing"));       // review round 3: "Garage" says something
-        Assert.Contains("Gordium: Site slab is: 2 of 3 floors outside the building aren't marked with one of Gordium's words: one on " +
+        Assert.Contains("\"Gordium: Site slab is\": 2 of 3 floors outside the building aren't marked with one of Gordium's words: one on " +
                         "the lot keeps lot coverage and the yards needing review until it says (Porch, Deck, Landing, Ramp, " +
                         "Patio, Terrace, Walk, Parking, Driveway); one off the lot changes nothing.", list.Summary);
         Assert.Contains(list.Summary, s => s.Contains("under the building's walls or roof") && s.Contains("in_house"));

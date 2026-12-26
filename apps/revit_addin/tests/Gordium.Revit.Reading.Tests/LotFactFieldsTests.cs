@@ -117,7 +117,7 @@ public sealed class LotFactFieldsTests(RealWorker worker) : IClassFixture<RealWo
                 marks[mark.Guid] = b;
             var read = ProjectFacts.Read(Model(marks));
             Assert.False(read.Facts.ContainsKey(key));
-            Assert.DoesNotContain(read.Missing, m => m.StartsWith(mark.Name, StringComparison.Ordinal));
+            Assert.DoesNotContain(read.Missing, m => m.StartsWith(mark.Quoted, StringComparison.Ordinal));
             var field = SetupScreen.Build(Model(marks), [], null, null).Fields.Single(f => f.Mark == mark);
             Assert.Null(field.Current);
             Assert.False(field.IsSet);
@@ -145,7 +145,7 @@ public sealed class LotFactFieldsTests(RealWorker worker) : IClassFixture<RealWo
         var model = Model(marks);
         var read = ProjectFacts.Read(model);
         Assert.False(read.Facts.ContainsKey(key));
-        Assert.StartsWith($"{mark.Name} {said}", Assert.Single(read.Missing), StringComparison.Ordinal);
+        Assert.StartsWith($"{mark.Quoted} {said}", Assert.Single(read.Missing), StringComparison.Ordinal);
         Assert.Equal([mark], SetupFacts.NotSent(model, read));
         var screen = SetupScreen.Build(model, [], null, null);
         Assert.NotNull(screen.Fields.Single(f => f.Mark == mark).Problem);

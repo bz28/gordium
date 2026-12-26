@@ -143,7 +143,7 @@ public sealed class DoorGuardTests
         };
         var read = Read(house);
         Assert.Null(Door(read, "d1")["exit"]);
-        Assert.Contains("Gordium: Exit door is not set", Note(read, FakeHouse.Uid("d1"), "doors.exit"));
+        Assert.Contains("\"Gordium: Exit door\" is not set", Note(read, FakeHouse.Uid("d1"), "doors.exit"));
         Assert.Contains(InteriorTests.Problems(house, read), p => p.Contains("egress_door not read"));
         // a window's word on a door is no door's operation
         house = FakeHouse.Draw(One);
@@ -206,7 +206,7 @@ public sealed class DoorGuardTests
                 house.ProjectMarks[Marks.AllGuards.Guid] = value;
             var read = Read(house);
             Assert.Null(read.Interior["guards"]);
-            Assert.Contains(read.GuardsNotRead, w => w.StartsWith(Marks.AllGuards.Name, StringComparison.Ordinal));
+            Assert.Contains(read.GuardsNotRead, w => w.StartsWith(Marks.AllGuards.Quoted, StringComparison.Ordinal));
             Assert.Null(Flight(read, "ls")["handrails"]);
             Assert.NotNull(Flight(read, "ls")["sides"]);                                    // the walls are still its sides
             Assert.Contains("a handrail drawn as something else", Note(read, "run-ls", "handrails"));
@@ -350,7 +350,7 @@ public sealed class DoorGuardTests
             var read = Read(house);
             Assert.Null(Flight(read, "s1")["handrails"]);
             Assert.Null(Flight(read, "s1")["sides"]);
-            Assert.Contains("a top rail marked Gordium: Top rail is handrail No", Note(read, "run-s1", "sides"));
+            Assert.Contains("a top rail marked \"Gordium: Top rail is handrail\" No", Note(read, "run-s1", "sides"));
             var problems = InteriorTests.Problems(house, read);
             Assert.Contains(problems, p => p.Contains("s1 stair_clear_width_at_handrail not measured"));
             Assert.DoesNotContain(problems, p => p.Contains("stair_clear_width_at_handrail = 36"));

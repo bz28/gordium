@@ -47,7 +47,7 @@ public static class GuardReader
             return ["the model's inside wasn't read"];
         var why = new List<string>();
         if (MarkReading.AllGuards(model) is not true)
-            why.Add($"{Marks.AllGuards.Name} is {(MarkReading.AllGuards(model) is false ? "No" : "not set")} on Project " +
+            why.Add($"{Marks.AllGuards.Quoted} is {(MarkReading.AllGuards(model) is false ? "No" : "not set")} on Project " +
                     "Information: until it says Yes, a guard not drawn as a railing would go unchecked");
         why.AddRange(Blockers(model, stairs));
         return why;

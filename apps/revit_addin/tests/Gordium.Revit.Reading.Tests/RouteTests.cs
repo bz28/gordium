@@ -203,7 +203,7 @@ public sealed class RouteTests
         });
         var read = InteriorReader.Read(floor.Model());
         var conflict = Assert.Single(read.LevelConflicts);
-        Assert.StartsWith($"Level \"Level 1\" is marked {Marks.NotAStory.Name} Yes, but Room \"", conflict, StringComparison.Ordinal);
+        Assert.StartsWith($"Level \"Level 1\" is marked {Marks.NotAStory.Quoted} Yes, but Room \"", conflict, StringComparison.Ordinal);
         Assert.Contains("no story's place above or below grade plane is measured", conflict, StringComparison.Ordinal);
         Assert.Contains("an enclosed area with no Room", Marks.NotAStory.Description, StringComparison.Ordinal);
         Assert.Contains(Marks.NoRoomsOnLevel.Name, Marks.NotAStory.Description, StringComparison.Ordinal);

@@ -163,7 +163,7 @@ public sealed class UseReadingsTests
         Assert.True(UseReadings.SaysMechanical(shown));                     // Dry Storage (8)'s Function is that row
         Assert.False(UseReadings.SaysMechanical(UseReadings.MayBeCrossed(shown)));
         Assert.Contains("storage area (508.2.3)", UseReadings.MechanicalMeans, StringComparison.Ordinal);
-        Assert.Contains("mark its Gordium: Use Workroom", UseReadings.MechanicalMeans, StringComparison.Ordinal);   // a word
+        Assert.Contains("mark its \"Gordium: Use\" Workroom", UseReadings.MechanicalMeans, StringComparison.Ordinal);   // a word
         Assert.Contains("Workroom", RoomUses.Words);                        // Gordium: Use has (round 2, finding 1)
         Assert.Contains(UseReadings.MechanicalFunction, UseReadings.MechanicalMeans, StringComparison.Ordinal);
         Assert.Contains(UseReadings.MechanicalFunction, RoomFunctions.Table.Words);   // the dropdown's own word
