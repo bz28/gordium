@@ -622,6 +622,8 @@ public sealed class SetupTests
         draft.Choose(Marks.GroundFrom, "Finished spot grades");
         Assert.True(SpotGrades.FinishedNotReadNow(screen, draft));
         Assert.Equal(SpotGrades.FinishedQuestion, SetupSteps.Question(screen.Fields.Single(f => f.Mark == Marks.SpotGradesFinished)));
+        // the checker's reasons name it as the add-in does (model_measurement test_building_words.HOST_TICKS)
+        Assert.Equal("Spot grades are the finished ground (no regrading near the house)", SpotGrades.FinishedQuestion);
         Assert.Equal(FactTopics.Lot, FactTopics.Of(Marks.SpotGradesFinished));
         // the Ground row's words follow the answer: stated finished, read as the finished set; No, the existing ground
         Assert.Equal(finished, SpotGrades.PlainStated(screen, new SetupDraft()));
