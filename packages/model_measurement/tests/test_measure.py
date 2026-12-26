@@ -2578,12 +2578,14 @@ def test_a_geometry_error_never_lets_a_typed_story_count_stand(monkeypatch, grou
     assert got["stories"]["value"] is None
     assert got["stories"]["geometry_error"] and "geometry couldn't be worked out" in got["stories"]["reason"]
     assert got["dwelling_units"]["value"] == 1           # a stated fact no drawing bounds still stands
-    # and no story count at all stands on the geometry error: the ADU's (adu_stories, measured, never a stated fact
-    # the guard puts back) neither; only the stated facts the drawing doesn't bound, and the zone, carry a value
+    # the ADU's story count is measured, never a stated fact the guard puts back (no host sends one), so it too waits
     adu = measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house"), box(5, 75, 20, 90, 0, 12, id="adu")),
-                  {**facts, "accessory_dwelling_unit": True, "adu_detached": True, "adu_building": "adu", "adu_stories": 1})
+                  {**facts, "accessory_dwelling_unit": True, "adu_detached": True, "adu_building": "adu"})
     assert adu["adu_stories"]["value"] is None and adu["adu_stories"]["geometry_error"]
-    assert {k for k, r in adu.items() if r.get("value") is not None} <= (set(m.STATED) - m.DRAWING_BOUND) | {"district"}
+    assert "adu_stories" not in m.STATED
+    # independently of DRAWING_BOUND: every stated fact that is a story count or a height is drawing-bound, so one
+    # added to STATED later can't be put back by the guard without its review (review: the set read against itself)
+    assert {n for n in m.STATED if "stor" in n or "height" in n} <= m.DRAWING_BOUND
     # without the geometry error, the typed count stands within what the drawing allows (the guard alone held it)
     if not ground:
         monkeypatch.undo()
