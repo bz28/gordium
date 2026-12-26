@@ -191,6 +191,11 @@ public sealed record RuleWork(IReadOnlySet<string> Fails, int FailPlaces, IReadO
     /// in review), said apart ("1 law didn't run"), never counted as a rule to check by hand.</summary>
     public IReadOnlySet<string> LawsDown { get; init; } = new HashSet<string>();
 
+    /// <summary>Why each of <see cref="LawsDown"/> didn't run, in a few words, by its line's rule key, as the coverage
+    /// line says it (<see cref="CodeBookRun.DownOf"/>: its <c>waiting</c> or <c>down</c> words, "its rules are being
+    /// re-validated, run the check again in a few minutes"): a filter's line for its book says it (GOD-213).</summary>
+    public IReadOnlyDictionary<string, string> LawsDownWhy { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The not-checked lines that are whole code books Gordium doesn't check here (the worker's
     /// <c>code_not_checked</c>: "Local zoning: not checked" where Gordium has no zoning rulebook, a book left out in
     /// Setup), by their names in the answer's order: the verdict's line names them (client-model eval of 2026-12-08: it
@@ -609,6 +614,9 @@ public static class ResultViews
                             notChecked, settled)
         {
             LawsDown = down, Told = told, NotCheckedBooks = books, Passes = Worst(Verdict.Complies),
+            LawsDownWhy = rows.Where(r => down.Contains(r.Row.RuleKey) && CheckFirst.LawDown(r.Item))
+                              .GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal)
+                              .ToDictionary(g => g.Key, g => CodeBookRun.DownWords(g.First().Item), StringComparer.Ordinal),
             ByHandPlaces = rows.Where(r => byHand.Contains(r.Row.RuleKey)
                                            && r.Row.Verdict is not (Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable))
                                .GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal)
@@ -770,6 +778,31 @@ public static class ResultViews
 
     /// <summary>The past-tense line of result rows, by their rules.</summary>
     public static string SummaryPast(IEnumerable<ResultRow> rows) => RuleCounts.Line(RuleCounts.Of(rows), past: true);
+
+    /// <summary>The past-tense line of result rows, a whole code book not checked named by its own line, as the verdict
+    /// line names it (<see cref="RuleWork.NotCheckedBooks"/>, <see cref="CalmPane.CountLine"/>: "1 rule failed · Zoning:
+    /// not checked"), never counted as "1 wasn't checked yet" (live eval of #592, 2026-12-25: Details said that beside the
+    /// verdict line's "Zoning: not checked"). The other rules not checked are counted as before.</summary>
+    public static string SummaryPast(IEnumerable<ResultRow> rows, IReadOnlyList<string> notCheckedBooks) =>
+        SummaryPast((rows ?? throw new ArgumentNullException(nameof(rows))).Select(r => (r.Verdict, r.RuleKey)), notCheckedBooks);
+
+    /// <summary>The same, of (verdict, rule) pairs.</summary>
+    public static string SummaryPast(IEnumerable<(Verdict Verdict, string Rule)> rows, IReadOnlyList<string> notCheckedBooks)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(notCheckedBooks);
+        if (notCheckedBooks.Count == 0)
+            return SummaryPast(rows);
+        var tallies = RuleCounts.Of(rows)
+            .Select(t => t.Verdict == Verdict.NotChecked ? t with { Rules = t.Rules - notCheckedBooks.Count } : t)
+            .Where(t => t.Rules > 0).ToList();
+        // the books right after the open counts (fails, review, not checked), before the settled ones, as the verdict line
+        // and the up-to-date Details line put them (review round 1)
+        var said = tallies.Select((t, i) => RuleCounts.Words(t, first: i == 0, past: true)).ToList();
+        var at = tallies.FindLastIndex(t => t.Verdict is Verdict.DoesNotComply or Verdict.NeedsReview or Verdict.NotChecked) + 1;
+        said.InsertRange(at, notCheckedBooks);
+        return string.Join(" · ", said);
+    }
 
     /// <summary>The headline sentence (change 19): what fails first; else that nothing fails yet and how many rules
     /// wait on the architect; never that the design complies (a check where everything Gordium checked complies still
@@ -1098,7 +1131,7 @@ public static class ResultViews
             if (a.ValueKind != JsonValueKind.Object || Str(a, "key") is not { Length: > 0 } key || Str(a, "headline") is not { Length: > 0 } headline)
                 continue;
             var elements = a.TryGetProperty("elements", out var es) && es.ValueKind == JsonValueKind.Array
-                ? es.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Distinct().ToList()
+                ? CauseCards.Uids(es.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!))
                 : [];
             list.Add(new Ask(Str(a, "kind") ?? "decide", key, headline, Str(a, "why"), Str(a, "field"), elements, DependsOnOf(a),
                              Str(a, "topic") is { Length: > 0 } topic ? topic : null, Blockers.OwnerOf(Str(a, "owner"))));

@@ -703,13 +703,16 @@ public sealed class CheckProjectCommand : IExternalCommand
             log["answer_file"] = kept;
         else
             log["answer"] = raw;
+        // the ground read from a Toposolid, by Revit's id (Select by ID finds it; GOD-244)
+        var ground = prepared.Ground is { } g
+            ? ResultText.GroundWords(g.Toposolid, g.Type, doc.GetElement(g.UniqueId)?.Id.Value) : null;
         var model = ResultRows.Build(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside, prepared.Street,
-                                     prepared.PhaseWhy);
+                                     prepared.PhaseWhy, ground);
         // the log says the counts as the pane does, with what each counts (Europa's recording, 2026-12-02)
         var words = ResultText.Format(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside,
-                                      uid => Label(doc, uid), street: prepared.Street, phaseWhy: prepared.PhaseWhy) with { Counts = model.CountsSaid };
+                                      uid => Label(doc, uid), street: prepared.Street, phaseWhy: prepared.PhaseWhy, ground: ground) with { Counts = model.CountsSaid };
         var full = (ResultText.Format(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside,
-                                      uid => Label(doc, uid), maxOtherRows: int.MaxValue, street: prepared.Street, phaseWhy: prepared.PhaseWhy) with { Counts = model.CountsSaid }).ToString();
+                                      uid => Label(doc, uid), maxOtherRows: int.MaxValue, street: prepared.Street, phaseWhy: prepared.PhaseWhy, ground: ground) with { Counts = model.CountsSaid }).ToString();
         log["street"] = prepared.Street;
         log["state"] = result.State.ToString();
         log["summary"] = result.Summary;
@@ -962,8 +965,8 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// <summary>What Revit says of each element in <paramref name="uids"/> (GOD-17, <see cref="ElementFacts"/>): its type
     /// (a stair run's, its stair's: the riser and tread are the stair type's, and Edit type opens the stair), how many of
     /// that type the whole model holds (for a stair type, its stairs' runs, as results count them), and its level, into
-    /// <paramref name="facts"/> by the element's own UniqueId (<see cref="ElementFacts.UidOf"/>: a window's result names
-    /// it "&lt;uid&gt; (window)"). Each type counted once, over every element of the model.</summary>
+    /// <paramref name="facts"/> by the element's own UniqueId (rows' elements already are, ResultText.Elements; GOD-230:
+    /// <see cref="ElementFacts.UidOf"/> leaves one as it is). Each type counted once, over every element of the model.</summary>
     internal static void Facts(Document doc, IEnumerable<string> uids, Dictionary<string, ElementFacts> facts)
     {
         Dictionary<ElementId, int>? counts = null;

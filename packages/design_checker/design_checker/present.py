@@ -3237,9 +3237,13 @@ def law_causes(item: dict) -> list[dict]:
     if isinstance(waiting, list) and waiting and all(isinstance(m, str) for m in waiting):
         # a building flag whose applies_when waits on blank Setup facts (egress._waiting_facts): each fact is the
         # question that settles it, asked once for every row it settles; the person's check comes once it applies
-        from design_checker import code_scope, each_part
-        return [{"kind": panel_data.MARK, "key": f"fact:{m}", "words": f"{each_part._words({}, m)}: not stated for "
-                 "the project", "elements": [], "measure": m, "field": code_scope.field_of(m)} for m in waiting]
+        from design_checker import code_scope, each_part, egress
+        held = item.get(egress.HELD_ITEM_KEY) if isinstance(item.get(egress.HELD_ITEM_KEY), dict) else {}
+        return [{"kind": panel_data.MARK, "key": f"fact:{m}",
+                 # a tick the host held back (egress._held_words): ticked, never "not stated" (GOD-223)
+                 "words": egress.HELD_CARD.format(what=each_part._words({}, m), why=held[m]) if m in held else
+                 f"{each_part._words({}, m)}: not stated for the project", "elements": [], "measure": m,
+                 "field": code_scope.field_of(m)} for m in waiting]
     return [{"kind": panel_data.DECIDE, "key": f"reason:{iid}", "words": reason or "needs review", "elements": elements}]
 
 

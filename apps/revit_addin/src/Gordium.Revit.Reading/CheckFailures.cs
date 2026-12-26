@@ -67,7 +67,11 @@ public sealed record CheckFailure(FailureKind Kind, string Title, string Words, 
 
     /// <summary>The safety line, said first on the card, in bold: <see cref="CheckFailures.Safe"/>, or
     /// <see cref="CheckFailures.NothingChecked"/> where the model may have been written to.</summary>
-    public string Safety => ModelUnchanged ? CheckFailures.Safe : CheckFailures.NothingChecked;
+    public string Safety => SafetyLine ?? (ModelUnchanged ? CheckFailures.Safe : CheckFailures.NothingChecked);
+
+    /// <summary>A safety line of the failure's own, in place of the two above, where neither is true (a project closed
+    /// after its check finished: it was checked, and nothing failed; GOD-227).</summary>
+    public string? SafetyLine { get; init; }
 }
 
 public static class CheckFailures
@@ -185,6 +189,31 @@ public static class CheckFailures
     /// (the ribbon's Project details, the first-time screen), so "run a check", never "again".</summary>
     public static CheckFailure Closed(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
         $"The project was closed before the check finished. Open it and {CheckWords.RunFirst}.", null, FailureAction.None, details);
+
+    /// <summary>The project whose results the pane showed was closed after its check had finished (GOD-227: it said
+    /// "closed before the check finished", untrue then): its results go with it, and its kept answer too (Kept.Changed),
+    /// so reopening it shows nothing old: the check is run again.</summary>
+    public static CheckFailure ClosedAfterCheck(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
+        $"The project these results were for was closed. Open it and {CheckWords.RunAgain}.", null, FailureAction.None, details)
+        { SafetyLine = ClosedResults };
+
+    /// <summary>The safety line of <see cref="ClosedAfterCheck"/>: its check ran, so never "nothing was checked".</summary>
+    public const string ClosedResults = "Its results were cleared when it closed, so nothing here passes or fails.";
+
+    /// <summary>The project the pane showed with no results (the Setup form, the first-time screen, "Not checked yet",
+    /// a failed check's card) was closed, no check running for it: never "before the check finished", nor "these
+    /// results" (GOD-227, wording skeptic).</summary>
+    public static CheckFailure ClosedNoResults(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
+        "The project shown here was closed. Open it to carry on.", null, FailureAction.None, details) { SafetyLine = ClosedNothing };
+
+    /// <summary>The safety line of <see cref="ClosedNoResults"/>.</summary>
+    public const string ClosedNothing = "Nothing is shown for it now, so nothing here passes or fails.";
+
+    /// <summary>What the pane says as the project it shows closes: before the check finished only while one ran for
+    /// it (<paramref name="checking"/>); otherwise its results were cleared with it (<paramref name="results"/>: the
+    /// pane held results, not a form or a failure), or there were none.</summary>
+    public static CheckFailure OnClose(bool checking, bool results) =>
+        checking ? Closed() : results ? ClosedAfterCheck() : ClosedNoResults();
 
     /// <summary>Revit didn't take the check's next step (its ExternalEvent was refused).</summary>
     public static CheckFailure NotStarted(string details, bool afterRead = false) => afterRead

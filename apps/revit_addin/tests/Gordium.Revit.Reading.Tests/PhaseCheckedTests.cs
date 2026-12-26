@@ -1,4 +1,7 @@
+using System.Text;
+using System.Text.Json;
 using Gordium.Revit.Reading;
+using Gordium.Worker;
 using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
@@ -163,5 +166,36 @@ public class PhaseCheckedTests
                      "\"Project Completion\"); design options: the main model (no design options).",
                      ResultText.CheckedWords("New Construction", [], null,
                                              "the last phase anything is built or demolished in: nothing is in \"Project Completion\""));
+    }
+
+    /// <summary>GOD-244: the ground read from a Toposolid is said in Details, on its own line under the phase read, and
+    /// in the copied words, from the reader's words; none when no ground was read.</summary>
+    [Fact]
+    public void The_ground_read_from_a_toposolid_is_said_under_the_phase_read()
+    {
+        // the words, exact: by type and Revit's id; a topography surface by its id alone
+        Assert.Equal("The Toposolid (type Finished grade, id 341207) covers the lot, so Gordium doesn't count it as a building. " +
+                     "To confirm: anything shaped into it, such as a podium or plinth, isn't measured as part of the building. Model that " +
+                     "with walls, or with floors under the house's walls or roof, so it's measured with the building.",
+                     ResultText.GroundWords(true, "Finished grade", 341207));
+        Assert.StartsWith("The topography surface (id 9) covers the lot,", ResultText.GroundWords(false, null, 9), StringComparison.Ordinal);
+        Assert.StartsWith("The Toposolid covers the lot,", ResultText.GroundWords(true, null, null), StringComparison.Ordinal);
+        var ground = ResultText.GroundWords(true, "Finished grade", 341207);
+        var plain = ResultText.CheckedWords("New Construction", [], null);
+        Assert.Equal(plain + "\n" + ground, ResultText.CheckedWords("New Construction", [], null, ground: ground));
+        var about = new WorkerAbout("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
+        var path = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "answers",
+                                "ithaca_106_house_check_answer.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+        var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), about));
+        Assert.EndsWith("\n" + ground, ResultRows.Build(r, "New Construction", [], null, ground: ground).Checked, StringComparison.Ordinal);
+        Assert.EndsWith("\n" + ground, ResultText.Format(r, "New Construction", [], null, ground: ground).Checked, StringComparison.Ordinal);
+        Assert.DoesNotContain("covers the lot", ResultRows.Build(r, "New Construction", [], null).Checked, StringComparison.Ordinal);
+        Assert.DoesNotContain("covers the lot", ResultText.Format(r, "New Construction", [], null).Checked, StringComparison.Ordinal);
+        // the exported summary keeps it on its own line (review round 1: a paragraph ran the two together)
+        var at = new DateTime(2026, 12, 25, 9, 0, 0);
+        Assert.Contains("(no design options).<br>The Toposolid (type",
+                        ComplianceSummary.Html(ResultRows.Build(r, "New Construction", [], null, ground: ground), "House", at, at),
+                        StringComparison.Ordinal);
     }
 }

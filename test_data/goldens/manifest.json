@@ -392,10 +392,10 @@
     "setup_facts": "76e0dd49ba1aba1209984e67e77d0c192b249b60e11d9c1446809a632e4e12cc",
     "statuses": "698f8d6a07d9be55616c1f3a5c4bc0240007b89d94054ff8fdeed0f590dc7536",
     "summary": "5d444df0bfd19e101e9037f4499a9dfc4f702804bf3ec590441aa35ad7129a80",
-    "view": "bbb99ec2290d6277dd2159c86eb460f916435860a64f6b3f8fb3943b701717f4",
+    "view": "f2e584b0d6009cae90f1e80ca41136b495822a049baad5250c18519676c980e5",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "b0f58be529beb6fb1ee46a3f02e3efcac28095f43eb63302d50e93c83e669afb"
+   "sha256": "c41eae849a529f30a21c5254c42785a8be4e981defc667bedbeb30081baed601"
   },
   "permit_models/365_connecticut/as_received": {
    "parts": {
@@ -419,10 +419,10 @@
     "setup_facts": "9c7bf8e9c6dae66a6699efea7c0d5679738ef0dc9ae94eda41d247cfcf878761",
     "statuses": "fa7342a826bb16c9f281d21b90d4395e651cf6e587be4d3188f4fbe5f46fdaaa",
     "summary": "80e1d187349891008b6a4803f709450d40b0c11d2fdc846fd30c93cda26eb0f5",
-    "view": "150aadbbd1eb20a3be342ddadd5b9c0e0c513e3b5d14397e801f14215d08b903",
+    "view": "893b0d9bdb3b3f02c6bd97fa7d272811630ec22a11968632cf5e72d362b325c2",
     "which_code": "251fa4c8ee39ee8954f86cf3e7ebfeb5b4f41bfc5d7c3a986bf17ca7bbceda2a"
    },
-   "sha256": "5de60d8a0b9810b13ba868037e1fa3813dcccd630b1cc095908326ec765efc24"
+   "sha256": "bdc7719b495df5763bd5004091e74756aea21a2dda65084002dc8ebe80b7e40d"
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {
@@ -447,10 +447,10 @@
     "setup_facts": "2186fdcdbbc71d906d4129ca0b91687cf514a7b467b1711e0779d813bfdadeab",
     "statuses": "b1049acd8f1d26a955411e52d908aa34b6ad1ba36781f2a1925b9b9d6718e484",
     "summary": "1288426e9a18ae7f19720e974d533003f55d393a98127e0a6335660b40a7c706",
-    "view": "d89310d37260997516633d451d5f5d322b4204a3d8e3a4e465b8ca79ca612c77",
+    "view": "e9ae40a85b4a17a5b5f22a810f5ea5a96f1283502ff878f169b3b9870a88c8ee",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "f2d97a703d4b04f0caadd2cdd2acf423c96e35e9f91b878715c37a021d5a744f"
+   "sha256": "b2847607c5b9513cd1bc2d9704f132a41323767cfe1f1dc4ce924d4e8d422ce9"
   },
   "scenarios/01_every_limit_at_the_line/check_as_drawn": {
    "parts": {

@@ -167,16 +167,21 @@ internal sealed class RoomsStep : ISetupStep
     /// (a line's Done; the rooms: none left blank after Save).</summary>
     private sealed record Item(string Key, string Name, string Tip, bool Done, string Status, ChecklistLine? Line);
 
-    /// <summary>Step 3's items: the sleeping rooms, then each mark's line, with its card's one line of counts.</summary>
+    /// <summary>Step 3's items: the rooms Gordium can't read (when there are any), the sleeping rooms, then each mark's
+    /// line, with its card's one line of counts.</summary>
     private List<Item> Items()
     {
-        var items = new List<Item>
-        {
-            // no room drawn: the card says to place them (review round 1: the words were behind a Review never offered)
-            new(RoomsMarks.SleepingKey, "Sleeping rooms", "Gordium: Sleeping room. " + SleepingRooms.TabSaveLine,
-                RoomsMarks.SleepingDone(_screen.Rooms, _draft),
-                _screen.Rooms.Count == 0 ? RoomsMarks.NoRooms(_screen.Noun) : RoomsMarks.SleepingLine(_screen.Rooms, _draft), null),
-        };
+        var items = new List<Item>();
+        // the rooms Gordium can't read (not enclosed, redundant, not placed): first, as what the other lists can't see
+        // (a bedroom not enclosed is on none of them), never done while any is left: only fixing it in Revit settles it
+        // (GOD-221)
+        if (_screen.RoomsNotRead.Count > 0)
+            items.Add(new(RoomsNotRead.Key, RoomsNotRead.Name, RoomsNotRead.Tip, false, RoomsNotRead.CardLine(_screen.RoomsNotRead), null));
+        // no room drawn: the card says to place them (review round 1: the words were behind a Review never offered)
+        items.Add(new(RoomsMarks.SleepingKey, "Sleeping rooms", "Gordium: Sleeping room. " + SleepingRooms.TabSaveLine,
+                      RoomsMarks.SleepingDone(_screen.Rooms, _draft),
+                      _screen.Rooms.Count > 0 ? RoomsMarks.SleepingLine(_screen.Rooms, _draft)
+                      : _screen.RoomsNotRead.Count > 0 ? RoomsNotRead.NoneReadable : RoomsMarks.NoRooms(_screen.Noun), null));
         // a flat tick list (Escape windows, Unit entry doors): the card counts its bedrooms or units with one ticked
         items.AddRange(RoomsMarks.Marks(_screen).Select(l => new Item(l.Key, RoomsMarks.PlainName(l), RoomsMarks.MarkTip(l),
                                                                       l.Done, FlatTicks.Applies(l) ? FlatTicks.CardLine(l, _draft)
@@ -306,7 +311,8 @@ internal sealed class RoomsStep : ISetupStep
         var needs = !i.Done;
         _foot = new C.WrapPanel();
         W.UIElement content =
-            l is null ? RoomsInside(needs)
+            i.Key == RoomsNotRead.Key ? NotRead()
+            : l is null ? RoomsInside(needs)
             : FlatTicks.Applies(l) ? Flat(l)
             : l.YesNo.Count > 0 ? Ticks(TickBoxes.Of(l, _draft), l, needs)
             : l.Picks.Count > 0 ? Picks(l, needs)
@@ -365,7 +371,7 @@ internal sealed class RoomsStep : ISetupStep
         }
         var (need, total) = ListPages.Counts(_screen, _draft, i.Key);
         var line = new C.DockPanel { LastChildFill = true, Margin = new W.Thickness(0, 8, 0, 0) };
-        if (total > ListPages.FilterAbove && (need > 0 || _open.Contains(ListPages.NeedsOnlyKey)))
+        if (total > ListPages.FilterAbove && (need > 0 || _open.Contains(ListPages.NeedsOnlyKey)) && i.Key != RoomsNotRead.Key)
         {
             var only = new ClickTick
             {
@@ -381,7 +387,9 @@ internal sealed class RoomsStep : ISetupStep
         // how many bedrooms (or units) have one ticked (Ben, 2026-12-20)
         // the Escape openings page counts what is not answered, as the design's "14 of 36 not answered" (Ben, 2026-12-21),
         // its bedrooms' line in the page under the pre-tick line
-        var progress = Muted(chips is not null ? RoomChips.CountWords(chips)
+        var progress = Muted(i.Key == RoomsNotRead.Key ? RoomsNotRead.CardLine(_screen.RoomsNotRead)
+                             : i.Key == RoomsMarks.SleepingKey && _screen.Rooms.Count == 0 ? RoomsNotRead.NothingToAnswer // the page says why
+                             : chips is not null ? RoomChips.CountWords(chips)
                              : i.Line is { } fl && FlatTicks.Applies(fl) && !FlatTicks.Split(fl) && FlatTicks.Header(fl, _draft) is { } counted ? counted
                              : ListPages.Progress(need, total), top: 0, wrap: true);
         progress.Tag = ProgressTag;
@@ -558,17 +566,21 @@ internal sealed class RoomsStep : ISetupStep
     private C.Button ShowButton(IReadOnlyList<string> ids, C.Panel under, Func<int, string> said, string tip)
     {
         var sel = Button(ShowInModel, primary: false, tip);
-        sel.Click += (_, _) => _do.SelectHere(ids, n =>
-        {
-            if (_selected is { } old)
-                (old.Parent as C.Panel)?.Children.Remove(old);
-            var words = Muted(said(n), top: 4, wrap: true);
-            words.Tag = SelectedTag;
-            words.ToolTip = Tip(SetupSteps.SelectedWords(n, opened: false));
-            under.Children.Add(words);
-            _selected = words;
-        });
+        sel.Click += (_, _) => _do.SelectHere(ids, n => Said(under, said(n), SetupSteps.SelectedWords(n, opened: false)));
         return sel;
+    }
+
+    /// <summary>The line said under a page after Show in model, in place of the one before.</summary>
+    private void Said(C.Panel under, string said, string? tip = null)
+    {
+        if (_selected is { } old)
+            (old.Parent as C.Panel)?.Children.Remove(old);
+        var words = Muted(said, top: 4, wrap: true);
+        words.Tag = SelectedTag;
+        if (tip is not null)
+            words.ToolTip = Tip(tip);
+        under.Children.Add(words);
+        _selected = words;
     }
 
     /// <summary>A done line with nothing to change here, on its page: its saved values as small tags (only what the marks
@@ -684,11 +696,55 @@ internal sealed class RoomsStep : ISetupStep
         if (_screen.Rooms.Count == 0)
         {
             var none = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8) };
-            none.Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 0, wrap: true));
+            // every room one Gordium can't read: said so as the list's note is, never "no rooms are drawn yet" (GOD-221)
+            if (RoomsNotRead.SleepingNote(_screen.RoomsNotRead.Count) is { } unread)
+            {
+                var note = Ink(Words(unread, Caption, wrap: true), PanelTokens.StatusReview);
+                note.Tag = NotReadNoteTag;
+                none.Children.Add(note);
+            }
+            else
+                none.Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 0, wrap: true));
             return none;
         }
         return Ticks(TickBoxes.Sleeping(_screen.Rooms, _draft), _screen.Lines.FirstOrDefault(x => x.Key == SetupSteps.SleepingRoomsKey), needs);
     }
+
+    /// <summary>The rooms Gordium can't read, on their page (GOD-221): each by its name and level, what is wrong and what
+    /// to do, and what it leaves; the other rooms only in schedules counted; Show in model in the foot selects those on a
+    /// plan. Nothing here is answered: each stays to review until it is fixed in Revit.</summary>
+    private W.UIElement NotRead()
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = NotReadTag };
+        foreach (var r in _screen.RoomsNotRead)
+        {
+            var row = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 0), Tag = NotReadRoomTag };
+            row.Children.Add(Words($"{r.Name} · {r.Level ?? RoomsMarks.NoLevel}", Body, semibold: true, wrap: true));
+            row.Children.Add(Ink(Words(r.Line, Caption, wrap: true), PanelTokens.StatusReview));
+            row.Children.Add(Muted(r.Leaves, top: 0, wrap: true));
+            W.Automation.AutomationProperties.SetName(row, $"{r.Name}, {r.Level ?? RoomsMarks.NoLevel}. {r.Line} {r.Leaves}");
+            inside.Children.Add(row);
+        }
+        if (RoomsNotRead.OthersLine(_screen.OthersUnplaced) is { } others)
+            inside.Children.Add(Muted(others, top: 12, wrap: true));
+        var ids = _screen.RoomsNotRead.Where(r => r.Selectable).Select(r => r.Id).ToList();
+        var notPlaced = _screen.RoomsNotRead.Count - ids.Count;
+        if (ids.Count > 0)
+        {
+            // selected with their tags and zoomed to on their plan (GOD-236: a room with no outline highlights nothing)
+            var sel = Button(ShowInModel, primary: false, $"Selects the {(ids.Count == 1 ? "room" : $"{ids.Count} rooms")} in Revit and zooms to {(ids.Count == 1 ? "it" : "them")}, to fix there");
+            sel.Click += (_, _) => _do.ShowRoomsHere(ids, shown => Said(inside, RoomsNotRead.ShownLine(shown, notPlaced), RoomsNotRead.ShownTip(shown.PropertiesOpened)));
+            _foot.Children.Add(sel);
+        }
+        else
+            inside.Children.Add(Muted(RoomsNotRead.NoneSelectable(notPlaced), top: 8, wrap: true));
+        return inside;
+    }
+
+    /// <summary>The tags of the rooms-not-read page's parts (GOD-221).</summary>
+    internal const string NotReadTag = "setup.not_read";
+    internal const string NotReadRoomTag = "setup.not_read_room";
+    internal const string NotReadNoteTag = "setup.not_read_note";
 
     /// <summary>The tags of the tick boxes' parts (GOD-21 idea 2).</summary>
     internal const string TicksTag = "setup.ticks";
@@ -764,6 +820,13 @@ internal sealed class RoomsStep : ISetupStep
                 needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit"));
         if (list.Key == RoomsMarks.SleepingKey && SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)
             inside.Children.Add(Muted(leftOut, top: 4));        // the rooms the button leaves out, named (their names say sleeping)
+        // the rooms not on this list because Gordium can't read them: a bedroom never just vanishes (GOD-221)
+        if (list.Key == RoomsMarks.SleepingKey && RoomsNotRead.SleepingNote(_screen.RoomsNotRead.Count) is { } unread)
+        {
+            var note = Ink(Words(unread, Caption, wrap: true, top: 8), PanelTokens.StatusReview);
+            note.Tag = NotReadNoteTag;
+            inside.Children.Add(note);
+        }
         return inside;
     }
 
@@ -1065,8 +1128,8 @@ internal sealed class RoomsStep : ISetupStep
                     Content = new C.ScrollViewer { Content = names, MaxHeight = NoListMaxHeight, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto },
                     Margin = new W.Thickness(0, 0, 0, 8), IsExpanded = _open.Contains(listKey),
                 };
-                fold.Expanded += (_, _) => _open.Add(listKey);
-                fold.Collapsed += (_, _) => _open.Remove(listKey);
+                fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(listKey));
+                fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(listKey));
                 panel.Children.Add(fold);
             }
             // something would fail: Go back is the primary and first, Save plain (live check of build 19), as Save and
@@ -1271,7 +1334,9 @@ internal sealed class RoomsStep : ISetupStep
         menu.SelectedItem = b.Shown ?? PickLists.NotSet;
         W.Automation.AutomationProperties.SetName(menu, $"{b.Name}: {TickBoxes.Short(list.Mark)}");
         W.Automation.AutomationProperties.SetItemStatus(menu, b.Pending ? "suggested, not accepted" : b.Shown is null ? "not set" : b.Mine ? "chosen, not saved" : "saved");
-        menu.SelectionChanged += (_, _) =>
+        // only a pick in the open list (GOD-208: Setup's one dropdown rule, AnswerSwitch.PickOnly): a key or the wheel on the
+        // closed list never changes a room's function
+        AnswerSwitch.PickOnly(menu, () =>
         {
             var word = menu.SelectedItem as string;
             if (word is null || word == (b.Shown ?? PickLists.NotSet))
@@ -1279,7 +1344,7 @@ internal sealed class RoomsStep : ISetupStep
             // Not set, or back to what the mark holds: the pick taken back (a blank is never written)
             ListPages.Touch(_open, b.Id);
             _do.Pick(list.Mark, b.Id, b.Name, word == PickLists.NotSet || word == b.Held ? null : word);
-        };
+        });
         // "suggested" after the menu, as a one-pick row's tag (one place for a row's state on every page)
         var tag = Muted(b.Pending ? TickBoxes.SuggestedWord : "", wrap: false);
         tag.Tag = b.Pending ? SuggestedTag : null;

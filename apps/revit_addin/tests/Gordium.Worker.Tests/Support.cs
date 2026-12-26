@@ -51,7 +51,10 @@ internal static class Env
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            StandardOutputEncoding = new System.Text.UTF8Encoding(false),       // as PythonOnce (GOD-239)
+            StandardErrorEncoding = new System.Text.UTF8Encoding(false),
         };
+        info.Environment["PYTHONIOENCODING"] = "utf-8";
         info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, script));
         using var p = Process.Start(info)!;
         var stderr = p.StandardError.ReadToEndAsync();

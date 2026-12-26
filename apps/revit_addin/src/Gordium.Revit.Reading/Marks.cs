@@ -1155,6 +1155,19 @@ public static class Marks
     // none) and every kind of the format's has_none (model_measurement.interior.has_none.KINDS). Yes is sent only when
     // nothing of that kind is drawn and nothing could hide one; No or unset: not stated, that kind not read.
 
+    /// <summary>What every "has none" tick's name starts with, as Revit shows it (the name is bound once; GOD-164 keeps
+    /// it, Option A).</summary>
+    public const string NoneTickPrefix = "Gordium: This house has no ";
+
+    /// <summary>A mark named in words: a "has none" tick in double quotes, as the name Revit shows (the architect finds
+    /// it in Properties), so its "house" never reads as Gordium calling the building one and SetupWords.InBuildingWords
+    /// never rewords it (GOD-164); every other mark as it is.</summary>
+    public static string Said(MarkDefinition m)
+    {
+        ArgumentNullException.ThrowIfNull(m);
+        return m.Name.StartsWith(NoneTickPrefix, StringComparison.Ordinal) ? $"\"{m.Name}\"" : m.Name;
+    }
+
     private static MarkDefinition NoneTick(string name, string guid, string feeds, string what, string? more = null) => new(
         "Gordium: This house has no " + name, new(guid), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation], feeds,
         $"Yes when the house has no {what} at all (however drawn). Sent only when nothing of the kind is drawn and nothing " +

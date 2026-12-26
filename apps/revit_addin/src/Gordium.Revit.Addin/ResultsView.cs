@@ -1370,7 +1370,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     }, stale ? "type.title" : "type.verdict"), StatusLook.Colour(state)), size: stale ? 16 : 18));   // stale: smaller, its "(at 14:32)" on one line
                     // the counts in the past tense (change 39): what the check said then, never what holds now
                     if (stale && model.Views is not null)
-                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
+                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows), model.Views?.Work.NotCheckedBooks ?? []), top: 2, bottom: 2));
                     break;
                 case PanelPart.Counts:
                     // the compact count bar (CountBar): one line per law, its short name and its most important
@@ -1531,7 +1531,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             top.Children.Add(counted);
         }
         else
-            top.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
+            top.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows), model.Views?.Work.NotCheckedBooks ?? []), top: 2, bottom: 2));
         // each code book's words the tree's one lines leave out: which code governs, what its rules came to, what isn't
         // checked yet (the compact lines, 2026-12-14), stale or not
         if (Calm)
@@ -1827,6 +1827,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
+
+    /// <summary>Whether the pane shows a check's results: rows read from an answer, not the Setup form's, the first-time
+    /// screen's or "Not checked yet"'s placeholder (no model), nor a failure's card (GOD-227: the closed card's words).</summary>
+    internal bool HasResults => _content?.Model is not null && !_failed;
 
     /// <summary>The results this pane holds, for Check's KeptCheck (FollowedStale is the caller's), or null with none.</summary>
     internal PaneHolds? Held => _content is { } c && !_failed
@@ -3320,7 +3324,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             e.Handled = true;
             return;
         }
-        if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && DetailKey(e))
+        // never while a dropdown's list is open on the page (Esc closes the list first, GOD-55: the question's menu is a
+        // ComboBox since #666, and its open list's keys tunnel through here), nor a dropdown's own keys (Alt+Up / Alt+Down
+        // open and close it; Space opens the question's menu, AnswerSwitch.Menu's own handler): orchestrator review of #666
+        if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && !MenuOpen(_detail) && !MenusOwnKey(e) && DetailKey(e))
         {
             e.Handled = true;
             return;
@@ -3332,6 +3339,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _search.SelectAll();
             e.Handled = true;
         }
+    }
+
+    /// <summary>A key a dropdown takes for itself, pressed on one: Alt+Up / Alt+Down (WPF opens or closes its list) and
+    /// Space (the question's menu opens its list: AnswerSwitch.Menu).</summary>
+    private static bool MenusOwnKey(I.KeyEventArgs e)
+    {
+        if (Within<C.ComboBox>(e.OriginalSource) is null)
+            return false;
+        var key = e.Key == I.Key.System ? e.SystemKey : e.Key;
+        return key is I.Key.Up or I.Key.Down && I.Keyboard.Modifiers == I.ModifierKeys.Alt
+               || key == I.Key.Space && I.Keyboard.Modifiers == I.ModifierKeys.None;
     }
 
     /// <summary>Whether a menu (a combo box) on <paramref name="root"/> has its list open.</summary>

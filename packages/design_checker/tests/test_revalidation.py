@@ -91,7 +91,7 @@ def test_an_out_of_date_certificate_is_published_again_and_the_next_check_has_th
     assert "Run the check again in a few minutes" in mine[0]["reason"] and "no certificate at" in mine[0]["reason"]
     assert "run python -m rule_format publish" not in mine[0]["reason"]         # the worker is already publishing
     # and the pane's line under the verdict says what to do (Revit CodeBookRun.DownOf reads `down`)
-    assert mine[0]["down"] == egress.REVALIDATING_DOWN == "its rules are being re-validated, run the check again in a few minutes"
+    assert mine[0]["down"] == egress.REVALIDATING_DOWN == "its rules are being re-validated; run the check again in a few minutes"
     # still a dropped law: no recorder keeps it as the checker's answer
     dropped = during[recorders.DROPPED]
     assert [(d["law"], d.get("revalidation")) for d in dropped] == [(RESIDENTIAL, revalidation.RUNNING)]
@@ -208,7 +208,7 @@ def test_once_gordiums_files_change_on_disk_nothing_is_published_and_every_law_s
     assert mine[0]["reason"].startswith("Gordium's files changed after it started: close and reopen Revit (or Rhino) to "
                                         "check with them. ")
     assert "can_tighten" in mine[0]["reason"]
-    assert mine[0]["down"] == "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them"
+    assert mine[0]["down"] == "Gordium's files changed after it started; close and reopen Revit or Rhino to check with them"
 
 
 def test_a_refusal_because_the_files_changed_says_restart_in_the_answer_and_no_other_does(monkeypatch):
@@ -814,13 +814,13 @@ def test_the_watch_holds_every_file_of_the_law_a_certificate_counts_and_no_rule_
 
 
 def test_the_pane_line_of_each_restart_reads_without_brackets_or_a_second_colon():
-    """Each restart's words (changed, unreadable, stopped) as the pane's line under the verdict: a comma, no brackets
+    """Each restart's words (changed, unreadable, stopped) as the pane's line under the verdict: a semicolon, no brackets
     of their own inside the pane's (round 8 of #653)."""
     assert [egress._down_of(w) for w in (revalidation.RESTART_WORDS, revalidation.UNREADABLE_WORDS,
                                           revalidation.STOPPED_WORDS)] == [
-        "Gordium's files changed after it started, close and reopen Revit or Rhino to check with them",
-        "Gordium couldn't read its own files after it started, close and reopen Revit or Rhino to check with them",
-        "Gordium's check of its files after publishing rules didn't finish, close and reopen Revit or Rhino to check "
+        "Gordium's files changed after it started; close and reopen Revit or Rhino to check with them",
+        "Gordium couldn't read its own files after it started; close and reopen Revit or Rhino to check with them",
+        "Gordium's check of its files after publishing rules didn't finish; close and reopen Revit or Rhino to check "
         "with them"]
 
 
@@ -840,6 +840,19 @@ def test_the_fake_worker_the_revit_tests_run_says_the_workers_own_restart_words(
     import re
     text = (REPO / "apps/revit_addin/tests/Gordium.Worker.Tests/fake_worker.py").read_text(encoding="utf-8")
     assert re.search(r'^CHANGED_WORDS = "([^"]+)"', text, re.M)[1] == revalidation.RESTART_WORDS
+
+
+def test_a_law_being_re_validated_keeps_its_books_own_title_never_its_file_name(monkeypatch, tmp_path, house, worker):
+    """GOD-213 (#657's live check: "– Hidden  gov.ny.building.2025.pdf: not checked"): a law whose rules didn't run has
+    no documents from its certificate; its book is still listed by its sources.yaml title, never its file name."""
+    disk = _Disk(monkeypatch, tmp_path)
+    titles = {d["file"]: d["title"] for d in yaml.safe_load(
+        (disk.folder / "1_source_documents/sources.yaml").read_text(encoding="utf-8"))["documents"]}
+    during = check_site(_site(), dict(FACTS), interior=house)
+    assert [i["name"] for i in _mine(during)] == ["Egress rules: being re-validated"]
+    mine = [d for d in during["view"]["contents"] if d["key"] == RESIDENTIAL]
+    assert mine and all(d["document"] == titles[d["file"]] != d["file"] for d in mine), mine
+    disk.go.set()
 
 
 def test_a_re_validation_holds_back_only_the_books_of_the_folders_it_may_rewrite(monkeypatch, tmp_path, worker):
