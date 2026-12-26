@@ -3480,6 +3480,13 @@ internal static class Program
                             Settle(p.View);
                             var greyed = list.Items.OfType<CodeNodeItem>().Where(n => n.Entry.Node is { Greyed: true, State: CodeState.NotCheckedYet }).ToList();
                             Check(greyed.Count > 0, $"40h {tag}: some lines not checked by Gordium yet are listed ({greyed.Count})");
+                            // the list draws only the lines on screen: where what holds results back and the fails fill
+                            // the first screen, the tree's lines are below it, so the first not-checked line is scrolled to
+                            if (greyed.Count > 0)
+                            {
+                                list.ScrollIntoView(greyed[0]);
+                                Settle(p.View);
+                            }
                             var asides = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeAsideTag)).ToList();
                             Check(!asides.Any(t => TextOf(t).Contains("Not checked by Gordium yet", StringComparison.Ordinal)),
                                   $"40h {tag}: no \"Not checked by Gordium yet\" beside a line");
