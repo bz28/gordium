@@ -238,6 +238,7 @@ THE LAW'S WORDS:
   OPEN THE LAW: §325-8, District Regulations Chart, R-1b, note 4 <https://www.cityofithacany.gov/DocumentCenter/View/20523/COI-Zoning-Charts_0426#page=2&search=%22See%20%C2%A7325-3%20for%20occupancy%20restrictions.%22>
   OPEN THE LAW: §325-3B, p.16 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=16&search=%22OWNER%20%E2%80%94%20In%20instances%20where%22>
   OPEN THE LAW: §325-3B, p.4 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=4&search=%22ACCESSORY%20DWELLING%20UNIT%20%28ADU%29%20%E2%80%94%22>
+  READING: Gordium's reading · yours to confirm: No, in Gordium's reading, a moderate one: a one-family dwelling is "A dwelling unit" (§325-3B) and an ADU is a "secondary dwelling unit" of its own, and the code calls the owner's home "A dwelling unit where the owner ... resides" (PRIMARY RESIDENCE); but DWELLING itself is "Any building or structure or part thereof used and occupied for human habitation", which reaches a whole building with an attached ADU, and OWNER says only "principal residence in property"
 
 [15 of 173] needs review · Private garage: not more than three cars · §325-8, District Regulations Chart, R-1b, Use column, note 6; §325-3B, p.11; §325-8A, p.24
 WHY: enter how many cars the lot's private garages hold, all together: every enclosed garage, attached or detached (0 if there is none; a carport isn't enclosed) (chart p.2 notes 6 and 7)
@@ -312,6 +313,7 @@ THE LAW'S WORDS:
   OPEN THE LAW: §325-3B, p.20 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=20&search=%22FRONT%20YARD%20%E2%80%94%20An%20open%22>
   OPEN THE LAW: §325-25A, p.66 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=66&search=%22A.%20Accessory%20structures%20wholly%20or%22>
   OPEN THE LAW: §325-3B, p.4 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=4&search=%22ACCESSORY%20DWELLING%20UNIT%2C%20DETACHED%20%E2%80%94%22>
+  READING: Gordium's reading · yours to confirm: The district's required front yard (25 ft): the same list's side and rear setback is the "setback required for primary structure", and §325-25A keeps every accessory structure out of a required front yard, the same figure
 
 [19 of 173] needs review · Attached ADU: at most 40% of the primary structure's floor area · §325-28C, p.72; §325-8, District Regulations Chart, R-1b, Use column; §325-3B, p.4
 WHY: say whether an accessory dwelling unit (ADU), attached or detached, is on the lot (§325-3B, §325-28); say whether the accessory dwelling unit is attached (in or on the main building) or detached (its own building) and, if detached, whether it is in an existing accessory building or new construction (§325-3B, §325-28C(7)); enter the attached accessory dwelling unit's floor area and the main building's, the ADU included (§325-28C(7)(a): 40% at most)
@@ -1380,6 +1382,7 @@ THE LAW'S WORDS:
   "(f) The occupation occupies no more than 25% of the dwelling unit and no more than a total of 500 indoor square feet, including accessory structures." (City of Ithaca Code, Chapter 325 Zoning (full text), §325-3B (HOME OCCUPATION), p.13, lines 18–19)
   OPEN THE LAW: §325-3B, p.12 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=12&search=%22HOME%20OCCUPATION%20%E2%80%94%22>
   OPEN THE LAW: §325-3B, p.13 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=13&search=%22The%20occupation%20occupies%20no%20more%22>
+  READING: Gordium's reading · yours to confirm: Of the dwelling unit's floor area, the measure (f) uses in the same sentence for its 500 indoor square feet
 
 [99 of 173] needs review · Home occupation · §325-3B, p.12; §325-8, District Regulations Chart, R-1b, Use column; §325-9B, p.30
 WHY: Answer when you plan the interior: say whether a home occupation is planned and, if so, its floor area and its dwelling unit's (§325-3B HOME OCCUPATION)
@@ -2127,6 +2130,8 @@ THE LAW'S WORDS:
   OPEN THE LAW: §325-8, District Regulations Chart, R-1b, Use column <https://www.cityofithacany.gov/DocumentCenter/View/20523/COI-Zoning-Charts_0426#page=2&search=%22Bed-and-breakfast%20inn%20-%20-%20-%22>
   OPEN THE LAW: §325-9B, p.31 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=31&search=%22Bed-and-breakfast%20inns%20in%20all%20districts.%22>
   OPEN THE LAW: §325-10C, p.35 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=35&search=%22Bed-and-breakfast%20inns%20in%20all%20districts.%22>
+  READING: Gordium's reading · yours to confirm: • = permitted (the uses Column 2 lists, §325-8A(2)); - = not permitted (left out, §325-8B(3)); SP = needs a special permit (the uses §325-9B(1) lists)
+  READING: Gordium's reading · yours to confirm: The same use: the chart's special-permit rows run in the same order as §325-9B(1) ((b) cemeteries, (c) public utility facilities)
 
 [168 of 173] complies · Lot area · §325-8, District Regulations Chart, R-1b, Lot area column
 MEASURED VS LIMIT:
@@ -2153,6 +2158,7 @@ THE LAW'S WORDS:
   OPEN THE LAW: §325-8A, p.25 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=25&search=%22On%20a%20lot%20hereafter%20used%2C%22>
   OPEN THE LAW: §325-8A, p.25 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=25&search=%22For%20this%20purpose%2C%20the%20area%22>
   OPEN THE LAW: §325-8A, p.25 <https://github.com/bz28/gordium/blob/main/regulations/jurisdictions/new_york/ithaca_city/1_source_documents/chapter_325_zoning_2026-10.pdf#page=25&search=%22This%20sum%2C%20divided%20by%20the%22>
+  READING: Gordium's reading · confirm with the City zoning office: Parts wholly below ground don't count (Column 10 counts what is covered "above ground"; §325-25B lets wholly below-grade accessory structures go anywhere)
 ELEMENTS:
   Element 6
   not in this model now (not in this model now)

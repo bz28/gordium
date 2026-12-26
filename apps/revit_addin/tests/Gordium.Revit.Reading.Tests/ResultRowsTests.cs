@@ -26,6 +26,25 @@ public sealed class ResultRowsTests(RealWorker worker) : IClassFixture<RealWorke
         ["key"] = key, ["title"] = title, ["items"] = new JsonArray(ids.Select(i => (JsonNode)i).ToArray()),
     };
 
+    /// <summary>GOD-241: the grade the check measured from is the checker's own line (view.header.grade), carried word
+    /// for word to the pane's Details; an answer without one, or with one that isn't words, gives no line (never the
+    /// pane's own words in its place).</summary>
+    [Fact]
+    public void The_grade_line_is_the_checkers_own_or_none()
+    {
+        var view = View(new JsonArray(Zoning("R-1b.front", "complies", null)), new JsonArray(Group("building", "Building", "R-1b.front")));
+        Assert.Null(ResultRows.Build(Answer(view), null, [], null).Grade);
+        const string said = "Grade: 4 spot grades (not stated as finished)";
+        view["header"] = new JsonObject { ["grade"] = said };
+        Assert.Equal(said, ResultRows.Build(Answer(view), null, [], null).Grade);
+        Assert.Equal(said, ResultRows.Stale(ResultRows.Build(Answer(view), null, [], null), DateTime.Now).Grade);
+        foreach (var odd in new JsonNode?[] { null, " ", 3 })
+        {
+            view["header"] = new JsonObject { ["grade"] = odd?.DeepClone() };
+            Assert.Null(ResultRows.Build(Answer(view), null, [], null).Grade);
+        }
+    }
+
     /// <summary>A zoning row as the worker sends it (present.py): its figures, margin, delta, citation and quotes.</summary>
     private static JsonObject Zoning(string id, string status, string? delta, string margin = "−2'-6\"", string? reason = null) => new()
     {
@@ -371,5 +390,25 @@ public sealed class ResultRowsTests(RealWorker worker) : IClassFixture<RealWorke
             Assert.Contains("- " + r.Line() + "\n", text.Main + "\n", StringComparison.Ordinal);
         Assert.Equal(text.Headline, model.Headline);
         Assert.Equal(text.Checked, model.Checked);
+    }
+
+    /// <summary>GOD-184: Gordium's readings that decide a result (the worker's <c>detail.readings[].text</c>) are read
+    /// in its words, each once, and the detail says them under the law's words; the row's own line (its name and
+    /// verdict) never says them, so they never read as the result.</summary>
+    [Fact]
+    public void A_readings_line_is_read_into_the_detail_never_the_row_line()
+    {
+        const string reading = "Gordium's reading (1006.2.2.6) · yours to confirm: Only where the building is equipped with a 13D system";
+        var item = Egress("e", "complies", "");
+        ((JsonObject)item["detail"]!)["readings"] = new JsonArray(
+            new JsonObject { ["id"] = "nfpa_13d_installed", ["holder"] = "general.bc_1006_2_2_6_r3_r4_nfpa_13d", ["kind"] = "reading", ["text"] = reading },
+            new JsonObject { ["id"] = "nfpa_13d_installed", ["text"] = reading });
+        var row = One(item);
+        Assert.Equal([reading], row.Readings);
+        Assert.DoesNotContain("Gordium's reading", row.Line(), StringComparison.Ordinal);
+        var text = Details.Of(new ListRow(row, ListSection.Complies, PanelStatus.Complies, "", "", 1, false), 0, 1, null, null).Text();
+        Assert.Contains("  READING: " + reading, text, StringComparison.Ordinal);
+        Assert.True(text.IndexOf("THE LAW'S WORDS:", StringComparison.Ordinal) < text.IndexOf("READING: ", StringComparison.Ordinal), text);
+        Assert.Empty(One(Egress("e", "complies", "")).Readings);                // none sent: none shown
     }
 }

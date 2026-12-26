@@ -198,7 +198,7 @@ def test_a_row_on_a_reading_to_confirm_keeps_its_comparison_and_title_and_says_t
     allowed = Context.for_jurisdiction(maine).allowed()
     values = {"nfpa_day_care_occupancy": True, "day_care_existing": False, "sprinklered_9_7": True,
               "sprinkler_supervised_9_7": True}
-    words = "Gordium's reading · confirm with the architects: CLOSET through KITCHEN"
+    words = "Gordium's reading · yours to confirm: CLOSET through KITCHEN"
     for value, outcome, wanted in ((140.0, "fail", "100"),
                                    (40.0, "needs_review", "complies only if this reading is confirmed: ")):
         given = {"story": [{"id": "L1", "name": "Level 1", "measures": {"common_path_of_travel_occupied": value},
