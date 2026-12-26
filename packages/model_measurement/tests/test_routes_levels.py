@@ -17,6 +17,7 @@ every world.
 
 import itertools
 import json
+import re
 import random
 import sys
 from pathlib import Path
@@ -624,7 +625,7 @@ def test_spot_grades_on_one_side_only_state_none_of_the_building_facts():
     got = measured(desc, stories, uphill)
     assert got["measures"] == {} and set(got["not_measured"]) == set(BUILDING_FACTS)
     # west, south and east: Level 2's walls stand on Level 1's, which hold the ground there
-    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=3)
+    assert bare_said(got["not_measured"][NONE_BELOW], "levels_ground_bare")[0] == 3
     # a spot at every corner: stated, as before
     got = measured(desc, stories, _ring_spots(CORNERS))
     assert got["measures"][NONE_BELOW] is True and got["measures"][ABOVE_LOWEST] == 1
@@ -637,21 +638,21 @@ def test_a_long_wall_needs_a_spot_near_each_end():
     corners only, or one at each wall's middle state nothing; one at every corner does."""
     desc, stories = outlined(*two_story())
     got = measured(desc, stories, _ring_spots(CORNERS[:3]))           # the north-west corner left out
-    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=2)   # north and west
+    assert bare_said(got["not_measured"][NONE_BELOW], "levels_ground_bare")[0] == 2   # north and west
     got = measured(desc, stories, _ring_spots([CORNERS[0], CORNERS[2]]))       # two diagonal corners
-    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
+    assert bare_said(got["not_measured"][NONE_BELOW], "levels_ground_bare")[0] == 4
     got = measured(desc, stories, _ring_spots([(-1, 15), (20, -1), (41, 15), (20, 31)]))     # each wall's middle
-    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
+    assert bare_said(got["not_measured"][NONE_BELOW], "levels_ground_bare")[0] == 4
     # a spot under a lower story stands in for no upper story's corner (round 4): Level 2 overhangs Level 1 by 3 ft
     # on the north, half its width, so (20, 20) is an inside corner held by Level 2's wall alone
     corners = [(-1, -1), (41, -1), (41, 21), (-1, 21), (-1, 24), (21, 24)]     # (-1, 21): where the grade steps
     stories2 = _shaped(*two_story(), {"1": _box(0, 0, 40, 20), "2": _box(0, 0, 20, 23)})
     got = measured(*stories2, _ring_spots(corners + [(21, 19)]))           # under Level 1's floor
-    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=1)
+    assert bare_said(got["not_measured"][NONE_BELOW], "levels_ground_bare")[0] == 1
     assert measured(*stories2, _ring_spots(corners + [(20.5, 20.5)]))["measures"][NONE_BELOW] is True
     # spots 1 ft inside each corner are under the building, not beside it (round 3)
     got = measured(desc, stories, _ring_spots([(1, 1), (39, 1), (39, 29), (1, 29)]))
-    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
+    assert bare_said(got["not_measured"][NONE_BELOW], "levels_ground_bare")[0] == 4
     assert measured(desc, stories, _ring_spots(CORNERS))["measures"][NONE_BELOW] is True
 
 
@@ -673,7 +674,7 @@ def test_a_garage_wing_or_a_setback_upper_floor_needs_no_spot_up_there():
     got = measured(desc, stories, _ring_spots(around))
     assert got["measures"][NONE_BELOW] is True and got["measures"][ABOVE_LOWEST] == 1, got["not_measured"]
     got = measured(desc, stories, _ring_spots([p for p in around if p[0] != 41]))
-    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=3)   # south, east, garage north
+    assert bare_said(got["not_measured"][NONE_BELOW], "levels_ground_bare")[0] == 3   # south, east, garage north
     desc, stories = _shaped(*two_story(), {"1": _box(0, 0, 40, 30), "2": _box(5, 5, 35, 25)})
     assert measured(desc, stories, _ring_spots(CORNERS))["measures"][NONE_BELOW] is True
 
@@ -686,7 +687,7 @@ def test_a_lowest_storys_wall_under_a_cantilever_keeps_its_own_spots():
     desc, stories = _shaped(*two_story(), {"1": _box(0, 0, 40, 30), "2": _box(0, -12, 40, 30)})
     got = measured(desc, stories, _ring_spots(edge))
     said = got["not_measured"][NONE_BELOW]
-    assert got["measures"] == {} and said.endswith(STOPS["levels_ground_bare"].split("{count}")[1]), said
+    assert got["measures"] == {} and bare_said(said, "levels_ground_bare"), said
     patio = [[x, y, 0] for x, y in edge + [(-1, -1), (41, -1)]] + [[1, -1, -8], [39, -1, -8]]
     got = measured(desc, stories, {"spots": patio})
     assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["place_under_lowest"].format(gap="8 ft")
@@ -703,7 +704,7 @@ def test_a_curved_wall_drawn_in_short_pieces_still_needs_its_spots():
     desc, stories = _shaped(*two_story(), {"1": round_end, "2": round_end})
     got = measured(desc, stories, _ring_spots([(-1, -1), (31, -1), (31, 31), (-1, 31)]))
     said = got["not_measured"][NONE_BELOW]
-    assert got["measures"] == {} and said.endswith(STOPS["levels_ground_bare"].split("{count}")[1]), said
+    assert got["measures"] == {} and bare_said(said, "levels_ground_bare"), said
     # wherever the ring begins (mid-curve too), no stretch of the curve is left out (round 3)
     from model_measurement.routes.story_place import _walls
     for turn in (0, 1, 31, 63):
@@ -728,3 +729,12 @@ def test_spot_grades_with_no_story_outlined_state_none_of_the_building_facts():
     """No story's rooms or outline read (no walls to hold the spots against): never stated on the spots' heights alone."""
     got = measured(*two_story(), _ring_spots(CORNERS))
     assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["ground_no_outline"]
+
+
+def bare_said(reason, key="levels_ground_bare"):
+    """(how many walls, which) a bare-walls reason says, or None where `reason` isn't that reason (story_place.
+    _bare_words names the walls: GOD-258)."""
+    head, rest = STOPS[key].split("{count}")
+    middle, tail = rest.split("{walls}")
+    got = re.fullmatch(re.escape(head) + r"(\d+)" + re.escape(middle) + r"(.+)" + re.escape(tail), reason or "")
+    return (int(got[1]), got[2]) if got else None

@@ -392,9 +392,10 @@ public static class Marks
         "Which of Gordium's spot-grade markers give the ground: " + string.Join(" or ", GroundWords.Select(w => w.Word)) +
         ". Place them from Gordium's Project details (More facts, Lot and site: “Place spot grades” or “Place finished spot grades”), clicking the Toposolid " +
         "around the building: one beyond each corner, at least 6 ft out both ways from the building's outermost edge, " +
-        "roof overhangs and balconies included, and one within 2 ft of each end of every outside wall, measured in plan " +
-        "(one just outside a corner serves both walls meeting there; an upper story's walls need their own only where they " +
-        "overhang the ground: outside them, and under the overhang beside the walls below too). Spot grades are the ground as it is; say whether they are the finished ground with " +
+        "roof overhangs and balconies included; and one just outside every corner of the outside walls, within 2 ft of it " +
+        "in plan, which serves both walls meeting there (along a curved wall, one every 3 ft, 1 ft out; an upper story's " +
+        "corners need their own only where it reaches past the story below, over the ground or on it: outside them, and " +
+        "under an overhang beside the walls below too). Spot grades are the ground as it is; say whether they are the finished ground with " +
         "“Gordium: Spot grades are finished ground”. Blank: no ground is sent, so building height and stories need review " +
         "(a Toposolid isn't read for zoning yet).");
 

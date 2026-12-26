@@ -49,9 +49,14 @@ public sealed class SpotGradesTests
         // zoning's: zoning is off in Revit (GOD-235) and refuses its grade plane with the corner markers beside them
         // (GOD-253, which adds its clause when zoning turns on). The walls under an overhang keep theirs, under it, and
         // a cantilever's walls need their own (story_place: outside each story's own outline)
-        Assert.Contains("one within 2 ft of each end of every outside wall, measured in plan: one just outside a corner serves " +
-                        "both walls meeting there. An upper story's walls need their own only where they overhang the ground " +
-                        "(outside them, and under the overhang beside the walls below too).", SpotGrades.PickWords, StringComparison.Ordinal);
+        Assert.Contains("one just outside every corner of the outside walls, within 2 ft of it in plan, which serves both walls " +
+                        "meeting there. Along a curved wall, one every 3 ft, 1 ft out; along a long wall, more where the ground " +
+                        "slopes. An upper story's corners need their own only where it reaches past the story below, over the " +
+                        "ground or on it (outside them, and under an overhang beside the walls below too).", SpotGrades.PickWords, StringComparison.Ordinal);
+        // the card asks for what the bare-walls reason asks for (routes/stops.py ground_wall_bare and levels_ground_bare:
+        // "place one just outside each corner, which serves both walls meeting there"), in the same words
+        Assert.Contains("just outside every corner", SpotGrades.PickWords, StringComparison.Ordinal);
+        Assert.Contains("which serves both walls meeting there", SpotGrades.PickWords, StringComparison.Ordinal);
         // never one marker per wall (GOD-251: one spot along a long wall leaves its far end's ground unknown), nor every
         // wall of every story (GOD-258: a set-back upper floor's walls stand on no ground)
         Assert.DoesNotContain("of every wall of every story", SpotGrades.PickWords, StringComparison.Ordinal);

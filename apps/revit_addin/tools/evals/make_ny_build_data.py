@@ -259,7 +259,12 @@ def ithaca_rd() -> dict:
                         f"rear_yard ({cell['rear_yard']})); height {cell['building_height']}; "
                         "thickness ASSUMED (assumptions)"} for k in range(4)]
     outer = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-    spots = [((x0 + x1) / 2, y0 - 1), (x1 + 1, (y0 + y1) / 2), ((x0 + x1) / 2, y1 + 1), (x0 - 1, (y0 + y1) / 2)]
+    # as a survey places them: one 1 ft out from each corner, both ways (a corner spot serves both walls meeting there;
+    # the Building Code stories need one within 2 ft of each wall's ends: story_place._bare_walls, GOD-258), and one 1 ft
+    # outside the middle of each wall (Ithaca zoning's reading takes each spot as its nearest wall's alone, so each
+    # wall needs one of its own: measure._grade_from_points, GOD-253)
+    spots = [(x0 - 1, y0 - 1), (x1 + 1, y0 - 1), (x1 + 1, y1 + 1), (x0 - 1, y1 + 1),
+             ((x0 + x1) / 2, y0 - 1), (x1 + 1, (y0 + y1) / 2), ((x0 + x1) / 2, y1 + 1), (x0 - 1, (y0 + y1) / 2)]
     return {
         "project": "106 Ithaca Rd: the architects' spreadsheet design (R-1b), the NY Revit eval",
         "units": "feet", "type_suffix": "106 Ithaca Rd spreadsheet",
@@ -283,8 +288,9 @@ def ithaca_rd() -> dict:
         "spot_grades": [{"at": [_r(x), _r(y), facts["grade_elevation"]], "finished": True,
                          "source": f"EVAL ASSUMPTION: the flat ground at {facts['grade_elevation']} ({_rel(facts_file)} lot_facts."
                                    "ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground "
-                                   "stated with its elevation; marked 1 ft outside the middle of each wall "
-                                   "(the reader takes a wall's spot grade within 2 ft of it)"} for x, y in spots],
+                                   "stated with its elevation; marked as a survey places them, 1 ft out "
+                                   "from each corner both ways and 1 ft outside each wall's middle (the "
+                                   "readers take a spot within 2 ft of a wall as the ground there)"} for x, y in spots],
         # the ground the markers stand on: the reader takes each marker's height from the ground under it, never its own
         # (GOD-218, live 2026-12-25), so a marker with no Toposolid under it refuses the check
         "toposolid": {"points": [[_r(x), _r(y), facts["grade_elevation"]] for x, y in
@@ -308,8 +314,8 @@ def ithaca_rd() -> dict:
             {"what": "The roof a 12 in flat slab (a Revit floor) whose top is the 35 ft height",
              "why": "the spreadsheet's house is a box; a roof's thickness isn't given",
              "effect": "none: the height is measured to the top"},
-            {"what": "The flat ground drawn as a flat Toposolid at 0 over the lot, with four finished spot grades on it, "
-                     "1 ft outside each wall",
+            {"what": "The flat ground drawn as a flat Toposolid at 0 over the lot, with eight finished spot grades on it, "
+                     "1 ft out from each corner both ways and 1 ft outside each wall's middle",
              "why": "the Revit reader reads the ground from spot-grade markers (Gordium: Ground from), each at the "
                     "ground's height under it; spreadsheet_design_model_facts.yaml states the ground flat at 0",
              "effect": "none: the ground is at 0 under every marker"}],

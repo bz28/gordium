@@ -12,8 +12,9 @@ lower it, with no lower end), and the lowest finished ground anywhere at or belo
 """
 
 import itertools
-import math
 import json
+import math
+import re
 from pathlib import Path
 
 import pytest
@@ -250,13 +251,26 @@ def test_the_four_unit_apartment_on_ground_5_ft_up():
 
 
 def test_106_ithaca_rd_its_levels_and_spot_grades():
-    """The Revit eval's own levels (Level 1 at 0, Roof at 35 with no rooms) and its four spot grades at 0, 1 ft
-    outside the middle of each wall of the 53 by 35 ft outline (revit_build_data.json), with one room drawn over the
-    outline (the eval draws none: its egress waits). Those four leave each wall's ends unknown, so nothing is placed
-    (GOD-251: a long wall needs a spot near each end). With a spot by each corner, or the facts' flat ground, Level 1
-    is the first story above or below grade in every world (a one-story house: its roof isn't a floor; the Roof
-    level, sent only in all_levels, tried as a story and not), never the second or the fourth."""
+    """The Revit eval's own levels (Level 1 at 0, Roof at 35 with no rooms) and its eight spot grades at 0, 1 ft out
+    from each corner of the 53 by 35 ft outline both ways and by each wall's middle, as a survey places them
+    (revit_build_data.json), with one
+    room drawn over the outline (the eval draws none: its egress waits): Level 1 is the first story above or below
+    grade in every world (a one-story house: its roof isn't a floor; the Roof level, sent only in all_levels, tried as
+    a story and not), never the second or the fourth. The facts' flat ground says the same."""
     build = json.loads((ITHACA_RD / "revit_build_data.json").read_text(encoding="utf-8"))
+    desc, stories, (x0, y0, x1, y1) = _ithaca_rd(build)
+    spots = {"spots": [list(p["at"]) for p in build["spot_grades"]]}
+    corners = [[x0 - 1, y0 - 1], [x1 + 1, y0 - 1], [x1 + 1, y1 + 1], [x0 - 1, y1 + 1]]
+    assert all(c in [p[:2] for p in spots["spots"]] for c in corners), spots
+    facts = json.loads(json.dumps(__import__("yaml").safe_load(
+        (ITHACA_RD / "spreadsheet_design_model_facts.yaml").read_text(encoding="utf-8"))["lot_facts"]))
+    for ground in (spots, ground_of(facts)):
+        got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
+        assert {k: got["Level 1"]["measures"][k] for k in FACTS} == {FIRST: True, SECOND: False, FOURTH: False}
+        assert got["Level 1"]["more"]["story_place"]["levels_maybe_stories"] == ["Roof"]
+
+
+def _ithaca_rd(build):
     (x0, y0), (x1, y1) = build["floors"][0]["outline"][0], build["floors"][0]["outline"][2]
     outline = Polygon([(x0 * FT, y0 * FT), (x1 * FT, y0 * FT), (x1 * FT, y1 * FT), (x0 * FT, y1 * FT)])
     every = [{"id": lv["name"], "name": lv["name"], "elevation": lv["elevation_ft"]} for lv in build["levels"]]
@@ -265,19 +279,26 @@ def test_106_ithaca_rd_its_levels_and_spot_grades():
             "rooms": [{"id": "r", "name": "House", "level": "Level 1", "floor_elevation": 0}]}
     s = Story("Level 1", "Level 1")
     s.outer, s.rooms = outline, {"r": None}
-    stories = {"Level 1": s}
-    spots = {"spots": [list(p["at"]) for p in build["spot_grades"]]}
-    facts = json.loads(json.dumps(__import__("yaml").safe_load(
-        (ITHACA_RD / "spreadsheet_design_model_facts.yaml").read_text(encoding="utf-8"))["lot_facts"]))
-    # the eval's own spots stand by each wall's middle: each wall's far ends' ground isn't known (GOD-251), so none
-    got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, spots)
+    return desc, {"Level 1": s}, (x0, y0, x1, y1)
+
+
+def test_spot_grades_at_the_walls_middles_only_say_which_corners_to_add():
+    """106 Ithaca Rd as its eval once placed them (until GOD-258): one spot 1 ft outside the middle of each wall. Each
+    wall's ends are 17 to 27 ft from its spot, so the ground at the corners isn't known (GOD-251) and nothing is
+    placed; the reason names every wall and the ends it needs, and asks for a spot just outside each corner, as the
+    pick card does (SpotGrades.PickWords)."""
+    build = json.loads((ITHACA_RD / "revit_build_data.json").read_text(encoding="utf-8"))
+    desc, stories, (x0, y0, x1, y1) = _ithaca_rd(build)
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    middles = {"spots": [[mx, y0 - 1, 0], [x1 + 1, my, 0], [mx, y1 + 1, 0], [x0 - 1, my, 0]]}
+    got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, middles)
     assert not set(FACTS) & set(got["Level 1"]["measures"])
-    assert got["Level 1"]["not_measured"][FIRST] == STOPS["ground_wall_bare"].format(count=4)
-    corners = {"spots": [[x0 - 1, y0 - 1, 0], [x1 + 1, y0 - 1, 0], [x1 + 1, y1 + 1, 0], [x0 - 1, y1 + 1, 0]]}
-    for ground in (corners, ground_of(facts)):          # a spot by each corner, or its facts' flat ground
-        got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
-        assert {k: got["Level 1"]["measures"][k] for k in FACTS} == {FIRST: True, SECOND: False, FOURTH: False}
-        assert got["Level 1"]["more"]["story_place"]["levels_maybe_stories"] == ["Roof"]
+    said = got["Level 1"]["not_measured"][FIRST]
+    assert bare_said(said) == (4, "Level 1's west-facing wall (35 ft), at its north and south ends; "
+                                  "Level 1's north-facing wall (53 ft), at its east and west ends; "
+                                  "Level 1's east-facing wall (35 ft), at its north and south ends; "
+                                  "Level 1's south-facing wall (53 ft), at its east and west ends"), said
+    assert "place one just outside each corner, which serves both walls meeting there" in said
 
 
 # --- every reason ---------------------------------------------------------------------------------------------------
@@ -453,7 +474,7 @@ def test_a_courtyards_walls_need_spots_too():
     ring = BOX.difference(Polygon([(15 * FT, 10 * FT), (25 * FT, 10 * FT), (25 * FT, 20 * FT), (15 * FT, 20 * FT)]))
     spots = [[x, y, 0] for x, y in WALL_SPOTS]
     # the courtyard's 4 walls of the lowest story (the upper story's, on their lines, hold no ground of their own)
-    assert _reason(placed([[0], [10]], {"spots": spots}, outline=ring)) == STOPS["ground_wall_bare"].format(count=4)
+    assert bare_said(_reason(placed([[0], [10]], {"spots": spots}, outline=ring)), "ground_wall_bare")[0] == 4
     court = spots + [[16, 11, 0], [24, 11, 0], [24, 19, 0], [16, 19, 0]]       # one inside each of its corners
     assert placed([[0], [10]], {"spots": court}, outline=ring)["L1"]["measures"][SECOND] is True
 
@@ -871,7 +892,7 @@ def test_an_l_shaped_ground_floor_under_a_smaller_upper_needs_each_corner_of_the
     assert got["L1"]["measures"][SECOND] is True
     # the wing's south and east walls and its north wall lose an end each
     got = _stacked([wing, BOX], {"spots": [p for p in six if p[0] != 61]})
-    assert _reason(got) == STOPS["ground_wall_bare"].format(count=3)
+    assert bare_said(_reason(got), "ground_wall_bare")[0] == 3
 
 
 def test_a_cantilever_still_needs_its_own_spots_and_the_walls_under_it_theirs():
@@ -884,8 +905,8 @@ def test_a_cantilever_still_needs_its_own_spots_and_the_walls_under_it_theirs():
     upper = _box(0, -12, 40, 30)
     ground_floor = _corners(0, 0, 40, 30)
     edge = _corners(0, -12, 40, 30)
-    assert _reason(_stacked([BOX, upper], {"spots": ground_floor})) == STOPS["ground_wall_bare"].format(count=3)
-    assert _reason(_stacked([BOX, upper], {"spots": edge})) == STOPS["ground_wall_bare"].format(count=5)
+    assert bare_said(_reason(_stacked([BOX, upper], {"spots": ground_floor})), "ground_wall_bare")[0] == 3
+    assert bare_said(_reason(_stacked([BOX, upper], {"spots": edge})), "ground_wall_bare")[0] == 5
     got = _stacked([BOX, upper], {"spots": ground_floor + edge})
     assert got["L1"]["measures"][SECOND] is True
 
@@ -894,11 +915,11 @@ def test_one_spot_along_a_long_wall_leaves_its_far_end_unknown():
     """GOD-251: a wall counted as covered by one spot within 2 ft of any point of it. A spot by each wall's middle,
     or spots at two diagonal corners only, leave each wall's far end's ground unknown: refused now."""
     middles = [[20, -1, 0], [41, 15, 0], [20, 31, 0], [-1, 15, 0]]
-    assert _reason(placed([[0], [10]], {"spots": middles})) == STOPS["ground_wall_bare"].format(count=4)
+    assert bare_said(_reason(placed([[0], [10]], {"spots": middles})), "ground_wall_bare")[0] == 4
     diagonal = [_corners(0, 0, 40, 30)[0], _corners(0, 0, 40, 30)[2]]
-    assert _reason(placed([[0], [10]], {"spots": diagonal})) == STOPS["ground_wall_bare"].format(count=4)
+    assert bare_said(_reason(placed([[0], [10]], {"spots": diagonal})), "ground_wall_bare")[0] == 4
     three = _corners(0, 0, 40, 30)[:3]                                         # the north-west corner left out
-    assert _reason(placed([[0], [10]], {"spots": three})) == STOPS["ground_wall_bare"].format(count=2)
+    assert bare_said(_reason(placed([[0], [10]], {"spots": three})), "ground_wall_bare")[0] == 2
 
 
 def test_a_curved_wall_drawn_in_short_pieces_needs_its_spots():
@@ -910,7 +931,7 @@ def test_a_curved_wall_drawn_in_short_pieces_needs_its_spots():
     round_end = Polygon(curve + [(30 * FT, 30 * FT), (0, 30 * FT)])
     square = [[-1, -1, 0], [31, -1, 0], [31, 31, 0], [-1, 31, 0]]
     said = _reason(_stacked([round_end, round_end], {"spots": square}))
-    assert said.endswith(STOPS["ground_wall_bare"].split("{count}")[1]), said
+    assert bare_said(said, "ground_wall_bare"), said
     along = [[15 + 16 * math.cos(math.pi + math.pi * i / 16), -16 * math.sin(math.pi * i / 16), 0] for i in range(17)]
     assert _stacked([round_end, round_end], {"spots": square + along})["L1"]["measures"][SECOND] is True
 
@@ -923,7 +944,8 @@ def test_floors_not_read_hold_every_story_alone():
     stories["L1"].outer = _box(2, 2, 38, 28)
     stories["L1"].rooms = {k: _Room(stories["L1"].outer) for k in stories["L1"].rooms}
     ground = {"spots": _corners(0, 0, 40, 30)}
-    assert _plane(ground, stories) == (None, STOPS["ground_wall_bare"].format(count=4))
+    plane, why = _plane(ground, stories)
+    assert plane is None and bare_said(why)[0] == 4, why
     assert _plane(ground, stories, desc, Reader("ft"))[1] is None
 
 
@@ -950,26 +972,36 @@ def _grid_buildings():
             yield lower, upper, [[x, y, 0] for x, y in spots]
 
 
-def test_the_grade_plane_and_the_level_facts_hold_one_wall_rule():
-    """The story places' grade plane (_plane) and the building's level facts (_spots_round) read the same walls bare
-    for every building and spot set of a grid (GOD-258: before, _plane held each story's whole walls with one spot
-    each, _spots_round each wall's ends but over a lower story's roof): refused together, with the same count."""
-    from model_measurement.routes.story_place import _floors, _plane, _spots_round
+@pytest.mark.parametrize("floors", [[[0], [10]], [[-1, 0], [10, 9.5]]], ids=["level", "sunken_rooms"])
+def test_the_grade_plane_and_the_level_facts_hold_one_wall_rule(floors):
+    """The story places (places, through _plane) and the building's level facts (story_place.building, through
+    _spots_round) read the same walls bare for every building and spot set of a grid, each through its own caller,
+    each reading the stories' floors its own way (the level facts widen each story's by its level's elevation; a
+    sunken room spreads them): refused together, naming the same walls (GOD-258: before, _plane held each story's
+    whole walls with one spot each, _spots_round each wall's ends but over a lower story's roof)."""
+    from model_measurement.routes.story_place import building as level_facts
     seen = {"bare": 0, "placed": 0}
     for lower, upper, spots in _grid_buildings():
-        desc, stories = building([[0], [10]])
+        desc, stories = building(floors)
         for s, outline in zip(stories.values(), (lower, upper)):
             s.outer = outline
             s.rooms = {k: _Room(outline) for k in s.rooms}
-        floors = _floors(desc, Reader("ft"), stories)[0]
         ground = {"spots": spots}
-        plane = _plane(ground, stories, desc, Reader("ft"))[1]
-        round_ = _spots_round(ground, stories, floors)
-        if round_ is None:
-            assert plane is None, (lower.bounds, upper.bounds, spots)
-            seen["placed"] += 1
-        else:
-            count = round_.split(" ")[0]
-            assert plane == STOPS["ground_wall_bare"].format(count=count), (lower.bounds, upper.bounds, spots, round_)
-            seen["bare"] += 1
+        place = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
+        plane = place["L0"]["not_measured"].get(FIRST)
+        facts = level_facts(desc, Reader("ft"), stories, ground)["not_measured"]
+        said = [bare_said(why, "levels_ground_bare") for why in facts.values()]
+        level = next((x for x in said if x), None)
+        assert all(x == level for x in said), facts              # every level fact refused for the same walls
+        assert bare_said(plane) == level, (lower.bounds, upper.bounds, spots, plane, facts)
+        seen["bare" if level else "placed"] += 1
     assert seen["bare"] > 20 and seen["placed"] > 5, seen
+
+
+def bare_said(reason, key="ground_wall_bare"):
+    """(how many walls, which) a bare-walls reason says, or None where `reason` isn't that reason (story_place.
+    _bare_words names the walls: GOD-258)."""
+    head, rest = STOPS[key].split("{count}")
+    middle, tail = rest.split("{walls}")
+    got = re.fullmatch(re.escape(head) + r"(\d+)" + re.escape(middle) + r"(.+)" + re.escape(tail), reason or "")
+    return (int(got[1]), got[2]) if got else None

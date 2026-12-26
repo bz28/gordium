@@ -37,8 +37,11 @@ How (docs/decisions/2026-11-25_story_facts_from_the_model.md):
   everywhere), or spot grades outside the walls. Spot grades are samples: Gordium's reading is that the ground
   between two spots lies between their values (the usual surveying reading, shown with every figure measured from
   spots), so the average along the walls is at most the highest finished spot grade; every wall of each
-  story's own outline (a courtyard's too) must have one outside that story, else nothing is measured (the ground
-  floor's walls under an upper story's overhang keep their spots). A spot inside a story's outline is under it, not
+  story's own outline (a courtyard's too) must have one within 2 ft of each of its ends, outside that story and the
+  stories below it, else nothing is measured, and the reason names each wall and the ends it needs (_bare_walls,
+  _bare_words: a corner spot serves both walls there; a curved wall's short pieces held in runs; an upper wall over
+  a lower story or on its wall's line needs none, and where the floors can't be read every story is held alone;
+  the ground floor's walls under an upper story's overhang keep their spots: GOD-251, GOD-258). A spot inside a story's outline is under it, not
   ground beside it. Outlines that come apart (two buildings) aren't placed: whose ground is whose isn't known. A
   spot is never item 2's "finished ground level at any point" (it may stand in an areaway or a window well: open
   question 4.6 of docs/questions_for_architects.md); only flat ground gives that point. The slope-away rule can only lower the grade plane, below any spot at the walls, so
@@ -647,11 +650,15 @@ def _spots_round(ground, stories, floors) -> str | None:
     at = [Point(x * FT, y * FT) for x, y, _ in spots]          # the outlines in inches, the spots in feet
     low = {lid: (floors.get(lid) or (0.0, 0.0))[0] for lid in outlines}
     bare, _ = _bare_walls(at, outlines, low)
-    return Stop("levels_ground_bare", count=bare).reason if bare else None
+    if not bare:
+        return None
+    count, walls = _bare_words(bare, built)
+    return Stop("levels_ground_bare", count=count, walls=walls).reason
 
 
 def _bare_walls(at, outlines, low) -> tuple:
-    """(how many walls lack the spots they need, the spots that serve some wall): the one rule both readings of spot
+    """(the walls that lack the spots they need, each (level id, the wall, its ends with no spot), the spots that
+    serve some wall): the one rule both readings of spot
     grades hold (the story places' grade plane, _plane, and the building's level facts, _spots_round; GOD-258).
     Every wall of every story (`outlines`, by level id, inches; `_walls`: a curved wall's short pieces in runs) needs
     a spot (`at`, Points in inches) within SPOT_REACH of each of its ends, outside that story and every story below
@@ -663,8 +670,9 @@ def _bare_walls(at, outlines, low) -> tuple:
     dug out under a cantilever, a walkout patio, may be lower than at the cantilever's edge: GOD-245 round 2).
     `low`: each story's lowest floor, by level id, which says which stories are below which; None where the floors
     aren't known: then every story is held alone, every wall of it needing its own spots (the stricter reading). An
-    outline with no wall at all (every side shorter than WALL_LEAST, run together) counts as one bare wall."""
-    bare, used = 0, set()
+    outline with no wall at all (every side shorter than WALL_LEAST, run together) counts as one bare wall (its
+    wall None)."""
+    bare, used = [], set()
     for lid, outline in outlines.items():
         if low is None:
             under, below = [], [outline]
@@ -680,15 +688,57 @@ def _bare_walls(at, outlines, low) -> tuple:
         inside = unary_union(below).buffer(-SAME)
         walls = _walls(outline)
         if not walls:
-            bare += 1
+            bare.append((lid, None, []))
         for wall in walls:
             left = wall.difference(roof) if roof is not None else wall
             for w in [g for g in getattr(left, "geoms", [left]) if not g.is_empty and g.length >= WALL_LEAST]:
                 ends = [[i for i, p in enumerate(at) if Point(end).distance(p) <= SPOT_REACH and not inside.contains(p)]
                         for end in (w.coords[0], w.coords[-1])]
-                bare += 0 if all(ends) else 1
+                if not all(ends):
+                    bare.append((lid, w, [end for end, e in zip((w.coords[0], w.coords[-1]), ends) if not e]))
                 used.update(i for e in ends for i in e)
     return bare, used
+
+
+COMPASS = ("east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east")
+MOST_NAMED = 4               # bare walls named in a reason; the rest counted
+
+
+def _toward(dx, dy) -> str:
+    """The compass word for a direction in plan: north the model's +y (the plan's top, Revit's project north)."""
+    return COMPASS[round(math.degrees(math.atan2(dy, dx)) / 45) % 8]
+
+
+def _bare_words(bare, stories) -> tuple:
+    """(how many walls lack their spots, which), as the architect finds them in plan: each straight wall by its
+    story, the way it faces (out from that story) and its length, and the ends with no spot within 2 ft; a curved
+    wall's stretches (the short pieces Revit draws it in, held in runs by _walls) counted together, one wall per
+    story, with how often a spot is needed along it (GOD-258: the reason says what to add). Up to MOST_NAMED walls,
+    then how many more."""
+    said, curves = [], {}
+    for lid, wall, ends in bare:
+        name = stories[lid].name if lid in stories and stories[lid].name else lid
+        if wall is None:
+            said.append(f"{name}'s walls, each shorter than 1 ft")
+            continue
+        (ax, ay), (bx, by) = wall.coords[0], wall.coords[-1]
+        if len(wall.coords) > 2 and wall.length > 1.02 * math.dist((ax, ay), (bx, by)):
+            curves[name] = curves.get(name, 0) + 1          # a stretch of a curved wall
+            continue
+        mid = wall.interpolate(0.5, normalized=True)
+        nx, ny = ay - by, bx - ax                         # square to the wall's ends; out of the story, not into it
+        size = math.hypot(nx, ny) or 1.0
+        outer = stories[lid].outer.buffer(0)
+        if outer.contains(Point(mid.x + nx / size * FT, mid.y + ny / size * FT)):
+            nx, ny = -nx, -ny
+        court = any(r.distance(mid) < SAME for o in getattr(outer, "geoms", [outer]) for r in o.interiors)
+        where = " and ".join(sorted({_toward(x - mid.x, y - mid.y) for x, y in ends}))
+        said.append(f"{name}'s {_toward(nx, ny)}-facing{' courtyard' if court else ''} wall "
+                    f"({wall.length / FT:.0f} ft), at its {where} end{'s' if len(ends) == 2 else ''}")
+    said += [f"{name}'s curved wall, {n} stretch{'es' if n > 1 else ''} of it (place one every 3 ft along it, "
+             "1 ft out)" for name, n in curves.items()]
+    more = len(said) - MOST_NAMED
+    return len(said), "; ".join(said[:MOST_NAMED]) + (f"; and {more} more" if more > 0 else "")
 
 
 def _walls(outline) -> list:
@@ -759,7 +809,8 @@ def _plane(ground, stories, description=None, reader=None) -> tuple:
     low = {lid: floors[lid][0] for lid in built} if floors and all(lid in floors for lid in built) else None
     bare, used = _bare_walls([p for p, _ in at], built, low)
     if bare or not used:
-        return None, Stop("ground_wall_bare", count=bare or 1).reason
+        count, walls = _bare_words(bare, stories) if bare else (1, "no spot beside any wall")
+        return None, Stop("ground_wall_bare", count=count, walls=walls).reason
     # every spot outside the building counts toward the top end: under the reading, ground between a wall's spot and
     # a higher one farther out may rise toward it
     high = max(z for _, z in at)                         # every spot, under the building too: only ever higher

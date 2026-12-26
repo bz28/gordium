@@ -661,9 +661,11 @@ public sealed class SetupTests
         // the 2 ft markers are the Building Code stories' (story_place._bare_walls, GOD-258: near each end of every
         // wall where it stands on or overhangs the ground), never promised as zoning's: off in Revit (GOD-235), and
         // refusing the corner markers beside them (GOD-253)
-        Assert.Contains("one within 2 ft of each end of every outside wall, measured in plan (one just outside a corner serves " +
-                        "both walls meeting there; an upper story's walls need their own only where they overhang the ground: " +
-                        "outside them, and under the overhang beside the walls below too)", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        Assert.Contains("one just outside every corner of the outside walls, within 2 ft of it in plan, which serves both walls " +
+                        "meeting there (along a curved wall, one every 3 ft, 1 ft out; an upper story's corners need their own " +
+                        "only where it reaches past the story below, over the ground or on it: outside them, and under an " +
+                        "overhang beside the walls below too)",
+                        Marks.GroundFrom.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("Ithaca zoning", Marks.GroundFrom.Description, StringComparison.Ordinal);
         if (finished != true)       // round 2: the question named whole, in quotes, as the form asks it (#661)
             Assert.Contains("\"" + SpotGrades.FinishedQuestion + "\"", state, StringComparison.Ordinal);
