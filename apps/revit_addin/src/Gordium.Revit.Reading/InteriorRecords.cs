@@ -338,6 +338,20 @@ public sealed record NearbyElement(string UniqueId, string BuiltInCategory, stri
     /// its own faces don't show, so a floor so divided never proves the floor above an enclosure (PR E).</summary>
     public bool HasParts { get; init; }
 
+    /// <summary>One of Gordium's own grade markers (<see cref="StairCandidate.GradeMarker"/>: a point and its lines in
+    /// Generic Models, placed on the ground by Gordium itself, GOD-218): an annotation of the ground, never something
+    /// standing over it (GOD-262: a marker just outside a door, the ground falling away below it, read as standing
+    /// over the ground there, so the door's ground was never read). Read by the ground outside an opening alone
+    /// (<see cref="GroundReader"/>); the readers round a room keep a marker as they find it, only ever toward review.</summary>
+    public bool GradeMarker { get; init; }
+
+    /// <summary>The element has no body (GOD-262, live session 11: a twelve-unit's Model Lines beside a door were taken for
+    /// something standing over the ground, so its ground wasn't read): a model line, or anything whose geometry at every
+    /// detail level is only curves and points, with no solid of any volume or face and no mesh (the Revit layer's
+    /// <c>Bodiless</c>). Its geometry empty, not given or not read is a body. Read by the ground outside an opening alone (<see cref="GroundReader"/>), set where an opening's
+    /// surroundings are read.</summary>
+    public bool Bodiless { get; init; }
+
     /// <summary>Over a room (<see cref="RoomRecord.Over"/>): the faces of what of the element lies in the room's band, from
     /// just above its floor to 80 in up (each of its solids intersected with that slab over the room's box,
     /// <c>BooleanOperationsUtils.ExecuteBooleanOperation</c>, Intersect; empty when none of it does). Null when not

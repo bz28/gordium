@@ -488,13 +488,13 @@ public sealed class MakerClearOpeningsTests
     {
         var hopper = Assert.Single(ClearPrefills.Plan(Model(Window("a", type: Op("Hopper")))));
         Assert.Equal(PrefillState.NotFilled, hopper.State);
-        Assert.Contains("its Gordium: Operation is \"Hopper\", but Marvin's formula is for a Casement", hopper.Line);
+        Assert.Contains("its \"Gordium: Operation\" is \"Hopper\", but Marvin's formula is for a Casement", hopper.Line);
         var casement = Assert.Single(ClearPrefills.Plan(Model(Window("a", type: Op("casement")))));
         Assert.Equal(PrefillState.Fill, casement.State);
-        Assert.DoesNotContain("Set its Gordium: Operation", casement.Line);
+        Assert.DoesNotContain("Set its \"Gordium: Operation\"", casement.Line);
         var unset = Assert.Single(ClearPrefills.Plan(Model(Window("a"))));
         Assert.Equal(PrefillState.Fill, unset.State);
-        Assert.EndsWith("Set its Gordium: Operation to Casement (the formula is for one).", unset.Line);
+        Assert.EndsWith("Set its \"Gordium: Operation\" to Casement (the formula is for one).", unset.Line);
         // a draft written, then the operation changed: no longer what Gordium would fill
         var written = new Dictionary<Guid, MarkValue>(Op("Awning"))
         {

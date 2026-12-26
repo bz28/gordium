@@ -61,9 +61,9 @@ public sealed class RealWorkerTests(RealWorker worker) : IClassFixture<RealWorke
     [Fact]
     public void Every_conformance_scene_step_is_tested()
     {
-        // 26 scenes, 3 with a step after the edit: the count the conformance README and the runbook give
-        Assert.Equal(29, SceneCase.All.Count);
-        Assert.Equal(26, SceneCase.All.Select(c => c.Scene).Distinct().Count());
+        // 27 scenes, 3 with a step after the edit: the count the conformance README and the runbook give
+        Assert.Equal(30, SceneCase.All.Count);
+        Assert.Equal(27, SceneCase.All.Select(c => c.Scene).Distinct().Count());
     }
 
     [Theory]

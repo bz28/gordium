@@ -24,7 +24,12 @@ public enum MarkBinding { Instance, Type }
 /// <param name="Feeds">The interior description's field it feeds (for the architect's tooltip and the tests).</param>
 /// <param name="Description">The tooltip Revit shows the architect.</param>
 public sealed record MarkDefinition(string Name, Guid Guid, MarkValueKind Kind, MarkBinding Binding,
-                                    IReadOnlyList<string> Categories, string Feeds, string Description);
+                                    IReadOnlyList<string> Categories, string Feeds, string Description)
+{
+    /// <summary>The name in quotes, as every reason names a mark, so it reads as the parameter's name inside a sentence
+    /// (GOD-256: <c>"Gordium: Operation" is not set</c>, never <c>Gordium: Operation is not set</c>).</summary>
+    public string Quoted => $"\"{Name}\"";
+}
 
 /// <summary>Gordium's marks, exactly the design note's section 3 table.</summary>
 public static class Marks
@@ -113,7 +118,7 @@ public static class Marks
     public static readonly MarkDefinition ToposolidFinished = new(
         "Gordium: Toposolid is finished ground", new("bbb69f1e-d644-4830-8ba0-cd958c04bbb8"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "openings[].ground_outside",
-        "Yes when the Toposolids (or older topography surfaces) in this design show the finished ground, as it will be built after any regrading, not the existing ground of a survey. " +
+        "Yes when the Toposolids (or older topography surfaces) in this design show the finished ground, as it will be when the work is done, not the existing ground of a survey. " +
         "RCNYS R202: \"GRADE. The finished ground level adjoining the building at all exterior walls.\" " +
         "Yes: Gordium reads the ground just outside each window from them (a door's only where its type's clear height is confirmed, its clear bottom then bounded), so whether an escape window is below grade, and how deep its area well is at least, are measured (a Gordium: Below grade or Well depth mark set on the opening wins, and one that disagrees with the ground needs review). " +
         "Blank: read where the project's phases show it (its existing ground drawn in an earlier phase and demolished in a later one, under the ground at the window, and every Toposolid of the design made in the last phase anything is built in), else not read. " +
@@ -396,12 +401,12 @@ public static class Marks
         "in plan, and one 1 ft outside the middle of every wall (along a curved wall, one every 3 ft, starting at each end, " +
         "1 ft out; along a long wall, more where the ground slopes; an upper story's corners and walls need their own only where it reaches past the story below, over the ground or on it: " +
         "outside them, and under an overhang beside the walls below too). Spot grades are the ground as it is; say whether they are the finished ground with " +
-        "“Gordium: Spot grades are finished ground”. Blank: no ground is sent, so building height and stories need review " +
-        "(a Toposolid isn't read for zoning yet).");
+        "“Gordium: Spot grades are finished ground”. Blank: no ground is sent, so building height and the zoning story count (“Gordium: Stories”, typed or not) need review " +
+        "(a Toposolid isn't read for zoning yet); a count typed in “Gordium: Stories above grade plane” still stands for the State's codes.");
 
     /// <summary>Whether the plain spot grades (Ground from: Spot grades) are the finished ground, nothing near the house
     /// regraded (<c>grade_is</c>: Rhino's "No regrading near the house"; GOD-218 PR 2). Yes: finished; No: existing;
-    /// blank: not stated (height and stories need review). Not sent with Finished spot grades, which are finished
+    /// blank: not stated (building height and the zoning story count need review; SpotGrades.Waits). Not sent with Finished spot grades, which are finished
     /// already (a No there would make them existing ground).</summary>
     public static readonly MarkDefinition SpotGradesFinished = new(
         "Gordium: Spot grades are finished ground", new("ebee472a-ad89-492b-9060-9b2e2d240fc7"), MarkValueKind.YesNo,
@@ -412,9 +417,9 @@ public static class Marks
         "from a wall, its lowest point between the building and the lot line, or within 6 ft of the building where the " +
         "lot line is more than 6 ft away. Yes: height and stories are measured from them, where the Toposolid under each is read as the " +
         "finished ground (“Gordium: Toposolid is finished ground” Yes, or the phases show it; else the check is refused, " +
-        "naming the markers). No: they are the existing ground, and height " +
-        "and stories need review until the finished ground is given (“Finished spot grades”). Blank: not stated, and " +
-        "height and stories need review. Not read with “Finished spot grades”.");
+        "naming the markers). No: they are the existing ground, and " +
+        "building height and the zoning story count (“Gordium: Stories”, typed or not) need review until the finished ground is given (“Finished spot grades”). Blank: not stated, and " +
+        "those need review too. Whatever the answer, a count typed in “Gordium: Stories above grade plane” still stands for the State's codes. Not read with “Finished spot grades”.");
 
     /// <summary>The number of stories the architect states for the whole building (<c>facts.stories</c>): optional,
     /// never required, a whole number 1 or more, sent as the architect's statement. The measuring keeps it only within

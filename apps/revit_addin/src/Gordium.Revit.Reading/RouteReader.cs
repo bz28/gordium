@@ -84,17 +84,17 @@ public static class RouteReader
             room["use"] = use;
         else
             notes.Add(new(r.Id, "use", r.UseWord is null
-                ? Marks.Use.Name + " is not set: an escape route never passes through it"
-                : $"{Marks.Use.Name} is \"{r.UseWord}\", not one of Gordium's ({RoomUses.Table.Listed}): an escape route never passes through it"));
+                ? Marks.Use.Quoted + " is not set: an escape route never passes through it"
+                : $"{Marks.Use.Quoted} is \"{r.UseWord}\", not one of Gordium's ({RoomUses.Table.Listed}): an escape route never passes through it"));
         if (r.Lockable is { } lockable)
             room["lockable"] = lockable;
         else
-            notes.Add(new(r.Id, "lockable", Marks.CanBeLocked.Name + " is not set: an escape route never passes through it"));
+            notes.Add(new(r.Id, "lockable", Marks.CanBeLocked.Quoted + " is not set: an escape route never passes through it"));
         if (r.PassThrough is { } through)
             room["pass_through"] = through;
         // a corridor too: left blank, routes/floor.py never crosses it (decision 1a), so its note is said (review round 5)
         else
-            notes.Add(new(r.Id, "pass_through", Marks.PassThrough.Name + " is not set: an escape route never passes through it"));
+            notes.Add(new(r.Id, "pass_through", Marks.PassThrough.Quoted + " is not set: an escape route never passes through it"));
         // the architect's statement that nobody occupies the room (route note decision 1b): sent as marked; unset is
         // left out, and the room is occupied (measured), so no note: blank is the usual answer
         if (r.NotOccupied is { } notOccupied)
@@ -117,7 +117,7 @@ public static class RouteReader
             else
             {
                 room["previous_occupancy_group"] = before;
-                notes.Add(new(r.Id, "previous_occupancy_group", $"{Marks.PreviousOccupancyGroup.Name} is \"{before}\", not one of the Building Code's groups ({OccupancyGroupWords.Listed}): sent as typed, so its part of the change of occupancy needs review"));
+                notes.Add(new(r.Id, "previous_occupancy_group", $"{Marks.PreviousOccupancyGroup.Quoted} is \"{before}\", not one of the Building Code's groups ({OccupancyGroupWords.Listed}): sent as typed, so its part of the change of occupancy needs review"));
             }
         }
         // its Table 1004.5 function (the Building Code's occupant loads): one of Gordium's words as the table's row; a
@@ -129,7 +129,7 @@ public static class RouteReader
         else if (r.FunctionWord is { } typed)
         {
             room["function"] = typed;
-            notes.Add(new(r.Id, "function", $"{Marks.RoomFunction.Name} is \"{typed}\", not one of Table 1004.5's functions Gordium lists: sent as typed, so its occupant load and its story's need review"));
+            notes.Add(new(r.Id, "function", $"{Marks.RoomFunction.Quoted} is \"{typed}\", not one of Table 1004.5's functions Gordium lists: sent as typed, so its occupant load and its story's need review"));
         }
         // the dwelling unit it belongs to (Gordium: Unit): sent as typed, trimmed, so the route code counts a story's
         // units from the names (one naming two units, or names the drawing disagrees with, it says); blank is left out
@@ -142,7 +142,7 @@ public static class RouteReader
             if (minutes >= 0)
                 room["fire_rating_hours"] = minutes / 60.0;
             else
-                notes.Add(new(r.Id, "fire_rating_hours", $"{Marks.CorridorFireRating.Name} is {minutes}, not a rating in minutes: left out"));
+                notes.Add(new(r.Id, "fire_rating_hours", $"{Marks.CorridorFireRating.Quoted} is {minutes}, not a rating in minutes: left out"));
         }
         if (r.SmokePartitions is { } smoke)
             room["walls_smoke_partitions"] = smoke;
@@ -2404,7 +2404,7 @@ public static class RouteReader
                 continue;                                    // not an exit (never guessed)
             if (d.ExitKind is not { } kind)
             {
-                notes.Add(new(id, "doors.exit_kind", $"{Marks.Exit.Name} is \"{d.ExitWord}\", not one of Gordium's ({ExitKinds.Listed}): read as not an exit"));
+                notes.Add(new(id, "doors.exit_kind", $"{Marks.Exit.Quoted} is \"{d.ExitWord}\", not one of Gordium's ({ExitKinds.Listed}): read as not an exit"));
                 continue;
             }
             door["exit_kind"] = kind;

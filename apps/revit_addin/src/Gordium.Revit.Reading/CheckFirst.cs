@@ -268,7 +268,7 @@ public static class CheckFirst
     [
         ("existing_building", "building.existing_building_work",
          "Not ruled out yet: its rules run only for work on an existing building, and whether this is one isn't settled: " +
-         "see Gordium: Project work and its question. Until it is, its results can't be checked."),
+         "see \"Gordium: Project work\" and its question. Until it is, its results can't be checked."),
     ];
 
     /// <summary>Why a topic isn't ruled out though none of its results is live: the card's reason and the Topics view's
@@ -276,7 +276,7 @@ public static class CheckFirst
     public sealed record Gate(string Reason, string Badge);
 
     /// <summary>The badge of a topic waiting on Gordium: Project work.</summary>
-    public const string WaitsOnProjectWork = "Waits on Gordium: Project work";
+    public const string WaitsOnProjectWork = "Waits on \"Gordium: Project work\"";
 
     /// <summary>The badge of a topic whose law didn't run on this check.</summary>
     public const string LawDidntRun = "Its rules didn't run";

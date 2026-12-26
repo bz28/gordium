@@ -30,6 +30,10 @@ GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rule
                    # and its "no ramps" tick held back, and refused (make_apartment_answer.py four_unit_ramp_held
                    # four_unit_ramp_refused; GOD-223)
                    "four_unit_ramp_held_check_answer.json", "four_unit_ramp_refused_check_answer.json",
+                   # and the twelve-unit with spot grades round it, finished and plain (make_apartment_answer.py
+                   # twelve_unit_finished_spots twelve_unit_plain_spots; GOD-241)
+                   "twelve_unit_apartment_finished_spots_check_answer.json",
+                   "twelve_unit_apartment_plain_spots_check_answer.json",
                    # and the pane renders' made-up near-limit readings (make_near_limit_answer.py)
                    "near_limit_check_answer.json")
 PUBLISHED_SUFFIX = ".published.json"
