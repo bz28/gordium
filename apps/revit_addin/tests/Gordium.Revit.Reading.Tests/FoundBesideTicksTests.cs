@@ -173,9 +173,13 @@ public sealed class FoundBesideTicksTests
                                                new ShowView.ViewCandidate(1, ShowView.ViewKind.FloorPlan, 100, "Level 1", false),
                                                new ShowView.ViewCandidate(2, ShowView.ViewKind.FloorPlan, 200, "Level 2", false)],
                                               ShowView.LevelOf([200L])).Where(v => v != 1));
-        // no view found: the element selected, the pane says so, and Revit's own slow search isn't started
+        // none of the views tried shows it: Revit's own search still runs (an elevation may), and if it ends with nothing
+        // shown, the pane says so (review round 9: an early return said "no view" where one did)
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("if (!ResultsPane.OpenViewShowing(uidoc, doc, ids))\n        {\n            uidoc.Selection.SetElementIds(ids);\n            ResultsPane.Say(NoViewShows);", flow, StringComparison.Ordinal);
+        Assert.Contains("var opened = ResultsPane.OpenViewShowing(uidoc, doc, ids);", flow, StringComparison.Ordinal);
+        Assert.Contains("uidoc.ShowElements(ids);\n            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Say(NoViewShows);", flow, StringComparison.Ordinal);
+        // each doc comment sits on its own member
+        Assert.Contains("the form says the list couldn't be made (GOD-82).</summary>\n    private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)", marks, StringComparison.Ordinal);
         // each named as Setup names an element, by its Mark, else its type and id: never four stairs all "Stair" (live check)
         Assert.Contains("FoundName(e), e.Category?.Name", marks, StringComparison.Ordinal);
         Assert.Contains("? ElementNames.Of(e.Category?.Name, e.Name, null, mark, e.Id.Value)", marks, StringComparison.Ordinal);

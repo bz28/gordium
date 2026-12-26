@@ -1182,14 +1182,15 @@ internal static class SetupRun
         ui.Idling += OnIdle;
     }
 
+    /// <summary>Said when Show ends with no view showing what it was asked to show (the element stays selected).</summary>
+    internal const string NoViewShows = "Selected; no open view shows it. Open a plan of its level, or a 3D view, then Show again.";
+
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
     /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and
     /// zoomed to"; the walkthrough of 19 Dec: Revit's own search of the closed views took seconds), then its elements
-    /// selected and zoomed to (UIDocument.ShowElements), the form kept in front. Said at the pane's top only when they
-    /// can't be shown. The view opened changes nothing in the model.</summary>
-    /// <summary>Said when Show finds no view that shows what it was asked to show (the element stays selected).</summary>
-    internal const string NoViewShows = "Selected; no view shows it. Open a plan of its level, or a 3D view, then Show again.";
-
+    /// selected and zoomed to (UIDocument.ShowElements, Revit's own search when no view Gordium tries shows them), the
+    /// form kept in front. Said at the pane's top when they can't be shown, a search Revit was cancelled or found nothing
+    /// included (live check of #659, session 9: the pane said nothing). The view opened changes nothing in the model.</summary>
     private static void Zoom(IReadOnlyList<string> uids) => ResultsPane.Post("Show them", ui =>
     {
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
@@ -1203,19 +1204,16 @@ internal static class SetupRun
             ResultsPane.Say(RoomsMarks.NoneFound);
             return;
         }
-        // the element's level plan first, as the results' Show; none found: selected, said, and Revit's own slow search of
-        // its closed views not started (live check of #659, session 9: its prompt, then "No good view could be found")
-        if (!ResultsPane.OpenViewShowing(uidoc, doc, ids))
-        {
-            uidoc.Selection.SetElementIds(ids);
-            ResultsPane.Say(NoViewShows);
-            ResultsPane.Reveal(ui);
-            return;
-        }
+        // the element's level plan first, as the results' Show (a stair's own level now: RevitMarks.LevelIdOf); when no view
+        // Gordium tries shows it, Revit's own search still runs, as before (an elevation or a section may), and if it ends
+        // with nothing shown (cancelled, or "No good view could be found"), the pane says so (review round 9 of #659)
+        var opened = ResultsPane.OpenViewShowing(uidoc, doc, ids);
         uidoc.Selection.SetElementIds(ids);
         try
         {
             uidoc.ShowElements(ids);
+            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))
+                ResultsPane.Say(NoViewShows);
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException)
         {

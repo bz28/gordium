@@ -87,14 +87,6 @@ internal static class RevitMarks
     };
     }
 
-    /// <summary>Every model element in Stairs (a stair however drawn: one Gordium's stair read doesn't measure, neither a
-    /// Revit Stair nor one sketched the old way (<see cref="RevitInterior.LegacySketched"/>), said so), and every element
-    /// in Railings: on a stair (hosted by one, component or sketched, or one of a stair's own railings, as
-    /// StairReader.OnStair reads it: a handrail, or a guard along the stair), or on none (a guard, as the "no guards" tick
-    /// reads one: GOD-88); one that isn't a Revit Railing (in-place or a family) listed, said not measured, never counted
-    /// as a guard. Each with its phase, design option and level (a stair's base level, as the stair read takes it, and
-    /// for a multistory stair the highest level it repeats to; a railing's own, else its stair's). Null when they can't be listed: then every tick is asked, as before, and
-    /// the form says the list couldn't be made (GOD-82).</summary>
     /// <summary>An element's level, as Setup lists it and Show opens its plan (live check of #659, session 9: Show read
     /// Element.LevelId, invalid for a stair, so it found no plan and Revit asked to search its closed views): a stair's
     /// base level (STAIRS_BASE_LEVEL_PARAM), a railing's own base level, else the element's LevelId, else, for a railing
@@ -118,6 +110,14 @@ internal static class RevitMarks
     private static string? TypeName(Document doc, Element e) =>
         e.GetTypeId() is { } t && t != ElementId.InvalidElementId && doc.GetElement(t)?.Name is { Length: > 0 } n ? n : null;
 
+    /// <summary>Every model element in Stairs (a stair however drawn: one Gordium's stair read doesn't measure, neither a
+    /// Revit Stair nor one sketched the old way (<see cref="RevitInterior.LegacySketched"/>), said so), and every element
+    /// in Railings: on a stair (hosted by one, component or sketched, or one of a stair's own railings, as
+    /// StairReader.OnStair reads it: a handrail, or a guard along the stair), or on none (a guard, as the "no guards" tick
+    /// reads one: GOD-88); one that isn't a Revit Railing (in-place or a family) listed, said not measured, never counted
+    /// as a guard. Each with its phase, design option and level (a stair's base level, as the stair read takes it, and
+    /// for a multistory stair the highest level it repeats to; a railing's own, else its stair's). Null when they can't be listed: then every tick is asked, as before, and
+    /// the form says the list couldn't be made (GOD-82).</summary>
     private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)
     {
         // named as the rest of Setup names an element (ElementNames: "Stair S1-1" by its Mark), each told apart: one with

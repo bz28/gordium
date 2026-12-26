@@ -686,8 +686,8 @@ internal sealed class MoreFactsStep : ISetupStep
             HorizontalContentAlignment = W.HorizontalAlignment.Stretch,
         };
         W.Automation.AutomationProperties.SetName(fold, FoundBesideTicks.Words(found));
-        fold.Expanded += (_, _) => _open.Remove(key);
-        fold.Collapsed += (_, _) => _open.Add(key);
+        fold.Expanded += SetupControls.OwnFold(fold, () => _open.Remove(key));      // its own event only (GOD-49, #666)
+        fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Add(key));
         box.Child = fold;
         return box;
     }
