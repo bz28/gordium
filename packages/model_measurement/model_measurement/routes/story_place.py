@@ -710,41 +710,68 @@ def _toward(dx, dy) -> str:
     return COMPASS[round(math.degrees(math.atan2(dy, dx)) / 45) % 8]
 
 
+CURVE_PIECE = 36.0          # in: a wall this short may be one piece of a curve Revit drew in short straight pieces
+CURVE_TURN = 30.0           # degrees: a chain of such pieces turning less than this at every joint is a curved wall
+
+
 def _bare_words(bare, stories) -> tuple:
     """(how many walls lack their spots, which), as the architect finds them in plan: each straight wall by its
     story, the way it faces (out from that story), its length (and the stretch of it past the story below, where only
-    that needs spots) and the ends with no spot within 2 ft; each curved wall (a run of the short pieces Revit draws
-    it in, _walls) once, however many of its stretches lack spots, with how often a spot is needed along it (GOD-258:
-    the reason says what to add). Up to MOST_NAMED walls, then how many more."""
-    said, curves = [], {}
+    that needs spots) and the ends with no spot within 2 ft; each curved wall once, however many of its stretches lack
+    spots and however long the pieces Revit drew it in (a chain of pieces under CURVE_PIECE, at least 3 segments,
+    turning less than CURVE_TURN at every joint), with how often a spot is needed along it (GOD-258: the reason says
+    what to add). Up to MOST_NAMED walls, then how many more."""
+    said, short = [], {}
+    for lid, wall, ends, whole in bare:
+        if wall is not None and wall.length < CURVE_PIECE:
+            short.setdefault(lid, []).append((wall, ends, whole))
+    pieces_of_curves = set()
+    curves = []
+    for lid, items in short.items():
+        joined = unary_union([w for w, _, _ in items])
+        merged = linemerge(joined) if joined.geom_type == "MultiLineString" else joined
+        for chain in getattr(merged, "geoms", [merged]):
+            if _is_curve(chain):
+                near = chain.buffer(SAME)
+                pieces_of_curves.update(id(w) for w, _, _ in items if near.contains(w))
+                curves.append((lid, chain))
     for lid, wall, ends, whole in bare:
         name = stories[lid].name if lid in stories and stories[lid].name else lid
         if wall is None:
             said.append(f"{name}'s walls, each shorter than 1 ft")
-            continue
-        pts = list(wall.coords)
-        if any(math.dist(a, b) < WALL_LEAST - SAME for a, b in zip(pts, pts[1:])):     # drawn in short pieces
-            curves.setdefault(lid, []).append(wall)
-            continue
-        said.append(f"{name}'s {_facing(wall, stories[lid].outer)} wall ({_length(wall.length, whole)}), at its "
-                    f"{' and '.join(sorted({_toward(x - wall.centroid.x, y - wall.centroid.y) for x, y in ends}))} "
-                    f"end{'s' if len(ends) == 2 else ''}")
-    for lid, pieces in curves.items():                   # each curve once: its stretches lacking spots joined
-        merged = linemerge(unary_union(pieces))
+        elif id(wall) not in pieces_of_curves:
+            said.append(f"{name}'s {_facing(wall, stories[lid].outer)} wall ({_length(wall.length, whole)}), at its "
+                        f"{' and '.join(sorted({_toward(x - wall.centroid.x, y - wall.centroid.y) for x, y in ends}))} "
+                        f"end{'s' if len(ends) == 2 else ''}")
+    for lid, chain in curves:
         name = stories[lid].name if stories[lid].name else lid
-        for curve in getattr(merged, "geoms", [merged]):
-            said.append(f"{name}'s {_facing(curve, stories[lid].outer)} curved wall ({curve.length / FT:.0f} ft of "
-                        "it): place one every 3 ft along it, starting at each end, 1 ft out")
+        said.append(f"{name}'s {_facing(chain, stories[lid].outer)} curved wall: along {round(chain.length / FT):g} "
+                    "ft of it, place one every 3 ft, starting at each end, 1 ft out")
     more = len(said) - MOST_NAMED
     return len(said), "; ".join(said[:MOST_NAMED]) + (f"; and {more} more" if more > 0 else "")
 
 
+def _is_curve(chain) -> bool:
+    """Whether a chain of short wall pieces is a curved wall: at least 3 segments, each joint turning less than
+    CURVE_TURN (a jog or a bump-out turns 90 degrees at its corners: walls of its own)."""
+    pts = [p for k, p in enumerate(chain.coords) if k == 0 or math.dist(p, chain.coords[k - 1]) > SAME]
+    if len(pts) < 4:
+        return False
+    for a, b, c in zip(pts, pts[1:], pts[2:]):
+        turn = abs(math.degrees(math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0])))
+        if min(turn, 360 - turn) >= CURVE_TURN:
+            return False
+    return True
+
+
 def _facing(wall, outer) -> str:
-    """The way a wall faces, out of its story's outline (a courtyard's wall into the courtyard): a point 1/8 in
-    either side of its middle says which side is the building's (never 1 ft, which crosses a narrow notch)."""
-    (ax, ay), (bx, by) = wall.coords[0], wall.coords[-1]
+    """The way a wall faces, out of its story's outline (a courtyard's wall into the courtyard): square to the piece
+    of it at its middle (a closed curve's ends meet), a point 1/8 in either side saying which side is the building's
+    (never 1 ft, which crosses a narrow notch)."""
     mid = wall.interpolate(0.5, normalized=True)
-    nx, ny = ay - by, bx - ax                            # square to the wall's ends
+    pts = list(wall.coords)
+    (ax, ay), (bx, by) = min(zip(pts, pts[1:]), key=lambda ab: LineString(ab).distance(mid))
+    nx, ny = ay - by, bx - ax
     size = math.hypot(nx, ny) or 1.0
     outer = outer.buffer(0)
     if outer.contains(Point(mid.x + nx / size * 2 * SAME, mid.y + ny / size * 2 * SAME)):
@@ -755,9 +782,9 @@ def _facing(wall, outer) -> str:
 
 def _length(piece, whole) -> str:
     """A wall's length as the reason says it, in feet to 0.1 ft: the stretch past the story below where the rule
-    holds only that."""
+    holds only that (and the two figures differ as said)."""
     ft = lambda v: f"{round(v / FT, 1):g} ft"
-    return ft(piece) if piece >= whole - SAME else f"{ft(piece)} of its {ft(whole)}, past the story below"
+    return ft(piece) if ft(piece) == ft(whole) else f"{ft(piece)} of its {ft(whole)}, past the story below"
 
 
 def _walls(outline) -> list:

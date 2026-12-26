@@ -298,7 +298,7 @@ def test_spot_grades_at_the_walls_middles_only_say_which_corners_to_add():
                                   "Level 1's north-facing wall (53 ft), at its east and west ends; "
                                   "Level 1's east-facing wall (35 ft), at its north and south ends; "
                                   "Level 1's south-facing wall (53 ft), at its east and west ends"), said
-    assert "Place one just outside each corner and one 1 ft outside each wall's middle, as the picking card asks" in said
+    assert "Place one just outside each corner and one 1 ft outside each wall's middle; until then" in said
 
 
 CARD = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/SpotGrades.cs").read_text(encoding="utf-8")
@@ -351,8 +351,10 @@ def test_the_cards_placement_satisfies_the_stories_and_zonings_spot_reading(shap
     """The pick card asks for a spot just outside every corner and one 1 ft outside every wall's middle, until
     GOD-253: the stories' reading takes a corner spot for both walls meeting there (_bare_walls), but Ithaca zoning's
     gives each spot to its nearest wall alone (measure._grade_from_points), so corners alone leave zoning's grade
-    plane unread (106 Ithaca Rd's eval broke so). The card's placement, put into both readers, satisfies both; the
-    card and the bare-walls reasons say it in the same words."""
+    plane unread (106 Ithaca Rd's eval broke so). The card's 2 ft markers (corners and middles), put into both
+    readers on straight-walled shapes, satisfy both; the card and the bare-walls reasons say it in the same words.
+    Not every placement the card asks for: zoning's reader still refuses the card's 6 ft-out corner markers, a
+    courtyard's markers and a curve's (round 3; GOD-253, zoning off in Revit until GOD-235)."""
     from model_measurement.places.ithaca_city import measure
     assert "one just outside every corner of the " in CARD and "one 1 ft outside the middle of every wall" in CARD
     for key in ("ground_wall_bare", "levels_ground_bare"):
@@ -1084,15 +1086,38 @@ def test_the_bare_walls_reason_names_each_wall_as_the_architect_finds_it():
     round_end = Polygon(curve + [(30 * FT, 30 * FT), (0, 30 * FT)])
     square = [[-1, -1, 0], [31, -1, 0], [31, 31, 0], [-1, 31, 0]]
     assert bare_said(_reason(_stacked([round_end, round_end], {"spots": square}))) == (
-        1, "Level 0's south-facing curved wall (44 ft of it): place one every 3 ft along it, starting at each end, "
-           "1 ft out")
+        1, "Level 0's south-facing curved wall: along 44 ft of it, place one every 3 ft, starting at each end, 1 ft out")
+    # round 3: Revit's pieces may be 12 in or longer (radius 20 ft in 47 pieces of 16 in; 30 ft in 54 of 21 in): one
+    # curved wall still, never dozens of short straight ones
+    for radius, n in ((20, 47), (30, 54)):
+        arc = [((radius + radius * math.cos(math.pi + math.pi * i / n)) * FT, -radius * math.sin(math.pi * i / n) * FT)
+               for i in range(n + 1)]
+        end = Polygon(arc + [(2 * radius * FT, 30 * FT), (0, 30 * FT)])
+        box = [[-1, -1, 0], [2 * radius + 1, -1, 0], [2 * radius + 1, 31, 0], [-1, 31, 0]]
+        count, words = bare_said(_reason(_stacked([end, end], {"spots": box})))
+        assert count == 1 and words.startswith("Level 0's south-facing curved wall: along "), (radius, words)
+    # spots at the curve's middle split it in two stretches: two curved walls named, each by the way it faces
+    count, words = bare_said(_reason(_stacked([round_end, round_end], {"spots": square + [[15, -16, 0]]})))
+    assert count == 2 and words.count("curved wall: along ") == 2, words
+    assert "south-west-facing curved wall" in words and "south-east-facing curved wall" in words, words
+    # a round story (a circle of 15 ft radius, no spot near): faces by its middle piece, never an arbitrary way
+    circle = Point(0, 0).buffer(15 * FT, 32)
+    count, words = bare_said(_reason(_stacked([circle, circle], {"spots": [[0, -16, 0]]})))
+    assert count == 1 and "curved wall: along " in words, words
+    # a bump-out with 8 in sides is no curve: its run is one wall of its own, never "place one every 3 ft"
+    bump = unary_union([BOX, Polygon([(20 * FT, 0), (20 * FT + 8, 0), (20 * FT + 8, -8), (20 * FT, -8)])])
+    count, words = bare_said(_reason(placed([[0], [10]], {"spots": [[0, 31, 0]]}, outline=bump)))
+    assert "curved" not in words, words
     got = _reason(_stacked([BOX, _box(0, -12, 40, 30)], {"spots": _corners(0, 0, 40, 30)}))
     assert bare_said(got) == (3, "Level 1's west-facing wall (12 ft of its 42 ft, past the story below), at its south "
                                  "end; Level 1's east-facing wall (12 ft of its 42 ft, past the story below), at its "
                                  "south end; Level 1's south-facing wall (40 ft), at its east and west ends"), got
+    lap = Polygon([(0, -12 * FT), (40 * FT, -12 * FT), (40 * FT, 0.25), (0, 0.25)])      # overlaps by 1/4 in
+    got = _reason(_stacked([BOX, unary_union([lap, BOX])], {"spots": _corners(0, 0, 40, 30)}))
+    assert "12 ft of its 12 ft" not in got, got
     ring = BOX.difference(_box(15, 10, 25, 20))
     said = bare_said(_reason(placed([[0], [10]], {"spots": sides((0, 0, 0, 0))}, outline=ring)))
-    assert said[0] == 4 and said[1].count("courtyard wall (10 ft)") == 4 and "and" not in said[1].split(";")[-1][:5]
+    assert said[0] == 4 and said[1].count("courtyard wall (10 ft)") == 4 and "more" not in said[1]
     assert "Level 0's north-facing courtyard wall (10 ft), at its east and west ends" in said[1]
     # a notch 6 in wide, 10 ft deep, in the south wall: its west side faces east, its east side west
     notch = BOX.difference(_box(20, 0, 20.5, 10))
