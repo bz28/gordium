@@ -893,6 +893,8 @@ def span_figure(value: float, way: str) -> str:
         exact = abs(got - value) < 1e-9
         if exact or (not (crossed or whole) and (way != "near" or places > 1)):   # a figure that is both: never
             return f"{got:,.{places}f}"                    # rounded at a tenth either way (3.75 ft: "3.75", F3)
+    # within a ten-thousandth of a whole number it isn't: on its own side of it, never on it (round 2's note)
+    got = (math.floor if value < round(value) else math.ceil)(value * 10 ** 4) / 10 ** 4
     return f"{got:,.4f}"
 
 

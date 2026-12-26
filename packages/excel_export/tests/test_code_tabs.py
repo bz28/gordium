@@ -305,3 +305,18 @@ def test_a_noted_pass_under_every_reading_says_its_note_once():
                    f"Level {n} › D{n}: Two exits (BCNYS Table 1006.3.4(1)): complies" + parts.UNDER_EVERY_READING
                    + f"{n}2.0 to {n}9.0 occupants ({note})") for n in (1, 2)]
     assert C.clause_row("1006.3.4 Single exits", lines)["non_conforming"] == f"No, as noted (confirm): {note}"
+
+
+def test_a_sentence_after_a_passes_figures_is_never_cut_at_its_first_bracket():
+    """The orchestrator's round 2, F4: a change of occupancy's "this pass stands" sentence after a pass's figures
+    (existing_work.CH10_PASS) was cut at its first "(": the note lost its opening words and its brackets didn't pair.
+    The whole sentence is kept, as on main without the figures."""
+    from design_checker import existing_work
+    from rule_format import parts
+    kept = existing_work.CH10_PASS.format(way="to a higher hazard category", before="R-3", after="R-2",
+                                          sections="1020.3")
+    line = existing_work._with_kept("Level 1 › C1: Corridor capacity (BCNYS 1020.3): complies"
+                                    + parts.UNDER_EVERY_READING + "corridor occupant load 0.0 to 21.1", kept)
+    said = C.clause_row("1020.3 Corridor capacity", [_line(1, "complies", "", "", "", line)])["non_conforming"]
+    assert "A change of occupancy to a higher hazard category (Existing Building Code Table 1011.5" in said, said
+    assert said.count("(") == said.count(")"), said

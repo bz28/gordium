@@ -583,3 +583,9 @@ def test_one_figure_is_said_once_never_as_a_range():
     assert parts.span_words(door, "means_of_egress_door") == "4.05 occupants"
     width = {"measures": {"corridor_dead_end_least_width": [3.75, 3.75]}, "questions": ["dead_end_gaps_width"]}
     assert parts.span_words(width, "corridor", lambda m: "dead end least width") == "dead end least width 3.75 ft"
+
+
+def test_a_figure_within_a_ten_thousandth_of_a_whole_number_stays_on_its_own_side():
+    """The orchestrator's round 2 note: past four places, 49.99999 read "50.0000"; it reads on its own side."""
+    assert parts.span_figure(49.99999, "up") == "49.9999"
+    assert parts.span_figure(50.00001, "down") == "50.0001"
