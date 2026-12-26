@@ -76,6 +76,12 @@ internal static class SetupRun
         }
         _model = RevitMarks.Model(doc);
         _sides = RevitMarks.Sides(doc);                      // read again each time: a window added since has its rooms
+        // a window or door whose room Revit gives may not be its room (it isn't beside that room alone in its wall) is
+        // listed under no room, as the check counts it (GOD-220): read once each time the form is opened (its rooms'
+        // boundaries and its windows and doors with one room, nothing round them)
+        var unsure = InteriorReader.RoomsUnsure(
+            _model with { Interior = RevitInterior.ForBeside(doc), InternalToShared = RevitRead.InternalToShared(doc) });
+        _sides = [.. _sides.Select(s => unsure.TryGetValue(s.Id, out var why) ? s with { RoomUnsure = why.Words, MayBeIn = why.Rooms } : s)];
         var kept = Marks.Text(SetupFacts.Value(_model, Marks.StreetEdge));
         _streetWords = EdgeWords.OfMark(kept, RevitRead.LotLines(doc), RevitRead.InternalToShared(doc), doc.Application.VertexTolerance);
         // a kept edge (text Gordium wrote) no property line has any more: the form waits for a new pick, as the check would

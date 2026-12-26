@@ -120,7 +120,8 @@ public static class FlatTicks
     public static string NoName(YesNoElement e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return Where(e) is { Length: > 0 } w ? $"{Mark(e)} in {w}" : Mark(e);
+        return e.Place == SetupChecklist.UnsurePlace ? $"{Mark(e)} ({SetupChecklist.UnsurePlace})"
+            : Where(e) is { Length: > 0 } w ? $"{Mark(e)} in {w}" : Mark(e);
     }
 
     /// <summary>A row's state to a screen reader.</summary>
@@ -219,6 +220,64 @@ public static class FlatTicks
         return [.. line.NeedsOne.Where(g => line.Key == TickBoxes.ExitDoorKey ? g.Taken : draft?.RoomTick(g.Key) ?? g.Taken)];
     }
 
+    // ---- a bedroom with no escape window linked (GOD-72, Iwo; wording by the orchestrator, 2026-12-24): named at the top of
+    // the Escape openings page, with Show in model and what to check in Revit. Nothing on the page clears it: no window
+    // or door of the model is beside the room, so there is nothing to tick; it goes only once a read links one to the
+    // room (or the Sleeping rooms page says it is no bedroom). It never makes BCNYS 1031.2 pass: the checker reads the
+    // openings, not this row (packages/design_checker/tests/test_building_escape_openings.py: no window linked fails or
+    // needs review, never passes).
+
+    /// <summary>The words under each such bedroom: what to check in Revit, then run the check again (never the header
+    /// button's name: <see cref="CheckWords.RunAgain"/>).</summary>
+    public const string UnlinkedHelp = $"Gordium found no window to the outside beside this room (a window into another room can't be its escape " +
+        "opening). In Revit, check that the room's boundary " +
+        "reaches the window's wall (walls Room Bounding), that the room and the window are in the same phase, and that " +
+        $"the window's escape mark is filled in. Then {CheckWords.RunAgain}.";
+
+    /// <summary>Its help for <paramref name="g"/>: <see cref="UnlinkedHelp"/>, or, where a window or door whose room isn't
+    /// known may be its (<see cref="NeedsOne.Maybe"/>, GOD-220), words that say so (the merge of #681 and #709's review:
+    /// "found no window to the outside beside this room" was untrue then).</summary>
+    public static string UnlinkedHelpFor(NeedsOne g)
+    {
+        ArgumentNullException.ThrowIfNull(g);
+        if (g.Maybe.Count == 0)
+            return UnlinkedHelp;
+        var one = g.Maybe.Count == 1;
+        var (them, these, rooms, escape, each, the, sky) = one
+            ? ("1 window or door", "that opening", "that opening's room is", "escape opening", "that opening's", "the opening",
+               "the skylight's placement point is inside the skylight's room")
+            : ($"{g.Maybe.Count} windows or doors", "those openings", "those openings' rooms are", "escape openings", "each opening's",
+               "each opening", "each skylight's placement point is inside that skylight's room");
+        // what Gordium refuses (InteriorReader.Beside, Outlines; three wording rounds on the merge of #681 and #709): the
+        // opening's wall not Room Bounding (the room then on both sides), a wall between two rooms meeting it within its
+        // width, a room beside it whose outline isn't read; a skylight's placement point not inside its room
+        return $"Gordium found no window to the outside known to be this room's. {them} marked \"{SetupChecklist.UnsurePlace}\" in " +
+               $"the lists below may be this room's. Until {rooms} known, the check can't count {these} as this room's {escape}. " +
+               $"In Revit, check {each} room (its From Room or To Room), that {(one ? "the opening's" : each)} wall is set Room " +
+               $"Bounding (or, for a skylight, that {sky}), with no wall between two rooms meeting that wall within the opening's " +
+               $"width, that the rooms beside {the} (for a skylight, every room on its level) have outlines Gordium can read (straight edges only, none crossing, each room " +
+               $"in one piece), and that {(one ? "the opening's" : each)} escape mark is filled in. Then {CheckWords.RunAgain}.";
+    }
+
+    /// <summary>Its status word: always to review (the pane's word, never "check by hand": Ben, 2026-12-19).</summary>
+    public const string UnlinkedStatus = "To review";
+
+    /// <summary>Every bedroom the page now treats as one (<see cref="Bedrooms"/>, the architect's sleeping room ticks
+    /// over the model's) with no window or door asked of it: none in its walls as the model is read. The escape
+    /// openings only (a unit's exit door has its own page and words).</summary>
+    public static IReadOnlyList<NeedsOne> Unlinked(ChecklistLine line, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.Key == EscapeKey ? [.. Bedrooms(line, draft).Where(g => g.Members.Count == 0)] : [];
+    }
+
+    /// <summary>Its row's title: "Bedroom 2, Apt 304 (Level 3): no escape window linked" (no level known: none said).</summary>
+    public static string UnlinkedTitle(NeedsOne g)
+    {
+        ArgumentNullException.ThrowIfNull(g);
+        return g.Level is { Length: > 0 } level ? $"{g.Name} ({level}): no escape window linked" : $"{g.Name}: no escape window linked";
+    }
+
     /// <summary>Every bedroom (or unit) that would have no window (or door) Yes once <paramref name="writes"/> are made:
     /// each of its members' value then (the write's, else the model's) none Yes. One with none drawn is listed too.</summary>
     public static IReadOnlyList<NeedsOne> Without(ChecklistLine line, SetupDraft? draft, IReadOnlyList<MarkWrite> writes)
@@ -255,7 +314,7 @@ public static class FlatTicks
         // one once the checker reads the sleeping rooms, which it does only when every room's Sleeping room mark is set
         // (model_measurement interior _given: one blank and every sleeping-room rule needs review; review rounds 1 and 2)
         if (without.Count > 0)
-            said.Add(WithoutWords(line, without));
+            said.Add(WithoutWords(line, without, Maybes(line, writes)));
         var noNames = nos.Select(w => byId.TryGetValue(w.Element, out var e) ? NoName(e) : w.Label).ToList();
         var folded = noNames.Count > NamedInline;
         if (nos.Count > 0)
@@ -281,13 +340,38 @@ public static class FlatTicks
 
     /// <summary>The bedrooms (or units) left with none, named: "2 bedrooms have no escape opening ticked (…): they can't
     /// pass, and fail wherever the code requires one once every room's sleeping room answer is saved."</summary>
-    private static string WithoutWords(ChecklistLine line, IReadOnlyList<NeedsOne> without) =>
-        $"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
-        $"({string.Join("; ", without.Select(g => g.Name))}): " +
-        (line.Key == TickBoxes.ExitDoorKey
-            ? without.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
-            : $"{(without.Count == 1 ? "it" : "they")} can't pass, and {(without.Count == 1 ? "fails" : "fail")} wherever the code requires one " +
-              "once every room's sleeping room answer is saved.");
+    private static string WithoutWords(ChecklistLine line, IReadOnlyList<NeedsOne> all, IReadOnlySet<string> maybeYes)
+    {
+        // a bedroom whose only tick is a window whose room isn't known (GOD-220): the check needs review for it, never
+        // a fail, so it is said apart
+        var maybe = line.Key == TickBoxes.ExitDoorKey ? [] : all.Where(g => g.Maybe.Any(maybeYes.Contains)).ToList();
+        var without = all.Except(maybe).ToList();
+        var said = new List<string>();
+        if (without.Count > 0)
+            said.Add($"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
+                $"({string.Join("; ", without.Select(g => g.Name))}): " +
+                (line.Key == TickBoxes.ExitDoorKey
+                    ? without.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
+                    : $"{(without.Count == 1 ? "it" : "they")} can't pass, and {(without.Count == 1 ? "fails" : "fail")} wherever the code requires one " +
+                      "once every room's sleeping room answer is saved."));
+        if (maybe.Count > 0)
+            // the bedroom ticked none of its own: the window is listed under "room not known", and may be its (cold review
+            // of #709: where the rooms beside it can't be shown, it may be every bedroom's)
+            said.Add($"{maybe.Count} {Needer(line.Key, maybe.Count)} {(maybe.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} of " +
+                     $"{(maybe.Count == 1 ? "its" : "their")} own ticked, but a ticked window or door whose room isn't known may be " +
+                     $"{(maybe.Count == 1 ? "its" : "theirs")} ({string.Join("; ", maybe.Select(g => g.Name))}): " +
+                     $"{(maybe.Count == 1 ? "it needs" : "they need")} review until it is known which room each such window or door is in.");
+        return string.Join(" ", said);
+    }
+
+    /// <summary>The windows and doors whose room isn't known that will be Yes once <paramref name="writes"/> are made.</summary>
+    private static HashSet<string> Maybes(ChecklistLine line, IReadOnlyList<MarkWrite> writes)
+    {
+        var then = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
+        foreach (var w in writes)
+            then[w.Element] = w.Value.Integer == 1;
+        return [.. line.NeedsOne.SelectMany(g => g.Maybe).Where(m => then.GetValueOrDefault(m) == true)];
+    }
 
     /// <summary>The open set's key of Save and check's own confirmation (and Check zoning only's), in the form's foot.</summary>
     public const string SaveCheckConfirmKey = "setup.save_check_confirm", ZoningOnlyConfirmKey = "setup.zoning_only_confirm";
@@ -316,7 +400,7 @@ public static class FlatTicks
             if (without.Count == 0)
                 continue;
             var byId = line.YesNo.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-            said.Add($"{RoomsMarks.PlainName(line)}: {WithoutWords(line, without)}");
+            said.Add($"{RoomsMarks.PlainName(line)}: {WithoutWords(line, without, Maybes(line, writes))}");
             // past NamedInline, the first named and the rest counted: the question never buried (review round 7); the page
             // itself lists each, ticked or not
             var named = writes.Where(w => w.Value.Integer == 0)              // in the page's order: the first rows (round 8)

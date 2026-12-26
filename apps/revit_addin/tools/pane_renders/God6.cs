@@ -88,6 +88,29 @@ internal static class God6Data
         };
     }
 
+    /// <summary>The four flats with a second bedroom in apartment 103 that Revit links no window or door to (GOD-72: its
+    /// window in another phase, or its boundary short of the window's wall).</summary>
+    internal static (RevitModel Model, List<OpeningSides> Sides) FlatsModelUnlinked()
+    {
+        var (model, sides) = FlatsModel();
+        var bedroom = model.Marked.Single(e => e.UniqueId == "103-1") with { UniqueId = "103-3", Name = "Bedroom 2", Number = "103-3" };
+        return (model with { Marked = [.. model.Marked, bedroom] }, sides);
+    }
+
+    /// <summary><see cref="FlatsModelUnlinked"/>, with a window beside Bedroom 2 of Apartment 103 whose room isn't known
+    /// (GOD-220: Revit gives it Bedroom 2, but a partition meets its wall within its width, so it may be the living room's):
+    /// the bedroom is still named with no escape window linked, and its words say the window may be its.</summary>
+    internal static (RevitModel Model, List<OpeningSides> Sides) FlatsModelUnlinkedUnsure()
+    {
+        var (model, sides) = FlatsModelUnlinked();
+        var window = model.Marked.Single(e => e.UniqueId == "wn01") with { UniqueId = "wn10", Number = "WN10" };
+        return (model with { Marked = [.. model.Marked, window] },
+                [.. sides, new("wn10", "103-3", null, "l1", "Level 1", 0)
+                {
+                    RoomUnsure = "Bedroom 2 or Living, Apt 103", MayBeIn = ["103-3", "103-2"],
+                }]);
+    }
+
     /// <summary>A small apartment building as the step 3 redesign draws it (Ben, 2026-12-19): four apartments numbered as
     /// drawn sets number them ("101-1": apartment 101's room 1), each bedroom with its windows. Apartment 101's windows
     /// blank (Gordium picks the largest that opens); 102's marked in the model; 103's bedroom has only a fixed window

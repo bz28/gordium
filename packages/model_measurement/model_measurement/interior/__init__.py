@@ -97,7 +97,8 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
         if key == "rooms" and off_plan(item):
             continue                       # a Room the host says isn't on the plan: whether it sleeps may be unsaid
         if key == "openings" and item.get("room") is not None and (said := [w for k, w in (("between_rooms", "it is between two rooms"),
-                                                                             ("room_unsure", "its room isn't known"))
+                                                                             ("room_unsure", "its room isn't known"),
+                                                                             ("room_candidates", "the rooms it may be in"))
                                                          if item.get(k) is not None]):
             # counted as its room's, it would be an escape opening that may be another's: the list unread (GOD-202)
             problems.append(Stop("room_and_unsure", what=f"opening {name_of(item)}", said=" and ".join(said)).reason)
@@ -491,6 +492,31 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
     from model_measurement.interior import enclosed
     together = {s["id"]: enclosed.part_id(lv) for lv, here in enclosed.by_level(spaces or [], description).items()
                 if len(here) >= enclosed.TOGETHER for s in here}
+    from rule_format.parts import MAY_BE_WITHIN
+    asleep = {p["id"] for p in parts.get("sleeping_room") or [] if isinstance(p, dict) and isinstance(p.get("id"), str)}
+
+    def beside(o):
+        """The sleeping-room parts an opening whose room isn't known may be within: its `room_candidates`, every room
+        the host found beside it in its wall (GOD-220), each a room given once, a sleeping room's part id (a story's
+        one part where it is one of a story's together), a room said not to sleep left out. None (it may be any
+        sleeping room's) where they aren't given, can't be read, or name a room not given once or a sleeping room
+        with no part of its own: never a narrowing on a guess."""
+        given = o.get("room_candidates")
+        if rooms is None or not isinstance(given, list) or not given:
+            return None
+        ids = []
+        for c in given:
+            same = same_id(c)
+            if len(same) != 1 or not isinstance(same[0], dict):
+                return None
+            if same[0].get("sleeping") is False:
+                continue                                  # said not to be a sleeping room: never its escape opening
+            pid = together.get(c, c)
+            if pid not in asleep:
+                return None
+            ids.append(pid)
+        return sorted(set(ids))
+
     # a blank escape or exit mark the law makes moot is set aside, never asked (moot.py; the labelling decision)
     # each set aside in `set_aside` ({kind, id, name, why}), never in `not_checked` (which the check shows as an
     # element marked an escape opening yet not checked, to review: review round 1); one record per kind, so
@@ -519,6 +545,8 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING,
                 part["confirm"] = {m: words for m, words in measured[3].items() if m in part["measures"]}
             if isinstance(o.get("room_unsure"), str) and o["room_unsure"].strip():
                 part["more"]["room_unsure"] = o["room_unsure"]      # the host's words naming the rooms (GOD-202)
+                if (near := beside(o)) is not None:
+                    part[MAY_BE_WITHIN] = {"kind": "sleeping_room", "ids": near}
             parts["emergency_escape_opening"].append(part)
 
     stairs = _given(description, "stair", problems)

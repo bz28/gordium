@@ -883,6 +883,9 @@ internal sealed class RoomsStep : ISetupStep
                 b.Tag = BedroomsTag;
                 inside.Children.Add(b);
             }
+            // each bedroom with no window or door in its walls, named at the top (GOD-72): nothing to tick, so to review
+            foreach (var g in FlatTicks.Unlinked(l, _draft))
+                inside.Children.Add(UnlinkedRow(g));
             foreach (var (name, all) in FlatTicks.Lists(rows))
                 inside.Children.Add(Drop(l, name, all));
         }
@@ -898,6 +901,51 @@ internal sealed class RoomsStep : ISetupStep
         rule.Tag = SaveRuleTag;
         inside.Children.Add(rule);
         return inside;
+    }
+
+    /// <summary>A bedroom with no escape window linked (GOD-72), its parts' tags.</summary>
+    internal const string UnlinkedTag = "setup.flat_unlinked";
+    internal const string UnlinkedTitleTag = "setup.flat_unlinked_title";
+    internal const string UnlinkedStatusTag = "setup.flat_unlinked_status";
+    internal const string UnlinkedHelpTag = "setup.flat_unlinked_help";
+    internal const string UnlinkedShowTag = "setup.flat_unlinked_show";
+
+    /// <summary>A bedroom with no window or door linked to it (GOD-72): its title ("Bedroom 2, Apt 304 (Level 3): no escape
+    /// window linked") with "To review" beside it in the review colour, the words saying what to check in Revit, and
+    /// Show in model, which opens its level's plan, then selects and zooms to the room (as a row's click: SetupFlow.Zoom).
+    /// No tick and no button here clears it: it goes only once a read links a window or door to the room.</summary>
+    private C.Border UnlinkedRow(NeedsOne g)
+    {
+        var inside = new C.StackPanel();
+        var head = new C.DockPanel { LastChildFill = true };
+        var status = Ink(Words(FlatTicks.UnlinkedStatus, Caption), PanelTokens.StatusReview);
+        status.Tag = UnlinkedStatusTag;
+        status.VerticalAlignment = W.VerticalAlignment.Top;
+        status.Margin = new W.Thickness(8, 1, 0, 0);
+        C.DockPanel.SetDock(status, C.Dock.Right);
+        head.Children.Add(status);
+        var title = Words(FlatTicks.UnlinkedTitle(g), Body, semibold: true, wrap: true);
+        title.Tag = UnlinkedTitleTag;
+        head.Children.Add(title);
+        inside.Children.Add(head);
+        var help = Muted(FlatTicks.UnlinkedHelpFor(g), top: 4, wrap: true);
+        help.Tag = UnlinkedHelpTag;
+        inside.Children.Add(help);
+        var show = Button(ShowInModel, primary: false, $"Opens {g.Name}'s level plan and selects it in Revit");
+        show.Tag = UnlinkedShowTag;
+        show.HorizontalAlignment = W.HorizontalAlignment.Left;
+        show.Margin = new W.Thickness(0, 6, 0, 0);
+        W.Automation.AutomationProperties.SetName(show, $"{ShowInModel}: {g.Name}");
+        show.Click += (_, _) => _do.Zoom([g.Key]);
+        inside.Children.Add(show);
+        var card = new C.Border
+        {
+            Child = inside, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 8),
+            Margin = new W.Thickness(0, 8, 0, 0), Tag = UnlinkedTag,
+        };
+        card.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+        card.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        return card;
     }
 
     /// <summary>One of the Escape openings page's drop-down tick lists (the design pass, screen 4: "styled like Groups"):

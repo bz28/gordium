@@ -231,7 +231,8 @@ public static class InteriorReader
             var marked = MarkReading.InDesign(model).ToDictionary(e => e.UniqueId, StringComparer.Ordinal);
             // the ground outside each window, only where a ground is drawn in the design checked (GroundReader)
             var ground = GroundReader.Of(model) is { } grounds ? (grounds, UnknownSpaceList(model)) : ((GroundReader.Grounds, List<(EnclosedArea, string, List<P2>?)>)?)null;
-            var outlines = Outlines(model);           // every room on the plan, its floor read or not (Beside)
+            // every placed room on the plan, its floor read or not (Beside; MayBeRooms only where none is unread)
+            var outlines = Outlines(model);
             foreach (var o in MarkReading.Openings(model))
                 openings.Add(ReadOpening(model, records, marked[o.Id], o, notes, evidence, plans, ground,
                                          room => marked.TryGetValue(room, out var m) ? RoomName(m) : room, outlines));
@@ -2016,6 +2017,7 @@ public static class InteriorReader
             return false;
         int? side = null;
         var beside = new List<string>();
+        var seen = false;                        // Revit's room found beside it somewhere along it
         var ok = true;
         foreach (var a in new[] { lo + inset, (lo + hi) / 2, hi - inset })
         {
@@ -2029,7 +2031,12 @@ public static class InteriorReader
                     if (!OnLevel(r) || !In(r, q))
                         continue;
                     if (id == room)
+                    {
                         mineAt.Add(s);
+                        if (!seen)
+                            beside.Add(id);
+                        seen = true;
+                    }
                     else if (!beside.Contains(id))
                         beside.Add(id);
                 }
@@ -2038,13 +2045,138 @@ public static class InteriorReader
                 ok = false;
             side ??= mineAt.Count == 1 ? mineAt[0] : null;
         }
-        if (ok && beside.Count == 0)
+        var others = beside.Where(b => b != room).ToList();
+        if (ok && others.Count == 0)
             return true;
-        var others = string.Join(" and ", beside.Select(roomName));
-        unsure = beside.Count > 0
-            ? $"Revit puts it in {named}, but it stands beside {others} in its wall{(ok ? "" : $", not {named} along all of it")}: which room it is the escape opening of isn't known"
+        // the rooms in the order met along its wall: neither leaned towards where Revit's is among them (GOD-220: a
+        // partition meeting the wall within its width puts it beside both), Revit's pick said apart
+        unsure = others.Count > 0 && seen
+            ? $"it stands beside {string.Join(" and ", beside.Select(roomName))} in its wall (Revit puts it in {named}): which room it is the escape opening of isn't known"
+            : others.Count > 0
+            ? $"Revit puts it in {named}, but it stands beside {string.Join(" and ", others.Select(roomName))} in its wall: which room it is the escape opening of isn't known"
             : $"Revit puts it in {named}, but {named} isn't found on one side of its wall, the same side, at its middle and near each end (it is on neither side somewhere, or on both): which room it is the escape opening of isn't known";
         return false;
+    }
+
+    /// <summary>The area a room's outline (its <paramref name="outer"/> loop) shares with a convex quadrilateral
+    /// <paramref name="box"/> (sq ft): the loop clipped to it, edge by edge (Sutherland and Hodgman, whose result for a
+    /// concave loop may hold edges run there and back, which add no area).</summary>
+    internal static double Shared(IReadOnlyList<P2> outer, IReadOnlyList<P2> box)
+    {
+        var got = outer.ToList();
+        var turn = Math.Sign(Cross(box[0], box[1], box[2]));
+        for (var i = 0; i < box.Count && got.Count > 0; i++)
+        {
+            var (a, b) = (box[i], box[(i + 1) % box.Count]);
+            bool Inside(P2 q) => turn * Cross(a, b, q) >= 0;
+            var next = new List<P2>();
+            for (var j = 0; j < got.Count; j++)
+            {
+                var (c, d) = (got[j], got[(j + 1) % got.Count]);
+                if (Inside(c))
+                    next.Add(c);
+                if (Inside(c) != Inside(d))
+                {
+                    var (u, v) = (Cross(a, b, c), Cross(a, b, d));
+                    var t = u / (u - v);
+                    next.Add(new P2(c.X + t * (d.X - c.X), c.Y + t * (d.Y - c.Y)));
+                }
+            }
+            got = next;
+        }
+        var area = 0.0;
+        for (var j = 0; j < got.Count; j++)
+            area += got[j].X * got[(j + 1) % got.Count].Y - got[(j + 1) % got.Count].X * got[j].Y;
+        return Math.Abs(area) / 2;
+    }
+
+    private static double Cross(P2 a, P2 b, P2 q) => (b.X - a.X) * (q.Y - a.Y) - (b.Y - a.Y) * (q.X - a.X);
+
+    /// <summary>How far past each face of its wall a room counts as one an unsure opening may be in (ft): far past the
+    /// inch the coverage is proven over, so a room held off the wall's face by a lining wall or furring joined to it (a
+    /// few inches) is never left out (GOD-220 review round 1: two bedrooms 3 in off the face, the porch side roomed,
+    /// were dropped and failed 1031.2 where they need review). A room met that the opening isn't in only adds a needs
+    /// review, never a pass; a room left out could fail wrongly, so the reach errs wide.</summary>
+    internal const double MayBeReach = 2.0;
+
+    /// <summary>How much of an opening's width (ft) may have no room in the inch past its face, all told, and its rooms
+    /// still be shown to be all of them: the minimum net clear width of an escape opening, 20 in (BCNYS 1031.3.2;
+    /// RCNYS 2025 R319.2.2). A space with less of the opening before it than that can't have it as its escape opening, so
+    /// it needs no doubt from it; a partition meeting the opening mid-width (its own footprint, a few inches, no
+    /// room's: Revit bounds rooms at its finish faces) is such a gap (GOD-220 cold review: a 4.5 in partition left
+    /// the doubt on every bedroom).</summary>
+    internal const double UnroomedFrontage = 20.0 / 12;
+
+    /// <summary>A room of another level reaches an opening in height only past this (ft, 1/8 in): one whose floor is the
+    /// opening's head, or whose top its sill, never does.</summary>
+    internal const double HeightOverlap = 1.0 / 96;
+
+    /// <summary>Less than this (sq ft, about 1/7 sq in) shared with a strip beside an opening is no room met there.</summary>
+    internal const double MetArea = 1e-3;
+
+    /// <summary>A strip beside an opening left unroomed by less than this (sq ft, about 1/70 sq in): float error, no gap.</summary>
+    internal const double GapArea = 1e-4;
+
+    /// <summary>Every room an opening whose room isn't known may be the escape opening of, where that can be shown
+    /// (GOD-220), else null (then any sleeping room may be its, as before: never a narrowing on a guess). An opening
+    /// opens from a room its wall bounds, so its room is one whose outline meets its wall beside it: every room whose
+    /// outline shares area with the strip from the wall's middle out to 2 ft past either face (MayBeReach),
+    /// along its whole rough opening, on its own level (Revit's room's), or on another whose room reaches it in height (a
+    /// two-story room is never left out; a bedroom on the story above never is one: the live eval of 2026-12-25, WN09
+    /// naming 204-1 to 304-2). Shown only where nothing beside it can be a room left unread: the opening is in a wall, where it
+    /// stands in it is read, every room of the model is read on the plan (none unplaced, not enclosed, redundant or
+    /// with nothing read), no model is linked in (its rooms aren't read), and on one side the inch past the face is
+    /// rooms all along it (Revit's rooms on its level, which never overlap, sharing all of it): an unroomed area there
+    /// may be where it opens from. Room outlines are read at the walls' finish faces whatever the model's own
+    /// boundary setting (RevitInterior: SpatialElementBoundaryLocation.Finish), the strip reaching the wall's middle
+    /// so a room read to its centre or core still meets it.</summary>
+    internal static List<string>? MayBeRooms(RevitModel model, OpeningRecord rec, string room, string what,
+                                             RoomOutlines? outlines)
+    {
+        if (!rec.HostIsWall || outlines is not { Unread.Count: 0 } || model.Interior is not { } records || records.Links.Count > 0
+            || MarkReading.InDesign(model).Any(e => MarkReading.KindOf(e) == MarkedKind.Room && e.Placement is not RoomPlacement.Placed)
+            || !outlines.Read.TryGetValue(room, out var mine) || LevelOf(mine) is not { } level
+            || outlines.Read.Values.Any(r => LevelOf(r) is null))
+            return null;
+        if (RouteReader.Place(model, rec, out _, what: what, whereOnly: true) is not { } p
+            || !double.IsFinite(p.Lo) || !double.IsFinite(p.Hi) || p.Hi - p.Lo <= 0 || !(p.Thickness > 0))
+            return null;
+        static string? LevelOf(Outline r) => r.Record.LevelId ?? r.Record.Level;
+        var plans = outlines.Read;
+        var uc = p.Centre.X * p.Along.X + p.Centre.Y * p.Along.Y;
+        P2 At(double a, double n) => new(p.Centre.X + (a - uc) * p.Along.X + n * p.Normal.X,
+                                         p.Centre.Y + (a - uc) * p.Along.Y + n * p.Normal.Y);
+        List<P2> Box(double n0, double n1) => [At(p.Lo, n0), At(p.Hi, n0), At(p.Hi, n1), At(p.Lo, n1)];
+        var face = p.Thickness / 2;
+        // the opening's height (its wall opening, else its own geometry) and each room's (its floor up its unbounded
+        // height): a room of another level counts only where they overlap, read; on its own level always
+        var zs = (rec.WallOpening is { Count: > 0 } w ? w : rec.Placed ?? []).Select(q => q.Z).Where(double.IsFinite).ToList();
+        bool Reaches(Outline r)
+        {
+            if (LevelOf(r) == level)
+                return true;
+            var c = r.Record;
+            if (zs.Count == 0 || c.LevelElevation is not { } e || c.UnboundedHeight is not { } h || !double.IsFinite(e) || !(h > 0))
+                return false;
+            var floor = e + (c.BaseOffset ?? 0);
+            return floor < zs.Max() - HeightOverlap && floor + h > zs.Min() + HeightOverlap;
+        }
+        var met = new List<string>();
+        var covered = false;
+        foreach (var s in new[] { 1, -1 })
+        {
+            var half = Box(0, s * (face + MayBeReach));
+            met.AddRange(plans.Where(kv => !met.Contains(kv.Key) && Reaches(kv.Value) && Shared(kv.Value.Outer, half) > MetArea).Select(kv => kv.Key));
+            var past = Box(s * face, s * (face + GroundReader.Adjoin));
+            var roomed = plans.Values.Where(r => LevelOf(r) == level)
+                              .Sum(r => Shared(r.Outer, past) - r.Holes.Sum(h => Shared(h, past)));
+            covered |= roomed >= (Math.Max(0, p.Hi - p.Lo - UnroomedFrontage)) * GroundReader.Adjoin - GapArea;
+        }
+        // Revit's own room always among them (review: a lining wall more than an inch thick holding it off the strip
+        // left it out, and a bedroom with no other window failed 1031.2 where it needs review)
+        if (covered && !met.Contains(room))
+            met.Insert(0, room);
+        return covered ? met : null;
     }
 
     /// <summary>A room's outline on the plan, at its walls' finish faces in shared coordinates (its largest loop, the
@@ -2089,6 +2221,33 @@ public static class InteriorReader
         return new(read, unread);
     }
 
+    /// <summary>Each window or door whose one room Revit gives (its From or To Room) isn't shown to be the room beside it
+    /// in its wall (<see cref="Beside"/>), with the words why and the rooms it may be in (<see cref="MayBeRooms"/>, its
+    /// <c>room_candidates</c>; null: any): the opening the check counts as no room's (its <c>room_unsure</c>), so Setup's
+    /// tick list doesn't credit it to that room (GOD-220). Read from the openings' and
+    /// rooms' records alone (<see cref="InteriorRecords.Openings"/>, the rooms' boundaries): the same rule the check runs.</summary>
+    public static Dictionary<string, (string Words, IReadOnlyList<string>? Rooms)> RoomsUnsure(RevitModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var got = new Dictionary<string, (string Words, IReadOnlyList<string>? Rooms)>(StringComparer.Ordinal);
+        if (model.Interior is not { } records)
+            return got;
+        var marked = MarkReading.InDesign(model).ToDictionary(e => e.UniqueId, StringComparer.Ordinal);
+        var byId = records.Openings.GroupBy(r => r.UniqueId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        RoomOutlines? outlines = null;
+        foreach (var o in MarkReading.Openings(model))
+        {
+            if (!byId.TryGetValue(o.Id, out var rec) || (rec.FromRoom ?? rec.ToRoom) is not { } room
+                || (rec.FromRoom is not null && rec.ToRoom is not null && rec.FromRoom != rec.ToRoom))
+                continue;                                  // no room, or two: never credited to one (ReadOpening)
+            outlines ??= Outlines(model);
+            var what = o.Kind == MarkedKind.Door ? "door" : "window";
+            if (!Beside(model, rec, room, what, outlines, r => marked.TryGetValue(r, out var m) ? RoomName(m) : r, out var unsure))
+                got[o.Id] = (unsure!, MayBeRooms(model, rec, room, what, outlines));
+        }
+        return got;
+    }
+
     private static JsonObject ReadOpening(RevitModel model, InteriorRecords records, MarkedElement e, OpeningMarks o,
                                           List<InteriorNote> notes, JsonObject evidence, Dictionary<string, RoomPlan> plans,
                                           (GroundReader.Grounds Set, List<(EnclosedArea Area, string Id, List<P2>? Outline)> Unknown)? ground,
@@ -2119,6 +2278,10 @@ public static class InteriorReader
             // a bedroom with no window of its own passed 1031.2 on the closet's)
             Out("room", unsure!);
             opening["room_unsure"] = unsure;
+            // the rooms it stands beside, every one, where that is shown: only theirs is its doubt (GOD-220)
+            if (MayBeRooms(model, rec, (rec.FromRoom ?? rec.ToRoom)!, o.Kind == MarkedKind.Door ? "door" : "window",
+                           outlines) is { } near)
+                opening["room_candidates"] = new JsonArray(near.Select(r => (JsonNode?)r).ToArray());
         }
         if (o.Escape is { } escape)
             opening["escape"] = escape;

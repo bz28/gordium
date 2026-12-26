@@ -1707,7 +1707,29 @@ internal static class RevitInterior
 
     // ---- a room -------------------------------------------------------------------------------------------------
 
-    private static RoomRecord RoomOf(Document doc, Room room)
+    /// <summary>What Setup needs to say which room each window or door is beside (InteriorReader.RoomsUnsure, the same
+    /// rule the check runs: GOD-220): every room's boundary (no floor walked, nothing round it read) and every window and
+    /// door with one room Revit gives it (its sides in its wall, where it stands, its size; nothing outside it read).</summary>
+    internal static InteriorRecords ForBeside(Document doc)
+    {
+        var phase = RevitPhases.CheckedPhase(doc);
+        var rooms = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType()
+            .OfType<Room>().Select(r => BoundaryOf(doc, r).Record).ToList();
+        var openings = new List<OpeningRecord>();
+        foreach (var fi in new[] { BuiltInCategory.OST_Windows, BuiltInCategory.OST_Doors }
+                     .SelectMany(c => new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().OfType<FamilyInstance>()))
+        {
+            var (from, to) = phase is null ? (null, null) : (fi.get_FromRoom(phase)?.UniqueId, fi.get_ToRoom(phase)?.UniqueId);
+            if ((from ?? to) is null || (from is not null && to is not null && from != to))
+                continue;                                  // no room, or two: never credited to one
+            openings.Add(OpeningOf(doc, fi, phase, anyGround: false));
+        }
+        return new InteriorRecords { Rooms = rooms, Openings = openings, Links = Links(doc) };
+    }
+
+    /// <summary>A room's record with its boundary and level only (<see cref="RoomOf"/> before its floor is walked), and
+    /// Revit's own loops it was read from.</summary>
+    private static (RoomRecord Record, IList<IList<BoundarySegment>>? Loops) BoundaryOf(Document doc, Room room)
     {
         var level = room.Level;
         IList<IList<BoundarySegment>>? loops = null;
@@ -1732,7 +1754,7 @@ internal static class RevitInterior
         }).ToList()).ToList();
         double? elevation = level?.ProjectElevation;
         double? offset = room.Location is null ? null : room.BaseOffset;
-        var record = new RoomRecord
+        return (new RoomRecord
         {
             UniqueId = room.UniqueId,
             Level = level?.Name,
@@ -1744,8 +1766,15 @@ internal static class RevitInterior
             Phase = room.get_Parameter(BuiltInParameter.ROOM_PHASE_ID)?.AsElementId() is { } ph && ph != ElementId.InvalidElementId
                 ? doc.GetElement(ph)?.UniqueId : null,
             Option = room.DesignOption?.UniqueId,
-        };
-        if (boundary is not { Count: > 0 } || elevation is null || offset is null || loops is null)
+        }, loops);
+    }
+
+    private static RoomRecord RoomOf(Document doc, Room room)
+    {
+        var (record, loops) = BoundaryOf(doc, room);
+        var level = room.Level;
+        var (elevation, offset) = (record.LevelElevation, record.BaseOffset);
+        if (record.Boundary is not { Count: > 0 } || elevation is null || offset is null || loops is null)
             return record;
         var floor = elevation.Value + offset.Value;
         // every loop's extent (Revit doesn't promise the outer loop first: a room round a column has two)

@@ -559,6 +559,28 @@ public sealed class InteriorTests
         Assert.Equal(said, Note(moved, "w1", "room"));
     }
 
+    /// <summary>#681 round 5: a window or door Revit puts between two Rooms (a bedroom's door onto a balcony drawn as a
+    /// Room) is sent between them, never as either one's: BCNYS 1031.2's opening must open "into a public way or to a
+    /// yard or court that opens to a public way, or to an egress balcony that leads to a public way", which a balcony
+    /// drawn as a Room isn't read to be, so the checker credits it to no room and every sleeping room's 1031.2 needs
+    /// review (design_checker test_a_bedroom_s_opening_onto_a_balcony_drawn_as_a_room_never_passes_1031_2). The Setup
+    /// page lists it under the bedroom (Served) only to be ticked; that never makes it the bedroom's here.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_opening_between_two_rooms_is_sent_between_them_never_as_either_rooms(bool bedroomFrom)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        var (bed, other) = (FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2"));
+        house.Openings[w] = house.Openings[w] with { FromRoom = bedroomFrom ? bed : other, ToRoom = bedroomFrom ? other : bed };
+        var read = InteriorReader.Read(house.Model());
+        var o = Opening(read, "w1")!;
+        Assert.Null(o["room"]);
+        Assert.Equal(bedroomFrom ? [bed, other] : [other, bed], o["between_rooms"]!.AsArray().Select(x => x!.GetValue<string>()));
+        Assert.StartsWith("it is between two rooms", Note(read, "w1", "room"));
+    }
+
     /// <summary>GOD-202 follow-up: a room whose floor isn't walked (a partition set not to bound rooms stands in it) is
     /// still on the plan, so the rooms beside a window are read from every room's outline, never only those whose floor
     /// is read: Revit putting Bedroom 1's window in Bedroom 2 (a moved calculation point), Bedroom 2's floor unread,
@@ -776,8 +798,253 @@ public sealed class InteriorTests
         var read = InteriorReader.Read(house.Model());
         Assert.Null(Opening(read, "w1")!["room"]);
         var said = Opening(read, "w1")!["room_unsure"]!.GetValue<string>();
-        Assert.Contains("Revit puts it in Bedroom 1", said);
-        Assert.Contains("beside Bedroom 2", said);
+        // GOD-220: both rooms named alike, in their order along the wall, Revit's pick said apart
+        Assert.StartsWith("it stands beside Bedroom 1 (1) and Bedroom 2 (2) in its wall (Revit puts it in Bedroom 1 (1))", said);
+        // and the rooms it may be the escape opening of: those two, every one, never another bedroom
+        var near = Opening(read, "w1")!["room_candidates"]!.AsArray().Select(n => n!.GetValue<string>()).ToHashSet();
+        Assert.Equal(new HashSet<string> { FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2") }, near);
+    }
+
+    /// <summary>GOD-220 (Setup): the openings Setup lists under no room are exactly the ones the check sends as no
+    /// room's (<c>room_unsure</c>), with the same words: as drawn (Window 1 its bedroom's) and with Window 1 moved to
+    /// the partition.</summary>
+    [Fact]
+    public void Setup_is_told_the_windows_whose_room_isnt_known_with_the_checks_words()
+    {
+        static Dictionary<string, string> Sent(RevitModel model) =>
+            InteriorReader.Read(model).Interior["openings"]!.AsArray().Select(x => x!.AsObject())
+                .Where(x => x["room_unsure"] is not null)
+                .ToDictionary(x => x["id"]!.GetValue<string>(), x => x["room_unsure"]!.GetValue<string>());
+        static Dictionary<string, string> Told(RevitModel model) => InteriorReader.RoomsUnsure(model).ToDictionary(kv => kv.Key, kv => kv.Value.Words);
+        var drawn = FakeHouse.Draw("1_ranch_compliant").Model();
+        Assert.Equal(Sent(drawn), Told(drawn));
+        Assert.DoesNotContain(FakeHouse.Uid("w1"), Told(drawn).Keys);
+        var moved = PartitionMidWidth().Model();
+        Assert.Equal(Sent(moved), Told(moved));
+        // and the rooms it may be in, the check's own room_candidates
+        var candidates = Opening(InteriorReader.Read(moved), "w1")!["room_candidates"]!.AsArray().Select(x => x!.GetValue<string>()).ToHashSet();
+        Assert.Equal(candidates, InteriorReader.RoomsUnsure(moved)[FakeHouse.Uid("w1")].Rooms!.ToHashSet());
+    }
+
+    /// <summary>GOD-220 review: Revit's own room is always among the rooms an unsure window may be in, even where its
+    /// outline stops short of the strip beside the wall, past the 2 ft any room is reached by: never left out, so its
+    /// bedroom needs review rather than failing on the window it may have. A read sunroom outside covers the outer face.</summary>
+    [Fact]
+    public void Revits_own_room_is_always_one_an_unsure_window_may_be_in()
+    {
+        var house = PartitionMidWidth();
+        var f = house.Fake;
+        BoundarySegmentRecord Seg(double ax, double ay, double bx, double by) => new(f.Place(ax, ay, 0), f.Place(bx, by, 0), true, "porch-wall");
+        var uid = FakeHouse.Uid("porch");
+        house.Marked.Add(new MarkedElement
+        {
+            UniqueId = uid, BuiltInCategory = Marks.Rooms, Name = "Sunroom", Number = "9",
+            PhaseCreated = FakeHouse.LastPhase, Placement = RoomPlacement.Placed,
+        });
+        house.Rooms.Add(new RoomRecord
+        {
+            UniqueId = uid, Level = "Level 0", LevelElevation = f.Place(0, 0, 0).Z, BaseOffset = 0,
+            Boundary = [[Seg(3, -6, 20, -6), Seg(20, -6, 20, -0.5), Seg(20, -0.5, 3, -0.5), Seg(3, -0.5, 3, -6)]],
+            Inside = [], Under = [], Over = [],
+        });
+        var model = house.Model();
+        var outlines = InteriorReader.Outlines(model);
+        var bed1 = FakeHouse.Uid("bed1");
+        // Bedroom 1's outline held 3 ft off the wall (past MayBeReach): its points nearest the window's wall moved in
+        var o = outlines.Read[bed1];
+        var low = o.Outer.Min(q => q.Y);
+        outlines.Read[bed1] = o with { Outer = [.. o.Outer.Select(q => Math.Abs(q.Y - low) < 1e-6 ? new P2(q.X, q.Y + 3) : q)] };
+        var rec = model.Interior!.Openings.Single(r => r.UniqueId == FakeHouse.Uid("w1"));
+        var near = InteriorReader.MayBeRooms(model, rec, bed1, "window", outlines);
+        Assert.NotNull(near);
+        Assert.Contains(uid, near!);                       // the strip met the sunroom: the shift was on the window's wall
+        Assert.Contains(bed1, near!);
+    }
+
+    /// <summary>GOD-220 review round 1: both bedrooms held 3 in off the wall's face (a lining wall joined to it), two
+    /// porches outside covering the outer face, Revit's room a porch: both bedrooms are still rooms the window may be
+    /// in (never dropped, so neither fails 1031.2 where it needs review).</summary>
+    [Fact]
+    public void Rooms_held_off_the_wall_by_a_lining_are_still_ones_an_unsure_window_may_be_in()
+    {
+        var house = PartitionMidWidth();
+        var f = house.Fake;
+        BoundarySegmentRecord Seg(double ax, double ay, double bx, double by) => new(f.Place(ax, ay, 0), f.Place(bx, by, 0), true, "porch-wall");
+        void Porch(string key, double x0, double x1)
+        {
+            var uid = FakeHouse.Uid(key);
+            house.Marked.Add(new MarkedElement { UniqueId = uid, BuiltInCategory = Marks.Rooms, Name = "Porch " + key, Number = key,
+                PhaseCreated = FakeHouse.LastPhase, Placement = RoomPlacement.Placed });
+            house.Rooms.Add(new RoomRecord { UniqueId = uid, Level = "Level 0", LevelElevation = f.Place(0, 0, 0).Z, BaseOffset = 0,
+                Boundary = [[Seg(x0, -6, x1, -6), Seg(x1, -6, x1, -0.5), Seg(x1, -0.5, x0, -0.5), Seg(x0, -0.5, x0, -6)]],
+                Inside = [], Under = [], Over = [] });
+        }
+        Porch("p1", 3, 12);
+        Porch("p2", 12, 20);
+        var model = house.Model();
+        var outlines = InteriorReader.Outlines(model);
+        foreach (var b in new[] { FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2") })
+        {
+            var o = outlines.Read[b];
+            var low = o.Outer.Min(q => q.Y);
+            outlines.Read[b] = o with { Outer = [.. o.Outer.Select(q => Math.Abs(q.Y - low) < 1e-6 ? new P2(q.X, q.Y + 0.25) : q)] };
+        }
+        var rec = model.Interior!.Openings.Single(r => r.UniqueId == FakeHouse.Uid("w1"));
+        var near = InteriorReader.MayBeRooms(model, rec, FakeHouse.Uid("p1"), "window", outlines);
+        Assert.NotNull(near);
+        Assert.Contains(FakeHouse.Uid("bed1"), near!);
+        Assert.Contains(FakeHouse.Uid("bed2"), near!);
+    }
+
+    /// <summary>GOD-220 cold review: a partition with its own thickness meeting the window (Revit bounds the rooms at its
+    /// finish faces, so its footprint is no room's) still sends the two rooms; an unroomed stretch of the window's width
+    /// wider than an escape opening's least width (20 in) sends none.</summary>
+    [Theory]
+    [InlineData(4.5, true)]
+    [InlineData(19.0, true)]
+    [InlineData(22.0, false)]
+    public void A_partition_with_thickness_still_names_both_rooms_a_wide_unroomed_stretch_none(double inches, bool named)
+    {
+        var model = PartitionMidWidth().Model();
+        var outlines = InteriorReader.Outlines(model);
+        var (bed1, bed2) = (FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2"));
+        // the shared edge at x 12 ft pulled back half the gap on each side
+        var half = inches / 24;
+        InteriorReader.RoomOutlines Pulled(InteriorReader.RoomOutlines r)
+        {
+            foreach (var (id, dx) in new[] { (bed1, -half), (bed2, half) })
+            {
+                var o = r.Read[id];
+                var edge = id == bed1 ? o.Outer.Max(q => q.X) : o.Outer.Min(q => q.X);
+                r.Read[id] = o with { Outer = [.. o.Outer.Select(q => Math.Abs(q.X - edge) < 1e-6 ? new P2(q.X + dx, q.Y) : q)] };
+            }
+            return r;
+        }
+        var rec = model.Interior!.Openings.Single(r => r.UniqueId == FakeHouse.Uid("w1"));
+        var near = InteriorReader.MayBeRooms(model, rec, bed1, "window", Pulled(outlines));
+        if (!named)
+        {
+            Assert.Null(near);
+            return;
+        }
+        Assert.NotNull(near);
+        Assert.Equal(new HashSet<string> { bed1, bed2 }, near!.ToHashSet());
+    }
+
+    /// <summary>Window 1 (26 in rough) moved 6 ft along its wall, a partition (Bedroom 1 | Bedroom 2, x 12) meeting it
+    /// mid-width; <paramref name="further"/> ft more puts that much more of it before Bedroom 2.</summary>
+    private static FakeHouse PartitionMidWidth(double further = 0)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        Xyz Moved(Xyz p) => p with { X = p.X + 6 + further };
+        var o = house.Openings[w];
+        house.Openings[w] = o with
+        {
+            Location = Moved(o.Location!.Value), Placed = o.Placed!.Select(Moved).ToList(), WallOpening = o.WallOpening!.Select(Moved).ToList(),
+            WallSides = o.WallSides!.Select(f => f with { Point = Moved(f.Point) }).ToList(),
+        };
+        return house;
+    }
+
+    /// <summary>GOD-220: the rooms an unsure window may be the escape opening of are sent only where they are all of
+    /// them: never with a model linked in (its rooms aren't read), nor where an area beside it has no room read (it
+    /// may open from there: Bedroom 2 left unread), nor where a room isn't read on the plan. The words are sent as before.</summary>
+    [Theory]
+    [InlineData("a link")]
+    [InlineData("an unroomed area beside it")]
+    [InlineData("a narrow unroomed area beside it")]
+    [InlineData("a room not on the plan")]
+    public void The_rooms_beside_an_unsure_window_are_sent_only_where_none_can_be_missing(string how)
+    {
+        // Bedroom 2's share of the opening: 22 in where it is left unroomed (more than an escape opening's least width,
+        // 20 in, so the window may be that area's), 13 in where narrow (it can't be: Bedroom 1 alone is sent)
+        var house = PartitionMidWidth(how == "an unroomed area beside it" ? 0.75 : 0);
+        var bed2 = FakeHouse.Uid("bed2");
+        switch (how)
+        {
+            case "a link":
+                house.Links.Add(new InteriorLink("link-1", "Neighbour.rvt", true, null, 4, 2, false));
+                break;
+            case "an unroomed area beside it":
+            case "a narrow unroomed area beside it":
+                house.Rooms.RemoveAll(r => r.UniqueId == bed2);
+                house.Marked.RemoveAll(m => m.UniqueId == bed2);
+                break;
+            default:
+                var m = house.MarkedIndex("living");          // a room elsewhere not enclosed: no room left out is shown
+                house.Marked[m] = house.Marked[m] with { Placement = RoomPlacement.NotEnclosed };
+                break;
+        }
+        var model = house.Model();
+        var w1 = Opening(InteriorReader.Read(model), "w1");
+        if (how == "a link")
+        {
+            // a link leaves every opening unread before this (nothing sent); the rule itself never narrows with one
+            Assert.Null(w1);
+            var rec = model.Interior!.Openings.Single(r => r.UniqueId == FakeHouse.Uid("w1"));
+            Assert.Null(InteriorReader.MayBeRooms(model, rec, FakeHouse.Uid("bed1"), "window", InteriorReader.Outlines(model)));
+            return;
+        }
+        Assert.Null(w1!["room"]);
+        Assert.NotNull(w1["room_unsure"]);
+        if (how == "a narrow unroomed area beside it")
+            Assert.Equal([FakeHouse.Uid("bed1")], w1["room_candidates"]!.AsArray().Select(n => n!.GetValue<string>()));
+        else
+            Assert.Null(w1["room_candidates"]);
+    }
+
+    /// <summary>A room of another level in the same place on the plan is one it may be only where it reaches the window in
+    /// height (a room two stories tall is never left out); a bedroom on the story above or below never is (the live eval
+    /// of 2026-12-25: WN09 on Level 1 named 204-1 to 304-2), nor one whose height isn't read. The strip beside it is still
+    /// roomed by rooms on its own level.</summary>
+    [Theory]
+    [InlineData("above", false)]
+    [InlineData("below", false)]
+    [InlineData("tall from below", true)]
+    [InlineData("height not read", false)]
+    public void A_room_of_another_level_is_one_an_unsure_window_may_be_in_only_where_it_reaches_it(string how, bool named)
+    {
+        var house = PartitionMidWidth();
+        var bed2 = house.Rooms.Single(r => r.UniqueId == FakeHouse.Uid("bed2"));
+        var w1 = house.Openings.Single(o => o.UniqueId == FakeHouse.Uid("w1"));
+        var zs = (w1.WallOpening ?? w1.Placed!).Select(q => q.Z).ToList();
+        var floor = bed2.LevelElevation!.Value;
+        var story = 10.0;                                                    // a story's height, well over the window's
+        var other = how switch
+        {
+            "above" => bed2 with { LevelElevation = floor + story, BaseOffset = 0, UnboundedHeight = story },
+            "below" => bed2 with { LevelElevation = floor - story, BaseOffset = 0, UnboundedHeight = story - 0.5 },
+            "tall from below" => bed2 with { LevelElevation = floor - story, BaseOffset = 0, UnboundedHeight = story + zs.Max() - floor },
+            _ => bed2 with { LevelElevation = floor + story, UnboundedHeight = null },
+        };
+        Assert.True(zs.Max() < floor + story && zs.Min() > floor, "the window is within its own story");
+        house.Rooms.Add(other with { UniqueId = "uid-other", Level = "Level 10", LevelId = "level-10" });
+        var mark = house.Marked.Single(m => m.UniqueId == FakeHouse.Uid("bed2"));
+        house.Marked.Add(mark with { UniqueId = "uid-other", Number = "99" });
+        var near = Opening(InteriorReader.Read(house.Model()), "w1")!["room_candidates"]!.AsArray()
+            .Select(n => n!.GetValue<string>()).ToHashSet();
+        var expected = new HashSet<string> { FakeHouse.Uid("bed1"), FakeHouse.Uid("bed2") };
+        if (named)
+            expected.Add("uid-other");
+        Assert.Equal(expected, near);
+    }
+
+    /// <summary>The area a room's outline shares with a strip: a concave loop clipped edge by edge (an L round the
+    /// strip's corner, a notch over it), never its points alone.</summary>
+    [Fact]
+    public void A_rooms_share_of_a_strip_is_its_area_over_it()
+    {
+        List<P2> Sq(double x0, double y0, double x1, double y1) => [new(x0, y0), new(x1, y0), new(x1, y1), new(x0, y1)];
+        var strip = Sq(0, 0, 3, 1);
+        Assert.Equal(3.0, InteriorReader.Shared(Sq(-1, -1, 4, 2), strip), 9);
+        Assert.Equal(0.5, InteriorReader.Shared(Sq(2.5, -1, 4, 2), strip), 9);
+        // an L whose notch takes the middle third of the strip away
+        List<P2> notch = [new(-1, -1), new(4, -1), new(4, 2), new(2, 2), new(2, 0.5), new(1, 0.5), new(1, 2), new(-1, 2)];
+        Assert.Equal(3.0 - 0.5, InteriorReader.Shared(notch, strip), 9);
+        // clockwise or not, the same
+        Assert.Equal(3.0 - 0.5, InteriorReader.Shared(notch.AsEnumerable().Reverse().ToList(), strip), 9);
+        Assert.Equal(0.0, InteriorReader.Shared(Sq(5, 5, 6, 6), strip), 9);
     }
 
     [Fact]

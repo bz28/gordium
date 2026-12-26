@@ -912,12 +912,189 @@ def test_an_opening_whose_room_isnt_known_leaves_1031_2_at_needs_review_naming_b
     assert mine and all(r["outcome"] == "needs_review" and _UNSURE in r["reason"] for r in mine)
 
 
-@pytest.mark.parametrize("extra", [{"between_rooms": ["bed", "clo"]}, {"room_unsure": _UNSURE}])
+@pytest.mark.parametrize("extra", [{"between_rooms": ["bed", "clo"]}, {"room_unsure": _UNSURE}, {"room_candidates": ["bed", "clo"]}])
 def test_an_opening_naming_its_room_and_saying_its_room_isnt_known_is_refused(extra):
-    """`room` beside `between_rooms` (or `room_unsure`) was counted as the room's escape opening (a hand-written
+    """`room` beside `between_rooms` (or `room_unsure`, or `room_candidates`: GOD-220 cold review) was counted as the room's escape opening (a hand-written
     description; the reader never sends both): the list is refused, every escape-opening rule at needs review."""
     got = egress._escape_openings(_bedroom_and_closet(room="bed", **extra))
     assert got["parts"]["emergency_escape_opening"] is None
     assert any("names the room it opens from and also says" in p for p in got["problems"]), got["problems"]
     _, rows = _rows_1031(_bedroom_and_closet(room="bed", **extra))
     assert [r["outcome"] for r in rows["general.bc_1031_2_escape_opening_where_required"]] == ["needs_review"]
+
+
+# ---- GOD-220: the doubt of an opening whose room isn't known, only on the rooms beside it --------------------------------
+
+def _two_bedrooms(**opening):
+    """`_bedroom_and_closet` and a second windowless bedroom far off (another apartment): the window's doubt is the
+    rooms beside it (`room_candidates`), never Bedroom F's."""
+    d = _bedroom_and_closet(room_unsure=_UNSURE, **opening)
+    d["rooms"].append({"id": "far", "name": "Bedroom F", "sleeping": True, "level": "L1",
+                       "floor": [[600, 0], [720, 0], [720, 120], [600, 120]], "floor_elevation": 0,
+                       "ceiling_height": 96})
+    return d
+
+
+def _rows_1031_of(desc, room_id):
+    from rule_format import parts as part_rules
+    rules, allowed = _rules_by_id()
+    got = egress._escape_openings(copy.deepcopy(desc))
+    p = got["parts"]
+    p["story"] = [{"id": "L1", "measures": {"story_exit_count": 1, "story_fourth_or_higher_above_grade_plane": False}}]
+    p["means_of_egress_door"] = [{"id": "d", "more": {"sides": ["bed (sleeping room)", "clo"]}},
+                                 {"id": "d2", "more": {"sides": ["far (sleeping room)", "out"]}}]
+    escape_openings.link(p, desc, list(rules.values()))
+    given = {"occupancy_group": "R-3", **{f"sprinklered_903_3_1_{n}": False for n in (1, 2, 3)}}
+    rows = part_rules.rows(rules["general.bc_1031_2_escape_opening_where_required"], p, given, allowed)
+    return [r["outcome"] for r in rows if (r.get("within") or {}).get("id") == f"{room_id} (sleeping room)"
+            or r.get("id") == f"{room_id} (sleeping room)"]
+
+
+def test_an_unsure_opening_with_the_rooms_beside_it_leaves_only_those_at_needs_review():
+    """The window stands beside Bedroom B and Closet C (`room_candidates`): Bedroom B's 1031.2 needs review, and Bedroom
+    F, which it can't be the escape opening of, fails (it has none: proven, never a pass)."""
+    d = _two_bedrooms(room_candidates=["bed", "clo"])
+    assert set(_rows_1031_of(d, "bed")) == {"needs_review"}
+    assert "fail" in _rows_1031_of(d, "far") and "pass" not in _rows_1031_of(d, "far")
+
+
+@pytest.mark.parametrize("given", [None, [], ["bed", "nowhere"], ["bed", 5], "bed", [["bed"]], ["bed", "bed2x"]])
+def test_an_unsure_opening_whose_rooms_beside_it_cant_be_read_is_any_bedrooms(given):
+    """No candidates, none, a room not given, not a list or not ids: the doubt stays on every sleeping room, as before
+    (never a narrowing on a guess): Bedroom F needs review too."""
+    d = _two_bedrooms(**({} if given is None else {"room_candidates": given}))
+    assert set(_rows_1031_of(d, "bed")) == {"needs_review"}
+    assert set(_rows_1031_of(d, "far")) == {"needs_review"}
+
+
+def test_the_rooms_beside_it_are_read_as_the_building_measures_them():
+    """The candidates take the parts' ids (egress: "bed (sleeping room)"); a closet, said not to sleep, is left out."""
+    from rule_format import parts as part_rules
+    got = egress._escape_openings(_two_bedrooms(room_candidates=["bed", "clo"]))
+    # the window itself; the openings the model may leave out (GOD-214) are a part of their own, any room's, never narrowed
+    [o] = [x for x in got["parts"]["emergency_escape_opening"] if not part_rules._left_out_words(x)]
+    assert all(part_rules.MAY_BE_WITHIN not in x for x in got["parts"]["emergency_escape_opening"] if part_rules._left_out_words(x))
+    assert o["may_be_within"] == {"kind": "sleeping_room", "ids": ["bed (sleeping room)"]}
+    assert "within" not in o or o["within"] is None
+
+
+def test_each_place_the_doubt_is_narrowed_keeps_a_candidate_unmeasured_and_another_room_measured():
+    """GOD-220 review: the link (its escape-opening count) and the compliance count each leave the candidate unmeasured,
+    Bedroom F measured at none: each pinned alone (the compliance count called on its own, with the candidate's count
+    given), since 1031.2 needs review through either."""
+    rules, _ = _rules_by_id()
+    d = _two_bedrooms(room_candidates=["bed", "clo"])
+    p = egress._escape_openings(copy.deepcopy(d))["parts"]
+    escape_openings.link(p, d, list(rules.values()))
+    rooms = {s["id"]: s for s in p["sleeping_room"]}
+    bed, far = rooms["bed (sleeping room)"], rooms["far (sleeping room)"]
+    for key in ("sleeping_room_escape_openings", "sleeping_room_compliant_openings"):
+        assert key not in bed.get("measures", {}) and key in bed["not_measured"], key
+        assert far["measures"][key] == 0, key
+    # the compliance count alone (round 4 of #709): with the candidate's count given, as the link never leaves it,
+    # its compliant count still isn't measured; Bedroom F's still is
+    bed["measures"]["sleeping_room_escape_openings"] = 0
+    escape_openings._compliance(p, p["sleeping_room"], p["emergency_escape_opening"], list(rules.values()))
+    assert escape_openings.COUNT not in bed["measures"] and escape_openings.COUNT in bed["not_measured"]
+    assert far["measures"][escape_openings.COUNT] == 0
+
+
+def test_a_house_bedrooms_r319_1_rows_follow_the_rooms_beside_the_window():
+    """GOD-220 review: the house path (parts.rows' doubt, R319.1): the candidate bedroom needs review, the far one has
+    none and fails; with no candidates both need review."""
+    from model_measurement.interior import measure
+    from rule_format import parts as part_rules
+    from rule_format.rulebook import Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state"
+    rule = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.r319_1_sleeping_room_escape_opening_operable"]
+    allowed = Context.for_jurisdiction(ny).allowed()
+
+    def outcomes(**opening):
+        p = measure(copy.deepcopy(_two_bedrooms(**opening)))["parts"]
+        got = {}
+        for r in part_rules.rows(rule, p, {}, allowed):
+            got.setdefault((r.get("within") or {}).get("id") or r.get("id"), set()).add(r["outcome"])
+        return got
+    narrowed = outcomes(room_candidates=["bed", "clo"])
+    assert narrowed["bed"] == {"needs_review"} and narrowed["far"] == {"fail"}
+    anywhere = outcomes()
+    assert anywhere["bed"] == {"needs_review"} and anywhere["far"] == {"needs_review"}
+
+
+def test_a_rooms_reason_quotes_only_the_windows_that_may_be_its():
+    """GOD-220 review: a window that may be only in rooms not slept in (the closet) is never quoted in Bedroom F's
+    reason; the one that may be Bedroom F's is."""
+    rules, _ = _rules_by_id()
+    d = _two_bedrooms(room_candidates=["clo"])
+    w2 = copy.deepcopy(d["openings"][0])
+    w2.update(id="w2", name="Window 2", room_candidates=["far"])
+    d["openings"].append(w2)
+    p = egress._escape_openings(copy.deepcopy(d))["parts"]
+    escape_openings.link(p, d, list(rules.values()))
+    far = {s["id"]: s for s in p["sleeping_room"]}["far (sleeping room)"]
+    why = far["not_measured"]["sleeping_room_escape_openings"]
+    assert "Window 2:" in why
+    assert d["openings"][0]["name"] + ":" not in why
+
+
+def _no_window_of_its_own(*openings):
+    """Bedroom B with no escape opening of its own (GOD-72: the Setup page names it "no escape window linked"), beside
+    Closet C; `openings` are the description's openings, none credited to the bedroom."""
+    desc = _bedroom_and_closet()
+    desc["openings"] = list(openings)
+    return desc
+
+
+def test_a_bedroom_with_no_linked_window_never_passes_1031_2():
+    """GOD-72 (b): a sleeping room no window or door is linked to never passes BCNYS 1031.2. With every opening read and
+    none its own, it fails (a real bedroom with no window: the law's answer); with any opening whose room isn't known,
+    it needs review, the words naming the rooms it may be reaching the room's reason; with the openings not read at
+    all, it needs review."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    _, none_read = _rows_1031(_no_window_of_its_own())
+    assert [r["outcome"] for r in none_read[rid]] == ["fail"]
+    closet = _bedroom_and_closet()["openings"][0]
+    room, unsure = _rows_1031(_no_window_of_its_own(dict(closet, room_unsure=_UNSURE)))
+    assert [r["outcome"] for r in unsure[rid]] == ["needs_review"]
+    assert "Bedroom B" in room["not_measured"]["sleeping_room_escape_openings"]
+    desc = _no_window_of_its_own()
+    desc.pop("openings")
+    _, unread = _rows_1031(desc)
+    assert [r["outcome"] for r in unread[rid]] == ["needs_review"]
+    for rows in (none_read, unsure, unread):
+        assert all(r["outcome"] != "pass" for r in rows[rid])
+
+
+def test_a_bedroom_fails_1031_2_only_where_no_opening_elsewhere_may_be_its_own():
+    """FAIL comes only from openings actually read: one window anywhere whose room isn't known (GOD-202's
+    `room_unsure`, even naming other rooms) turns the bedroom's FAIL into NEEDS REVIEW, as rule_format.parts reads a
+    stray opening as maybe any room's."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    other = dict(_bedroom_and_closet()["openings"][0], id="w2", name="Window (elsewhere)",
+                 room_unsure="Revit puts it in Closet C, but it stands beside Hall H in its wall: which room it is the "
+                             "escape opening of isn't known")
+    _, rows = _rows_1031(_no_window_of_its_own(other))
+    assert [r["outcome"] for r in rows[rid]] == ["needs_review"]
+    owned = {k: v for k, v in other.items() if k != "room_unsure"}
+    _, owned = _rows_1031(_no_window_of_its_own(dict(owned, room="clo")))
+    assert [r["outcome"] for r in owned[rid]] == ["fail"]
+
+
+def test_a_bedroom_s_opening_onto_a_balcony_drawn_as_a_room_never_passes_1031_2():
+    """BCNYS 1031.2 (gov.ny.building.2025.pdf p.360): "Such openings shall open directly into a public way or to a yard or
+    court that opens to a public way, or to an egress balcony that leads to a public way." Whether a balcony drawn as a
+    Room is an egress balcony leading to a public way isn't read, so a bedroom whose escape opening is its door onto the
+    balcony needs review, never passes. The Setup page lists such a door as the bedroom's (round 3 of #681), but the
+    reader sends it as between two rooms, `between_rooms` and never `room` (InteriorTests.An_opening_between_two_rooms_
+    is_sent_between_them_never_as_either_rooms): with no `room` the checker credits it to no room (the missing `room`
+    does it, not `between_rooms`), and every sleeping room's 1031.2 needs review, its reason saying an opening may be its
+    own."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    desc = _bedroom_and_closet()
+    desc["rooms"][1].update(id="bal", name="Balcony B", sleeping=False)
+    door = dict(desc["openings"][0], id="bal_door", name="Door to the balcony", between_rooms=["bed", "bal"])
+    desc["openings"] = [door]
+    room, rows = _rows_1031(desc)
+    assert [r["outcome"] for r in rows[rid]] == ["needs_review"]
+    assert "may be this room's" in room["not_measured"]["sleeping_room_escape_openings"]

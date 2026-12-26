@@ -753,6 +753,10 @@ def _escape_openings(interior, stated_stories=None) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
+                near = part.get(part_rules.MAY_BE_WITHIN)
+                if isinstance(near, dict) and isinstance(near.get("ids"), list):    # the rooms beside it, as the rooms'
+                    part[part_rules.MAY_BE_WITHIN] = {**near, "ids": [f"{i} (sleeping room)" if isinstance(i, str) else i
+                                                                     for i in near["ids"]]}    # ids are (GOD-220)
     # the escape openings the model may leave out, unless it states its openings are all (GOD-214, as the windows'
     # below): one row of every 1031 rule over escape openings, so none passes on the openings sent alone
     if isinstance(parts["emergency_escape_opening"], list) and (stand_in := openings_left_out(whole)) is not None:

@@ -323,6 +323,24 @@ ANYWHERE = object()      # an unreadable part that doesn't say where it is: it c
 UNREAD = "unread"
 
 
+# the parts of one kind a part with no `within` may be within, every one the measuring could find
+# ({"kind": "sleeping_room", "ids": [...]}: an escape opening whose room isn't known, the rooms beside it in its wall,
+# GOD-220): only those parts are never "none" for it; without it, or unreadable, it may be within any (ANYWHERE)
+MAY_BE_WITHIN = "may_be_within"
+
+
+def may_be_within(part, kind):
+    """The ids of the parts of `kind` the part, within none, may be within (MAY_BE_WITHIN), or None: not said, said
+    of another kind, or not readable (then it may be within any, never a narrowing on a guess)."""
+    got = part.get(MAY_BE_WITHIN) if isinstance(part, dict) and part.get("within") is None else None
+    if not isinstance(got, dict) or got.get("kind") != kind or not isinstance(got.get("ids"), list):
+        return None
+    ids = got["ids"]
+    if not all(isinstance(i, str) and i.strip() for i in ids):
+        return None
+    return set(ids)
+
+
 # a part standing for the parts of its kind the model may leave out ({"id", "name", "measures": {}, "left_out": why}:
 # the escape openings of a model that doesn't say its openings are all of them, GOD-214): within none of the parts its
 # rules sit in (it may be any one's), or, under the house code, `within` the one room sent none (GOD-217), it gives each
@@ -678,7 +696,9 @@ def _rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         elif _left_out_words(c) and where is None:   # the parts the model may leave out (LEFT_OUT): one row
             out.append(left_out(c, checked(c)))
         else:                            # nowhere, or an id two parts share: never dropped
-            doubtful.add(ANYWHERE)           # it could be any room's (a mistyped id): no room is "none"
+            # it could be any room's (a mistyped id), or one of those it stands beside (MAY_BE_WITHIN): never "none"
+            near = may_be_within(c, parent)
+            doubtful.update({ANYWHERE} if near is None else near)
             unsure = (c.get("more") or {}).get("room_unsure") if isinstance(c.get("more"), dict) else None
             out.append(_row(rule, "needs_review", c,
                             reason=f"{_words(kind)} {_name(c)} isn't within any {_words(parent)} that was read"
