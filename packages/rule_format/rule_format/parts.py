@@ -404,6 +404,10 @@ def _ref(part: dict, kind: str) -> dict:
 
 
 ON_A_READING = "complies only if this reading is confirmed: "     # a pass on a reading: its row's reason (rows)
+# a rule set aside only by a measure standing on a reading to confirm (an opening read as not below grade, GOD-215):
+# its row's reason (rows); needs review, never a silent not applicable, as a has-none reading is (design_checker.egress)
+NA_ON_A_READING = "not applicable if this reading is confirmed: "
+READING_REASONS = (ON_A_READING, NA_ON_A_READING)
 
 
 def readings_in(joined: str, known: list[str]) -> list[str]:
@@ -604,7 +608,20 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             row[WAITS_ON] = waits
             if question_first:
                 row[QUESTION_FIRST] = True
-        confirm = said_once(_confirm(part, mine, shown)) if result != "not_applicable" else []
+        doubt = _confirm(part, mine, shown) if result in ("pass", "not_applicable") else []
+        if doubt and combos is None:
+            # a pass or a setting aside that holds whatever the measures standing on readings are (left out, as not
+            # given) doesn't stand on them: said as it is (GOD-215: an R-2 room reaching two exits passes 1031.5
+            # whether its window is below grade or not)
+            sure = {m: v for m, v in mine.items() if m not in part["confirm"]}
+            if part_outcome(rule, {**values, **sure}, allowed) == result:
+                doubt = []
+        if result == "not_applicable" and doubt:
+            # set aside only on the reading: needs review, naming it (never a silent not applicable, as a has-none
+            # reading is: design_checker.egress)
+            return _row(rule, "needs_review", part, within, reason=NA_ON_A_READING + "; ".join(said_once(doubt)),
+                        values=shown)
+        confirm = said_once(_confirm(part, mine, shown)) if result not in ("not_applicable", "pass") else said_once(doubt)
         if confirm and result == "pass":         # a pass that stands on a reading to confirm: never a pass on it
             row["outcome"] = "needs_review"      # (principle 4; as each_part.check_parts does for a has-none reading)
             row["reason"] = ON_A_READING + "; ".join(confirm)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Gordium.Worker;
@@ -68,14 +69,15 @@ public static class ResultText
     /// <param name="street">The street line the check was sent with, in words (ProjectPrepared.Street): named in
     /// <see cref="ResultWords.Checked"/>, so a wrong edge picked is seen.</param>
     /// <param name="phaseWhy">Why the phase checked is the one it is (ProjectPrepared.PhaseWhy), or null.</param>
+    /// <param name="ground">The ground read from a Toposolid, in words (ResultText.GroundWords, from ProjectPrepared.Ground), or null.</param>
     public static ResultWords Format(CheckResult result, string? phase, IReadOnlyList<string> options, InteriorReadResult? inside,
                                      Func<string, string?>? element = null, int maxOtherRows = 30, string? street = null,
-                                     string? phaseWhy = null)
+                                     string? phaseWhy = null, string? ground = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(options);
         var headline = Headline(result);
-        var checkedWords = CheckedWords(phase, options, street, phaseWhy, result.AfterRestart);
+        var checkedWords = CheckedWords(phase, options, street, phaseWhy, result.AfterRestart, ground);
         var rows = result.Items.ToDictionary(i => i.Id, StringComparer.Ordinal);
         var budget = maxOtherRows;
         var main = new StringBuilder();
@@ -117,9 +119,40 @@ public static class ResultText
     /// line; and, for an answer from a checker restarted for this check (<paramref name="restarted"/>: Gordium's files
     /// changed on disk, GOD-189), <see cref="CheckerRestart.Done"/>.</summary>
     public static string CheckedWords(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy = null,
-                                      bool restarted = false)
+                                      bool restarted = false, string? ground = null)
     {
         ArgumentNullException.ThrowIfNull(options);
+        return CheckedLine(phase, options, street, phaseWhy, restarted) + (ground is null ? "" : "\n" + ground);
+    }
+
+    /// <summary>Details' line for a Toposolid (or older topography surface) read as the lot's ground and so not counted
+    /// as a possible building (<see cref="ReadResult.Ground"/>; GOD-244), as Gordium's reading for the architect to
+    /// confirm, with how to have a part measured, and only that: walls, and floors under a wall or a roof (their boxes
+    /// overlapping; a floor only against the house's face is a site slab, SiteSlabs: review round 2),
+    /// are building parts (SiteReader.IsBuildingPart, SiteSlabs); a mass, or a floor apart from the house, is left out,
+    /// never measured, and only holds the rules it could change for review (review round 1: "a floor or a mass" promised
+    /// a measurement Gordium never makes). Said as what was done, "not counted as a possible building", never "taken as
+    /// the ground": zoning's grade still comes from the spot grades or the flat ground stated, never from the Toposolid.
+    /// Named by its type (Revit giving a Toposolid no name of its own) and Revit's id, which Select by ID finds (review
+    /// round 2: a type alone names no one element); no "Ground:" label, which read as the grade's source (review round 2).
+    /// Short, to be taken in at a glance (the orchestrator, 2026-12-25): what shaped into it isn't checked, and the one
+    /// way to have it measured; what drawn on its own is left out, the pane already says elsewhere. "As part of the
+    /// building", not "for zoning": shown with zoning off too (shipped builds, ZoningSwitch), and Table 504.3's height
+    /// reads the same buildings (building_height._top); egress still reads the Toposolid as the finished ground near
+    /// windows and doors (GroundReader), never said to ignore it (the wording skeptic, 2026-12-25).</summary>
+    public static string GroundWords(bool toposolid, string? type, long? id)
+    {
+        var said = string.Join(", ", new[] { type is { Length: > 0 } t ? $"type {t}" : null,
+                                             id is { } n ? $"id {n.ToString(CultureInfo.InvariantCulture)}" : null }
+                                         .Where(x => x is not null));
+        return $"The {(toposolid ? "Toposolid" : "topography surface")}{(said.Length > 0 ? $" ({said})" : "")} covers the " +
+               "lot, so Gordium doesn't count it as a building. To confirm: anything shaped into it, such as a podium or " +
+               "plinth, isn't measured as part of the building. Model that with walls, or with floors under the house's walls or roof, so " +
+               "it's measured with the building.";
+    }
+
+    private static string CheckedLine(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy, bool restarted)
+    {
         return "Checked: " + (phase is null ? "the model (it has no phases)"
                               : PhaseWords(phase) + (phaseWhy is null ? "" : $" ({phaseWhy})")) + "; design options: " +
                (options.Count == 0 ? "the main model (no design options)" : "the main model and " + string.Join(", ", options)) +

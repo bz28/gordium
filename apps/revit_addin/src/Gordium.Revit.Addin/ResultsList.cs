@@ -1556,13 +1556,15 @@ public sealed class EntryView : C.Border
             plain.MouseLeftButtonDown += (_, a) => a.Handled = true;
             return plain;
         }
-        var chip = Typed(new C.TextBlock { Text = PaneTree.HiddenWord, FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
+        // a book whose law didn't run, nothing of it checked (GOD-213): "– Not checked"; any other book a filter shows
+        // nothing of: "Hidden by this filter" (GOD-121), one source with its words (FailLetter.Chip)
+        var chip = Typed(new C.TextBlock { Text = FailLetter.Chip(item.Entry), FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
         Ink(chip, PanelTokens.StatusNa);
         var face = new C.Border { Child = chip, CornerRadius = new W.CornerRadius(8), Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Top };
         face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
         C.DockPanel.SetDock(face, C.Dock.Left);
         line.Children.Add(face);
-        line.Children.Add(Ink(Typed(new C.TextBlock { Text = item.Entry.Words, TextWrapping = W.TextWrapping.Wrap }, Caption), PanelTokens.TextMuted));
+        line.Children.Add(Ink(Typed(new C.TextBlock { Text = FailLetter.DrawnWords(item.Entry), TextWrapping = W.TextWrapping.Wrap }, Caption), PanelTokens.TextMuted));
         var box = new C.Border { Child = line, Padding = new W.Thickness(8, 6, 8, 6), BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4),
                                  Margin = new W.Thickness(0, 4, 0, 2) };
         box.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgPane);
