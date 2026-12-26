@@ -758,7 +758,7 @@ def test_a_pass_resting_on_confirmed_groups_says_why_in_the_per_rule_table(monke
     from design_checker import present
     from permit_sheets import tables
     monkeypatch.setattr(tables, "shown_as", lambda got: {})
-    said = "It meets it. It reads the occupancy groups as stated (R-3), as A. Architect confirmed on 2026-12-26."
+    said = "It meets it. It reads the occupancy groups as stated (Group R-3), as A. Architect confirmed on 2026-12-26."
     item = {"id": "a", "rule": "r", "name": "A rule", "status": present.COMPLIES, "reason": said}
     got = {"laws": [{"items": [{"item": {**item, "groups_confirmed": True}, "row": None, "rule": None,
                                  "status": present.COMPLIES, "result": "Complies"},
