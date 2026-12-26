@@ -439,7 +439,7 @@ public sealed class InteriorTests
     public static TheoryData<string, string> UnconfirmedWindows() => new()
     {
         { "no stamp", "isn't confirmed" },
-        { "offset blank", "Clear offset (blank is not 0)" },
+        { "offset blank", "Clear offset\" (blank is not 0)" },
         { "offset 0 in a schedule", "Gordium: Clear offset" },
         { "source edited", "Gordium: Clear source" },
         { "operation changed", "Gordium: Operation" },

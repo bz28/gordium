@@ -157,7 +157,7 @@ public sealed class RealModelTests
         house.Railings[r] = house.Railings[r] with { InstanceMarks = NotAStair(Yes) };
         var read = InteriorReader.Read(house.Model());
         Assert.Equal(2, read.NotAStairConflicts.Count);
-        Assert.Contains("is marked Gordium: Not a stair Yes, but the mark can't clear a Revit stair or railing", read.NotAStairConflicts[0]);
+        Assert.Contains("is marked \"Gordium: Not a stair\" Yes, but the mark can't clear a Revit stair or railing", read.NotAStairConflicts[0]);
         Assert.StartsWith("Stair ", read.NotAStairConflicts[0]);
         Assert.StartsWith("Railing ", read.NotAStairConflicts[1]);
         Assert.Empty(read.NotAStair);
@@ -174,7 +174,7 @@ public sealed class RealModelTests
         read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["stairs"]);
         Assert.Contains(read.StairsNotRead, w => w.Contains("\"Tower stair\" is a multistory stair"));
-        Assert.Contains("(a multistory stair) is marked Gordium: Not a stair Yes", read.NotAStairConflicts.Single());
+        Assert.Contains("(a multistory stair) is marked \"Gordium: Not a stair\" Yes", read.NotAStairConflicts.Single());
         Assert.Empty(read.NotAStair);
     }
 
@@ -304,7 +304,7 @@ public sealed class RealModelTests
         var list = MarkingList.Build(house.Model());
         Assert.Empty(list.RoomBlockers);
         Assert.StartsWith("An enclosed area on Level 0 has no Room (331.4 sq ft", Assert.Single(list.UnknownAreas));
-        Assert.Contains(Marks.NoRoomsOnLevel.Name + " Yes", list.UnknownAreas[0]);
+        Assert.Contains(Marks.NoRoomsOnLevel.Quoted + " Yes", list.UnknownAreas[0]);
         Assert.Equal(MarkingListResult.NotAllMarked, list.Headline);
         Assert.Contains(list.Summary, s => s.StartsWith("1 enclosed area has no Room (listed above): the rooms drawn are read", StringComparison.Ordinal));
         var level = list.Rows.Single(r => r.Kind == MarkedKind.Level);
@@ -456,7 +456,7 @@ public sealed class RealModelTests
         Assert.Equal(3, read.Interior["rooms"]!.AsArray().Count);                // never dropped in silence
         Assert.NotNull(read.Interior["unknown_spaces"]);                          // the mark doesn't count
         var conflict = Assert.Single(read.LevelConflicts);
-        Assert.StartsWith($"Level \"Level 0\" is marked {Marks.NoRoomsOnLevel.Name} Yes, but Room \"", conflict);
+        Assert.StartsWith($"Level \"Level 0\" is marked {Marks.NoRoomsOnLevel.Quoted} Yes, but Room \"", conflict);
         list = MarkingList.Build(house.Model());
         Assert.Equal(read.LevelConflicts, list.LevelConflicts);
         Assert.StartsWith("Conflict: Level \"Level 0\"", MarkingList.Text(list));

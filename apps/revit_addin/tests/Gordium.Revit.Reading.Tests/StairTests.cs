@@ -127,7 +127,7 @@ public sealed class StairTests
         house.ProjectMarks.Clear();
         var read = Read(house);
         Assert.Null(read.Interior["stairs"]);
-        Assert.Contains("Gordium: These are all the stairs is not set on Project Information", read.StairsNotRead[0]);
+        Assert.Contains("\"Gordium: These are all the stairs\" is not set on Project Information", read.StairsNotRead[0]);
         house.ProjectMarks[Marks.AllStairs.Guid] = new MarkValue(true, 0);                   // No
         Assert.Contains("is No on Project Information", Read(house).StairsNotRead[0]);
         house.ProjectMarks[Marks.AllStairs.Guid] = new MarkValue(false, 0);                  // never set: not No, not Yes

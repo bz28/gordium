@@ -31,7 +31,7 @@ public static class UseReadings
 
     /// <summary>What the confirm says above the list.</summary>
     public const string Intro = "Gordium read each room's use from its Function. Confirming writes it into the room's " +
-                                "Gordium: Use, as if you had set it, and checks again. Untick a room to set its use yourself.";
+                                "\"Gordium: Use\", as if you had set it, and checks again. Untick a room to set its use yourself.";
 
     /// <summary>The readings the answer sends, in its order, each room once; an entry without an id, a name, a use word
     /// of Gordium: Use's or a Function is left out (never shown, so never written).</summary>
@@ -113,7 +113,7 @@ public static class UseReadings
     /// (Table 1004.5's one row for both): confirmed, it counts in the story's storage area (BCNYS 508.2.3).</summary>
     public const string MechanicalMeans = "Accessory storage or mechanical equipment room is one row for both: confirming " +
                                           "Accessory storage counts the room in the story's storage area (508.2.3). " +
-                                          "Untick a mechanical room (a furnace or boiler room) and mark its Gordium: Use Workroom.";
+                                          "Untick a mechanical room (a furnace or boiler room) and mark its \"Gordium: Use\" Workroom.";
 
     /// <summary>Gordium: Function's word for the row that names storerooms and mechanical rooms alike.</summary>
     public const string MechanicalFunction = "Accessory storage or mechanical equipment room";
@@ -155,7 +155,7 @@ public static class UseReadings
         // the advice only where a room has no Gordium: Use to write (RevitMarks.Write's own words), never where Revit
         // refused a write it had (the cold review's round 2, finding 2)
         var fix = refused.Any(r => r.Contains(NoParameter, StringComparison.Ordinal))
-            ? " Gordium: Use isn't on those rooms in this project: click Mark for egress, then confirm again." : "";
+            ? " \"Gordium: Use\" isn't on those rooms in this project: click Mark for egress, then confirm again." : "";
         return done
             ? $"Confirmed {applied} room use{(applied == 1 ? "" : "s")} (Ctrl+Z undoes it); these weren't written: {why}. Nothing was checked.{fix}"
             : $"No room use was confirmed, so nothing was checked: {why}.{fix}";

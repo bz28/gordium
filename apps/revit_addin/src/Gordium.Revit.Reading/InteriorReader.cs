@@ -189,7 +189,7 @@ public static class InteriorReader
                 if (r.Sleeping is { } sleeping)
                     room["sleeping"] = sleeping;
                 else
-                    notes.Add(new(r.Id, "sleeping", Marks.SleepingRoom.Name + " is not set"));
+                    notes.Add(new(r.Id, "sleeping", Marks.SleepingRoom.Quoted + " is not set"));
                 var rec = records.Rooms.FirstOrDefault(x => x.UniqueId == r.Id);
                 if (marked[r.Id].Placement is not RoomPlacement.Placed)
                 {
@@ -466,7 +466,7 @@ public static class InteriorReader
             var placeless = list.Count(a => a.PointInside is null);
             // an area Revit can't give a point inside has no place to put a Room in: its fix is the walls
             var fixWalls = "find and fix the overlapping or doubled walls on " + g.Key.Level + " that close it off";
-            var roof = "on a level with no rooms at all (a roof), mark the level " + Marks.NoRoomsOnLevel.Name + " Yes";
+            var roof = "on a level with no rooms at all (a roof), mark the level " + Marks.NoRoomsOnLevel.Quoted + " Yes";
             if (list.Count == 1)
                 return AreaWords(model, list[0]) + ": it may be a bedroom nobody placed a Room in, so every sleeping-room " +
                        "rule needs review: " + (placeless == 1 ? fixWalls
@@ -580,12 +580,12 @@ public static class InteriorReader
         string Rooms(MarkedElement l) => string.Join(", ", withRooms[l.UniqueId].Select(r => $"Room \"{RoomName(r)}\"")) +
                                          (withRooms[l.UniqueId].Count == 1 ? " is" : " are");
         return MarkReading.LevelsMarkedNoRooms(model).Where(l => withRooms.ContainsKey(l.UniqueId))
-            .Select(l => $"Level \"{l.Name ?? l.UniqueId}\" is marked {Marks.NoRoomsOnLevel.Name} Yes, but " + Rooms(l) +
+            .Select(l => $"Level \"{l.Name ?? l.UniqueId}\" is marked {Marks.NoRoomsOnLevel.Quoted} Yes, but " + Rooms(l) +
                          " drawn on it: delete the Room or mark the level No " +
                          "(until then the mark doesn't count, and its enclosed areas with no Room each keep the sleeping-room rules needing review)")
             // a level said to be no story with Rooms on it: the two disagree, and no story's place is measured
             .Concat(MarkReading.LevelsMarkedNotAStory(model).Where(l => withRooms.ContainsKey(l.UniqueId))
-                .Select(l => $"Level \"{l.Name ?? l.UniqueId}\" is marked {Marks.NotAStory.Name} Yes, but " + Rooms(l) +
+                .Select(l => $"Level \"{l.Name ?? l.UniqueId}\" is marked {Marks.NotAStory.Quoted} Yes, but " + Rooms(l) +
                              " drawn on it: delete the Room or mark the level No (until then no story's place above or below grade plane is measured)"))
             .ToList();
     }
@@ -1946,11 +1946,11 @@ public static class InteriorReader
         if (o.Escape is { } escape)
             opening["escape"] = escape;
         else
-            Out("escape", Marks.EscapeOpening.Name + " is not set");
+            Out("escape", Marks.EscapeOpening.Quoted + " is not set");
         if (o.Operation is { } operation)
             opening["operation"] = operation;
         else
-            Out("operation", Marks.Operation.Name + " is not set on its type, or isn't a word Gordium reads");
+            Out("operation", Marks.Operation.Quoted + " is not set on its type, or isn't a word Gordium reads");
         // a window replacing an existing one (Gordium: Replacement window, RCNYS BO102.6): sent as marked, blank left out
         // (no replacement), no note: only the house guard reads it, for work on an existing house (existing_work.py)
         if (o.Replacement is { } replacement)
@@ -1968,21 +1968,23 @@ public static class InteriorReader
         opening["stated_well"] = StatedWell(e, o, Out);
         // the ground just outside it, from a Toposolid stated to show the finished ground (GroundReader): below grade
         // and the well's least depth are then measured; only an escape opening's reason why not is said (its rules
-        // read it), and nothing at all where no ground is drawn. A door's only beside the bounds of its clear bottom
+        // read it), and nothing at all where no ground is drawn; every opening's refusal is kept in its evidence and the
+        // check's log line all the same (GroundNotRead, GOD-262). A door's only beside the bounds of its clear bottom
         // (DoorBottom: its threshold isn't drawn); without them its ground could only unsettle its Below grade mark
         if (ground is { } g && rec is not null)
         {
             string? why = g.Set.Why;
             JsonArray? between = null;
+            if (evidence[id] is not JsonObject seen)
+                evidence[id] = seen = new JsonObject();
             // the ground's own reason first (not stated, nor shown, finished: review round 3), then a door's bounds
             if (why is not null || (o.Kind == MarkedKind.Door && (between = DoorBottom(model, e, rec, out why)) is null))
             {
                 if (o.Escape is true)
                     Out("ground_outside", why!);
+                seen[GroundNotRead] = why;
                 return opening;
             }
-            if (evidence[id] is not JsonObject seen)
-                evidence[id] = seen = new JsonObject();
             var noun = o.Kind == MarkedKind.Door ? "door" : "window";
             if (GroundReader.Outside(model, g.Set, rec, opening["room"]?.GetValue<string>(), noun, plans, g.Unknown, seen, out why, out var landing, out var landing36) is { } at)
             {
@@ -1997,11 +1999,26 @@ public static class InteriorReader
                 if (landing36 is { } low36)
                     opening["landing_low_36"] = low36;
             }
-            else if (o.Escape is true)
-                Out("ground_outside", why!);
+            else
+            {
+                if (o.Escape is true)
+                    Out("ground_outside", why!);
+                seen[GroundNotRead] = why;
+            }
         }
         return opening;
     }
+
+    /// <summary>The evidence key holding why an opening's ground outside wasn't read, for every opening with a ground
+    /// drawn and its record read (one with none gets a note of its own), an escape opening or not (GOD-262: a stair door's refusal was said nowhere; the check's log line says
+    /// each, <see cref="GroundsNotRead"/>).</summary>
+    public const string GroundNotRead = "ground_not_read";
+
+    /// <summary>Each opening whose ground outside wasn't read, by its UniqueId, with why (<see cref="GroundNotRead"/>):
+    /// the check's trace of the refusals (CheckProject's log line).</summary>
+    public static IReadOnlyDictionary<string, string> GroundsNotRead(InteriorReadResult read) =>
+        read.Evidence.Where(kv => kv.Value is JsonObject o && o[GroundNotRead] is JsonValue v && v.TryGetValue<string>(out _))
+            .ToDictionary(kv => kv.Key, kv => kv.Value![GroundNotRead]!.GetValue<string>(), StringComparer.Ordinal);
 
     /// <summary>The lowest and highest a door's clear opening's bottom could be (shared, ft; <c>clear_bottom_between</c>):
     /// its threshold isn't drawn (door families don't model it consistently), but its clear opening lies within the
@@ -2069,11 +2086,11 @@ public static class InteriorReader
                     if (WellLadderWords.Table.Of(word) is { } said)
                         well[key] = said;
                     else
-                        note("stated_well." + key, $"{mark.Name} is \"{word}\", not one of: {WellLadderWords.Listed}");
+                        note("stated_well." + key, $"{mark.Quoted} is \"{word}\", not one of: {WellLadderWords.Listed}");
                     break;
                 default:
                     if (o.Escape is true)
-                        note("stated_well." + key, mark.Name + " is not set");
+                        note("stated_well." + key, mark.Quoted + " is not set");
                     break;
             }
         }
@@ -2109,27 +2126,27 @@ public static class InteriorReader
         if (d.Exit is { } exit)
             door["exit"] = exit;
         else
-            Out("exit", Marks.ExitDoor.Name + " is not set");
+            Out("exit", Marks.ExitDoor.Quoted + " is not set");
         if (d.Operation is { } operation)
             door["operation"] = operation;
         else
-            Out("operation", Marks.Operation.Name + " is not set on its type, or isn't a door's word Gordium reads");
+            Out("operation", Marks.Operation.Quoted + " is not set on its type, or isn't a door's word Gordium reads");
         // how many leaves its type's opening has (BCNYS 1010.1.1): sent only as 1 or 2; blank or another number is said
         // and not sent, so the door width rule needs review for it (never a pass)
         if (d.Leaves is 1 or 2)
             door["leaves"] = d.Leaves.Value;
         else
             Out("leaves", d.Leaves is { } n
-                ? $"{Marks.DoorLeaves.Name} is {n.ToString(System.Globalization.CultureInfo.InvariantCulture)} on its type, not 1 or 2"
-                : Marks.DoorLeaves.Name + " is not set on its type");
+                ? $"{Marks.DoorLeaves.Quoted} is {n.ToString(System.Globalization.CultureInfo.InvariantCulture)} on its type, not 1 or 2"
+                : Marks.DoorLeaves.Quoted + " is not set on its type");
         // what latches or locks it (BCNYS 1010.2.8): sent only as one of the list's words; blank or another word is said
         // and not sent, so the panic hardware rule needs review for it (never a pass)
         if (d.Hardware is { } hardware)
             door["hardware"] = hardware;
         else
             Out("hardware", d.HardwareWord is { } typed
-                ? $"{Marks.DoorHardware.Name} is \"{typed}\", not one of: {HardwareWords.Table.Listed}"
-                : Marks.DoorHardware.Name + " is not set");
+                ? $"{Marks.DoorHardware.Quoted} is \"{typed}\", not one of: {HardwareWords.Table.Listed}"
+                : Marks.DoorHardware.Quoted + " is not set");
         Out("threshold_top", "a door's drawn stops, hinge, leaf, threshold and head stop aren't read from its family (door " +
                              "families don't model them consistently): its maker's clear opening is read instead");
         var opening = records.Openings.FirstOrDefault(x => x.UniqueId == d.Id);

@@ -58,7 +58,7 @@ public sealed class WhichCodeMarksTests(RealWorker worker) : IClassFixture<RealW
         };
         Mark(house, mark, v);
         var read = BuildingFacts.Read(house.Model());
-        Assert.StartsWith(mark.Name + " is ", Assert.Single(read.Missing), StringComparison.Ordinal);   // asked again
+        Assert.StartsWith(mark.Quoted + " is ", Assert.Single(read.Missing), StringComparison.Ordinal);   // asked again
         Assert.Equal([mark], read.NotRead);
         // kept as typed for a check sent anyway (the Setup form), where the code decision says it can't read it
         Assert.Single(read.Building!);
@@ -98,7 +98,7 @@ public sealed class WhichCodeMarksTests(RealWorker worker) : IClassFixture<RealW
         Assert.Equal((false, true, false), (read.Facts["home_occupation"]!.GetValue<bool>(),
                                             read.Facts["accessory_dwelling_unit"]!.GetValue<bool>(), read.Facts["adu_detached"]!.GetValue<bool>()));
         Mark(house, Marks.DwellingUnits, new(true, 0));
-        Assert.StartsWith("Gordium: Dwelling units is 0", Assert.Single(ProjectFacts.Read(house.Model()).Missing), StringComparison.Ordinal);
+        Assert.StartsWith("\"Gordium: Dwelling units\" is 0", Assert.Single(ProjectFacts.Read(house.Model()).Missing), StringComparison.Ordinal);
     }
 
     /// <summary>An attached accessory dwelling unit, stated by its marks, reaches the decision: the house is then a

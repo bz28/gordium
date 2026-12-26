@@ -574,19 +574,19 @@ public sealed class MarksTests
         Assert.Equal(["Bedroom 2 102", "Casement: 36 x 48"], list.Rows.Take(2).Select(r => r.Label));
         Assert.Equal(
         [
-            "Gordium: Sleeping room: 1 of 2 rooms not marked, so no room is read for egress until each says Yes or No.",
-            "Gordium: Escape opening: 1 of 4 windows and doors not marked, so no escape opening is read until each says Yes or No.",
-            "Gordium: Exit door: all 2 doors marked.",
-            "Gordium: Operation: 1 windows and doors have no operation Gordium reads, so their egress measures need review.",
-            "Gordium: These are all the stairs: not set on Project Information, so no stair is read for egress until it says Yes.",
-            "Gordium: These are all the guards and handrails: not set on Project Information, so no guard or handrail is read for egress until it says Yes.",
+            "\"Gordium: Sleeping room\": 1 of 2 rooms not marked, so no room is read for egress until each says Yes or No.",
+            "\"Gordium: Escape opening\": 1 of 4 windows and doors not marked, so no escape opening is read until each says Yes or No.",
+            "\"Gordium: Exit door\": all 2 doors marked.",
+            "\"Gordium: Operation\": 1 windows and doors have no operation Gordium reads, so their egress measures need review.",
+            "\"Gordium: These are all the stairs\": not set on Project Information, so no stair is read for egress until it says Yes.",
+            "\"Gordium: These are all the guards and handrails\": not set on Project Information, so no guard or handrail is read for egress until it says Yes.",
         ], list.Summary);
         var ticked = model with
         {
             ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.AllStairs.Guid] = new(true, 1), [Marks.AllGuards.Guid] = new(true, 1) },
         };
-        Assert.Equal("Gordium: These are all the stairs: Yes (on Project Information).", MarkingList.Build(ticked).Summary[^2]);
-        Assert.Equal("Gordium: These are all the guards and handrails: Yes (on Project Information).", MarkingList.Build(ticked).Summary[^1]);
+        Assert.Equal("\"Gordium: These are all the stairs\": Yes (on Project Information).", MarkingList.Build(ticked).Summary[^2]);
+        Assert.Equal("\"Gordium: These are all the guards and handrails\": Yes (on Project Information).", MarkingList.Build(ticked).Summary[^1]);
         var unset = model with
         {
             ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.AllStairs.Guid] = new(false, 0), [Marks.AllGuards.Guid] = new(false, 0) },   // never set reads 0
@@ -594,7 +594,7 @@ public sealed class MarksTests
         Assert.Contains("not set on Project Information", MarkingList.Build(unset).Summary[^2]);
         Assert.Contains("not set on Project Information", MarkingList.Build(unset).Summary[^1]);
         var text = MarkingList.Text(list);
-        Assert.StartsWith("Gordium: Sleeping room: 1 of 2", text);
+        Assert.StartsWith("\"Gordium: Sleeping room\": 1 of 2", text);
         Assert.Contains("TO MARK  Room: Bedroom 2 102\n    Gordium: Sleeping room: not set - suggested: Yes", text);
     }
 

@@ -10,7 +10,7 @@ public enum SpotKind
     /// <summary>A spot grade of the ground as it is (Ground from: Spot grades).</summary>
     Plain,
 
-    /// <summary>A finished spot grade: the ground after any regrading (Ground from: Finished spot grades).</summary>
+    /// <summary>A finished spot grade: the finished ground, as it will be when the work is done (Ground from: Finished spot grades).</summary>
     Finished,
 }
 
@@ -100,12 +100,16 @@ public static class SpotGrades
         // stated No, it is the existing ground; not stated, the ground as it is
         var finished = kind == SpotKind.Finished || plainFinished == true;
         var said = finished
-            ? n == 0 ? "None placed yet: height and stories need review until they surround the building" : $"{N(n)} placed"
+            ? n == 0 ? "None placed yet: " + Waits + " until they surround the building" : $"{N(n)} placed"
             : (n == 0 ? "None placed yet" : $"{N(n)} placed") + (plainFinished == false ? ExistingNote : PlainNote);
         // round 6: the plain set stated finished is read only where the Toposolid under it is read as finished
         // (SiteReader.MarkerHeights, GroundReader.FinishedAt), which the form can say only of the mark, not the phases
         if (kind == SpotKind.Plain && plainFinished == true && toposolidFinished != true)
             said += toposolidFinished == false ? ToposolidNoNote : ToposolidNote;
+        // the State's count after everything said of the ground, never before the Toposolid's note (round 2: it would
+        // read as if the State's count waited on the Toposolid)
+        if (finished && n == 0)
+            said += Stands;
         var m = counts.Of(other);
         return m == 0 ? said : $"{said}. {N(m)} {Noun(other, m)} also placed, not read with {GroundWord(kind)}";
     }
@@ -133,14 +137,27 @@ public static class SpotGrades
     /// on for every lot: the answer Yes, or finished spot grades on the finished ground, the regraded ground or, where
     /// nothing changes it, the ground as it is (§325-3B "GRADE, FINISHED": "the natural surface of the ground or the
     /// surface of the ground after completion of any change in contour"; GOD-241's skeptic: "where the ground will be
-    /// graded" left a lot not being regraded no way on).</summary>
-    public const string PlainNote = ": the ground as it is, so height and stories need review until you answer \"" +
-                                    FinishedQuestion + "\" Yes, or choose \"Finished spot grades\" and place those on " +
-                                    "the finished ground (as it will be after any regrading, or as it is where nothing changes)";
+    /// graded" left a lot not being regraded no way on). GOD-260: the checker's own words (check.py, stops.py: choose
+    /// "Finished spot grades" and place them, "Place finished spot grades"), each control named whole in quotes,
+    /// "regrading" said only inside the question's own name (test_building_words).</summary>
+    public const string PlainNote = ": the ground as it is, so " + Waits + " until you answer \"" +
+                                    FinishedQuestion + "\" Yes, or choose \"Finished spot grades\" for \"Ground from\" " +
+                                    "and place them (\"Place finished spot grades\") on the finished ground near the " +
+                                    "building, as it will be when the work is done, or as it is where nothing changes" + Stands;
 
     /// <summary>What the plain set's row adds where they are stated not finished (No): the existing ground.</summary>
-    public const string ExistingNote = ": the existing ground (\"" + FinishedQuestion + "\" is No), so height and " +
-                                       "stories need review until the finished ground is given (\"Finished spot grades\")";
+    public const string ExistingNote = ": the existing ground (\"" + FinishedQuestion + "\" is No), so " + Waits +
+                                       " until the finished ground is given (\"Finished spot grades\")" + Stands;
+
+    /// <summary>What waits on the finished ground (GOD-260, verified in the code): building height, and the zoning
+    /// story count "Gordium: Stories" (the form's "Stories"), typed or not (places/ithaca_city/measure.py: _stories_whole returns missing on
+    /// no grade before it reads a typed count; ground_not_finished replaces a typed value). Never the State's count:
+    /// "Gordium: Stories above grade plane" is taken as stated (code_scope.stories_bound) for which code governs and
+    /// its story limits, so <see cref="Stands"/> says so.</summary>
+    public const string Waits = "building height and the zoning story count (\"Stories\", typed or not) need review";
+
+    /// <summary>What still stands without the finished ground (<see cref="Waits"/>).</summary>
+    public const string Stands = ". A count typed in \"Stories above grade plane\" still stands for the State's codes";
 
     /// <summary>The Toposolid mark's question as the form shows it (its field's label).</summary>
     public const string ToposolidQuestion = "Toposolid is finished ground";
