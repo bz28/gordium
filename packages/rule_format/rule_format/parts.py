@@ -930,9 +930,15 @@ def span_places(rule: dict, known: dict, allowed: dict, combos: list, span: dict
     never reads "44,843.7 to 44,843.8"; round 3, F5): the figure as said is tried in the rule, in the combination it
     comes from, until it passes, up to 4 places. None where 4 places can't keep a figure on its side of the limit
     (21.24996 ft against "< 21.25" read "21.2500": round 4, F7), or it can't be tried: then no figure is said. One
-    measure only (rows: a span of two measures is never said, F6). Words only: the row's result is never moved by it."""
+    measure only (rows: a span of two measures is never said, F6); None too where the figure doesn't decide the pass
+    (another branch of the rule does, whatever it is: L2). Words only: the row's result is never moved by it."""
     places = {}
     for m, (lo, hi) in (span.get("measures") or {}).items():
+        # a pass another branch of the rule decides, whatever the figure (an exterior door swinging out passes
+        # 1010.1.2.1 at 63.1 occupants against its 50): its figures aren't what it passes on, so none is said (the
+        # live eval of 2026-12-26, L2). Where the figure decides it, some figure fails it: none or a great many
+        if any(all(part_outcome(rule, {**known, **c, m: x}, allowed) == "pass" for x in (0, 1e9)) for _, c in combos):
+            return None
         ends = [(lo, "near")] if abs(lo - hi) < 1e-9 else [(lo, "down"), (hi, "up")]
         for target, way in ends:
             combo = next((c for _, c in combos if abs(c.get(m, math.inf) - target) < 1e-9), None)

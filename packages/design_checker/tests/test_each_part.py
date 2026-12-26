@@ -655,9 +655,9 @@ def test_a_door_passing_at_its_least_and_its_most_says_both_occupant_loads():
                 if r["id"] == "general.bc_1010_1_2_1_direction_of_swing")
     allowed = {**ALLOWED, **published["kinds"]}
 
-    def door(least, most):
+    def door(least, most, swings_with_egress=False):
         given = {"means_of_egress_door": [{"id": "d1", "name": "Door 1", "measures": {
-            "moe_door_swings_with_egress": False, "moe_door_swinging": True}, "readings": {"moe_door_occupant_load": [
+            "moe_door_swings_with_egress": swings_with_egress, "moe_door_swinging": True}, "readings": {"moe_door_occupant_load": [
                 {"value": least, "named": {"door_occupants_served": "rooms_that_must_pass"}},
                 {"value": most, "named": {"door_occupants_served": "rooms_that_may_pass"}}]}}]}
         got = each_part.check_parts([copy.deepcopy(rule)], given, {"occupancy_group": "B",
@@ -668,6 +668,10 @@ def test_a_door_passing_at_its_least_and_its_most_says_both_occupant_loads():
     assert item["status"] == present.COMPLIES
     assert item["reason"].startswith("Door 1: ") and item["reason"].endswith(
         ": complies under every reading: 4.04 to 9.8 occupants"), item["reason"]
+    # the live eval of 2026-12-26, L2 (D20): an exterior door swinging out passes whatever its load, so 0.0 to 63.1
+    # occupants beside "complies" said a figure past 1010.1.2.1's 50 it doesn't pass on: no figures
+    item = door(0.0, 63.075, swings_with_egress=True)
+    assert item["status"] == present.COMPLIES and item["reason"].endswith(": complies"), item["reason"]
     item = door(40.0, 60.0)
     assert item["status"] == present.REVIEW and "under every reading: " not in item["reason"]
     assert "40.0 occupants" in item["reason"] and "60.0 occupants" in item["reason"], item["reason"]

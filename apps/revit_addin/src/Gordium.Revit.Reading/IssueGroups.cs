@@ -32,8 +32,10 @@ public sealed record IssueGroup(string Key, RowStatus Status, Job? Ask, IReadOnl
     public string RuleName => ResultViews.RuleOf(Rows) ?? ResultViews.RuleNames(Rows)[0];
 
     /// <summary>The cause, once: the first result's reason with its own place set aside (<see cref="IssueGroups.CauseWords"/>);
-    /// for a fail, the worst result's figures ("worst 7.5 in, needs ≤ 7 in").</summary>
-    public string? Cause => IssueGroups.SaysMore(Status == RowStatus.Fail ? IssueGroups.WorstWords(Worst) : IssueGroups.CauseWords(Rows[0]), RuleName);
+    /// for a fail, the worst result's figures ("worst 7.5 in, needs ≤ 7 in").
+    /// A pass under every reading says no figures here: each of its results has its own (<see cref="IssueGroups.WithoutSpan"/>).</summary>
+    public string? Cause => IssueGroups.SaysMore(Status == RowStatus.Fail ? IssueGroups.WorstWords(Worst)
+                                                 : IssueGroups.WithoutSpan(IssueGroups.CauseWords(Rows[0])), RuleName);
 
     /// <summary>The result farthest from its limit (its bar's shortfall), else the first: what a fail group says.</summary>
     public ResultRow Worst => Rows.MaxBy(IssueGroups.Shortfall) ?? Rows[0];
@@ -143,6 +145,15 @@ public static class IssueGroups
 
     /// <summary>A group's cause, or null where it only says the rule again (a result with no figures whose reason is the
     /// rule's own words: "Sprinkler system required: Group R (BCNYS 903.2.8)" drawn twice, the live eval of #518).</summary>
+    // the figures a pass under every reading says after "complies" (the checker's each_part._span_said, GOD-134): one
+    // result's, never the group's (the live eval of 2026-12-26, L1: 14 doors' line said D03's "4.01 to 9.9 occupants")
+    private static readonly Regex Span = new(@" under every reading: (?:(?!\. |: )[^()])*?(?=\s*\(|\. |: |$)",
+                                             RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>A group's cause without one result's figures under every reading ("complies under every reading: 3.3 to
+    /// 9.1 occupants" said "complies under every reading"); any other words as they are.</summary>
+    public static string? WithoutSpan(string? cause) => cause is null ? null : Span.Replace(cause, " under every reading");
+
     public static string? SaysMore(string? cause, string rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
