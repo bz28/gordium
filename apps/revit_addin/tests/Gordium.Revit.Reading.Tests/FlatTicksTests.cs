@@ -351,9 +351,10 @@ public sealed class FlatTicksTests
         Assert.Equal(FlatTicks.UnlinkedHelp, FlatTicks.UnlinkedHelpFor(plain));
         var one = FlatTicks.UnlinkedHelpFor(plain with { Maybe = ["wn09"] });
         Assert.Equal("Gordium found no window to the outside known to be this room's. 1 window or door marked \"room not known\" " +
-                     "in the lists below may be this room's, and until its room is known, the check can't count it as this room's " +
-                     "escape opening. In Revit, check that opening's room (its From Room or To Room), that the opening's wall is " +
-                     "set Room Bounding, with no wall between two rooms meeting that wall within the opening's width, that the rooms " +
+                     "in the lists below may be this room's. Until that opening's room is known, the check can't count that opening " +
+                     "as this room's escape opening. In Revit, check that opening's room (its From Room or To Room), that the " +
+                     "opening's wall is set Room Bounding (or, for a skylight, that the skylight's placement point is inside the " +
+                     "skylight's room), with no wall between two rooms meeting that wall within the opening's width, that the rooms " +
                      "beside the opening have outlines Gordium can read (straight edges only, none crossing, each room in one piece), " +
                      "and that the opening's escape mark is filled in. Then run the check again.", one);
         Assert.DoesNotContain("beside this room", one, StringComparison.Ordinal);
@@ -361,7 +362,7 @@ public sealed class FlatTicksTests
         var two = FlatTicks.UnlinkedHelpFor(plain with { Maybe = ["wn09", "wn10"] });
         Assert.Contains("2 windows or doors marked", two, StringComparison.Ordinal);
         Assert.Contains("check each opening's room", two, StringComparison.Ordinal);
-        Assert.Contains("until their rooms are known, the check can't count them", two, StringComparison.Ordinal);
+        Assert.Contains("Until those openings' rooms are known, the check can't count those openings as this room's escape openings.", two, StringComparison.Ordinal);
         Assert.DoesNotContain("by hand", one, StringComparison.OrdinalIgnoreCase);
         // the pane shows it, not the plain words
         var step = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs"));

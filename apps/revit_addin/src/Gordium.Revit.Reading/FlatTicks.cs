@@ -243,15 +243,19 @@ public static class FlatTicks
         if (g.Maybe.Count == 0)
             return UnlinkedHelp;
         var one = g.Maybe.Count == 1;
-        var (them, it, rooms, each) = one ? ("1 window or door", "it", "its room is", "that opening's")
-                                          : ($"{g.Maybe.Count} windows or doors", "them", "their rooms are", "each opening's");
-        // what Gordium refuses (InteriorReader.Beside, Outlines): the opening's wall not Room Bounding (the room then on
-        // both sides), a wall between two rooms meeting it within its width, a room beside it whose outline isn't read
+        var (them, these, rooms, escape, each, the, sky) = one
+            ? ("1 window or door", "that opening", "that opening's room is", "escape opening", "that opening's", "the opening",
+               "the skylight's placement point is inside the skylight's room")
+            : ($"{g.Maybe.Count} windows or doors", "those openings", "those openings' rooms are", "escape openings", "each opening's",
+               "each opening", "each skylight's placement point is inside that skylight's room");
+        // what Gordium refuses (InteriorReader.Beside, Outlines; three wording rounds on the merge of #681 and #709): the
+        // opening's wall not Room Bounding (the room then on both sides), a wall between two rooms meeting it within its
+        // width, a room beside it whose outline isn't read; a skylight's placement point not inside its room
         return $"Gordium found no window to the outside known to be this room's. {them} marked \"{SetupChecklist.UnsurePlace}\" in " +
-               $"the lists below may be this room's, and until {rooms} known, the check can't count {it} as this room's escape " +
-               $"opening. In Revit, check {each} room (its From Room or To Room), that {(one ? "the opening's" : each)} wall is set Room Bounding, with " +
-               "no wall between two rooms meeting that wall within the opening's width, that the rooms beside " +
-               $"{(one ? "the opening" : "each opening")} have outlines Gordium can read (straight edges only, none crossing, each room " +
+               $"the lists below may be this room's. Until {rooms} known, the check can't count {these} as this room's {escape}. " +
+               $"In Revit, check {each} room (its From Room or To Room), that {(one ? "the opening's" : each)} wall is set Room " +
+               $"Bounding (or, for a skylight, that {sky}), with no wall between two rooms meeting that wall within the opening's " +
+               $"width, that the rooms beside {the} have outlines Gordium can read (straight edges only, none crossing, each room " +
                $"in one piece), and that {(one ? "the opening's" : each)} escape mark is filled in. Then {CheckWords.RunAgain}.";
     }
 
