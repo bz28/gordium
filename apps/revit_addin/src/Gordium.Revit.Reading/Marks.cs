@@ -390,9 +390,9 @@ public static class Marks
         "Gordium: Ground from", new("aa4ea7e3-5a41-48da-b6a8-979f3dfb3e5c"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.grade_from",
         "Which of Gordium's spot-grade markers give the ground: " + string.Join(" or ", GroundWords.Select(w => w.Word)) +
-        ". Place them from Gordium's Project details (More facts, Lot and site: \"Place spot grades\" or \"Place finished spot grades\"), clicking the Toposolid " +
+        ". Place them from Gordium's Project details (More facts, Lot and site: “Place spot grades” or “Place finished spot grades”), clicking the Toposolid " +
         "around the building. Spot grades are the ground as it is; say whether they are the finished ground with " +
-        "\"Gordium: Spot grades are finished ground\". Blank: no ground is sent, so building height and stories need review " +
+        "“Gordium: Spot grades are finished ground”. Blank: no ground is sent, so building height and stories need review " +
         "(a Toposolid isn't read for zoning yet).");
 
     /// <summary>Whether the plain spot grades (Ground from: Spot grades) are the finished ground, nothing near the house
@@ -402,13 +402,13 @@ public static class Marks
     public static readonly MarkDefinition SpotGradesFinished = new(
         "Gordium: Spot grades are finished ground", new("ebee472a-ad89-492b-9060-9b2e2d240fc7"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "facts.grade_is",
-        "Yes when Gordium's spot grades (Ground from: \"Spot grades\") are the finished ground: nothing near the house will be " +
-        "regraded. §325-3B: the grade plane is \"the average of finished ground level on each side of the building at " +
-        "exterior walls\". Yes: height and stories are measured from them, where the Toposolid under each is read as the " +
-        "finished ground (\"Gordium: Toposolid is finished ground\" Yes, or the phases show it; else the check is refused, " +
+        "Yes when Gordium's spot grades (Ground from: “Spot grades”) are the finished ground: nothing near the house will be " +
+        "regraded. Height is measured from the grade plane, the average of the finished ground level at the building's " +
+        "walls (§325-3B). Yes: height and stories are measured from them, where the Toposolid under each is read as the " +
+        "finished ground (“Gordium: Toposolid is finished ground” Yes, or the phases show it; else the check is refused, " +
         "naming the markers). No: they are the existing ground, and height " +
-        "and stories need review until the finished ground is given (\"Finished spot grades\"). Blank: not stated, and " +
-        "height and stories need review. Not read with \"Finished spot grades\".");
+        "and stories need review until the finished ground is given (“Finished spot grades”). Blank: not stated, and " +
+        "height and stories need review. Not read with “Finished spot grades”.");
 
     /// <summary>The number of stories the architect states for the whole building (<c>facts.stories</c>): optional,
     /// never required, a whole number 1 or more, sent as the architect's statement. The measuring keeps it only within
