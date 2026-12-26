@@ -78,6 +78,13 @@ public sealed class ResultTextTests(RealWorker worker) : IClassFixture<RealWorke
                         Lines(ResultText.Format(Answer(view), null, [], null)).Select(l => l.Trim()));
         Assert.Equal("a (x2); b", ResultText.Once("a; b; a"));
         Assert.Equal("no repeats; here", ResultText.Once("no repeats; here"));
+        // the worker's bare-wall reason (GOD-258), said on each of 3 stories: one part, so said once whole with its count,
+        // never "(x3)" mid-list and the later walls read as one-wall reasons (live session 17)
+        const string bare = "2 wall(s) of the building lack a spot grade within 2 ft outside each end: Level 1's west-facing " +
+                            "wall (35 ft) at its north and south ends, Level 1's south-facing curved wall (one every 3 ft along " +
+                            "25 ft of it from each end and 1 ft out). Place one just outside each corner and one 1 ft outside " +
+                            "each wall's middle. Until then the ground there, and so the grade plane, isn't known";
+        Assert.Equal(bare + " (x3)", ResultText.Once($"{bare}; {bare}; {bare}"));
     }
 
     [Fact]

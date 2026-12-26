@@ -750,21 +750,23 @@ def _bare_words(bare, stories) -> tuple:
     for lid, wall, ends, whole in bare:
         name = stories[lid].name if stories[lid].name else lid
         if wall is None:
-            said.append(f"{name}'s walls, each shorter than 1 ft")
+            said.append(f"{name}'s walls (each shorter than 1 ft)")
             continue
         curve = next((k for k, c in enumerate(curves[lid]) if c.buffer(SAME).contains(wall)), None)
         if curve is not None:
             along[(lid, curve)] = along.get((lid, curve), 0.0) + wall.length
             continue
-        said.append(f"{name}'s {_facing(wall, stories[lid].outer)} wall ({_length(wall.length, whole)}), at its "
+        said.append(f"{name}'s {_facing(wall, stories[lid].outer)} wall ({_length(wall.length, whole)}) at its "
                     f"{' and '.join(sorted({_toward(x - wall.centroid.x, y - wall.centroid.y) for x, y in ends}))} "
                     f"end{'s' if len(ends) == 2 else ''}")
     for (lid, k), length in along.items():
         name = stories[lid].name if stories[lid].name else lid
-        said.append(f"{name}'s {_facing(curves[lid][k], stories[lid].outer)} curved wall: along "
-                    f"{max(1, round(length / FT)):g} ft of it, place one every 3 ft, starting at each end, 1 ft out")
+        said.append(f"{name}'s {_facing(curves[lid][k], stories[lid].outer)} curved wall (one every 3 ft "
+                    f"along {max(1, round(length / FT)):g} ft of it from each end and 1 ft out)")
     more = len(said) - MOST_NAMED
-    return len(said), "; ".join(said[:MOST_NAMED]) + (f"; and {more} more" if more > 0 else "")
+    # joined by ", ", never "; ": the pane says a reason's repeated "; "-parts once each (ResultText.Once), and a
+    # list split there would read as one-wall reasons (live session 17)
+    return len(said), ", ".join(said[:MOST_NAMED]) + (f", and {more} more" if more > 0 else "")
 
 
 def _turn(a, b, c) -> float:
