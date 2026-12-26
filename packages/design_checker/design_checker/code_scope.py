@@ -601,7 +601,18 @@ WHERE_PROVIDED = {
 # rules (1012): its measure, the field that answers it, and the tick's own name
 RAMPS = "building_has_ramps"
 RAMPS_FIELD = "has_none: ramp"
-RAMPS_TICK = "Gordium: This house has no ramps"
+# Revit's "has none" ticks on Project Information, each named this + what it has none of (Marks.cs NoneTickPrefix)
+NONE_TICK_PREFIX = "Gordium: This house has no "
+RAMPS_TICK = NONE_TICK_PREFIX + "ramps"
+
+
+def none_tick_said(name: str) -> str:
+    """A "has none" tick as words name it: in quotes, Revit's own name, exactly as Properties shows it (the architect
+    finds it there), never "house" said of the building checked (GOD-164; model_measurement/building_words.py)."""
+    return f'"{NONE_TICK_PREFIX}{name}"'
+
+
+RAMPS_TICK_SAID = none_tick_said("ramps")
 RAMPS_NONE = "no ramp"
 # building_measures' {fact: what the model shows} for each where-provided fact stated No that the model contradicts:
 # the No isn't read, and the rows it would set aside need review naming it (egress._flag_item)
@@ -810,7 +821,7 @@ def _ramps(interior, shown: dict) -> tuple:
     ticked = isinstance(entries, list) and any(isinstance(e, dict) and e.get("kind") == "ramp" for e in entries)
     sure, words = shown.get(RAMPS, (None, None))
     if ticked and words:
-        return None, f"{words}, but {RAMPS_TICK} is ticked"
+        return None, f"{words}, but {RAMPS_TICK_SAID} is ticked"
     if sure:
         return True, None
     if not ticked:
@@ -939,8 +950,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
         # with the measuring's own why where it gives one (has_none.not_taken, GOD-223)
         why = _ramp_refused(interior)
         # (the words keep UNREADABLE: the card is the model's to fix, as before)
-        unread[RAMPS] = (f'"{RAMPS_TICK}" is ticked, but the tick {UNREADABLE} ({why})' if why else
-                         f'"{RAMPS_TICK}" is ticked, but the tick {UNREADABLE} (given twice, without a source, or resting '
+        unread[RAMPS] = (f'{RAMPS_TICK_SAID} is ticked, but the tick {UNREADABLE} ({why})' if why else
+                         f'{RAMPS_TICK_SAID} is ticked, but the tick {UNREADABLE} (given twice, without a source, or resting '
                          "on a reading)")
     # a tick the host held back (has_none_held) is words only: never here, where it would change what is asked
     # (egress._law_items adds its why to the rows' reasons, GOD-223)

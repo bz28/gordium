@@ -295,7 +295,7 @@ public sealed class StairsFoundTests
         house.ProjectMarks.Remove(Marks.AllStairs.Guid);
         house.ProjectMarks[Marks.NoStairs.Guid] = new(true, 0);                  // No
         var lines = MarkingList.Build(house.Model()).HasNoneLines;
-        Assert.Contains(lines, l => l.StartsWith("Gordium: This house has no stairs: No (on Project Information): not stated as none, so " +
+        Assert.Contains(lines, l => l.StartsWith("\"Gordium: This house has no stairs\": No (on Project Information): not stated as none, so " +
                                                  "1 flight is found and read, not known to be every stair (", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, l => l.Contains("no stairs are read for egress", StringComparison.Ordinal));
     }

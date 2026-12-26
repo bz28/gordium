@@ -515,6 +515,22 @@ def _dropped_in(texts: dict) -> list:
     return [json.loads(texts[name]) for name in texts if f'"{recorders.DROPPED}"' in texts[name]]
 
 
+def stale_certificates(repo: Path = REPO) -> list[str]:
+    """The rulebooks whose published certificate is there but stale against its files (a rule file edited since the
+    last publish), each once, by its repo path. --check publishes only the missing ones (published.ensure), never
+    these: a stale certificate's law gives no rules, so every case reading it would differ from its golden and the
+    list would name each case, not the one cause (GOD-248: 229 cases reported "R-1b.yaml doesn't pass the rule
+    checks" after a main merge, the goldens fine)."""
+    memo = {}
+    return [Path(book).relative_to(repo).as_posix() if Path(book).is_relative_to(repo) else str(book)
+            for folder, book in published.published_folders(repo)
+            if published.certificate_path(folder, book).is_file() and published.stale(folder, book, repo, memo)]
+
+
+def stale_message(book: str) -> str:
+    return f"certificate stale for {book}: run {published.PUBLISH}"
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m design_checker.goldens")
     parser.add_argument("--check", action="store_true", help="every answer must equal its golden")
@@ -534,6 +550,15 @@ def main(argv: list[str]) -> int:
     if args.write and notes:
         print("✗ not written: a law can't be published (above), so its rows would be written as needs review")
         return 1
+    if args.check:
+        # a stale certificate stops the check once, before any case runs: named, never republished here (publishing
+        # is the person's step, so a check never quietly compares against rules no one published)
+        stale = stale_certificates(REPO)
+        if stale:
+            for book in stale:
+                print("✗ " + stale_message(book))
+            print(f"no case run: {len(stale)} published certificate{'s' if len(stale) != 1 else ''} stale (above)")
+            return 1
     listings = law_listings()
     texts = run(args.only, listings)
     if args.write:

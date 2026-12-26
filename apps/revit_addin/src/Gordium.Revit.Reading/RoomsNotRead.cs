@@ -23,6 +23,18 @@ public sealed record RoomNotRead(string Id, string Name, string? Level, RoomPlac
     public bool Selectable => Placement != RoomPlacement.Unplaced;
 }
 
+/// <summary>What Show in model did for the rooms Gordium can't read (GOD-236).</summary>
+/// <param name="Selected">How many rooms were found and selected.</param>
+/// <param name="OnLevel">How many of them are on the level whose plan was opened and zoomed to (the level most are on).</param>
+/// <param name="Tagged">How many of those have a room tag in that plan (selected with them).</param>
+/// <param name="Level">That level's name, or null where Revit gives none.</param>
+/// <param name="Opened">Whether a plan of that level was opened (or was the active view).</param>
+/// <param name="Zoomed">Whether Revit zoomed that plan to them.</param>
+/// <param name="PropertiesOpened">Whether Properties was opened to show them (it was closed).</param>
+/// <param name="Drawn">Whether the plan opened draws any of them (one of another phase draws none).</param>
+public sealed record RoomsShown(int Selected, int OnLevel, int Tagged, string? Level, bool Opened, bool Zoomed, bool PropertiesOpened,
+                                bool Drawn);
+
 public static class RoomsNotRead
 {
     /// <summary>The key of step 3's card and page.</summary>
@@ -103,6 +115,76 @@ public static class RoomsNotRead
         return notPlaced <= 0 ? said
             : said + (notPlaced == 1 ? " 1 isn't placed, so Revit can't show it." : $" {notPlaced} aren't placed, so Revit can't show them.");
     }
+
+    /// <summary>The page's line after Show in model (GOD-236): what was selected and zoomed to, and where to see each
+    /// room. A room Gordium can't read may have no outline in Revit (one not enclosed has none; a redundant one has no
+    /// area), so selecting it may highlight nothing; its tag, where it has one, is selected with it and shows where it
+    /// is, and the plan is centred on it either way. With tags selected too, Properties lists them apart from the rooms, so
+    /// "see the rest" says under Rooms. The rooms not placed are counted as before.</summary>
+    public static string ShownLine(RoomsShown shown, int notPlaced)
+    {
+        ArgumentNullException.ThrowIfNull(shown);
+        if (shown.Selected == 0)
+            return SelectedLine(0, notPlaced);
+        var all = shown.Selected == 1 ? "it" : "them";
+        var one = shown.OnLevel == 1;
+        var where = shown.Level is { Length: > 0 } level ? $"on {level}" : one ? "on its plan" : "on their plan";
+        var rest = shown.Selected - shown.OnLevel;
+        var count = one ? "one" : shown.OnLevel.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // where Revit couldn't zoom or the plan doesn't draw them: the rooms on the plan named plainly ("the 2 on Level 1",
+        // "2 of them" where the level has no name), the ones on other levels in a sentence of their own, so no pronoun
+        // points at the wrong rooms (wording skeptics of #719)
+        var named = shown.Level is { Length: > 0 };
+        var plan = named ? $"the plan on {shown.Level}" : rest <= 0 ? $"the plan of {(one ? "its" : "their")} level"
+            : $"a plan of the level where {(one ? "one of them is" : $"{count} of them are")}";
+        // counted, never "the other": after a sentence about some of the plan's rooms, "the other" read as one of them
+        var elsewhere = rest <= 0 ? "" : rest == 1 ? " 1 room is on another level." : $" {rest} rooms are on other levels.";
+        var others = rest <= 0 ? "" : rest == 1 ? "; the other is on another level" : $"; the other {rest} are on other levels";
+        string said;
+        if (!shown.Opened || shown.OnLevel == 0)
+            said = $"Selected {Rooms(shown.Selected)}; no plan of {(shown.Selected == 1 ? "its" : "their")} level could be opened. See {all} in Properties.";
+        else
+        {
+            var to = shown.Selected == shown.OnLevel ? (one ? "it" : "them") : $"the {count}";
+            var it = one ? "it" : "them";
+            if (!shown.Zoomed)
+                // the plan is open and the tags selected: said so, never only Properties (cold review of #719)
+                said = $"Selected {Rooms(shown.Selected)} and opened {plan}, but Revit couldn't zoom to " +
+                       $"{(rest <= 0 ? it : named ? $"the {count} on {shown.Level}" : one ? "that one" : $"those {count}")}." +
+                       // the tags of the plan's rooms, then the rooms on other levels, then one place to see the rest
+                       (shown.Tagged >= shown.OnLevel ? (one ? " Its tag is selected with it." : " Their tags are selected with them.")
+                        : shown.Tagged == 0 ? ""
+                        : $" {shown.Tagged} {(shown.Tagged == 1 ? "has its tag" : "have their tags")} selected with {(shown.Tagged == 1 ? "it" : "them")}.") +
+                       elsewhere +
+                       // with tags selected too, Properties shows the rooms under Rooms; both groups named where both need it
+                       (shown.Tagged >= shown.OnLevel ? (rest <= 0 ? "" : $" See {(rest == 1 ? "it" : "them")} in Properties, under Rooms.")
+                        : shown.Tagged == 0 ? $" See {(rest <= 0 ? all : shown.Selected == 2 ? "both" : $"all {shown.Selected}")} in Properties."
+                        : rest <= 0 ? " See the rest in Properties, under Rooms."
+                        : $" See the {shown.OnLevel - shown.Tagged} without a tag and the {rest} on {(rest == 1 ? "another level" : "other levels")} in Properties, under Rooms.");
+            else if (!shown.Drawn)
+                // no plan of the level draws them (another phase): zoomed to where they are placed, said so
+            {
+                // "the one on Level 1 is placed": the level says which; all of them in Properties, those on the plan too
+                var they = rest <= 0 ? (one ? "it is" : "they are") : named ? $"the {count} on {shown.Level} {(one ? "is" : "are")}"
+                    : one ? "one of them is" : $"{count} of them are";
+                said = $"Selected {Rooms(shown.Selected)} and zoomed to where {they} placed{(named && rest <= 0 ? " " + where : "")}, but the plan opened doesn't draw {it} " +
+                       $"({(one ? "its" : "their")} phase may differ).{elsewhere} See {(rest <= 0 ? all : shown.Selected == 2 ? "both" : $"all {shown.Selected}")} in Properties.";
+            }
+            else
+            {
+                var see = shown.Tagged >= shown.OnLevel ? (one ? "its tag shows where it is." : "their tags show where they are.")
+                    : shown.Tagged == 0 ? (one ? "see it in Properties." : "see them in Properties.")
+                    : $"{shown.Tagged} {(shown.Tagged == 1 ? "has a tag showing where it is" : "have tags showing where they are")}; see the rest in Properties, under Rooms.";
+                said = $"Selected {Rooms(shown.Selected)} and zoomed to {to} {where}{others}. Revit may draw no outline for {it}, so {see}";
+            }
+        }
+        return notPlaced <= 0 ? said
+            : said + (notPlaced == 1 ? " 1 isn't placed, so Revit can't show it." : $" {notPlaced} aren't placed, so Revit can't show them.");
+    }
+
+    /// <summary>The hover of that line: where Properties is (as SetupSteps.SelectedWords says for the marks).</summary>
+    public static string ShownTip(bool propertiesOpened) =>
+        (propertiesOpened ? "Properties was opened. " : "") + "Where Properties shares this form's dock, it is the tab beside it.";
 
     /// <summary>The page's line in place of Show in model when no room of it is on a plan: none can be selected.</summary>
     public static string NoneSelectable(int notPlaced) =>
