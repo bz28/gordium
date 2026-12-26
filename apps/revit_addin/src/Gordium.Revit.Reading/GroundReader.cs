@@ -151,7 +151,7 @@ public static class GroundReader
         set.By != "phases" || set.Existing.Any(t => Height(t.A, t.B, t.C, at) is not null);
 
     /// <summary>The finished ground at a plan point (shared, ft), by the one rule the ground outside an opening is read by
-    /// (<see cref="Outside"/>) and plain spot grades stated finished are held to (<see cref="SiteReader.MarkerHeights"/>,
+    /// (<c>Outside</c>) and plain spot grades stated finished are held to (<see cref="SiteReader.MarkerHeights"/>,
     /// GOD-218): the grounds said finished (<see cref="Of"/>: "Gordium: Toposolid is finished ground" Yes, or the
     /// phases), one drawn there, and with the phases the existing ground it replaced drawn there too; or null with why.
     /// <paramref name="set"/> null: no ground of the design is drawn.</summary>
