@@ -146,7 +146,7 @@ public sealed record GroupsContradiction(string Headline, IReadOnlyList<GroupsCo
 
     /// <summary>Said where no hold shown is sure: whether the facts disagree waits for the drawn stories.</summary>
     public const string OnStories = "Whether these disagree depends on the stories above grade plane, which Gordium counts " +
-                                    "from the model when it checks. Check project doesn't wait on it.";
+                                    "from the model when it checks, and the check doesn't wait on it.";
 
     /// <summary>Whether the card stands unanswered on this screen: a contradiction given for the facts saved, not
     /// confirmed, and none of the facts it reads chosen anew in the form (Save asks again).</summary>

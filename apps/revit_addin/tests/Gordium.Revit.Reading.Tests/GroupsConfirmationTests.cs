@@ -241,6 +241,10 @@ public sealed class GroupsConfirmationTests
         Assert.False(GroupsContradiction.Waits(s, null));
         Assert.DoesNotContain(SetupScreen.ContradictionKey, s.Needed);
         Assert.Contains("stories above grade plane", GroupsContradiction.OnStories, StringComparison.Ordinal);
+        // never a button's name the pane doesn't have (review round 3 of #750: there is no "Check project" button)
+        foreach (var words in new[] { GroupsContradiction.OnStories, GroupsContradiction.CheckTip, GroupsContradiction.Lapsed,
+                                      GroupsContradiction.AfterSave, GroupsContradiction.NotConfirmable })
+            Assert.DoesNotContain("Check project", words, StringComparison.Ordinal);
         Assert.True(GroupsContradiction.Parse(Shown())!.Conflicts.Single().Sure);     // sure by default, and waited on
     }
 }

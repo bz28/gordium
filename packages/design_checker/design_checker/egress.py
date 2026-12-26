@@ -419,7 +419,8 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             mine = existing_work.apply(law, mine, rows, results, law_building,
                                        lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), law_given, law_interior,
                                        lambda i, law=law, by_id=by_id: _decorated(i, law, by_id.get(i["rule"])),
-                                       parts=(measured or {}).get("parts"), held=held is not None)
+                                       parts=(measured or {}).get("parts"), held=held is not None,
+                                       confirmed=bool(sure))
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         elif held and law.get("runs_for"):

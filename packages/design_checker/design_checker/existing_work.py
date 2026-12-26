@@ -1109,14 +1109,16 @@ def _review(i: dict, why: str, existing: bool | None, unread: bool = False, hous
 
 
 def apply(law: dict, items: list[dict], rows: list[dict], results: dict, building: dict, own_item,
-          values: dict | None = None, interior=None, decorate=None, parts=None, held: bool = False) -> list[dict]:
+          values: dict | None = None, interior=None, decorate=None, parts=None, held: bool = False,
+          confirmed: bool = False) -> list[dict]:
     """The law's items with the guard applied (rows and results changed in place to match); `building`: the
     description's building block, `values` the check's (`stated`); `own_item(id, name, status, reason)` makes the
     law's own line. The Residential Code's law has its own guard (`_apply_house`); any other is returned as it is."""
     if law.get("scope") == HOUSE_SCOPE:
         out = _apply_house(law, items, rows, results, building, own_item, values, interior, decorate, parts)
     elif law.get("scope") == SCOPE:
-        out = _apply_building(law, items, rows, results, building, own_item, values, interior, decorate, parts, held)
+        out = _apply_building(law, items, rows, results, building, own_item, values, interior, decorate, parts, held,
+                              confirmed)
     else:
         return items
     # a project stated new beside a fact only existing work has: that fact asked too, where Project work is (GOD-232)
@@ -1126,8 +1128,11 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
 
 def _apply_building(law: dict, items: list[dict], rows: list[dict], results: dict, building: dict, own_item,
                     values: dict | None = None, interior=None, decorate=None, parts=None,
-                    held: bool = False) -> list[dict]:
-    """apply's guard for the Building Code's law (its scope SCOPE)."""
+                    held: bool = False, confirmed: bool = False) -> list[dict]:
+    """apply's guard for the Building Code's law (its scope SCOPE). `confirmed`: the groups read only on the
+    architect's confirmation against what disagrees (GOD-264): Chapter 10's lift (a change of occupancy worked out
+    from them, Table 1011.5) isn't taken on them, since the rows it lets stand don't name the groups to cite it
+    (review round 3, #750): those rows stay guarded, needing review."""
     given, bad = stated(building, values)
     contradiction = new_but_existing(given, building, values, interior)
     if contradiction:
@@ -1140,7 +1145,7 @@ def _apply_building(law: dict, items: list[dict], rows: list[dict], results: dic
         return items
     stricter = tightened()
     names = {r["id"]: r for r in law.get("rules") or [] if isinstance(r, dict)}
-    lift = chapter_10_lift(existing, method, building, values, interior)
+    lift = None if confirmed else chapter_10_lift(existing, method, building, values, interior)
     ch10 = chapter_10() if lift else {}
     partial = bool(lift) and "rooms" in lift
     found_flights = []

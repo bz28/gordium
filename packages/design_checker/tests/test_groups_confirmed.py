@@ -348,6 +348,23 @@ def test_a_row_reading_the_groups_only_in_a_review_when_or_through_a_measure_the
     assert egress._reads_groups({"check": f"{sorted(moved)[0]} == true"}, names)
 
 
+def test_confirmed_groups_never_lift_chapter_10_on_a_change_of_occupancy(monkeypatch):
+    """Review round 3 (#750): a change of occupancy worked out from the confirmed groups (Table 1011.5) would let
+    Chapter 10's passes stand on them, rows whose formulas don't name the groups to cite it: on a confirmation the
+    lift isn't taken (those rows stay guarded), and without one it is, as before."""
+    from design_checker import existing_work
+    asked = []
+    monkeypatch.setattr(existing_work, "chapter_10_lift", lambda *a, **k: asked.append(1))
+    law = {"scope": existing_work.SCOPE, "rules": []}
+    building = {"occupancy_groups": ["R-3"], "existing_building_work": True, "existing_building_method": "work_area",
+                "change_of_occupancy": True, "previous_occupancy_groups": ["S-2"]}
+    own = lambda i, n, s, r: {"id": i, "name": n, "status": s, "reason": r}
+    existing_work.apply(law, [], [], {}, building, own, {}, None, confirmed=True)
+    assert not asked
+    existing_work.apply(law, [], [], {}, building, own, {}, None)
+    assert asked
+
+
 # ---- the check end to end -------------------------------------------------------------------------------------------
 
 TWELVE = REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json"
