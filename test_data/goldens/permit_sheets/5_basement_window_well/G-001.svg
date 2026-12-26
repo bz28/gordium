@@ -334,12 +334,12 @@
 <line x1="1008" y1="265.6" x2="1202.4" y2="265.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="273.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
 <text x="1016" y="282.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="290.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">845b9556163eca6a397f47652e435b75a117f8584095271561dcc80d2bc</text>
-<text x="1016" y="298.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">84c33</text>
+<text x="1016" y="290.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">c5e229f4ea3b8b337e15bafbbcd57fa8e964824121dc2557efe439867909</text>
+<text x="1016" y="298.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0fa9</text>
 <line x1="1008" y1="308.6" x2="1202.4" y2="308.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="316.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="325.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0cc2c4359da8e1eb6e3ba33430eb6626fdca18961a2cc3d7803c076a621</text>
-<text x="1016" y="333.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">51aec</text>
+<text x="1016" y="325.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1d0e0b1ad00b9038ceec414a71fe7347e22b94d15d0e0ef3726c36036f3c</text>
+<text x="1016" y="333.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">e6d2</text>
 <line x1="1008" y1="343.6" x2="1202.4" y2="343.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="351.6" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="360.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>
