@@ -152,12 +152,48 @@
  "spot_grades": [
   {
    "at": [
+    9,
+    29,
+    0
+   ],
+   "finished": true,
+   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked as a survey places them, 1 ft out from each corner both ways and 1 ft outside each wall's middle (the readers take a spot within 2 ft of a wall as the ground there)"
+  },
+  {
+   "at": [
+    64,
+    29,
+    0
+   ],
+   "finished": true,
+   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked as a survey places them, 1 ft out from each corner both ways and 1 ft outside each wall's middle (the readers take a spot within 2 ft of a wall as the ground there)"
+  },
+  {
+   "at": [
+    64,
+    66,
+    0
+   ],
+   "finished": true,
+   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked as a survey places them, 1 ft out from each corner both ways and 1 ft outside each wall's middle (the readers take a spot within 2 ft of a wall as the ground there)"
+  },
+  {
+   "at": [
+    9,
+    66,
+    0
+   ],
+   "finished": true,
+   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked as a survey places them, 1 ft out from each corner both ways and 1 ft outside each wall's middle (the readers take a spot within 2 ft of a wall as the ground there)"
+  },
+  {
+   "at": [
     36.5,
     29,
     0
    ],
    "finished": true,
-   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked 1 ft outside the middle of each wall (the reader takes a wall's spot grade within 2 ft of it)"
+   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked as a survey places them, 1 ft out from each corner both ways and 1 ft outside each wall's middle (the readers take a spot within 2 ft of a wall as the ground there)"
   },
   {
    "at": [
@@ -166,7 +202,7 @@
     0
    ],
    "finished": true,
-   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked 1 ft outside the middle of each wall (the reader takes a wall's spot grade within 2 ft of it)"
+   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked as a survey places them, 1 ft out from each corner both ways and 1 ft outside each wall's middle (the readers take a spot within 2 ft of a wall as the ground there)"
   },
   {
    "at": [
@@ -175,7 +211,7 @@
     0
    ],
    "finished": true,
-   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked 1 ft outside the middle of each wall (the reader takes a wall's spot grade within 2 ft of it)"
+   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked as a survey places them, 1 ft out from each corner both ways and 1 ft outside each wall's middle (the readers take a spot within 2 ft of a wall as the ground there)"
   },
   {
    "at": [
@@ -184,7 +220,7 @@
     0
    ],
    "finished": true,
-   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked 1 ft outside the middle of each wall (the reader takes a wall's spot grade within 2 ft of it)"
+   "source": "EVAL ASSUMPTION: the flat ground at 0 (test_data/test_sites/new_york/ithaca_city/106_ithaca_rd/spreadsheet_design_model_facts.yaml lot_facts.ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground stated with its elevation; marked as a survey places them, 1 ft out from each corner both ways and 1 ft outside each wall's middle (the readers take a spot within 2 ft of a wall as the ground there)"
   }
  ],
  "toposolid": {
@@ -242,7 +278,7 @@
    "effect": "none: the height is measured to the top"
   },
   {
-   "what": "The flat ground drawn as a flat Toposolid at 0 over the lot, with four finished spot grades on it, 1 ft outside each wall",
+   "what": "The flat ground drawn as a flat Toposolid at 0 over the lot, with eight finished spot grades on it, 1 ft out from each corner both ways and 1 ft outside each wall's middle",
    "why": "the Revit reader reads the ground from spot-grade markers (Gordium: Ground from), each at the ground's height under it; spreadsheet_design_model_facts.yaml states the ground flat at 0",
    "effect": "none: the ground is at 0 under every marker"
   }

@@ -658,10 +658,15 @@ public sealed class SetupTests
         // (spots_bare), within 2 ft of each wall for zoning's grade plane (GOD-253)
         Assert.Contains("one beyond each corner, at least 6 ft out both ways from the building's outermost edge, roof overhangs and balconies included",
                         Marks.GroundFrom.Description, StringComparison.Ordinal);
-        // the 2 ft markers are the Building Code stories' (story_place's ground_wall_bare, each story's own walls), never
-        // promised as zoning's: off in Revit (GOD-235), and refusing the corner markers beside them (GOD-253)
-        Assert.Contains("one within 2 ft of every wall of every story, measured in plan (where an upper story overhangs: " +
-                        "outside its walls, and under it beside the walls below)", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        // the 2 ft markers are the Building Code stories' (story_place._bare_walls, GOD-258: near each end of every
+        // wall where it stands on or overhangs the ground), never promised as zoning's: off in Revit (GOD-235), and
+        // refusing the corner markers beside them (GOD-253)
+        Assert.Contains("one just outside every corner of the outside walls, within 2 ft of it in plan, and one 1 ft outside the " +
+                        "middle of every wall (along a curved wall, one every 3 ft, starting at each end, 1 ft out; along a long " +
+                        "wall, more where the ground slopes; an upper story's corners and walls " +
+                        "need their own only where it reaches past the story below, over the ground or on it: outside them, and " +
+                        "under an overhang beside the walls below too)",
+                        Marks.GroundFrom.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("Ithaca zoning", Marks.GroundFrom.Description, StringComparison.Ordinal);
         if (finished != true)       // round 2: the question named whole, in quotes, as the form asks it (#661)
             Assert.Contains("\"" + SpotGrades.FinishedQuestion + "\"", state, StringComparison.Ordinal);

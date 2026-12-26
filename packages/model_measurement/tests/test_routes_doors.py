@@ -1416,8 +1416,9 @@ def test_a_roof_listed_among_the_levels_makes_up_no_story_above_a_trusted_way_in
 
 
 def _spots_all_round(desc, z):
-    """Finished spot grades at `z` ft at the middle of every wall of every story's outline (read in inches; the spots
-    in feet), each within story_place.SPOT_REACH of its wall, so story_place._plane reads a grade plane from them.
+    """Finished spot grades at `z` ft at every corner of every story's outline (read in inches; the spots in feet),
+    each at both walls' ends there, so story_place._plane reads a grade plane from them (_bare_walls: a spot within
+    SPOT_REACH of each wall's ends, GOD-251).
     The stories' outlines are given first where none are: one box round every room, on each level."""
     if not desc.get("story_outlines"):
         desc["story_outlines"] = [{"level": lv["id"], "outer": [list(p) for p in rect(-10.5, -11, 40.5, 27)],
@@ -1429,9 +1430,7 @@ def _spots_all_round(desc, z):
             continue
         shape = st.outer.buffer(0)
         for ring in [shape.exterior, *shape.interiors]:
-            pts = list(ring.coords)
-            for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-                spots.append([(ax + bx) / 24, (ay + by) / 24, z])
+            spots += [[x / 12, y / 12, z] for x, y in list(ring.coords)[:-1]]
     return {"spots": spots}
 
 

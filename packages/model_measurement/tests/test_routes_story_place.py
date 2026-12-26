@@ -13,10 +13,13 @@ lower it, with no lower end), and the lowest finished ground anywhere at or belo
 
 import itertools
 import json
+import math
+import re
 from pathlib import Path
 
 import pytest
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
+from shapely.ops import unary_union
 
 from model_measurement.interior.read import Reader
 from model_measurement.routes import measure
@@ -27,7 +30,15 @@ from model_measurement.routes.stops import STOPS
 REPO = Path(__file__).resolve().parents[3]
 FT = 12.0
 BOX = Polygon([(0, 0), (40 * FT, 0), (40 * FT, 30 * FT), (0, 30 * FT)])     # outer faces, inches
-WALL_SPOTS = [(20, -1), (41, 15), (20, 31), (-1, 15)]                        # 1 ft outside each wall, feet
+# 1 ft outside each wall of BOX, 1 ft in from each of its ends (feet): every wall's spot near each end, as the grade
+# plane needs (story_place._bare_walls: GOD-251), south, east, north, west
+SIDES = [[(1, -1), (39, -1)], [(41, 1), (41, 29)], [(39, 31), (1, 31)], [(-1, 29), (-1, 1)]]
+WALL_SPOTS = [p for side in SIDES for p in side]
+
+
+def sides(zs):
+    """BOX's spots with one height for each side's two (south, east, north, west): the ground along that wall."""
+    return [[x, y, z] for side, z in zip(SIDES, zs) for x, y in side]
 PLACE_KEYS = {"no_ground", "ground_existing", "ground_assumed", "ground_spots_not_read", "ground_no_outline",
               "ground_wall_bare", "place_no_rooms", "place_story_no_rooms", "place_floor_not_read",
               "place_level_not_read", "place_split_level", "place_either", "place_either_levels",
@@ -151,7 +162,7 @@ STACKS = [[[0]], [[0], [10]], [[0], [10], [20], [30]], [[-10], [0], [10], [20], 
           [[-14], [-4], [6]]]
 EXTRAS = [(), (0,), (-4,), (35,), (5, 30)]        # levels with no rooms: a garage under, a datum, a roof, a gap
 GROUNDS = ([{"flat": z} for z in (-8, -6, -4, -2, -0.5, 0, 0.5, 2, 3.5, 4, 6, 7, 10)]
-           + [{"spots": [[x, y, z] for (x, y), z in zip(WALL_SPOTS, zs)]}
+           + [{"spots": sides(zs)}
               for zs in ((0, 0, 0, 0), (-1, 0, 1, 0), (-6, -2, 0, -4), (2, 2, 4, 3), (-12, 0, 0, -10), (5, 6, 7, 8),
                          (-13, 0, 0, -13), (-14, 0, 0, -10))])
 
@@ -218,7 +229,7 @@ def test_the_four_unit_apartment_as_sent_has_no_ground_so_no_place():
 
 
 @pytest.mark.parametrize("ground", [{"flat": 0.0},
-                                    {"spots": [[30, -1.5, 0], [61.5, 15, 0], [30, 31.5, 0], [-1.5, 15, 0]]}])
+                                    {"spots": [[-1, -1, 0], [61, -1, 0], [61, 31, 0], [-1, 31, 0]]}])
 def test_the_four_unit_apartment_on_its_flat_ground_is_first_and_second_above_grade(ground):
     """apartment.yaml: "flat ground at 0"; Level 1 at 0, Level 2 10 ft up: Level 1's floor next above is more than
     6 ft above the grade plane (item 1), so it is the first story above; Level 2's floor is entirely above."""
@@ -240,12 +251,26 @@ def test_the_four_unit_apartment_on_ground_5_ft_up():
 
 
 def test_106_ithaca_rd_its_levels_and_spot_grades():
-    """The Revit eval's own levels (Level 1 at 0, Roof at 35 with no rooms) and its four spot grades at 0, 1 ft
-    outside each wall of the 53 by 35 ft outline (revit_build_data.json), with one room drawn over the outline (the
-    eval draws none: its egress waits): Level 1 is the first story above or below grade in every world (a one-story
-    house: its roof isn't a floor; the Roof level, sent only in all_levels, tried as a story and not), never the
-    second or the fourth."""
+    """The Revit eval's own levels (Level 1 at 0, Roof at 35 with no rooms) and its eight spot grades at 0, 1 ft out
+    from each corner of the 53 by 35 ft outline both ways and by each wall's middle, as a survey places them
+    (revit_build_data.json), with one
+    room drawn over the outline (the eval draws none: its egress waits): Level 1 is the first story above or below
+    grade in every world (a one-story house: its roof isn't a floor; the Roof level, sent only in all_levels, tried as
+    a story and not), never the second or the fourth. The facts' flat ground says the same."""
     build = json.loads((ITHACA_RD / "revit_build_data.json").read_text(encoding="utf-8"))
+    desc, stories, (x0, y0, x1, y1) = _ithaca_rd(build)
+    spots = {"spots": [list(p["at"]) for p in build["spot_grades"]]}
+    corners = [[x0 - 1, y0 - 1], [x1 + 1, y0 - 1], [x1 + 1, y1 + 1], [x0 - 1, y1 + 1]]
+    assert all(c in [p[:2] for p in spots["spots"]] for c in corners), spots
+    facts = json.loads(json.dumps(__import__("yaml").safe_load(
+        (ITHACA_RD / "spreadsheet_design_model_facts.yaml").read_text(encoding="utf-8"))["lot_facts"]))
+    for ground in (spots, ground_of(facts)):
+        got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
+        assert {k: got["Level 1"]["measures"][k] for k in FACTS} == {FIRST: True, SECOND: False, FOURTH: False}
+        assert got["Level 1"]["more"]["story_place"]["levels_maybe_stories"] == ["Roof"]
+
+
+def _ithaca_rd(build):
     (x0, y0), (x1, y1) = build["floors"][0]["outline"][0], build["floors"][0]["outline"][2]
     outline = Polygon([(x0 * FT, y0 * FT), (x1 * FT, y0 * FT), (x1 * FT, y1 * FT), (x0 * FT, y1 * FT)])
     every = [{"id": lv["name"], "name": lv["name"], "elevation": lv["elevation_ft"]} for lv in build["levels"]]
@@ -254,14 +279,96 @@ def test_106_ithaca_rd_its_levels_and_spot_grades():
             "rooms": [{"id": "r", "name": "House", "level": "Level 1", "floor_elevation": 0}]}
     s = Story("Level 1", "Level 1")
     s.outer, s.rooms = outline, {"r": None}
-    stories = {"Level 1": s}
-    spots = {"spots": [list(p["at"]) for p in build["spot_grades"]]}
-    facts = json.loads(json.dumps(__import__("yaml").safe_load(
-        (ITHACA_RD / "spreadsheet_design_model_facts.yaml").read_text(encoding="utf-8"))["lot_facts"]))
-    for ground in (spots, ground_of(facts)):
-        got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
-        assert {k: got["Level 1"]["measures"][k] for k in FACTS} == {FIRST: True, SECOND: False, FOURTH: False}
-        assert got["Level 1"]["more"]["story_place"]["levels_maybe_stories"] == ["Roof"]
+    return desc, {"Level 1": s}, (x0, y0, x1, y1)
+
+
+def test_spot_grades_at_the_walls_middles_only_say_which_corners_to_add():
+    """106 Ithaca Rd as its eval once placed them (until GOD-258): one spot 1 ft outside the middle of each wall. Each
+    wall's ends are 17 to 27 ft from its spot, so the ground at the corners isn't known (GOD-251) and nothing is
+    placed; the reason names every wall and the ends it needs, and asks for a spot just outside each corner and one by
+    each wall's middle, as the pick card does (SpotGrades.PickWords)."""
+    build = json.loads((ITHACA_RD / "revit_build_data.json").read_text(encoding="utf-8"))
+    desc, stories, (x0, y0, x1, y1) = _ithaca_rd(build)
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    middles = {"spots": [[mx, y0 - 1, 0], [x1 + 1, my, 0], [mx, y1 + 1, 0], [x0 - 1, my, 0]]}
+    got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, middles)
+    assert not set(FACTS) & set(got["Level 1"]["measures"])
+    said = got["Level 1"]["not_measured"][FIRST]
+    assert bare_said(said) == (4, "Level 1's west-facing wall (35 ft) at its north and south ends, "
+                                  "Level 1's north-facing wall (53 ft) at its east and west ends, "
+                                  "Level 1's east-facing wall (35 ft) at its north and south ends, "
+                                  "Level 1's south-facing wall (53 ft) at its east and west ends"), said
+    assert "Place one just outside each corner and one 1 ft outside each wall's middle. Until then" in said
+    # no "; " in it: the pane says a reason's repeated "; "-parts once each (ResultText.Once), so a reason repeated on
+    # a story row must stay one part, never split into one-wall reasons (live session 17; ResultTextTests pins Once)
+    assert "; " not in said, said
+
+
+CARD = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/SpotGrades.cs").read_text(encoding="utf-8")
+
+
+def _card_placement(stories_ft, z=0.0):
+    """Spot grades where the pick card asks (SpotGrades.PickWords), for stories given lowest first as polygons in
+    feet: one just outside every corner (1 ft out from each wall meeting there, so within 2 ft of the corner) and one
+    1 ft outside the middle of every wall, of every story, but none over a lower story's roof (an upper story's own
+    only where it reaches past the story below; one under an overhang, beside the walls below, is kept)."""
+    spots = []
+    for k, story in enumerate(stories_ft):
+        below = unary_union(stories_ft[:k]).buffer(-1e-6) if k else None
+        ring = story.exterior
+        pts = list(ring.coords)[:-1]
+        sign = 1 if ring.is_ccw else -1                  # the outward side of a counter-clockwise ring is its right
+        def out(ax, ay, bx, by):
+            d = math.hypot(bx - ax, by - ay)
+            return sign * (by - ay) / d, -sign * (bx - ax) / d
+        for i, (ax, ay) in enumerate(pts):
+            bx, by = pts[(i + 1) % len(pts)]
+            px, py = pts[i - 1]
+            n1, n2 = out(px, py, ax, ay), out(ax, ay, bx, by)
+            here = [(ax + n1[0] + n2[0], ay + n1[1] + n2[1]),                   # the corner, 1 ft out from both walls
+                    ((ax + bx) / 2 + n2[0], (ay + by) / 2 + n2[1])]             # the wall's middle, 1 ft out
+            spots += [[x, y, z] for x, y in here if below is None or not below.contains(Point(x, y))]
+    return spots
+
+
+def _zoning_faces(stories_ft, height=10.0):
+    """Each story's floor as a level face of one solid, as the site description sends a building (feet)."""
+    return [{"id": "b", "role": "building", "floor": None,
+             "faces": [{"points": [[x, y, height * k] for x, y in list(s.exterior.coords)[:-1]]}
+                       for k, s in enumerate(stories_ft)]}]
+
+
+def _ft(x0, y0, x1, y1):
+    return Polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+
+
+@pytest.mark.parametrize("shape", [
+    [_ft(0, 0, 40, 30), _ft(0, 0, 40, 30)],                                     # flush
+    [_ft(0, 0, 40, 30), _ft(2, 2, 38, 28)],                                     # set back all round
+    [unary_union([_ft(0, 0, 40, 30), _ft(40, 0, 60, 15)]), _ft(0, 0, 40, 30)],  # an L-shaped ground floor
+    [_ft(0, 0, 40, 30), _ft(0, -12, 40, 30)],                                   # a cantilever
+    [_ft(0, 0, 40, 30), _ft(-10, 0, 50, 40)],                                   # an overhang on three sides
+    [_ft(0, 0, 40, 30), _ft(2, 2, 38, 28), _ft(4, 4, 36, 26)]],                 # a wedding cake
+    ids=["flush", "set_back", "L", "cantilever", "overhang", "wedding_cake"])
+def test_the_cards_placement_satisfies_the_stories_and_zonings_spot_reading(shape):
+    """The pick card asks for a spot just outside every corner and one 1 ft outside every wall's middle, until
+    GOD-253: the stories' reading takes a corner spot for both walls meeting there (_bare_walls), but Ithaca zoning's
+    gives each spot to its nearest wall alone (measure._grade_from_points), so corners alone leave zoning's grade
+    plane unread (106 Ithaca Rd's eval broke so). The card's 2 ft markers (corners and middles), put into both
+    readers on straight-walled shapes, satisfy both; the card and the bare-walls reasons say it in the same words.
+    Not every placement the card asks for: zoning's reader still refuses the card's 6 ft-out corner markers, a
+    courtyard's markers and a curve's (round 3; GOD-253, zoning off in Revit until GOD-235)."""
+    from model_measurement.places.ithaca_city import measure
+    assert "one just outside every corner of the " in CARD and "one 1 ft outside the middle of every wall" in CARD
+    for key in ("ground_wall_bare", "levels_ground_bare"):
+        assert "Place one just outside each corner and one 1 ft outside each wall's middle" in STOPS[key]
+    spots = _card_placement(shape)
+    got = _stacked([Polygon([(x * FT, y * FT) for x, y in s.exterior.coords]) for s in shape], {"spots": spots})
+    for lid in got:
+        assert set(FACTS) <= set(got[lid]["measures"]) or not bare_said(got[lid]["not_measured"].get(FIRST)), \
+            got[lid]["not_measured"]
+    assert not bare_said(got["L0"]["not_measured"].get(FIRST)) and FIRST in got["L0"]["measures"], got["L0"]
+    assert measure._grade_from_points(_zoning_faces(shape), spots)[1] is None
 
 
 # --- every reason ---------------------------------------------------------------------------------------------------
@@ -406,7 +513,7 @@ def test_the_top_story_under_the_grade_plane_is_never_placed_above_it():
     """A walk-out on a slope: spots at -13 ft and 0 ft, floors at -10 and 0. Level 0 is above grade plane by item 2
     (its floor above is more than 12 ft over the low spot); Level 1, the top, has no floor above, and its floor may
     be under the grade plane (at 0): it isn't the second story above for certain. Before, it was measured so."""
-    spots = {"spots": [[20, -1, -13], [41, 15, 0], [20, 31, 0], [-1, 15, -13]]}
+    spots = {"spots": sides((-13, 0, 0, -13))}
     got = placed([[-10], [0]], spots)
     assert SECOND not in got["L1"]["measures"] and FIRST not in got["L1"]["measures"]
 
@@ -436,8 +543,9 @@ def test_a_courtyards_walls_need_spots_too():
     plane isn't known (its ground could be higher than every spot outside)."""
     ring = BOX.difference(Polygon([(15 * FT, 10 * FT), (25 * FT, 10 * FT), (25 * FT, 20 * FT), (15 * FT, 20 * FT)]))
     spots = [[x, y, 0] for x, y in WALL_SPOTS]
-    assert _reason(placed([[0], [10]], {"spots": spots}, outline=ring)) == STOPS["ground_wall_bare"].format(count=8)
-    court = spots + [[20, 11, 0], [24, 15, 0], [20, 19, 0], [16, 15, 0]]
+    # the courtyard's 4 walls of the lowest story (the upper story's, on their lines, hold no ground of their own)
+    assert bare_said(_reason(placed([[0], [10]], {"spots": spots}, outline=ring)), "ground_wall_bare")[0] == 4
+    court = spots + [[16, 11, 0], [24, 11, 0], [24, 19, 0], [16, 19, 0]]       # one inside each of its corners
     assert placed([[0], [10]], {"spots": court}, outline=ring)["L1"]["measures"][SECOND] is True
 
 
@@ -457,6 +565,12 @@ def test_a_story_with_nothing_drawn_is_never_missing():
     assert s["Level 2"]["not_measured"][SECOND] == STOPS["place_levels_not_all"]
 
 
+def OVERHANG_CORNERS(z):
+    """A spot just outside each corner of _overhang's upper story (60 by 40 ft from (-10, 0)), at `z` ft: its walls
+    beyond the ground floor's need a spot near each end (story_place._bare_walls)."""
+    return [[-11, -1, z], [51, -1, z], [51, 41, z], [-11, 41, z]]
+
+
 def _overhang(spots):
     """B at -10 ft and G at 0 ft, 40 by 30 ft; U at 8 ft, 60 by 40 ft, overhanging 10 ft north, east and west."""
     small = BOX
@@ -470,8 +584,8 @@ def test_spots_at_the_ground_floors_walls_under_an_overhang_count():
     """Ground 8 ft up at the ground floor's north, east and west walls (under the overhang) and 0 at the overhang's
     edges: the grade plane may be well above 0, so G may be a basement and B the second story below. Before, the
     spots under the overhang fell inside the outlines' union and were dropped: B measured the first."""
-    spots = [[20, -1, 0], [41, 15, 8], [20, 31, 8], [-1, 15, 8],                  # 1 ft outside G's walls
-             [20, 41, 0], [51, 20, 0], [-11, 20, 0], [45, -1, 0], [-5, -1, 0]]    # outside the overhang's edges
+    spots = sides((0, 8, 8, 8)) + OVERHANG_CORNERS(0) + \
+        [[20, 41, 0], [51, 20, 0], [-11, 20, 0], [45, -1, 0], [-5, -1, 0]]        # outside the overhang's edges
     got, _ = _overhang(spots)
     assert FIRST not in got["L0"]["measures"]
     assert got["L0"]["more"]["story_place"]["grade_plane_top_ft"] == 8
@@ -549,7 +663,7 @@ def test_a_higher_spot_farther_from_the_walls_raises_the_grade_planes_top_end():
     measured the first below."""
     outline = Polygon([(0, 0), (100 * FT, 0), (100 * FT, 20 * FT), (0, 20 * FT)])
     spots = [[1, -1, 100], [101, 21, 100], [50, -1, 100], [50, 21, 100], [-1, 10, 100], [101, 10, 100],
-             [50, -10, 120], [50, 30, 120]]
+             [-1, 21, 100], [101, -1, 100], [50, -10, 120], [50, 30, 120]]
     got = placed([[86], [96], [107]], {"spots": spots}, outline=outline)
     assert FIRST not in got["L0"]["measures"]
     assert got["L0"]["more"]["story_place"]["grade_plane_top_ft"] == 120
@@ -595,9 +709,9 @@ def test_a_spot_under_an_overhang_far_from_the_walls_raises_the_top_end():
     """Spots at 4 ft under the overhang, 5 ft from the ground floor's walls: outside the building at ground level, but
     dropped from the grade plane's top end (left at 0), so Level 0 measured the first story below. Every finished spot
     counts now."""
-    spots = [[20, -1, 0], [41, 1, 0], [1, 31, 0], [-1, 1, 0], [39, 31, 0],
-             [20, 41, 0], [51, 20, 0], [-11, 20, 0], [45, -1, 0], [-5, -1, 0],
-             [45, 15, 4], [20, 35, 4], [-5, 15, 4]]
+    spots = sides((0, 0, 0, 0)) + OVERHANG_CORNERS(0) + \
+        [[20, 41, 0], [51, 20, 0], [-11, 20, 0], [45, -1, 0], [-5, -1, 0],
+         [45, 15, 4], [20, 35, 4], [-5, 15, 4]]
     got, _ = _overhang(spots)
     assert FIRST not in got["L0"]["measures"]
     assert got["L0"]["more"]["story_place"]["grade_plane_top_ft"] == 4
@@ -646,8 +760,8 @@ def test_ground_under_an_overhang_counts_toward_the_lowest_ground():
     small, big = BOX, Polygon([(-10 * FT, 0), (50 * FT, 0), (50 * FT, 40 * FT), (-10 * FT, 40 * FT)])
     desc, stories = building([[7], [17]])
     stories["L1"].outer = big
-    spots = [[20, -1, 2], [41, 15, 0], [20, 31, 0], [-1, 15, 0], [20, 41, 2], [51, 20, 2], [-11, 20, 2], [45, -1, 2],
-             [-5, -1, 2]]
+    spots = sides((2, 0, 0, 0)) + OVERHANG_CORNERS(2) + \
+        [[20, 41, 2], [51, 20, 2], [-11, 20, 2], [45, -1, 2], [-5, -1, 2]]
     got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, {"spots": spots})
     assert not set(FACTS) & set(got["L0"]["measures"])
     assert got["L0"]["not_measured"][FIRST] == STOPS["place_under_lowest"].format(gap="7 ft")
@@ -794,3 +908,285 @@ def test_ground_not_stated_finished_places_no_story_and_says_so_by_its_source(so
         assert "spot grades" not in words and "add-in" not in words
     assert "Ground from" not in words and "GOD-" not in words
 
+
+
+# --- GOD-258 / GOD-251: the story places' grade plane holds the level facts' wall rule (story_place._bare_walls) ------
+
+def _box(x0, y0, x1, y1):
+    """A rectangle in feet, as an outline in inches."""
+    return Polygon([(x0 * FT, y0 * FT), (x1 * FT, y0 * FT), (x1 * FT, y1 * FT), (x0 * FT, y1 * FT)])
+
+
+def _stacked(outlines, ground, floors=None):
+    """The story places of one story per outline (feet: the lowest at 0, each 10 ft up), on `ground`."""
+    floors = floors or [[10 * i] for i in range(len(outlines))]
+    desc, stories = building(floors)
+    for (lid, s), outline in zip(stories.items(), outlines):
+        s.outer = outline
+        s.rooms = {k: _Room(outline) for k in s.rooms}
+    return places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
+
+
+def _corners(x0, y0, x1, y1, z=0):
+    """A spot 1 ft out from each corner of a rectangle in feet: each within 2 ft of both walls' ends there."""
+    return [[x0 - 1, y0 - 1, z], [x1 + 1, y0 - 1, z], [x1 + 1, y1 + 1, z], [x0 - 1, y1 + 1, z]]
+
+
+@pytest.mark.parametrize("upper", [(2, 2, 38, 28), (0, 0, 40, 24), (0, 0, 40, 30)],
+                         ids=["set_back_all_round", "set_back_on_one_side", "flush"])
+def test_an_upper_floor_set_back_or_flush_needs_no_spot_of_its_own(upper):
+    """GOD-258: a two-story house whose upper floor is set back from the ground floor's walls (2 ft on every side,
+    or 6 ft on the north only: more than 2/3 of the floor below, so never a possible mezzanine) or flush with them,
+    spot grades at the ground floor's four corners. The upper walls stand over the ground floor's roof or on its
+    walls' lines: no ground beside them, which the ground floor's walls hold. Before, every story's every wall needed
+    a spot within 2 ft outside it, so the set-back floor's walls (3 ft and more from the spots) refused the grade
+    plane, and every story's place, as ground_wall_bare."""
+    got = _stacked([BOX, _box(*upper)], {"spots": _corners(0, 0, 40, 30)})
+    assert {k: got["L1"]["measures"][k] for k in FACTS} == {FIRST: False, SECOND: True, FOURTH: False}
+    assert got["L0"]["measures"][FIRST] is True
+
+
+def test_a_three_story_wedding_cake_needs_spots_at_the_bottom_only():
+    """Each story set back 2 ft from the one below: the ground is beside the lowest story's walls alone."""
+    got = _stacked([BOX, _box(2, 2, 38, 28), _box(4, 4, 36, 26)], {"spots": _corners(0, 0, 40, 30)})
+    assert got["L0"]["measures"][FIRST] is True and got["L2"]["measures"][SECOND] is False
+    assert got["L1"]["measures"][SECOND] is True
+
+
+def test_an_l_shaped_ground_floor_under_a_smaller_upper_needs_each_corner_of_the_l():
+    """A 40 by 30 ft two-story house with a one-story wing 20 by 15 ft on its east, flush with its south face: a
+    spot by each of the L's six corners places every story; without the wing's far corners, its east wall is bare."""
+    wing = unary_union([BOX, _box(40, 0, 60, 15)])
+    six = [[-1, -1, 0], [61, -1, 0], [61, 16, 0], [41, 16, 0], [41, 31, 0], [-1, 31, 0]]
+    got = _stacked([wing, BOX], {"spots": six})
+    assert got["L1"]["measures"][SECOND] is True
+    # the wing's south and east walls and its north wall lose an end each
+    got = _stacked([wing, BOX], {"spots": [p for p in six if p[0] != 61]})
+    assert bare_said(_reason(got), "ground_wall_bare")[0] == 3
+
+
+def test_a_cantilever_still_needs_its_own_spots_and_the_walls_under_it_theirs():
+    """The upper floor cantilevers 12 ft south of the ground floor. Spots at the ground floor's corners only: the
+    cantilever's south wall and its east and west walls beyond the ground floor have no ground known under their
+    far ends (3 bare). Spots at the cantilever's corners only: the ground floor's south wall under it keeps its own
+    (ground dug out under a cantilever, a walkout patio, may be lower than at its edge), and so do its east and west
+    walls' south ends, and the cantilever's east and west walls' ends where they meet the ground floor's (5 bare).
+    Both: placed."""
+    upper = _box(0, -12, 40, 30)
+    ground_floor = _corners(0, 0, 40, 30)
+    edge = _corners(0, -12, 40, 30)
+    assert bare_said(_reason(_stacked([BOX, upper], {"spots": ground_floor})), "ground_wall_bare")[0] == 3
+    assert bare_said(_reason(_stacked([BOX, upper], {"spots": edge})), "ground_wall_bare")[0] == 5
+    got = _stacked([BOX, upper], {"spots": ground_floor + edge})
+    assert got["L1"]["measures"][SECOND] is True
+
+
+def test_one_spot_along_a_long_wall_leaves_its_far_end_unknown():
+    """GOD-251: a wall counted as covered by one spot within 2 ft of any point of it. A spot by each wall's middle,
+    or spots at two diagonal corners only, leave each wall's far end's ground unknown: refused now."""
+    middles = [[20, -1, 0], [41, 15, 0], [20, 31, 0], [-1, 15, 0]]
+    assert bare_said(_reason(placed([[0], [10]], {"spots": middles})), "ground_wall_bare")[0] == 4
+    diagonal = [_corners(0, 0, 40, 30)[0], _corners(0, 0, 40, 30)[2]]
+    assert bare_said(_reason(placed([[0], [10]], {"spots": diagonal})), "ground_wall_bare")[0] == 4
+    three = _corners(0, 0, 40, 30)[:3]                                         # the north-west corner left out
+    assert bare_said(_reason(placed([[0], [10]], {"spots": three})), "ground_wall_bare")[0] == 2
+
+
+def test_a_curved_wall_drawn_in_short_pieces_needs_its_spots():
+    """GOD-251: Revit draws a curved wall in pieces of about 9 in, each shorter than WALL_LEAST, and the grade plane
+    dropped them: a semicircular end (15 ft radius, 64 pieces) with spots at the straight sides' corners only passed.
+    The pieces are held in runs (_walls) now: refused; with spots along the curve, placed."""
+    curve = [((15 + 15 * math.cos(math.pi + math.pi * i / 64)) * FT, -15 * math.sin(math.pi * i / 64) * FT)
+             for i in range(65)]
+    round_end = Polygon(curve + [(30 * FT, 30 * FT), (0, 30 * FT)])
+    square = [[-1, -1, 0], [31, -1, 0], [31, 31, 0], [-1, 31, 0]]
+    said = _reason(_stacked([round_end, round_end], {"spots": square}))
+    assert bare_said(said, "ground_wall_bare"), said
+    along = [[15 + 16 * math.cos(math.pi + math.pi * i / 16), -16 * math.sin(math.pi * i / 16), 0] for i in range(17)]
+    assert _stacked([round_end, round_end], {"spots": square + along})["L1"]["measures"][SECOND] is True
+
+
+def test_floors_not_read_hold_every_story_alone():
+    """Where the stories' floors can't be read (no description), which story stands over which isn't known: every
+    wall of every story needs its own spots, the stricter reading. A set-back upper floor's four walls are bare."""
+    from model_measurement.routes.story_place import _plane
+    desc, stories = building([[0], [10]])
+    stories["L1"].outer = _box(2, 2, 38, 28)
+    stories["L1"].rooms = {k: _Room(stories["L1"].outer) for k in stories["L1"].rooms}
+    ground = {"spots": _corners(0, 0, 40, 30)}
+    plane, why = _plane(ground, stories)
+    assert plane is None and bare_said(why)[0] == 4, why
+    assert _plane(ground, stories, desc, Reader("ft"))[1] is None
+
+
+def _grid_buildings():
+    """Every pair of a lower story (a box, or an L) and an upper one (flush, set back, on one side, cantilevered,
+    overhanging, smaller in a corner), and every spot set made from their corners and walls' middles: some covering
+    every wall's ends, some not."""
+    lowers = [BOX, unary_union([BOX, _box(40, 0, 60, 15)])]
+    uppers = [BOX, _box(5, 5, 35, 25), _box(0, 0, 40, 20), _box(0, -12, 40, 30), _box(-10, 0, 50, 40),
+              _box(0, 0, 20, 15), _box(10, -6, 30, 36)]
+    for lower, upper in itertools.product(lowers, uppers):
+        points = set()
+        for o in (lower, upper):
+            ring = list(o.exterior.coords)[:-1]
+            for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+                points.add(((ax + bx) / 2 / FT, (ay + by) / 2 / FT))
+            for x, y in ring:
+                for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    points.add((x / FT + dx, y / FT + dy))
+        points = sorted(points)
+        sets = [points, points[::2], points[1::2], points[::3], points[: len(points) // 2], points[len(points) // 2:]]
+        sets += [[p for i, p in enumerate(points) if i % 5 != k] for k in range(5)]
+        for spots in sets:
+            yield lower, upper, [[x, y, 0] for x, y in spots]
+
+
+@pytest.mark.parametrize("floors", [[[0], [10]], [[-1, 0], [10, 9.5]]], ids=["level", "sunken_rooms"])
+def test_the_grade_plane_and_the_level_facts_hold_one_wall_rule(floors):
+    """The story places (places, through _plane) and the building's level facts (story_place.building, through
+    _spots_round) read the same walls bare for every building and spot set of a grid, each through its own caller,
+    each reading the stories' floors its own way (the level facts widen each story's by its level's elevation; a
+    sunken room spreads them): refused together, naming the same walls (GOD-258: before, _plane held each story's
+    whole walls with one spot each, _spots_round each wall's ends but over a lower story's roof)."""
+    from model_measurement.routes.story_place import _plane, building as level_facts
+    seen = {"bare": 0, "placed": 0}
+    for lower, upper, spots in _grid_buildings():
+        desc, stories = building(floors)
+        for s, outline in zip(stories.values(), (lower, upper)):
+            s.outer = outline
+            s.rooms = {k: _Room(outline) for k in s.rooms}
+        ground = {"spots": spots}
+        place = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
+        plane = place["L0"]["not_measured"].get(FIRST)
+        facts = level_facts(desc, Reader("ft"), stories, ground)["not_measured"]
+        said = [bare_said(why, "levels_ground_bare") for why in facts.values()]
+        level = next((x for x in said if x), None)
+        assert all(x == level for x in said), facts              # every level fact refused for the same walls
+        assert bare_said(plane) == level, (lower.bounds, upper.bounds, spots, plane, facts)
+        if level is None:            # the level facts read the ground: so does the grade plane, itself (round 2: never
+            #                          None == None; a story the places leave for another reason, a possible mezzanine)
+            assert _plane(ground, stories, desc, Reader("ft"))[1] is None, (lower.bounds, upper.bounds, spots, plane)
+        seen["bare" if level else "placed"] += 1
+    assert seen["bare"] > 20 and seen["placed"] > 5, seen
+
+
+def bare_said(reason, key="ground_wall_bare"):
+    """(how many walls, which) a bare-walls reason says, or None where `reason` isn't that reason (story_place.
+    _bare_words names the walls: GOD-258)."""
+    head, rest = STOPS[key].split("{count}")
+    middle, tail = rest.split("{walls}")
+    got = re.fullmatch(re.escape(head) + r"(\d+)" + re.escape(middle) + r"(.+)" + re.escape(tail), reason or "")
+    return (int(got[1]), got[2]) if got else None
+
+
+def test_the_bare_walls_reason_names_each_wall_as_the_architect_finds_it():
+    """GOD-258 round 2: the reason's words, pinned. A curved wall (a semicircle of 15 ft radius in 64 pieces of 9 in)
+    is named once as a curved wall, never as dozens of 1 ft walls; a cantilever's walls by the stretch past the story
+    below; a courtyard's walls as such; a wall's facing never reversed by a narrow notch; past MOST_NAMED, counted."""
+    curve = [((15 + 15 * math.cos(math.pi + math.pi * i / 64)) * FT, -15 * math.sin(math.pi * i / 64) * FT)
+             for i in range(65)]
+    round_end = Polygon(curve + [(30 * FT, 30 * FT), (0, 30 * FT)])
+    square = [[-1, -1, 0], [31, -1, 0], [31, 31, 0], [-1, 31, 0]]
+    assert bare_said(_reason(_stacked([round_end, round_end], {"spots": square}))) == (
+        1, "Level 0's south-facing curved wall (one every 3 ft along 44 ft of it from each end and 1 ft out)")
+    # round 3: Revit's pieces may be 12 in or longer (radius 20 ft in 47 pieces of 16 in; 30 ft in 54 of 21 in): one
+    # curved wall still, never dozens of short straight ones
+    for radius, n in ((20, 47), (30, 54)):
+        arc = [((radius + radius * math.cos(math.pi + math.pi * i / n)) * FT, -radius * math.sin(math.pi * i / n) * FT)
+               for i in range(n + 1)]
+        end = Polygon(arc + [(2 * radius * FT, 30 * FT), (0, 30 * FT)])
+        box = [[-1, -1, 0], [2 * radius + 1, -1, 0], [2 * radius + 1, 31, 0], [-1, 31, 0]]
+        count, words = bare_said(_reason(_stacked([end, end], {"spots": box})))
+        assert count == 1 and words.startswith("Level 0's south-facing curved wall (one every 3 ft along "), (radius, words)
+    # a spot at the curve's middle: still one curved wall (round 4), its bare stretch shorter
+    count, words = bare_said(_reason(_stacked([round_end, round_end], {"spots": square + [[15, -16, 0]]})))
+    assert count == 1 and words.startswith("Level 0's south-facing curved wall (one every 3 ft along ") and "44 ft" not in words, words
+    # a round story (a circle of 15 ft radius, no spot near): faces by its middle piece, never an arbitrary way
+    circle = Point(0, 0).buffer(15 * FT, 32)
+    count, words = bare_said(_reason(_stacked([circle, circle], {"spots": [[0, -16, 0]]})))
+    assert count == 1 and "curved wall (one every 3 ft along " in words, words
+    # a bump-out with 8 in sides is no curve: its run is one wall of its own, never "place one every 3 ft"
+    bump = unary_union([BOX, Polygon([(20 * FT, 0), (20 * FT + 8, 0), (20 * FT + 8, -8), (20 * FT, -8)])])
+    count, words = bare_said(_reason(placed([[0], [10]], {"spots": [[0, 31, 0]]}, outline=bump)))
+    assert "curved" not in words, words
+    got = _reason(_stacked([BOX, _box(0, -12, 40, 30)], {"spots": _corners(0, 0, 40, 30)}))
+    assert bare_said(got) == (3, "Level 1's west-facing wall (12 ft of its 42 ft, past the story below) at its south "
+                                 "end, Level 1's east-facing wall (12 ft of its 42 ft, past the story below) at its "
+                                 "south end, Level 1's south-facing wall (40 ft) at its east and west ends"), got
+    lap = Polygon([(0, -12 * FT), (40 * FT, -12 * FT), (40 * FT, 0.25), (0, 0.25)])      # overlaps by 1/4 in
+    got = _reason(_stacked([BOX, unary_union([lap, BOX])], {"spots": _corners(0, 0, 40, 30)}))
+    assert "12 ft of its 12 ft" not in got, got
+    ring = BOX.difference(_box(15, 10, 25, 20))
+    said = bare_said(_reason(placed([[0], [10]], {"spots": sides((0, 0, 0, 0))}, outline=ring)))
+    assert said[0] == 4 and said[1].count("courtyard wall (10 ft)") == 4 and "more" not in said[1]
+    assert "Level 0's north-facing courtyard wall (10 ft) at its east and west ends" in said[1]
+    # a notch 6 in wide, 10 ft deep, in the south wall: its west side faces east, its east side west
+    notch = BOX.difference(_box(20, 0, 20.5, 10))
+    said = bare_said(_reason(placed([[0], [10]], {"spots": _corners(0, 0, 40, 30)}, outline=notch)))[1]
+    assert "Level 0's east-facing wall (10 ft)" in said and "Level 0's west-facing wall (10 ft)" in said, said
+    # each wall's middle only, on a two-story L: 6 walls bare, 4 named and 2 counted
+    wing = unary_union([BOX, _box(40, 0, 60, 15)])
+    middles = [[20, -1, 0], [61, 7.5, 0], [50, 16, 0], [41, 22.5, 0], [20, 31, 0], [-1, 15, 0]]
+    count, words = bare_said(_reason(_stacked([wing, BOX], {"spots": middles})))
+    assert count == 6 and "; " not in words and words.count(", Level ") == 3 and words.endswith(", and 2 more"), words
+
+
+@pytest.mark.parametrize("radius", [5, 15, 30])
+def test_a_curved_wall_with_the_cards_spots_every_3_ft_from_each_end_is_placed(radius):
+    """The card's ask along a curved wall, "one every 3 ft, starting at each end, 1 ft out", put into the stories'
+    reading: a semicircular end of `radius` ft in pieces of about 9 in, the straight walls' corners and middles as the
+    card asks too: every story placed."""
+    n = max(8, round(math.pi * radius / 0.75))
+    curve = [((radius + radius * math.cos(math.pi + math.pi * i / n)) * FT, -radius * math.sin(math.pi * i / n) * FT)
+             for i in range(n + 1)]
+    w = 2 * radius
+    outline = Polygon(curve + [(w * FT, 30 * FT), (0, 30 * FT)])
+    steps = math.ceil(math.pi * radius / 3)              # every 3 ft or closer, the first and last at the curve's ends
+    along = [[radius + (radius + 1) * math.cos(math.pi + math.pi * i / steps),
+              -(radius + 1) * math.sin(math.pi * i / steps), 0] for i in range(steps + 1)]
+    straight = [[w + 1, 31, 0], [-1, 31, 0], [w + 1, 15, 0], [radius, 31, 0], [-1, 15, 0]]
+    got = _stacked([outline, outline], {"spots": along + straight})
+    assert got["L1"]["measures"][SECOND] is True, got["L1"]["not_measured"]
+
+
+def test_a_curve_is_found_on_the_whole_outline_whatever_spots_stand_along_it():
+    """Round 4: a curve was found among its bare pieces only, so spots along it (about every 5 ft), or a short
+    return wall beside it, broke it into dozens of walls named one by one; a straight wall drawn wobbling 0.01 in was
+    called curved; a wall's facing was taken at a joint (a V notch) and came out wrong."""
+    radius, n = 20, 47                                    # pieces of 16 in
+    arc = [((radius + radius * math.cos(math.pi + math.pi * i / n)) * FT, -radius * math.sin(math.pi * i / n) * FT)
+           for i in range(n + 1)]
+    end = Polygon(arc + [(2 * radius * FT, 30 * FT), (0, 30 * FT)])
+    box = [[-1, -1, 0], [2 * radius + 1, -1, 0], [2 * radius + 1, 31, 0], [-1, 31, 0]]
+    every_4th = [[radius + (radius + 1) * math.cos(math.pi + math.pi * i / n), -(radius + 1) * math.sin(math.pi * i / n), 0]
+                 for i in range(0, n + 1, 4)]
+    count, words = bare_said(_reason(_stacked([end, end], {"spots": box + every_4th})))
+    assert count == 1 and words.startswith("Level 0's south-facing curved wall (one every 3 ft along "), words
+    # a 2 ft return wall at the curve's west end (a bay with short straight returns)
+    bay = Polygon([(0, 30 * FT), (-2 * FT, 30 * FT), (-2 * FT, 0)] + arc + [(2 * radius * FT, 30 * FT)])
+    count, words = bare_said(_reason(_stacked([bay, bay], {"spots": box + [[-3, -1, 0], [-3, 31, 0]]})))
+    assert words.count("curved wall (one every 3 ft along ") == 1 and count <= 4, words
+    # a 10 ft south wall drawn as 4 sides of 30 in, wobbling 0.01 in: straight
+    wobble = Polygon([(0, 0), (30, 0.01), (60, 0), (90, 0.01), (120, 0), (120, 360), (0, 360)])
+    count, words = bare_said(_reason(placed([[0], [10]], {"spots": [[-1, 31, 0], [11, 31, 0]]}, outline=wobble)))
+    assert "curved" not in words, words
+    # a V notch 6 in deep into the south wall: its two sides face south-east and south-west, out of the building
+    notch = Polygon([(0, 0), (100, 0), (106, 6), (112, 0), (40 * FT, 0), (40 * FT, 30 * FT), (0, 30 * FT)])
+    v = _reason(placed([[0], [10]], {"spots": [[-1, -1, 0], [41, -1, 0], [41, 31, 0], [-1, 31, 0]]}, outline=notch))
+    assert "north" not in (bare_said(v) or (0, ""))[1], v
+
+
+@pytest.mark.parametrize("turn", [0, 10, 20, 35])
+def test_a_curve_over_the_rings_start_is_one_curve(turn):
+    """Narrow round after round 4: a lens of two arcs (40 pieces each) meeting at two sharp corners has no side of
+    1 ft, so its ring may start mid-curve; the curve over the start was named as two."""
+    from model_measurement.routes.story_place import _curves
+    # arcs of a circle of 20 ft radius, 30 to 150 degrees, centred 10 ft below (top) and above (bottom): they meet
+    # at (+-17.3 ft, 0), turning 60 degrees there
+    top = [(20 * FT * math.cos(math.radians(30 + 120 * i / 40)), 20 * FT * math.sin(math.radians(30 + 120 * i / 40))
+            - 10 * FT) for i in range(41)]
+    ring = top + [(-x, -y) for x, y in top[1:-1]]
+    lens = Polygon(ring[turn:] + ring[:turn])
+    assert sorted(round(c.length) for c in _curves(lens)) == sorted(round(c.length) for c in _curves(Polygon(ring)))
+    assert len(_curves(lens)) == 2

@@ -44,12 +44,26 @@ public sealed class SpotGradesTests
         // ground round the building, 6 ft out: building_height._sides_bare)
         Assert.DoesNotContain("each wall", SpotGrades.State(SpotKind.Finished, SpotCounts.None), StringComparison.Ordinal);
         Assert.Contains("6 ft out", SpotGrades.PickWords, StringComparison.Ordinal);
-        // the 2 ft markers are the Building Code stories' (story_place's ground_wall_bare: each story's own walls, an
-        // overhang's too), never promised as Ithaca zoning's: zoning is off in Revit (GOD-235) and refuses its grade
-        // plane with the corner markers beside them (GOD-253, which adds its clause when zoning turns on)
-        // and the walls under an overhang keep theirs, under it (story_place: outside each story's own outline)
-        Assert.Contains("one within 2 ft of every wall of every story, measured in plan (where an upper story overhangs: " +
-                        "outside its walls, and under it beside the walls below)", SpotGrades.PickWords, StringComparison.Ordinal);
+        // the 2 ft markers are the Building Code stories' (story_place._bare_walls, GOD-258: a marker near each end of
+        // every wall, but an upper wall's stretches over a lower story or on its wall's line), never promised as Ithaca
+        // zoning's: zoning is off in Revit (GOD-235) and refuses its grade plane with the corner markers beside them
+        // (GOD-253, which adds its clause when zoning turns on). The walls under an overhang keep theirs, under it, and
+        // a cantilever's walls need their own (story_place: outside each story's own outline)
+        Assert.Contains("one just outside every corner of the outside walls, within 2 ft of it in plan, and one 1 ft outside the " +
+                        "middle of every wall. Along a curved wall, one every 3 ft, starting at each end, 1 ft out; along a long " +
+                        "wall, more where the " +
+                        "ground slopes. An upper story's corners and walls need their own only where it reaches past the story " +
+                        "below, over the ground or on it (outside them, and under an overhang beside the walls below too).",
+                        SpotGrades.PickWords, StringComparison.Ordinal);
+        // a corner and a wall's middle both, what every reader accepts: the stories' reading takes a corner spot for both
+        // walls meeting there, but Ithaca zoning's gives each spot to its nearest wall alone (measure._grade_from_points,
+        // GOD-253), so a corner-only set leaves its height and stories unexplained; never "serves both walls" until then.
+        // The bare-walls reasons (routes/stops.py) ask the same, and test_routes_story_place's
+        // test_the_cards_placement_satisfies_the_stories_and_zonings_spot_reading puts this placement into both readers
+        Assert.DoesNotContain("serves both walls", SpotGrades.PickWords, StringComparison.Ordinal);
+        // never one marker per wall (GOD-251: one spot along a long wall leaves its far end's ground unknown), nor every
+        // wall of every story (GOD-258: a set-back upper floor's walls stand on no ground)
+        Assert.DoesNotContain("of every wall of every story", SpotGrades.PickWords, StringComparison.Ordinal);
         // never "click outside the building": the ground under an overhang is the walls below's own
         Assert.Contains("click the ground outside the walls.", SpotGrades.PickWords, StringComparison.Ordinal);
         Assert.DoesNotContain("click outside the building", SpotGrades.PickWords, StringComparison.Ordinal);
