@@ -646,12 +646,21 @@ public sealed class SetupTests
         // in typographic quotes: a mark's help quotes the law alone in straight ones (HouseFactFieldsTests)
         Assert.Contains("“Place spot grades” or “Place finished spot grades”", Marks.GroundFrom.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("(Finished spot grades)", Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
-        // §325-3B GRADE PLANE whole: each side at the exterior walls, and the lowest point out to 6 ft (or the lot line)
-        // where the ground slopes away; the markers go 6 ft out, as building height's measure needs (spots_bare)
-        Assert.Contains("each side of the building at its exterior walls", Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
-        Assert.Contains("where the ground slopes away from a wall, its lowest point between the building and the lot line, or 6 ft out",
+        // the grade plane whole, under both laws that define it (BCNYS 202, the height Revit checks; Ithaca §325-3B where
+        // zoning is checked): the ground at the exterior walls, and the lowest point out to 6 ft (or the lot line) where
+        // it slopes away
+        Assert.Contains("(Building Code 202; Ithaca zoning §325-3B where zoning is checked)", Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
+        Assert.Contains("its lowest point between the building and the lot line, or within 6 ft of the building where the lot line is more than 6 ft away",
                         Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
-        Assert.Contains("all around the building, 6 ft out from its walls", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        // both kinds of marker, as the pick card asks (SpotGrades.PickWords): 6 ft out for the Building Code's height
+        // (spots_bare), within 2 ft of each wall for zoning's grade plane (GOD-253)
+        Assert.Contains("one beyond each corner, at least 6 ft out both ways from the building's outermost edge, roof overhangs and balconies included",
+                        Marks.GroundFrom.Description, StringComparison.Ordinal);
+        // the 2 ft markers are the Building Code stories' (story_place's ground_wall_bare, each story's own walls), never
+        // promised as zoning's: off in Revit (GOD-235), and refusing the corner markers beside them (GOD-253)
+        Assert.Contains("one within 2 ft of every wall of every story, measured in plan (where an upper story overhangs: " +
+                        "outside its walls, and under it beside the walls below)", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ithaca zoning", Marks.GroundFrom.Description, StringComparison.Ordinal);
         if (finished != true)       // round 2: the question named whole, in quotes, as the form asks it (#661)
             Assert.Contains("\"" + SpotGrades.FinishedQuestion + "\"", state, StringComparison.Ordinal);
         var answered = new SetupDraft();
