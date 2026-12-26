@@ -21,8 +21,8 @@ Which rows (`on_rules`):
 
 An answer from the architects or the City outranks a reading and replaces it: any answer to the reading's question
 is shown in its place, with who gave it ("Answered: …"). An answer that picks something else is shown too, never
-dropped: the rule's formula is written to the reading, so a row checked by it rests on it until the rule is redrawn,
-and the answer says so where the architect looks (review round 3).
+dropped (review round 3), and as the rule's formula is still written to the reading, the rows it decides need review,
+naming the answer and the reading, never the formula's result (`overruled`, GOD-198, below).
 
 The words (`reading_line`): "Gordium's reading · confirm with the City zoning office: <its first sentence>". The
 reader of a pane is the architect, so a reading the architects confirm reads "Gordium's reading · yours to confirm:
@@ -214,3 +214,93 @@ def also_decides_problems(rules: list, measure_kinds: dict | None = None) -> lis
                 elif kinds[i] != "rule":
                     p.append(f"{where}: 'also_decides' names {i!r}, a {kinds[i]}, not a rule")
     return p
+
+
+# ---- an answer that overrules a reading (GOD-198) ------------------------------------------------------------
+#
+# A rule's formula is written to Gordium's reading. An answer (the architects' or the City's) to the reading's
+# question that doesn't pick that very reading (`reading: <the finding's id>`) may say something else, and the
+# formula can't know: the rule's rows need review, naming the answer and the reading, never the formula's result,
+# until Gordium's rule is updated to the answer. An answer with no `reading` overrules too: code can't tell it agrees
+# (never a false pass). Only an exact pick keeps the formula's result.
+
+OVERRULED = ("{who} answered the question Gordium's reading{where} settles, on {date}: \"{answer}\" Gordium's "
+             "rule is still written to its reading (\"{reading}\"), so its result isn't taken until Gordium's rule "
+             "is updated to the answer.")
+
+
+def _quoted(text) -> str:
+    """Text to quote on one line: its spaces closed up, its own double quotes made single (never quotes in quotes)."""
+    return " ".join(str(text or "").split()).replace('"', "'")
+
+
+def _overruling(rule: dict, f: dict) -> dict | None:
+    """The first answer to reading `f`'s question that doesn't pick `f` by its id, or None."""
+    for a in _list(rule.get("answers")):
+        if isinstance(a, dict) and a.get("question") == f.get("question"):
+            if f.get("id") is None or a.get("reading") != f.get("id"):
+                return a
+    return None
+
+
+def overruled_words(holder: dict, f: dict, a: dict, section: str | None = None) -> str:
+    """The row's reason: who answered, when, the answer, and the reading the rule is still written to."""
+    said = _quoted(a.get("answer"))
+    said += "" if said.rstrip("'’”)").endswith((".", "?", "!")) else "."   # its own full stop (inside its quotes)
+    return OVERRULED.format(who=" ".join(str(a.get("answered_by") or "someone").split()),
+                            date=a.get("answered_on"), answer=said, reading=_quoted(first_sentence(f.get("answer"))),
+                            where=f" ({section})" if section else "")
+
+
+def _readings_of_rule(rule: dict) -> list[dict]:
+    return [f for f in _list(rule.get("findings")) if isinstance(f, dict) and f.get("kind") == "reading"]
+
+
+def overruled(rule) -> str | None:
+    """Why a rule's own rows need review because an answer overrules one of its own readings, or None. Read by
+    rulebook._outcome (every result goes through it) and parts.rows (each part's row, and its "none" row)."""
+    if not isinstance(rule, dict):
+        return None
+    for f in _readings_of_rule(rule):
+        if (a := _overruling(rule, f)) is not None:
+            return overruled_words(rule, f, a)
+    return None
+
+
+def formula_only(rule: dict) -> dict:
+    """The rule without its answers: what its worked examples test (the formula as written), so an answer never
+    makes a rulebook's examples fail (its rows say so instead)."""
+    return {k: v for k, v in rule.items() if k != "answers"} if isinstance(rule, dict) else rule
+
+
+def overruled_on(rules: list, section_of=None) -> dict[str, list[dict]]:
+    """{rule id: [{"when", "why"}]}: another rule's reading, listed in its `also_decides`, that an answer overrules,
+    for the rows of each rule it decides (`overrules` picks those its `when` doesn't rule out)."""
+    by_id = {r["id"]: r for r in rules if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    out: dict[str, list[dict]] = {}
+    for holder in rules:
+        if not isinstance(holder, dict) or not isinstance(holder.get("id"), str):
+            continue
+        for f in _readings_of_rule(holder):
+            a = _overruling(holder, f)
+            if a is None:
+                continue
+            for e in map(_entry, _list(f.get("also_decides"))):
+                if e and e[0] in by_id and e[0] != holder["id"]:
+                    section = section_of(holder) if section_of else None
+                    out.setdefault(e[0], []).append({"when": e[1], "why": overruled_words(holder, f, a, section)})
+    return out
+
+
+def overrules(entries: list, values, kinds) -> str | None:
+    """The first of a rule's overruled_on entries whose `when` this row's values don't rule out (decides: a row
+    without values, or one they can't answer, is overruled), or None."""
+    return next((e["why"] for e in entries or [] if decides(e, values, kinds)), None)
+
+
+def overruled_ids(rules: list) -> set[str]:
+    """The ids of every rule an overruled reading decides: its own rule's, and each its `also_decides` names
+    (whatever its `when`: code that reads a rule's formula for a value of its own, not a row, can't say which rows the
+    reading settles, so it takes none of them; GOD-198 review round 2)."""
+    rules = [r for r in rules or [] if isinstance(r, dict)]
+    return ({r["id"] for r in rules if isinstance(r.get("id"), str) and overruled(r)} | set(overruled_on(rules)))
