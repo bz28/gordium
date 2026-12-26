@@ -3399,7 +3399,9 @@ def grade_label(facts: dict) -> str:
     ground)", "6 spot grades (finished)", "terrain (finished)", "4 spot grades (not stated as finished)", "flat at
     elevation 0'-0"", or "not set". Ground is "finished" only where the host says so (grade_is finished, or Revit's
     Finished spot grades: measure.ground_not_finished's own rule), never by default (GOD-218: Revit's plain spot
-    grades were labelled finished while height and stories waited on them)."""
+    grades were labelled finished while height and stories waited on them). GOD-241: and never where the measuring
+    itself doesn't take it as finished (ground_not_finished), so the line claims finished ground exactly when the
+    measuring does."""
     kind = ("existing" if facts.get("grade_is") == "existing" else
             "finished" if facts.get("grade_is") == "finished" or facts.get("grade_from") == "finished_spots" else
             "not stated as finished")
@@ -3421,7 +3423,9 @@ def grade_label(facts: dict) -> str:
             # default chosen, GOD-218: placing finished spot grades declares the ground clicked the finished ground)
             n = len(points)
             return f"{n} finished spot grade{'' if n == 1 else 's'} you placed (your statement of the finished ground)"
-        source = "terrain" if facts.get("grade_from") == "terrain" else f"{len(points)} spot grades"
+        source = "terrain" if facts.get("grade_from") == "terrain" else f"{len(points)} spot grade{'' if len(points) == 1 else 's'}"
+        if kind == "finished" and _measuring.ground_not_finished(facts):
+            return f"{source} (not stated as finished)"
         return f"{source} ({kind})"
     if facts.get("ground_is_flat") and facts.get("grade_elevation") is not None:          # (flat: say which kind)
         # flat ground stated with its elevation is the architect's own grade plane (measure.ground_not_finished)

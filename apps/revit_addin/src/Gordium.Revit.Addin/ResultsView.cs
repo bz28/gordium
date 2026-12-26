@@ -1541,8 +1541,20 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 said.Tag = EntryView.CoverageTag;
                 top.Children.Add(said);
             }
+        // where the grade came from, the checker's own line (GOD-241: the height is measured from ground the architect
+        // stated, or waits on it), as on the spreadsheet's Check sheet; stale or not: the check's ground doesn't change.
+        // (No "rules are drafts" line: GOD-122, Ben 2026-12-21, says it nowhere.)
+        if (model.Grade is { } grade)
+        {
+            var said = Small(grade, top: 4);
+            said.Tag = GradeTag;
+            top.Children.Add(said);
+        }
         return top;
     }
+
+    /// <summary>The tag of Details' grade line (ResultModel.Grade; the renders find it by it).</summary>
+    internal const string GradeTag = "pane.grade";
 
     /// <summary>The full sentence of the topics shown: under Details in the calm pane (its words: CalmPane.DetailsSentence),
     /// as the pane's top said it before elsewhere; said again as the questions card's answers change it.</summary>

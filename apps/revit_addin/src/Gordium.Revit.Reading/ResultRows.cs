@@ -217,6 +217,11 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// Construction phase"); null for a model with no phases.</summary>
     public string? PhaseRead { get; init; }
 
+    /// <summary>Where the grade the check measured from came from, the checker's own line (<c>view.header.grade</c>,
+    /// present.grade_label: "Grade: 4 finished spot grades you placed (your statement of the finished ground)"), said
+    /// under Details as on the spreadsheet's Check sheet (GOD-241); null when the answer doesn't say (no line).</summary>
+    public string? Grade { get; init; }
+
     /// <summary>Why the results are stale (<see cref="Stale"/> says it in words), or null while they stand.</summary>
     public StaleReason? StaleKind { get; init; }
 
@@ -335,7 +340,7 @@ public static class ResultRows
         return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street, phaseWhy, result.AfterRestart, ground),
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
-            PhaseRead = phase, Accuracy = AccuracyWarnings.Of(result.Raw),
+            PhaseRead = phase, Accuracy = AccuracyWarnings.Of(result.Raw), Grade = GradeLine(result.Raw),
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw), SetupFactSets = SetupSettles.ReadSets(result.Raw),
             SetupFactRules = SetupSettles.ReadRules(result.Raw),
@@ -348,6 +353,15 @@ public static class ResultRows
             LawsNotRun = NotRun(result),
         };
     }
+
+    /// <summary>The checker's grade line (<c>view.header.grade</c>), word for word, or null when the answer has none:
+    /// never words of the pane's own (GOD-241).</summary>
+    public static string? GradeLine(JsonElement raw) =>
+        raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("view", out var v) &&
+        v.ValueKind == JsonValueKind.Object && v.TryGetProperty("header", out var h) &&
+        h.ValueKind == JsonValueKind.Object && h.TryGetProperty("grade", out var g) &&
+        g.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(g.GetString())
+            ? g.GetString() : null;
 
     /// <summary>The laws that didn't run on this check (<see cref="ResultModel.LawsNotRun"/>): each law's own line saying
     /// so, its name the line's <c>law</c> ("Egress (NY State Building Code 2025)"), why its <see cref="CodeBookRun.DownOf"/>
