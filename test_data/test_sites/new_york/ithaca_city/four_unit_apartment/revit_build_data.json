@@ -958,6 +958,31 @@
    "source": "apartment.yaml ground: flat, 1 ft outside each wall's middle"
   }
  ],
+ "toposolid": {
+  "points": [
+   [
+    -20,
+    -30,
+    0
+   ],
+   [
+    80,
+    -30,
+    0
+   ],
+   [
+    80,
+    60,
+    0
+   ],
+   [
+    -20,
+    60,
+    0
+   ]
+  ],
+  "source": "apartment.yaml ground: flat over the whole lot, under the spot grades"
+ },
  "plan": "x east, y north from the inside face of the south wall, feet",
  "made_from": {
   "tool": "apps/revit_addin/tools/evals/make_ny_build_data.py",
