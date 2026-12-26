@@ -49,7 +49,10 @@ public sealed class SpotGradesTests
         // plane with the corner markers beside them (GOD-253, which adds its clause when zoning turns on)
         // and the walls under an overhang keep theirs, under it (story_place: outside each story's own outline)
         Assert.Contains("one within 2 ft of every wall of every story, measured in plan (where an upper story overhangs: " +
-                        "beside its walls, and under it beside the walls below)", SpotGrades.PickWords, StringComparison.Ordinal);
+                        "outside its walls, and under it beside the walls below)", SpotGrades.PickWords, StringComparison.Ordinal);
+        // never "click outside the building": the ground under an overhang is the walls below's own
+        Assert.Contains("click the ground outside the walls.", SpotGrades.PickWords, StringComparison.Ordinal);
+        Assert.DoesNotContain("click outside the building", SpotGrades.PickWords, StringComparison.Ordinal);
         Assert.DoesNotContain("zoning", SpotGrades.PickWords, StringComparison.Ordinal);
         // review round 5: the status bar and the title never send the architect to one spot beside each wall, and the 6 ft
         // is from the building's outermost edge (_sides_bare widens every part sent, eaves and balconies included)
