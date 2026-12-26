@@ -46,7 +46,8 @@ from rule_format import readings
 # asked of every project whatever this check settles (the coordinator's core: who the building is, how high, how it
 # is sprinklered, whether it is work on an existing building)
 CORE = ("occupancy_groups", "stories_above_grade_plane", "sprinkler_system", "existing_building_work")
-NOT_ASKED = ("facts_not_sent",)              # the host's own record, never a question
+NOT_ASKED = ("facts_not_sent", "groups_confirmed")   # the host's own record, and the groups' confirmation (a stamp
+                                                     # Setup writes on its own card): never a question
 # each kind's answers, every one tried (code_scope._given's kinds)
 ANSWERS = {
     "yes_no": (True, False),

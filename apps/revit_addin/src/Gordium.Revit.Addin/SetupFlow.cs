@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json.Nodes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Gordium.Revit.Reading;
@@ -75,6 +76,9 @@ internal static class SetupRun
             Open.Clear();
         }
         _model = RevitMarks.Model(doc);
+        // what stops the rooms being read that Setup can see without reading the inside (GOD-264): the groups' card asks
+        // the rooms' unit marks as the check reads them (GroupsShown.Rooms)
+        _roomsStop = (RevitInterior.Worksets(doc), RevitInterior.Links(doc));
         _sides = RevitMarks.Sides(doc);                      // read again each time: a window added since has its rooms
         var kept = Marks.Text(SetupFacts.Value(_model, Marks.StreetEdge));
         _streetWords = EdgeWords.OfMark(kept, RevitRead.LotLines(doc), RevitRead.InternalToShared(doc), doc.Application.VertexTolerance);
@@ -88,7 +92,9 @@ internal static class SetupRun
     private static bool? _streetOnLot;
     private static SpotCounts _spots = SpotCounts.None;
 
-    private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides,
+    private static SetupScreen Screen() => SetupScreen.WithContradiction(Built(), Draft, Contradiction());
+
+    private static SetupScreen Built() => SetupScreen.Build(_model!, _sides,
                                                              SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace, AddressNow(), PlaceNow()),
                                                              Draft, _streetWords, _streetOnLot,
                                                              _doc is null ? null : Settled(_doc),
@@ -108,6 +114,99 @@ internal static class SetupRun
                                                                  ? NoneReadings.Current(none, _model!, Draft,
                                                                        none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null)
                                                   with { Spots = _spots };
+
+    // ---- the contradiction card (GOD-264) ----------------------------------------------------------------------------
+
+    private static (IReadOnlyList<WorksetRecord> Worksets, List<InteriorLink> Links)? _roomsStop;   // read with the marks
+
+    private static string? _shownFor;                     // the request the card below answers (GroupsShown.Fingerprint)
+    private static GroupsContradiction? _contradiction;   // its answer: null, none
+    private static string? _askingShown;                  // the request being asked now
+    private static string? _shownFailed;                  // the last request the worker couldn't answer: not asked again
+
+    /// <summary>How long Setup waits for the worker's model_shows answer, off Revit's thread: never holds the form.</summary>
+    private static readonly TimeSpan ShownWait = TimeSpan.FromSeconds(20);
+
+    /// <summary>The stated facts that contradict the stated occupancy groups, for the facts the project holds now, as the
+    /// worker said (GOD-264), or null: none, or not known yet (then asked, off Revit's thread, and the form drawn again
+    /// when the answer comes; until then nothing waits on it).</summary>
+    private static GroupsContradiction? Contradiction()
+    {
+        if (_model is null)
+            return null;
+        var (facts, interior) = GroupsShown.Request(GroupsShown.SetupModel(_model, _roomsStop?.Worksets, _roomsStop?.Links), Place);
+        var key = GroupsShown.Fingerprint(facts, interior);
+        if (key == _shownFor)
+            return _contradiction;
+        if (key != _askingShown && key != _shownFailed)
+            AskShown(key, facts, interior);
+        return null;
+    }
+
+    /// <summary>The worker's model_shows for one request, off Revit's thread; its answer kept for that request only.</summary>
+    private static void AskShown(string key, JsonObject facts, JsonObject interior)
+    {
+        _askingShown = key;
+        _ = Task.Run(async () =>
+        {
+            GroupsContradiction? found = null;
+            var known = false;
+            try
+            {
+                var worker = await Trial.WorkerAsync().ConfigureAwait(false);
+                var answer = await worker.ModelShowsAsync(interior, facts, ShownWait).ConfigureAwait(false);
+                found = answer.Result.TryGetProperty("shown", out var shown) ? GroupsContradiction.Parse(shown) : null;
+                known = true;
+            }
+            catch (Exception e)
+            {
+                Trial.Log("setup", new Dictionary<string, object?> { ["model_shows"] = $"{e.GetType().Name}: {e.Message}" });
+            }
+            ResultsPane.Ui(() =>
+            {
+                if (_askingShown == key)
+                    _askingShown = null;
+                if (!known)
+                    _shownFailed = key;               // not known: nothing waits on it; asked again once a fact changes
+                else
+                {
+                    (_shownFor, _contradiction) = (key, found);
+                    Redraw();
+                }
+                ResumeAfterShown();                   // a Save and check waiting on this answer: checks, or shows the card
+            });
+        });
+    }
+
+    /// <summary>"Check as stated" (GOD-264): the stamp of who (Revit's user name), the day and the checker's key written on
+    /// Project Information in one transaction, the mark added first when the project hasn't it; the card asked again,
+    /// so it says the confirmation once the checker reads it.</summary>
+    private static void ConfirmGroups() => ResultsPane.Post("Confirm the occupancy groups", ui =>
+    {
+        if (_doc is not { IsValidObject: true } doc || _shown?.Contradiction is not { Confirmable: true } card
+            || card.Write(ui.Application.Username, DateTime.Today) is not { } write)
+            return;
+        var step = MarkSetup.StepFor(Marks.GroupsConfirmed, RevitMarks.Bindings(doc));
+        if (step.Action == MarkSetupAction.Conflict || doc.IsReadOnly)
+        {
+            ResultsPane.Say("The confirmation wasn't saved on Project Information" +
+                            (step.Action == MarkSetupAction.Conflict ? ": " + step.Words : ": this model is read-only") + ".");
+            return;
+        }
+        if (step.Action is MarkSetupAction.Add or MarkSetupAction.AddCategories)
+            RevitMarks.AddMarks(doc, ui.Application, [step]);
+        var (applied, refused, status) = RevitMarks.Write(doc, GroupsContradiction.Transaction, [write]);
+        Trial.Log("setup", new Dictionary<string, object?>
+        {
+            ["document"] = doc.Title, ["transaction"] = GroupsContradiction.Transaction, ["status"] = status,
+            ["applied"] = applied, ["refused"] = refused,
+        });
+        ResultsPane.Say(refused.Count == 0 && status == "Committed"
+            ? "Saved: Gordium checks by the groups as stated (Ctrl+Z undoes it)."
+            : "The confirmation wasn't saved (" + (refused.Count > 0 ? string.Join("; ", refused) : status) + ").");
+        Read(doc);
+        Redraw();
+    });
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -631,6 +730,7 @@ internal static class SetupRun
             Redraw();
         },
         Zoom = Zoom,
+        ConfirmGroups = ConfirmGroups,
         Tab = tab =>
         {
             ShowTab(tab);
@@ -932,8 +1032,29 @@ internal static class SetupRun
         // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
         // saying why, and nothing is checked on facts the architect didn't get)
         if (checkAfter && problems.Count == 0 && refused.Count == 0 && status is "Committed" or "Nothing")
+            CheckSaved(ui, doc, told, said, whole, warning);
+        else
+            Refreshed(ui, doc, said, warning);
+    }
+
+    /// <summary>A Save and check waiting for the groups' answer (GOD-264), for one document: what Save said, and its
+    /// warning, said again when the check runs (or the card shows).</summary>
+    private static (string Doc, string Told, string Said, bool Whole, string? Warning)? _afterShown;
+
+    /// <summary>Save and check's check, once the facts are written: never before the worker has said whether the facts
+    /// saved contradict the groups (live session 19: on a fresh model it checked at once, and the card came only after);
+    /// a contradiction shows the card instead (SetupGate.NeverSent), none (or no answer) checks.</summary>
+    private static void CheckSaved(UIApplication ui, Document doc, string told, string said, bool whole, string? warning)
+    {
         {
             var screen = Read(doc);
+            if (GroupsShown.Waiting(ShownRequest(), _shownFor, _shownFailed))
+            {
+                // the answer asked off Revit's thread (Contradiction, in Read): this check runs when it comes (AskShown)
+                _afterShown = (Key(doc), told, said, whole, warning);
+                ResultsPane.Say(SaveWords.With(said, GroupsShown.WaitingWords), whole);
+                return;
+            }
             _shown = null;
             // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
             if (SetupGate.NeverSent(screen.Needed))
@@ -967,9 +1088,41 @@ internal static class SetupRun
                 ResultsPane.Notice(null, null);
                 ResultsPane.Say(SaveWords.With(refusedCheck, warning), whole);
             }
-            return;
         }
-        Refreshed(ui, doc, said, warning);
+    }
+
+    /// <summary>The groups' request for the facts the project holds now (its fingerprint), or null with no model read.</summary>
+    private static string? ShownRequest()
+    {
+        if (_model is null)
+            return null;
+        var (facts, interior) = GroupsShown.Request(GroupsShown.SetupModel(_model, _roomsStop?.Worksets, _roomsStop?.Links), Place);
+        return GroupsShown.Fingerprint(facts, interior);
+    }
+
+    /// <summary>The Save and check waiting on the groups' answer, run now it came (or failed): on Revit's thread, as the
+    /// pane's own check, busy from here until it begins.</summary>
+    private static void ResumeAfterShown()
+    {
+        if (_afterShown is not { } wait)
+            return;
+        _afterShown = null;
+        // a check begun meanwhile (the header's, the ribbon's) runs on the facts saved: this one is dropped, unsaid (review
+        // of the live-session fixes: CheckAsked's "Nothing was written" was false, Save had written them)
+        if (ResultsPane.CheckRunning() || !ResultsPane.CheckAsked())
+            return;
+        ResultsPane.Post("Check the project", ui =>
+        {
+            try
+            {
+                if (_doc is { IsValidObject: true } doc && Key(doc) == wait.Doc)
+                    CheckSaved(ui, doc, wait.Told, wait.Said, wait.Whole, wait.Warning);
+            }
+            finally
+            {
+                ResultsPane.CheckAskEnded();
+            }
+        }, refused: ResultsPane.CheckAskEnded);
     }
 
     /// <summary>After a write or a pick: the form read again; the check runs by itself when nothing needed is left.

@@ -203,6 +203,11 @@ public sealed record MarkedElement
     /// Setup form's Sleeping rooms tab lists the rooms by it.</summary>
     public string? LevelName { get; init; }
 
+    /// <summary>A room's level's <c>UniqueId</c> (<c>Room.Level.UniqueId</c>, as the check's interior description sends
+    /// it: RoomRecord.LevelId); null for a window or door, or a room with none. The Setup form's model_shows request
+    /// sends it, so the groups confirmation's key there is the check's own (GOD-264).</summary>
+    public string? LevelId { get; init; }
+
     /// <summary>A room's placement (null for a window or door): <c>Room.Location</c> null is unplaced; a placed room
     /// with <c>Area</c> 0 is not enclosed when <c>GetBoundarySegments</c> gives no loop, else redundant (to check in
     /// Revit).</summary>

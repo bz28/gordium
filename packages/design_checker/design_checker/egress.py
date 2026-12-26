@@ -380,6 +380,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     # and the description as the laws read it: its building block without them, for every reader of the block (the
     # routes' facts, the occupant loads, the escape openings' links), the fingerprint still the description's own
     law_interior = {**interior, "building": law_building} if held and isinstance(building, dict) else interior
+    # the groups read though stated facts disagree with them, on the architect's confirmation (GOD-264,
+    # code_scope.decide): every row reading them cites it, and so does the Existing Building Code's own line
+    sure = scope.get("confirmed") if scope is not None else None
+    if sure:
+        sure = {**sure, "reads": _measures_from_groups(values, building, interior, sure["groups"])}
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
     for law in would:                   # chosen out in Setup: one item and its section, never a row of its rules
         if law not in run:
@@ -405,6 +410,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         block = {**{k: seen_values[k] for k in code_scope.FACTS if k in seen_values},
                  **(seen if isinstance(seen, dict) else {})}
         stated = {k for k, v in block.items() if k in code_scope.FACTS and v is not None}   # stated, or unreadable
+        first_row = len(rows)                 # this law's rows start here (rows gathers every law's)
         mine = _law_items(law, measured, law_values, law_allowed, rows, results, stated) \
             if not waiting or law["problems"]             else [_waiting_item(law)]
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
@@ -414,18 +420,25 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             mine = existing_work.apply(law, mine, rows, results, law_building,
                                        lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), law_given, law_interior,
                                        lambda i, law=law, by_id=by_id: _decorated(i, law, by_id.get(i["rule"])),
-                                       parts=(measured or {}).get("parts"), held=held is not None)
+                                       parts=(measured or {}).get("parts"), held=held is not None,
+                                       confirmed=bool(sure))
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         elif held and law.get("runs_for"):
             mine.append(_own_item(law, f"{law['short'].lower()}.{UNITS_HELD_ID}", UNITS_HELD_NAME, present.REVIEW,
                                   UNITS_HELD_WHY.format(why=held[0], ask=held[1])))
+        elif sure and law.get("runs_for"):      # the groups read on the architect's confirmation: said, as the hold is
+            mine.append(_own_item(law, f"{law['short'].lower()}.{UNITS_CONFIRMED_ID}", UNITS_CONFIRMED_NAME,
+                                  present.NOT_APPLICABLE, sure["words"]))
+        if sure:                                # and on every row whose rule reads them
+            mine = _cite_confirmation(mine, law, sure, rows[first_row:])   # this law's rows only: one rule id
+                                                                            # can be in two laws (review, d304a94ea)
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
             mine += existing_work.level_items(law, building, interior,
                                               lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
         if (law.get("scope") == code_scope.BUILDING or law.get("runs_for")) and not waiting and not law["problems"]:
             decide = (lambda facts: code_scope.decide(values, facts, (allowed or {}).get("use"),
-                                                      found.get("folder"))["code"]) if scope is not None else None
+                                                      found.get("folder"), interior)["code"]) if scope is not None else None
             detail = setup_facts.settling_detail(law, measured, law_values, law_allowed, block, interior, decide)
             where = {f: d["alone"] | set(d["together"]) | ({setup_facts.ANY} if d["any"] else set())
                      for f, d in detail.items()}
@@ -617,7 +630,8 @@ def which_code(got: dict) -> dict | None:
     shown, never a choice offered): {code, title, why, cites: [{section, document, page, quote}], ask, assumes:
     [words]}, the very words of code_scope.decide; None where the place's laws don't split buildings between books."""
     scope = got.get("code_scope")
-    return None if scope is None else {k: scope[k] for k in ("code", "title", "why", "cites", "ask", "assumes")}
+    return None if scope is None else {**{k: scope[k] for k in ("code", "title", "why", "cites", "ask", "assumes")},
+                                       **{k: scope[k] for k in ("ask_headline", "confirmed") if scope.get(k)}}
 
 
 ROUTES = "routes"
@@ -631,6 +645,13 @@ SCOPE_NAME = "This building is under the {book}"
 # GOD-259): the Existing Building Code's own line (the Building Code's and the Residential Code's say it in their code
 # decision line)
 UNITS_HELD_ID = "groups_contradicted"
+UNITS_CONFIRMED_ID = "groups_confirmed"
+UNITS_CONFIRMED_NAME = existing_work.CONFIRMED_LINE   # "The occupancy groups are read as stated, as confirmed"
+# a row whose rule reads the groups, the groups confirmed as stated (_cite_confirmation)
+CONFIRMED_ROW = "It reads the occupancy groups as stated ({groups}), as {by} confirmed on {at} ({mark})."
+# the measures worked out from the groups (code_scope.DERIVED), and the groups themselves
+GROUP_MEASURES = frozenset({"occupancy_groups"} | {m for m, (fact, _) in code_scope.DERIVED.items()
+                                                    if fact == "occupancy_groups"})
 UNITS_HELD_NAME = existing_work.HELD_LINE   # "The occupancy groups disagree with what else is stated"
 UNITS_HELD_WHY = ("Gordium doesn't read the stated occupancy groups: {why}. So every rule resting on the groups needs "
                   "review. To settle it, {ask}")
@@ -853,7 +874,10 @@ def _route_facts(interior, values, scope=None) -> dict:
         out["occupancy_groups"] = list(merged["occupancy_groups"])
     # GOD-249 (the coordinator: one source of truth, never the units worked out again here): the 36 in landing only
     # where code_scope.decide's own answer settles the building as at most two dwelling units, not Group R-2
-    out["r3_decided"] = r3_decided(scope)
+    # never on groups read only on the architect's confirmation against what disagrees (GOD-264): a landing read to
+    # 36 in on them would rest on it in measuring, where no row's formula names the groups to cite it (review round
+    # 2, #750): 44 in, as for any building not settled as at most two dwelling units
+    out["r3_decided"] = r3_decided(scope) and not (isinstance(scope, dict) and scope.get("confirmed"))
     if isinstance(scope, dict) and isinstance(scope.get("why"), str):
         out["decided_why"] = scope["why"]
     return out
@@ -1147,6 +1171,72 @@ def _measured_building(measured) -> dict:
     if not isinstance(got, dict) or not isinstance(got.get("measures"), dict):
         return {"measures": {}, "not_measured": {}, "more": {}}
     return got
+
+
+def _measures_from_groups(values, building, interior, groups) -> frozenset:
+    """The names a rule reads that rest on the stated groups in this check: the groups and what code_scope.DERIVED
+    works out from them (GROUP_MEASURES), what the groups set aside (_without_groups: a No beside them), and every
+    building measure whose value the groups change (code_scope.building_measures with and without them: the NFPA 13R
+    heights, the hazards, care...), so a row resting on them by any road says so (review round 1, #750)."""
+    given = {k: v for k, v in (values or {}).items() if k in code_scope.FACTS}
+    whole = {**given, **(building if isinstance(building, dict) else {})}
+    bare = _without_groups(whole, groups)
+    try:
+        full, without = code_scope.building_measures(whole, interior), code_scope.building_measures(bare, interior)
+    except Exception:
+        full, without = {}, {}
+    changed = {m for m in set(full) | set(without) if full.get(m, None) != without.get(m, None)}
+    return frozenset(GROUP_MEASURES | changed | (set(whole) - set(bare)))
+
+
+def _reads_groups(rule, names=GROUP_MEASURES) -> bool:
+    """Whether a rule's formulas (applies_when, check, met_when and each review_when's) name the groups or a measure
+    resting on them (`names`: _measures_from_groups); a formula that can't be read is taken to (said, never left
+    unsaid)."""
+    if not isinstance(rule, dict):
+        return False
+    texts = [rule.get(k) for k in ("applies_when", "check", "met_when")] + \
+        [w.get("when") if isinstance(w, dict) else w for w in rule.get("review_when") or []]
+    for text in texts:
+        if isinstance(text, str) and text.strip():
+            try:
+                if formula_names(text) & names:
+                    return True
+            except Exception:
+                return True
+    return False
+
+
+def _then(words, said: str) -> str:
+    """`said` after `words` as its own sentence: a full stop first where `words` ends without one ("...: needs
+    review" then "It reads..."), never run on (review, d304a94ea)."""
+    words = words.strip() if isinstance(words, str) else ""
+    if not words:
+        return said
+    ended = words.rstrip(")\"'\u201d")[-1:] in (".", "!", "?")   # a stop, or one inside closing marks: '...).'
+    return f"{words} {said}" if ended else f"{words.rstrip(':;, ')}. {said}"
+
+
+def _cite_confirmation(items: list[dict], law: dict, sure: dict, rows: list[dict] | None = None) -> list[dict]:
+    """Each item whose rule reads the groups, with the confirmation it rests on (CONFIRMED_ROW) after its own words;
+    and each of those rules' rows marked `groups_confirmed` too (a row with no line of its own, a not-applicable one
+    folded away, still says it: the invariant test_groups_confirmed_cited)."""
+    names = sure.get("reads", GROUP_MEASURES)
+    reading = {r["id"] for r in law["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str)
+               and _reads_groups(r, names)}
+    for row in rows or []:
+        if row.get("rule") in reading:
+            row["groups_confirmed"] = True
+    said = CONFIRMED_ROW.format(groups=code_scope._groups_words(sure["groups"]), by=sure["by"], at=sure["at"],
+                                mark=sure["mark"])
+    out = []
+    for i in items:
+        if i.get("rule") in reading:
+            i = {**i, "reason": _then(i.get("reason"), said),
+                 "detail": {**i["detail"], "line": _then(i["detail"].get("line"), said)}
+                 if isinstance(i.get("detail"), dict) else i.get("detail"), "groups_confirmed": True}
+        out.append(i)
+    return out
 
 
 def _without_groups(facts, groups=None):

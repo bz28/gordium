@@ -1041,7 +1041,9 @@ def _revit_marks() -> dict:
 def test_every_fact_the_code_choice_reads_has_the_mark_revit_shows_for_it():
     revit = _revit_marks()
     assert revit.get("stories") == "Gordium: Stories" and revit.get("use") == "Gordium: Use"
-    keys = (set(code_scope.READS) | set(code_scope.FACTS)) - {"facts_not_sent"}
+    # (not facts the architect states: what the host couldn't send, and the stamp "Check as stated" writes, GOD-264,
+    # sent from its own mark, Gordium: Groups confirmed as stated, never a field)
+    keys = (set(code_scope.READS) | set(code_scope.FACTS)) - {"facts_not_sent", code_scope.GROUPS_CONFIRMED}
     for k in sorted(keys):
         if k in revit:
             assert code_scope.MARK.get(k) == revit[k], (k, code_scope.MARK.get(k), revit[k])

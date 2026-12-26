@@ -263,6 +263,11 @@ public static class BuildingFacts
                             $"commas ({OccupancyGroupWords.Listed}), or leave it blank{Where}.");
             }
         }
+        // the architect's "Check as stated" (GOD-264: GroupsContradiction): the stamp as Project Information holds it, sent
+        // as it is; the checker reads it only where it matches exactly what disagrees now, so one typed over is no
+        // confirmation (never an error of its own: code_scope.stamp_of)
+        if (Marks.Text(Get(Marks.GroupsConfirmed)) is { Length: > 0 } confirmed)
+            b["groups_confirmed"] = confirmed;
         // the Existing Building Code's part d2: the groups before a change of occupancy (Table 1011.5), read as the
         // groups after it are; a word that isn't a group asked again, sent as typed (the check can't read it)
         if (Marks.Text(Get(Marks.PreviousOccupancyGroups)) is { } before)

@@ -1324,6 +1324,17 @@ public static class Marks
         "Written by Gordium when you tick the occupancy groups in Gordium's Project details: the use they were ticked for. " +
         "When Gordium: Use changes, Project details asks you to confirm the groups for the new use. Don't type in it.");
 
+    /// <summary>The architect's "Check as stated" on Setup's card where stated facts contradict the occupancy groups
+    /// (GOD-264: <see cref="GroupsContradiction"/>): a stamp of who, the day and the checker's fingerprint of exactly what
+    /// disagrees, sent as <c>building.groups_confirmed</c>. The checker reads the groups on it only while that fingerprint
+    /// matches; any change lapses it. Not in <see cref="All"/>: added to Project Information the first time it is written.</summary>
+    public static readonly MarkDefinition GroupsConfirmed = new(
+        "Gordium: Groups confirmed as stated", new("75e44af3-417d-4299-a442-9a7cc3d2d809"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "",
+        "Written by Gordium from the \"Check as stated\" button in Project details, where other facts you stated disagree " +
+        "with the occupancy groups: who confirmed them, when, and what they disagreed with. Gordium then checks by the groups " +
+        "as stated. Any change to those facts asks again. Don't type in it.");
+
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =
     [

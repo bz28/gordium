@@ -18,7 +18,10 @@ The answer (`shown`) is words for the form, never a verdict:
 - `levels_below_rooms`, `stairs_through_floors`: each, with its words;
 - `has_none_not_used`, `none_readings`: as the check sends them (has_none.not_taken; none_readings.readings);
 - `levels`: every level, lowest first, with its elevation (feet) and how many rooms stand on it, for the stories
-  count's level list (batch task T1, GOD-65).
+  count's level list (batch task T1, GOD-65);
+- `contradiction`: only where stated facts contradict the stated occupancy groups (code_scope.contradiction, GOD-264):
+  the Setup form's question card, asked before any check, with what "Check as stated" means and the key its stamp
+  carries.
 """
 
 from __future__ import annotations
@@ -183,6 +186,17 @@ def _many_stories(interior: dict, facts: dict, said: str | None) -> str | None:
     return None
 
 
+def _contradiction(interior, facts: dict, place) -> dict | None:
+    """The stated facts that contradict the stated groups, for the Setup form's question card (code_scope.contradiction:
+    the very holds the check's decision gives, its key, and whether a confirmation matches). Never raises: a reading
+    that fails asks nothing here, and the check still holds on it (code_scope.decide reads it again)."""
+    try:
+        building = interior.get("building") if isinstance(interior, dict) else None
+        return code_scope.contradiction(facts, building, None, place, interior if isinstance(interior, dict) else None)
+    except Exception:
+        return None
+
+
 def shown(interior, facts: dict | None, place=None) -> dict:
     """What the model and the lot facts show (module docstring). `interior`: the interior description
     (gordium.interior/1) or None (then only the lot facts' readings); `place`: the place's folder, whose own names say
@@ -190,6 +204,8 @@ def shown(interior, facts: dict | None, place=None) -> dict:
     facts = facts if isinstance(facts, dict) else {}
     out = {"features": _lot_and_building(facts, None, place),
            "levels_below_rooms": [], "stairs_through_floors": [], "levels": []}
+    if found := _contradiction(interior, facts, place):
+        out["contradiction"] = found
     if not isinstance(interior, dict):
         return out
     unread = []

@@ -38,10 +38,7 @@ internal static class RevitInterior
         var marks = ReadSteps.Time("inside.marks_model", () => RevitMarks.Model(doc));
         // the one place the turn is settled (the outside reader's)
         var toShared = ReadSteps.Time("inside.internal_to_shared", () => RevitRead.InternalToShared(doc));
-        IReadOnlyList<WorksetRecord> worksets = doc.IsWorkshared
-            ? new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset)
-                .Select(w => new WorksetRecord(w.Id.IntegerValue.ToString(CultureInfo.InvariantCulture), w.Name, w.IsOpen)).ToList()
-            : [];
+        var worksets = Worksets(doc);
         yield return "the marks";
         InteriorRecords? interior = null;
         using (ReadSteps.Step("inside.read"))
@@ -1683,6 +1680,14 @@ internal static class RevitInterior
         var said = new List<string>();
         return model with { Interior = new InteriorRecords { Grounds = GroundsOf(doc, said), Links = Links(doc), CoordinationModels = CoordinationModels(doc, said) } };
     }
+
+    /// <summary>The document's user worksets, open or closed (none where it isn't workshared): the inside's read and
+    /// Setup's (GOD-264: a closed one stops the rooms being read in both, so Setup's unit marks are the check's).</summary>
+    internal static IReadOnlyList<WorksetRecord> Worksets(Document doc) =>
+        doc.IsWorkshared
+            ? new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset)
+                .Select(w => new WorksetRecord(w.Id.IntegerValue.ToString(CultureInfo.InvariantCulture), w.Name, w.IsOpen)).ToList()
+            : [];
 
     internal static List<InteriorLink> Links(Document doc)
     {

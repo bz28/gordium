@@ -750,3 +750,22 @@ def test_stairs_found_only_are_said_never_read_as_all():
     assert "Stairs: the stairs found are drawn, but the drawing doesn't say they are | every stair: NEEDS REVIEW" in texts["LS"]
     assert "No stairs in the drawing" not in texts["LS"]
     assert "Stairs: not read from the drawing" not in texts["LS"]
+
+
+def test_a_pass_resting_on_confirmed_groups_says_why_in_the_per_rule_table(monkeypatch):
+    """Review round 4 (#750, GOD-264): a pass whose rule reads occupancy groups the architect confirmed against what
+    disagrees carries the confirmation in its reason; the per-rule table says it, never a bare pass."""
+    from design_checker import present
+    from permit_sheets import tables
+    monkeypatch.setattr(tables, "shown_as", lambda got: {})
+    said = "It meets it. It reads the occupancy groups as stated (Group R-3), as A. Architect confirmed on 2026-12-26."
+    item = {"id": "a", "rule": "r", "name": "A rule", "status": present.COMPLIES, "reason": said}
+    got = {"laws": [{"items": [{"item": {**item, "groups_confirmed": True}, "row": None, "rule": None,
+                                 "status": present.COMPLIES, "result": "Complies"},
+                                {"item": {**item, "id": "b"}, "row": None, "rule": None,
+                                 "status": present.COMPLIES, "result": "Complies"}],
+                     "title": "Law", "rulebook": "r", "rulebook_sha256": "0", "fingerprints": {}}],
+           "interior_sha256": "0"}
+    rows = tables.code_rows(got)
+    assert rows[0]["Why / what to change"] == said
+    assert rows[1]["Why / what to change"] == ""                    # a plain pass still says no why
