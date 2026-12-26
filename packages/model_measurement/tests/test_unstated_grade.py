@@ -45,9 +45,9 @@ def test_the_words_for_ground_not_from_spot_grades_name_no_spot_grades_or_add_in
     spots = stop("spots_not_finished")
     assert "terrain" not in spots                      # reached only from spot grades (round 5)
     assert "Gordium can't tell these spot grades are the finished ground, so height and stories need review: in " \
-           "Project details, choose Finished spot grades for Ground from, then Place finished spot grades on the " \
-           "finished ground around the building, as it will be after any regrading, or as it is where nothing " \
-           "changes" in spots
+           "Project details, choose \"Finished spot grades\" for \"Ground from\", then \"Place finished " \
+           "spot grades\" on the finished ground around the building, as it will be when the work is done, or as it " \
+           "is where nothing changes" in spots
 
 
 @pytest.mark.parametrize("finished", [{"grade_from": "finished_spots"}, {"grade_from": "spot", "grade_is": "finished"},

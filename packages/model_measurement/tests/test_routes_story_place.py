@@ -767,9 +767,9 @@ def test_ground_not_stated_finished_places_no_story_and_says_so_by_its_source(so
     words = got["none"]
     if source.get("grade_from") == "spot":
         assert "Gordium can't tell these spot grades are the finished ground, so which story is above or below the " \
-               "grade plane isn't known: in Project details, choose Finished spot grades for Ground from, then Place " \
-               "finished spot grades on the finished ground around the building, as it will be after any regrading, " \
-               "or as it is where nothing changes" in words
+               "grade plane isn't known: in Project details, choose \"Finished spot grades\" for \"Ground from\", " \
+               "then \"Place finished spot grades\" on the finished ground around the building, as it will be when " \
+               "the work is done, or as it is where nothing changes" in words
     else:
         assert "Gordium can't tell this ground is the finished ground" in words
         assert "spot grades" not in words and "add-in" not in words and "Ground from" not in words

@@ -218,12 +218,12 @@ Every reason the code gives today comes from the table:
   finished ground" (height and stories). Spot grades or terrain not stated as finished (Revit's plain "Spot grades",
   which send no `grade_is`: the ground as it is, GOD-206), the same way: "measured from ground not stated as
   finished (spot grades as they are); the code's grade plane is finished ground level (§325-3): Gordium can't tell
-  these spot grades are the finished ground, so height and stories need review: in Project details, choose Finished
-  spot grades for Ground from, then Place finished spot grades on the finished ground around the building, as it will
-  be after any regrading, or as it is where nothing changes" (§325-3B: finished grade is the natural surface where
-  nothing changes it; the finished spot grade markers are a set of their own, placed with the Setup form's Ground
-  row since GOD-218: never a new word on the plain ones already placed). Terrain, or ground whose source isn't said (facts
-  files, the API), the same way in words of its own: "measured from ground not stated as finished (terrain or ground
+  these spot grades are the finished ground, so height and stories need review: in Project details, choose
+  'Finished spot grades' for 'Ground from', then 'Place finished spot grades' on the finished ground around the
+  building, as it will be when the work is done, or as it is where nothing changes" (§325-3B: finished grade is the
+  natural surface where nothing changes it; the finished spot grade markers are a set of their own, placed with the
+  Setup form's Ground row since GOD-218: never a new word on the plain ones already placed). Terrain, or ground
+  whose source isn't said (facts files, the API), the same way in words of its own: "measured from ground not stated as finished (terrain or ground
   as it is); the code's grade plane is finished ground level (§325-3): Gordium can't tell this ground is the
   finished ground, so height and stories need review". Flat ground only assumed (the Rhino MVP's switch, `ground_assumed: flat`)
   decides height and stories only where the address lookup's ground falls less than `FLAT_FALL_FT` (0.5 ft, the

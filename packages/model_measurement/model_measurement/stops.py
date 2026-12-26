@@ -97,9 +97,9 @@ STOPS = {
     "spots_not_finished": "measured from ground not stated as finished (spot grades as they are); the "
                           "code's grade plane is finished ground level (§325-3): Gordium can't tell these spot grades "
                           "are the finished ground, so height and stories need review: in Project details, choose "
-                          "Finished spot grades for Ground from, then Place finished spot grades on the finished "
-                          "ground around the building, as it will be after any regrading, or as it is where nothing "
-                          "changes",
+                          "\"Finished spot grades\" for \"Ground from\", then \"Place finished spot "
+                          "grades\" on the finished ground around the building, as it will be when the work is "
+                          "done, or as it is where nothing changes",
     # the same for terrain or ground whose source isn't said (facts files, the API): no add-in to name
     "ground_not_stated_finished": "measured from ground not stated as finished (terrain or ground as it is); the "
                                   "code's grade plane is finished ground level (§325-3): Gordium can't tell this "

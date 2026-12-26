@@ -68,8 +68,9 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
 
 
 MARKERS = ("Gordium can't tell these spot grades are the finished ground, so ")
-DO = ("in Project details, choose Finished spot grades for Ground from, then Place finished spot grades on the finished "
-      "ground around the building, as it will be after any regrading, or as it is where nothing changes")
+DO = ("in Project details, choose \"Finished spot grades\" for \"Ground from\", then \"Place finished spot "
+      "grades\" on the finished ground around the building, as it will be when the work is done, or as it is where "
+      "nothing changes")
 
 
 def test_the_advice_says_only_what_the_architect_can_do_today():
