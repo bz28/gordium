@@ -18,7 +18,7 @@ Why a second reader is allowed at all, and the alternatives: [docs/decisions/202
 | `models/<scene>.3dm` | The scene drawn in Rhino's file format, every object and layer with a fixed id (a block's definition and the object inside it excepted: rhino3dm makes their ids, and no reader uses them; so a rewrite reads the same; the files' bytes still differ on each write, as Rhino stamps them). | the same |
 | `recorded/<host>/<scene>.json` | A host's descriptions of each scene, recorded once on its own machine. `recorded/rhino3dm/` is the Rhino reference adapter's; `recorded/revit/` is the Revit add-in's (Revit 2027.4, recorded on the Windows trial laptop by its "Record scenes": [the runbook](../../docs/revit/windows_trial_runbook.md), section 4). | the host |
 
-The 26 scenes: a box house; a curved wall; an open solid; a block on the Building layer; a garage left out
+The 27 scenes: a box house; a curved wall; an open solid; a block on the Building layer; a garage left out
 (scenario 06); no grade; spot grades on a slope, then the house moves (scenario 07); a model in millimetres; two lot
 outlines; survey coordinates far from the origin; a corner lot; ids that stay the same after an edit; objects left
 out that touch the house, sit on the neighbourhood's layer or are a block; a terrain mesh left out (it looks like
@@ -31,6 +31,11 @@ a window, a curtain wall, a built-in, the roof a closed mesh); the house only in
 linked model); a house of parts in a group, the group moved; the lot picked from two outlines; no lot outline; the
 picked lot deleted; an open property line, alone and picked; and blocks with nothing to measure in them. The note's
 other cases need Revit (or, for its terrain scene, a live Rhino recording) and wait for the Windows trial.
+
+Scene 27 (GOD-218) puts finished spot grades (at 0, on Gordium::Grade::Finished; in Revit, placed with "Place
+finished spot grades") beside plain ones (at 4, the ground as it is, before it is cut down), with Ground from:
+Finished spot grades: measured from the finished ground the house is 36 ft and does not comply, so a host that sent
+the plain ones (32 ft) or both mixed (34 ft) would give a false pass.
 
 ## What passing means
 

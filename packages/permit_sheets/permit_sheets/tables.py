@@ -22,7 +22,11 @@ OPERATION = {"casement": "Casement", "side_hinged_door": "Side-hinged door", "do
              "fixed": "Fixed", "awning": "Awning", "hopper": "Hopper", "pivot": "Pivot", "tilt_turn": "Tilt-turn",
              "other": "Other"}
 
+# Gordium's readings that decide the row (rule_format.readings, GOD-184): each line, " | " between (a reading says " · " itself)
+READINGS_HEADER = "Gordium's readings (to confirm)"
+READINGS_JOIN = " | "
 CODE_HEADERS = ["Line", "Item", "Requirement", "Required", "Proposed", "Result", "Code section", "Why / what to change",
+                READINGS_HEADER,
                 "Shown on G-001 as", "Rule id", "Item id", "Part kind", "Part id", "In part", "Measures (as checked)", "Citation",
                 "Code's words", "Law", "Rulebook", "Rulebook sha256", "Rules fingerprint", "Code fingerprint",
                 "Interior sha256"]
@@ -90,6 +94,8 @@ def code_rows(got: dict) -> list[dict]:
             required = proposed = ""
             if row is not None and rule is not None:
                 required, proposed = words.required_and_proposed(rule, row.get("values") or {})
+                if row.get("overruled"):     # an answer overrules its reading: the formula's limit isn't (GOD-198)
+                    required = ""
             # a pass says no why, unless it stands on a reading or a statement (a Building Code building's rests_on:
             # a derived door out, a plan-only stair): then its reason says it, as the panel does (merge train 9,
             # round 2; a house's pass on a reading is needs review, so a house's sheets are unchanged)
@@ -101,6 +107,7 @@ def code_rows(got: dict) -> list[dict]:
                 "Line": len(out) + 1, "Item": where, "Requirement": requirement,
                 "Required": required, "Proposed": proposed, "Result": x["result"], "status": x["status"],
                 "Code section": (item.get("code") or {}).get("section") or "", "Why / what to change": why,
+                READINGS_HEADER: READINGS_JOIN.join(r["text"] for r in (item.get("detail") or {}).get("readings") or []),
                 "Shown on G-001 as": shown.get(item.get("id"), ""),
                 "Rule id": item.get("rule") or "", "Item id": item.get("id") or "", "Part kind": part.get("part") or "",
                 "Part id": part.get("id") or "", "In part": within.get("id") or "" if isinstance(within, dict) else "",
@@ -157,6 +164,7 @@ def _cell(xs: list[dict], m: str):
     req, said = [], []
     for x in mine:
         r, p = words.required_and_proposed(x["rule"], x["row"].get("values") or {})
+        r = "" if x["row"].get("overruled") else r       # an answer overrules its reading (GOD-198)
         req.append(r)
         said.append(_own_text(p, m))
     # the value as the strictest of its rules would round it: a minimum rounds down, a maximum up

@@ -1501,12 +1501,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 said.Tag = EntryView.CoverageTag;
                 top.Children.Add(said);
             }
+        // where the grade came from, the checker's own line (GOD-241: the height is measured from ground the architect
+        // stated, or waits on it), as on the spreadsheet's Check sheet; stale or not: the check's ground doesn't change
+        if (model.Grade is { } grade)
+        {
+            var said = Small(grade, top: 4);
+            said.Tag = GradeTag;
+            top.Children.Add(said);
+        }
         // the rules are drafts (decision 3 of the pane design pass, GOD-30): said under Details, as in About and the Summary
         var draft = Small(RulesDraft.Line, top: 4);
         draft.Tag = RulesDraftTag;
         top.Children.Add(draft);
         return top;
     }
+
+    /// <summary>The tag of Details' grade line (ResultModel.Grade; the renders find it by it).</summary>
+    internal const string GradeTag = "pane.grade";
 
     /// <summary>The tag of Details' line saying the rules are drafts (RulesDraft; the renders find it by it).</summary>
     internal const string RulesDraftTag = "pane.rules_draft";
